@@ -88,6 +88,10 @@ _MOTHER_QUIET_RE = re.compile(
     r'^\s*@?(?:安静陪伴|静静陪着|保持安静|quiet|silent)\s*[。！!,.，]*\s*$',
     re.IGNORECASE,
 )
+_MOTHER_QUIET_PREFIX_RE = re.compile(
+    r'^\s*@(?:安静陪伴|静静陪着|保持安静|quiet|silent)\s*[:：]\s*(.+)$',
+    re.IGNORECASE | re.DOTALL,
+)
 _MOTHER_BOOK_RE = re.compile(
     r'^\s*@(?:翻书|找书|书页|book)\s*[:：]\s*([^\s\n，。！？!?]{1,48})(?:[\s，,]+(.*))?$',
     re.IGNORECASE | re.DOTALL,
@@ -124,6 +128,11 @@ def parse_mother_direction(raw_reply: str) -> tuple[str, str, str]:
         return 'mengli', '', ''
     if _MOTHER_QUIET_RE.match(text):
         return 'none', '', ''
+    m_quiet_spoken = _MOTHER_QUIET_PREFIX_RE.match(text)
+    if m_quiet_spoken:
+        rest = (m_quiet_spoken.group(1) or '').strip()
+        clean = _strip_stage_directions(rest) if rest else ''
+        return ('mengli', '', clean) if clean else ('none', '', '')
     m_book = _MOTHER_BOOK_RE.match(text)
     if m_book:
         query = m_book.group(1).strip()

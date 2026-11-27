@@ -290,19 +290,6 @@ def _with_constraints(archive, state, question):
             prior_structure_signature=prior_sig,
             prior_structure_components=prior_comps,
         )
-        if prior_prov['template_ids']:
-            cur_trace = list(getattr(archive.engine, '_turn_executed_templates', ()) or ())
-            seen_tids = {(str(x['template_id']), int(x['version'])) for x in cur_trace}
-            for tid, ver in prior_prov['template_ids']:
-                if (str(tid), int(ver)) not in seen_tids:
-                    seen_tids.add((str(tid), int(ver)))
-                    cur_trace.append(dict(
-                        template_id=str(tid),
-                        version=int(ver),
-                        participation='shared_prior',
-                        prior_count=len(prior_facts),
-                    ))
-            archive.engine._turn_executed_templates = cur_trace
     return bound_st
 
 
@@ -488,19 +475,6 @@ def candidates(engine, state, source, initial_action, target_raw, anchor, *,
                     prior_structure_signature=p_ssig,
                     prior_structure_components=p_comps,
                 )
-                if prior_prov['template_ids']:
-                    cur_trace = list(getattr(archive.engine, '_turn_executed_templates', ()) or ())
-                    seen_tids = {(str(x['template_id']), int(x['version'])) for x in cur_trace}
-                    for tid, ver in prior_prov['template_ids']:
-                        if (str(tid), int(ver)) not in seen_tids:
-                            seen_tids.add((str(tid), int(ver)))
-                            cur_trace.append(dict(
-                                template_id=str(tid),
-                                version=int(ver),
-                                participation='shared_prior',
-                                prior_count=len(prior_facts),
-                            ))
-                    archive.engine._turn_executed_templates = cur_trace
         if getattr(model,'joint_relation_update_schema',None)==1:
             canonical=getattr(model,'joint_relation_update_revision',1)>=3
             bound_state=replace(bound_state,organization=replace(state,binding=None,

@@ -1121,3 +1121,110 @@ def test_true_conditioning_quadrature_missing_ports_and_all_role_frame_updates(t
                 model.identity_preview_revision = orig_id_rev
     finally:
         archive.close()
+
+
+def test_out_of_scope_baseline_probation_comp_slot_and_mother_v2(tmp_path):
+    """Verify root-cause fixes: no -10 out-of-scope penalty, probation comp_* trial slot, @安静陪伴 stripping, and umwelt_mother_v2."""
+    from scripts.ib_local.mengli_harness.mengli_world_client import DshMother, policy_prompt
+    from scripts.ib_local.unified_world_port import parse_mother_direction
+
+    engine, archive = _v20_body(tmp_path / 'body_rootfix')
+    st2.configure(engine, min_dl_gain_nats=0.1)
+    model = engine.model
+    try:
+        raw_dim = int(model.memory.source.shape[-1])
+        enc_dim = int(model.encoder.out_features)
+        s_in = torch.zeros(1, raw_dim)
+        s_in[0, 0] = 2.0
+        s_out = torch.zeros(1, raw_dim)
+        s_out[0, 0] = -2.0
+        a_q = torch.ones(1, raw_dim) * 0.25
+        y_q = _raw_for_desired_enc(model, _baseline_prior(model, s_out, a_q) + 0.1 * torch.ones(1, enc_dim))
+        ev_out = Evidence(s_out, a_q, y_q, Port.MOTHER, True, fact_id='inline:ev_oos')
+
+        # Seed 2 real grounded episodes via _add_grounded_episodes
+        y_in = _raw_for_desired_enc(model, _baseline_prior(model, s_in, a_q) + 0.2 * torch.ones(1, enc_dim))
+        seeded_evs = _add_grounded_episodes(engine, archive, [(s_in, a_q, y_in), (s_in + 0.05, a_q, y_in)])
+        ref_ids = tuple(e.fact_id for e in seeded_evs)
+
+        # 1. Half-space scoped template: applicable to s_in (+x0 >= 0.5), NOT applicable to s_out (-x0).
+        axes = [[1.0] + [0.0] * (raw_dim - 1)]
+        ports_sc, calls_sc, _ = st2.alpha_normalize_calls((
+            Call(MOTHER, (Variable('c', Port.CONDITION), Variable('a', Port.ACTION)), Variable('m', Port.MOTHER)),
+        ))
+        t_scoped = st2.ProgramTemplate(
+            template_id='tmpl:scoped_atomic',
+            version=1,
+            parent_id='tmpl:mediated_v0',
+            role_ports=ports_sc,
+            calls=calls_sc,
+            scope_axes=axes,
+            scope_bounds=(0.5,),
+            scope_signs=(-1.0,),
+            evidence_refs=ref_ids,
+            dl_gain_nats=120.0,
+            active=True,
+            metadata={'lifecycle_status': 'active'},
+        )
+        st2.save_template(archive, t_scoped, clock=1)
+        assert bool(t_scoped.applicable(s_in).all()) is True
+        assert bool(t_scoped.applicable(s_out).any()) is False
+
+        # Out-of-scope program_joint_log_likelihood must match the template-free baseline (NO -10.0 penalty!).
+        enc_out = model.encoder(y_q)
+        emp_t = torch.empty(0, dtype=torch.long)
+        emp_b = torch.empty(0, dtype=torch.bool)
+        base_st = crp.RelationState(identity=0, generation=0, version=0, index=0, slots=emp_t, stamps=emp_t, valid=emp_b, evidence_bound=True)
+        ll_oos, rec_oos = st2.program_joint_log_likelihood(
+            model, t_scoped, {Port.CONDITION: s_out, Port.ACTION: a_q}, {Port.MOTHER: enc_out},
+            state=base_st, archive=archive, ridge=0.1,
+        )
+        d_base = crp.mechanism(model, base_st, s_out, a_q, kind=Port.MOTHER, ridge=0.1)
+        ll_base = crp.log_score(d_base, enc_out).double()
+        assert rec_oos.out_of_scope is True
+        torch.testing.assert_close(ll_oos, ll_base, atol=1e-6, rtol=1e-6)
+
+        # Counterfactual contribution for an out-of-scope template not in base_state must be unmeasured (delta == 0.0, not -10).
+        cf_oos = st2.measure_template_counterfactual_contributions(
+            model, archive, [{'template_id': 'tmpl:scoped_atomic', 'version': 1}],
+            incoming_evidence=ev_out, base_state=base_st, ridge=0.1,
+        )
+        assert cf_oos['tmpl:scoped_atomic']['measured'] is False
+        assert cf_oos['tmpl:scoped_atomic']['reason'] == 'out_of_scope'
+        assert cf_oos['tmpl:scoped_atomic']['marginal_delta'] == 0.0
+
+        # 2. Probation composed template gets a fair trial slot in collect_shared_prior_facts even when
+        #    a high-DL atomic template fills max_facts and shares identical evidence_refs.
+        t_comp_prob = replace(
+            t_scoped,
+            template_id='tmpl:comp_prob_trial',
+            parent_id='tmpl:scoped_atomic',
+            dl_gain_nats=0.0,
+            metadata={
+                'composed_from': ['tmpl:scoped_atomic', 'tmpl:cont_transport_value'],
+                'parent_template_id': 'tmpl:scoped_atomic',
+                'lifecycle_status': 'probation',
+                'probation_uses': 0,
+            },
+        )
+        st2.save_template(archive, t_comp_prob, clock=2)
+        _, prov = st1.collect_shared_prior_facts(
+            archive, None, base_st, max_facts=2, source_condition=s_in, include_templates=True, return_provenance=True,
+        )
+        tids_selected = [tid for tid, _ in prov['template_ids']]
+        assert 'tmpl:scoped_atomic' in tids_selected
+        assert 'tmpl:comp_prob_trial' in tids_selected
+
+        # 3. parse_mother_direction strips `@安静陪伴：` prefix when followed by speech, keeps standalone as 'none'.
+        assert parse_mother_direction('@安静陪伴') == ('none', '', '')
+        assert parse_mother_direction('@安静陪伴。') == ('none', '', '')
+        assert parse_mother_direction('@安静陪伴：嗯，听到了。慢慢来。') == ('mengli', '', '嗯，听到了。慢慢来。')
+        assert parse_mother_direction('@安静陪伴: Stay gentle.') == ('mengli', '', 'Stay gentle.')
+
+        # 4. umwelt_mother_v2 policy prompt & settings (180 max_tokens, temp 1.0) registered cleanly.
+        p_v2 = policy_prompt('umwelt_mother_v2')
+        assert '好视角' in p_v2 and '苹果' in p_v2 and '绝不要机械套用' in p_v2
+        dm = DshMother(branch_id='test-v2-branch', policy='umwelt_mother_v2')
+        assert dm.settings['max_tokens'] == 180 and dm.settings['temperature'] == 1.0
+    finally:
+        archive.close()

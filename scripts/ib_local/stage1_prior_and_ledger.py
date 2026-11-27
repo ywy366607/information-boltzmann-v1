@@ -350,24 +350,54 @@ def collect_shared_prior_facts(
             int(getattr(model_obj, 'stage2_generative_templates_schema', 0) or 0) >= 1
             or int(getattr(engine_obj, 'stage2_generative_templates_schema', 0) or 0) >= 1
         )
-    if len(ordered_eids) < max_facts and use_templates:
+    if use_templates:
         has_tmpls = archive.db.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generative_templates'"
         ).fetchone()
         if has_tmpls is not None:
             from scripts.ib_local.stage2_generative_templates import list_templates
-            for tmpl in list_templates(archive, active_only=True):
+            active_tmpls = list_templates(archive, active_only=True)
+            probation_composed = []
+            for tmpl in active_tmpls:
                 if tmpl.metadata.get('seed') or not tmpl.evidence_refs:
                     continue
                 if source_condition is not None and not bool(tmpl.applicable(source_condition).all()):
+                    continue
+                is_prob_comp = bool(
+                    tmpl.metadata.get('composed_from')
+                    and tmpl.metadata.get('lifecycle_status') == 'probation'
+                )
+                if is_prob_comp:
+                    probation_composed.append(tmpl)
+                    continue
+                if len(ordered_eids) >= max_facts:
                     continue
                 tmpl_ref = (str(tmpl.template_id), int(tmpl.version))
                 for ref in tmpl.evidence_refs:
                     eid = _extract_eid(ref)
                     if eid is not None and _add_eid(eid, 'template_matched', tmpl_ref):
                         break
-                if len(ordered_eids) >= max_facts:
-                    break
+            # Grant a bounded trial slot to the least-tested applicable probation composed template
+            # so composed TRANSPORT/VALUE extensions can actually enter online evaluation and earn promotion/retirement.
+            if probation_composed:
+                probation_composed.sort(
+                    key=lambda t: (
+                        int(t.metadata.get('probation_uses', 0) or 0),
+                        int(t.amortized_uses),
+                        str(t.template_id),
+                    )
+                )
+                trial_tmpl = probation_composed[0]
+                trial_ref = (str(trial_tmpl.template_id), int(trial_tmpl.version))
+                if trial_ref not in seen_templates:
+                    seen_templates.add(trial_ref)
+                    used_templates.append(trial_ref)
+                    scope_counts['template_matched'] = scope_counts.get('template_matched', 0) + 1
+                if len(ordered_eids) < max_facts:
+                    for ref in trial_tmpl.evidence_refs:
+                        eid = _extract_eid(ref)
+                        if eid is not None and _add_eid(eid, 'template_matched', trial_ref):
+                            break
 
     # 3. Participant-matched historical episodes from unknown_turns / episodes.
     has_turns_table = archive.db.execute(

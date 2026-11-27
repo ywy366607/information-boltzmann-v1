@@ -14,7 +14,7 @@ import urllib.request
 
 from scripts.ib_local.mother_reply_world import (
     RESPONSIVE_SYSTEM, RESPONSIVE_SYSTEM_V2, RESPONSIVE_SYSTEM_V3,
-    RESPONSIVE_TAIL_V3, UMWELT_MOTHER_SYSTEM_V1,
+    RESPONSIVE_TAIL_V3, UMWELT_MOTHER_SYSTEM_V1, UMWELT_MOTHER_SYSTEM_V2,
 )
 
 
@@ -52,7 +52,8 @@ def branch_for_output(output):
 def policy_prompt(policy):
     prompts = dict(responsive=RESPONSIVE_SYSTEM, responsive_v2=RESPONSIVE_SYSTEM_V2,
                    responsive_v3=RESPONSIVE_SYSTEM_V3 + '\n\n' + RESPONSIVE_TAIL_V3,
-                   umwelt_mother_v1=UMWELT_MOTHER_SYSTEM_V1)
+                   umwelt_mother_v1=UMWELT_MOTHER_SYSTEM_V1,
+                   umwelt_mother_v2=UMWELT_MOTHER_SYSTEM_V2)
     if policy not in prompts:
         raise ValueError('DSH migration needs an explicit responsive caregiver policy')
     return prompts[policy]
@@ -93,7 +94,11 @@ class DshMother:
             raise ValueError('an independent caregiver branch identity is required')
         self.policy = policy
         self.settings = dict(DEFAULT_SETTINGS, **(settings or {}))
-        if policy == 'umwelt_mother_v1':
+        if policy == 'umwelt_mother_v2':
+            self.settings['temperature'] = 1.0
+            if 'max_tokens' not in (settings or {}):
+                self.settings['max_tokens'] = 180
+        elif policy == 'umwelt_mother_v1':
             self.settings['temperature'] = 1.0
         elif policy == 'responsive_v3':
             self.settings['temperature'] = .7
@@ -168,7 +173,11 @@ class DshMother:
         if self.checkpoint_ref is not None:
             raise ValueError('changing a committed DSH persona requires a new explicit migration')
         self.policy = policy
-        if policy == 'umwelt_mother_v1':
+        if policy == 'umwelt_mother_v2':
+            self.settings['temperature'] = 1.0
+            if 'max_tokens' not in (settings or {}):
+                self.settings['max_tokens'] = 180
+        elif policy == 'umwelt_mother_v1':
             self.settings['temperature'] = 1.0
         elif policy == 'responsive_v3':
             self.settings['temperature'] = .7

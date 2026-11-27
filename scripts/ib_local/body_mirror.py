@@ -777,16 +777,16 @@ def format_caregiver_turn(
     # 6) Economical directives & anti-repetition cue (only emit when actually needed!).
     cue_items = []
     if allow_mother_directives and (has_parent or turn_number == 0 or (turn_number % 8 == 0)):
-        d_txt = '可用@翻书:词 或 @安静陪伴' + (' 或 @对爸爸' if has_parent else '') + '；纯口语无括号动作'
+        d_txt = '可用@翻书:词（决定不发声时才单独输出@安静陪伴，说话时勿带该前缀）' + (' 或 @对爸爸' if has_parent else '') + '；纯口语无括号动作'
         cue_items.append(d_txt)
     if (
         snapshot.utterance_kind in ('babble', 'fragments')
         and len((snapshot.utterance_text or '').strip()) <= 6
     ):
         if perspective_mode == 'book_only':
-            cue_items.append('仅见单音或碎片时温和回应并留出澄清空间，勿替她讲完整页内容')
+            cue_items.append('本轮仅有极短单音或碎片，按当下情境自由判断：可温柔接住、顺势示范完整短句，或留出空间')
         else:
-            cue_items.append('可见卡顿但把谈什么交还给她，可轻问想看哪处或想说什么，勿替她代讲整页')
+            cue_items.append('可见卡顿但把节奏和选择留给她，按当下判断温和安抚、自然示范一句或轻问她想看哪处')
     elif (
         snapshot.utterance_kind == 'silent'
         and perspective_mode == 'mirror_visible'
@@ -1055,9 +1055,9 @@ def build_five_element_reflection_dossier(
     lines.append(
         '严格只返回JSON：\n'
         '{"mengli_model":"2-3句中文，每条判断带#轮次依据，含正例与反例，淘汰无近期证据的旧印象",'
-        '"progress_note":"2句中文记录本阶段真实变化与未接住处",'
+        '"progress_note":"2句中文记录本阶段真实变化、未接住处，以及妈妈自己是否提供了丰富自然的好视角而非机械复读",'
         '"update_plan":true或false,'
-        '"new_care_plan":"仅update_plan为true时填，140字内中文计划，保留@翻书:词/@安静陪伴与纯口语要求"}'
+        '"new_care_plan":"仅update_plan为true时填，140字内中文计划，保留纯口语要求与独立思考的好视角引导"}'
     )
     return '\n'.join(lines)
 

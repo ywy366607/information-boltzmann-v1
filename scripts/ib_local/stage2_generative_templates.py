@@ -1913,6 +1913,7 @@ class ExecutionRecord:
     used_persistent_stats: bool = False
     conditioned_ports: tuple[str, ...] = ()
     missing_ports: tuple[str, ...] = ()
+    out_of_scope: bool = False
 
 
 @torch.no_grad()
@@ -2269,7 +2270,33 @@ def program_joint_log_likelihood(
         missing_ports.append(Port.VALUE.value)
 
     if rec.applicable_mask is not None:
-        total_ll = torch.where(rec.applicable_mask.to(device=dev), total_ll, total_ll - 10.0)
+        app_mask = rec.applicable_mask.to(device=dev)
+        if not bool(app_mask.all()):
+            base_st = state if state is not None else _empty_baseline_state()
+            base_ll = torch.zeros(batch_n, dtype=torch.float64, device=dev)
+            s0 = cond_raw if cond_raw is not None else torch.zeros((batch_n, raw_dim), device=dev, dtype=model.encoder.weight.dtype)
+            a0 = act_raw if act_raw is not None else torch.zeros((batch_n, raw_dim), device=dev, dtype=model.encoder.weight.dtype)
+            obs_m_enc = None
+            if Port.MOTHER in norm_obs:
+                obs_m_enc = _encode_observed(model, norm_obs[Port.MOTHER])
+                if obs_m_enc.shape[0] == 1 and batch_n > 1:
+                    obs_m_enc = obs_m_enc.expand(batch_n, -1)
+                d_bm = mechanism(model, base_st, s0, a0, kind=Port.MOTHER, ridge=ridge, exclude_fact=exclude_fact)
+                base_ll = base_ll + log_score(d_bm, obs_m_enc).to(dtype=torch.float64)
+            if Port.DECISION in norm_obs:
+                obs_d_enc = _encode_observed(model, norm_obs[Port.DECISION])
+                if obs_d_enc.shape[0] == 1 and batch_n > 1:
+                    obs_d_enc = obs_d_enc.expand(batch_n, -1)
+                d_bd = mechanism(model, base_st, s0, a0, kind=Port.DECISION, mother=obs_m_enc, ridge=ridge, exclude_fact=exclude_fact)
+                base_ll = base_ll + log_score(d_bd, obs_d_enc).to(dtype=torch.float64)
+            if Port.VALUE in norm_obs:
+                obs_v = torch.as_tensor(norm_obs[Port.VALUE], dtype=torch.float64, device=dev).reshape(batch_n, -1)
+                from scripts.ib_local.navigation_internal_rollout import continuation
+                pred_raw, _ = continuation(model, model.encoder.weight.new_zeros((batch_n, int(model.encoder.out_features))), reward_valid=False)
+                pred_v = pred_raw.to(dtype=torch.float64, device=dev).reshape(batch_n, -1)
+                base_ll = base_ll - 0.5 * (obs_v - pred_v).square().mean(-1)
+            total_ll = torch.where(app_mask, total_ll, base_ll)
+            rec = replace(rec, out_of_scope=True)
     if missing_ports:
         rec = replace(rec, missing_ports=tuple(dict.fromkeys(missing_ports)))
     return total_ll, rec
@@ -3097,6 +3124,18 @@ def measure_template_counterfactual_contributions(
                 ll_with_val = float(log_score(d_with, enc_mother).mean())
                 with_arm = 'actual_base_state'
             else:
+                if not bool(tmpl.applicable(incoming_evidence.source).all()):
+                    out[tid] = dict(
+                        marginal_delta=0.0,
+                        joint_delta=0.0,
+                        measured=False,
+                        template_version=int(tmpl.version),
+                        separable=True,
+                        with_arm='none',
+                        attribution_mode='out_of_scope',
+                        reason='out_of_scope',
+                    )
+                    continue
                 ll_with, _ = program_joint_log_likelihood(
                     model, tmpl, bindings, obs_mother, state=without_state, archive=archive, ridge=ridge, exclude_fact=inc_fid,
                 )

@@ -244,11 +244,25 @@ def step(engine, directions, *, now=None, budget_bytes=None):
     if phase == 'express':
         ctx = getattr(engine, '_gaze_boundary_context', None) or {}
         dispatch = engine._event_dispatch_receipt
-        executed_templates = tuple(
-            getattr(engine, '_turn_executed_templates', ())
-            or getattr(engine.model, '_last_executed_templates', ())
-            or ()
-        )
+        chosen_q_state = getattr(engine, '_program_question_state', None)
+        chosen_ptids = tuple(getattr(chosen_q_state, 'prior_template_ids', ()) or ())
+        if chosen_ptids:
+            prior_n = len(getattr(chosen_q_state, 'prior_constraints', ()) or ())
+            executed_templates = tuple(
+                dict(
+                    template_id=str(tid),
+                    version=int(ver),
+                    participation='shared_prior',
+                    prior_count=prior_n,
+                )
+                for tid, ver in chosen_ptids
+            )
+        else:
+            executed_templates = tuple(
+                getattr(engine, '_turn_executed_templates', ())
+                or getattr(engine.model, '_last_executed_templates', ())
+                or ()
+            )
         voi_altered = bool(getattr(engine, '_turn_voi_altered_choice', False))
         last_expr = getattr(engine, '_last_expression_receipt', None) or {}
         out_dec = getattr(engine, '_event_output_decision', None) or {}
@@ -302,7 +316,26 @@ def step(engine, directions, *, now=None, budget_bytes=None):
         archive = getattr(engine.model, '_causal_archive', None)
         clock_now = int(getattr(engine.model.memory, 'clock', 0))
         executed_tmpls = ()
-        if pending is not None and linked_pending:
+        settle_ctx_early = getattr(engine, '_last_decision_settlement_context', None) or {}
+        real_base_early = settle_ctx_early.get('base_state')
+        real_base_ptids = tuple(getattr(real_base_early, 'prior_template_ids', ()) or ())
+        if real_base_ptids:
+            prior_n_early = len(getattr(real_base_early, 'prior_constraints', ()) or ())
+            executed_tmpls = tuple(
+                dict(
+                    template_id=str(tid),
+                    version=int(ver),
+                    participation='shared_prior',
+                    prior_count=prior_n_early,
+                )
+                for tid, ver in real_base_ptids
+            )
+            voi_altered = bool(
+                pending.get('voi_altered_choice', False)
+                if (pending is not None and linked_pending)
+                else getattr(engine, '_turn_voi_altered_choice', False)
+            )
+        elif pending is not None and linked_pending:
             executed_tmpls = tuple(pending.get('executed_templates') or ())
             voi_altered = bool(pending.get('voi_altered_choice', False))
         else:
