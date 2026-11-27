@@ -138,16 +138,26 @@ class CausalProgramEngine(PersistentQuestionEngine):
             from scripts.ib_local.relation_evidence import mechanism_evidence,fact_reference
             ox,oy,_,refs=dataset(self.model,state.organization)
             actual=path['mother']
-            actual_refs=[fact_reference(e) for e in mechanism_evidence(self.model,state,Port.MOTHER)]
-            prior_n=int(actual.get('prior_count',0) or 0)
-            ax=actual['x'][:-prior_n] if prior_n>0 else actual['x']
-            ay=actual['y'][:-prior_n] if prior_n>0 else actual['y']
-            equal=(refs==actual_refs and ox.shape==ax.shape and oy.shape==ay.shape and
-                   torch.allclose(ox,ax,atol=1e-6,rtol=1e-6) and
-                   torch.allclose(oy,ay,atol=1e-6,rtol=1e-6))
+            local_evs=mechanism_evidence(self.model,state,Port.MOTHER)
+            actual_refs=[fact_reference(e) for e in local_evs]
+            bound_n=int(actual.get('bound_evidence', len(actual_refs)))
+            ax=actual['x'][:bound_n]
+            ay=actual['y'][:bound_n]
+            eff_fmask=actual.get('feature_mask', None)
+            if eff_fmask is not None and local_evs:
+                from scripts.ib_local.causal_relation_program import _bound_evidence_design
+                legacy_flag = getattr(self.model, 'joint_relation_update_schema', None) != 1
+                ox_cmp, oy_cmp = _bound_evidence_design(
+                    self.model, local_evs, Port.MOTHER, False, legacy_flag, feature_mask=eff_fmask,
+                )
+            else:
+                ox_cmp, oy_cmp = ox, oy
+            equal=(refs==actual_refs and ox_cmp.shape==ax.shape and oy_cmp.shape==ay.shape and
+                   torch.allclose(ox_cmp,ax,atol=1e-6,rtol=1e-6) and
+                   torch.allclose(oy_cmp,ay,atol=1e-6,rtol=1e-6))
             if not equal:raise RuntimeError('prediction and organization used different evidence')
             self._evidence_contract_before=dict(same_facts=True,same_design=True,same_residual=True,
-                episode_ids=refs,items=len(refs))
+                episode_ids=refs,items=len(refs),feature_mask=eff_fmask)
         blind, blind_packet = continuation(self.model, self.model.encoder(source),
                                            reward_valid=self.reward_label_valid(wood=True))
         immediate = self._gain_forecast['mean']

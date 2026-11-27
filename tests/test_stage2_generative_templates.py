@@ -1055,5 +1055,15 @@ def test_true_conditioning_quadrature_missing_ports_and_all_role_frame_updates(t
                 archive=archive, ridge=0.1, num_samples=128,
             )
             assert mc_audit['audited'] is True and math.isfinite(mc_audit['ll_abs_diff']) and math.isfinite(mc_audit['mean_max_diff'])
+
+            # (g) Evidence-contract local slice (`[:bound_evidence]`) stays exact under persistent stats, masked templates, and mixtures.
+            loc_ev = Evidence(s_q, a_q, _raw_for_desired_enc(model, _baseline_prior(model, s_q, a_q) + 0.3 * torch.ones(1, enc_dim)), Port.MOTHER, True, fact_id='inline:loc_contract')
+            for st_case in (
+                replace(base_single, constraints=(loc_ev,)),
+                replace(mix_state, constraints=(loc_ev,)),
+            ):
+                d_case = crp.mechanism(model, st_case, s_q, a_q, kind=Port.MOTHER, ridge=0.1)
+                bn = int(d_case['bound_evidence'])
+                assert bn == 1 and d_case['x'][:bn].shape[0] == 1 and d_case['y'][:bn].shape[0] == 1
     finally:
         archive.close()

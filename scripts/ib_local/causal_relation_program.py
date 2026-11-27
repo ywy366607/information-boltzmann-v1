@@ -665,11 +665,20 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                 )
                 for wk, (comp, d) in zip(w_t.tolist(), comp_dists)
             )
-            ref_d = comp_dists[0][1]
+            ref_d = next((d for c, d in comp_dists if c.get('feature_mask') is None), comp_dists[0][1])
+            mix_x = ref_d['x']
+            mix_y = ref_d['y']
+            if all(c.get('feature_mask') is not None for c, _ in comp_dists):
+                from scripts.ib_local.relation_evidence import mechanism_evidence as _mech_ev
+                loc_evs = _mech_ev(model, state, kind, exclude=exclude, exclude_fact=exclude_fact)
+                if loc_evs:
+                    mix_x, mix_y = _bound_evidence_design(model, loc_evs, kind, False, legacy, feature_mask=None)
             ptids = tuple(getattr(state, 'prior_template_ids', ()))
             total_prior_cnt = sum(int(d.get('prior_count', 0) or 0) for _, d in comp_dists)
             out_mix = dict(
                 ref_d,
+                x=mix_x,
+                y=mix_y,
                 mean=mix_mean64.to(dtype=dt_m),
                 scale2=mix_var64.to(dtype=dt_m),
                 df=mix_df,
