@@ -1056,7 +1056,8 @@ def test_true_conditioning_quadrature_missing_ports_and_all_role_frame_updates(t
             )
             assert mc_audit['audited'] is True and math.isfinite(mc_audit['ll_abs_diff']) and math.isfinite(mc_audit['mean_max_diff'])
 
-            # (g) Evidence-contract local slice (`[:bound_evidence]`) stays exact under persistent stats, masked templates, and mixtures.
+            # (g) Evidence-contract local slice (`[:bound_evidence]`) & response_hypotheses stay consistent
+            # under persistent stats, masked templates, and all-masked mixtures with len(x) > observation_directions width.
             loc_ev = Evidence(s_q, a_q, _raw_for_desired_enc(model, _baseline_prior(model, s_q, a_q) + 0.3 * torch.ones(1, enc_dim)), Port.MOTHER, True, fact_id='inline:loc_contract')
             for st_case in (
                 replace(base_single, constraints=(loc_ev,)),
@@ -1065,5 +1066,58 @@ def test_true_conditioning_quadrature_missing_ports_and_all_role_frame_updates(t
                 d_case = crp.mechanism(model, st_case, s_q, a_q, kind=Port.MOTHER, ridge=0.1)
                 bn = int(d_case['bound_evidence'])
                 assert bn == 1 and d_case['x'][:bn].shape[0] == 1 and d_case['y'][:bn].shape[0] == 1
+
+            # All-masked 2-component mixture (action_only + condition_only) with >8 total rows (local + prior).
+            extra_locs = tuple(
+                Evidence(
+                    s_q + 0.01 * (i + 1), a_q + 0.01 * (i + 1),
+                    _raw_for_desired_enc(model, _baseline_prior(model, s_q + 0.01 * (i + 1), a_q + 0.01 * (i + 1)) + 0.1 * torch.ones(1, enc_dim)),
+                    Port.MOTHER, True, fact_id=f'inline:loc_m_{i}',
+                )
+                for i in range(6)
+            )
+            extra_priors = tuple(
+                Evidence(
+                    s_q - 0.02 * (i + 1), a_q + 0.02 * (i + 1),
+                    _raw_for_desired_enc(model, _baseline_prior(model, s_q - 0.02 * (i + 1), a_q + 0.02 * (i + 1)) - 0.1 * torch.ones(1, enc_dim)),
+                    Port.MOTHER, True, fact_id=f'inline:pri_m_{i}',
+                )
+                for i in range(5)
+            )
+            all_mask_comps = (
+                dict(template_id='tmpl:m_act', version=1, weight=0.55, feature_mask='action_only', structure_signature='sig:act', facts=extra_priors, stats=None),
+                dict(template_id='tmpl:m_cond', version=1, weight=0.45, feature_mask='condition_only', structure_signature='sig:cond', facts=extra_priors, stats=None),
+            )
+            all_mask_state = replace(
+                base_multi,
+                constraints=extra_locs,
+                prior_constraints=extra_priors,
+                prior_weight=0.5,
+                prior_sufficient_stats=None,
+                prior_feature_mask=None,
+                prior_structure_signature='',
+                prior_structure_components=all_mask_comps,
+                prior_template_ids=(('tmpl:m_act', 1), ('tmpl:m_cond', 1)),
+            )
+            orig_id_rev = getattr(model, 'identity_preview_revision', 0)
+            try:
+                for id_rev in (1, 0):
+                    model.identity_preview_revision = id_rev
+                    d_am = crp.mechanism(model, all_mask_state, s_q, a_q, kind=Port.MOTHER, ridge=0.1)
+                    assert d_am['x'].shape[0] == 11 and d_am['kernel'].shape == (11, 11)
+                    assert d_am.get('ref_feature_mask') == 'action_only'
+                    if id_rev == 1:
+                        assert len(d_am['fact_identities']) == 11
+                    c_h, p_h, _ = crp.response_hypotheses(model, d_am)
+                    assert torch.isfinite(c_h).all() and torch.isfinite(p_h).all()
+                    ox_cmp, oy_cmp = crp._bound_evidence_design(
+                        model, extra_locs, Port.MOTHER, False, False, feature_mask=d_am.get('ref_feature_mask'),
+                    )
+                    bn_am = int(d_am['bound_evidence'])
+                    assert bn_am == 6
+                    torch.testing.assert_close(d_am['x'][:bn_am], ox_cmp, atol=1e-6, rtol=1e-6)
+                    torch.testing.assert_close(d_am['y'][:bn_am], oy_cmp, atol=1e-6, rtol=1e-6)
+            finally:
+                model.identity_preview_revision = orig_id_rev
     finally:
         archive.close()

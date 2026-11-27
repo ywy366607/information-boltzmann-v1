@@ -329,11 +329,16 @@ def mechanism_hypotheses(distribution, query, directions, observation_directions
     prior = directions[:, :query.shape[1]] / math.sqrt(r_scalar)
     if 'kernel' in distribution and distribution['kernel'] is not None:
         x, kernel = distribution['x'], distribution['kernel']
-        if 'fact_identities' in distribution:
+        n_rows = len(x)
+        if 'fact_identities' in distribution and len(distribution['fact_identities']) == n_rows:
             from scripts.ib_local.identity_preview import observation_noise
             eps = observation_noise(distribution['fact_identities'], observation_directions)
+        elif n_rows <= observation_directions.shape[1]:
+            eps = observation_directions[:, :n_rows]
         else:
-            eps = observation_directions[:, :len(x)]
+            from scripts.ib_local.identity_preview import observation_noise
+            extra_ids = tuple(f'extra_row:{i}' for i in range(observation_directions.shape[1], n_rows))
+            eps = torch.cat((observation_directions, observation_noise(extra_ids, observation_directions)), dim=1)
         latent = torch.einsum('nf,hfd->hnd', x, prior) + eps
         factor = distribution.get('factor')
         solved = (torch.linalg.solve(kernel[None], latent) if factor is None else
@@ -666,19 +671,10 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                 for wk, (comp, d) in zip(w_t.tolist(), comp_dists)
             )
             ref_d = next((d for c, d in comp_dists if c.get('feature_mask') is None), comp_dists[0][1])
-            mix_x = ref_d['x']
-            mix_y = ref_d['y']
-            if all(c.get('feature_mask') is not None for c, _ in comp_dists):
-                from scripts.ib_local.relation_evidence import mechanism_evidence as _mech_ev
-                loc_evs = _mech_ev(model, state, kind, exclude=exclude, exclude_fact=exclude_fact)
-                if loc_evs:
-                    mix_x, mix_y = _bound_evidence_design(model, loc_evs, kind, False, legacy, feature_mask=None)
             ptids = tuple(getattr(state, 'prior_template_ids', ()))
             total_prior_cnt = sum(int(d.get('prior_count', 0) or 0) for _, d in comp_dists)
             out_mix = dict(
                 ref_d,
-                x=mix_x,
-                y=mix_y,
                 mean=mix_mean64.to(dtype=dt_m),
                 scale2=mix_var64.to(dtype=dt_m),
                 df=mix_df,
@@ -688,6 +684,7 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                 prior_template_ids=ptids,
                 prior_scope=str(getattr(state, 'prior_scope', 'none')),
                 feature_mask=None,
+                ref_feature_mask=ref_d.get('feature_mask'),
             )
             if total_prior_cnt > 0 and ptids:
                 model._last_executed_templates = [

@@ -143,7 +143,7 @@ class CausalProgramEngine(PersistentQuestionEngine):
             bound_n=int(actual.get('bound_evidence', len(actual_refs)))
             ax=actual['x'][:bound_n]
             ay=actual['y'][:bound_n]
-            eff_fmask=actual.get('feature_mask', None)
+            eff_fmask=actual.get('ref_feature_mask', actual.get('feature_mask', None))
             if eff_fmask is not None and local_evs:
                 from scripts.ib_local.causal_relation_program import _bound_evidence_design
                 legacy_flag = getattr(self.model, 'joint_relation_update_schema', None) != 1
