@@ -42,6 +42,17 @@ GAMMA = .8
 WITNESS = 32
 WINDOW = 128
 
+EVIDENCE_MEASURED_EXTERNAL = 'measured_external'
+EVIDENCE_DEFINED_ZERO_IMMEDIATE = 'defined_zero_immediate'
+EVIDENCE_INTERNAL_CONSOLIDATION = 'internal_consolidation'
+EVIDENCE_PENDING_UNMEASURED = 'pending_unmeasured'
+EVIDENCE_KINDS = (
+    EVIDENCE_MEASURED_EXTERNAL,
+    EVIDENCE_DEFINED_ZERO_IMMEDIATE,
+    EVIDENCE_INTERNAL_CONSOLIDATION,
+    EVIDENCE_PENDING_UNMEASURED,
+)
+
 
 def choice_replay_error(replayed, sampled, habit):
     """Compare available choices even when their finite logits are large."""
@@ -65,6 +76,8 @@ class WitnessEngine(ImaginingEngine):
         self.w_rng = np.random.default_rng(131)
         self.prev = None          # what cycle t-1 left for its TD label
         self.delayed_applied = 0
+        self.context_baselines = {}
+        self.context_baseline_schema = 0
 
     def settlement_value(self, witness_change, continuation_progress, joint_progress=None):
         """Select the actual label before memory, TD and interoception consume it."""
@@ -181,7 +194,10 @@ class WitnessEngine(ImaginingEngine):
             # A pending old-objective credit remains payable at migration,
             # but must not bootstrap into the value of a different objective.
             same_kind = self.prev.get('settlement_kind', 'witness') == getattr(self, 'settlement_kind', 'witness')
-            td = self._settle_previous(self.prev['g'] + (self.gamma*v_now/SCALE if same_kind else 0.))
+            td = self._settle_previous(
+                self.prev['g'] + (self.gamma*v_now/SCALE if same_kind else 0.),
+                same_kind=same_kind,
+            )
             if not same_kind:
                 td['objective_boundary'] = True
         probe_raw = np.concatenate((response[-1:], heldout))
@@ -233,7 +249,10 @@ class WitnessEngine(ImaginingEngine):
         admitted = self._admit(response, response_probs, token_ce, own)
         self.prev = dict(g=g, slot=slot, actor=actor, inputs=record['critic_inputs'][record['choice']].detach(),
                          value=float(record['values'][record['choice']]), choice=record['choice'],
-                         settlement_kind=getattr(self, 'settlement_kind', 'witness'))
+                         settlement_kind=getattr(self, 'settlement_kind', 'witness'),
+                         evidence_kind=EVIDENCE_MEASURED_EXTERNAL,
+                         evidence_available=True,
+                         baseline_context='default')
         self.intero_raw = np.array([float(diag['ce']), SCALE*g, float(diag['latent'])])
         self.intero_stats.update(self.intero_raw)
         try:
@@ -279,17 +298,56 @@ class WitnessEngine(ImaginingEngine):
             # TD overwrites this scalar; it is no longer a mixed average.
             self.settlement_versions[prev['slot']] = settlement_code(prev.get('settlement_kind', 'witness'))
 
-    def _settle_previous(self, y):
-        """Learn a TD target while preserving measured gains in observed mode."""
+    def _settle_previous(self, y, *, same_kind=True):
+        """Learn a TD target while honoring explicit delayed-credit evidence semantics."""
         prev = self.prev
+        evidence_kind = str(prev.get('evidence_kind', EVIDENCE_MEASURED_EXTERNAL))
+        if evidence_kind not in EVIDENCE_KINDS:
+            raise ValueError(f'unknown delayed-credit evidence_kind: {evidence_kind}')
+        evidence_available = bool(
+            prev.get(
+                'evidence_available',
+                evidence_kind in (EVIDENCE_MEASURED_EXTERNAL, EVIDENCE_INTERNAL_CONSOLIDATION),
+            )
+        )
+        ctx_key = prev.get('baseline_context')
+        out = dict(
+            g=prev['g'],
+            y=y,
+            imagined=prev['value'],
+            choice=prev['choice'],
+            actor=None,
+            advantage=0.,
+            evidence_kind=evidence_kind,
+            evidence_available=evidence_available,
+            baseline_context=ctx_key,
+            continuation_credit_only=(evidence_kind == EVIDENCE_DEFINED_ZERO_IMMEDIATE),
+            critic_updated=False,
+            actor_credit_applied=False,
+        )
+        if evidence_kind == EVIDENCE_PENDING_UNMEASURED:
+            out['skipped_reason'] = 'pending_unmeasured'
+            return out
+        if evidence_kind == EVIDENCE_DEFINED_ZERO_IMMEDIATE and not same_kind:
+            out['skipped_reason'] = 'defined_zero_objective_boundary'
+            return out
+
         self._write_return_label(y)
         target = SCALE*y
-        out = dict(g=prev['g'], y=y, imagined=prev['value'], choice=prev['choice'], actor=None, advantage=0.)
         if getattr(self, 'reward_memory_kind', 'td') == 'observed' and prev.get('slot') is not None:
             memory = self.model.memory
             out.update(memory_label_kind='observed_gain',
                        memory_gain=float(memory.progress[prev['slot']]),
                        memory_gain_valid=bool(memory.progress_valid[prev['slot']]))
+        use_ctx = (getattr(self, 'context_baseline_schema', 0) == 1 and bool(ctx_key))
+        if use_ctx:
+            baselines = getattr(self, 'context_baselines', None)
+            if not isinstance(baselines, dict):
+                baselines = {}
+                self.context_baselines = baselines
+            baseline_before = float(baselines.get(ctx_key, self.baseline))
+        else:
+            baseline_before = float(self.baseline)
         if self.mode != 'silence':
             critic = self.model.kanli.critic
             inputs = prev['inputs']
@@ -308,7 +366,14 @@ class WitnessEngine(ImaginingEngine):
             error = (prev['value']-target)**2
             self.critic_error = error if self.critic_error is None else .98*self.critic_error+.02*error
             self.critic_count += 1
+            out['critic_updated'] = True
             out['actor'] = prev['actor']
-            out['advantage'] = y-self.baseline
-        self.baseline = self.baseline_decay*self.baseline + (1-self.baseline_decay)*y
+            out['actor_credit_applied'] = prev['actor'] is not None
+            out['advantage'] = y - baseline_before
+        baseline_after = self.baseline_decay * baseline_before + (1.0 - self.baseline_decay) * y
+        if use_ctx:
+            self.context_baselines[ctx_key] = baseline_after
+        self.baseline = self.baseline_decay * self.baseline + (1.0 - self.baseline_decay) * y
+        out['baseline_before'] = baseline_before
+        out['baseline_after'] = baseline_after
         return out

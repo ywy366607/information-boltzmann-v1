@@ -188,7 +188,8 @@ export function ensureNativeFamilyBuild({ packageRoot = DEFAULT_PACKAGE_ROOT } =
     if (fs.existsSync(path.join(from, 'locale'))) copyDirectory(path.join(from, 'locale'), path.join(to, 'locale'));
     if (fs.existsSync(path.join(from, 'lib/assets'))) copyDirectory(path.join(from, 'lib/assets'), path.join(to, 'lib/assets'));
   }
-  const stateSource = fs.readFileSync(path.join(root, 'family-state.mjs'), 'utf8').replaceAll('export ', '');
+  const historySource = fs.readFileSync(path.join(root, 'history-provenance.mjs'), 'utf8').replaceAll('export ', '');
+  const stateSource = historySource + '\n' + fs.readFileSync(path.join(root, 'family-state.mjs'), 'utf8').replace("import { speechFromHistory } from './history-provenance.mjs';", '').replaceAll('export ', '');
   const clientSource = fs.readFileSync(path.join(root, 'account-client.js'), 'utf8') + '\n'
     + fs.readFileSync(path.join(root, 'client-source.js'), 'utf8');
   // Reuse the loaded official settings form's own field classes; no new stylesheet.

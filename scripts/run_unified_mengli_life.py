@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import shutil
 import signal
+import subprocess
 import sys
 import time
 
@@ -110,8 +111,24 @@ def _restore_unified_state_if_present(port, base_world, *, skip_dsh_session: boo
     return True
 
 
+def _git_head_sha() -> str | None:
+    try:
+        res = subprocess.run(
+            ['git', 'rev-parse', 'HEAD'],
+            cwd=PROJECT,
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        return res.stdout.strip() or None
+    except Exception:
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--repair-observation-log', type=Path, default=None)
     parser.add_argument('--source', type=Path, default=DEFAULT_CHAMPION)
     parser.add_argument('--work', type=Path, default=Path('D:/mengli-unified-life-20261124'))
     parser.add_argument('--temp-root', type=Path, default=Path('D:/mengli-unified-life-tmp'))
@@ -148,17 +165,50 @@ def main():
                         help='Disable biological O(1) GazeObjectPointer (fall back to host presence/floor routing)')
     parser.add_argument('--enable-other-world', action='store_true',
                         help='Opt-in: enable persistent per-object stateful response predictor inside GazeObjectPointer (default OFF)')
+    parser.add_argument('--context-baseline', action='store_true',
+                        help='Enable strictly pre-decision context-conditioned TD baseline b(H_t) for main policy credit')
+    parser.add_argument('--no-question-chain-v2', action='store_true',
+                        help='Disable Option-1 question_evidence_chain upgrade (legacy shared_unknown behavior)')
+    parser.add_argument('--event-world-v21', action='store_true',
+                        help='Enable v21 strict past->present->future EventWorldAdapter & sequential STOP attention')
+    parser.add_argument('--stage1-prior-saturation', action='store_true',
+                        help='Opt-in: inherit shared/parent priors in fresh unknown pockets, log use_ledger, and score prospective forward utility B_j')
+    parser.add_argument('--stage1-prior-weight', type=float, default=0.5,
+                        help='Tempered weight in [0, 1] for inherited shared-prior facts in Stage I (default 0.5)')
+    parser.add_argument('--stage2-generative-templates', action='store_true',
+                        help='Opt-in: enable Stage II hierarchical growable ProgramTemplate library, Calm-window induction, and unified masking')
+    parser.add_argument('--stage2-calm-interval', type=int, default=4,
+                        help='Calm sensory piece interval for bounded Stage II template induction (default 4)')
+    parser.add_argument('--stage3-autocatalytic-loop', action='store_true',
+                        help='Opt-in: enable Stage III VOI-steered gaze, conflict recall, CGB-CPD budget allocation, and stagnation switcher')
+    parser.add_argument('--stage3-voi-scale', type=float, default=1.0,
+                        help='VOI steering gain multiplier for Stage III Wood channel (default 1.0)')
+    parser.add_argument('--stage3-stagnation-threshold', type=int, default=4,
+                        help='Consecutive stagnant windows before Stage III switcher escalates regime (default 4)')
+    parser.add_argument('--stage4-transport-growth', action='store_true',
+                        help='Opt-in: enable Stage IV covariant coordinate transport, deadlock-free growth branch, and tier ledger')
+    parser.add_argument('--stage4-attach-branch', action='store_true',
+                        help='Attach zero-output deadlock-free residual expansion branch on encoder output when Stage IV is enabled')
+    parser.add_argument('--optimizer-policy', type=str, default='inherit',
+                        choices=['inherit', 'budgeted', 'cgb_cpd'],
+                        help='Optimizer plasticity execution policy (inherit, budgeted, or cgb_cpd schema 3)')
+    parser.add_argument('--encoder-subspace-metric', action='store_true',
+                        help='Enable support-restricted closed-form encoder subspace proximal & anchor projection')
+    parser.add_argument('--no-encoder-subspace-metric', action='store_true',
+                        help='Disable automatic encoder subspace metric when running cgb_cpd')
+    parser.add_argument('--encoder-drift-budget', type=float, default=1e-4,
+                        help='Trust-region encoder drift budget epsilon when encoder subspace metric is enabled')
     parser.add_argument('--care-plan', type=str, default=None,
                         help='Optional explicit user parenting plan overriding adaptive stage plans')
-    parser.add_argument('--context-tokens', type=int, default=524288,
+    parser.add_argument('--context-tokens', type=int, default=65536,
                         choices=[8192, 32768, 65536, 131072, 262144, 524288],
-                        help='DSH Mother context window budget (default 524288 -> compacts at ~419K via official DSH 0.80/0.16 policy)')
+                        help='DSH Mother context window budget (default 65536 -> ~52K real trigger, retain 6144; most economical against cache-hit cost)')
     parser.add_argument('--fresh-mother-session', action='store_true',
                         help='Start a fresh Mother session at --context-tokens & --mother-policy instead of inheriting a legacy 8K session ref')
     parser.add_argument('--mother-policy', type=str, default='umwelt_mother_v1',
                         choices=['umwelt_mother_v1', 'responsive_v3'],
                         help='Mother constitutional system persona for fresh sessions (default umwelt_mother_v1)')
-    parser.add_argument('--reflect-every-turns', type=int, default=16,
+    parser.add_argument('--reflect-every-turns', type=int, default=24,
                         help='Trigger periodic Five-Element Mother Agent reflection & plan review every N Mother turns (0=off)')
     parser.add_argument('--mother-notes', type=Path, default=PROJECT / 'data/harness/mother_notes.md',
                         help='Markdown growth diary where Mother appends periodic MengLi-model reflections')
@@ -248,6 +298,35 @@ def main():
     )
     if not args.no_gaze_pointer:
         gaze_mod.configure(engine, config, enable_other_world=bool(args.enable_other_world))
+    if not args.no_question_chain_v2 and hasattr(engine, 'shared_unknown_schema'):
+        from scripts.ib_local import question_evidence_chain as qchain_mod
+        qchain_mod.configure(engine, config)
+    if args.optimizer_policy != 'inherit':
+        from scripts.ib_local import optimizer_policy as opt_pol
+        opt_pol.configure(engine, config, args.optimizer_policy, cycle)
+    use_esm = bool(args.encoder_subspace_metric or (args.optimizer_policy == 'cgb_cpd' and not args.no_encoder_subspace_metric))
+    esm_mod = None
+    if use_esm:
+        from scripts.ib_local import encoder_subspace_metric as esm_mod
+        esm_mod.configure(engine, config, drift_budget=float(args.encoder_drift_budget), post_step=True)
+    from scripts.ib_local import plasticity_contract as p_contract
+    p_contract.ensure_state(engine, config)
+    seeded_anchors = (
+        len(engine.encoder_subspace_metric_state.get('anchors', []))
+        if hasattr(engine, 'encoder_subspace_metric_state') else 0
+    )
+    opt_kind = str((config.get('optimizer_plasticity') or {}).get('kind', 'budgeted'))
+    gb_mode = str(engine.plasticity_contract_state.get('group_budget_mode', 'observe'))
+    git_head = _git_head_sha()
+    print(f'[UNIFIED] ESM anchors seeded={seeded_anchors} | plasticity_group_budget_mode={gb_mode} | optimizer={opt_kind}', flush=True)
+    if args.context_baseline:
+        engine.context_baseline_schema = 1
+        if not isinstance(getattr(engine, 'context_baselines', None), dict):
+            engine.context_baselines = {}
+    elif not hasattr(engine, 'context_baseline_schema'):
+        engine.context_baseline_schema = 0
+        if not isinstance(getattr(engine, 'context_baselines', None), dict):
+            engine.context_baselines = {}
 
     base_world = engine.world
     retained = getattr(base_world, 'retained', None) or {}
@@ -316,6 +395,40 @@ def main():
         port, base_world, skip_dsh_session=args.fresh_mother_session,
     )
     port.attach_engine(engine)
+    if args.repair_observation_log is not None:
+        from scripts.ib_local.event_observation import repair_observation_history
+        correction = repair_observation_history(port, args.repair_observation_log)
+        (work / "observation_correction.json").write_text(json.dumps(correction, ensure_ascii=False, indent=2), encoding="utf-8")
+    if args.event_world_v21:
+        port.attach_event_world_v21().bind_outbox_journal(work / "event_outbox.jsonl")
+    if args.stage1_prior_saturation:
+        from scripts.ib_local import stage1_prior_and_ledger as _st1
+        _st1.configure(engine, prior_weight=float(args.stage1_prior_weight))
+    if args.stage2_generative_templates:
+        from scripts.ib_local import stage2_generative_templates as _st2
+        _st2.configure(
+            engine,
+            calm_interval=int(args.stage2_calm_interval),
+            prior_weight=float(args.stage1_prior_weight),
+        )
+    if args.stage3_autocatalytic_loop:
+        from scripts.ib_local import stage3_autocatalytic_loop as _st3
+        _st3.configure(
+            engine,
+            voi_scale=float(args.stage3_voi_scale),
+            stagnation_threshold=int(args.stage3_stagnation_threshold),
+            prior_weight=float(args.stage1_prior_weight),
+        )
+    if args.stage4_transport_growth:
+        from scripts.ib_local import stage4_transport_and_growth as _st4
+        s4_cfg = _st4.configure(engine, attach_branch=bool(args.stage4_attach_branch))
+        config['stage4_transport_growth'] = dict(
+            schema=int(s4_cfg['schema']),
+            drift_mu_cap=float(s4_cfg['drift_mu_cap']),
+            contradiction_threshold=float(s4_cfg['contradiction_threshold']),
+            growth_rank=int(s4_cfg['growth_rank']),
+            attach_branch=bool(args.stage4_attach_branch),
+        )
     engine.world = port
     config['mother_mode'] = 'real'
     if not args.no_mother:
@@ -337,10 +450,28 @@ def main():
         mother_max_gap=int(args.mother_max_gap),
         mirror_ratio=float(args.mirror_ratio),
         chinese_corpus=(None if args.chinese_corpus is None else str(args.chinese_corpus.resolve())),
+        chinese_val_file=(None if args.chinese_val_file is None else str(args.chinese_val_file.resolve())),
         chinese_mix_ratio=float(port.sidecar_mix_ratio),
         dialogue_demo_corpus=(None if args.dialogue_demo_corpus is None else str(args.dialogue_demo_corpus.resolve())),
         dialogue_demo_ratio=float(port.dialogue_demo_ratio),
+        context_baseline_schema=int(getattr(engine, 'context_baseline_schema', 0)),
+        question_chain_v2=bool(not args.no_question_chain_v2 and getattr(engine, 'question_chain_schema', 0) >= 1),
+        stage1_prior_saturation=bool(args.stage1_prior_saturation or args.stage2_generative_templates or args.stage3_autocatalytic_loop),
+        stage1_prior_weight=float(args.stage1_prior_weight),
+        stage2_generative_templates=bool(args.stage2_generative_templates or args.stage3_autocatalytic_loop),
+        stage2_calm_interval=int(args.stage2_calm_interval),
+        stage3_autocatalytic_loop=bool(args.stage3_autocatalytic_loop),
+        stage3_voi_scale=float(args.stage3_voi_scale),
+        stage3_stagnation_threshold=int(args.stage3_stagnation_threshold),
+        stage4_transport_growth=bool(args.stage4_transport_growth),
+        optimizer_policy_kind=opt_kind,
+        encoder_subspace_metric=bool(use_esm),
+        encoder_subspace_metric_anchors=int(seeded_anchors),
+        plasticity_group_budget_mode=gb_mode,
+        mother_notes=str(args.mother_notes.resolve()),
+        git_head=git_head,
         restored_prior_port_state=restored_prior,
+        event_world_v21=bool(args.event_world_v21),
     )
 
     # Activation storage hooks identical to champion runner (bounded GPU & host commit for 4 GiB Windows WDDM).
@@ -630,7 +761,8 @@ def main():
             life_card=str(life_card_path),
             guard_status=str(guard_path),
             segments=[str(body_dir)],
-            storage_roots=[str(work)],
+            storage_roots=list(dict.fromkeys([str(work)] +
+                ([] if args.inbox_file is None else [str(args.inbox_file.resolve().parent)]))),
             inbox_file=(None if args.inbox_file is None else str(args.inbox_file.resolve())),
             start_cycle=int(start_cycle),
             target_cycle=None,
@@ -705,9 +837,15 @@ def main():
                     elif (not want_present) and port.mother_present and port.awaiting_reply_from != 'mother':
                         port.leave_scene('mother')
                         print(f'  [UMWELT @ {_life_elapsed():6.1f}s | cyc={cycle}] Mother stepped away -> solo book navigation ([在场] 书页)', flush=True)
+                if (not args.no_mother) and hasattr(port, 'maybe_auto_return_mother'):
+                    if port.maybe_auto_return_mother(_life_elapsed()):
+                        print(f'  [UMWELT @ {_life_elapsed():6.1f}s | cyc={cycle}] Mother returned on schedule ([在场] 书页, 妈妈)', flush=True)
 
                 t_step = time.perf_counter()
-                if not bool(engine.alif_executive_state['pending_spike']) and port.has_pending_interrupt():
+                if not bool(engine.alif_executive_state['pending_spike']) and (
+                    port.has_pending_interrupt()
+                    or (hasattr(port, 'has_followup_opportunity') and port.has_followup_opportunity())
+                ):
                     engine.alif_executive_state['pending_spike'] = True
                     engine.alif_executive_state['external_interrupt'] = True
                 is_spike = bool(engine.alif_executive_state['pending_spike'])
@@ -720,6 +858,18 @@ def main():
                 finally:
                     hooks[0] = None
                 step_dt = time.perf_counter() - t_step
+
+                if row.get('kind') == 'event_wait':
+                    # A transport poll is not a body cycle or training update.
+                    # Yield wall time; keep provider polling and cooperative stop responsive.
+                    time.sleep(min(0.25, max(0.0, float(args.budget_seconds) - _life_elapsed())))
+                    cur_life = _life_elapsed()
+                    if cur_life >= next_save_at:
+                        t_s0 = time.perf_counter()
+                        _publish_live_checkpoint(last_exec_row)
+                        pause_seconds += time.perf_counter() - t_s0
+                        next_save_at += float(args.save_every_seconds)
+                    continue
 
                 commit_info = None
                 if row.get('kind') == 'calm_sensory_piece':
@@ -739,6 +889,10 @@ def main():
                                 cycle=cycle,
                                 recent_flux=(flux_trajectory[-1] if flux_trajectory else None),
                                 notes_path=args.mother_notes,
+                                work_dir=work,
+                                elapsed_seconds=_life_elapsed(),
+                                enable_agent_tools=True,
+                                max_tool_rounds=3,
                             )
                             if refl is not None:
                                 print(
@@ -775,7 +929,7 @@ def main():
 
                 world_info = row.get('world') or {}
                 channel = world_info.get('channel', 'unknown')
-                if channel in ('dsh_mother', 'live_participant', 'tool'):
+                if channel in ('dsh_mother', 'live_participant', 'tool') or bool(world_info.get('child_text')) or bool(world_info.get('mother_reply')):
                     t_sum = port.telemetry_summary()
                     hr = t_sum.get('provider_hit_rate')
                     hr_str = 'n/a' if hr is None else f'{100.0 * hr:.1f}%'
@@ -865,6 +1019,9 @@ def main():
                     if cur_life >= next_save_at:
                         next_save_at += float(args.save_every_seconds)
                         print(f'  [SAVE @ {cur_life:6.1f}s | cyc={cycle}] saved periodic checkpoint.', flush=True)
+    except BaseException:
+        _write_guard('failed')
+        raise
     finally:
         if had_policy_attr:
             engine._policy_grad = original_policy
@@ -879,7 +1036,11 @@ def main():
     peak_vram_gib = (torch.cuda.max_memory_allocated() / (1024 ** 3)) if torch.cuda.is_available() else 0.0
 
     t_save0 = time.perf_counter()
-    ckpt_sha = _publish_live_checkpoint(last_exec_row)
+    try:
+        ckpt_sha = _publish_live_checkpoint(last_exec_row)
+    except BaseException:
+        _write_guard('failed')
+        raise
     stopped_early = bool(stop_reason)
     _write_guard('stopped' if stopped_early else 'completed')
     if stopped_early:
@@ -901,6 +1062,30 @@ def main():
     port_summary = port.telemetry_summary()
     alif_diag = alif.diagnostics(engine)
     hnet_diag = hnet_mod.diagnostics(engine)
+    esm_diag_summary = None
+    if esm_mod is not None and esm_mod.enabled(engine):
+        raw_esm = esm_mod.diagnostics(engine) or {}
+        esm_diag_summary = {k: v for k, v in raw_esm.items() if k != 'anchors'}
+    p_st = getattr(engine, 'plasticity_contract_state', None)
+    plasticity_diag = (
+        dict(
+            schema=p_st.get('schema'),
+            group_budget_mode=p_st.get('group_budget_mode', 'observe'),
+            settled_count=int(p_st.get('settled_count', 0)),
+            group_budgets=p_contract.current_group_budgets(engine),
+            last_settled_feedback=p_st.get('last_settled_feedback'),
+        )
+        if isinstance(p_st, dict) else None
+    )
+    from scripts.ib_local import scaling_order_metrics as _som
+    scaling_op_diag = None
+    if args.stage2_generative_templates or args.stage3_autocatalytic_loop:
+        try:
+            _ew = getattr(port, 'event_world_v21', None)
+            _live_cues = _ew.visible_cues() if _ew is not None else None
+            scaling_op_diag = _som.compute_operator_and_structure_metrics(engine, cues=_live_cues)
+        except Exception as _som_err:
+            scaling_op_diag = dict(error=f'{type(_som_err).__name__}: {_som_err}')
 
     # Free live body before independent restore eval.
     del engine, loaded, port
@@ -911,7 +1096,7 @@ def main():
     eval_out = None
     restore_exact = None
     if not args.skip_final_eval:
-        eval_out = evaluate_checkpoint(ckpt_path, work)
+        eval_out = evaluate_checkpoint(ckpt_path, work, chinese_val_file=args.chinese_val_file)
         alif_r = eval_out.get('alif_restored') or {}
         restore_exact = (
             int(eval_out['cycle']) == int(cycle)
@@ -924,7 +1109,16 @@ def main():
         schema=1,
         source=dict(path=str(source), sha256=source_sha, cycle=start_cycle),
         output=dict(checkpoint=str(ckpt_path), sha256=ckpt_sha, cycle=int(cycle)),
+        provenance=dict(
+            git_head=git_head,
+            source_sha256=source_sha,
+            mother_notes=str(args.mother_notes.resolve()),
+            esm_seeded_anchors=int(seeded_anchors),
+            plasticity_group_budget_mode=gb_mode,
+        ),
         config=config.get('unified_world_port'),
+        encoder_subspace_metric=_safe_json_value(esm_diag_summary),
+        plasticity_contract=_safe_json_value(plasticity_diag),
         timing=dict(
             life_seconds=round(life_seconds, 3),
             save_seconds=round(save_seconds, 3),
@@ -939,6 +1133,12 @@ def main():
         unified_port=port_summary,
         hnet=hnet_diag,
         flux_trajectory=flux_trajectory,
+        scaling_order_metrics=_safe_json_value(dict(
+            trajectory=_som.compute_trajectory_order_parameters(
+                flux_trajectory, resource_key='run_external_bytes', loss_key='combined_16384_nll'
+            ),
+            operator_structure=scaling_op_diag,
+        )),
         dialogue_samples=dialogue_log[-32:],
         evaluation=eval_out,
         restore_exact=restore_exact,

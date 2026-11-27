@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createFamilyClient, projectFamilyEvents, projectFamilyHistory } from '../family-state.mjs';
+import { createFamilyClient, projectFamilyEvents, projectFamilyHistory, projectUmweltTrajectory } from '../family-state.mjs';
 import { buildNativeFamilyPatch } from '../profile.mjs';
 import { DEFAULT_PACKAGE_ROOT } from '../build.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -58,6 +58,22 @@ test('saved source history keeps raw roles and stable keys without inventing del
   assert.ok(nodes.every(node => node.anchorSeq < 0));
   assert.equal(projectFamilyHistory(history, cache)[0], nodes[0]);
   assert.equal(projectFamilyEvents([], cache).length, 0);
+});
+
+test('live observer displays receipt-backed events without duplicating Mother session history', () => {
+  const history = { turns: [{ role: 'user', content: '[梦漓] hi [语言] English' },
+    { role: 'assistant', content: 'Hello.' }] };
+  const cache = new Map();
+  assert.equal(projectFamilyHistory(history, cache).length, 2);
+  const live = { observation: { run_id: 'continued-life' } };
+  assert.deepEqual(projectFamilyHistory(history, cache, live), []);
+  const actual = event(9, 'mother');
+  actual.utterance.text = 'hi'; actual.delivered.text = 'Hello.';
+  const nodes = [...projectFamilyHistory(history, cache, live), ...projectFamilyEvents([actual], cache)];
+  assert.equal(nodes.length, 2);
+  assert.equal(nodes[1].data.content[0].text, 'Hello.');
+  assert.equal(history.turns.length, 2, 'source history remains intact');
+  assert.match(fs.readFileSync(root + 'chat-hook.js', 'utf8'), /projectHistory\(snapshot\.history, cache, snapshot\.state\)/);
 });
 
 test('same-origin GET/SSE and parent say publish only saved records with no DS prompt', async () => {
@@ -297,4 +313,72 @@ test('official InputHub pins body sink, never falls back, and mom retains its ex
   assert.equal(sends.length, 0);
   await hub.sink(session, 'mom', [], 'queue', undefined, () => {}, false);
   assert.equal(sends[0][1], 'mom');
+});
+
+
+test('context compaction and caregiver packets never impersonate child speech', () => {
+  const history = {turns: [
+    {role:'user',content:'This is an automatically generated checkpoint condensing an earlier span <compacted-summary>profile</compacted-summary>'},
+    {role:'user',content:'[仅见书页]\n[书页] of many\n[梦漓] - Nignits b\n[语言] speak English'},
+    {role:'assistant',content:'I did not understand that.'},
+  ]};
+  const nodes=projectFamilyHistory(history);
+  assert.equal(nodes.length,2);
+  assert.equal(nodes[0].data.blocks[0].text,'**梦漓**\n\n- Nignits b');
+  assert.ok(!JSON.stringify(nodes).includes('compacted-summary'));
+});
+
+test('mother speech hides executed book directives and preserves quoted examples', () => {
+  const history = {turns: [
+    {role:'assistant',content:'我们一起看。@翻书:故事'},
+    {role:'assistant',content:'@翻书:故事 一起看吧。'},
+    {role:'assistant',content:'书上写着“@翻书:故事”。'},
+  ]};
+  const text = projectFamilyHistory(history).map(node => node.data.content[0].text);
+  assert.ok(text[0].endsWith('我们一起看。'));
+  assert.ok(text[1].endsWith('一起看吧。'));
+  assert.ok(text[2].includes('“@翻书:故事”'));
+});
+
+test('a mixed receive batch keeps speakers and delayed response targets separate', () => {
+  const input = [
+    {status:'committed',cursor:1,utterance:{text:'你好'},umwelt:{channel:'event_expression',action_id:'a2'}},
+    {status:'committed',cursor:2,observation:{text:'mixed'},umwelt:{channel:'event_receive',received_messages:[
+      {speaker_id:'mother',consumption_id:'r1',text:'上次的回答',reply_to_action_ids:['a1']},
+      {speaker_id:'mother',consumption_id:'r2',text:'你好呀',reply_to_action_ids:['a2']},
+      {speaker_id:'book',consumption_id:'r3',text:'书页原文',reply_to_action_ids:[]},
+    ]}},
+  ];
+  const rows=projectFamilyEvents(input);
+  assert.equal(rows.length,3);
+  assert.deepEqual(rows.slice(1).map(n=>n.data.content[0].text),['上次的回答','你好呀']);
+  assert.deepEqual(rows.slice(1).map(n=>n.family.label),['妈妈 · 较早的回复','妈妈 · 回应「你好」']);
+  assert.deepEqual(rows.slice(1).map(n=>n.family.actor),['mother','mother']);
+  assert.equal(new Set(rows.map(n=>n.key)).size,3);
+  assert.equal(input[1].umwelt.received_messages[2].text,'书页原文');
+});
+
+
+test('MengLi view shows interaction and searches, while trajectory retains passive pages', () => {
+  const events = [
+    { ...event(101, 'world'), utterance:{text:''}, delivered:undefined,
+      observation:{text:'ambient page'}, umwelt:{channel:'event_receive',speaker:'book',
+        gain_status:'new_concern',metal_g:0,received_messages:[{speaker_id:'book',text:'ambient page',event_id:'p1',consumption_id:'c1',reply_to_action_ids:[]}]} },
+    { ...event(102), utterance:{text:'snow leopard'}, delivered:undefined,
+      umwelt:{channel:'event_expression',action_id:'a1',gain_status:'pending',metal_g:0,response_nll:0} },
+    { ...event(103,'world'), utterance:{text:''}, delivered:undefined,
+      observation:{text:'search result'}, umwelt:{channel:'event_receive',speaker:'book',
+        gain_status:'new_concern',metal_g:0,received_messages:[{speaker_id:'book',text:'search result',event_id:'p2',consumption_id:'c2',reply_to_action_ids:['a1'],metadata:{interaction_kind:'book_search',query_text:'snow leopard'}}]} },
+  ];
+  const chat=projectFamilyEvents(events);
+  assert.equal(chat.length,2);
+  assert.ok(!JSON.stringify(chat).includes('ambient page'));
+  assert.equal(chat[1].family.label,'检索「snow leopard」');
+  assert.equal(chat[1].data.content[0].text,'search result');
+  const trace=projectUmweltTrajectory(events);
+  assert.equal(trace.length,3);
+  assert.equal(trace.find(x=>x.cycle===102).metalG,null);
+  assert.equal(trace.find(x=>x.cycle===102).nll,null);
+  assert.equal(trace.find(x=>x.cycle===101).gainStatus,'new_concern');
+  assert.equal(trace.find(x=>x.cycle===101).isSocial,false);
 });

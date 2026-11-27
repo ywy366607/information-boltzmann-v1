@@ -209,12 +209,16 @@ class ExperienceMemory(TransitionMemory):
 
     @torch.no_grad()
     def commit_episode(self, source, action, short, long, encoder, *, progress=None, source_time=None,
-                       intervening=None, intervention_count=0):
+                       intervening=None, intervention_count=0, observed_horizon=None):
         """Call once only after the actual successors and optional probe exist."""
         inputs = (source, action, short, long)
         if any(x.shape != (self.width,) or not torch.isfinite(x).all() for x in inputs):
             raise ValueError('each observed feature must be a finite width vector')
-        if source_time is None or not 0 <= source_time or source_time + self.long > int(self.clock):
+        req_horizon = (
+            self.long if observed_horizon is None
+            else max(1, min(self.long, int(observed_horizon)))
+        )
+        if source_time is None or not 0 <= source_time or source_time + req_horizon > int(self.clock):
             raise ValueError('source and long successor must both be observed before commit')
         if progress is not None and not torch.isfinite(torch.as_tensor(progress)).all():
             raise ValueError('nonfinite progress')

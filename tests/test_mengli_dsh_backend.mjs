@@ -95,6 +95,17 @@ test('official prefix fork excludes future, retains lineage, rejects mismatched 
   await assert.rejects(r.restore({ branch_id: 'bad-ref', checkpoint_ref: { ...old, summary_version: 99 } }), { code: 'INVALID_CHECKPOINT' });
 });
 
+test('caregiver sampling settings stay session-local and survive restore', async t => {
+  const f = await fixture(t);
+  const low = (await f.runtime.restore(restore('low', [], {temperature:0.7}))).checkpoint_ref;
+  const high = (await f.runtime.restore(restore('high', [], {temperature:1.3}))).checkpoint_ref;
+  const settled = await turn(f.runtime, 'low', low, 'one', 'low first');
+  await turn(f.runtime, 'high', high, 'one', 'high first');
+  const runtime = await f.restart();
+  await turn(runtime, 'low', settled.checkpoint_ref, 'two', 'low restored');
+  assert.deepEqual(f.transport.calls.map(call => call.temperature), [0.7, 1.3, 0.7]);
+});
+
 test('official Basic caregiver summarize hook: forced compact, persistent restore, identical next wire/cache', async t => {
   const f = await fixture(t);
   let r = f.runtime;
@@ -187,7 +198,7 @@ test('HTTP bridge is loopback/same-origin JSON only and reports real state witho
   const post = (route, body, headers = {}) => fetch(origin + route, { method: 'POST',
     headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
   assert.equal((await fetch(origin + '/health')).status, 200);
-  assert.equal((await (await fetch(origin)).json()).service, 'mengli-body-bridge');
+  assert.equal((await (await fetch(origin)).json()).service, 'mengli-membrane-bridge');
   for (const asset of ['intro.css', 'life.css', 'intro.js', 'family.js', 'family.css', 'mengli-mark.svg']) {
     assert.equal((await fetch(`${origin}/${asset}`)).status, 404, 'Retired custom frontend is not mounted');
   }

@@ -32,6 +32,7 @@ pre-linguistic gaze & pointing (direction precedes syntax and self-other models)
 from __future__ import annotations
 
 import base64
+from collections import OrderedDict
 import copy
 import math
 
@@ -224,6 +225,24 @@ class _DualChannelHead(nn.Module):
         nn.init.zeros_(self.observe_to_action.weight)
 
 
+class _SequentialSelectHead(nn.Module):
+    """Companion O(1) sequential multi-select + STOP head (`v21`) kept outside `nn.Module` child tree."""
+
+    def __init__(self, d_model: int, d_gaze: int, device: torch.device):
+        super().__init__()
+        self.sel_in_proj = nn.Linear(d_model, d_gaze, bias=False, device=device, dtype=torch.float32)
+        self.sel_out_proj = nn.Linear(d_model, d_gaze, bias=False, device=device, dtype=torch.float32)
+        self.stop_in_head = nn.Linear(d_gaze + 3, 1, bias=True, device=device, dtype=torch.float32)
+        self.stop_out_head = nn.Linear(d_gaze + 3, 1, bias=True, device=device, dtype=torch.float32)
+        self.unread_cue_weight = nn.Parameter(torch.tensor(0.5, device=device, dtype=torch.float32))
+        nn.init.zeros_(self.sel_in_proj.weight)
+        nn.init.zeros_(self.sel_out_proj.weight)
+        nn.init.zeros_(self.stop_in_head.weight)
+        nn.init.zeros_(self.stop_in_head.bias)
+        nn.init.zeros_(self.stop_out_head.weight)
+        nn.init.zeros_(self.stop_out_head.bias)
+
+
 class GazeObjectPointer(nn.Module):
     """Constant-parameter O(1) dynamic cross-attention pointer + target-action conditioning."""
 
@@ -278,6 +297,9 @@ class GazeObjectPointer(nn.Module):
         dual = _DualChannelHead(self.d_model, self.d_gaze, dev)
         self.__dict__['_dual_channel'] = dual
         self._dual_opt = torch.optim.Adam(dual.parameters(), lr=self.lr)
+        seq = _SequentialSelectHead(self.d_model, self.d_gaze, dev)
+        self.__dict__['_seq_head'] = seq
+        self._seq_opt = torch.optim.Adam(seq.parameters(), lr=self.lr)
         # Companion per-object persistent Other/World latent state model (lazily sized to `encoder.out_features`).
         self.__dict__['_other_world_model'] = None
         self._other_opt: torch.optim.Optimizer | None = None
@@ -293,6 +315,11 @@ class GazeObjectPointer(nn.Module):
         self.interaction_mode_counts: dict[str, int] = {}
         self.last_decision: dict | None = None
         self._pending: dict | None = None
+        self._pending_ledger: OrderedDict[str, dict] = OrderedDict()
+        self._max_pending_ledger: int = 64
+        self._policy_version: int = 0
+        self._decision_seq: int = 0
+        self._applied_credit_keys: set[tuple[str, str, str, int]] = set()
 
     @property
     def device(self) -> torch.device:
@@ -340,6 +367,12 @@ class GazeObjectPointer(nn.Module):
         if dual.out_null_logit.device != self.device:
             dual.to(self.device)
         return dual
+
+    def _seq(self) -> _SequentialSelectHead:
+        seq: _SequentialSelectHead = self.__dict__['_seq_head']
+        if seq.unread_cue_weight.device != self.device:
+            seq.to(self.device)
+        return seq
 
     def _ensure_other_world(self, d_latent: int) -> _OtherWorldModel:
         owm: _OtherWorldModel | None = self.__dict__.get('_other_world_model')
@@ -435,6 +468,15 @@ class GazeObjectPointer(nn.Module):
             return action
         delta = self.target_offset(obj_id, observe_id=observe_id, like=action)
         return action + delta
+
+    @torch.no_grad()
+    def condition_action_per_object(
+        self,
+        action: torch.Tensor,
+        recipient_ids: tuple[str, ...] | list[str],
+    ) -> dict[str, torch.Tensor]:
+        """Keep per-recipient conditioned action predictions separate instead of collapsing via mean."""
+        return {str(rid): self.condition_action(action, str(rid)) for rid in recipient_ids if str(rid) != 'none'}
 
     @torch.no_grad()
     def observe_object(self, engine, obj_id: str, raw_bytes: bytes, *, fuse_body_state: bool = True) -> None:
@@ -790,6 +832,643 @@ class GazeObjectPointer(nn.Module):
         )
         self.last_decision = dec
         return dec
+
+    def _build_voi_prior_vec(self, unscaled_voi: torch.Tensor, chi_voi: torch.Tensor) -> torch.Tensor:
+        """Build clamped zero-mean VOI logit prior differentiable wrt `chi_voi`."""
+        raw_scaled = unscaled_voi.float() * torch.exp(chi_voi.float().clamp(-0.7, 0.9))
+        return ((raw_scaled - raw_scaled.mean()) * float(self.causal_prior_scale)).clamp(-2.0, 2.0)
+
+    def _record_pending_decision(self, entry: dict) -> str:
+        self._decision_seq += 1
+        did = f'dec_{entry["kind"]}:{self._decision_seq}'
+        entry['decision_id'] = did
+        # Freeze the decision-time baseline and score eligibility, including STOP.
+        baselines = self.__dict__.setdefault('_event_baselines', {})
+        entry['baseline_key'] = str(entry['kind']) + ':' + ','.join(sorted(entry.get('ids', ())))
+        entry['baseline_at_decision'] = float(baselines.get(entry['baseline_key'], 0.0))
+        dev = self.device
+        voi_from_st3 = bool(entry.get('voi_from_st3')) and entry.get('unscaled_voi_vec') is not None
+        if entry.get('sampled') and entry.get('steps_meta'):
+            with torch.enable_grad():
+                chi_t = None
+                if voi_from_st3:
+                    chi_t = torch.tensor(
+                        float(entry.get('voi_scale_log_at_decision', 0.0)),
+                        device=dev, dtype=torch.float32, requires_grad=True,
+                    )
+                    prior_arg = self._build_voi_prior_vec(entry['unscaled_voi_vec'].to(dev), chi_t)
+                else:
+                    prior_arg = entry['prior_vec'].to(dev)
+                obj_s = entry.get('obj_states')
+                replay = self._eval_sequential_logits(
+                    kind=entry['kind'], h=entry['h'].to(dev), u=entry['u'].to(dev), ctx=entry['ctx'].to(dev),
+                    keys=entry['keys'].to(dev), recency=entry['recency'].to(dev),
+                    obj_states=(None if obj_s is None else obj_s.to(dev)),
+                    unread_flags=entry['unread_flags'].to(dev), prior_vec=prior_arg,
+                    steps_meta=entry['steps_meta'],
+                    stop_logit_bias=float(entry.get('stop_logit_bias', 0.0)))
+                params = list(self.parameters()) + list(self._dual().parameters()) + list(self._seq().parameters())
+                score = replay['path_logp']
+                entry['behavior_logp'] = float(score.detach())
+                grad_targets = params + ([chi_t] if chi_t is not None else [])
+                gradients = torch.autograd.grad(score, grad_targets, allow_unused=True)
+                for i, g in enumerate(gradients[:len(params)]):
+                    if g is not None:
+                        entry[f'eligibility_{i}'] = g.detach().cpu().clone()
+                if chi_t is not None:
+                    g_chi = gradients[-1]
+                    entry['voi_logp_grad'] = float(g_chi.detach().item()) if g_chi is not None else 0.0
+                else:
+                    entry['voi_logp_grad'] = 0.0
+        else:
+            entry['behavior_logp'] = 0.0
+            entry['voi_logp_grad'] = 0.0
+        if voi_from_st3 and entry.get('sampled') and entry.get('steps_meta'):
+            entry['voi_receipt'] = dict(
+                decision_id=did,
+                kind=str(entry['kind']),
+                voi_logp_grad=float(entry['voi_logp_grad']),
+                behavior_logp=float(entry['behavior_logp']),
+                voi_scale_log_at_decision=float(entry.get('voi_scale_log_at_decision', 0.0)),
+                voi_param_version=int(entry.get('voi_param_version', 0)),
+                frozen_baseline=float(entry.get('voi_baseline_at_decision', 0.0)),
+            )
+        else:
+            entry['voi_receipt'] = None
+        for key, value in list(entry.items()):
+            if torch.is_tensor(value):
+                entry[key] = value.detach().cpu().clone()
+        self._pending_ledger[did] = entry
+        while len(self._pending_ledger) > self._max_pending_ledger:
+            protected = getattr(self, '_protected_event_decisions', set())
+            disposable = next((k for k, v in self._pending_ledger.items()
+                               if k != did and k not in protected and bool(v.get('settled', False))), None)
+            if disposable is None:
+                disposable = next((k for k, v in self._pending_ledger.items()
+                                   if k != did and k not in protected and v.get('kind') == 'in'), None)
+            if disposable is None:
+                disposable = next((k for k in self._pending_ledger if k != did and k not in protected), None)
+            if disposable is None:
+                raise RuntimeError('Pending credit capacity is smaller than live event contracts')
+            del self._pending_ledger[disposable]
+        return did
+
+    @torch.no_grad()
+    def replay_voi_path_logp(self, decision_id: str, voi_scale_log: float) -> float | None:
+        """Re-evaluate exact sequential path log-prob under `voi_scale_log` for IS credit settlement."""
+        entry = self._pending_ledger.get(str(decision_id))
+        if entry is None or not entry.get('sampled') or not entry.get('steps_meta'):
+            return None
+        unscaled = entry.get('unscaled_voi_vec')
+        if unscaled is None:
+            return None
+        dev = self.device
+        chi_t = torch.tensor(float(voi_scale_log), device=dev, dtype=torch.float32)
+        prior_vec = self._build_voi_prior_vec(unscaled.to(dev), chi_t)
+        obj_s = entry.get('obj_states')
+        replay = self._eval_sequential_logits(
+            kind=entry['kind'],
+            h=entry['h'].to(dev),
+            u=entry['u'].to(dev),
+            ctx=entry['ctx'].to(dev),
+            keys=entry['keys'].to(dev),
+            recency=entry['recency'].to(dev),
+            obj_states=(None if obj_s is None else obj_s.to(dev)),
+            unread_flags=entry['unread_flags'].to(dev),
+            prior_vec=prior_vec,
+            steps_meta=entry['steps_meta'],
+            stop_logit_bias=float(entry.get('stop_logit_bias', 0.0)),
+        )
+        return float(replay['path_logp'])
+
+    def _eval_sequential_logits(
+        self,
+        *,
+        kind: str,
+        h: torch.Tensor,
+        u: torch.Tensor,
+        ctx: torch.Tensor,
+        keys: torch.Tensor,
+        recency: torch.Tensor,
+        obj_states: torch.Tensor | None,
+        unread_flags: torch.Tensor,
+        prior_vec: torch.Tensor,
+        steps_meta: list[dict] | None = None,
+        max_picks: int = 4,
+        est_bytes: list[int] | None = None,
+        budget_bytes: int = 1600,
+        stop_logit_bias: float = 0.0,
+        rng: np.random.Generator | None = None,
+    ) -> dict:
+        dev = self.device
+        dual = self._dual()
+        seq = self._seq()
+        if kind == 'in':
+            base_obj_logits = self._compute_observe_logits(h, u, ctx, keys, recency, obj_states=obj_states) + prior_vec
+            k_proj = dual.k_in_proj(keys)
+            proj = seq.sel_in_proj
+            stop_head = seq.stop_in_head
+            stop_base = dual.in_null_logit
+        else:
+            base_obj_logits = self._compute_habit_logits(h, u, ctx, keys, recency, obj_states=obj_states) + prior_vec
+            k_proj = self.k_proj(keys)
+            proj = seq.sel_out_proj
+            stop_head = seq.stop_out_head
+            stop_base = dual.out_null_logit
+
+        m_cnt = int(keys.shape[0])
+        if steps_meta is not None:
+            # Exact replay mode (called with grad enabled inside settle_decision_credit).
+            total_logp = torch.zeros((), device=dev, dtype=torch.float32)
+            ent_list = []
+            chosen_so_far: list[int] = []
+            for st in steps_meta:
+                avail = list(st['avail'])
+                local_choice = int(st['local_choice'])
+                b_norm = float(st['budget_norm'])
+                sel_sum_fp = keys[chosen_so_far].sum(0) if chosen_so_far else torch.zeros(self.d_model, device=dev, dtype=torch.float32)
+                sel_sum_k = proj(sel_sum_fp)
+                cand_logits = (
+                    base_obj_logits[avail]
+                    + torch.matmul(k_proj[avail], sel_sum_k) / math.sqrt(float(self.d_gaze))
+                    + seq.unread_cue_weight * unread_flags[avail]
+                )
+                any_unr = float((unread_flags[avail] > 0.5).any().item()) if avail else 0.0
+                stop_feat = torch.cat((
+                    sel_sum_k,
+                    torch.tensor([len(chosen_so_far) / 4.0, b_norm, any_unr], device=dev, dtype=torch.float32),
+                ), dim=0)
+                stop_logit = stop_base.reshape(1) + stop_head(stop_feat).reshape(1) + float(stop_logit_bias)
+                if kind == 'in' and not chosen_so_far and any_unr > 0.5:
+                    unr_mask = unread_flags[avail] > 0.5
+                    stop_cap = (cand_logits[unr_mask].max() + 1.1).reshape(1)
+                    stop_logit = torch.minimum(stop_logit, stop_cap)
+                all_logits = torch.cat((cand_logits, stop_logit), dim=0)
+                lp = F.log_softmax(all_logits, dim=-1)
+                ent = -(lp.exp() * lp).sum()
+                total_logp = total_logp + lp[local_choice]
+                ent_list.append(ent)
+                if local_choice < len(avail):
+                    chosen_so_far.append(avail[local_choice])
+            mean_ent = torch.stack(ent_list).mean() if ent_list else torch.zeros((), device=dev, dtype=torch.float32)
+            return dict(path_logp=total_logp, mean_entropy=mean_ent)
+
+        # Inference sampling mode.
+        avail = list(range(m_cnt))
+        chosen_indices: list[int] = []
+        sampled_steps: list[dict] = []
+        step_probs_out: list[dict] = []
+        total_logp_val = 0.0
+        rem_budget = max(0, int(budget_bytes))
+        stopped_by_policy = False
+        stopped_by_budget = False
+        cap_picks = max(1, min(m_cnt, int(max_picks)))
+
+        for _step in range(cap_picks):
+            if not avail:
+                stopped_by_policy = False
+                break
+            if kind == 'in' and rem_budget <= 0:
+                stopped_by_budget = True
+                break
+            b_norm = (rem_budget / max(1.0, float(budget_bytes))) if kind == 'in' else 1.0
+            sel_sum_fp = keys[chosen_indices].sum(0) if chosen_indices else torch.zeros(self.d_model, device=dev, dtype=torch.float32)
+            sel_sum_k = proj(sel_sum_fp)
+            cand_logits = (
+                base_obj_logits[avail]
+                + torch.matmul(k_proj[avail], sel_sum_k) / math.sqrt(float(self.d_gaze))
+                + seq.unread_cue_weight * unread_flags[avail]
+            )
+            any_unr = float((unread_flags[avail] > 0.5).any().item())
+            stop_feat = torch.cat((
+                sel_sum_k,
+                torch.tensor([len(chosen_indices) / 4.0, b_norm, any_unr], device=dev, dtype=torch.float32),
+            ), dim=0)
+            stop_logit = stop_base.reshape(1) + stop_head(stop_feat).reshape(1) + float(stop_logit_bias)
+            if kind == 'in' and not chosen_indices and any_unr > 0.5:
+                unr_mask = unread_flags[avail] > 0.5
+                stop_cap = (cand_logits[unr_mask].max() + 1.1).reshape(1)
+                stop_logit = torch.minimum(stop_logit, stop_cap)
+            all_logits = torch.cat((cand_logits, stop_logit), dim=0)
+            probs_t = F.softmax(all_logits, dim=-1)
+            log_probs_t = F.log_softmax(all_logits, dim=-1)
+            probs_np = probs_t.detach().cpu().numpy().astype(np.float64)
+            probs_np = probs_np / max(float(probs_np.sum()), 1e-12)
+            local_choice = int(rng.choice(len(all_logits), p=probs_np)) if rng is not None else int(torch.multinomial(probs_t.clamp_min(1e-8), 1).item())
+            total_logp_val += float(log_probs_t[local_choice].item())
+            sampled_steps.append(dict(avail=list(avail), local_choice=local_choice, budget_norm=b_norm))
+            step_probs_out.append(dict(
+                probs={str(idx): round(float(probs_np[k]), 4) for k, idx in enumerate(avail)},
+                stop_prob=round(float(probs_np[-1]), 4),
+            ))
+            if local_choice == len(avail):
+                stopped_by_policy = True
+                break
+            picked_idx = avail.pop(local_choice)
+            chosen_indices.append(picked_idx)
+            if kind == 'in' and est_bytes is not None:
+                rem_budget = max(0, rem_budget - max(1, int(est_bytes[picked_idx])))
+                if rem_budget <= 0:
+                    stopped_by_budget = True
+                    break
+        return dict(
+            chosen_indices=chosen_indices,
+            steps_meta=sampled_steps,
+            step_probs=step_probs_out,
+            path_logp=total_logp_val,
+            stopped_by_policy=stopped_by_policy,
+            stopped_by_budget=stopped_by_budget,
+        )
+
+    def _resolve_voi_prior(
+        self,
+        engine,
+        cues: list[dict],
+        ids: list[str],
+        *,
+        utterance_bytes: bytes = b'',
+        causal_values: dict[str, float] | None = None,
+    ) -> dict:
+        dev = self.device
+        voi_from_st3 = False
+        unscaled_voi_vec = None
+        chi_voi = 0.0
+        voi_param_ver = 0
+        voi_baseline = 0.0
+        prior_vec = torch.zeros(len(ids), device=dev, dtype=torch.float32)
+        if causal_values is None:
+            from scripts.ib_local import stage3_autocatalytic_loop as _st3
+            if _st3.enabled(engine):
+                voi_map = _st3.compute_template_disagreement_voi(engine, cues, utterance_bytes=utterance_bytes)
+                if any(float(v.get('voi', 0.0)) > 0.0 for v in voi_map.values()):
+                    unscaled_vals = [float(voi_map[cid].get('unscaled_voi', 0.0)) for cid in ids]
+                    if all(math.isfinite(v) for v in unscaled_vals):
+                        voi_from_st3 = True
+                        chi_voi = float(next((v.get('voi_scale_log', 0.0) for v in voi_map.values() if 'voi_scale_log' in v), 0.0))
+                        voi_param_ver = int(next((v.get('voi_param_version', 0) for v in voi_map.values() if 'voi_param_version' in v), 0))
+                        voi_baseline = float(next((v.get('voi_baseline', 0.0) for v in voi_map.values() if 'voi_baseline' in v), 0.0))
+                        unscaled_voi_vec = torch.tensor(unscaled_vals, device=dev, dtype=torch.float32)
+                        prior_vec = self._build_voi_prior_vec(
+                            unscaled_voi_vec, torch.tensor(chi_voi, device=dev, dtype=torch.float32),
+                        )
+                    else:
+                        causal_values = {cid: float(v['voi']) for cid, v in voi_map.items()}
+        if not voi_from_st3 and causal_values:
+            raw_v = [float(causal_values.get(cid, 0.0)) for cid in ids]
+            if all(math.isfinite(v) for v in raw_v):
+                mv = sum(raw_v) / float(len(raw_v))
+                prior_vec = torch.tensor(
+                    [max(-2.0, min(2.0, (v - mv) * self.causal_prior_scale)) for v in raw_v],
+                    device=dev, dtype=torch.float32,
+                )
+        return dict(
+            prior_vec=prior_vec,
+            voi_from_st3=voi_from_st3,
+            unscaled_voi_vec=unscaled_voi_vec,
+            voi_scale_log=chi_voi,
+            voi_param_version=voi_param_ver,
+            voi_baseline=voi_baseline,
+        )
+
+    @torch.no_grad()
+    def select_attention_sequence(
+        self,
+        engine,
+        cues: list[dict],
+        *,
+        utterance_bytes: bytes = b'',
+        max_picks: int = 4,
+        budget_bytes: int = 1600,
+        stumble_ratio: float = 1.0,
+        nll_norm: float = 0.0,
+        last_speaker: str | None = None,
+        awaiting_from: str | None = None,
+        causal_values: dict[str, float] | None = None,
+        rng: np.random.Generator | None = None,
+    ) -> dict:
+        """Select an ordered attention sequence over perceptible cues + STOP BEFORE reading unread bytes."""
+        dev = self.device
+        if not cues:
+            did = self._record_pending_decision(dict(
+                kind='in', sampled=False, ids=[], selected_ids=[], steps_meta=[],
+                policy_version=int(self._policy_version),
+            ))
+            dec = dict(
+                decision_id=did, kind='in', selected_object_ids=(),
+                stopped_by_policy=True, stopped_by_budget=False,
+                path_logp=0.0, voi_logp_grad=0.0, voi_receipt=None,
+                step_probs=[], sampled=False,
+                policy_version=int(self._policy_version),
+            )
+            self.last_decision = dec
+            return dec
+
+        ids = [str(c['object_id']) for c in cues]
+        for c in cues:
+            oid = str(c['object_id'])
+            intro = f'[来自:{c.get("label", oid)}] {c.get("description", "")}'.encode('utf-8')
+            self.ensure_object(engine, oid, intro)
+
+        h = read_body_state(engine, d_model=self.d_model, device=dev)
+        u = encode_sensory_bytes(engine, utterance_bytes, d_model=self.d_model, device=dev)
+        ctx = torch.tensor([
+            max(-1.0, min(3.0, float(stumble_ratio) - 1.0)),
+            1.0 if utterance_bytes else 0.0,
+            max(-2.0, min(4.0, float(nll_norm))),
+            1.0 if awaiting_from is not None else 0.0,
+        ], device=dev, dtype=torch.float32)
+        keys = torch.stack([self.relative_fingerprint(cid) for cid in ids], dim=0)
+        obj_states = self._other_state_batch(ids)
+        recency = torch.tensor([
+            [1.0 if (last_speaker is not None and cid == last_speaker) else 0.0,
+             1.0 if (awaiting_from is not None and cid == awaiting_from) else 0.0]
+            for cid in ids
+        ], device=dev, dtype=torch.float32)
+        unread_flags = torch.tensor(
+            [1.0 if bool(c.get('has_unread', False)) else 0.0 for c in cues],
+            device=dev, dtype=torch.float32,
+        )
+        est_bytes = [
+            int(c.get('unread_bytes', 0)) if bool(c.get('has_unread', False)) else 256
+            for c in cues
+        ]
+        voi_info = self._resolve_voi_prior(
+            engine, cues, ids, utterance_bytes=utterance_bytes, causal_values=causal_values,
+        )
+        prior_vec = voi_info['prior_vec']
+
+        res = self._eval_sequential_logits(
+            kind='in', h=h, u=u, ctx=ctx, keys=keys, recency=recency, obj_states=obj_states,
+            unread_flags=unread_flags, prior_vec=prior_vec, max_picks=max_picks,
+            est_bytes=est_bytes, budget_bytes=budget_bytes, rng=rng,
+        )
+        selected_ids = tuple(ids[i] for i in res['chosen_indices'])
+        did = self._record_pending_decision(dict(
+            kind='in',
+            sampled=bool(res['steps_meta']),
+            ids=list(ids),
+            selected_ids=list(selected_ids),
+            steps_meta=res['steps_meta'],
+            h=h.detach(),
+            u=u.detach(),
+            ctx=ctx.detach(),
+            keys=keys.detach(),
+            obj_states=(None if obj_states is None else obj_states.detach()),
+            recency=recency.detach(),
+            unread_flags=unread_flags.detach(),
+            prior_vec=prior_vec.detach(),
+            voi_from_st3=bool(voi_info['voi_from_st3']),
+            unscaled_voi_vec=(None if voi_info['unscaled_voi_vec'] is None else voi_info['unscaled_voi_vec'].detach()),
+            voi_scale_log_at_decision=float(voi_info['voi_scale_log']),
+            voi_param_version=int(voi_info['voi_param_version']),
+            voi_baseline_at_decision=float(voi_info['voi_baseline']),
+            policy_version=int(self._policy_version),
+        ))
+        stored_entry = self._pending_ledger.get(did) or {}
+        voi_grad_val = float(stored_entry.get('voi_logp_grad', 0.0))
+        voi_rcpt = stored_entry.get('voi_receipt')
+        dec = dict(
+            decision_id=did,
+            kind='in',
+            selected_object_ids=selected_ids,
+            stopped_by_policy=bool(res['stopped_by_policy']),
+            stopped_by_budget=bool(res['stopped_by_budget']),
+            path_logp=float(res['path_logp']),
+            voi_logp_grad=voi_grad_val,
+            voi_receipt=(None if voi_rcpt is None else dict(voi_rcpt)),
+            step_probs=res['step_probs'],
+            sampled=bool(res['steps_meta']),
+            policy_version=int(self._policy_version),
+        )
+        self.last_decision = dec
+        return dec
+
+    @torch.no_grad()
+    def select_action_recipients(
+        self,
+        engine,
+        cues: list[dict],
+        *,
+        utterance_bytes: bytes = b'',
+        operation: str = 'speak',
+        max_picks: int = 3,
+        stumble_ratio: float = 1.0,
+        nll_norm: float = 0.0,
+        last_speaker: str | None = None,
+        awaiting_from: str | None = None,
+        causal_values: dict[str, float] | None = None,
+        rng: np.random.Generator | None = None,
+    ) -> dict:
+        """Select intended action recipients (`[]` = self/unaddressed, `[mother, book]` = multi-out) before drafting."""
+        dev = self.device
+        if operation in ('think', 'wait') or not cues:
+            did = self._record_pending_decision(dict(
+                kind='out', operation=str(operation), sampled=False, ids=[], selected_ids=[],
+                steps_meta=[], policy_version=int(self._policy_version),
+            ))
+            return dict(
+                decision_id=did, kind='out', operation=str(operation),
+                intended_recipients=(), stopped_by_policy=True, stopped_by_budget=False,
+                path_logp=0.0, voi_logp_grad=0.0, voi_receipt=None,
+                step_probs=[], sampled=False,
+                policy_version=int(self._policy_version),
+            )
+
+        ids = [str(c['object_id']) for c in cues]
+        for c in cues:
+            oid = str(c['object_id'])
+            intro = f'[来自:{c.get("label", oid)}] {c.get("description", "")}'.encode('utf-8')
+            self.ensure_object(engine, oid, intro)
+
+        h = read_body_state(engine, d_model=self.d_model, device=dev)
+        u = encode_sensory_bytes(engine, utterance_bytes, d_model=self.d_model, device=dev)
+        ctx = torch.tensor([
+            max(-1.0, min(3.0, float(stumble_ratio) - 1.0)),
+            1.0 if utterance_bytes else 0.0,
+            max(-2.0, min(4.0, float(nll_norm))),
+            1.0 if awaiting_from is not None else 0.0,
+        ], device=dev, dtype=torch.float32)
+        keys = torch.stack([self.relative_fingerprint(cid) for cid in ids], dim=0)
+        obj_states = self._other_state_batch(ids)
+        recency = torch.tensor([
+            [1.0 if (last_speaker is not None and cid == last_speaker) else 0.0,
+             1.0 if (awaiting_from is not None and cid == awaiting_from) else 0.0]
+            for cid in ids
+        ], device=dev, dtype=torch.float32)
+        unread_flags = torch.tensor(
+            [1.0 if bool(c.get('has_unread', False)) else 0.0 for c in cues],
+            device=dev, dtype=torch.float32,
+        )
+        stop_bias = 0.0
+        voi_altered = False
+        voi_info = self._resolve_voi_prior(
+            engine, cues, ids, utterance_bytes=utterance_bytes, causal_values=causal_values,
+        )
+        prior_vec = voi_info['prior_vec']
+        if float(prior_vec.abs().max()) > 1e-6 and len(ids) > 1:
+            base_habit = self._compute_habit_logits(h, u, ctx, keys, recency, obj_states=obj_states)
+            voi_altered = int(base_habit.argmax()) != int((base_habit + prior_vec).argmax())
+        engine._turn_voi_altered_choice = bool(voi_altered)
+
+        res = self._eval_sequential_logits(
+            kind='out', h=h, u=u, ctx=ctx, keys=keys, recency=recency, obj_states=obj_states,
+            unread_flags=unread_flags, prior_vec=prior_vec, max_picks=max_picks,
+            stop_logit_bias=stop_bias, rng=rng,
+        )
+        selected_ids = tuple(ids[i] for i in res['chosen_indices'])
+        did = self._record_pending_decision(dict(
+            kind='out',
+            operation=str(operation),
+            sampled=bool(res['steps_meta']),
+            ids=list(ids),
+            selected_ids=list(selected_ids),
+            steps_meta=res['steps_meta'],
+            h=h.detach(),
+            u=u.detach(),
+            ctx=ctx.detach(),
+            keys=keys.detach(),
+            obj_states=(None if obj_states is None else obj_states.detach()),
+            recency=recency.detach(),
+            unread_flags=unread_flags.detach(),
+            prior_vec=prior_vec.detach(),
+            voi_from_st3=bool(voi_info['voi_from_st3']),
+            unscaled_voi_vec=(None if voi_info['unscaled_voi_vec'] is None else voi_info['unscaled_voi_vec'].detach()),
+            voi_scale_log_at_decision=float(voi_info['voi_scale_log']),
+            voi_param_version=int(voi_info['voi_param_version']),
+            voi_baseline_at_decision=float(voi_info['voi_baseline']),
+            stop_logit_bias=float(stop_bias),
+            policy_version=int(self._policy_version),
+        ))
+        stored_entry = self._pending_ledger.get(did) or {}
+        voi_grad_val = float(stored_entry.get('voi_logp_grad', 0.0))
+        voi_rcpt = stored_entry.get('voi_receipt')
+        return dict(
+            decision_id=did,
+            kind='out',
+            operation=str(operation),
+            intended_recipients=selected_ids,
+            stopped_by_policy=bool(res['stopped_by_policy']),
+            stopped_by_budget=bool(res['stopped_by_budget']),
+            path_logp=float(res['path_logp']),
+            voi_logp_grad=voi_grad_val,
+            voi_receipt=(None if voi_rcpt is None else dict(voi_rcpt)),
+            step_probs=res['step_probs'],
+            sampled=bool(res['steps_meta']),
+            policy_version=int(self._policy_version),
+        )
+
+    def settle_decision_credit(
+        self,
+        decision_id: str,
+        *,
+        settlement_id: str,
+        measured_value: float | None,
+        evidence_kind: str = 'measured_external',
+        target_version: int = 1,
+        learner_id: str = 'gaze_pointer',
+        max_policy_lag: int = 16,
+    ) -> dict:
+        """Apply delayed or immediate credit to an eligible decision_id at most once."""
+        did = str(decision_id)
+        dedup_key = (str(settlement_id), did, str(learner_id), int(target_version))
+        if dedup_key in self._applied_credit_keys:
+            return dict(applied=False, application_status='duplicate_skipped', decision_id=did)
+        entry = self._pending_ledger.get(did)
+        if entry is None:
+            return dict(applied=False, application_status='missing_decision', decision_id=did)
+        g_valid = (
+            str(evidence_kind) != 'unavailable'
+            and measured_value is not None
+            and isinstance(measured_value, (int, float))
+            and math.isfinite(float(measured_value))
+        )
+        if not g_valid:
+            return dict(applied=False, application_status='unavailable_evidence', decision_id=did)
+
+        self._applied_credit_keys.add(dedup_key)
+        g_val = float(measured_value)
+        lag = int(self._policy_version) - int(entry.get('policy_version', 0))
+        steps = int(self.step_count.item())
+        base_g = float(entry.get('baseline_at_decision', 0.0))
+        adv = max(-0.25, min(0.25, g_val - base_g))
+
+        if lag > int(max_policy_lag):
+            with torch.no_grad():
+                d = self.baseline_decay
+                if steps == 0:
+                    self.baseline_g.fill_(g_val)
+                else:
+                    self.baseline_g.mul_(d).add_((1.0 - d) * g_val)
+                self.step_count.add_(1)
+            entry['settled'] = True
+            return dict(
+                applied=False,
+                application_status='skipped_stale_policy_lag',
+                decision_id=did,
+                lag=lag,
+                advantage=round(adv, 6),
+            )
+
+        if not bool(entry.get('sampled')) or not entry.get('steps_meta'):
+            with torch.no_grad():
+                d = self.baseline_decay
+                if steps == 0:
+                    self.baseline_g.fill_(g_val)
+                else:
+                    self.baseline_g.mul_(d).add_((1.0 - d) * g_val)
+                self.step_count.add_(1)
+            entry['settled'] = True
+            return dict(
+                applied=True,
+                application_status='baseline_only_unsampled',
+                decision_id=did,
+                lag=lag,
+                advantage=round(adv, 6),
+            )
+
+        main_p = list(self.parameters())
+        dual_p = list(self._dual().parameters())
+        seq_p = list(self._seq().parameters())
+        offset = 0
+        for opt, params in ((self._opt, main_p), (self._dual_opt, dual_p), (self._seq_opt, seq_p)):
+            opt.zero_grad(set_to_none=True)
+            live = []
+            for i, p in enumerate(params):
+                eligibility = entry.get(f'eligibility_{offset+i}')
+                if eligibility is not None:
+                    p.grad = -adv * eligibility.to(p)
+                    live.append(p)
+            if live:
+                torch.nn.utils.clip_grad_norm_(live, 1.0)
+                opt.step()
+            offset += len(params)
+        self._policy_version += 1
+        key = entry.get('baseline_key', str(entry['kind']))
+        baselines = self.__dict__.setdefault('_event_baselines', {})
+        old = baselines.get(key, g_val)
+        baselines[key] = self.baseline_decay * old + (1-self.baseline_decay) * g_val
+
+        with torch.no_grad():
+            d = self.baseline_decay
+            if steps == 0:
+                self.baseline_g.fill_(g_val)
+            else:
+                self.baseline_g.mul_(d).add_((1.0 - d) * g_val)
+            self.step_count.add_(1)
+            for oid in entry.get('selected_ids', ()):
+                self.target_counts[oid] = int(self.target_counts.get(oid, 0)) + 1
+                prev_ema = self.target_g_ema.get(oid)
+                self.target_g_ema[oid] = g_val if prev_ema is None else (0.8 * prev_ema + 0.2 * g_val)
+        entry['settled'] = True
+        return dict(
+            applied=True,
+            application_status='applied',
+            decision_id=did,
+            kind=str(entry['kind']),
+            lag=lag,
+            advantage=round(adv, 6),
+            policy_version=int(self._policy_version),
+        )
 
     def settle_credit(
         self,
@@ -1210,10 +1889,23 @@ class GazeObjectPointer(nn.Module):
                 },
                 other_model_ema=copy.deepcopy(self.other_model_ema),
             )
+        seq = self._seq()
+        seq_weights = {k: _tensor_to_b64(v) for k, v in seq.state_dict().items()}
+        ledger_out = []
+        for did, ent in list(self._pending_ledger.items())[-self._max_pending_ledger:]:
+            ser = {}
+            for k, v in ent.items():
+                if torch.is_tensor(v):
+                    ser[k] = dict(__tensor__=True, **_tensor_to_b64(v.detach().cpu().float()))
+                else:
+                    ser[k] = copy.deepcopy(v)
+            ledger_out.append([did, ser])
         return dict(
             schema=2,
             centered_target_v1=True,
             dual_channel_v1=True,
+            sequential_v21=True,
+            event_baselines=dict(self.__dict__.get('_event_baselines', {})),
             fingerprints={k: v.detach().cpu().float().tolist() for k, v in self.fingerprints.items()},
             fingerprints_b64={k: _tensor_to_b64(v.detach().cpu().float()) for k, v in self.fingerprints.items()},
             fp_center=(None if self.fp_center is None else self.fp_center.detach().cpu().float().tolist()),
@@ -1224,6 +1916,12 @@ class GazeObjectPointer(nn.Module):
             optimizer_state_b64=self._export_optimizer_state(),
             dual_weights_b64=dual_weights,
             dual_optimizer_state_b64=self._export_opt(self._dual_opt),
+            seq_weights_b64=seq_weights,
+            seq_optimizer_state_b64=self._export_opt(self._seq_opt),
+            policy_version=int(self._policy_version),
+            decision_seq=int(self._decision_seq),
+            applied_credit_keys=[list(k) for k in sorted(self._applied_credit_keys)[-512:]],
+            pending_ledger=ledger_out,
             **other_payload,
         )
 
@@ -1288,6 +1986,27 @@ class GazeObjectPointer(nn.Module):
             with torch.no_grad():
                 self.target_to_action.weight.zero_()
             self._opt.state.pop(self.target_to_action.weight, None)
+        if state.get('sequential_v21') and isinstance(state.get('seq_weights_b64'), dict):
+            seq = self._seq()
+            restored_sw = {k: _b64_to_tensor(v, device=self.device) for k, v in state['seq_weights_b64'].items()}
+            seq.load_state_dict(restored_sw, strict=False)
+            if state.get('seq_optimizer_state_b64') is not None:
+                self._load_opt(self._seq_opt, state['seq_optimizer_state_b64'])
+        self._event_baselines = dict(state.get('event_baselines', {}))
+        self._policy_version = int(state.get('policy_version', 0))
+        self._decision_seq = int(state.get('decision_seq', 0))
+        self._applied_credit_keys = {
+            (str(k[0]), str(k[1]), str(k[2]), int(k[3])) for k in (state.get('applied_credit_keys') or [])
+        }
+        self._pending_ledger = OrderedDict()
+        for did, ser in (state.get('pending_ledger') or []):
+            ent = {}
+            for k, v in ser.items():
+                if isinstance(v, dict) and v.get('__tensor__'):
+                    ent[k] = _b64_to_tensor(v, device=self.device)
+                else:
+                    ent[k] = copy.deepcopy(v)
+            self._pending_ledger[str(did)] = ent
         self._pending = None
 
     def _supply_metrics(self) -> dict:

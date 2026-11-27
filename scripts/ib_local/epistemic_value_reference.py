@@ -32,6 +32,8 @@ class LearningContext:
     budget: int
     retention_use: object = None
     prediction_shift: torch.Tensor | None = None
+    prior_facts: tuple[LatentFact, ...] = ()
+    prior_weight: float = 0.0
 
 
 def encode_fact(model, fact):
@@ -53,16 +55,29 @@ def from_body(engine, state, queries, *, momentum=None):
                   mechanism_evidence(engine.model, state, Port.MOTHER))
     if len({f.identity for f in facts}) != len(facts):
         raise ValueError('finite epistemic state requires unique real fact identities')
+    pw = float(getattr(state, 'prior_weight', 0.0) or 0.0)
+    raw_priors = getattr(state, 'prior_constraints', ()) if pw > 0.0 else ()
+    seen = {f.identity for f in facts}
+    prior_facts = []
+    for pf in raw_priors:
+        epf = encode_fact(engine.model, pf)
+        if epf.identity not in seen:
+            seen.add(epf.identity)
+            prior_facts.append(epf)
     return LearningContext(facts, tuple(encode_fact(engine.model, q) for q in queries),
                            len(state.valid),getattr(state,'retention_use',None),
-                           None if momentum is None else engine.model.momentum_to_boundary(momentum))
+                           None if momentum is None else engine.model.momentum_to_boundary(momentum),
+                           prior_facts=tuple(prior_facts), prior_weight=pw)
 
 
 def response(model, context, source, action, *, ridge, exclude='', query_shift=None):
     """Same mother posterior as mechanism(), now with an explicit latent query."""
+    import math
     from scripts.ib_local.learnable_precision_scales import effective_ridge
     ridge = effective_ridge(model, ridge)
     facts = tuple(f for f in context.facts if not exclude or f.identity != exclude)
+    p_facts = (tuple(pf for pf in context.prior_facts if not exclude or pf.identity != exclude)
+               if context.prior_weight > 0.0 and context.prior_facts else ())
     width = source.shape[-1]
     if facts:
         s = torch.cat([f.source for f in facts])
@@ -74,14 +89,24 @@ def response(model, context, source, action, *, ridge, exclude='', query_shift=N
     else:
         x = relation_features(model, source[:0], action[:0])
         residual = source.new_empty(0, width)
+    if p_facts:
+        ps = torch.cat([f.source for f in p_facts])
+        pa = torch.cat([f.action for f in p_facts])
+        py = torch.cat([f.outcome for f in p_facts])
+        p_base = model.long_predictor(torch.cat((ps, pa), -1))
+        p_base = p_base+model.mother_from_boundary(p_base)
+        w_sqrt = math.sqrt(float(context.prior_weight))
+        x = torch.cat((x, relation_features(model, ps, pa) * w_sqrt))
+        residual = torch.cat((residual, (py - p_base) * w_sqrt))
     base = model.long_predictor(torch.cat((source, action), -1))
     if query_shift is not None:
         base=base+query_shift
     base = base+model.mother_from_boundary(base)
     q = relation_features(model, source, action)
-    d = posterior(x, residual, q, ridge, noise_prior=model.relation_basis.noise(mother=True))
+    eff_n = (None if not p_facts else float(len(facts)) + float(context.prior_weight) * float(len(p_facts)))
+    d = posterior(x, residual, q, ridge, noise_prior=model.relation_basis.noise(mother=True), effective_n=eff_n)
     d.update(mean=d['mean']+base, base=base, query=q,
-             fact_identities=tuple(f.phase_identity for f in facts))
+             fact_identities=tuple(f.phase_identity for f in (*facts, *p_facts)))
     return d
 
 
@@ -99,27 +124,41 @@ def batched_scores(model, context, *, ridge):
     ridge = effective_ridge(model, ridge)
     if not context.queries:
         return model.encoder.weight.new_empty(0)
-    if not context.facts:
+    has_prior = bool(context.prior_facts and context.prior_weight > 0.0)
+    if not context.facts and not has_prior:
         qs=torch.cat([q.source for q in context.queries]);qa=torch.cat([q.action for q in context.queries])
         target=torch.cat([q.outcome for q in context.queries])
         return log_score(response(model,context,qs,qa,ridge=ridge),target)
-    facts=context.facts;queries=context.queries
-    s,a,y=(torch.cat([getattr(f,n) for f in facts]) for n in ('source','action','outcome'))
+    import math
+    facts = context.facts
+    p_facts = context.prior_facts if has_prior else ()
+    all_facts = facts + p_facts
+    s,a,y=(torch.cat([getattr(f,n) for f in all_facts]) for n in ('source','action','outcome'))
     prior=model.long_predictor(torch.cat((s,a),-1));prior=prior+model.mother_from_boundary(prior)
     x=relation_features(model,s,a);residual=y-prior
-    keep=x.new_tensor([[q.identity!=f.identity for f in facts] for q in queries])
+    if p_facts:
+        w_sqrt = math.sqrt(float(context.prior_weight))
+        w_rows = torch.cat((torch.ones(len(facts), device=x.device, dtype=x.dtype),
+                            torch.full((len(p_facts),), w_sqrt, device=x.device, dtype=x.dtype)))
+        a_rows = torch.cat((torch.ones(len(facts), device=x.device, dtype=x.dtype),
+                            torch.full((len(p_facts),), float(context.prior_weight), device=x.device, dtype=x.dtype)))
+        x = x * w_rows[:, None]
+        residual = residual * w_rows[:, None]
+    else:
+        a_rows = torch.ones(len(facts), device=x.device, dtype=x.dtype)
+    keep=x.new_tensor([[q.identity!=f.identity for f in all_facts] for q in context.queries])
     xx=x[None]*keep[...,None];yy=residual[None]*keep[...,None]
-    qs,qa,target=(torch.cat([getattr(q,n) for q in queries]) for n in ('source','action','outcome'))
+    qs,qa,target=(torch.cat([getattr(q,n) for q in context.queries]) for n in ('source','action','outcome'))
     query=relation_features(model,qs,qa)
     cross=(query[:,None,:]@xx.transpose(-1,-2))
     gram=xx@xx.transpose(-1,-2)
-    kernel=gram+ridge*torch.eye(len(facts),device=x.device,dtype=x.dtype)
+    kernel=gram+ridge*torch.eye(len(all_facts),device=x.device,dtype=x.dtype)
     factor=torch.linalg.lu_factor(kernel)
     solved=torch.linalg.lu_solve(*factor,torch.cat((yy,cross.transpose(-1,-2)),-1))
     coefficient,projected=solved.split((y.shape[-1],1),-1)
     mean=(cross@coefficient).squeeze(-2)
     leverage=((query.square().sum(-1)-(cross*projected.transpose(-1,-2)).sum((-1,-2)))/ridge).clamp_min(0)
-    alpha=1+keep.sum(-1)/2
+    alpha=1+(keep*a_rows[None]).sum(-1)/2
     rss=(yy.square().sum(-2)-(yy*(gram@coefficient)).sum(-2)).detach().clamp_min(0)
     noise=(model.relation_basis.noise(mother=True)+.5*rss)/alpha[:,None]
     base=model.long_predictor(torch.cat((qs,qa),-1));base=base+model.mother_from_boundary(base)
@@ -145,7 +184,16 @@ def batched_context_scores(model, contexts, *, ridge):
         if not active:
             groups.extend(model.encoder.weight.new_empty(0) for _ in batch)
             continue
-        n = max(1, max(len(c.facts) for c in active))
+        import math
+        has_any_prior = any(bool(c.prior_facts and c.prior_weight > 0.0) for c in active)
+        eff_priors = []
+        for c in active:
+            if has_any_prior and c.prior_weight > 0.0 and c.prior_facts:
+                local_ids = {f.identity for f in c.facts}
+                eff_priors.append(tuple(pf for pf in c.prior_facts if pf.identity not in local_ids))
+            else:
+                eff_priors.append(())
+        n = max(1, max(len(c.facts) + len(ep) for c, ep in zip(active, eff_priors)))
         # Deduplicate shared `kept` LatentFacts across the batch of contexts so
         # long_predictor / mother_from_boundary / relation_features run ONCE per
         # unique fact instead of repeating the same 7 facts 8-32 times.
@@ -153,7 +201,8 @@ def batched_context_scores(model, contexts, *, ridge):
         uniq_facts = []
         fact_idx_map = {}
         ctx_fact_ids = []
-        for c in active:
+        ctx_prior_ids = []
+        for c, ep in zip(active, eff_priors):
             idxs = []
             for f in c.facts:
                 fk = (tensor_key(f.source), tensor_key(f.action), tensor_key(f.outcome))
@@ -164,6 +213,16 @@ def batched_context_scores(model, contexts, *, ridge):
                     uniq_facts.append(f)
                 idxs.append(pos)
             ctx_fact_ids.append(idxs)
+            p_idxs = []
+            for pf in ep:
+                fk = (tensor_key(pf.source), tensor_key(pf.action), tensor_key(pf.outcome))
+                pos = fact_idx_map.get(fk)
+                if pos is None:
+                    pos = len(uniq_facts)
+                    fact_idx_map[fk] = pos
+                    uniq_facts.append(pf)
+                p_idxs.append(pos)
+            ctx_prior_ids.append(p_idxs)
         if uniq_facts:
             us = torch.cat([f.source for f in uniq_facts])
             ua = torch.cat([f.action for f in uniq_facts])
@@ -176,21 +235,37 @@ def batched_context_scores(model, contexts, *, ridge):
             ref0 = active[0].queries[0].source
             ux = relation_features(model, ref0[:0], ref0[:0])
             ures = ref0[:0]
-        xx, yy, masks, queries, targets = [], [], [], [], []
-        for c, idxs in zip(active, ctx_fact_ids):
+        xx, yy, masks, alpha_masks, queries, targets = [], [], [], [], [], []
+        for c, ep, idxs, p_idxs in zip(active, eff_priors, ctx_fact_ids, ctx_prior_ids):
             if idxs:
                 idx_t = torch.tensor(idxs, device=ux.device, dtype=torch.long)
                 x, residual = ux[idx_t], ures[idx_t]
             else:
                 x, residual = ux[:0], ures[:0]
-            x = torch.nn.functional.pad(x, (0, 0, 0, n-len(c.facts)))
-            residual = torch.nn.functional.pad(residual, (0, 0, 0, n-len(c.facts)))
-            keep = x.new_tensor([[q.identity != f.identity for f in c.facts]
-                                 + [False]*(n-len(c.facts)) for q in c.queries])
+            if p_idxs:
+                p_idx_t = torch.tensor(p_idxs, device=ux.device, dtype=torch.long)
+                w_sqrt = math.sqrt(float(c.prior_weight))
+                x = torch.cat((x, ux[p_idx_t] * w_sqrt))
+                residual = torch.cat((residual, ures[p_idx_t] * w_sqrt))
+            c_all_facts = c.facts + ep
+            x = torch.nn.functional.pad(x, (0, 0, 0, n-len(c_all_facts)))
+            residual = torch.nn.functional.pad(residual, (0, 0, 0, n-len(c_all_facts)))
+            keep = x.new_tensor([[q.identity != f.identity for f in c_all_facts]
+                                 + [False]*(n-len(c_all_facts)) for q in c.queries])
+            if p_idxs:
+                pw = float(c.prior_weight)
+                a_keep = x.new_tensor([
+                    [1.0 if q.identity != f.identity else 0.0 for f in c.facts]
+                    + [pw if q.identity != pf.identity else 0.0 for pf in ep]
+                    + [0.0] * (n - len(c_all_facts))
+                    for q in c.queries
+                ])
+            else:
+                a_keep = keep
             xx.append(x[None]*keep[..., None]); yy.append(residual[None]*keep[..., None])
-            masks.append(keep)
+            masks.append(keep); alpha_masks.append(a_keep)
             queries.extend(c.queries); targets.append(len(c.queries))
-        x, y, keep = torch.cat(xx), torch.cat(yy), torch.cat(masks)
+        x, y, keep, a_keep = torch.cat(xx), torch.cat(yy), torch.cat(masks), torch.cat(alpha_masks)
         qs, qa, target = (torch.cat([getattr(q, k) for q in queries])
                           for k in ('source', 'action', 'outcome'))
         query = relation_features(model, qs, qa)
@@ -202,7 +277,7 @@ def batched_context_scores(model, contexts, *, ridge):
         coefficient, projected = solved.split((y.shape[-1], 1), -1)
         correction = (cross@coefficient).squeeze(-2)
         leverage = ((query.square().sum(-1)-(cross*projected.transpose(-1, -2)).sum((-1, -2)))/ridge).clamp_min(0)
-        alpha = 1+keep.sum(-1)/2
+        alpha = 1+a_keep.sum(-1)/2
         rss = (y.square().sum(-2)-(y*(gram@coefficient)).sum(-2)).detach().clamp_min(0)
         noise = (model.relation_basis.noise(mother=True)+.5*rss)/alpha[:, None]
         base = model.long_predictor(torch.cat((qs, qa), -1))

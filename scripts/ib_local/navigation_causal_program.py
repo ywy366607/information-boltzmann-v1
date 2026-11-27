@@ -139,9 +139,12 @@ class CausalProgramEngine(PersistentQuestionEngine):
             ox,oy,_,refs=dataset(self.model,state.organization)
             actual=path['mother']
             actual_refs=[fact_reference(e) for e in mechanism_evidence(self.model,state,Port.MOTHER)]
-            equal=(refs==actual_refs and ox.shape==actual['x'].shape and oy.shape==actual['y'].shape and
-                   torch.allclose(ox,actual['x'],atol=1e-6,rtol=1e-6) and
-                   torch.allclose(oy,actual['y'],atol=1e-6,rtol=1e-6))
+            prior_n=int(actual.get('prior_count',0) or 0)
+            ax=actual['x'][:-prior_n] if prior_n>0 else actual['x']
+            ay=actual['y'][:-prior_n] if prior_n>0 else actual['y']
+            equal=(refs==actual_refs and ox.shape==ax.shape and oy.shape==ay.shape and
+                   torch.allclose(ox,ax,atol=1e-6,rtol=1e-6) and
+                   torch.allclose(oy,ay,atol=1e-6,rtol=1e-6))
             if not equal:raise RuntimeError('prediction and organization used different evidence')
             self._evidence_contract_before=dict(same_facts=True,same_design=True,same_residual=True,
                 episode_ids=refs,items=len(refs))

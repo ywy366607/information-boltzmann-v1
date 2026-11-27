@@ -41,6 +41,7 @@ export class DeepSeekChatAdapter extends LlmAdapter {
     this.onCall = onCall;
     this.localKeys = new Set();
     this.sessionContextWindows = new Map();
+    this.sessionTemperatures = new Map();
     this.defaultContextWindow = 8192;
     this.db = new DatabaseSync(cachePath);
     this.db.exec('CREATE TABLE IF NOT EXISTS chat_wire_v1 (key TEXT PRIMARY KEY, response TEXT NOT NULL, created INTEGER NOT NULL)');
@@ -55,6 +56,13 @@ export class DeepSeekChatAdapter extends LlmAdapter {
 
   contextWindowFor(sessionId) {
     return (sessionId && this.sessionContextWindows.get(sessionId)) || this.defaultContextWindow || 8192;
+  }
+
+  setTemperature(sessionId, temperature) {
+    if (!sessionId || !Number.isFinite(temperature) || temperature < 0 || temperature > 2) {
+      throw new TypeError('A session and a valid sampling temperature are required');
+    }
+    this.sessionTemperatures.set(sessionId, temperature);
   }
 
   async resolveModel(provider, model) {
@@ -90,7 +98,8 @@ export class DeepSeekChatAdapter extends LlmAdapter {
       throw new LlmError(`Request exceeds the ${contextBudget}-token heuristic run budget after compaction`, 'CONTEXT_BUDGET');
     }
     const body = {
-      model: options.model, messages, temperature: options.temperature ?? 1.0,
+      model: options.model, messages,
+      temperature: options.temperature ?? (isConversation ? this.sessionTemperatures.get(options.sessionId) ?? 1.0 : 1.0),
       max_tokens: maxTokens, stream: false,
       thinking: { type: enableThinking ? 'enabled' : 'disabled' },
     };

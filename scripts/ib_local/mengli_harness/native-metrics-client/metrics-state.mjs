@@ -51,7 +51,7 @@ const isObservingState = state => Boolean(state && (state.mode === 'observing' |
 export function lifeStatus(snapshot) {
   const state = snapshot.family?.state;
   if (isObservingState(state)) {
-    const labels = { running: '训练中', complete: '训练完成', stopped: '已保存停止', interrupted: '训练中断', failed: '训练失败', waiting_resources: '等待资源', unavailable: '观察不可用' };
+    const labels = { running: state.read_only && !state.live_steward ? '训练中 · 只读观察' : '训练中', complete: '训练完成', stopped: '已保存停止', interrupted: '训练中断', failed: '训练失败', waiting_resources: '等待资源', unavailable: '观察不可用' };
     return snapshot.family?.connected ? labels[state.observation?.status] ?? '已连接' : '连接中断';
   }
   if (!snapshot.family?.connected || !state?.loaded) return '已保存快照';

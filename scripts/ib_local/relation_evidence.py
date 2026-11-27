@@ -33,8 +33,9 @@ def pending_fact_identity(model,pending):
 
 
 def mechanism_evidence(model,state,kind,*,exclude=-1,exclude_fact=''):
-    from scripts.ib_local.causal_relation_program import Evidence,real_evidence
+    from scripts.ib_local.causal_relation_program import Evidence, is_response_port, real_evidence
     m=model.memory
+    want_response = is_response_port(kind)
     if state.evidence_bound or state.binding is not None or state.variable_uses:
         facts=state.constraints
     else:
@@ -45,14 +46,15 @@ def mechanism_evidence(model,state,kind,*,exclude=-1,exclude_fact=''):
             identity=(f"episode:{mapping['id']}" if mapping is not None and
                 archive._signature(slot)==mapping['signature'] else '')
             hot.append(Evidence(m.source[slot:slot+1],m.action[slot:slot+1],
-                m.mother_next[slot:slot+1] if kind.value=='mother' else m.internal_next[slot:slot+1],
+                m.mother_next[slot:slot+1] if want_response else m.internal_next[slot:slot+1],
                 kind,True,slot=slot,stamp=int(m.last_write[slot]),fact_id=identity,
-                mother=None if kind.value=='mother' else m.mother_next[slot:slot+1]))
+                mother=None if want_response else m.mother_next[slot:slot+1]))
         facts=tuple(hot)
     selected={}
     for evidence in facts+state.extra:
-        if evidence.kind!=kind or excludes_evidence(model,evidence,exclude=exclude,exclude_fact=exclude_fact):continue
-        selected[(evidence_key(evidence),evidence.kind)]=evidence
+        kind_match = is_response_port(evidence.kind) if want_response else (evidence.kind == kind)
+        if (not kind_match) or excludes_evidence(model,evidence,exclude=exclude,exclude_fact=exclude_fact):continue
+        selected[(evidence_key(evidence), kind)]=evidence
     facts = tuple(selected.values())
     if getattr(model, 'identity_preview_revision', 0) >= 1:
         from scripts.ib_local.identity_preview import fact_identity

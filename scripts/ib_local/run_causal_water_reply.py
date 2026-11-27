@@ -277,12 +277,44 @@ def configure_components(engine, cfg):
             engine, initialize=False,
             **{k: v for k, v in g_cfg.items() if k != 'schema'},
         )
+    if cfg.get('question_evidence_chain') is not None:
+        qc_cfg = cfg['question_evidence_chain']
+        if qc_cfg.get('schema') not in (1, 2):
+            raise ValueError('unknown question_evidence_chain schema')
+        from scripts.ib_local.question_evidence_chain import configure as configure_question_chain
+        configure_question_chain(
+            engine, initialize=False,
+            **{k: v for k, v in qc_cfg.items() if k != 'schema'},
+        )
+    if cfg.get('encoder_subspace_metric') is not None:
+        esm_cfg = cfg['encoder_subspace_metric']
+        if esm_cfg.get('schema') not in (1, 2):
+            raise ValueError('unknown encoder_subspace_metric schema')
+        from scripts.ib_local.encoder_subspace_metric import configure as configure_esm
+        _esm_keys = ('damping', 'drift_budget', 'post_step', 'support_restricted', 'anchor_capacity', 'anchor_bound_source')
+        configure_esm(engine, seed_anchors=False, **{k: esm_cfg[k] for k in _esm_keys if k in esm_cfg})
+    if cfg.get('plasticity_contract') is not None:
+        from scripts.ib_local.plasticity_contract import ensure_state as ensure_plasticity_state
+        ensure_plasticity_state(engine)
     if cfg.get('alif_executive') is not None:
         pb = int(cfg['alif_executive'].get('piece_bytes', 0) or 0)
         if pb > int(getattr(engine.model, 'max_chunk', 0)):
             engine.model.max_chunk = pb
         if pb > 640 and hasattr(engine.model, 'memory'):
             engine.model.memory.max_commit_chunk = max(int(getattr(engine.model.memory, 'max_commit_chunk', 0)), pb)
+    if cfg.get('stage4_transport_growth') is not None:
+        s4_cfg = cfg['stage4_transport_growth']
+        if s4_cfg.get('schema') != 1:
+            raise ValueError('unknown stage4_transport_growth schema')
+        from scripts.ib_local.stage4_transport_and_growth import configure as configure_stage4
+        configure_stage4(
+            engine,
+            initialize=False,
+            drift_mu_cap=float(s4_cfg.get('drift_mu_cap', 0.5)),
+            contradiction_threshold=float(s4_cfg.get('contradiction_threshold', 2.0)),
+            growth_rank=int(s4_cfg.get('growth_rank', 16)),
+            attach_branch=bool(s4_cfg.get('attach_branch', False)),
+        )
     return engine
 
 

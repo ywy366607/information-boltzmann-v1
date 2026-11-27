@@ -72,8 +72,8 @@ class FireEngine(WitnessEngine):
         self.fire_grad = None
         self.fire_last = None
 
-    def _settle_previous(self, y):
-        out = super()._settle_previous(y)
+    def _settle_previous(self, y, *, same_kind=True):
+        out = super()._settle_previous(y, same_kind=same_kind)
         actor, raw = out['actor'], out['advantage']
         out['advantage_raw'] = raw
         if actor is None:

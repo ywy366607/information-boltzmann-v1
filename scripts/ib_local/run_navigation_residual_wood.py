@@ -40,7 +40,11 @@ def restore(engine, state, *, take_table_ownership=False, table_storage=None):
     engine.model.load_state_dict(state['model'])
     # The execution class is not part of torch's optimizer state_dict. Restore
     # it before loading budget observers; plain AdamW would silently ignore them.
-    if any('tile_size' in g for g in state['optimizer']['param_groups']):
+    if any('cpd_schema' in g for g in state['optimizer']['param_groups']):
+        from information_boltzmann.cgb_cpd_optimizer import ClosedLoopPlasticityAdamW, attach_cgb_cpd
+        if not isinstance(engine.optimizer, ClosedLoopPlasticityAdamW):
+            attach_cgb_cpd(engine.optimizer)
+    elif any('tile_size' in g for g in state['optimizer']['param_groups']):
         from information_boltzmann.budgeted_adamw import BudgetedAdamW, attach_budgeted_adamw
         if not isinstance(engine.optimizer, BudgetedAdamW):
             attach_budgeted_adamw(engine.optimizer)
@@ -54,6 +58,12 @@ def restore(engine, state, *, take_table_ownership=False, table_storage=None):
         engine.table = type(engine.table).from_state_dict(state['table'])
     for k,v in copy.deepcopy(state['engine']).items():
         setattr(engine, k, v)
+    try:
+        from scripts.ib_local.plasticity_contract import apply_group_budgets
+        if hasattr(engine, 'plasticity_contract_state'):
+            apply_group_budgets(engine)
+    except Exception:
+        pass
     torch.set_rng_state(state['torch_rng'])
     torch.cuda.set_rng_state_all(state['cuda_rng'])
     np.random.set_state(state['numpy_rng']); random.setstate(state['python_rng'])

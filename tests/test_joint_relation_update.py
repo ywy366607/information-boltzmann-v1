@@ -46,7 +46,7 @@ def test_private_reference_cap_restores_and_only_prunes_writes(cap):
         db.executemany('INSERT INTO relation_variables VALUES (?,?,?,?,?,?)',
                        [(rid, str(i), 'condition', 1, 0, i)
                         for rid in (1, 2, 3) for i in range(8)])
-        archive = NS(db=db, sync=lambda: None)
+        archive = NS(db=db, sync=lambda: None, _relation_vars_cache={})
 
         def engine():
             return NS(model=NS(joint_relation_update_schema=1, _causal_archive=archive,

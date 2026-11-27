@@ -128,6 +128,12 @@ def film(engine, words, table):
     stop_ended, stop_tensors, logp_tensors = [], [], []
     routes = []
     has_rc_ver = sampled and hasattr(engine.model.memory, 'read_credit_version')
+    handover_delta = 0.0
+    handover_feats: tuple[float, ...] = ()
+    if sampled:
+        from scripts.ib_local import stage3_autocatalytic_loop as _st3
+        if _st3.enabled(engine.model) or _st3.enabled(engine):
+            handover_delta, handover_feats = _st3.compute_handover_concern_delta(engine)
     def retain_read():
         if has_rc_ver:
             routes.append(engine.decision.read.slots.detach().clone())
@@ -143,6 +149,8 @@ def film(engine, words, table):
                 if stop is None:
                     remaining = _handover_remaining(engine.decision, 1-i/cap)
                     stop=handover_logits(engine.model,state,remaining).reshape(())
+                if handover_delta != 0.0:
+                    stop = stop + handover_delta
                 ended=bool(torch.rand((),device=engine.device)<stop.sigmoid())
                 stop_tensors.append(stop.detach().clone())
                 stop_ended.append(ended)
@@ -172,7 +180,9 @@ def film(engine, words, table):
     engine._draft_actions.append(state.detach().clone().reshape(-1))
     engine._last_expression_receipt=dict(stops=stops,final_probability=p,
         reason=('budget' if len(said)==cap else 'handover') if sampled else 'reused_payload',
-        length=len(said),cap=cap)
+        length=len(said),cap=cap,
+        handover_concern_delta=float(handover_delta),
+        handover_concern_features=tuple(handover_feats))
     if routes:
         read_slots = torch.cat(routes)
         engine._last_expression_receipt.update(read_slots=read_slots,
@@ -266,6 +276,9 @@ def proposal_scores_batched(engine, proposals):
         if error <= 1e-3 and stops:
             index = torch.arange(1, len(stops)+1, device=engine.device)
             logits = handover_logits(engine.model, h_all[k, index], remaining[k, index, None])
+            h_delta = float(receipt.get('handover_concern_delta', 0.0) or 0.0)
+            if h_delta != 0.0:
+                logits = logits + h_delta
             expected = logits.new_tensor([s['logit'] for s in stops])
             error = max(error, float((logits.detach() - expected).abs().max()))
             if error <= 1e-3:
@@ -302,6 +315,8 @@ def proposal_score(engine,proposal):
     if stops and error<=1e-3:
         index=torch.arange(1,len(stops)+1,device=engine.device)
         logits=handover_logits(engine.model,out[3][index],remaining[0,index,None])
+        h_delta=float(receipt.get('handover_concern_delta',0.0) or 0.0)
+        if h_delta!=0.0:logits=logits+h_delta
         expected=logits.new_tensor([s['logit'] for s in stops])
         error=max(error,float((logits.detach()-expected).abs().max()))
     # Floating GEMM near a discrete retrieval tie or H-Net boundary must follow the exact 1-byte path.
@@ -327,6 +342,8 @@ def proposal_score(engine,proposal):
     if stops:
         index=torch.arange(1,len(stops)+1,device=engine.device)
         logits=handover_logits(engine.model,out[3][index],remaining[0,index,None])
+        h_delta=float(receipt.get('handover_concern_delta',0.0) or 0.0)
+        if h_delta!=0.0:logits=logits+h_delta
         expected=logits.new_tensor([s['logit'] for s in stops])
         error=max(error,float((logits.detach()-expected).abs().max()))
         signs=logits.new_tensor([1 if s['ended'] else -1 for s in stops])

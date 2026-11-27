@@ -47,7 +47,7 @@ def enabled(engine):
 
 
 @torch.no_grad()
-def capture(engine, *, source, action, short, long, words, source_time, slot, merged):
+def capture(engine, *, source, action, short, long, words, source_time, slot, merged, participant_id=None):
     """Persist only actual observed vectors, after hot allocation, before U.
 
     Individual hot episodes keep their existing identity. A merged prototype
@@ -57,6 +57,7 @@ def capture(engine, *, source, action, short, long, words, source_time, slot, me
     engine._identified_event_fact = None
     if not enabled(engine) or engine._mother_boundary_target is None or not merged:
         return
+    from dataclasses import replace as _dc_replace
     from scripts.ib_local.shared_unknown_bindings import _evidence
     archive, m = engine.model._causal_archive, engine.model.memory
     data = {k:np.zeros(tuple(spec['shape']), dtype=np.dtype(spec['dtype']))
@@ -80,7 +81,9 @@ def capture(engine, *, source, action, short, long, words, source_time, slot, me
         archive._room('episodes')
         eid = archive.db.execute('INSERT INTO episodes(origin_slot,stamp,payload,touched) '
             'VALUES (?,?,?,?)', (-1, stamp, payload, stamp)).lastrowid
-    engine._identified_event_fact = _evidence(archive, eid)[0]
+    fact = _evidence(archive, eid)[0]
+    engine._identified_event_fact = (_dc_replace(fact, participant_id=str(participant_id))
+                                     if participant_id else fact)
 
 
 def current(engine):

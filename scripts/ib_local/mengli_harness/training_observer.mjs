@@ -56,11 +56,11 @@ export class TrainingObserver {
     this.logs = new Map();
   }
   get bound() { return fs.existsSync(this.bindingPath); }
-  readRows(file) {
+  readRows(file, maxCycle = Infinity) {
     if (!fs.existsSync(file)) return { rows: [], limited: false };
-    const stat = fs.statSync(file), key = `${stat.size}:${stat.mtimeMs}`;
+    const stat = fs.statSync(file), key = `${stat.size}:${stat.mtimeMs}:${maxCycle}`;
     if (this.logs.get(file)?.key === key) return this.logs.get(file).value;
-    const size = Math.min(stat.size, 8 * 1024 * 1024), offset = stat.size - size;
+    const size = Math.min(stat.size, 64 * 1024 * 1024), offset = stat.size - size;
     const buffer = Buffer.alloc(size), fd = fs.openSync(file, 'r');
     let n;
     try { n = fs.readSync(fd, buffer, 0, size, offset); } finally { fs.closeSync(fd); }
@@ -69,9 +69,17 @@ export class TrainingObserver {
     lines.pop(); // A final record is visible only after its newline is committed.
     const rows = [];
     for (const line of lines) {
-      try { const row = JSON.parse(line); if (Number.isSafeInteger(row.cycle)) rows.push(row); } catch { /* torn/non-record */ }
+      try { const row = JSON.parse(line); if (Number.isSafeInteger(row.cycle) && row.cycle <= maxCycle) rows.push(row); } catch { /* torn/non-record */ }
     }
-    const value = { rows: rows.slice(-128), limited: offset > 0 || rows.length > 128, mtime: stat.mtime.toISOString() };
+    const interactionRows = rows.filter(row => {
+      const w = row.world ?? {};
+      if (row.kind === 'event_wait' || w.channel === 'event_wait') return false;
+      if (row.self_bytes > 0 || row.utterance_hex) return true;
+      if (w.channel === 'event_receive') return (w.received_messages ?? []).some(m =>
+        m.speaker_id !== 'book' || m.reply_to_action_ids?.length || m.metadata?.interaction_kind === 'book_search');
+      return Boolean(w.mother_reply || w.source === 'parent');
+    }).slice(-64);
+    const value = { interactionRows, rows: rows.slice(-128), limited: offset > 0 || rows.length > 128, mtime: stat.mtime.toISOString() };
     this.logs.set(file, { key, value });
     if (this.logs.size > 32) this.logs.delete(this.logs.keys().next().value);
     return value;
@@ -108,10 +116,11 @@ export class TrainingObserver {
       const ownerAlive = alive(guard.pid), workerAlive = alive(guard.child_pid);
       const status = guard.status === 'running' && (!ownerAlive || !workerAlive) ? 'interrupted' : guard.status;
       const liveStreaming = status === 'running';
-      const merged = new Map(); let limited = false;
+      const merged = new Map(), interactionMerged = new Map(); let limited = false;
       const files = binding.segments.map(segment => path.join(boundedPath(segment, roots), 'metrics.jsonl'));
       for (const file of files) {
-        const log = this.readRows(file); limited ||= log.limited;
+        const log = this.readRows(file, liveStreaming ? Infinity : card.source.cycle); limited ||= log.limited;
+        for (const row of log.interactionRows ?? []) interactionMerged.set(row.cycle, row);
         for (const row of log.rows) if (liveStreaming || row.cycle <= card.source.cycle) merged.set(row.cycle, row);
       }
       const all = [...merged.values()].sort((a, b) => a.cycle - b.cycle);
@@ -138,35 +147,44 @@ export class TrainingObserver {
         if (topology && row === last) view.phases.topology = topology;
         return view;
       };
-      const events = rows.slice(-64).map(row => {
+      const eventRows = new Map([...interactionMerged.values()].slice(-64).map(r => [r.cycle,r]));
+      for (const r of rows.filter(r => r.kind !== 'event_wait' && (r.world || r.self_bytes || r.external_bytes)).slice(-64)) eventRows.set(r.cycle,r);
+      const events = [...eventRows.values()].sort((a,b) => a.cycle-b.cycle).map(row => {
         const w = row.world ?? {};
-        const src = w.source ?? 'text';
+        const src = w.source ?? (w.mother_reply ? 'mother' : 'text');
+        const v21 = row.event_world?.phase;
+        const speech = typeof row.utterance_hex === 'string' && /^(?:[0-9a-f]{2})*$/i.test(row.utterance_hex)
+          ? new TextDecoder('utf-8').decode(Buffer.from(row.utterance_hex, 'hex')) : (w.child_text ?? '');
         const isBook = src === 'text' || src === 'chinese_storybook' || src === 'matched' || src === 'topic';
         const isSelf = src === 'self_evolution' || Boolean(w.self_evolution_beat);
         const ch = w.channel ?? (isSelf ? 'self_evolution' : isBook ? 'storybook_spike_fallback' : 'dsh_mother');
-        const actor = src === 'parent' ? 'parent' : (src === 'tool' || src === 'object') ? 'tool' : isSelf ? 'mengli' : isBook ? 'world' : 'mother';
+        const actor = w.channel === 'event_receive' ? (w.speaker_id === 'book' ? 'world' : w.speaker_id ?? 'world') : src === 'parent' ? 'parent' : (src === 'tool' || src === 'object') ? 'tool' : isSelf ? 'mengli' : isBook ? 'world' : 'mother';
         const bookExcerpt = w.book_excerpt || (w.text_reply ?? '') || '';
         const cacheHit = typeof w.caregiver_cache_hit_tokens === 'number' ? w.caregiver_cache_hit_tokens : null;
         const cacheMiss = typeof w.caregiver_cache_miss_tokens === 'number' ? w.caregiver_cache_miss_tokens : null;
         return {
           status: 'committed', cursor: row.cycle, cycle: row.cycle, branch_id: binding.branch_id,
           actor, channel: 'research-observation', choice: row.choice, updates: row.updates,
-          utterance: { text: w.child_text ?? '', spoke: Boolean(row.spoke), timing: 'before_caregiver_input' },
+          utterance: { text: speech, spoke: Boolean(row.spoke || speech), timing: v21 === 'express' ? 'expression_event' : 'before_caregiver_input' },
           // Full provider text is NOT a receipt of all bytes ingested (ambient fills the remaining input).
           observation: {
-            text: isSelf ? '' : isBook ? (w.text_reply ?? '') : (w.mother_reply ?? w.text_reply ?? ''),
+            text: w.channel === 'event_receive' ? (w.text_reply ?? '') : isSelf ? '' : isBook ? (w.text_reply ?? '') : (w.mother_reply ?? w.text_reply ?? ''),
             kind: isSelf ? 'self_evolution_beat' : isBook ? 'natural_text_reply' : 'recorded_mother_reply',
             mother_bytes: w.mother_bytes ?? null, external_bytes: row.external_bytes ?? null,
           },
           umwelt: {
             channel: ch,
             source: src,
-            speaker: w.speaker ?? (actor === 'world' ? 'book' : actor),
+            speaker: w.speaker_id ?? w.speaker ?? (actor === 'world' ? 'book' : actor),
             trigger_kind: w.trigger_kind ?? (row.spoke ? 'child_spoke' : 'quiet_pause'),
             routing_reason: w.routing_reason ?? null,
             active_floor: w.active_floor ?? null,
             explicit_target: w.explicit_target ?? null,
             target_object_id: w.target_object_id ?? null,
+            send_target_ids: w.send_target_ids ?? [],
+            action_id: row.event_world?.dispatch?.action_id ?? w.action_id ?? null,
+            received_messages: w.received_messages ?? [],
+            reply_to_action_ids: w.reply_to_action_ids ?? [],
             send_target_id: w.send_target_id ?? row.send_target_id ?? null,
             observe_target_id: w.observe_target_id ?? row.observe_target_id ?? null,
             interaction_mode: w.interaction_mode ?? row.interaction_mode ?? null,
@@ -180,6 +198,8 @@ export class TrainingObserver {
             mirror_excerpt: w.mirror_excerpt || '',
             mirror_trigger_cause: w.mirror_trigger_cause || '',
             book_excerpt: typeof bookExcerpt === 'string' ? bookExcerpt.slice(0, 260) : '',
+            gain_status: w.channel === 'event_expression' ? 'pending' : row.causal_use?.finite_U?.new_concern_opening ? 'new_concern' : row.causal_use?.finite_U?.measured ? 'measured' : 'unmeasured',
+            text_gain: row.world_learning?.settlement ?? null,
             metal_g: typeof row.metal_g === 'number' ? row.metal_g : null,
             response_nll: typeof row.response_nll === 'number' ? row.response_nll : null,
             cache_hit_tokens: cacheHit,

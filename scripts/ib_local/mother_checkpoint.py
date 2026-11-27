@@ -4,6 +4,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 from scripts.ib_local import navigation_checkpoint
@@ -48,6 +49,19 @@ def configure_compression(config, *, backend=None, workers=None):
         block_bytes=1024**2, isal_level=1, format='single standard gzip stream')
 
 
+def require_checkpoint_space(output, archive_bytes=0):
+    """Reserve room for atomic replacement, archive snapshot and metadata growth."""
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    previous = output / 'last.pt.gz'
+    expected = max(previous.stat().st_size if previous.exists() else 0, 512 * 1024**2)
+    required = 2 * expected + 2 * int(archive_bytes) + 128 * 1024**2
+    free = shutil.disk_usage(output).free
+    if free < required:
+        raise OSError(28, f'Checkpoint needs {required} free bytes; only {free} available at {output}')
+    return required
+
+
 def save(engine, output, cycle, config, *, streamed_hash=True):
     """Keep the existing atomic checkpoint and carried-state contract."""
     if getattr(engine, '_rhythm_runtime', None) is not None:
@@ -56,6 +70,9 @@ def save(engine, output, cycle, config, *, streamed_hash=True):
         raise RuntimeError('finish the active reading option before committing its checkpoint')
     archive = getattr(engine.model, '_causal_archive', None)
     previous_archive = config.get('causal_archive')
+    # Existing archive snapshots bound the size without copying or mutating the DB.
+    archive_bytes = max((p.stat().st_size for p in Path(output).glob('causal_archive_*.sqlite')), default=0)
+    require_checkpoint_space(output, archive_bytes)
     if archive is not None:
         config['causal_archive'] = archive.checkpoint(output)
     original_open = legacy.gzip.open

@@ -18,6 +18,13 @@ from scripts.ib_local.navigation_momentum_wood import decision_momentum_read
 
 
 QUERY_ROLES = (Port.MOTHER, Port.ACTION, Port.CONDITION)
+_ROLE_TAG_INDEX = {
+    Port.MOTHER: 0,
+    Port.RESPONSE: 0,
+    Port.ACTION: 1,
+    Port.CONDITION: 2,
+    Port.PARTICIPANT: 2,
+}
 
 
 def binding_feature(model, source, action, target, role, internal=False):
@@ -27,7 +34,7 @@ def binding_feature(model, source, action, target, role, internal=False):
     if internal:
         tag[:, 3] = 1
     else:
-        tag[:, QUERY_ROLES.index(role)] = 1
+        tag[:, _ROLE_TAG_INDEX.get(role, 0)] = 1
     return torch.cat((z, a-z, target-z, tag), -1)
 
 
@@ -115,8 +122,14 @@ def _question_choices(engine, state, h, *, utility=None, **candidate_options):
             utilities.append(utility(qs, s, a)[0])
     prior = wood_choice_logits(engine, torch.stack(utilities))
     logits = model.binding_choice(features).flatten()+prior
+    progress_features = None
+    if proposals is not None and int(getattr(engine, 'question_chain_schema', 0) or 0) >= 1 and hasattr(model, 'question_progress_choice'):
+        from scripts.ib_local.question_evidence_chain import candidate_progress_features
+        progress_features = candidate_progress_features(engine, proposals, h)
+        logits = logits + model.question_progress_choice(progress_features).flatten()
     return dict(proposals=proposals, bindings=bindings, candidate_roles=candidate_roles,
-                features=features, prior=prior, logits=logits, target_identity=target_identity,
+                features=features, progress_features=progress_features,
+                prior=prior, logits=logits, target_identity=target_identity,
                 target_slot=target_slot, target_stamp=target_stamp)
 
 
@@ -132,6 +145,10 @@ class GenerativeCycleMixin:
         bank = self.model.causal_relations
         pending = self.internal_pending
         bank._protected_identities = set()
+        from scripts.ib_local.event_world_runtime import pending_expressions
+        for event_pending in pending_expressions(self):
+            if event_pending.get('causal_use'):
+                bank._protected_identities.add(event_pending['causal_use']['finite']['state'].identity)
         if pending and 'causal_program' in pending:
             bank._protected_identities.add(pending['causal_program']['state'].identity)
 
@@ -154,6 +171,11 @@ class GenerativeCycleMixin:
         self._protect_relations()
         self.model._question_context = None
         self._internal_admission = []
+        if getattr(self, '_event_receive_batch', None) is not None:
+            self._internal_budget_hit = False
+            # Listening uses the native silent observation record. The release
+            # eligibility belongs to the next expression, not this incoming event.
+            return super()._utter()
         if getattr(self, 'autonomous_events_schema', None) == 1:
             from scripts.ib_local.autonomous_cycle import take_boundary
             take_boundary(self)
@@ -261,7 +283,9 @@ class GenerativeCycleMixin:
             ('target_identity','target_slot','target_stamp'))
         from scripts.ib_local.finite_choice_contract import choose
         selected = choose(logits.softmax(0), stage='question')
+        pf = choices.get('progress_features')
         self._binding_choices.append(dict(features=features.detach().clone(),
+            progress_features=(None if pf is None else pf.detach().clone()),
             prior=prior.detach().clone(), selected=selected,
             sampled_logp=float(logits.log_softmax(0)[selected])))
         role = candidate_roles[selected]
@@ -310,6 +334,8 @@ class GenerativeCycleMixin:
         self._binding_replay_error = 0.
         for choice in self._binding_choices:
             logits = self.model.binding_choice(choice['features']).flatten()+choice['prior']
+            if choice.get('progress_features') is not None and hasattr(self.model, 'question_progress_choice'):
+                logits = logits + self.model.question_progress_choice(choice['progress_features']).flatten()
             score = logits.log_softmax(0)[choice['selected']]
             error=abs(float(score.detach())-choice['sampled_logp'])
             self._binding_replay_error=max(self._binding_replay_error,error)
@@ -394,8 +420,20 @@ class GenerativeCycleMixin:
             archive.sync()
         if getattr(self,'shared_unknown_schema',None) is not None:
             from scripts.ib_local.shared_unknown_bindings import commit
+            from scripts.ib_local.question_evidence_chain import record_concern_transition
+            revision = commit(self, row)
+            ext_channel = str((row.get('world') or {}).get('channel') or row.get('interaction_mode') or 'external')
+            concern_tr = record_concern_transition(
+                self,
+                self._shared_question_receipt,
+                internal_beat=False,
+                channel=ext_channel,
+                event_clock=int(getattr(self, 'autonomous_event_clock', 0)),
+                self_bytes=int(row.get('self_bytes', 0)),
+            )
             row['shared_unknown'] = dict(self._shared_question_receipt,
-                **{'revision':commit(self,row)},
+                **{'revision': revision},
+                **({'concern_transition': concern_tr} if concern_tr is not None else {}),
                 candidate_count=(len(self._binding_choices[-1]['features']) if self._binding_choices else 1),
                 evidence_before=len({e.fact_id for e in self._program_question_state.constraints}),
                 program_port=self._program_question_state.binding.port.value)
@@ -414,6 +452,10 @@ class GenerativeCycleMixin:
         from scripts.ib_local import phase_coupled_rhythm
         if phase_coupled_rhythm.enabled(self):
             phase_coupled_rhythm.end_cycle(self, row)
+        if hasattr(self, 'plasticity_contract_state') or int(getattr(self.optimizer, 'cpd_schema', 0) or 0) >= 3:
+            from scripts.ib_local.plasticity_contract import record_step_receipt, settle_attributed_encoder_feedback
+            fb = settle_attributed_encoder_feedback(self, row)
+            record_step_receipt(self, row, feedback_receipt=fb)
         return row
 
 

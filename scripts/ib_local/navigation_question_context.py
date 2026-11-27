@@ -38,6 +38,10 @@ class QuestionContextEngine(RelationWoodEngine):
         from scripts.ib_local import root_latent_planning
         if root_latent_planning.enabled(self):
             context = root_latent_planning.plan_root_intent(self, h, context)
+        recipients = getattr(self, '_event_recipient_context', None)
+        if recipients is not None:
+            raw = recipients.to(h).reshape(1, -1)
+            context = context + self.model.encoder(raw) - self.model.encoder(torch.zeros_like(raw))
         self._question_turn_context = context[0].detach().clone()
         self._question_turn_receipt = {k: v[0].detach().clone() for k,v in receipt.items()}
         self.decision.start(self.recurrent)

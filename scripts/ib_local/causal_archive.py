@@ -232,6 +232,12 @@ class CausalArchive:
             return
         if table == 'episodes':
             protected = [v['id'] for v in self.hot.values()]
+            from scripts.ib_local.event_world_runtime import pending_expressions
+            for pending in pending_expressions(self.engine):
+                finite = (pending.get('causal_use') or {}).get('finite') or {}
+                for fact in finite.get('facts', ()):
+                    if fact.fact_id.startswith('episode:'):
+                        protected.append(int(fact.fact_id.split(':')[1]))
             self.db.execute('CREATE TEMP TABLE IF NOT EXISTS pinned(id INTEGER PRIMARY KEY)')
             self.db.execute('DELETE FROM pinned')
             self.db.executemany('INSERT OR IGNORE INTO pinned VALUES (?)', ((i,) for i in protected))
@@ -526,7 +532,7 @@ class CausalArchive:
                 for v in value:
                     visit(v)
 
-        for name in ('prev', 'internal_pending', '_retained_question_receipt'):
+        for name in ('prev', 'internal_pending', '_retained_question_receipt', '_event_pending_expression', '_event_deferred_expressions'):
             visit(getattr(self.engine, name, None))
         return episodes, relations
 

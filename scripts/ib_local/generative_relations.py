@@ -664,3 +664,17 @@ def replace_bank(model):
     for i in torch.nonzero(bank.identity > 0).flatten().tolist():
         bank.state(i)
     return bank
+
+
+def active_templates(model, *, source=None):
+    """Return active Stage II `ProgramTemplate` objects when Stage II is enabled, else `()`."""
+    from scripts.ib_local import stage2_generative_templates as st2
+    if not st2.enabled(model):
+        return ()
+    archive = getattr(model, '_causal_archive', None)
+    if archive is None:
+        return ()
+    templates = st2.list_templates(archive, active_only=True)
+    if source is not None:
+        templates = [t for t in templates if bool(t.applicable(source).all())]
+    return tuple(templates)

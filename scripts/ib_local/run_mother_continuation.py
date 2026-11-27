@@ -97,7 +97,7 @@ def continuation_parser():
                    help='explicit isal worker count; inherited on restore')
     p.add_argument('--checkpoint-every', type=int, default=1,
                    help='complete snapshot cadence; text-only durable event recovery between snapshots')
-    p.add_argument('--optimizer-policy', choices=('adamw','budgeted'),
+    p.add_argument('--optimizer-policy', choices=('adamw','budgeted','cgb_cpd'),
                    help='explicit boundary adoption; otherwise inherit the saved optimizer')
     p.add_argument('--repair-gain-units', action='store_true',
                    help='explicit repair of raw-gain/wood/critic units; preserve inherited weights and moments')
@@ -637,6 +637,9 @@ def prepare_continuation(args, *, provider_factory=None, resume_output=False):
     if config.get('shared_unknowns') is not None or getattr(args,'shared_unknowns',False):
         from scripts.ib_local.shared_unknown_bindings import configure_shared_unknowns
         configure_shared_unknowns(engine)
+        if config.get('question_evidence_chain') is not None or int(getattr(engine, 'question_chain_schema', 0) or 0) >= 1:
+            from scripts.ib_local.question_evidence_chain import ensure_tables
+            ensure_tables(engine.model._causal_archive)
         if config.get('shared_unknowns') is None:
             config['shared_unknowns'] = dict(schema=1,migrated_at_cycle=start_cycle,
                 capacity=engine.model._causal_archive.budgets['relations'],

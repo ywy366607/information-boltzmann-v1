@@ -8,11 +8,12 @@ exports.registerNativeFamilyView = (owner, family, projectEvents, projectHistory
   let previous = [];
   const update = () => {
     const snapshot = family.getSnapshot();
-    const nodes = [...projectHistory(snapshot.history, cache), ...projectEvents(snapshot.state?.events ?? [], cache)];
+    const nodes = [...projectHistory(snapshot.history, cache, snapshot.state), ...projectEvents(snapshot.state?.events ?? [], cache)];
     if (nodes.length === previous.length && nodes.every((node, index) => node === previous[index])) return;
     const upserts = nodes.filter(node => !previous.includes(node));
+    const removed = previous.some(node => !nodes.some(next => next.key === node.key));
     previous = nodes;
-    chat.set(builder.apply({ upserts, timeline }));
+    chat.set(removed ? builder.replace({ nodes, timeline }) : builder.apply({ upserts, timeline }));
     builder.publish();
   };
   owner.effect(() => family.subscribe(update));

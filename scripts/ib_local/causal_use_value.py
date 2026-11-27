@@ -14,7 +14,7 @@ import math
 import torch
 from torch.nn import functional as F
 
-from scripts.ib_local.causal_relation_program import Port, mechanism, posterior, log_score
+from scripts.ib_local.causal_relation_program import Port, is_response_port, mechanism, posterior, log_score
 
 
 KINDS = {'B': 'coefficient_information_v1', 'C': 'targeted_use_v1',
@@ -94,7 +94,7 @@ def queries(engine, state):
     """Same bounded actual scope; identity ordering is presentation invariant."""
     from scripts.ib_local.relation_evidence import mechanism_evidence
     facts = [e for e in mechanism_evidence(engine.model, state, Port.MOTHER)
-             if e.observed and not e.encoded and e.fact_id]
+             if is_response_port(e.kind) and e.observed and not e.encoded and e.fact_id]
     unique = {e.fact_id: e for e in facts}
     return [unique[k] for k in sorted(unique)[:engine.model.memory.topk]]
 
@@ -197,10 +197,12 @@ def begin(engine, record):
     encoder = model.encoder.weight.detach().clone()
     bias = model.encoder.bias
     roles = engine._program_question_roles
+    participant_id = str(getattr(engine, '_current_target_participant', None) or roles.get('participant_id') or 'mother')
     engine.causal_use_pending = dict(schema=1, arm=engine.causal_use_arm,
         clock=engine.causal_use_clock, prediction_event=int(engine.autonomous_event_clock),
         prediction_update=int(engine.model.memory.clock),
         unknown=roles['unknown_identity'], unknown_version=roles.get('unknown_version'),
+        participant_id=participant_id,
         relation=[state.identity, state.generation, state.version], choice=selected,
         coordinate_hash=hashlib.sha256(encoder.cpu().numpy().tobytes()).hexdigest(),
         encoder=encoder, encoder_bias=None if bias is None else bias.detach().clone(),

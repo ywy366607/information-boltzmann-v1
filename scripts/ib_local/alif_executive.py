@@ -545,13 +545,94 @@ def calm_sensory_piece(engine, directions) -> dict:
     if psb.enabled(engine):
         engine.model.phase_boltzmann.refresh_live_phase_state(engine, update_ema=False)
 
-    # Advance natural text stream contiguously with zero utterance / zero jump.
-    ambient_take = getattr(engine.world, 'take_ambient', None)
-    if callable(ambient_take):
-        resp, cont, info = ambient_take(half, piece_bytes - half)
+    # Advance via v21 event-driven membrane when enabled, else legacy ambient stream.
+    adapter = getattr(engine.world, 'event_world_v21', None)
+    if adapter is not None:
+        from scripts.ib_local.event_world_ledger import AttentionPlan
+        from scripts.ib_local import learnable_alif_rhythm as lar
+        adapter.poll_arrivals()
+        cues = adapter.visible_cues()
+        gp = getattr(getattr(engine, 'model', None), 'gaze_pointer', None)
+        att_decision_id = ''
+        selected_ids: tuple[str, ...] = ()
+        stop_by_policy = True
+        stop_by_budget = False
+        if gp is not None and cues and hasattr(gp, 'select_attention_sequence'):
+            sel = gp.select_attention_sequence(
+                engine, cues, budget_bytes=int(piece_bytes), rng=engine.rng,
+            )
+            att_decision_id = str(sel.get('decision_id') or '')
+            selected_ids = tuple(str(x) for x in sel.get('selected_object_ids', ()))
+            stop_by_policy = bool(sel.get('stopped_by_policy', True))
+            stop_by_budget = bool(sel.get('stopped_by_budget', False))
+        elif cues:
+            selected_ids = tuple(str(c['object_id']) for c in cues if bool(c.get('has_unread', False)))
+        att_plan = AttentionPlan(
+            selected_object_ids=selected_ids,
+            decision_id=(att_decision_id or None),
+            stopped_by_policy=stop_by_policy,
+            stopped_by_budget=stop_by_budget,
+        )
+        batch = adapter.consume(att_plan, budget_bytes=int(piece_bytes))
+        if batch.empty:
+            alif_diag = step_neuron(
+                st,
+                piece_nll=float(st.get('last_piece_nll', 2.0)),
+                burst_nll=float(st.get('last_burst_nll', 2.0)),
+                short_loss=0.0,
+                p_rms=_momentum_rms(engine),
+                rhythm=(engine.model.alif_rhythm if lar.enabled(engine) else None),
+            )
+            event = dict(
+                kind='calm_wait_empty',
+                external_bytes=0,
+                learned_bytes=0,
+                self_bytes=0,
+                updates=0,
+                response_nll=0.0,
+                burst_nll=0.0,
+                short_loss=0.0,
+                gradient_norms=[],
+                world={
+                    'membrane_batch_empty': True,
+                    'cues_count': len(cues),
+                    'attention_decision_id': att_decision_id,
+                },
+                past_present=workset_receipt,
+                bfss_dynamics=dict(
+                    enabled=bool(getattr(engine, 'bfss_enabled', False)),
+                    internal_steps=int(getattr(engine, 'bfss_steps', 1)),
+                    state_change=state_change,
+                    momentum_norms=[float(p.norm()) for p in engine.bfss_momenta],
+                    event_replay_max_error=max(engine._bfss_event_errors, default=0.0),
+                ),
+                alif_executive=dict(
+                    regime='calm_wait_empty',
+                    pieces_since_spike=int(st['pieces_since_spike']),
+                    calm_bytes_since_spike=int(st['calm_bytes_since_spike']),
+                    smdp_duration_blocks=(None if engine.prev is None else float(engine.prev.get('duration_blocks', 1.0))),
+                    **alif_diag,
+                ),
+                phase_boltzmann=(psb.diagnostics(engine) if psb.enabled(engine) else None),
+            )
+            st['last_event'] = copy.deepcopy(event['alif_executive'])
+            return event
+        chunk = np.asarray(batch.payload, dtype=np.uint8).copy()
+        from scripts.ib_local.event_observation import batch_observation
+        info = dict(
+            **batch_observation(adapter, batch),
+            membrane_batch=batch,
+            attention_decision_id=att_decision_id,
+            envelope_mask_spans=list(batch.global_mask_spans()),
+            event_spans=[dict(s.__dict__) for s in batch.spans],
+        )
     else:
-        resp, cont, info = engine.world.take(b'', half, piece_bytes - half)
-    chunk = np.concatenate((resp, cont)).astype(np.uint8, copy=False)
+        ambient_take = getattr(engine.world, 'take_ambient', None)
+        if callable(ambient_take):
+            resp, cont, info = ambient_take(half, piece_bytes - half)
+        else:
+            resp, cont, info = engine.world.take(b'', half, piece_bytes - half)
+        chunk = np.concatenate((resp, cont)).astype(np.uint8, copy=False)
     pending = int(engine.pending)
     env_spans = _merge_mask_spans(info.get('envelope_mask_spans'), len(chunk))
     chunk_probs = _span_masked_table_probs(engine.table, pending, chunk, env_spans)
@@ -625,6 +706,20 @@ def calm_sensory_piece(engine, directions) -> dict:
                 engine.optimizer.step()
                 extra_h_done += 1
         anchor_diag['extra_hippocampal_steps_done'] = extra_h_done
+        from scripts.ib_local import stage2_generative_templates as _st2
+        from scripts.ib_local import stage3_autocatalytic_loop as _st3
+        stage2_diag = None
+        stage3_diag = None
+        if _st2.enabled(engine):
+            interval = max(1, int(getattr(engine, 'stage2_calm_interval', 4) or 4))
+            if ((int(st.get('calm_pieces', 0)) + 1) % interval) == 0:
+                stage2_diag = _st2.induce_templates_in_calm_window(engine)
+                if _st3.enabled(engine):
+                    stage3_diag = _st3.run_stage3_closed_loop_step(
+                        engine,
+                        stage2_diag=stage2_diag,
+                        clock=int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0),
+                    )
     finally:
         engine.model._question_context = old_q
 
@@ -695,8 +790,18 @@ def calm_sensory_piece(engine, directions) -> dict:
             **alif_diag,
         ),
         phase_boltzmann=(psb.diagnostics(engine) if psb.enabled(engine) else None),
+        stage2_templates=stage2_diag,
+        stage3_autocatalytic=stage3_diag,
     )
     st['last_event'] = copy.deepcopy(event['alif_executive'])
+    if adapter is not None:
+        engine._event_phase = 'express'
+        engine._event_last_consumed = tuple(dict.fromkeys(sp.event_id for sp in batch.spans))
+        carried = list(getattr(engine, '_event_calm_decisions', ()))
+        if batch.attention_decision_id:
+            carried.append(batch.attention_decision_id)
+        engine._event_calm_decisions = carried[-64:]
+        adapter.store.clocks.body_seq += 1
     return event
 
 
@@ -785,6 +890,21 @@ def step_body(engine, *, directions=None) -> tuple[list[dict], dict]:
     if not enabled(engine):
         raise RuntimeError('alif_executive is not configured on this engine')
     st = engine.alif_executive_state
+    if (getattr(engine.world, 'event_world_v21', None) is not None
+            and (bool(st['pending_spike']) or getattr(engine, '_event_pending_expression', None) is not None)):
+        # Both receive and expression use the native complete body stack.
+        # Return one event, including an empty wait; never spin until input arrives.
+        from scripts.ib_local import autonomous_cycle
+        if getattr(engine, '_event_pending_expression', None) is not None and getattr(engine, '_event_phase', 'receive') == 'receive':
+            from scripts.ib_local.event_world_runtime import step as receive_step
+            if directions is None:
+                directions = torch.randn(engine.model.encoder.out_features, 32, device=engine.device)
+            ev = receive_step(engine, directions)
+        else:
+            ev = autonomous_cycle.dispatch(engine)
+        if 'event_world' in ev and ev.get('kind') != 'event_wait':
+            record_executive_spike(engine, ev)
+        return [], ev
     if not bool(st['pending_spike']):
         if int(st['piece_bytes']) > 640 and torch.cuda.is_available():
             if torch.cuda.memory_reserved() > int(1.85 * (1024 ** 3)):

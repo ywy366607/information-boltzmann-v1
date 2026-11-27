@@ -77,7 +77,9 @@ def expected(engine, state, source, actions, distribution, facts):
         state_key=(state.identity, state.generation, state.version,
                    None if state.binding is None else state.binding.identity,
                    tuple(f.fact_id for f in state.constraints),
-                   tuple(f.fact_id for f in state.extra)),
+                   tuple(f.fact_id for f in state.extra),
+                   tuple(f.fact_id for f in state.prior_constraints),
+                   float(state.prior_weight)),
         facts_key=tuple(f.fact_id for f in facts),
         source_val=source.detach().clone(),
         actions_val=actions.detach().clone(),
@@ -94,7 +96,8 @@ def begin(engine, record, distribution, facts):
     organization=engine._program_question_state.organization
     orig_state = score_state(engine._program_question_state)
     state = replace(orig_state, constraints=tuple(clone_fact(f) for f in orig_state.constraints),
-                    extra=tuple(clone_fact(f) for f in orig_state.extra))
+                    extra=tuple(clone_fact(f) for f in orig_state.extra),
+                    prior_constraints=tuple(clone_fact(f) for f in orig_state.prior_constraints))
     selected = record['choice']
     facts = tuple(clone_fact(f) for f in facts)
     cache = getattr(engine, '_finite_use_last_expected', None)
@@ -105,7 +108,9 @@ def begin(engine, record, distribution, facts):
         s_key = (orig_state.identity, orig_state.generation, orig_state.version,
                  None if orig_state.binding is None else orig_state.binding.identity,
                  tuple(f.fact_id for f in orig_state.constraints),
-                 tuple(f.fact_id for f in orig_state.extra))
+                 tuple(f.fact_id for f in orig_state.extra),
+                 tuple(f.fact_id for f in orig_state.prior_constraints),
+                 float(orig_state.prior_weight))
         src = engine._internal_source.reshape(1, -1)
         act = engine._internal_action[selected:selected+1]
         from scripts.ib_local.learnable_precision_scales import effective_ridge
@@ -161,32 +166,98 @@ def observed(engine, receipt, slot, merged):
     archive = engine.model._causal_archive
     archive.sync()
     identity = f"episode:{archive.hot[str(slot)]['id']}"
-    incoming = event if event is not None else Evidence(memory.source[slot:slot+1], memory.action[slot:slot+1],
-        target.reshape(1, -1), Port.MOTHER, True, slot=slot,
-        stamp=int(memory.last_write[slot]), fact_id=identity)
-    state = p['state']
+    from scripts.ib_local.causal_relation_program import is_response_port
+    cur_pid = None
+    if getattr(state := p.get('settlement_state', p['state']), 'admission_contract', None):
+        cur_pid = state.admission_contract.get('participant_id')
+    if event is not None:
+        incoming = event
+    else:
+        incoming = Evidence(memory.source[slot:slot+1], memory.action[slot:slot+1],
+            target.reshape(1, -1), Port.MOTHER, True, slot=slot,
+            stamp=int(memory.last_write[slot]), fact_id=identity, participant_id=cur_pid)
     updated = revise(state, incoming, model=engine.model)
+    admission = getattr(updated, 'evidence_admission', None)
+    admitted = True if admission is None else bool(admission.get('admitted', True))
     before = score_scope(engine, state, p['facts'])
-    after = score_scope(engine, updated, p['facts'])
+    after = score_scope(engine, updated, p['facts']) if admitted else before
     comparisons = [dict(query=f.fact_id, query_stamp=f.stamp, before=float(a),
         after=float(b), contribution=float(b-a), expected=p['expected'])
         for f, a, b in zip(p['facts'], before, after)]
     supports = [f.fact_id for f in mechanism_evidence(engine.model, updated, Port.MOTHER)]
+    new_concern_opening = bool(admitted and len(p['facts']) == 0)
     engine._finite_use_commit_pending = dict(state=state, facts=p['facts'],
+        episode_id=int(incoming.fact_id.split(':')[1]), unknown_id=state.binding.identity,
         before=before.clone(), after=after.clone(), supports=supports,
+        evidence_admitted=admitted, admission=admission, new_concern_opening=new_concern_opening,
         source=incoming.source.clone(), action=incoming.action.clone(), outcome=incoming.outcome.clone(),
         retention_use=getattr(updated,'retention_use',None))
+    incoming_contract = None
+    incoming_prem_hash = None
+    if getattr(state, 'binding', None) is not None:
+        from scripts.ib_local import stage1_prior_and_ledger as _st1_c
+        r_str = str(state.binding.port.value)
+        prior_rel = getattr(state, 'admission_contract', None) or {}
+        t_prior = prior_rel.get('transfer_prior_relation', None)
+        incoming_contract = _st1_c.build_evaluation_admission_record(
+            participant_id=str(cur_pid or 'mother'),
+            role=r_str,
+            unknown_id=str(state.binding.identity),
+            relation_id=int(getattr(state, 'identity', 0) or 0),
+            transfer_prior_relation=t_prior,
+        )
+        incoming_prem_hash = str(incoming_contract['premise_hash'])
+    dec_target = None
+    if slot is not None and int(slot) >= 0 and hasattr(memory, 'internal_valid') and bool(memory.internal_valid[int(slot)]):
+        dec_target = memory.internal_next[int(slot):int(slot) + 1].detach().clone()
+    obs_ev_snap = Evidence(
+        incoming.source.detach().clone(),
+        incoming.action.detach().clone(),
+        incoming.outcome.detach().clone(),
+        incoming.kind,
+        bool(incoming.observed),
+        slot=int(incoming.slot),
+        stamp=int(incoming.stamp),
+        encoded=bool(incoming.encoded),
+        mother=(None if incoming.mother is None else incoming.mother.detach().clone()),
+        fact_id=str(incoming.fact_id),
+        participant_id=incoming.participant_id,
+    )
+    engine._last_observed_evidence = obs_ev_snap
+    engine._last_decision_settlement_context = dict(
+        base_state=state,
+        incoming_evidence=obs_ev_snap,
+        incoming_decision_target=dec_target,
+        event_id=str(incoming.fact_id),
+        unknown_id=(str(state.binding.identity) if getattr(state, 'binding', None) is not None else ''),
+        slot=(None if slot is None else int(slot)),
+    )
     from scripts.ib_local.relation_retention_use import finish_fresh
     reference_report = {}
     if 'fresh_references' in p:
         from scripts.ib_local.reference_use import settle
         reference_report['reference_use'] = settle(p['fresh_references'], target, incoming.fact_id)
-    return comparisons, dict(committed=True, supports=supports,
+    from scripts.ib_local import stage1_prior_and_ledger as _st1
+    if _st1.enabled(engine.model):
+        reference_report['forward_utility_scored'] = _st1.score_forward_snapshots_on_arrival(
+            engine,
+            incoming_evidence=incoming,
+            event_id=incoming.fact_id,
+            participant_id=str(cur_pid or 'mother'),
+            current_clock=int(memory.clock),
+            premise_hash=incoming_prem_hash,
+            admission_contract=incoming_contract,
+        )
+    return comparisons, dict(committed=admitted, measured=True,
+        new_concern_opening=new_concern_opening,
+        evidence_admitted=admitted, admission=admission, supports=supports,
         fresh_use=finish_fresh(engine,p.get('fresh'),target),
         fresh_organization=finish_fresh(engine,p.get('fresh_organization'),target),
         **reference_report,
-        representation_shift=(float((before-before.new_tensor(p['before_action'])).mean())
-                              if len(before) else 0.))
+        representation_shift=(float((score_scope(engine, p['state'], p['facts'])-before.new_tensor(p['before_action'])).mean())
+                              if len(before) else 0.),
+        intervening_evidence_effect=(float((before-score_scope(engine, p['state'], p['facts'])).mean())
+                                     if len(before) and 'settlement_state' in p else 0.))
 
 
 @torch.no_grad()
@@ -199,6 +270,26 @@ def verify_commit(engine, revision):
         if revision['committed']:
             raise RuntimeError('finite U committed without its settlement receipt')
         return
+    from scripts.ib_local.causal_relation_program import is_response_port
+    expected_admitted = bool(p.get('evidence_admitted', True))
+    if not expected_admitted:
+        if revision.get('committed', False) or revision.get('evidence_admitted', False):
+            raise RuntimeError('paid finite U and persisted evidence admission differ')
+        from scripts.ib_local.shared_unknown_bindings import _supports
+        archive = engine.model._causal_archive
+        supports = _supports(archive, revision['identity'])
+        actual_ids = {f.fact_id for f in supports if is_response_port(f.kind)}
+        if actual_ids != set(p['supports']):
+            raise RuntimeError('rejected finite U altered persisted constraints')
+        after = score_scope(engine, replace(p['state'], constraints=supports, extra=(),
+            prior_constraints=p['state'].prior_constraints, prior_weight=p['state'].prior_weight), p['facts'])
+        torch.testing.assert_close(after, p['after'], rtol=2e-5, atol=3e-6)
+        error = float((after-p['after']).abs().max()) if len(after) else 0.
+        engine.causal_use_last['finite_U'].update(verified=True, evidence_admitted=False,
+            observed_episode=revision.get('observed_episode'),
+            committed_score_max_error=error, supports=sorted(actual_ids))
+        del engine._finite_use_commit_pending
+        return
     if not revision['committed']:
         raise RuntimeError('paid finite U did not commit')
     from scripts.ib_local.shared_unknown_bindings import _supports, _evidence
@@ -207,7 +298,7 @@ def verify_commit(engine, revision):
     for name in ('source', 'action', 'outcome'):
         torch.testing.assert_close(getattr(incoming, name), p[name], rtol=0, atol=0)
     supports = _supports(archive, revision['identity'])
-    actual_ids = {f.fact_id for f in supports if f.kind == Port.MOTHER}
+    actual_ids = {f.fact_id for f in supports if is_response_port(f.kind)}
     expected_ids = set(p['supports'])
     if actual_ids != expected_ids:
         raise RuntimeError('paid finite U and persisted evidence differ')
@@ -216,9 +307,48 @@ def verify_commit(engine, revision):
         saved=_load(engine.model,p['retention_use'].scope)
         if saved != filtered(p['retention_use'],actual_ids):
             raise RuntimeError('paid finite U and persisted retention state differ')
-    after = score_scope(engine, replace(p['state'], constraints=supports, extra=()), p['facts'])
+    after = score_scope(engine, replace(p['state'], constraints=supports, extra=(),
+        prior_constraints=p['state'].prior_constraints, prior_weight=p['state'].prior_weight), p['facts'])
     torch.testing.assert_close(after, p['after'], rtol=2e-5, atol=3e-6)
     error = float((after-p['after']).abs().max()) if len(after) else 0.
     engine.causal_use_last['finite_U'].update(verified=True, observed_episode=revision['observed_episode'],
         committed_score_max_error=error, supports=sorted(actual_ids))
+    from scripts.ib_local import stage1_prior_and_ledger as _st1
+    if _st1.enabled(engine.model):
+        st_prev = p['state']
+        bp = getattr(st_prev, 'binding_premises', None) or {}
+        pid = str(bp.get('participant_id') or 'mother')
+        role = str(st_prev.binding.port.value if st_prev.binding is not None else 'mother')
+        prior_rel = (getattr(st_prev, 'admission_contract', None) or {}).get('transfer_prior_relation', None)
+        adm_contract = _st1.build_evaluation_admission_record(
+            participant_id=pid,
+            role=role,
+            unknown_id=str(revision['identity']),
+            relation_id=int(st_prev.identity),
+            transfer_prior_relation=prior_rel,
+        )
+        prem_hash = str(adm_contract['premise_hash'])
+        ptids = tuple(getattr(st_prev, 'prior_template_ids', ()) or ())
+        primary_tid = str(ptids[0][0]) if ptids else None
+        snap_op_id = getattr(engine, '_stage3_active_op_id', None)
+        if primary_tid is not None:
+            from scripts.ib_local import stage2_generative_templates as _st2
+            t_obj = _st2.load_template(archive, primary_tid)
+            if t_obj is not None and t_obj.metadata.get('origin_op_id'):
+                snap_op_id = str(t_obj.metadata['origin_op_id'])
+        _st1.record_forward_snapshot(
+            engine,
+            revision_id=f"rev:{revision['observed_episode']}:{revision['identity']}",
+            unknown_id=str(revision['identity']),
+            participant_id=pid,
+            premise_hash=prem_hash,
+            base_facts=st_prev.constraints,
+            revised_facts=supports,
+            prior_facts=st_prev.prior_constraints,
+            prior_weight=float(st_prev.prior_weight),
+            current_clock=int(engine.model.memory.clock),
+            origin_op_id=snap_op_id,
+            template_id=primary_tid,
+            admission_contract=adm_contract,
+        )
     del engine._finite_use_commit_pending

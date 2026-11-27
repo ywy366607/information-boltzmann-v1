@@ -17,6 +17,7 @@ Prompt-cache invariant:
 from __future__ import annotations
 
 import copy
+import json
 import math
 import re
 from dataclasses import dataclass
@@ -99,14 +100,16 @@ def classify_utterance(raw: bytes | str) -> dict:
         rep_count = decoded_rep.count('\ufffd')
         total_chars = max(1, len(decoded_rep))
         valid_ratio = max(0.0, 1.0 - rep_count / float(total_chars))
-        text = _SPACE_RE.sub(' ', _CONTROL_RE.sub(' ', decoded_rep.replace('\ufffd', ''))).strip()
+        # Keep undecodable spans visible: dropping them can join two fragments
+        # into a word that the child never actually produced.
+        text = _SPACE_RE.sub(' ', _CONTROL_RE.sub(' ', decoded_rep)).strip()
         byte_len = len(stripped)
     else:
         text = _SPACE_RE.sub(' ', _CONTROL_RE.sub(' ', str(raw))).strip()
         byte_len = len(text.encode('utf-8'))
         if not text:
             return dict(kind='silent', form_label='沉默', text='', valid_utf8_ratio=1.0, word_units=0, byte_len=0)
-        valid_ratio = 1.0
+        valid_ratio = max(0.0, 1.0 - text.count('\ufffd') / max(1, len(text)))
 
     ascii_words = _ASCII_WORD_RE.findall(text)
     cjk_chars = sum(len(m) for m in _CJK_RUN_RE.findall(text))
@@ -465,7 +468,12 @@ def build_learning_trace(
     stumble = str(world.get('mirror_excerpt') or '')[:64]
     book_ex = str(world.get('book_excerpt') or '')[:100]
 
-    raw_utt = str(world.get('child_text') or '').strip()
+    from scripts.ib_local.event_observation import utterance_text
+    raw_utt = utterance_text(row).strip()
+    event_phase = (row.get('event_world') or {}).get('phase')
+    activity = ('receive' if event_phase == 'receive' and row.get('external_bytes', 0) else
+                'wait' if event_phase == 'receive' or row.get('autonomous_event') and not row.get('self_bytes') and not row.get('external_bytes') else
+                'express' if event_phase == 'express' else 'legacy')
     if raw_utt in ('(silent)', '[咿呀声]'):
         utt_cls = classify_utterance(b'' if raw_utt == '(silent)' else b'\xff')
     else:
@@ -570,7 +578,8 @@ def build_learning_trace(
         cycle=int(cycle),
         mirror_version=MIRROR_VERSION,
         situation=dict(
-            channel=str(channel),
+            channel=str(channel), activity=activity,
+            action_id=world.get('action_id'), reply_to_action_ids=world.get('reply_to_action_ids', []),
             send_target=str(send_t),
             observe_target=str(obs_t),
             interaction_mode=str(mode),
@@ -580,7 +589,7 @@ def build_learning_trace(
         ),
         expression_choice=dict(
             utterance_text=raw_utt[:100],
-            form_label=utt_cls['form_label'],
+            form_label=({'receive': '听取', 'wait': '等待'}.get(activity, utt_cls['form_label'])),
             prior_status=gaze.get('prior_status'),
             observe_probs=(gaze.get('observe_probs') if isinstance(gaze.get('observe_probs'), dict) else None),
             observe_causal_prior=obs_prior,
@@ -659,7 +668,7 @@ def format_trace_for_reflection(trace: dict) -> str:
 
     persp = '可见' if sit.get('perspective_mode') == 'mirror_visible' else ('仅书页' if sit.get('perspective_mode') == 'book_only' else '-')
     tgt = f'{sit.get("send_target", "-")}→{sit.get("observe_target", "-")}'
-    utt = ec.get('utterance_text') or '（静）'
+    utt = ec.get('utterance_text') or {'receive': '（听取，此拍无发言决策）', 'wait': '（等待）'}.get(sit.get('activity'), '（选择沉默）')
     form = ec.get('form_label') or ''
     rep = str(rr.get('reply_text') or '')[:32]
     g = rr.get('metal_g')
@@ -711,7 +720,7 @@ def format_caregiver_turn(
     if send_target == 'mother' and observe_target == 'mother' and not include_book_excerpt:
         sit_txt = '面对面聊天（未看书页），接续刚才对话' if trigger_kind == 'child_replied' else '面对面聊天（未看书页），直接看着你开口'
     elif send_target == 'none' and observe_target == 'mother':
-        sit_txt = '安静抬头看你未开口' if snapshot.utterance_kind == 'silent' else '看着你小声自言自语'
+        sit_txt = '安静抬头看你未开口' if snapshot.utterance_kind == 'silent' else '自语，同时留意着你'
     elif send_target == 'mother' and observe_target == 'book':
         sit_txt = '边看书页边向你开口'
     else:
@@ -720,7 +729,9 @@ def format_caregiver_turn(
             'child_replied': '共读中回应你上轮的话',
             'mother_proactive': '安静读书停顿',
         }[trigger_kind]
-    lines = [f'[{vis_tag}｜{sit_txt}]']
+    lines = [f'[{vis_tag}｜{sit_txt}]', '[来源] 只有[梦漓]是孩子本次原话；书页和视界是背景。引用孩子的词请逐字核对，无需清点字数或音节，不凭相似补认词；没听懂可以澄清或安静陪伴。']
+    if '\ufffd' in snapshot.utterance_text:
+        lines.append('[提示] �标记无法解码的位置，请保留间隔，不拼接两侧补词。')
 
     # 2) Shared storybook excerpt (capped compactly at 150 chars to save tokens).
     if include_book_excerpt and snapshot.book_excerpt:
@@ -768,6 +779,20 @@ def format_caregiver_turn(
     if allow_mother_directives and (has_parent or turn_number == 0 or (turn_number % 8 == 0)):
         d_txt = '可用@翻书:词 或 @安静陪伴' + (' 或 @对爸爸' if has_parent else '') + '；纯口语无括号动作'
         cue_items.append(d_txt)
+    if (
+        snapshot.utterance_kind in ('babble', 'fragments')
+        and len((snapshot.utterance_text or '').strip()) <= 6
+    ):
+        if perspective_mode == 'book_only':
+            cue_items.append('仅见单音或碎片时温和回应并留出澄清空间，勿替她讲完整页内容')
+        else:
+            cue_items.append('可见卡顿但把谈什么交还给她，可轻问想看哪处或想说什么，勿替她代讲整页')
+    elif (
+        snapshot.utterance_kind == 'silent'
+        and perspective_mode == 'mirror_visible'
+        and snapshot.stumble_excerpt
+    ):
+        cue_items.append('可见卡顿但把主动权留给她，可轻问想接着看还是想说说哪一处')
     if opening_cue:
         cue_items.append(opening_cue.strip())
     if cue_items:
@@ -947,6 +972,9 @@ def build_five_element_reflection_dossier(
     recent_flux: dict | None = None,
     presence_labels: Iterable[str] = (),
     recent_traces: Iterable[dict] = (),
+    teaching_expectations: Iterable[dict] = (),
+    diet_policy: dict | None = None,
+    enable_agent_tools: bool = False,
 ) -> str:
     """Build an evidence-anchored, compact reflection dossier for Mother (zero semantic overclaiming)."""
     obs = _extract_five_element_observables(engine)
@@ -1003,7 +1031,27 @@ def build_five_element_reflection_dossier(
         lines.append('- 近期卡顿：' + ' / '.join(f'「{s[:42]}」' for s in stumbles))
     if prior_mengli_model:
         lines.append(f'- 上期画像（缺乏本期轮次证据的旧结论应淘汰）：{prior_mengli_model[:360]}')
+    if isinstance(diet_policy, dict) and diet_policy:
+        lines.append(
+            f'- 当前环世界食谱与可见性：英{int(round(100 * float(diet_policy.get("english_weight", 0.5))))}% / '
+            f'中{int(round(100 * float(diet_policy.get("chinese_weight", 0.5))))}% / '
+            f'对话{int(round(100 * float(diet_policy.get("dialogue_weight", 0.0))))}%｜'
+            f'镜映可见率={float(diet_policy.get("mirror_ratio", 0.5)):.2f}'
+        )
+    exp_list = [e for e in (teaching_expectations or ()) if isinstance(e, dict)][-4:]
+    if exp_list:
+        lines.append('- 上期教学预期复核（对照本期实际指标检验你做过的调整）：')
+        for ex in exp_list:
+            chg = json.dumps(ex.get('changes') or {}, ensure_ascii=False)
+            base_g = ex.get('baseline_metal_g')
+            base_s = f'基线ΔG={base_g:+.4f}' if isinstance(base_g, (int, float)) else '基线ΔG=-'
+            lines.append(
+                f'  · #{ex.get("cycle", 0)}调整 {chg}（{base_s}）→ 当时预期：{ex.get("expected_outcome", "-")}'
+            )
     lines.append(f'- 当前计划(v{plan_version})：{current_plan_text[:280]}')
+    if enable_agent_tools:
+        from scripts.ib_local.mother_agent_tools import TOOL_PROTOCOL_PROMPT
+        lines.append(TOOL_PROTOCOL_PROMPT)
     lines.append(
         '严格只返回JSON：\n'
         '{"mengli_model":"2-3句中文，每条判断带#轮次依据，含正例与反例，淘汰无近期证据的旧印象",'

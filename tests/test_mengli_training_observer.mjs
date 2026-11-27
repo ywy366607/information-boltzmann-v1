@@ -214,3 +214,28 @@ test('an older failed HTTP response cannot overwrite recovered observer SSE', as
   assert.equal(client.getSnapshot().rows.length, 1);
   client.dispose();
 });
+
+
+test('v21 projects actual speech bytes and consumed response as distinct events', t => {
+  const f=fixture(t);
+  const a={cycle:4210,spoke:true,self_bytes:6,utterance_hex:Buffer.from('妈妈').toString('hex'),event_world:{phase:'express'},world:{source:'none',channel:'event_expression',self_evolution_beat:true}};
+  const b={cycle:4211,external_bytes:9,utterance_hex:'',event_world:{phase:'receive'},world:{source:'object',channel:'event_receive',speaker_id:'mother',text_reply:'我在。',mother_bytes:9,reply_to_action_ids:['action:1']}};
+  fs.writeFileSync(f.metrics,[a,b].map(JSON.stringify).join('\n')+'\n');
+  const snap=f.observer.snapshot();
+  assert.equal(snap.events[0].utterance.text,'妈妈');
+  assert.equal(snap.events[1].observation.text,'我在。');
+  assert.equal(snap.events[1].actor,'mother');
+  assert.equal(snap.events[1].utterance.text,'');
+});
+
+
+test('saved interaction remains visible behind a long waiting tail', t => {
+  const f=fixture(t);
+  const wait=Array.from({length:400},(_,i)=>({cycle:4211+i,kind:'event_wait',external_bytes:0,self_bytes:0,world:{channel:'event_wait'}}));
+  fs.appendFileSync(f.metrics,wait.map(r=>JSON.stringify(r)+'\n').join(''));
+  f.write(f.guard,{status:'failed',pid:2147483647,child_pid:2147483646});
+  const snap=f.observer.snapshot();
+  assert.equal(snap.observation.latest_completed_cycle,4211);
+  assert.ok(projectFamilyEvents(snap.events).some(n=>n.family.actor==='mengli'));
+  assert.ok(snap.events.every(e=>e.cycle<=4211));
+});

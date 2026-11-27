@@ -82,7 +82,6 @@ def load_strict_engine(ckpt: Path, work: Path, *, temp_dir: Path, warm_runtime: 
         '--cycles', '500',
         '--world-source', 'text',
         '--autonomous-events',
-        '--optimizer-policy', 'budgeted',
         '--table-storage', str(temp_dir / 'table'),
         '--causal-storage', str(causal_dir),
     ])
@@ -106,7 +105,9 @@ def load_strict_engine(ckpt: Path, work: Path, *, temp_dir: Path, warm_runtime: 
     config['native_amortization'] = amort_spec
     configure_rhythm(engine, interleave=True)
     config['persistent_rhythm'] = dict(schema=1, interleave=True)
-    configure_wiener_gate(engine, config, True)
+    from information_boltzmann.budgeted_adamw import BudgetedAdamW
+    if isinstance(engine.optimizer, BudgetedAdamW):
+        configure_wiener_gate(engine, config, True)
     configure_scales(engine, config.get('learnable_precision_scales', {'schema': 1, 'ridge': True, 'temperature': True}),
                      initialize=False)
     configure_compression(config, backend='isal', workers=2)
@@ -131,8 +132,8 @@ def load_strict_engine(ckpt: Path, work: Path, *, temp_dir: Path, warm_runtime: 
     return loaded
 
 
-def evaluate_checkpoint(ckpt: Path, work: Path) -> dict:
-    """Evaluate one saved checkpoint on locked 16,384B FineWeb + 64 Old Facts + restore check."""
+def evaluate_checkpoint(ckpt: Path, work: Path, *, chinese_val_file: Path | None = None) -> dict:
+    """Evaluate one saved checkpoint on locked 16,384B FineWeb (+ optional Chinese 8KB) + 64 Old Facts + restore check."""
     from scripts.ib_local import run_mother_continuation as continuation
     from scripts.ib_local.wood_policy_measurement import segments, score
     from scripts.ib_local.learnable_precision_scales import diagnostics as scale_diag
@@ -149,7 +150,6 @@ def evaluate_checkpoint(ckpt: Path, work: Path) -> dict:
         '--cycles', '1',
         '--world-source', 'text',
         '--autonomous-events',
-        '--optimizer-policy', 'budgeted',
         '--table-storage', str(tmp / 'table'),
         '--causal-storage', str(tmp / 'causal'),
     ])
@@ -165,11 +165,26 @@ def evaluate_checkpoint(ckpt: Path, work: Path) -> dict:
 
     fresh_segs = segments(FRESH_TEXT_SPEC)
     classic_segs = segments(CLASSIC_TEXT_SPEC)
+    cn_segs = None
+    if chinese_val_file is not None and Path(chinese_val_file).exists():
+        cn_path = Path(chinese_val_file).resolve()
+        cn_size = cn_path.stat().st_size
+        if cn_size >= 2049:
+            step = max(2048, (cn_size - 2049) // 4)
+            cn_spec = dict(
+                path=str(cn_path),
+                sha256=sha256_file(cn_path),
+                starts=[0, step, 2 * step, 3 * step],
+                bytes_per_segment=2048,
+                total_scored_bytes=8192,
+            )
+            cn_segs = segments(cn_spec)
     facts_path = FRESH_FACTS if FRESH_FACTS.exists() else (Path(__file__).resolve().parents[1] / 'data/eval/locked_eval_facts_64.pt')
     facts_payload = torch.load(facts_path, map_location=engine.device, weights_only=False)
     with torch.no_grad():
         fresh_res = score(engine, fresh_segs)
         classic_res = score(engine, classic_segs)
+        cn_res = (score(engine, cn_segs) if cn_segs is not None else None)
         facts_res = eval_facts(engine, facts_payload)
     combined_nll = 0.5 * (fresh_res['mean_nll'] + classic_res['mean_nll'])
 
@@ -178,7 +193,7 @@ def evaluate_checkpoint(ckpt: Path, work: Path) -> dict:
     alive = 0
     total_el = 0
     for st in engine.optimizer.state.values():
-        g = st.get('budget_gate')
+        g = st.get('cpd_gate') if 'cpd_gate' in st else st.get('budget_gate')
         if torch.is_tensor(g):
             gf = g.detach().float()
             gates.append(float(gf.mean()))
@@ -202,6 +217,7 @@ def evaluate_checkpoint(ckpt: Path, work: Path) -> dict:
         load_seconds=round(load_s, 3),
         fresh_8192_nll=fresh_res,
         classic_8192_nll=classic_res,
+        chinese_8192_nll=cn_res,
         combined_16384_mean_nll=combined_nll,
         fresh_64_facts=dict(mean_score=float(facts_res['mean_score']), mean_mse=float(facts_res['mean_mse'])),
         scale_diagnostics=scale_diag(engine),

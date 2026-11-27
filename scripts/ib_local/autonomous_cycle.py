@@ -103,6 +103,10 @@ def add_boundary_credit(engine, gradients):
 
 
 def dispatch(engine):
+    # Event phases already end at a complete, serializable native-body boundary.
+    # Nesting the old greenlet transaction would return in the middle of one.
+    if getattr(engine.world, 'event_world_v21', None) is not None:
+        return _dispatch(engine)
     from scripts.ib_local import persistent_rhythm
     if persistent_rhythm.enabled(engine):
         return persistent_rhythm.dispatch(engine, _dispatch)
@@ -118,7 +122,12 @@ def _dispatch(engine):
         adaptive = getattr(engine.model.body.base, '_adaptive_quiet', None)
         before_theta = adaptive.theta.detach().clone() if adaptive is not None else None
         try:
-            row = engine.step(torch.randn(engine.model.encoder.out_features, 32, device=engine.device))
+            directions = torch.randn(engine.model.encoder.out_features, 32, device=engine.device)
+            if getattr(engine.world, 'event_world_v21', None) is not None:
+                from scripts.ib_local.event_world_runtime import step as event_step
+                row = event_step(engine, directions)
+            else:
+                row = engine.step(directions)
         except _SelfEvolutionCompleted as done:
             row = done.row
         if adaptive is not None:
@@ -139,7 +148,10 @@ def _dispatch(engine):
                     gates[role_name] = None if gate is None else gate.detach().cpu().tolist()
                 row['adaptive_dynamics']['budget_write_fraction'] = gates
                 row['adaptive_dynamics']['budget_scope'] = 'per-role optimizer observers for split dynamics tensors'
-        row['autonomous_event'] = dict(kind='external', new_world_evidence=True)
+        if row.get('external_bytes', 0) == 0 and row.get('self_evolution') is not None:
+            row['autonomous_event'] = dict(kind='self_evolution', new_world_evidence=False)
+        else:
+            row['autonomous_event'] = dict(kind='external', new_world_evidence=True)
     else:
         memory = engine.model.memory
         def boundary():

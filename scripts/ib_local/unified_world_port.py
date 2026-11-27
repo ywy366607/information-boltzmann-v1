@@ -60,6 +60,30 @@ _INLINE_STAGE_RE = re.compile(
 )
 
 
+def _interaction_label_zh(
+    send_target: str | None,
+    observe_target: str | None,
+    child_vocal: bool,
+    active_floor: str | None = None,
+) -> str:
+    """Honest Chinese description separating spoken output (`send_target`) from attention (`observe_target`)."""
+    st = send_target or ('mother' if child_vocal and active_floor == 'mother' else 'none')
+    ob = observe_target or (active_floor or 'book')
+    if st == 'none' and ob == 'mother':
+        return '自语，同时留意妈妈' if child_vocal else '看着妈妈听'
+    if st == 'mother' and ob == 'mother':
+        return '对妈妈说' if child_vocal else '看着妈妈'
+    if st == 'mother' and ob == 'book':
+        return '边看书边对妈妈说' if child_vocal else '和妈妈看书'
+    if st == 'none' and ob == 'none':
+        return '轻声自语' if child_vocal else '安静思考'
+    if st == 'book' and ob == 'book':
+        return '看书页'
+    if st == 'none' and ob == 'book':
+        return '自言自语看书' if child_vocal else '安静看书'
+    return f'{st}→{ob}'
+
+
 _MOTHER_QUIET_RE = re.compile(
     r'^\s*@?(?:安静陪伴|静静陪着|保持安静|quiet|silent)\s*[。！!,.，]*\s*$',
     re.IGNORECASE,
@@ -106,6 +130,11 @@ def parse_mother_direction(raw_reply: str) -> tuple[str, str, str]:
         rest = (m_book.group(2) or '').strip()
         clean = _strip_stage_directions(rest) if rest else ''
         return 'book', query, clean
+    # The provider can place an explicit command after its spoken sentence.
+    # Accept only a final unquoted command at a sentence/newline boundary.
+    trailing = re.search(r'(?:^|(?<=[。！？.!?\n]))\s*@(?:翻书|找书|书页|book)\s*[:：]\s*([^\s\n，。！？!?\"“”]{1,48})\s*$', text, re.IGNORECASE)
+    if trailing:
+        return 'book', trailing.group(1), _strip_stage_directions(text[:trailing.start()].strip())
     m_parent = _MOTHER_PARENT_RE.match(text)
     if m_parent:
         rest = (m_parent.group(1) or '').strip()
@@ -638,6 +667,11 @@ class UnifiedWorldPort:
         self.awaiting_reply_from: str | None = None
         self.consecutive_social_turns: int = 0
         self.max_consecutive_social_turns: int = 3
+        self.pending_social_followup: bool = False
+        self.pure_social_replies: bool = True
+        self.teaching_expectations: list[dict] = []
+        self.mother_return_at_elapsed: float | None = None
+        self._diet_weights: dict[str, float] | None = None
         self.turns_since_name_call: int = 3
         self.recent_mother_openings: list[str] = []
         self._roster_dirty_notice: str | None = None
@@ -691,9 +725,19 @@ class UnifiedWorldPort:
         self._force_next_mother = False
         self._engine_ref = None
         self._cycle_hint = 0
+        self.event_world_v21 = None
 
         # Preserve compatibility with code inspecting `world.mother`.
         self.mother = caregiver
+
+    def attach_event_world_v21(self, adapter=None):
+        """Attach an event-driven v21 `EventWorldAdapter` onto this unified port."""
+        from scripts.ib_local.event_world_adapter import EventWorldAdapter
+        if adapter is not None:
+            self.event_world_v21 = adapter
+        elif self.event_world_v21 is None:
+            self.event_world_v21 = EventWorldAdapter(self)
+        return self.event_world_v21
 
     def __getattr__(self, name: str):
         return getattr(self.__dict__['base'], name)
@@ -790,6 +834,49 @@ class UnifiedWorldPort:
             or self._tool_demo_queue
             or self.awaiting_reply_from is not None
         )
+
+    def has_followup_opportunity(self) -> bool:
+        """Return True when Mother just responded aloud or chose `@安静陪伴`, offering an immediate reply turn."""
+        return bool(self.pending_social_followup)
+
+    def diet_policy_summary(self) -> dict:
+        """Return simplex-normalized multi-source reading/dialogue diet weights and mirror ratio."""
+        if isinstance(getattr(self, '_diet_weights', None), dict):
+            w = self._diet_weights
+            e = float(w.get('english', 0.0))
+            c = float(w.get('chinese', 0.0))
+            d = float(w.get('dialogue', 0.0))
+        else:
+            d = float(self.dialogue_demo_ratio) if self.dialogue_demo is not None else 0.0
+            reading = max(0.0, 1.0 - d)
+            c = reading * (float(self.sidecar_mix_ratio) if self.sidecar is not None else 0.0)
+            e = reading - c
+        tot = e + c + d
+        if tot <= 0.0:
+            e, c, d = 1.0, 0.0, 0.0
+        else:
+            e, c, d = e / tot, c / tot, d / tot
+        return dict(
+            english_weight=round(e, 4),
+            chinese_weight=round(c, 4),
+            dialogue_weight=round(d, 4),
+            mirror_ratio=round(float(self.mirror_ratio), 4),
+            has_chinese_sidecar=(self.sidecar is not None),
+            has_dialogue_corpus=(self.dialogue_demo is not None),
+        )
+
+    def maybe_auto_return_mother(self, elapsed_seconds: float) -> bool:
+        """Return Mother to the Umwelt automatically when her scheduled solo interval expires."""
+        if (
+            not self.mother_present
+            and self.mother_return_at_elapsed is not None
+            and float(elapsed_seconds) >= float(self.mother_return_at_elapsed)
+            and self.caregiver is not None
+        ):
+            self.join_mother()
+            self.mother_return_at_elapsed = None
+            return True
+        return False
 
     def enqueue_participant(self, text: str, *, speaker: str = '爸爸', role: str = 'parent') -> None:
         """Queue a live human parent or guest utterance for immediate preemption."""
@@ -1459,6 +1546,9 @@ class UnifiedWorldPort:
              unaddressed speech navigates the active Chinese/English storybook (`Hom(MengLi, Book)`)
              without Mother hijacking!
         """
+        if self.event_world_v21 is not None:
+            from scripts.ib_local.event_world_runtime import transport_take
+            return transport_take(self._engine_ref, utterance)
         if response_bytes < 1 or holdout_bytes < 1:
             raise ValueError('positive response and holdout lengths required')
         if self._pending_commit is not None:
@@ -1466,6 +1556,7 @@ class UnifiedWorldPort:
 
         self._poll_inbox()
         self.spike_turns += 1
+        self.pending_social_followup = False
         utterance_bytes = bytes(utterance) if utterance else b''
         child_clean = clean_utf8_excerpt(utterance_bytes, max_chars=180)
         child_vocal = (classify_utterance(utterance_bytes)['kind'] != 'silent')
@@ -1611,8 +1702,6 @@ class UnifiedWorldPort:
             if child_vocal:
                 self.inner_monologue_turns += 1
             self.spikes_since_mother += 1
-            self.awaiting_reply_from = None
-            self.consecutive_social_turns = 0
             empty_buf = np.empty(0, dtype=np.uint8)
             return empty_buf, empty_buf.copy(), self._finalize_membrane_event(
                 dict(
@@ -1623,6 +1712,7 @@ class UnifiedWorldPort:
                     send_target_id=send_target,
                     observe_target_id='none',
                     interaction_mode=interaction_mode,
+                    interaction_label_zh=_interaction_label_zh(send_target, 'none', child_vocal, self.active_floor),
                     self_evolution_beat=True,
                     navigation_response_bytes=0,
                     envelope_prefix_bytes=0,
@@ -1894,7 +1984,10 @@ class UnifiedWorldPort:
             stale = []
             for st_txt in recent_stems:
                 low_s = st_txt.lower()
-                if (any(k in st_txt for k in ('我听着呢', '我听到了', '我听到你', '嗯，我听'))
+                if (any(k in st_txt for k in (
+                        '我听着呢', '我听到了', '我听到你', '嗯，我听',
+                        '妈妈听到了', '妈妈看到了', '妈妈听见了', '妈妈收着了', '妈妈接着了',
+                    ))
                         or any(k in low_s for k in ('i hear you', "i'm listening", "i'm right here", 'good try'))
                         or recent_stems.count(st_txt) >= 2):
                     if st_txt not in stale:
@@ -1948,6 +2041,7 @@ class UnifiedWorldPort:
             )
 
             # Case M1: Mother actively chooses `@安静陪伴` (`mother_out == 'none'`, 0 spoken Mother bytes).
+            # Preserves live conversation waiting (`active_floor == 'mother'`) without jumping into book reading.
             if mother_out == 'none':
                 self._pending_commit = dict(
                     kind='mother',
@@ -1962,9 +2056,11 @@ class UnifiedWorldPort:
                 self.quiet_spikes_since_mother = 0
                 self.mother_turns += 1
                 self.mother_quiet_turns += 1
-                self.active_floor = 'book'
-                self.awaiting_reply_from = None
-                self.consecutive_social_turns = 0
+                self.mother_present = True
+                self.active_floor = 'mother'
+                self.active_interlocutor = 'mother'
+                self.awaiting_reply_from = 'mother'
+                self.pending_social_followup = True
                 if perspective_mode == 'mirror_visible':
                     self.mirror_visible_turns += 1
                 else:
@@ -1974,23 +2070,18 @@ class UnifiedWorldPort:
                     self.commit_pending_turn()
                     telemetry = getattr(self.caregiver, 'last_telemetry', None) or telemetry
                 api_usage = telemetry.get('api_usage') or {}
-                tag_arr, env_prefix_len, book_body_bytes, env_mask_spans = self._plan_roster_prefix(response_bytes)
-                book_resp, heldout, info = self._take_passive_ambient(book_body_bytes, holdout_bytes)
-                if len(book_resp) > 0:
-                    self._record_shared_page(book_resp)
-                self._record_shared_page(heldout)
-                ambient = np.concatenate((tag_arr, book_resp)) if env_prefix_len > 0 else book_resp
-                quiet_preview = clean_utf8_excerpt(bytes(book_resp), max_chars=240)
-                return ambient, heldout, self._finalize_membrane_event(
+                empty_buf = np.empty(0, dtype=np.uint8)
+                return empty_buf, empty_buf.copy(), self._finalize_membrane_event(
                     dict(
-                        {k: v for k, v in info.items() if k != 'text_reply'},
                         channel='mother_quiet_presence',
-                        source=info.get('source', 'text'),
-                        speaker='book',
+                        source='self_evolution',
+                        speaker='mother',
                         target_object_id=eff_send_id,
                         send_target_id=eff_send_id,
                         observe_target_id=eff_obs_id,
                         interaction_mode=interaction_mode,
+                        interaction_label_zh=_interaction_label_zh(eff_send_id, eff_obs_id, child_vocal, self.active_floor),
+                        self_evolution_beat=True,
                         mother_out='none',
                         trigger_kind=trigger_kind,
                         routing_reason=f'{routing_reason}:mother_quiet',
@@ -2001,30 +2092,29 @@ class UnifiedWorldPort:
                         care_stage=self.care_plan_tracker.stage,
                         care_plan_version=int(plan['version']),
                         utterance_kind=snapshot.utterance_kind,
-                        book_excerpt=(snapshot.book_excerpt or quiet_preview),
-                        text_reply=quiet_preview,
+                        book_excerpt='',
+                        text_reply='',
                         mirror_excerpt=snapshot.stumble_excerpt if perspective_mode == 'mirror_visible' else '',
                         mirror_trigger_cause=snapshot.trigger_cause if perspective_mode == 'mirror_visible' else '',
-                        navigation_response_bytes=int(len(ambient)),
-                        book_body_bytes=int(len(book_resp)),
+                        navigation_response_bytes=0,
+                        book_body_bytes=0,
                         mother_bytes=0,
-                        envelope_prefix_bytes=env_prefix_len,
-                        envelope_mask_spans=env_mask_spans,
+                        envelope_prefix_bytes=0,
+                        envelope_mask_spans=[],
                         mother_reply='',
                         child_text=child_display,
                         caregiver_prompt_tokens=api_usage.get('prompt_tokens'),
                         caregiver_cache_hit_tokens=api_usage.get('cache_hit_tokens'),
                         caregiver_cache_miss_tokens=api_usage.get('cache_miss_tokens'),
                         caregiver_source=telemetry.get('source'),
-                        ambient_match=int(info.get('match', 0)),
+                        ambient_match=0,
+                        holdout_position_fresh=True,
                         match=0,
                     ),
-                    speaker_id='book',
+                    speaker_id='mother',
                     addressee_id='mengli',
-                    is_action_consequence=False,
-                    source_transitions=[dict(
-                        offset=0, speaker_id='book', addressee_id='mengli', mask_start=0, mask_end=env_prefix_len,
-                    )],
+                    is_action_consequence=mother_action_caused,
+                    source_transitions=[],
                 )
 
             # Track name-opening & cliché-opening cadence when Mother speaks aloud.
@@ -2040,21 +2130,44 @@ class UnifiedWorldPort:
                     self.recent_mother_openings.append(first_clause)
                     del self.recent_mother_openings[:-6]
 
-            # Plan Mother's identity headers & spoken text FIRST so we consume ONLY the
-            # exact remaining `book_body_bytes` from the storybook (zero skipped book bytes!).
-            if reply:
+            # Pure social replies deliver ONLY Mother's spoken UTF-8 bytes with 0 forced book padding.
+            # Book bytes appear ONLY when Mother explicitly chooses `@翻书:<kw>`.
+            if reply and mother_out == 'book' and mother_book_query:
                 pack_plan = self._plan_prefix_pack(reply, response_bytes, source_label='妈妈')
                 book_body_bytes = int(pack_plan['book_body_bytes'])
-                if mother_out == 'book' and mother_book_query:
-                    ambient, heldout, info = self._navigate_book(
-                        mother_book_query.encode('utf-8'), mother_book_query, book_body_bytes, holdout_bytes,
-                    )
-                    self.mother_book_turns += 1
-                    self.book_navigation_turns += 1
-                else:
-                    # Talking to Mother NEVER triggers a hidden book jump unless Mother explicitly chose `@翻书:...`.
-                    ambient, heldout, info = self._take_passive_ambient(book_body_bytes, holdout_bytes)
+                ambient, heldout, info = self._navigate_book(
+                    mother_book_query.encode('utf-8'), mother_book_query, book_body_bytes, holdout_bytes,
+                )
+                self.mother_book_turns += 1
+                self.book_navigation_turns += 1
                 response, said_len, env_prefix_len, env_mask_spans = self._assemble_packed_response(pack_plan, ambient)
+                self._observe_gaze_object('mother', f'妈妈：{reply}'.encode('utf-8'))
+            elif reply:
+                prefix_parts = []
+                if self._roster_dirty_notice:
+                    prefix_parts.append(self._roster_dirty_notice + '\n')
+                    self._roster_dirty_notice = None
+                if self.envelope_tags:
+                    prefix_parts.append('妈妈：')
+                prefix_bytes = ''.join(prefix_parts).encode('utf-8')
+                body_bytes = (reply.strip() + '\n').encode('utf-8')
+                if len(body_bytes) < 2:
+                    body_bytes = body_bytes + b'\n'
+                prefix_arr = np.frombuffer(prefix_bytes, dtype=np.uint8).copy()
+                body_arr = np.frombuffer(body_bytes, dtype=np.uint8).copy()
+                response = np.concatenate((prefix_arr, body_arr)) if len(prefix_arr) > 0 else body_arr
+                heldout = np.empty((0,), dtype=np.uint8)
+                ambient = np.empty((0,), dtype=np.uint8)
+                said_len = int(len(response))
+                env_prefix_len = int(len(prefix_arr))
+                env_mask_spans = [(0, env_prefix_len)] if env_prefix_len > 0 else []
+                info = dict(
+                    start=0,
+                    anchor=0,
+                    match=0,
+                    source='mother',
+                    holdout_position_fresh=True,
+                )
                 self._observe_gaze_object('mother', f'妈妈：{reply}'.encode('utf-8'))
             else:
                 # Pure `@翻书:<kw>` without spoken text: deliver newly turned page cleanly!
@@ -2071,7 +2184,8 @@ class UnifiedWorldPort:
                 said_len = 0
             if len(ambient) > 0:
                 self._record_shared_page(ambient)
-            self._record_shared_page(heldout)
+            if len(heldout) > 0:
+                self._record_shared_page(heldout)
             if mother_out == 'book':
                 self._observe_gaze_object('book', bytes(ambient[:256]) if len(ambient) > 0 else bytes(heldout[:256]))
 
@@ -2093,21 +2207,19 @@ class UnifiedWorldPort:
             self.mother_turns += 1
             self.active_interlocutor = 'mother'
             self.consecutive_social_turns += 1
-            allow_immediate_followup = (self.consecutive_social_turns < self.max_consecutive_social_turns)
-            asked_question = bool(reply and reply.endswith(('?', '？')))
             if trigger_kind == 'mother_proactive':
                 self.mother_proactive_turns += 1
-                keep_open = allow_immediate_followup and (asked_question or self._gaze_pointer() is None)
-                self.active_floor = 'mother' if keep_open else 'book'
-                self.awaiting_reply_from = 'mother' if keep_open else None
             else:
                 self.mother_responsive_turns += 1
-                if asked_question and allow_immediate_followup:
-                    self.active_floor = 'mother'
-                    self.awaiting_reply_from = 'mother'
-                else:
-                    self.active_floor = 'book'
-                    self.awaiting_reply_from = None
+            if mother_out == 'book':
+                self.active_floor = 'book'
+                self.awaiting_reply_from = None
+                self.pending_social_followup = False
+            else:
+                # Open multi-turn dialogue: stay on Mother floor regardless of turn count or trailing `?`.
+                self.active_floor = 'mother'
+                self.awaiting_reply_from = 'mother'
+                self.pending_social_followup = True
             if perspective_mode == 'mirror_visible':
                 self.mirror_visible_turns += 1
             else:
@@ -2123,7 +2235,7 @@ class UnifiedWorldPort:
             event_speaker = 'mother' if reply else 'book'
             if reply:
                 mother_trans = self._build_pack_transitions(
-                    'mother', event_addressee, said_len, env_prefix_len, env_mask_spans, response_bytes + holdout_bytes,
+                    'mother', event_addressee, said_len, env_prefix_len, env_mask_spans, int(len(response) + len(heldout)),
                 )
             else:
                 mother_trans = [dict(
@@ -2142,6 +2254,7 @@ class UnifiedWorldPort:
                     send_target_id=eff_send_id,
                     observe_target_id=eff_obs_id,
                     interaction_mode=interaction_mode,
+                    interaction_label_zh=_interaction_label_zh(eff_send_id, eff_obs_id, child_vocal, self.active_floor),
                     mother_out=mother_out,
                     mother_book_query=(mother_book_query if mother_out == 'book' else ''),
                     include_book_excerpt=bool(include_book_excerpt),
@@ -2262,7 +2375,7 @@ class UnifiedWorldPort:
 
         gaze_receipt = None
         gp = self._gaze_pointer()
-        if gp is not None:
+        if gp is not None and self.event_world_v21 is None:
             b_ctx = boundary_context
             if b_ctx is None and self._engine_ref is not None:
                 b_ctx = getattr(self._engine_ref, '_gaze_boundary_context', None)
@@ -2278,6 +2391,9 @@ class UnifiedWorldPort:
                 boundary_context=b_ctx,
             )
 
+        if self.event_world_v21 is not None and getattr(self, '_event_completed_mother', 0):
+            self._event_completed_mother = 0
+            return dict(committed='mother', gaze=None)
         if self._pending_commit is None:
             return (dict(committed=None, gaze=gaze_receipt) if gaze_receipt is not None else None)
         pending = self._pending_commit
@@ -2312,6 +2428,9 @@ class UnifiedWorldPort:
         """Build and retain the shared 5-stage factual learning trace after each executed cycle."""
         prev = self.recent_traces[-1] if self.recent_traces else None
         trace = build_learning_trace(self._engine_ref, row, cycle=int(cycle), prev_trace=prev)
+        # Scheduling polls carry no speech evidence and must not crowd out actual interaction.
+        if trace['situation'].get('activity') == 'wait':
+            return trace
         self.recent_traces.append(trace)
         if len(self.recent_traces) > 24:
             del self.recent_traces[:-24]
@@ -2324,6 +2443,10 @@ class UnifiedWorldPort:
         cycle: int = 0,
         recent_flux: dict | None = None,
         notes_path: str | Path | None = None,
+        work_dir: str | Path | None = None,
+        elapsed_seconds: float = 0.0,
+        enable_agent_tools: bool = False,
+        max_tool_rounds: int = 4,
     ) -> dict | None:
         """Periodic Mother Agent reflection using full Five-Element + Causal Bank + Episode dossier."""
         if (self.caregiver is None or reflect_every_turns <= 0
@@ -2334,6 +2457,7 @@ class UnifiedWorldPort:
         if not hasattr(auto, 'reflect'):
             return None
         plan = self.care_plan_tracker.current_plan()
+        diet_policy = self.diet_policy_summary()
         dossier = build_five_element_reflection_dossier(
             self._engine_ref,
             cycle=int(cycle or self._cycle_hint or self.spike_turns),
@@ -2350,8 +2474,26 @@ class UnifiedWorldPort:
             recent_flux=recent_flux,
             presence_labels=[m['label'] for m in self.presence_roster.values()],
             recent_traces=self.recent_traces[-16:],
+            teaching_expectations=self.teaching_expectations,
+            diet_policy=diet_policy,
+            enable_agent_tools=bool(enable_agent_tools),
         )
-        res = auto.reflect(dossier)
+        tool_calls = []
+        if enable_agent_tools:
+            from scripts.ib_local.mother_agent_tools import run_reflection_tool_loop
+            res = run_reflection_tool_loop(
+                auto.reflect,
+                dossier,
+                engine=self._engine_ref,
+                port=self,
+                work_dir=work_dir,
+                cycle=int(cycle or self._cycle_hint or self.spike_turns),
+                elapsed_seconds=float(elapsed_seconds),
+                max_rounds=int(max_tool_rounds),
+            )
+            tool_calls = list(res.get('tool_calls') or [])
+        else:
+            res = auto.reflect(dossier)
         parsed = parse_mother_reflection(res.get('raw', ''))
         plan_updated = self.care_plan_tracker.apply_mother_reflection(
             new_care_plan=(parsed['new_care_plan'] if parsed['update_plan'] else None),
@@ -2372,6 +2514,9 @@ class UnifiedWorldPort:
                 entry.append(f'- **梦漓模型**：{parsed["mengli_model"]}')
             if parsed['progress_note']:
                 entry.append(f'- **阶段手记**：{parsed["progress_note"]}')
+            if tool_calls:
+                calls_str = '；'.join(f'{tc["tool"]}({"ok" if tc["ok"] else "err"})' for tc in tool_calls)
+                entry.append(f'- **工具调用**：{calls_str}')
             if plan_updated:
                 entry.append(f'- **育儿计划更新（v{self.care_plan_tracker.version}）**：{parsed["new_care_plan"]}')
             else:
@@ -2382,6 +2527,8 @@ class UnifiedWorldPort:
             reflection_index=int(self.reflections_done),
             plan_updated=bool(plan_updated),
             plan_version=int(self.care_plan_tracker.version),
+            tool_calls=tool_calls,
+            diet_policy=self.diet_policy_summary(),
             **parsed,
         )
 
@@ -2486,6 +2633,13 @@ class UnifiedWorldPort:
                 pending_tool_notes=list(self._pending_tool_notes),
                 event_ledger=copy.deepcopy(self.event_ledger),
                 gaze_dynamic_state=(gp.export_dynamic_state() if gp is not None else None),
+                pending_social_followup=bool(self.pending_social_followup),
+                teaching_expectations=copy.deepcopy(self.teaching_expectations),
+                mother_return_at_elapsed=self.mother_return_at_elapsed,
+                diet_weights=copy.deepcopy(self._diet_weights),
+                sidecar_mix_ratio=float(self.sidecar_mix_ratio),
+                dialogue_demo_ratio=float(self.dialogue_demo_ratio),
+                event_world_v21=(self.event_world_v21.state_dict() if self.event_world_v21 is not None else None),
             ),
         )
         if self.caregiver is not None and hasattr(self.caregiver, 'state_dict'):
@@ -2564,4 +2718,19 @@ class UnifiedWorldPort:
                     gp.load_dynamic_state(gaze_state)
                 else:
                     self._deferred_gaze_state = copy.deepcopy(gaze_state)
+            self.pending_social_followup = bool(uwp.get('pending_social_followup', False))
+            raw_exp = uwp.get('teaching_expectations')
+            self.teaching_expectations = (copy.deepcopy(raw_exp[-8:]) if isinstance(raw_exp, list) else [])
+            m_ret = uwp.get('mother_return_at_elapsed')
+            self.mother_return_at_elapsed = (None if m_ret is None else float(m_ret))
+            dw = uwp.get('diet_weights')
+            self._diet_weights = (copy.deepcopy(dw) if isinstance(dw, dict) else None)
+            if uwp.get('sidecar_mix_ratio') is not None and self.sidecar is not None:
+                self.sidecar_mix_ratio = float(uwp['sidecar_mix_ratio'])
+            if uwp.get('dialogue_demo_ratio') is not None and self.dialogue_demo is not None:
+                self.dialogue_demo_ratio = float(uwp['dialogue_demo_ratio'])
+            ev_state = uwp.get('event_world_v21')
+            if isinstance(ev_state, dict):
+                self.attach_event_world_v21()
+                self.event_world_v21.load_state_dict(ev_state)
         self._pending_commit = None

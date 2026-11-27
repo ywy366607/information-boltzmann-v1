@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { speechFromHistory } from './native-family-client/history-provenance.mjs';
 import path from 'node:path';
 const birthRecords = JSON.parse(fs.readFileSync(new URL('./life-birth-records.json', import.meta.url), 'utf8'));
 
@@ -13,6 +14,8 @@ export function careHistory(snapshot = {}, { before, limit = 32 } = {}) {
     total_messages: turns.length,
     recorded_pairs: turns.reduce((count, turn, index) => count + Number(turn.role === 'assistant' && turns[index - 1]?.role === 'user'), 0),
     turns: turns.slice(start, end).map((turn, index) => ({ ...turn,
+      content: speechFromHistory(turn) ?? '',
+      kind: speechFromHistory(turn) === null ? 'context_summary' : 'speech',
       actor: turn.actor ?? (turn.role === 'user' ? 'mengli' : 'mother'),
       recipient: turn.role === 'user' ? 'mother' : 'mengli',
       record_index: start + index, source: 'bound_saved_care_conversation',

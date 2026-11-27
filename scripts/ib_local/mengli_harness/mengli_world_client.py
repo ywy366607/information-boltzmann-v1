@@ -27,7 +27,7 @@ SETTINGS_32K = dict(model='deepseek-flash', temperature=.7, max_tokens=120,
                     retain_tokens=6144, summary_tokens=1024)
 SETTINGS_64K = dict(model='deepseek-flash', temperature=.7, max_tokens=120,
                     context_tokens=65536, headroom_tokens=2048,
-                    retain_tokens=8192, summary_tokens=1024)
+                    retain_tokens=6144, summary_tokens=1024)
 SETTINGS_128K = dict(model='deepseek-flash', temperature=.7, max_tokens=120,
                      context_tokens=131072, headroom_tokens=4096,
                      retain_tokens=16384, summary_tokens=1536)
@@ -220,16 +220,19 @@ class DshMother:
         self.turn_count += 1
         self.pending = None
 
-    def reflect(self, dossier: str) -> dict:
+    def reflect(self, dossier: str, *, extra_messages: list[dict] | None = None) -> dict:
         """Run a read-only KV-cache-hitting reflection side-query on the committed session."""
         if self.pending is not None:
             raise RuntimeError('commit pending caregiver turn before reflecting')
         self._restore()
-        result = self._call('reflect', dict(
+        payload = dict(
             branch_id=self.branch_id,
             checkpoint_ref=copy.deepcopy(self.checkpoint_ref),
             dossier=str(dossier),
-        ))
+        )
+        if extra_messages:
+            payload['extra_messages'] = [dict(role=m['role'], content=m['content']) for m in extra_messages]
+        result = self._call('reflect', payload)
         if result.get('usage_totals') is not None:
             self.usage_totals = copy.deepcopy(result['usage_totals'])
         return result
@@ -276,7 +279,10 @@ class DshMother:
             saved_s = saved.get('settings')
             window_resize_only = (
                 isinstance(saved_s, dict)
-                and int(self.settings.get('context_tokens', 0)) != int(saved_s.get('context_tokens', 0))
+                and (
+                    int(self.settings.get('context_tokens', 0)) != int(saved_s.get('context_tokens', 0))
+                    or self.settings.get('retain_tokens') != saved_s.get('retain_tokens')
+                )
                 and self.settings.get('model') == saved_s.get('model')
                 and self.settings.get('temperature') == saved_s.get('temperature')
                 and self.settings.get('max_tokens') == saved_s.get('max_tokens')

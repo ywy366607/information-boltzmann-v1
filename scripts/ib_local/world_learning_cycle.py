@@ -15,9 +15,29 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
+from scripts.ib_local.language_navigation_kanli_v4c import (
+    EVIDENCE_DEFINED_ZERO_IMMEDIATE,
+    EVIDENCE_INTERNAL_CONSOLIDATION,
+    EVIDENCE_MEASURED_EXTERNAL,
+    EVIDENCE_PENDING_UNMEASURED,
+)
 from scripts.ib_local.navigation_live_witness import frozen_table_logp
 from scripts.ib_local.navigation_settlement import settlement_code
 from scripts.ib_local.navigation_gain_units import td_gain_target
+
+
+def _pre_decision_baseline_context(engine) -> str:
+    """Strictly pre-decision Umwelt presence context before sampling any action."""
+    world = getattr(engine, 'world', None)
+    if world is None:
+        return 'default'
+    roster = getattr(world, 'presence_roster', None)
+    if isinstance(roster, dict):
+        return 'mother_present' if 'mother' in roster else 'solo_scene'
+    mother_present = getattr(world, 'mother_present', None)
+    if mother_present is not None:
+        return 'mother_present' if bool(mother_present) else 'solo_scene'
+    return 'default'
 
 
 @dataclass(frozen=True)
@@ -27,13 +47,57 @@ class StreamPiece:
     end: int
     probe_start: int | None = None
     probe_end: int | None = None
+    event_id: str | None = None
+    mask_spans: tuple[tuple[int, int], ...] = ()
+    exposure_kind: str = 'first_exposure'
 
 
 _INTERACTIVE_SOURCES = ('mother', 'parent', 'tool', 'object')
 
 
+def observed_pieces_from_spans(batch) -> tuple[np.ndarray, list[StreamPiece]]:
+    """Build single-port learning pieces strictly from a `MembraneBatch`'s event spans.
+
+    Never stitches across distinct events/sources; handles empty batches cleanly without padding.
+    """
+    data = np.asarray(batch.payload, dtype=np.uint8)
+    if len(data) == 0 or not getattr(batch, 'spans', ()):
+        return data, []
+    pieces: list[StreamPiece] = []
+    for sp in batch.spans:
+        s, e = int(sp.byte_start), int(sp.byte_end)
+        if e <= s:
+            continue
+        unmasked_start = s
+        for ms, me in sorted(sp.mask_spans):
+            if int(ms) <= unmasked_start < int(me):
+                unmasked_start = min(e, int(me))
+        unmasked_len = e - unmasked_start
+        if e - s == 1 or unmasked_len < 2:
+            pieces.append(StreamPiece(
+                source=str(sp.producer_id), start=s, end=e,
+                event_id=sp.event_id, mask_spans=sp.mask_spans, exposure_kind=sp.exposure_kind,
+            ))
+        else:
+            middle = unmasked_start + unmasked_len // 2
+            pieces.append(StreamPiece(
+                source=str(sp.producer_id), start=s, end=middle,
+                probe_start=middle, probe_end=e,
+                event_id=sp.event_id, mask_spans=sp.mask_spans, exposure_kind=sp.exposure_kind,
+            ))
+            pieces.append(StreamPiece(
+                source=str(sp.producer_id), start=middle, end=e,
+                event_id=sp.event_id, mask_spans=sp.mask_spans, exposure_kind=sp.exposure_kind,
+            ))
+    if pieces and (pieces[0].start != 0 or pieces[-1].end != len(data)):
+        raise ValueError('membrane span partition does not match payload boundaries')
+    return data, pieces
+
+
 def observed_pieces(response, continuation, info):
     """Partition only actual observations, preserving every byte and its order."""
+    if isinstance(info, dict) and info.get('membrane_batch') is not None:
+        return observed_pieces_from_spans(info['membrane_batch'])
     data = np.concatenate((response, continuation)).astype(np.uint8, copy=False)
     src = info.get('source')
     is_interactive = src in _INTERACTIVE_SOURCES
@@ -41,6 +105,7 @@ def observed_pieces(response, continuation, info):
     if not 0 <= mother <= len(response):
         raise ValueError('invalid actual caregiver boundary')
     fg_role = str(src) if is_interactive else 'mother'
+    env_prefix = int(info.get('envelope_prefix_bytes', 0) or 0) if is_interactive else 0
     ranges = [(fg_role, 0, mother), ('ambient', mother, len(data))]
     pieces = []
     for source, start, end in ranges:
@@ -48,6 +113,10 @@ def observed_pieces(response, continuation, info):
             continue
         if end-start == 1:
             pieces.append(StreamPiece(source, start, end))
+        elif start == 0 and is_interactive and 0 < env_prefix < end and (end - env_prefix) >= 2:
+            middle = env_prefix + (end - env_prefix) // 2
+            pieces.extend((StreamPiece(source, start, middle, middle, end),
+                           StreamPiece(source, middle, end)))
         else:
             middle = start+(end-start)//2
             pieces.extend((StreamPiece(source, start, middle, middle, end),
@@ -68,6 +137,26 @@ def settle_sources(readings):
     if not valid or not all(np.isfinite(r['pre']) and np.isfinite(r['post']) for r in valid):
         raise ValueError('finite, genuinely scored future observations required')
     return float(np.mean([r['pre']-r['post'] for r in valid]))
+
+
+def settle_sources_by_event(readings, *, allow_empty: bool = False) -> float:
+    """Aggregate scored bytes within each `event_id` first so re-chunking never creates a 2nd reward."""
+    valid = [r for r in readings if r.get('bytes', 0) > 0]
+    if not valid:
+        if allow_empty:
+            return 0.0
+        raise ValueError('finite, genuinely scored future observations required')
+    if not all(np.isfinite(r['pre']) and np.isfinite(r['post']) for r in valid):
+        raise ValueError('non-finite prediction score in readings')
+    grouped: dict[str, tuple[float, int]] = {}
+    for idx, r in enumerate(valid):
+        key = str(r.get('event_id') or f'__src:{r.get("source", idx)}:{idx}')
+        diff = float(r['pre'] - r['post'])
+        b = int(r['bytes'])
+        prev_sum, prev_b = grouped.get(key, (0.0, 0))
+        grouped[key] = (prev_sum + diff * b, prev_b + b)
+    per_event = [s / b for s, b in grouped.values() if b > 0]
+    return float(np.mean(per_event)) if per_event else 0.0
 
 
 def _predict_score(engine, raw, state, logp):
@@ -237,6 +326,7 @@ def _complete_self_evolution_beat(
     source_time: int,
     info: dict,
     option,
+    baseline_context: str = 'default',
 ) -> dict:
     """Execute a genuine zero-external-pull internal self-evolution / self-talk beat (`in == 'none'`).
 
@@ -285,7 +375,10 @@ def _complete_self_evolution_beat(
 
         if engine.prev is not None:
             same = engine.prev.get('settlement_kind', 'witness') == engine.settlement_kind
-            td = engine._settle_previous(td_gain_target(engine, engine.prev['g'], value_now, same))
+            td = engine._settle_previous(
+                td_gain_target(engine, engine.prev['g'], value_now, same),
+                same_kind=same,
+            )
             if not same:
                 td['objective_boundary'] = True
             delayed, advantage = td.pop('actor'), td['advantage']
@@ -412,6 +505,10 @@ def _complete_self_evolution_beat(
 
         updates_done = 0
         norms: list[float] = []
+        q_logits_mod = getattr(engine.model, 'question_to_logits', None)
+        q_hidden_mod = getattr(engine.model, 'question_to_hidden', None)
+        q_logits_before = None if q_logits_mod is None else q_logits_mod.weight.detach().clone()
+        q_hidden_before = None if q_hidden_mod is None else q_hidden_mod.weight.detach().clone()
         if total_loss.requires_grad or delayed is not None:
             engine.optimizer.zero_grad(set_to_none=True)
             if total_loss.requires_grad:
@@ -428,7 +525,9 @@ def _complete_self_evolution_beat(
                 if live:
                     gn = float(torch.nn.utils.clip_grad_norm_(live, 1.0, foreach=True))
                     grad_sq += gn * gn
-            engine.optimizer.step()
+            from scripts.ib_local import encoder_subspace_metric as _esm
+            with _esm.apply_to_step(engine):
+                engine.optimizer.step()
             norms.append(float(grad_sq ** 0.5))
             updates_done = 1
 
@@ -504,6 +603,7 @@ def _complete_self_evolution_beat(
                 evidence_available=ev_avail,
             )
 
+        self_ev_kind = EVIDENCE_INTERNAL_CONSOLIDATION if ev_avail else EVIDENCE_DEFINED_ZERO_IMMEDIATE
         engine.prev = dict(
             g=g,
             slot=None,
@@ -512,6 +612,9 @@ def _complete_self_evolution_beat(
             value=float(record['values'][record['choice']]),
             choice=record['choice'],
             settlement_kind=engine.settlement_kind,
+            evidence_kind=self_ev_kind,
+            evidence_available=ev_avail,
+            baseline_context=baseline_context,
         )
         try:
             utterance.decode('utf-8')
@@ -519,7 +622,130 @@ def _complete_self_evolution_beat(
         except UnicodeDecodeError:
             utf8 = False
 
-        return dict(
+        internal_channel = str(info.get('channel') or info.get('interaction_mode') or 'inner_monologue')
+        internal_q_ctx = None
+        q_turn_ctx = getattr(engine, '_question_turn_context', None)
+        q_turn_rec = getattr(engine, '_question_turn_receipt', None)
+        if q_logits_mod is not None and torch.is_tensor(q_turn_ctx):
+            scope_cleared = (
+                getattr(engine.model, '_question_context', None) is None
+                and getattr(engine.model, '_question_input_mask', None) is None
+                and getattr(engine.model, '_question_output_mask', None) is None
+            )
+            q_out = q_logits_mod(q_turn_ctx)
+            internal_q_ctx = dict(
+                context_norm=float(q_turn_ctx.norm()),
+                support=(int(q_turn_rec['valid'].sum()) if isinstance(q_turn_rec, dict) and 'valid' in q_turn_rec else 0),
+                slots=(q_turn_rec['slots'].tolist() if isinstance(q_turn_rec, dict) and 'slots' in q_turn_rec else []),
+                stamps=(q_turn_rec['stamps'].tolist() if isinstance(q_turn_rec, dict) and 'stamps' in q_turn_rec else []),
+                post_update_logit_norm=float(q_out.detach().norm()),
+                decision_logit_norm=float(getattr(engine, '_question_initial_logit_norm', 0.0)),
+                decision_byte_probability_tv=float(getattr(engine, '_question_initial_probability_tv', 0.0)),
+                weight_step=(0.0 if q_logits_before is None else float((q_logits_mod.weight.detach() - q_logits_before).norm())),
+                scope_cleared=scope_cleared,
+            )
+            if q_hidden_mod is not None:
+                internal_q_ctx['conditional_transition'] = dict(
+                    schema=1,
+                    parameter_step=(0.0 if q_hidden_before is None else float((q_hidden_mod.weight.detach() - q_hidden_before).norm())),
+                    input_positions=own + 1,
+                    direct_speech_output_positions=own,
+                    direct_world_output_positions=0,
+                    scope_cleared=scope_cleared,
+                )
+
+        internal_causal_program = None
+        q_roles = getattr(engine, '_program_question_roles', None)
+        if isinstance(q_roles, dict):
+            internal_causal_program = dict(
+                evidence_committed=False,
+                roles=dict(q_roles),
+                pre_question=getattr(engine, '_program_pre_question', None),
+            )
+
+        internal_shared_unknown = None
+        sq_rec = getattr(engine, '_shared_question_receipt', None)
+        if getattr(engine, 'shared_unknown_schema', None) is not None and isinstance(sq_rec, dict):
+            from scripts.ib_local.question_evidence_chain import (
+                enabled as _qc_enabled,
+                load_progress,
+                record_concern_transition,
+                record_participation,
+                save_progress,
+            )
+            concern_tr = record_concern_transition(
+                engine,
+                sq_rec,
+                internal_beat=True,
+                channel=internal_channel,
+                event_clock=int(getattr(engine, 'autonomous_event_clock', 0)),
+                bfss_state_change=float(bfss_change),
+                self_bytes=int(own),
+            )
+            q_chain_on = _qc_enabled(engine)
+            archive = getattr(engine.model, '_causal_archive', None)
+            if q_chain_on and archive is not None:
+                with archive.db:
+                    record_participation(
+                        archive,
+                        unknown_id=sq_rec['identity'],
+                        episode_id=None,
+                        event_clock=int(getattr(engine, 'autonomous_event_clock', 0)),
+                        question_version=int(sq_rec['version']),
+                        turn_kind='internal_self_evolution',
+                        admitted=False,
+                        admission_score=1.0 if concern_tr and concern_tr['transition'] in ('opened', 'continued', 'recalled') else 0.0,
+                        admission_reason='internal_self_evolution_participation',
+                        channel=internal_channel,
+                    )
+                    prog = load_progress(archive, sq_rec['identity'])
+                    prog['internal_beats'] = int(prog.get('internal_beats', 0)) + 1
+                    prog['last_channel'] = internal_channel
+                    save_progress(archive, sq_rec['identity'], prog)
+            q_state = getattr(engine, '_program_question_state', None)
+            internal_shared_unknown = dict(
+                sq_rec,
+                concern_transition=concern_tr,
+                revision=dict(
+                    identity=sq_rec['identity'],
+                    committed=False,
+                    evidence_admitted=False,
+                    participation_recorded=bool(q_chain_on and archive is not None),
+                    version_before=int(sq_rec['version']),
+                    version_after=int(sq_rec['version']),
+                    support=(len({e.fact_id for e in q_state.constraints}) if q_state is not None else 0),
+                    observed_episode=None,
+                    meaning='internal self-evolution concern participation without external episode commit',
+                ),
+                candidate_count=(len(engine._binding_choices[-1]['features']) if getattr(engine, '_binding_choices', None) else 1),
+                evidence_before=(len({e.fact_id for e in q_state.constraints}) if q_state is not None else 0),
+                program_port=(q_state.binding.port.value if q_state is not None and q_state.binding is not None else sq_rec.get('role')),
+            )
+
+        internal_gen_rel = None
+        if hasattr(engine, 'generative_relation_schema') and hasattr(engine, '_generative_query'):
+            internal_gen_rel = dict(
+                schema=1,
+                query_role=engine._generative_query['role'],
+                query_probabilities=list(engine._generative_query['alternatives']),
+                internal_admission=list(getattr(engine, '_internal_admission', [])),
+                internal_budget_hit=bool(getattr(engine, '_internal_budget_hit', False)),
+                binding_replay_error=getattr(engine, '_binding_replay_error', None),
+                same_U=True,
+                observed_response_bound=False,
+            )
+
+        internal_joint_lang = None
+        if isinstance(getattr(engine, '_joint_selection', None), dict) and hasattr(engine, '_joint_proposals'):
+            internal_joint_lang = dict(
+                engine._joint_selection,
+                candidates=[v['words'].hex() for v in engine._joint_proposals],
+                replay_max_error=getattr(engine, '_joint_proposal_replay_error', None),
+                executed=(record['choice'] == 1),
+                policy_credit='internal self-evolution exact one-byte path',
+            )
+
+        internal_row = dict(
             mode=engine.mode,
             choice=('silence', 'generate', 'reuse')[record['choice']],
             choice_probability=probabilities.tolist(),
@@ -551,6 +777,8 @@ def _complete_self_evolution_beat(
             metal_g=g,
             usable_signal=g,
             evidence_available=ev_avail,
+            evidence_kind=self_ev_kind,
+            baseline_context=baseline_context,
             target_object_id=info.get('target_object_id'),
             send_target_id=info.get('send_target_id'),
             observe_target_id='none',
@@ -579,6 +807,11 @@ def _complete_self_evolution_beat(
             critic_rms=None if engine.critic_error is None else float(np.sqrt(engine.critic_error)),
             interoception=engine.intero_raw.tolist(),
             causal_use=use_receipt,
+            **({'question_context': internal_q_ctx} if internal_q_ctx is not None else {}),
+            **({'causal_program': internal_causal_program} if internal_causal_program is not None else {}),
+            **({'shared_unknown': internal_shared_unknown} if internal_shared_unknown is not None else {}),
+            **({'generative_relation': internal_gen_rel} if internal_gen_rel is not None else {}),
+            **({'joint_language_search': internal_joint_lang} if internal_joint_lang is not None else {}),
             self_evolution=dict(
                 bfss_state_change=float(bfss_change),
                 self_heard_bytes=int(own),
@@ -609,6 +842,11 @@ def _complete_self_evolution_beat(
                 meaning='endogenous BFSS + hippocampal replay without pulling external streams',
             ),
         )
+        if hasattr(engine, 'plasticity_contract_state') or int(getattr(engine.optimizer, 'cpd_schema', 0) or 0) >= 3:
+            from scripts.ib_local.plasticity_contract import record_step_receipt, settle_attributed_encoder_feedback
+            fb = settle_attributed_encoder_feedback(engine, internal_row)
+            record_step_receipt(engine, internal_row, feedback_receipt=fb)
+        return internal_row
     finally:
         _clear_question_context(engine.model)
 
@@ -622,19 +860,43 @@ def world_cycle_step(engine, directions, age_ablate=False):
     engine._gaze_boundary_context = None
     witness_pre = engine.witness_nll()
     source_time = int(memory.clock)
-    utterance, record = engine._utter()
+    pre_decision_ctx = _pre_decision_baseline_context(engine)
+    from scripts.ib_local.event_world_runtime import adapter_of, transport_take
+    event_adapter = adapter_of(engine)
+    receiving = event_adapter is not None and getattr(engine, '_event_receive_batch', None) is not None
+    pending_expression = (getattr(engine, '_event_pending_expression', None)
+                          if receiving and getattr(engine, '_event_linked_reply', False) else None)
+    if pending_expression is not None:
+        utterance, record = b'', pending_expression['record']
+        engine._pending_record = record
+    else:
+        utterance, record = engine._utter()
     own = len(utterance)
     probabilities = torch.tensor(record['choice_logits']).softmax(-1)
     value_now = float((probabilities*torch.tensor(record['values'])).sum())
-    planned_target = _select_and_condition_target(engine, utterance, record)
+    planned_target = None if event_adapter is not None else _select_and_condition_target(engine, utterance, record)
+    if isinstance(planned_target, dict):
+        pt = str(planned_target.get('send_target') or planned_target.get('target_id') or 'mother')
+        engine._current_target_participant = ('mother' if pt in ('book', 'none', '') else pt)
+    elif event_adapter is not None:
+        ids = (tuple(dict.fromkeys(s.producer_id for s in engine._event_receive_batch.spans))
+               if receiving else tuple(getattr(engine, '_event_output_decision', {}).get('intended_recipients', ())))
+        engine._current_target_participant = ids[0] if len(ids) == 1 else None
+    else:
+        engine._current_target_participant = 'mother'
+    roster = getattr(getattr(engine, 'world', None), 'presence_roster', None)
+    engine._candidate_participants = tuple(sorted(k for k in roster if k != 'book')) if isinstance(roster, dict) else ('mother',)
     from scripts.ib_local.causal_use_value import begin as begin_use, settle as settle_use
-    begin_use(engine, record)
+    if pending_expression is not None:
+        engine.causal_use_pending = pending_expression['causal_use']
+    else:
+        begin_use(engine, record)
     from scripts.ib_local import bounded_reading_option
-    option = bounded_reading_option.begin(engine)
-    if planned_target is not None:
-        response, heldout, info = engine.world.take(
-            utterance, engine.response_bytes, engine.holdout_bytes, planned_target=planned_target,
-        )
+    option = None if event_adapter is not None else bounded_reading_option.begin(engine)
+    if event_adapter is not None:
+        response, heldout, info = engine.world.take(utterance, engine.response_bytes, engine.holdout_bytes)
+    elif planned_target is not None:
+        response, heldout, info = engine.world.take(utterance, engine.response_bytes, engine.holdout_bytes, planned_target=planned_target)
     else:
         response, heldout, info = engine.world.take(utterance, engine.response_bytes, engine.holdout_bytes)
     if info.get('self_evolution_beat'):
@@ -648,6 +910,7 @@ def world_cycle_step(engine, directions, age_ablate=False):
             source_time=source_time,
             info=info,
             option=option,
+            baseline_context=pre_decision_ctx,
         )
         raise _SelfEvolutionCompleted(row)
     external, pieces = observed_pieces(response, heldout, info)
@@ -659,7 +922,7 @@ def world_cycle_step(engine, directions, age_ablate=False):
     age_delivery = None
     pending = engine.pending
     first_diag, outcome_diag = None, {}
-    utterance_probs = np.asarray(record['probs'], np.float32).reshape(-1, 256)
+    utterance_probs = np.asarray(record['probs'] if own else [], np.float32).reshape(-1, 256)
     raw_spans = info.get('envelope_mask_spans')
     if isinstance(raw_spans, (list, tuple)) and raw_spans:
         env_mask_spans = [(int(s), int(e)) for s, e in raw_spans if int(e) > int(s)]
@@ -743,7 +1006,10 @@ def world_cycle_step(engine, directions, age_ablate=False):
             first_diag = diag
             if engine.prev is not None:
                 same = engine.prev.get('settlement_kind', 'witness') == engine.settlement_kind
-                td = engine._settle_previous(td_gain_target(engine, engine.prev['g'], value_now, same))
+                td = engine._settle_previous(
+                    td_gain_target(engine, engine.prev['g'], value_now, same),
+                    same_kind=same,
+                )
                 if not same:
                     td['objective_boundary'] = True
                 delayed, advantage = td.pop('actor'), td['advantage']
@@ -758,7 +1024,7 @@ def world_cycle_step(engine, directions, age_ablate=False):
                 engine.model._question_context = q
             new_logp = torch.as_tensor(frozen_table_logp(engine.table, prefix)[len(chunk):],
                                       device=engine.device)[None]
-            reading = dict(source=piece.source, bytes=len(probe_raw)-1, pre=before)
+            reading = dict(source=piece.source, event_id=piece.event_id, bytes=len(probe_raw)-1, pre=before)
         if index == root_piece_count-1:
             all_features = torch.cat(timeline)
             short_at = min(own+memory.short, len(all_features)-1)
@@ -766,6 +1032,11 @@ def world_cycle_step(engine, directions, age_ablate=False):
             source, action, long = all_features[0], all_features[own], all_features[long_at]
             if getattr(engine,'variable_expression_schema',None)==1:
                 source=engine._expression_decision_source.reshape(-1)
+            if pending_expression is not None:
+                if pending_expression.get('source') is not None:
+                    source = pending_expression['source'].to(engine.device).reshape(-1)
+                if pending_expression.get('action') is not None:
+                    action = pending_expression['action'].to(engine.device).reshape(-1)
             raw_action_for_gaze = action.detach().clone()
             drafts = getattr(engine, '_draft_actions', None)
             if drafts and record['choice'] < len(drafts):
@@ -777,7 +1048,25 @@ def world_cycle_step(engine, directions, age_ablate=False):
                 action = engine.model.gaze_pointer.condition_action(
                     action, actual_target_id, observe_id=actual_observe_id,
                 )
-            engine._capture_mother_response_boundary(all_features, own, len(external), info)
+            if receiving:
+                # Features predict the NEXT byte: the final observed byte is
+                # carried as `pending`, so its true endpoint is one read-only
+                # continuation from next_state. No synthetic suffix is needed.
+                from scripts.ib_local.language_action import peek
+                with torch.no_grad():
+                    last_id = torch.as_tensor([[int(chunk[-1])]], device=engine.device)
+                    last_logp = torch.as_tensor(peek(engine.table, int(chunk[-1])),
+                                               device=engine.device)[None, None]
+                    q = getattr(engine.model, '_question_context', None)
+                    engine.model._question_context = None
+                    try:
+                        _, _, _, endpoint, _ = engine.model.predict_observed(
+                            last_id, next_state.detach(), last_logp, decode=False)
+                    finally:
+                        engine.model._question_context = q
+                    engine._mother_boundary_target = endpoint.reshape(-1, endpoint.shape[-1])[-1].detach().clone()
+            else:
+                engine._capture_mother_response_boundary(all_features, own, len(external), info)
             outcome_loss, outcome_diag = engine._outcome_loss(source, action, long)
             loss = loss+engine.outcome_weight*outcome_loss
             observer = getattr(engine, '_selector_age_observer', None)
@@ -792,9 +1081,11 @@ def world_cycle_step(engine, directions, age_ablate=False):
                         anchor_diag['causal_program_replay']) > 0:
                     loss = loss + (engine.outcome_weight * anchor_scale) * anchor_loss
                 option.setdefault('hippocampal_anchors', []).append(anchor_diag)
-        norm = engine._advance(loss, features, diag, next_state,
-            actor=delayed if index == root_piece_count-1 else None,
-            advantage=advantage if index == root_piece_count-1 else 0.)
+        from scripts.ib_local import encoder_subspace_metric as _esm
+        with _esm.apply_to_step(engine):
+            norm = engine._advance(loss, features, diag, next_state,
+                actor=delayed if index == root_piece_count-1 else None,
+                advantage=advantage if index == root_piece_count-1 else 0.)
         norms.append(norm)
         credits.append(diag.get('read_credit'))
         pending = int(chunk[-1])
@@ -839,23 +1130,26 @@ def world_cycle_step(engine, directions, age_ablate=False):
         engine.delayed_applied += 1
     engine.pending = pending
     witness_post = engine.witness_nll()
-    text_gain = settle_sources(readings)
+    text_gain = (settle_sources_by_event(readings, allow_empty=True)
+                 if event_adapter is not None else settle_sources(readings))
+    episode_words = pending_expression['words'] if pending_expression is not None else utterance
     if getattr(engine, 'causal_use_arm', None) == 'C2':
         # Allocation depends on observed content and existing retention credit,
         # not on this event's reward. Know the actual individual/merged event
         # before scoring U, then publish its reward before any downstream read.
         slot, merged = memory.commit_experience(source, action, all_features[short_at], long,
-            engine.model.encoder, utterance, 0., source_time)
+            engine.model.encoder, episode_words, 0., source_time, observed_horizon=int(long_at))
         from scripts.ib_local.identified_event_credit import capture
+        ep_pid = info.get('speaker_id') or info.get('target_object_id')
         capture(engine, source=source, action=action, short=all_features[short_at], long=long,
-                words=utterance, source_time=source_time, slot=slot, merged=merged)
+                words=episode_words, source_time=source_time, slot=slot, merged=merged, participant_id=ep_pid)
         g, use_receipt = settle_use(engine, text_gain, slot=slot, merged=merged)
         if not merged:
             memory.progress[slot] = g
     else:
         g, use_receipt = settle_use(engine, text_gain)
         slot, merged = memory.commit_experience(source, action, all_features[short_at], long,
-            engine.model.encoder, utterance, g, source_time)
+            engine.model.encoder, episode_words, g, source_time, observed_horizon=int(long_at))
     if hasattr(engine, 'settlement_versions'):
         code = settlement_code(engine.settlement_kind)
         old = int(engine.settlement_versions[slot])
@@ -867,6 +1161,7 @@ def world_cycle_step(engine, directions, age_ablate=False):
             and (
                 'finite_U' not in use_receipt
                 or bool((use_receipt.get('finite_U') or {}).get('committed', False))
+                or bool((use_receipt.get('finite_U') or {}).get('measured', False))
             )
         )
     )
@@ -884,12 +1179,16 @@ def world_cycle_step(engine, directions, age_ablate=False):
             ),
             evidence_available=evidence_available,
         )
+    ext_ev_kind = EVIDENCE_MEASURED_EXTERNAL if evidence_available else EVIDENCE_PENDING_UNMEASURED
     memory.option[slot] = record['choice']
     memory.feeling[slot] = record['feeling']
     engine.prev = dict(g=g, slot=slot, actor=actor,
         inputs=record['critic_inputs'][record['choice']].detach(),
         value=float(record['values'][record['choice']]), choice=record['choice'],
-        settlement_kind=engine.settlement_kind)
+        settlement_kind=engine.settlement_kind,
+        evidence_kind=ext_ev_kind,
+        evidence_available=evidence_available,
+        baseline_context=pre_decision_ctx)
     option_receipt = bounded_reading_option.finish(engine, option)
     if option_receipt is not None:
         engine.prev.update(duration_blocks=option_receipt['blocks'], raw_terminal_gain=g)
@@ -923,6 +1222,8 @@ def world_cycle_step(engine, directions, age_ablate=False):
         witness_pre=witness_pre,witness_post=witness_post,witness_g=witness_pre-witness_post,
         settlement_kind=engine.settlement_kind, settlement=g, metal_g=g, usable_signal=g,
         evidence_available=evidence_available,
+        evidence_kind=ext_ev_kind,
+        baseline_context=pre_decision_ctx,
         target_object_id=info.get('target_object_id'),
         send_target_id=info.get('send_target_id'),
         observe_target_id=info.get('observe_target_id'),
@@ -945,3 +1246,12 @@ def world_cycle_step(engine, directions, age_ablate=False):
             source_roles=[p.source for p in pieces],training_pieces=len(pieces),
             external_bytes_once=len(external),counterfactual_scope='same actual future suffix before/after prefix learning',
             meaning='equal-role mean predictive gain; actual stream and observations retained'))
+
+
+def event_world_step(engine, adapter, directions, *, budget_bytes=None, now=None,
+                     dispatch_idempotency_key=None):
+    """Compatibility entry into the production native-body event scheduler."""
+    from scripts.ib_local.event_world_runtime import step
+    if getattr(engine.world, 'event_world_v21', None) is not adapter:
+        raise ValueError('adapter must belong to the engine world')
+    return step(engine, directions, now=now, budget_bytes=budget_bytes)

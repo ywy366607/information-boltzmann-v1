@@ -18,9 +18,8 @@ function apply(ctx) {
   const command = (name, body) => family.command(name, body).catch(() => {});
   const openPlan = () => { ctx.layout.setRightbarWidth(380); ctx.sidebarRight.openTab('mengli-family-plan', { destination: 'sidebar' }); };
 
-  const umweltStyle = document.createElement('style');
-  umweltStyle.dataset.plugin = '@mengli/umwelt-ui';
-  umweltStyle.textContent = `
+  const umweltStyle = new CSSStyleSheet();
+  umweltStyle.replaceSync(`
     .umwelt-source-row { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--dsh-text-secondary, #9ca3af); }
     .umwelt-badge { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; font-size: 11px; line-height: 18px; border: 1px solid rgba(148,163,184,0.28); background: rgba(148,163,184,0.08); color: inherit; }
     .umwelt-cite { position: relative; display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; line-height: 18px; cursor: default; border: 1px solid rgba(99,179,237,0.35); background: rgba(99,179,237,0.10); color: var(--dsh-text-primary, inherit); }
@@ -55,9 +54,9 @@ function apply(ctx) {
     .umwelt-trace-grid dt { opacity: 0.65; font-weight: 600; }
     .umwelt-trace-grid dd { margin: 0; color: var(--dsh-text-primary, #e5e7eb); word-break: break-word; }
     @media (max-width: 720px) { .umwelt-traj-body { grid-template-columns: 1fr; } }
-  `;
-  document.head.appendChild(umweltStyle);
-  ctx.effect(() => () => umweltStyle.remove());
+  `);
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, umweltStyle];
+  ctx.effect(() => () => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== umweltStyle); });
 
   const STAGE_NAMES = {
     infant_direct_modeling: '启蒙示范',
@@ -167,11 +166,14 @@ function apply(ctx) {
                 it.mirrorExcerpt && h(CitationPill, { label: '卡顿片段', title: '触发停顿的书页片段', text: it.mirrorExcerpt, stumble: true }),
                 it.bookExcerpt && h(CitationPill, { label: '书页引文', title: '共读书页原文', text: it.bookExcerpt }),
                 h('span', { className: 'umwelt-traj-metrics' },
+                  it.gainStatus === 'pending' && h('span', null, '待结算'),
+                  it.gainStatus === 'new_concern' && h('span', null, '新问题建档'),
+                  it.gainStatus === 'unmeasured' && h('span', null, '未测'),
                   it.metalG !== null && h('span', { className: it.metalG >= 0 ? 'umwelt-pos' : 'umwelt-neg' }, `ΔG ${it.metalG >= 0 ? '+' : ''}${it.metalG.toFixed(4)}`),
                   it.nll !== null && h('span', null, `NLL ${it.nll.toFixed(2)}`),
                   it.hitRate !== null && h('span', null, `缓存 ${(it.hitRate * 100).toFixed(0)}%`))),
               h('div', { className: 'umwelt-traj-body' },
-                h('div', { className: 'umwelt-traj-cell', title: it.utterance || '（安静）' }, h('span', null, '梦漓'), it.utterance || '（安静）'),
+                (it.utterance || it.channel !== 'event_receive') && h('div', { className: 'umwelt-traj-cell', title: it.utterance || '（安静）' }, h('span', null, '梦漓'), it.utterance || '（安静）'),
                 h('div', { className: 'umwelt-traj-cell', title: it.reply }, h('span', null, it.isSocial ? '回应' : '书页'), it.reply || '—')),
               it.learningTrace && h(LearningTraceDisclosure, { trace: it.learningTrace })))));
   }

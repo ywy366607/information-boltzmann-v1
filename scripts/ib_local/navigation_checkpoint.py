@@ -5,7 +5,8 @@ from scripts.ib_local import run_navigation_residual_wood as legacy
 
 CARRY = ('_wood_source', '_wood_action', '_wood_predictions', '_forecast',
          '_batch_baseline', '_wood_replay', '_pending_record',
-         'draft_diagnostics', '_draft_actions')
+         'draft_diagnostics', '_draft_actions', '_event_phase', '_event_pending_expression',
+         '_event_last_consumed', '_event_calm_decisions', '_event_deferred_expressions', 'event_pending_capacity')
 
 
 def snapshot(engine):

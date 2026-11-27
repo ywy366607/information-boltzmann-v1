@@ -84,6 +84,7 @@ class FakeDshTransport:
         self.total_hit = 0
         self.total_miss = 0
         self.prefix_tokens = 320
+        self.scripted_replies: list[str] = []
 
     def _ref(self):
         return dict(
@@ -113,6 +114,7 @@ class FakeDshTransport:
             self.prepared_packets.append(packet)
             is_mirror = '[视界]' in packet
             reply = (
+                self.scripted_replies.pop(0) if self.scripted_replies else
                 '梦漓，刚才在苹果落地那儿停了一下，那是地球的引力把它拉下来的，你觉得神奇吗？'
                 if (is_mirror and '本轮略去称呼' not in packet) else
                 '刚才在苹果落地那儿停了一下，那是地球的引力把它拉下来的。'
@@ -703,17 +705,29 @@ def test_loss_masked_identity_card_separates_identical_hello_without_table_echo(
     assert '[在场]' in prefix_dad and '爸爸(爸爸实时陪伴与对话)' in prefix_dad and prefix_dad.endswith('爸爸：')
     assert body_dad == '你好\n'
 
-    # Mother replies (starts with loss-masked `妈妈：`, AND marks `书页：` right where the book resumes!).
+    # Mother pure reply starts with loss-masked `妈妈：`, delivers 0 forced book bytes (`len(spans) == 1`,
+    # `book_body_bytes == 0`, `len(heldout) == 0`), and opens `pending_social_followup`.
     port.force_next_mother()
-    resp_mom, _, info_mom = port.take(b'', 256, 256)
+    resp_mom, cont_mom, info_mom = port.take(b'', 256, 256)
     prefix_mom = bytes(resp_mom[:info_mom['envelope_prefix_bytes']]).decode('utf-8')
     assert prefix_mom == '妈妈：'
     spans = info_mom['envelope_mask_spans']
-    assert len(spans) == 2
+    assert len(spans) == 1
     assert spans[0] == (0, len('妈妈：'.encode('utf-8')))
-    s_b, e_b = spans[1]
-    assert s_b == info_mom['mother_bytes']
-    assert bytes(resp_mom[s_b:e_b]).decode('utf-8') == '书页：'
+    assert info_mom['book_body_bytes'] == 0
+    assert len(cont_mom) == 0
+    assert port.pending_social_followup is True
+
+    # Explicit `@翻书:Apples ...` reply DOES turn the book page (`len(spans) == 2` with `书页：`).
+    transport.scripted_replies.append('@翻书:Apples 这页正好讲苹果。')
+    port.force_next_mother()
+    resp_book, _, info_book = port.take(b'', 256, 256)
+    spans_b = info_book['envelope_mask_spans']
+    assert len(spans_b) == 2
+    assert spans_b[0] == (0, len('妈妈：'.encode('utf-8')))
+    s_b, e_b = spans_b[1]
+    assert s_b == info_book['mother_bytes']
+    assert bytes(resp_book[s_b:e_b]).decode('utf-8') == '书页：'
 
     # Verify Fast Table read-only masking: feeding `妈妈：你好` with masked prefix leaves `妈妈：` unseen!
     table = ByteNgramFastTable()

@@ -150,6 +150,7 @@ class DshRuntime {
   async attach(id, config, creation) {
     if (this.handles.has(id)) return this.handles.get(id).agent;
     this.adapter.setContextWindow?.(id, config.settings.context_tokens);
+    this.adapter.setTemperature?.(id, config.settings.temperature);
     const common = {
       agentOptions: { provider: 'mengli-chat', model: config.settings.model, maxTokens: config.settings.max_tokens },
       setup: async agentCtx => {
@@ -252,7 +253,7 @@ class DshRuntime {
         resolved.model === config.settings.model &&
         resolved.temperature === config.settings.temperature &&
         resolved.max_tokens === config.settings.max_tokens &&
-        resolved.context_tokens !== config.settings.context_tokens
+        (resolved.context_tokens !== config.settings.context_tokens || resolved.retain_tokens !== config.settings.retain_tokens)
       );
       requireValue(same(config.settings, resolved) || windowResizeOnly, 'SETTINGS_MISMATCH', 'Restore settings differ from the stored session');
       const events = await this.events(checkpoint_ref.session_id);
@@ -463,9 +464,13 @@ class DshRuntime {
       summary_version: state.checkpoint_ref.summary_version, telemetry: state.last_telemetry, usage_totals: state.usage_totals };
   }); }
   reflect(request) { return this.run(async () => {
-    const { branch_id, checkpoint_ref, dossier } = request;
+    const { branch_id, checkpoint_ref, dossier, extra_messages } = request;
     requireValue(typeof dossier === 'string' && dossier.trim().length > 0 && dossier.length <= 24000,
       'INVALID_REQUEST', 'reflect requires a non-empty dossier string <= 24000 chars');
+    if (extra_messages !== undefined) {
+      requireValue(Array.isArray(extra_messages) && extra_messages.length <= 20,
+        'INVALID_REQUEST', 'reflect extra_messages must be an array of at most 20 messages');
+    }
     const state = this.state(branch_id);
     requireValue(!state.pending, 'PENDING_CONFLICT', 'Commit or restore the pending reply before reflecting');
     requireValue(checkpoint_ref === undefined || same(state.checkpoint_ref, checkpoint_ref),
@@ -493,6 +498,13 @@ class DshRuntime {
       messages.unshift({ role: 'system', content: text(config.system_prompt) });
     }
     messages.push({ role: 'user', content: text(dossier) });
+    if (Array.isArray(extra_messages)) {
+      for (const m of extra_messages) {
+        const role = m?.role === 'assistant' ? 'assistant' : 'user';
+        const content = typeof m?.content === 'string' ? m.content.slice(0, 8000) : '';
+        if (content.length > 0) messages.push({ role, content });
+      }
+    }
     this.calls.length = 0;
     const callStart = 0;
     let raw = '';
@@ -501,7 +513,7 @@ class DshRuntime {
         model: config.settings.model,
         messages,
         temperature: 0.4,
-        maxTokens: 600,
+        maxTokens: 900,
         contextWindow: config.settings.context_tokens,
         sessionId: state.session_id,
         purpose: 'reflection',

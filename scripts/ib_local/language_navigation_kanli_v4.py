@@ -114,9 +114,11 @@ class UtteranceMemory(ExperienceMemory):
         return self._retrieval_store.word_count
 
     @torch.no_grad()
-    def commit_experience(self, source, action, short, long, encoder, utterance, progress, source_time):
+    def commit_experience(self, source, action, short, long, encoder, utterance, progress, source_time,
+                          *, observed_horizon=None):
         slot, merged = self.commit_episode(source, action, short, long, encoder,
-                                           progress=progress, source_time=source_time)
+                                           progress=progress, source_time=source_time,
+                                           observed_horizon=observed_horizon)
         # A merged slot keeps the words that brought at least as much progress.
         self._retrieval_store.write(slot, utterance, merged=merged,
             keep=not merged or progress >= float(self.progress[slot]))
