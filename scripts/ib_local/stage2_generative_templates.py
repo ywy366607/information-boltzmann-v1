@@ -1546,16 +1546,36 @@ def prior_structure_mixture(
     union_refs = {str(r) for o in objs for r in getattr(o, 'evidence_refs', ())}
     non_tmpl_facts = tuple(f for f in prior_fact_list if str(getattr(f, 'fact_id', '') or '') not in union_refs)
 
-    raw_logits = [
-        max(0.0, float(o.dl_gain_nats)) + 0.1 * math.log1p(max(0, int(o.amortized_uses)))
-        for o in objs
+    enc_dim = max(1, int(getattr(getattr(model, 'encoder', None), 'out_features', 1) or 1))
+
+    def _commensurable_score(obj: ProgramTemplate) -> float:
+        """Convert template gain onto one physical unit (nats / dim / event) for Bayesian mixture weights."""
+        raw_dl = max(0.0, float(obj.dl_gain_nats))
+        is_composed = bool(obj.metadata.get('composed_from'))
+        if not is_composed:
+            # Atomic induction stores total marginal DL summed over member episodes and output dims.
+            n_ref = max(1, len(getattr(obj, 'evidence_refs', ()) or ()))
+            per_dim_dl = raw_dl / float(n_ref * enc_dim)
+        else:
+            # Promoted composed templates store mean per-dim log_score gain directly.
+            per_dim_dl = raw_dl
+        return per_dim_dl + 0.1 * math.log1p(max(0, int(obj.amortized_uses)))
+
+    active_idx = [
+        i for i, o in enumerate(objs)
+        if str(o.metadata.get('lifecycle_status', 'active')) != 'probation'
     ]
+    raw_logits = [_commensurable_score(objs[i]) for i in active_idx]
     if non_tmpl_facts:
         raw_logits.append(0.0)
-    w_probs = torch.tensor(raw_logits, dtype=torch.float64).softmax(0).tolist()
+    w_active = torch.tensor(raw_logits, dtype=torch.float64).softmax(0).tolist() if raw_logits else []
+    w_by_obj = [0.0] * len(objs)
+    for pos, idx in enumerate(active_idx):
+        w_by_obj[idx] = float(w_active[pos])
+    w_non_tmpl = float(w_active[-1]) if (non_tmpl_facts and w_active) else 0.0
 
     comps: list[dict] = []
-    for o, w_k in zip(objs, w_probs[:len(objs)]):
+    for o, w_k in zip(objs, w_by_obj):
         o_refs = set(str(r) for r in getattr(o, 'evidence_refs', ()))
         o_facts = tuple(f for f in prior_fact_list if str(getattr(f, 'fact_id', '') or '') in o_refs)
         o_stats = get_or_rebuild_template_stats(model, archive, o, clock=int(clock))
@@ -1572,7 +1592,7 @@ def prior_structure_mixture(
         comps.append(dict(
             template_id='prior:non_template',
             version=0,
-            weight=float(w_probs[-1]),
+            weight=w_non_tmpl,
             stats=None,
             facts=non_tmpl_facts,
             feature_mask=None,

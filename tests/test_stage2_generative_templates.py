@@ -1162,7 +1162,7 @@ def test_out_of_scope_baseline_probation_comp_slot_and_mother_v2(tmp_path):
             scope_bounds=(0.5,),
             scope_signs=(-1.0,),
             evidence_refs=ref_ids,
-            dl_gain_nats=120.0,
+            dl_gain_nats=float(0.20 * len(ref_ids) * enc_dim),
             active=True,
             metadata={'lifecycle_status': 'active'},
         )
@@ -1214,6 +1214,23 @@ def test_out_of_scope_baseline_probation_comp_slot_and_mother_v2(tmp_path):
         tids_selected = [tid for tid, _ in prov['template_ids']]
         assert 'tmpl:scoped_atomic' in tids_selected
         assert 'tmpl:comp_prob_trial' in tids_selected
+
+        # 2b. Probation composed template carries exact 0.0 live perturbation weight in mixture,
+        #     and after promotion (mean per-dim gain ~0.25) competes commensurably with atomic (total-sum DL 120.0).
+        mix_prob = st2.prior_structure_mixture(
+            model, archive, [('tmpl:scoped_atomic', 1), ('tmpl:comp_prob_trial', 1)], seeded_evs, clock=3,
+        )
+        w_map_prob = {c['template_id']: float(c['weight']) for c in mix_prob}
+        assert w_map_prob['tmpl:comp_prob_trial'] == 0.0
+        assert abs(w_map_prob['tmpl:scoped_atomic'] - 1.0) < 1e-9
+        st2.update_template_lifecycle_from_use(archive, 'tmpl:comp_prob_trial', 0.25, clock=4)
+        st2.update_template_lifecycle_from_use(archive, 'tmpl:comp_prob_trial', 0.25, clock=5)
+        mix_prom = st2.prior_structure_mixture(
+            model, archive, [('tmpl:scoped_atomic', 1), ('tmpl:comp_prob_trial', 1)], seeded_evs, clock=6,
+        )
+        w_map_prom = {c['template_id']: float(c['weight']) for c in mix_prom}
+        assert 0.05 < w_map_prom['tmpl:comp_prob_trial'] < 0.95
+        assert abs(w_map_prom['tmpl:scoped_atomic'] + w_map_prom['tmpl:comp_prob_trial'] - 1.0) < 1e-9
 
         # 3. parse_mother_direction strips `@安静陪伴：` prefix when followed by speech, keeps standalone as 'none'.
         assert parse_mother_direction('@安静陪伴') == ('none', '', '')
