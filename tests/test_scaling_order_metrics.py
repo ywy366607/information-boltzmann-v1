@@ -141,6 +141,18 @@ def test_pre_outcome_support_separates_from_oracle_and_lineage_drops_sister_bran
         t_good = replace(seed, template_id='tmpl:induced_child_good', parent_id='tmpl:induced_dominant_wrong', dl_gain_nats=0.0, evidence_refs=(f'episode:{stored_eids[1]}',), metadata={})
         st2.save_template(archive, t_wrong, clock=1)
         st2.save_template(archive, t_good, clock=2)
+        # Under Law 7, prior mixture weights come from common-event prequential scores (not raw MDL).
+        from scripts.ib_local import stage1_prior_and_ledger as st1
+        cver = st1.coordinate_version(engine.model)
+        with archive.db:
+            archive.db.execute(
+                'INSERT OR REPLACE INTO template_prequential_scores VALUES (?,?,?,?,?,?,?)',
+                (t_wrong.template_id, 1, 'episode:prior_hist_1', 'mother', cver, -0.1, 3),
+            )
+            archive.db.execute(
+                'INSERT OR REPLACE INTO template_prequential_scores VALUES (?,?,?,?,?,?,?)',
+                (t_good.template_id, 1, 'episode:prior_hist_1', 'mother', cver, -8.0, 3),
+            )
 
         probe = Evidence(s, a, y_good_raw, Port.MOTHER, True, fact_id='episode:probe')
         metrics = som.compute_operator_and_structure_metrics(engine, probe_facts=(probe,))

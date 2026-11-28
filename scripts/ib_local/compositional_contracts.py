@@ -330,3 +330,467 @@ def template_proposal_bonus(
         coordinate_version=str(coord_ver),
         measured_status=status,
     )
+
+
+# ---------------------------------------------------------------------------
+# Formal Lean-backed generative-learning contract receipts (2026-11-28)
+# Corresponds to:
+#   - lean/CGBAxioms/reviews/GenerativeLearningSpectral.lean
+#   - lean/CGBAxioms/reviews/GenerativeLearningStatistics.lean
+#   - lean/CGBAxioms/reviews/GenerativeLearningResource.lean
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FunctionalReference:
+    """Frozen pre-outcome functional identity shared by all spectral, statistical, and resource receipts."""
+    target_signature: str
+    target_ports: tuple[str, ...]
+    target_dim: int
+    target_metric: str
+    participant_scope: str = 'mother'
+    concern_id: str = ''
+    concern_version: int = 1
+    mapping_version: str = ''
+    coordinate_version: str = ''
+    structure_signature: str = ''
+    template_id: str = ''
+    template_version: int = 0
+    belief_snapshot_key: str = ''
+    evidence_event_ids: tuple[str, ...] = ()
+    evidence_weights: tuple[tuple[str, float], ...] = ()
+    evaluation_event_ids: tuple[str, ...] = ()
+    exposure_unit: str = 'external_bytes'
+    resource_unit: str = 'compute_ms_and_bytes'
+    resource_clock_interval: tuple[int, int] = (0, 0)
+    frozen_pre_outcome: bool = True
+
+    @property
+    def reference_hash(self) -> str:
+        payload = json.dumps(self.to_record(), sort_keys=True, separators=(',', ':'))
+        return f'fref:{hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]}'
+
+    def to_record(self) -> dict[str, Any]:
+        return dict(
+            target_signature=str(self.target_signature),
+            target_ports=list(self.target_ports),
+            target_dim=int(self.target_dim),
+            target_metric=str(self.target_metric),
+            participant_scope=str(self.participant_scope),
+            concern_id=str(self.concern_id),
+            concern_version=int(self.concern_version),
+            mapping_version=str(self.mapping_version),
+            coordinate_version=str(self.coordinate_version),
+            structure_signature=str(self.structure_signature),
+            template_id=str(self.template_id),
+            template_version=int(self.template_version),
+            belief_snapshot_key=str(self.belief_snapshot_key),
+            evidence_event_ids=list(self.evidence_event_ids),
+            evidence_weights=[[str(k), float(v)] for k, v in self.evidence_weights],
+            evaluation_event_ids=list(self.evaluation_event_ids),
+            exposure_unit=str(self.exposure_unit),
+            resource_unit=str(self.resource_unit),
+            resource_clock_interval=[int(self.resource_clock_interval[0]), int(self.resource_clock_interval[1])],
+            frozen_pre_outcome=bool(self.frozen_pre_outcome),
+        )
+
+
+def build_functional_reference(
+    *,
+    target_signature: str,
+    target_ports: tuple[str, ...] | list[str] = ('mother',),
+    target_dim: int = 0,
+    target_metric: str = 'prequential_log_score_per_dim',
+    participant_scope: str = 'mother',
+    concern_id: str = '',
+    concern_version: int = 1,
+    mapping_version: str = '',
+    coordinate_version: str = '',
+    structure_signature: str = '',
+    template_id: str = '',
+    template_version: int = 0,
+    belief_snapshot_key: str = '',
+    evidence_event_ids: tuple[str, ...] | list[str] = (),
+    evidence_weights: dict[str, float] | tuple[tuple[str, float], ...] | list[tuple[str, float]] = (),
+    evaluation_event_ids: tuple[str, ...] | list[str] = (),
+    exposure_unit: str = 'external_bytes',
+    resource_unit: str = 'compute_ms_and_bytes',
+    resource_clock_interval: tuple[int, int] = (0, 0),
+    frozen_pre_outcome: bool = True,
+) -> FunctionalReference:
+    if isinstance(evidence_weights, dict):
+        ew = tuple((str(k), float(v)) for k, v in sorted(evidence_weights.items()))
+    else:
+        ew = tuple((str(k), float(v)) for k, v in evidence_weights)
+    return FunctionalReference(
+        target_signature=str(target_signature),
+        target_ports=tuple(str(p) for p in target_ports),
+        target_dim=max(0, int(target_dim)),
+        target_metric=str(target_metric),
+        participant_scope=str(participant_scope or 'mother'),
+        concern_id=str(concern_id or ''),
+        concern_version=int(concern_version),
+        mapping_version=str(mapping_version or ''),
+        coordinate_version=str(coordinate_version or ''),
+        structure_signature=str(structure_signature or ''),
+        template_id=str(template_id or ''),
+        template_version=int(template_version),
+        belief_snapshot_key=str(belief_snapshot_key or ''),
+        evidence_event_ids=tuple(str(e) for e in evidence_event_ids),
+        evidence_weights=ew,
+        evaluation_event_ids=tuple(str(e) for e in evaluation_event_ids),
+        exposure_unit=str(exposure_unit),
+        resource_unit=str(resource_unit),
+        resource_clock_interval=(int(resource_clock_interval[0]), int(resource_clock_interval[1])),
+        frozen_pre_outcome=bool(frozen_pre_outcome),
+    )
+
+
+@dataclass(frozen=True)
+class DataEvidenceCertificate:
+    """Un-ridged `S_xx` target-coverage certificate strictly separated from ridged numerical conditioning.
+
+    Instantiates `GenerativeLearningSpectral.lean`:
+      - `gram_quadratic`, `gram_posSemidef`
+      - `target_coercivity_from_pullback` (`z^T B^T S_xx B z >= g z^T B^T B z`)
+      - `unseen_target_direction_blocks_gap`
+      - `ridge_gap_without_evidence`
+      - `coercivity_trace_budget` (`N * g <= tr(S_xx)`)
+    """
+    feat_dim: int
+    target_dim: int
+    basis_rank: int
+    basis_source: str
+    g_data_estimate: float
+    g_data_residual_margin: float
+    g_data_certified_lower: float
+    s_xx_trace: float
+    target_pullback_trace: float
+    trace_budget_upper: float
+    covered_target_dim: int
+    nullspace_dim: int
+    has_unseen_target_direction: bool
+    ridge: float
+    precision_min_eig_estimate: float
+    precision_max_eig_estimate: float
+    precision_cond_estimate: float
+    ridge_only_artifact: bool
+    n_eff: float
+    raw_count: int
+    evidence_count: int
+    coordinate_version: str = ''
+    mapping_version: str = ''
+    belief_snapshot_key: str = ''
+    is_numerical_estimate: bool = True
+
+    def to_record(self) -> dict[str, Any]:
+        return dict(
+            feat_dim=int(self.feat_dim),
+            target_dim=int(self.target_dim),
+            basis_rank=int(self.basis_rank),
+            basis_source=str(self.basis_source),
+            g_data_estimate=float(self.g_data_estimate),
+            g_data_residual_margin=float(self.g_data_residual_margin),
+            g_data_certified_lower=float(self.g_data_certified_lower),
+            s_xx_trace=float(self.s_xx_trace),
+            target_pullback_trace=float(self.target_pullback_trace),
+            trace_budget_upper=float(self.trace_budget_upper),
+            covered_target_dim=int(self.covered_target_dim),
+            nullspace_dim=int(self.nullspace_dim),
+            has_unseen_target_direction=bool(self.has_unseen_target_direction),
+            ridge=float(self.ridge),
+            precision_min_eig_estimate=float(self.precision_min_eig_estimate),
+            precision_max_eig_estimate=float(self.precision_max_eig_estimate),
+            precision_cond_estimate=float(self.precision_cond_estimate),
+            ridge_only_artifact=bool(self.ridge_only_artifact),
+            n_eff=float(self.n_eff),
+            raw_count=int(self.raw_count),
+            evidence_count=int(self.evidence_count),
+            coordinate_version=str(self.coordinate_version),
+            mapping_version=str(self.mapping_version),
+            belief_snapshot_key=str(self.belief_snapshot_key),
+            is_numerical_estimate=bool(self.is_numerical_estimate),
+        )
+
+
+@dataclass(frozen=True)
+class ExecutedStepCertificate:
+    """Actual finite-step update contraction receipt including CPD gating, ESM projection, and drift `d`.
+
+    Instantiates `GenerativeLearningSpectral.lean`:
+      - `exact_update_energy`: `||e - eta A e||^2 = ||e||^2 - 2 eta <e, A e> + eta^2 ||A e||^2`
+      - `executed_step_contraction`: `q = 1 - 2 eta g + eta^2 L^2` with `0 <= q < 1` check
+      - `varying_step_product_bound` via `compose_step_contraction_product`
+    """
+    step_id: str
+    clock: int
+    eta: float
+    operator_source: str
+    error_norm_sq_before: float
+    error_norm_sq_after_actual: float
+    error_norm_sq_linear_pred: float
+    linear_quad_e_Ae: float
+    linear_norm_sq_Ae: float
+    exact_energy_identity_residual: float
+    g_exec_estimate: float
+    L_exec_estimate: float
+    contraction_q: float
+    q_strictly_contractive: bool
+    perturbation_d_norm_sq: float
+    actual_ratio: float
+    cpd_gate_mean: float = 1.0
+    esm_drift_reduction: float = 1.0
+    esm_anchor_scale: float = 1.0
+    coordinate_version: str = ''
+    functional_reference_hash: str = ''
+
+    def to_record(self) -> dict[str, Any]:
+        return dict(
+            step_id=str(self.step_id),
+            clock=int(self.clock),
+            eta=float(self.eta),
+            operator_source=str(self.operator_source),
+            error_norm_sq_before=float(self.error_norm_sq_before),
+            error_norm_sq_after_actual=float(self.error_norm_sq_after_actual),
+            error_norm_sq_linear_pred=float(self.error_norm_sq_linear_pred),
+            linear_quad_e_Ae=float(self.linear_quad_e_Ae),
+            linear_norm_sq_Ae=float(self.linear_norm_sq_Ae),
+            exact_energy_identity_residual=float(self.exact_energy_identity_residual),
+            g_exec_estimate=float(self.g_exec_estimate),
+            L_exec_estimate=float(self.L_exec_estimate),
+            contraction_q=float(self.contraction_q),
+            q_strictly_contractive=bool(self.q_strictly_contractive),
+            perturbation_d_norm_sq=float(self.perturbation_d_norm_sq),
+            actual_ratio=float(self.actual_ratio),
+            cpd_gate_mean=float(self.cpd_gate_mean),
+            esm_drift_reduction=float(self.esm_drift_reduction),
+            esm_anchor_scale=float(self.esm_anchor_scale),
+            coordinate_version=str(self.coordinate_version),
+            functional_reference_hash=str(self.functional_reference_hash),
+        )
+
+
+def compute_executed_step_certificate(
+    e_before: torch.Tensor,
+    e_after: torch.Tensor,
+    Ae: torch.Tensor,
+    eta: float,
+    *,
+    step_id: str = '',
+    clock: int = 0,
+    operator_source: str = 'actual_cpd_esm_step',
+    cpd_gate_mean: float = 1.0,
+    esm_drift_reduction: float = 1.0,
+    esm_anchor_scale: float = 1.0,
+    coordinate_version: str = '',
+    functional_reference_hash: str = '',
+) -> ExecutedStepCertificate:
+    """Compute exact finite-step energy identity and contraction factor for `e^+ = e - eta A e + d`."""
+    eta_f = float(eta)
+    if not math.isfinite(eta_f) or eta_f < 0.0:
+        raise ValueError(f'non-negative finite eta required, got {eta!r}')
+    e0 = e_before.detach().double().reshape(-1)
+    e1 = e_after.detach().double().reshape(-1).to(e0.device)
+    ae = Ae.detach().double().reshape(-1).to(e0.device)
+    if e0.shape != e1.shape or e0.shape != ae.shape:
+        raise ValueError(f'shape mismatch in executed step certificate: {e0.shape}, {e1.shape}, {ae.shape}')
+
+    e_lin = e0 - eta_f * ae
+    d_vec = e1 - e_lin
+    norm_sq_0 = float((e0 * e0).sum().item())
+    norm_sq_1 = float((e1 * e1).sum().item())
+    norm_sq_lin = float((e_lin * e_lin).sum().item())
+    quad_e_ae = float((e0 * ae).sum().item())
+    norm_sq_ae = float((ae * ae).sum().item())
+    rhs_exact = norm_sq_0 - 2.0 * eta_f * quad_e_ae + (eta_f * eta_f) * norm_sq_ae
+    identity_res = abs(norm_sq_lin - rhs_exact)
+    d_norm_sq = float((d_vec * d_vec).sum().item())
+
+    if norm_sq_0 > 1e-18:
+        g_est = quad_e_ae / norm_sq_0
+        l_est = math.sqrt(max(0.0, norm_sq_ae / norm_sq_0))
+        q_val = 1.0 - 2.0 * eta_f * g_est + (eta_f * eta_f) * (l_est * l_est)
+        actual_ratio = norm_sq_1 / norm_sq_0
+    else:
+        g_est = 0.0
+        l_est = 0.0
+        q_val = 1.0
+        actual_ratio = 1.0
+    strictly_contr = bool(math.isfinite(q_val) and 0.0 <= q_val < 1.0)
+    return ExecutedStepCertificate(
+        step_id=str(step_id or f'step:{int(clock)}'),
+        clock=int(clock),
+        eta=eta_f,
+        operator_source=str(operator_source),
+        error_norm_sq_before=norm_sq_0,
+        error_norm_sq_after_actual=norm_sq_1,
+        error_norm_sq_linear_pred=norm_sq_lin,
+        linear_quad_e_Ae=quad_e_ae,
+        linear_norm_sq_Ae=norm_sq_ae,
+        exact_energy_identity_residual=identity_res,
+        g_exec_estimate=g_est,
+        L_exec_estimate=l_est,
+        contraction_q=q_val,
+        q_strictly_contractive=strictly_contr,
+        perturbation_d_norm_sq=d_norm_sq,
+        actual_ratio=actual_ratio,
+        cpd_gate_mean=float(cpd_gate_mean),
+        esm_drift_reduction=float(esm_drift_reduction),
+        esm_anchor_scale=float(esm_anchor_scale),
+        coordinate_version=str(coordinate_version),
+        functional_reference_hash=str(functional_reference_hash),
+    )
+
+
+def compose_step_contraction_product(
+    certs: tuple[ExecutedStepCertificate, ...] | list[ExecutedStepCertificate],
+) -> dict[str, Any]:
+    """Compose non-commuting step certificates via `varying_step_product_bound` (`prod q_k`)."""
+    seq = tuple(certs or ())
+    if not seq:
+        return dict(
+            step_count=0,
+            all_strictly_contractive=False,
+            product_q=1.0,
+            mean_q=1.0,
+            max_identity_residual=0.0,
+            total_perturbation_d_norm_sq=0.0,
+            actual_cumulative_ratio=1.0,
+        )
+    prod_q = 1.0
+    prod_actual = 1.0
+    all_contr = True
+    max_id_res = 0.0
+    tot_d2 = 0.0
+    for c in seq:
+        q = float(c.contraction_q)
+        if not c.q_strictly_contractive:
+            all_contr = False
+        prod_q *= max(0.0, q)
+        prod_actual *= max(0.0, float(c.actual_ratio))
+        max_id_res = max(max_id_res, float(c.exact_energy_identity_residual))
+        tot_d2 += float(c.perturbation_d_norm_sq)
+    return dict(
+        step_count=len(seq),
+        all_strictly_contractive=all_contr,
+        product_q=float(prod_q),
+        mean_q=float(sum(float(c.contraction_q) for c in seq) / float(len(seq))),
+        max_identity_residual=float(max_id_res),
+        total_perturbation_d_norm_sq=float(tot_d2),
+        actual_cumulative_ratio=float(prod_actual),
+    )
+
+
+@dataclass(frozen=True)
+class ProgramIdentificationCertificate:
+    """Continuous-density multi-candidate MAP error proxy (`GenerativeLearningStatistics.lean`)."""
+    candidate_ids: tuple[str, ...]
+    candidate_count: int
+    best_template_id: str
+    target_port: str
+    coordinate_version: str
+    common_event_count: int
+    common_event_ids: tuple[str, ...]
+    prior_weights: tuple[tuple[str, float], ...]
+    prior_ratio_prefactor_sum: float
+    pairwise_overlap_bc: tuple[tuple[str, float], ...]
+    map_error_bound_proxy: float
+    path_model: str = 'conditional_path_density'
+    independent_channels_assumed: bool = False
+    measured_status: str = 'measured'
+
+    def to_record(self) -> dict[str, Any]:
+        return dict(
+            candidate_ids=list(self.candidate_ids),
+            candidate_count=int(self.candidate_count),
+            best_template_id=str(self.best_template_id),
+            target_port=str(self.target_port),
+            coordinate_version=str(self.coordinate_version),
+            common_event_count=int(self.common_event_count),
+            common_event_ids=list(self.common_event_ids),
+            prior_weights=[[str(k), float(v)] for k, v in self.prior_weights],
+            prior_ratio_prefactor_sum=float(self.prior_ratio_prefactor_sum),
+            pairwise_overlap_bc=[[str(k), float(v)] for k, v in self.pairwise_overlap_bc],
+            map_error_bound_proxy=float(self.map_error_bound_proxy),
+            path_model=str(self.path_model),
+            independent_channels_assumed=bool(self.independent_channels_assumed),
+            measured_status=str(self.measured_status),
+        )
+
+
+@dataclass(frozen=True)
+class CollisionBoundaryReceipt:
+    """Target collision risk floor `||y_1 - y_2||^2 / 4` (`merged_targets_error_floor`)."""
+    group_a_count: int
+    group_b_count: int
+    target_dim: int
+    cos_threshold: float
+    near_input_pair_count: int
+    max_near_input_collision_floor: float
+    max_near_input_collision_floor_per_dim: float
+    mean_group_target_floor: float
+    mean_group_target_floor_per_dim: float
+    collision_tol_per_dim: float
+    collision_exceeds_tol: bool
+    action_recommendation: str
+
+    def to_record(self) -> dict[str, Any]:
+        return dict(
+            group_a_count=int(self.group_a_count),
+            group_b_count=int(self.group_b_count),
+            target_dim=int(self.target_dim),
+            cos_threshold=float(self.cos_threshold),
+            near_input_pair_count=int(self.near_input_pair_count),
+            max_near_input_collision_floor=float(self.max_near_input_collision_floor),
+            max_near_input_collision_floor_per_dim=float(self.max_near_input_collision_floor_per_dim),
+            mean_group_target_floor=float(self.mean_group_target_floor),
+            mean_group_target_floor_per_dim=float(self.mean_group_target_floor_per_dim),
+            collision_tol_per_dim=float(self.collision_tol_per_dim),
+            collision_exceeds_tol=bool(self.collision_exceeds_tol),
+            action_recommendation=str(self.action_recommendation),
+        )
+
+
+@dataclass(frozen=True)
+class ResourceDiscoveryReceipt:
+    """Full-cost discovery compression receipt including failed ops and pending work (`GenerativeLearningResource.lean`)."""
+    clock: int
+    verified_discovery_count: int
+    failed_attempt_count: int
+    unmeasured_op_count: int
+    pending_op_count: int
+    probation_template_count: int
+    compression_ratios_r: tuple[float, ...]
+    paid_costs_c: tuple[float, ...]
+    total_paid_cost_Cn: float
+    failed_and_unmeasured_cost: float
+    pending_cost_c_pending: float
+    total_wall_cost_C: float
+    effective_rate_g: float
+    cumulative_compression_Kn_ratio: float
+    pending_exponent_g_cpending: float
+    pending_overhead_factor: float
+    effective_envelope_with_pending: float
+    cost_unit: str = 'compute_sec_plus_100kib_replay'
+
+    def to_record(self) -> dict[str, Any]:
+        return dict(
+            clock=int(self.clock),
+            verified_discovery_count=int(self.verified_discovery_count),
+            failed_attempt_count=int(self.failed_attempt_count),
+            unmeasured_op_count=int(self.unmeasured_op_count),
+            pending_op_count=int(self.pending_op_count),
+            probation_template_count=int(self.probation_template_count),
+            compression_ratios_r=[float(r) for r in self.compression_ratios_r],
+            paid_costs_c=[float(c) for c in self.paid_costs_c],
+            total_paid_cost_Cn=float(self.total_paid_cost_Cn),
+            failed_and_unmeasured_cost=float(self.failed_and_unmeasured_cost),
+            pending_cost_c_pending=float(self.pending_cost_c_pending),
+            total_wall_cost_C=float(self.total_wall_cost_C),
+            effective_rate_g=float(self.effective_rate_g),
+            cumulative_compression_Kn_ratio=float(self.cumulative_compression_Kn_ratio),
+            pending_exponent_g_cpending=float(self.pending_exponent_g_cpending),
+            pending_overhead_factor=float(self.pending_overhead_factor),
+            effective_envelope_with_pending=float(self.effective_envelope_with_pending),
+            cost_unit=str(self.cost_unit),
+        )

@@ -1319,3 +1319,232 @@ def get_or_rebuild_template_stats(
     if latest_ver is not None and req_ver < latest_ver:
         return belief_at(model, archive, template, clock=clock)
     return current_belief(model, archive, template, clock=clock)
+
+
+@torch.no_grad()
+def compute_data_evidence_certificate(
+    stats: PrimalSufficientStats,
+    *,
+    target_basis: torch.Tensor | None = None,
+    basis_source: str = 'full_feature_identity',
+    ridge: float = 0.1,
+    belief_snapshot_key: str = '',
+    null_rel_tol: float = 1e-10,
+):
+    """Export bare un-ridged `S_xx` data-evidence & target-coverage certificate.
+
+    Strictly separates:
+      1. Un-ridged data evidence `S_xx` evaluated on a sourced target basis `B`
+         via generalized Rayleigh quotient `z^T B^T S_xx B z >= g z^T B^T B z`
+         (with explicit numerical eigen-residual margin and nullspace count).
+      2. Ridged numerical conditioning `precision = S_xx + ridge * I`, flagging
+         `ridge_only_artifact=True` whenever `g_data_estimate == 0` yet `ridge * I`
+         creates a positive precision floor (`ridge_gap_without_evidence`).
+    """
+    from scripts.ib_local.compositional_contracts import DataEvidenceCertificate
+
+    r_val = _ridge_scalar(ridge)
+    d = int(stats.feat_dim)
+    s_xx = stats.s_xx.detach().to(dtype=torch.float64)
+    s_xx = 0.5 * (s_xx + s_xx.T)
+    dev = s_xx.device
+    s_xx_trace = float(torch.trace(s_xx).item()) if d > 0 else 0.0
+
+    # Separately measure ridged numerical conditioning of precision = S_xx + ridge * I.
+    if d > 0:
+        prec = s_xx + r_val * torch.eye(d, device=dev, dtype=torch.float64)
+        prec_eigs = torch.linalg.eigvalsh(prec)
+        prec_min = float(prec_eigs.min().item())
+        prec_max = float(prec_eigs.max().item())
+        prec_cond = float(prec_max / max(prec_min, 1e-18))
+    else:
+        prec_min = r_val
+        prec_max = r_val
+        prec_cond = 1.0
+
+    if target_basis is None:
+        b_mat = torch.eye(d, device=dev, dtype=torch.float64)
+        b_src = str(basis_source or 'full_feature_identity')
+    else:
+        b_mat = target_basis.detach().to(device=dev, dtype=torch.float64)
+        if b_mat.ndim == 1:
+            b_mat = b_mat.unsqueeze(1)
+        if b_mat.ndim != 2 or int(b_mat.shape[0]) != d:
+            raise ValueError(f'target_basis must have shape ({d}, k), got {tuple(b_mat.shape)}')
+        b_src = str(basis_source or 'sourced_target_basis')
+
+    k_target = int(b_mat.shape[1])
+    if d == 0 or k_target == 0:
+        return DataEvidenceCertificate(
+            feat_dim=d,
+            target_dim=k_target,
+            basis_rank=0,
+            basis_source=b_src,
+            g_data_estimate=0.0,
+            g_data_residual_margin=0.0,
+            g_data_certified_lower=0.0,
+            s_xx_trace=s_xx_trace,
+            target_pullback_trace=0.0,
+            trace_budget_upper=0.0,
+            covered_target_dim=0,
+            nullspace_dim=k_target,
+            has_unseen_target_direction=(k_target > 0),
+            ridge=r_val,
+            precision_min_eig_estimate=prec_min,
+            precision_max_eig_estimate=prec_max,
+            precision_cond_estimate=prec_cond,
+            ridge_only_artifact=bool(prec_min > 0.0),
+            n_eff=float(stats.n_eff),
+            raw_count=int(stats.raw_count),
+            evidence_count=len(stats.evidence_eids),
+            coordinate_version=str(stats.coord_ver),
+            mapping_version=str(stats.mapping_ver),
+            belief_snapshot_key=str(belief_snapshot_key),
+            is_numerical_estimate=True,
+        )
+
+    # Pullback matrices A = B^T S_xx B and metric M = B^T B (un-ridged!).
+    a_pb = b_mat.T @ s_xx @ b_mat
+    a_pb = 0.5 * (a_pb + a_pb.T)
+    m_pb = b_mat.T @ b_mat
+    m_pb = 0.5 * (m_pb + m_pb.T)
+    pb_trace = float(torch.trace(a_pb).item())
+
+    m_evals, m_evecs = torch.linalg.eigh(m_pb)
+    m_max = float(m_evals.max().item()) if m_evals.numel() else 0.0
+    m_tol = max(1e-12, 1e-12 * m_max)
+    keep = m_evals > m_tol
+    basis_rank = int(keep.sum().item())
+    if basis_rank == 0:
+        return DataEvidenceCertificate(
+            feat_dim=d,
+            target_dim=k_target,
+            basis_rank=0,
+            basis_source=b_src,
+            g_data_estimate=0.0,
+            g_data_residual_margin=0.0,
+            g_data_certified_lower=0.0,
+            s_xx_trace=s_xx_trace,
+            target_pullback_trace=pb_trace,
+            trace_budget_upper=0.0,
+            covered_target_dim=0,
+            nullspace_dim=k_target,
+            has_unseen_target_direction=True,
+            ridge=r_val,
+            precision_min_eig_estimate=prec_min,
+            precision_max_eig_estimate=prec_max,
+            precision_cond_estimate=prec_cond,
+            ridge_only_artifact=bool(prec_min > 0.0),
+            n_eff=float(stats.n_eff),
+            raw_count=int(stats.raw_count),
+            evidence_count=len(stats.evidence_eids),
+            coordinate_version=str(stats.coord_ver),
+            mapping_version=str(stats.mapping_ver),
+            belief_snapshot_key=str(belief_snapshot_key),
+            is_numerical_estimate=True,
+        )
+
+    # Exact symmetric whitening on the non-degenerate range of B: W = U_r diag(lam_r^{-1/2}).
+    u_r = m_evecs[:, keep]
+    inv_sqrt = m_evals[keep].rsqrt()
+    whitener = u_r * inv_sqrt.unsqueeze(0)
+    a_white = whitener.T @ a_pb @ whitener
+    a_white = 0.5 * (a_white + a_white.T)
+    w_evals, w_evecs = torch.linalg.eigh(a_white)
+
+    # Un-ridged generalized eigenvalues (do NOT filter out zeros!).
+    lam_min_raw = float(w_evals[0].item())
+    lam_max_raw = float(w_evals[-1].item())
+    g_est = max(0.0, lam_min_raw)
+
+    # Explicit numerical residual margin ||A v_min - lam_min M v_min|| / ||M v_min||.
+    v_min = whitener @ w_evecs[:, 0]
+    mv = m_pb @ v_min
+    mv_norm = float(mv.norm().item())
+    res_vec = (a_pb @ v_min) - (lam_min_raw * mv)
+    res_margin = float(res_vec.norm().item()) / max(mv_norm, 1e-15)
+    # Also include symmetry/roundoff floor ~ 16 * eps * max(|lam_max|, 1).
+    roundoff = 16.0 * float(torch.finfo(torch.float64).eps) * max(abs(lam_max_raw), 1.0)
+    total_margin = max(res_margin, roundoff)
+    g_cert_lower = max(0.0, g_est - total_margin)
+
+    null_thresh = max(1e-12, float(null_rel_tol) * max(abs(lam_max_raw), 1.0))
+    covered_dim = int((w_evals > null_thresh).sum().item())
+    nullspace_dim = int(max(0, basis_rank - covered_dim))
+    has_unseen = bool(nullspace_dim > 0)
+    tr_white = float(torch.trace(a_white).item())
+    trace_budget_upper = max(0.0, tr_white) / float(max(1, basis_rank))
+    ridge_artifact = bool((g_est <= null_thresh) and (prec_min > 0.0))
+
+    return DataEvidenceCertificate(
+        feat_dim=d,
+        target_dim=k_target,
+        basis_rank=basis_rank,
+        basis_source=b_src,
+        g_data_estimate=g_est,
+        g_data_residual_margin=total_margin,
+        g_data_certified_lower=g_cert_lower,
+        s_xx_trace=s_xx_trace,
+        target_pullback_trace=pb_trace,
+        trace_budget_upper=trace_budget_upper,
+        covered_target_dim=covered_dim,
+        nullspace_dim=nullspace_dim,
+        has_unseen_target_direction=has_unseen,
+        ridge=r_val,
+        precision_min_eig_estimate=prec_min,
+        precision_max_eig_estimate=prec_max,
+        precision_cond_estimate=prec_cond,
+        ridge_only_artifact=ridge_artifact,
+        n_eff=float(stats.n_eff),
+        raw_count=int(stats.raw_count),
+        evidence_count=len(stats.evidence_eids),
+        coordinate_version=str(stats.coord_ver),
+        mapping_version=str(stats.mapping_ver),
+        belief_snapshot_key=str(belief_snapshot_key),
+        is_numerical_estimate=True,
+    )
+
+
+@torch.no_grad()
+def compute_shared_evidence_gain_certificate(
+    stats_base: PrimalSufficientStats,
+    stats_added: PrimalSufficientStats,
+    *,
+    target_basis: torch.Tensor | None = None,
+    basis_source: str = 'full_feature_identity',
+    ridge: float = 0.1,
+) -> dict[str, Any]:
+    """Verify `shared_evidence_preserves_coercivity` and `shared_evidence_adds_target_gap` on bare `S_xx`."""
+    c_base = compute_data_evidence_certificate(
+        stats_base, target_basis=target_basis, basis_source=basis_source, ridge=ridge,
+    )
+    c_add = compute_data_evidence_certificate(
+        stats_added, target_basis=target_basis, basis_source=basis_source, ridge=ridge,
+    )
+    combined = PrimalSufficientStats(
+        s_xx=stats_base.s_xx.detach().to(dtype=torch.float64) + stats_added.s_xx.detach().to(device=stats_base.s_xx.device, dtype=torch.float64),
+        s_xy=stats_base.s_xy.detach().to(dtype=torch.float64) + stats_added.s_xy.detach().to(device=stats_base.s_xy.device, dtype=torch.float64),
+        s_yy=stats_base.s_yy.detach().to(dtype=torch.float64) + stats_added.s_yy.detach().to(device=stats_base.s_yy.device, dtype=torch.float64),
+        n_eff=float(stats_base.n_eff) + float(stats_added.n_eff),
+        raw_count=int(stats_base.raw_count) + int(stats_added.raw_count),
+        coord_ver=stats_base.coord_ver or stats_added.coord_ver,
+        mapping_ver=stats_base.mapping_ver or stats_added.mapping_ver,
+        evidence_eids=tuple(dict.fromkeys((*stats_base.evidence_eids, *stats_added.evidence_eids))),
+        updated_clock=max(int(stats_base.updated_clock), int(stats_added.updated_clock)),
+        structure_sig=stats_base.structure_sig or stats_added.structure_sig,
+        feature_mask=stats_base.feature_mask,
+    )
+    c_comb = compute_data_evidence_certificate(
+        combined, target_basis=target_basis, basis_source=basis_source, ridge=ridge,
+    )
+    delta_g = float(c_comb.g_data_estimate - c_base.g_data_estimate)
+    nullspace_reduced = int(c_base.nullspace_dim - c_comb.nullspace_dim)
+    return dict(
+        base=c_base.to_record(),
+        added=c_add.to_record(),
+        combined=c_comb.to_record(),
+        delta_g_data=delta_g,
+        nullspace_reduced=nullspace_reduced,
+        coercivity_preserved=(c_comb.g_data_estimate + 1e-12 >= c_base.g_data_estimate),
+        shared_evidence_helped=(delta_g > 1e-12 or nullspace_reduced > 0),
+    )

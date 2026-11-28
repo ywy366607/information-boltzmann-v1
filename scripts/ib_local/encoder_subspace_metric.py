@@ -598,6 +598,43 @@ def apply_to_step(engine):
         g_ref = g_pre if g_pre is not None else weight.grad
         st['last_g_dot_delta'] = (0.0 if g_ref is None else float((g_ref.float() * d_final.float()).sum().item()))
 
+        # Record lightweight ExecutedStepCertificate on fixed functional anchors (exact CPD+ESM step).
+        anchors = st.get('anchors') or []
+        if anchors:
+            from scripts.ib_local.compositional_contracts import compute_executed_step_certificate
+            xs_anc = torch.stack([before.new_tensor(a['x']).double() for a in anchors], dim=1)  # [in_dim, K]
+            z0_anc = torch.stack([before.new_tensor(a['z0']).double() for a in anchors], dim=1)  # [out_dim, K]
+            e_before = (before.double() @ xs_anc) - z0_anc
+            e_after = ((before + d_final).double() @ xs_anc) - z0_anc
+            ae_actual = -(d_final.double() @ xs_anc)
+            esm_proj_res_sq = float(((d_final - d0).double() @ xs_anc).square().sum().item())
+            cpd_gate_m = 1.0
+            opt_obj = getattr(engine, 'optimizer', None)
+            if opt_obj is not None and isinstance(getattr(opt_obj, 'state', None), dict):
+                w_st = opt_obj.state.get(weight)
+                if isinstance(w_st, dict) and 'cpd_gate' in w_st and torch.is_tensor(w_st['cpd_gate']):
+                    cpd_gate_m = float(w_st['cpd_gate'].detach().float().mean().item())
+            clk_now = int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0)
+            cert = compute_executed_step_certificate(
+                e_before,
+                e_after,
+                ae_actual,
+                eta=1.0,
+                step_id=f'esm_step:{int(st["applications"])}',
+                clock=clk_now,
+                operator_source='actual_cpd_esm_encoder_anchors',
+                cpd_gate_mean=cpd_gate_m,
+                esm_drift_reduction=float(st.get('last_drift_reduction', 1.0)),
+                esm_anchor_scale=float(a_star),
+            )
+            cert_rec = cert.to_record()
+            cert_rec['esm_projection_residual_norm_sq'] = esm_proj_res_sq
+            st['last_executed_step_certificate'] = cert_rec
+            ring = st.setdefault('executed_step_certificates', [])
+            ring.append(cert_rec)
+            if len(ring) > 16:
+                del ring[:-16]
+
 
 @contextmanager
 def apply_during_backward(engine):

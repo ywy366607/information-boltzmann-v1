@@ -374,6 +374,7 @@ def load_template(archive, template_id: str, *, version: int | None = None) -> P
     if archive is None:
         return None
     ensure_stage2_tables(archive)
+    col_uses = 0
     if version is not None:
         ver_i = int(version)
         row = archive.db.execute(
@@ -381,30 +382,48 @@ def load_template(archive, template_id: str, *, version: int | None = None) -> P
             (str(template_id), ver_i),
         ).fetchone()
         if row is None:
-            row = archive.db.execute(
-                'SELECT payload FROM generative_templates WHERE template_id=? AND version=?',
+            row2 = archive.db.execute(
+                'SELECT payload, amortized_uses FROM generative_templates WHERE template_id=? AND version=?',
                 (str(template_id), ver_i),
             ).fetchone()
+            if row2 is None:
+                return None
+            row = (row2[0],)
+            col_uses = int(row2[1] or 0)
     else:
-        row = archive.db.execute(
-            'SELECT payload FROM generative_templates WHERE template_id=?',
+        row2 = archive.db.execute(
+            'SELECT payload, amortized_uses FROM generative_templates WHERE template_id=?',
             (str(template_id),),
         ).fetchone()
+        if row2 is None:
+            return None
+        row = (row2[0],)
+        col_uses = int(row2[1] or 0)
     if row is None:
         return None
-    return ProgramTemplate.from_record(json.loads(row[0]))
+    rec = json.loads(row[0])
+    if col_uses > int(rec.get('amortized_uses', 0) or 0):
+        rec['amortized_uses'] = col_uses
+    return ProgramTemplate.from_record(rec)
 
 
 def list_templates(archive, *, active_only: bool = True) -> list[ProgramTemplate]:
     if archive is None:
         return []
     ensure_stage2_tables(archive)
-    sql = 'SELECT payload FROM generative_templates'
+    sql = 'SELECT payload, amortized_uses FROM generative_templates'
     if active_only:
         sql += ' WHERE active=1'
     sql += ' ORDER BY dl_gain_nats DESC, amortized_uses DESC, template_id ASC'
     rows = archive.db.execute(sql).fetchall()
-    return [ProgramTemplate.from_record(json.loads(r[0])) for r in rows]
+    out: list[ProgramTemplate] = []
+    for raw_p, col_u in rows:
+        rec = json.loads(raw_p)
+        cu = int(col_u or 0)
+        if cu > int(rec.get('amortized_uses', 0) or 0):
+            rec['amortized_uses'] = cu
+        out.append(ProgramTemplate.from_record(rec))
+    return out
 
 
 def _default_seed_templates() -> tuple[ProgramTemplate, ProgramTemplate]:
@@ -604,6 +623,83 @@ def _encode_facts(model, facts: tuple[Evidence, ...] | list[Evidence], *, featur
 
 
 @torch.no_grad()
+def check_target_collision_floor(
+    model,
+    facts_a: tuple[Evidence, ...] | list[Evidence],
+    facts_b: tuple[Evidence, ...] | list[Evidence],
+    *,
+    feature_mask: str | None = None,
+    cos_threshold: float = 0.85,
+    collision_tol_per_dim: float = 0.25,
+):
+    """Compute the exact `merged_targets_error_floor` (`||y_1 - y_2||^2 / 4`) diagnostic across two groups."""
+    from scripts.ib_local.compositional_contracts import CollisionBoundaryReceipt
+
+    fa = tuple(facts_a or ())
+    fb = tuple(facts_b or ())
+    if not fa or not fb:
+        return CollisionBoundaryReceipt(
+            group_a_count=len(fa),
+            group_b_count=len(fb),
+            target_dim=0,
+            cos_threshold=float(cos_threshold),
+            near_input_pair_count=0,
+            max_near_input_collision_floor=0.0,
+            max_near_input_collision_floor_per_dim=0.0,
+            mean_group_target_floor=0.0,
+            mean_group_target_floor_per_dim=0.0,
+            collision_tol_per_dim=float(collision_tol_per_dim),
+            collision_exceeds_tol=False,
+            action_recommendation='insufficient_groups',
+        )
+
+    xa, ya, _ = _encode_facts(model, fa, feature_mask=feature_mask)
+    xb, yb, _ = _encode_facts(model, fb, feature_mask=feature_mask)
+    xa64 = xa.detach().double()
+    xb64 = xb.detach().double()
+    ya64 = ya.detach().double()
+    yb64 = yb.detach().double()
+    d_out = max(1, int(ya64.shape[-1]))
+
+    # Pairwise cosine similarity on encoded relation features (shared-code proximity).
+    xa_n = xa64 / xa64.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+    xb_n = xb64 / xb64.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+    cos_mat = xa_n @ xb_n.T  # (Na, Nb)
+    # Pairwise exact collision risk floor: ||y_a[i] - y_b[j]||^2 / 4.
+    diff_sq = (ya64.unsqueeze(1) - yb64.unsqueeze(0)).square().sum(dim=-1)  # (Na, Nb)
+    floors = 0.25 * diff_sq
+
+    near_mask = cos_mat >= float(cos_threshold)
+    near_count = int(near_mask.sum().item())
+    if near_count > 0:
+        max_near_floor = float(floors[near_mask].max().item())
+    else:
+        max_near_floor = 0.0
+    max_near_per_dim = max_near_floor / float(d_out)
+
+    mean_diff = ya64.mean(dim=0) - yb64.mean(dim=0)
+    mean_floor = 0.25 * float((mean_diff * mean_diff).sum().item())
+    mean_floor_per_dim = mean_floor / float(d_out)
+
+    exceeds = bool(near_count > 0 and max_near_per_dim > float(collision_tol_per_dim))
+    rec_act = 'split_domain_or_add_binding' if exceeds else 'safe_to_share'
+    return CollisionBoundaryReceipt(
+        group_a_count=len(fa),
+        group_b_count=len(fb),
+        target_dim=d_out,
+        cos_threshold=float(cos_threshold),
+        near_input_pair_count=near_count,
+        max_near_input_collision_floor=max_near_floor,
+        max_near_input_collision_floor_per_dim=max_near_per_dim,
+        mean_group_target_floor=mean_floor,
+        mean_group_target_floor_per_dim=mean_floor_per_dim,
+        collision_tol_per_dim=float(collision_tol_per_dim),
+        collision_exceeds_tol=exceeds,
+        action_recommendation=rec_act,
+    )
+
+
+@torch.no_grad()
 def description_length_gain(
     model,
     facts_a: tuple[Evidence, ...] | list[Evidence],
@@ -668,6 +764,7 @@ def description_length_gain(
     xfer = conjugate_relation_transfer(
         model, fa, fb, ridge=ridge, counterexample_tol=counterexample_tol, feature_mask=feature_mask,
     )
+    coll_receipt = check_target_collision_floor(model, fa, fb, feature_mask=feature_mask)
     gain_a_to_b = float(xfer['gain_a_to_b'])
     gain_b_to_a = float(xfer['gain_b_to_a'])
     cross_transfer_gain = float(xfer['mean_transfer_gain'])
@@ -690,6 +787,7 @@ def description_length_gain(
         counterexample_rejected=counterexample_rejected,
         negative_transfer=negative_transfer,
         accepted=accepted,
+        collision_boundary=coll_receipt.to_record(),
     )
 
 
@@ -731,8 +829,12 @@ def split_template_on_negative_transfer(
 
     refs_a = tuple(dict.fromkeys(e.fact_id for e in fa if e.fact_id))
     refs_b = tuple(dict.fromkeys(e.fact_id for e in fb if e.fact_id))
+    coll_split = check_target_collision_floor(model, fa, fb, feature_mask=_template_feature_mask(parent))
     next_v = int(parent.version) + 1
-    meta_base = {k: v for k, v in parent.metadata.items() if k != 'seed'}
+    meta_base = {
+        k: v for k, v in parent.metadata.items() if k != 'seed'
+    }
+    meta_base['collision_floor_before_split'] = coll_split.to_record()
     child_a = ProgramTemplate(
         template_id=f'{parent.template_id}:a_v{next_v}',
         version=next_v,
@@ -1678,6 +1780,120 @@ def template_log_prior(
     q_list = [q_map[str(t.template_id)] for t in t_list]
     return prequential_combination_log_weights(
         q_list, temperature=temperature, device=device, dtype=dtype,
+    )
+
+
+def compute_program_identification_certificate(
+    archive,
+    templates: tuple[ProgramTemplate, ...] | list[ProgramTemplate],
+    *,
+    model=None,
+    target_port: str = 'mother',
+    coord_ver: str = '',
+    max_events: int = 64,
+    use_uniform_prior: bool = True,
+):
+    """Build continuous-density multi-candidate MAP error proxy on common arrived prequential events.
+
+    Instantiates `GenerativeLearningStatistics.lean`:
+      - `density_program_map_error_bound`: `sum_{F != F_*} sqrt(pi_F / pi_{F_*}) BC(P_{F_*}, P_F)`
+      - Tracks candidate count and prior-ratio prefactor explicitly under `conditional_path_density`
+        (never assuming byte-level independence across conversational turns).
+    """
+    from scripts.ib_local.compositional_contracts import ProgramIdentificationCertificate
+    from scripts.ib_local.stage1_prior_and_ledger import coordinate_version
+
+    t_list = tuple(t for t in (templates or ()) if t is not None and not t.metadata.get('seed'))
+    port_s = str(target_port or 'mother')
+    eff_cver = str(coord_ver or (coordinate_version(model) if model is not None else ''))
+    c_ids = tuple(str(t.template_id) for t in t_list)
+    if len(t_list) < 2 or archive is None:
+        return ProgramIdentificationCertificate(
+            candidate_ids=c_ids,
+            candidate_count=len(t_list),
+            best_template_id=(c_ids[0] if c_ids else ''),
+            target_port=port_s,
+            coordinate_version=eff_cver,
+            common_event_count=0,
+            common_event_ids=(),
+            prior_weights=tuple((cid, 1.0 / max(1, len(c_ids))) for cid in c_ids),
+            prior_ratio_prefactor_sum=float(max(0, len(c_ids) - 1)),
+            pairwise_overlap_bc=(),
+            map_error_bound_proxy=float(max(0, len(c_ids) - 1)),
+            path_model='conditional_path_density',
+            independent_channels_assumed=False,
+            measured_status='insufficient_candidates',
+        )
+
+    q_map = common_event_prequential_scores(
+        archive, t_list, target_port=port_s, coord_ver=eff_cver, max_events=max_events,
+    )
+    first_q = q_map[c_ids[0]]
+    common_eids = tuple(first_q.evidence_set)
+    n_common = len(common_eids)
+    if n_common == 0 or first_q.measured_status != 'measured':
+        u_w = 1.0 / float(len(c_ids))
+        return ProgramIdentificationCertificate(
+            candidate_ids=c_ids,
+            candidate_count=len(c_ids),
+            best_template_id=c_ids[0],
+            target_port=port_s,
+            coordinate_version=eff_cver,
+            common_event_count=0,
+            common_event_ids=(),
+            prior_weights=tuple((cid, u_w) for cid in c_ids),
+            prior_ratio_prefactor_sum=float(len(c_ids) - 1),
+            pairwise_overlap_bc=tuple((cid, 1.0) for cid in c_ids[1:]),
+            map_error_bound_proxy=float(len(c_ids) - 1),
+            path_model='conditional_path_density',
+            independent_channels_assumed=False,
+            measured_status='unmeasured_no_common_events',
+        )
+
+    # Identify highest cumulative prequential predictive log-density candidate F_* on common events.
+    best_tid = max(c_ids, key=lambda cid: (float(q_map[cid].value), cid))
+    best_mean = float(q_map[best_tid].value)
+
+    if use_uniform_prior:
+        priors = {cid: 1.0 / float(len(c_ids)) for cid in c_ids}
+    else:
+        from scripts.ib_local import stage3_autocatalytic_loop as st3
+        pdist = st3.proposal_distribution(archive, t_list)
+        raw_p = {cid: max(1e-8, float((pdist.get(cid) or {}).get('prob', 1.0 / len(c_ids)))) for cid in c_ids}
+        tot_p = sum(raw_p.values())
+        priors = {cid: v / max(tot_p, 1e-12) for cid, v in raw_p.items()}
+
+    pi_star = max(priors[best_tid], 1e-12)
+    prefactor_sum = 0.0
+    pairwise_bc: list[tuple[str, float]] = []
+    map_bound = 0.0
+    for cid in c_ids:
+        if cid == best_tid:
+            continue
+        ratio_sqrt = math.sqrt(max(priors[cid], 1e-12) / pi_star)
+        prefactor_sum += ratio_sqrt
+        # Path-level cumulative per-dim log-likelihood ratio over the common trajectory:
+        # delta_path = sum_{e in E} (l_F(e) - l_{F_*}(e)) <= 0 => BC_path = exp(0.5 * delta_path) in (0, 1].
+        delta_path = float(n_common) * (float(q_map[cid].value) - best_mean)
+        bc_val = math.exp(0.5 * min(0.0, max(-60.0, delta_path)))
+        pairwise_bc.append((cid, float(bc_val)))
+        map_bound += ratio_sqrt * float(bc_val)
+
+    return ProgramIdentificationCertificate(
+        candidate_ids=c_ids,
+        candidate_count=len(c_ids),
+        best_template_id=best_tid,
+        target_port=port_s,
+        coordinate_version=eff_cver,
+        common_event_count=n_common,
+        common_event_ids=common_eids,
+        prior_weights=tuple((cid, float(priors[cid])) for cid in c_ids),
+        prior_ratio_prefactor_sum=float(prefactor_sum),
+        pairwise_overlap_bc=tuple(pairwise_bc),
+        map_error_bound_proxy=float(map_bound),
+        path_model='conditional_path_density',
+        independent_channels_assumed=False,
+        measured_status='measured',
     )
 
 

@@ -356,9 +356,14 @@ def collect_shared_prior_facts(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generative_templates'"
         ).fetchone()
         if has_tmpls is not None:
-            from scripts.ib_local.stage2_generative_templates import list_templates
+            from scripts.ib_local.compositional_contracts import template_counterfactual_score
+            from scripts.ib_local.stage2_generative_templates import (
+                common_event_prequential_scores,
+                list_templates,
+            )
             active_tmpls = list_templates(archive, active_only=True)
             probation_composed = []
+            eligible_active = []
             for tmpl in active_tmpls:
                 if tmpl.metadata.get('seed') or not tmpl.evidence_refs:
                     continue
@@ -371,6 +376,42 @@ def collect_shared_prior_facts(
                 if is_prob_comp:
                     probation_composed.append(tmpl)
                     continue
+                eligible_active.append(tmpl)
+
+            # Rank active templates by compatible common-event prequential predictive log-score
+            # (never raw dl_gain_nats where atomic total MDL buries promoted per-dim counterfactuals).
+            eng_obj = getattr(archive, 'engine', None)
+            mdl_obj = None if eng_obj is None else getattr(eng_obj, 'model', None)
+            cver_rank = coordinate_version(mdl_obj) if mdl_obj is not None else ''
+            preq_map = (
+                common_event_prequential_scores(
+                    archive, eligible_active, target_port='mother', coord_ver=cver_rank,
+                )
+                if eligible_active
+                else {}
+            )
+
+            def _active_rank_key(t):
+                pq = preq_map.get(str(t.template_id))
+                has_preq = 1 if (pq is not None and pq.measured_status == 'measured') else 0
+                preq_val = float(pq.value) if has_preq else 0.0
+                cf_q = template_counterfactual_score(t, coord_ver=cver_rank)
+                cf_val = float(cf_q.value) if cf_q.measured_status == 'measured' else 0.0
+                is_promoted_comp = 1 if (
+                    t.metadata.get('composed_from')
+                    and str(t.metadata.get('lifecycle_status', 'active')) == 'active'
+                ) else 0
+                return (has_preq, preq_val, cf_val, is_promoted_comp, int(t.amortized_uses), str(t.template_id))
+
+            eligible_active.sort(key=_active_rank_key, reverse=True)
+            promoted_composed_pool = []
+            for tmpl in eligible_active:
+                is_promoted_comp = bool(
+                    tmpl.metadata.get('composed_from')
+                    and str(tmpl.metadata.get('lifecycle_status', 'active')) == 'active'
+                )
+                if is_promoted_comp:
+                    promoted_composed_pool.append(tmpl)
                 if len(ordered_eids) >= max_facts:
                     continue
                 tmpl_ref = (str(tmpl.template_id), int(tmpl.version))
@@ -378,6 +419,45 @@ def collect_shared_prior_facts(
                     eid = _extract_eid(ref)
                     if eid is not None and _add_eid(eid, 'template_matched', tmpl_ref):
                         break
+
+            # Allow promoted composed templates (which share evidence_refs with their parent atomic template)
+            # to be genuinely reused post-promotion when their evidence overlaps selected episodes and their
+            # prequential predictive score is competitive with (or unmeasured-neutral relative to) their parent.
+            attached_comp = sum(
+                1 for tid, _ in used_templates
+                if any(
+                    str(t.template_id) == tid and bool(t.metadata.get('composed_from'))
+                    for t in promoted_composed_pool
+                )
+            )
+            ordered_eid_set = set(ordered_eids)
+            used_tid_set = {tid for tid, _ in used_templates}
+            for comp_t in promoted_composed_pool:
+                if attached_comp >= 2:
+                    break
+                comp_ref = (str(comp_t.template_id), int(comp_t.version))
+                if comp_ref in seen_templates:
+                    continue
+                parent_tid = str(comp_t.metadata.get('parent_template_id') or comp_t.parent_id or '')
+                comp_eids = [e for e in (_extract_eid(r) for r in comp_t.evidence_refs) if e is not None]
+                parent_active = bool(parent_tid and parent_tid in used_tid_set)
+                overlaps_selected = bool(ordered_eid_set and any(e in ordered_eid_set for e in comp_eids))
+                if not (parent_active or overlaps_selected):
+                    continue
+                pq_c = preq_map.get(str(comp_t.template_id))
+                pq_p = preq_map.get(parent_tid) if parent_tid else None
+                if (
+                    pq_c is not None and pq_p is not None
+                    and pq_c.measured_status == 'measured' and pq_p.measured_status == 'measured'
+                    and float(pq_c.value) < float(pq_p.value) - 0.25
+                ):
+                    continue
+                seen_templates.add(comp_ref)
+                used_templates.append(comp_ref)
+                used_tid_set.add(str(comp_t.template_id))
+                scope_counts['template_matched'] = scope_counts.get('template_matched', 0) + 1
+                attached_comp += 1
+
             # Emit an explicit TrialEvaluationRequest for the least-tested applicable probation composed template,
             # keeping formal prediction template_ids completely neutral while guaranteeing real evaluation traffic.
             if probation_composed:

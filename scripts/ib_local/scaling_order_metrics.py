@@ -337,6 +337,92 @@ def compute_operator_and_structure_metrics(
             if ps_row is not None and int(ps_row[0] or 0) > 0:
                 all_cand_pos_rate = float(int(ps_row[1] or 0)) / float(int(ps_row[0]))
 
+    # 5. Formal Lean-backed generative-learning contract receipts (§§3.1–3.5).
+    from scripts.ib_local import compositional_contracts as cc
+    from scripts.ib_local import primal_sufficient_stats as pss
+    from scripts.ib_local import stage1_prior_and_ledger as st1
+
+    clock_now = int(getattr(getattr(model, 'memory', None), 'clock', 0) or 0)
+    cver_now = st1.coordinate_version(model)
+    mver_now = st1.mapping_version(model, kind='mother', transport=False)
+    d_enc_out = int(getattr(getattr(model, 'encoder', None), 'out_features', 0) or 0)
+    fref = cc.build_functional_reference(
+        target_signature='prequential:mother',
+        target_ports=('mother', 'decision'),
+        target_dim=d_enc_out,
+        target_metric='prequential_log_score_per_dim',
+        participant_scope='mother',
+        mapping_version=mver_now,
+        coordinate_version=cver_now,
+        evaluation_event_ids=tuple(str(f.fact_id) for f in probe_facts if getattr(f, 'fact_id', '')),
+        resource_clock_interval=(0, clock_now),
+    )
+
+    shared_data_cert = None
+    if shared_x_rows:
+        sx_cat = torch.cat(shared_x_rows, 0)
+        sy_dummy = torch.zeros((sx_cat.shape[0], max(1, d_enc_out)), device=sx_cat.device, dtype=sx_cat.dtype)
+        st_shared = pss.PrimalSufficientStats.from_design(
+            sx_cat, sy_dummy, coord_ver=cver_now, mapping_ver=mver_now, clock=clock_now,
+        )
+        shared_data_cert = pss.compute_data_evidence_certificate(
+            st_shared, ridge=ridge, basis_source='full_relation_feature_identity',
+        ).to_record()
+
+    isolated_data_certs = []
+    for ix in isolated_x_rows[:4]:
+        iy_dummy = torch.zeros((ix.shape[0], max(1, d_enc_out)), device=ix.device, dtype=ix.dtype)
+        st_iso = pss.PrimalSufficientStats.from_design(
+            ix, iy_dummy, coord_ver=cver_now, mapping_ver=mver_now, clock=clock_now,
+        )
+        isolated_data_certs.append(
+            pss.compute_data_evidence_certificate(
+                st_iso, ridge=ridge, basis_source='full_relation_feature_identity',
+            ).to_record()
+        )
+
+    esm_st = getattr(engine, 'encoder_subspace_metric_state', None)
+    raw_step_ring = (esm_st.get('executed_step_certificates') or []) if isinstance(esm_st, dict) else []
+    exec_certs = [
+        cc.ExecutedStepCertificate(
+            step_id=str(r.get('step_id', '')),
+            clock=int(r.get('clock', 0)),
+            eta=float(r.get('eta', 1.0)),
+            operator_source=str(r.get('operator_source', '')),
+            error_norm_sq_before=float(r.get('error_norm_sq_before', 0.0)),
+            error_norm_sq_after_actual=float(r.get('error_norm_sq_after_actual', 0.0)),
+            error_norm_sq_linear_pred=float(r.get('error_norm_sq_linear_pred', 0.0)),
+            linear_quad_e_Ae=float(r.get('linear_quad_e_Ae', 0.0)),
+            linear_norm_sq_Ae=float(r.get('linear_norm_sq_Ae', 0.0)),
+            exact_energy_identity_residual=float(r.get('exact_energy_identity_residual', 0.0)),
+            g_exec_estimate=float(r.get('g_exec_estimate', 0.0)),
+            L_exec_estimate=float(r.get('L_exec_estimate', 0.0)),
+            contraction_q=float(r.get('contraction_q', 1.0)),
+            q_strictly_contractive=bool(r.get('q_strictly_contractive', False)),
+            perturbation_d_norm_sq=float(r.get('perturbation_d_norm_sq', 0.0)),
+            actual_ratio=float(r.get('actual_ratio', 1.0)),
+            cpd_gate_mean=float(r.get('cpd_gate_mean', 1.0)),
+            esm_drift_reduction=float(r.get('esm_drift_reduction', 1.0)),
+            esm_anchor_scale=float(r.get('esm_anchor_scale', 1.0)),
+            coordinate_version=str(r.get('coordinate_version', '')),
+            functional_reference_hash=str(r.get('functional_reference_hash', '')),
+        )
+        for r in raw_step_ring
+        if isinstance(r, dict)
+    ]
+    exec_step_summary = cc.compose_step_contraction_product(exec_certs)
+    if raw_step_ring:
+        exec_step_summary['last_certificate'] = raw_step_ring[-1]
+
+    prog_id_cert = st2.compute_program_identification_certificate(
+        archive, induced, model=model, target_port='mother', coord_ver=cver_now,
+    ).to_record()
+    resource_cert = st3.compute_resource_discovery_receipt(archive, clock=clock_now).to_record()
+    impact_receipts = [
+        st3.compute_template_operator_impact_receipt(model, archive, t, ridge=ridge, clock=clock_now)
+        for t in induced[:6]
+    ]
+
     return dict(
         spectral_gap=dict(
             shared=shared_spec,
@@ -385,6 +471,18 @@ def compute_operator_and_structure_metrics(
             voi_mean=(sum(voi_vals) / len(voi_vals) if voi_vals else 0.0),
             optimizer_coherence_k=float(coherence_tel['mean_coherence_k']),
             optimizer_has_cpd_state=bool(coherence_tel['has_cpd_state']),
+        ),
+        formal_contracts=dict(
+            functional_reference=fref.to_record(),
+            functional_reference_hash=fref.reference_hash,
+            data_evidence=dict(
+                shared=shared_data_cert,
+                isolated_samples=isolated_data_certs,
+            ),
+            executed_steps=exec_step_summary,
+            program_identification=prog_id_cert,
+            resource_discovery=resource_cert,
+            template_operator_impacts=impact_receipts,
         ),
     )
 

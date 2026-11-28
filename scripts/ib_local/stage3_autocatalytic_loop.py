@@ -968,10 +968,28 @@ def update_proposal_stats(
             (str(template_id), att, hits, t_gain, t_cost, int(clock), payload),
         )
         if has_tmpls is not None and ek == 'executed':
-            archive.db.execute(
-                'UPDATE generative_templates SET amortized_uses = amortized_uses + 1, updated_clock = ? WHERE template_id = ?',
-                (int(clock), str(template_id)),
-            )
+            t_row = archive.db.execute(
+                'SELECT version, amortized_uses, payload FROM generative_templates WHERE template_id = ?',
+                (str(template_id),),
+            ).fetchone()
+            if t_row is not None:
+                t_ver, col_uses, raw_t_payload = int(t_row[0]), int(t_row[1] or 0), t_row[2]
+                t_rec = json.loads(raw_t_payload)
+                new_uses = max(col_uses, int(t_rec.get('amortized_uses', 0) or 0)) + 1
+                t_rec['amortized_uses'] = new_uses
+                new_t_payload = json.dumps(t_rec, sort_keys=True, separators=(',', ':'), allow_nan=False)
+                archive.db.execute(
+                    'UPDATE generative_templates SET amortized_uses = ?, updated_clock = ?, payload = ? WHERE template_id = ?',
+                    (new_uses, int(clock), new_t_payload, str(template_id)),
+                )
+                has_vers = archive.db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='generative_template_versions'"
+                ).fetchone()
+                if has_vers is not None:
+                    archive.db.execute(
+                        'UPDATE generative_template_versions SET payload = ? WHERE template_id = ? AND version = ?',
+                        (new_t_payload, str(template_id), t_ver),
+                    )
     return dict(
         template_id=template_id,
         event_kind=ek,
@@ -1790,4 +1808,220 @@ def run_stage3_closed_loop_step(
         recall=recall_diag,
         group_roles=group_roles,
         plasticity=plasticity,
+    )
+
+
+def _op_normalized_cost(cost_ms: float, replay_bytes: int, external_bytes: int = 0) -> float:
+    """Positive full-cost scalar in `compute_sec + 100KiB_replay + 10KiB_external` units."""
+    c_ms = max(0.0, float(cost_ms)) / 1000.0
+    c_rep = max(0.0, float(replay_bytes)) / 102400.0
+    c_ext = max(0.0, float(external_bytes)) / 10240.0
+    return float(c_ms + c_rep + c_ext)
+
+
+def compute_resource_discovery_receipt(archive, *, clock: int = 0):
+    """Aggregate full paid discovery costs, failed/unmeasured ops, and pending unfinished work.
+
+    Instantiates `GenerativeLearningResource.lean`:
+      - `resource_normalized_compression_bound` (`K_n = K_0 prod r_k <= K_0 exp(-g C_n)`)
+      - `unfinished_work_paid_in_resource_bound` (`exp(g c_pending)` overhead factor)
+      - `discovery_count_le_paid_budget` & `positive_cost_and_bounded_gain_lower_envelope`
+    """
+    from scripts.ib_local.compositional_contracts import (
+        ResourceDiscoveryReceipt,
+        template_counterfactual_score,
+    )
+    from scripts.ib_local import stage2_generative_templates as st2
+
+    if archive is None:
+        return ResourceDiscoveryReceipt(
+            clock=int(clock),
+            verified_discovery_count=0,
+            failed_attempt_count=0,
+            unmeasured_op_count=0,
+            pending_op_count=0,
+            probation_template_count=0,
+            compression_ratios_r=(),
+            paid_costs_c=(),
+            total_paid_cost_Cn=0.0,
+            failed_and_unmeasured_cost=0.0,
+            pending_cost_c_pending=0.0,
+            total_wall_cost_C=0.0,
+            effective_rate_g=0.0,
+            cumulative_compression_Kn_ratio=1.0,
+            pending_exponent_g_cpending=0.0,
+            pending_overhead_factor=1.0,
+            effective_envelope_with_pending=1.0,
+        )
+
+    ensure_stage3_tables(archive)
+    st2.ensure_stage2_tables(archive)
+
+    # 1. Gather all learning-op costs split cleanly by settled / unmeasured / pending.
+    op_rows = archive.db.execute(
+        'SELECT op_id, status, cost_ms, replay_bytes, produced_template_ids_json, realized_return '
+        'FROM stage3_learning_ops ORDER BY created_clock ASC'
+    ).fetchall()
+    unmeasured_count = 0
+    pending_count = 0
+    failed_unmeasured_cost = 0.0
+    pending_cost = 0.0
+    cost_by_tid: dict[str, float] = {}
+    for op_id, status, c_ms, r_bytes, prod_json, r_ret in op_rows:
+        op_c = max(1e-4, _op_normalized_cost(float(c_ms or 0.0), int(r_bytes or 0)))
+        st_s = str(status or 'pending')
+        prod_tids = [str(x) for x in json.loads(prod_json or '[]')]
+        if st_s == 'pending':
+            pending_count += 1
+            pending_cost += op_c
+        elif st_s == 'unmeasured':
+            unmeasured_count += 1
+            failed_unmeasured_cost += op_c
+        else:
+            if prod_tids:
+                share = op_c / float(len(prod_tids))
+                for tid in prod_tids:
+                    cost_by_tid[tid] = cost_by_tid.get(tid, 0.0) + share
+            else:
+                failed_unmeasured_cost += op_c
+
+    # 2. Gather failed proposal attempts & template-level proposal costs from stage3_proposal_stats.
+    failed_attempts = 0
+    prop_rows = archive.db.execute(
+        'SELECT template_id, attempts, hits, total_cost_ms, payload FROM stage3_proposal_stats'
+    ).fetchall()
+    for tid, att, hits, tc_ms, raw_p in prop_rows:
+        mp = _read_proposal_record_payload(raw_p, int(att), int(hits), 0.0)
+        p_cnt = int(mp['proposed_count'])
+        v_cnt = int(mp['verified_count'])
+        misses = max(0, p_cnt - v_cnt)
+        failed_attempts += misses
+        c_prop = _op_normalized_cost(float(tc_ms or 0.0), 0)
+        if v_cnt == 0:
+            failed_unmeasured_cost += c_prop
+        else:
+            cost_by_tid[str(tid)] = max(cost_by_tid.get(str(tid), 0.0), c_prop)
+
+    # 3. Classify verified discoveries vs still-probation templates (probation adds to c_pending).
+    all_tmpls = st2.list_templates(archive, active_only=False)
+    r_list: list[float] = []
+    c_list: list[float] = []
+    probation_count = 0
+    for t in all_tmpls:
+        if t.metadata.get('seed'):
+            continue
+        lc = str(t.metadata.get('lifecycle_status', 'active'))
+        is_comp = bool(t.metadata.get('composed_from'))
+        t_cost = max(1e-3, float(cost_by_tid.get(str(t.template_id), 0.01)))
+        if lc == 'probation':
+            probation_count += 1
+            pending_cost += t_cost
+            continue
+        if not t.active or lc == 'retired':
+            failed_unmeasured_cost += t_cost
+            continue
+        # Verified active discovery: extract positive compression proxy strictly from heldout/counterfactual gain.
+        cf_q = template_counterfactual_score(t)
+        gain_per_dim = 0.0
+        if is_comp and cf_q.measured_status == 'measured' and float(cf_q.value) > 0.0:
+            gain_per_dim = float(cf_q.value)
+        elif 'heldout_gain_nats' in t.metadata and float(t.metadata.get('heldout_gain_nats') or 0.0) > 0.0:
+            gain_per_dim = float(t.metadata['heldout_gain_nats'])
+        elif float(t.metadata.get('cross_transfer_gain') or 0.0) > 0.0:
+            gain_per_dim = float(t.metadata['cross_transfer_gain'])
+        if gain_per_dim > 0.0:
+            # Compression ratio r_k = exp(-gain_per_dim) in (0, 1).
+            r_k = math.exp(-min(10.0, gain_per_dim))
+            r_list.append(float(r_k))
+            c_list.append(float(t_cost))
+
+    # Amortize failed/unmeasured overhead honestly across total paid cost C_n.
+    paid_discoveries_sum = sum(c_list)
+    total_paid_Cn = float(paid_discoveries_sum + failed_unmeasured_cost)
+    total_wall_C = float(total_paid_Cn + pending_cost)
+
+    cum_r = 1.0
+    for r_k in r_list:
+        cum_r *= r_k
+
+    # Effective certified rate g satisfying K_n = prod r_k <= exp(-g * C_n) across ALL paid cost C_n.
+    if r_list and total_paid_Cn > 1e-12 and cum_r < 1.0:
+        g_eff = max(0.0, -math.log(max(cum_r, 1e-30)) / total_paid_Cn)
+    else:
+        g_eff = 0.0
+
+    pend_exp = float(g_eff * pending_cost)
+    pend_overhead = float(math.exp(min(50.0, pend_exp)))
+    env_with_pending = float(math.exp(max(-50.0, min(50.0, -g_eff * total_paid_Cn + pend_exp))))
+
+    return ResourceDiscoveryReceipt(
+        clock=int(clock),
+        verified_discovery_count=len(r_list),
+        failed_attempt_count=int(failed_attempts),
+        unmeasured_op_count=int(unmeasured_count),
+        pending_op_count=int(pending_count),
+        probation_template_count=int(probation_count),
+        compression_ratios_r=tuple(r_list),
+        paid_costs_c=tuple(c_list),
+        total_paid_cost_Cn=total_paid_Cn,
+        failed_and_unmeasured_cost=float(failed_unmeasured_cost),
+        pending_cost_c_pending=float(pending_cost),
+        total_wall_cost_C=total_wall_C,
+        effective_rate_g=float(g_eff),
+        cumulative_compression_Kn_ratio=float(cum_r),
+        pending_exponent_g_cpending=pend_exp,
+        pending_overhead_factor=pend_overhead,
+        effective_envelope_with_pending=env_with_pending,
+    )
+
+
+@torch.no_grad()
+def compute_template_operator_impact_receipt(
+    model,
+    archive,
+    template,
+    *,
+    ridge: float = 0.1,
+    clock: int = 0,
+) -> dict[str, Any]:
+    """Record the §3.5 operator-change receipt for one reusable ProgramTemplate."""
+    from scripts.ib_local import primal_sufficient_stats as pss
+    from scripts.ib_local.compositional_contracts import (
+        belief_snapshot_ref_for_template,
+        template_counterfactual_score,
+        template_mdl_score,
+    )
+    from scripts.ib_local.stage1_prior_and_ledger import coordinate_version, mapping_version
+    from scripts.ib_local.stage2_generative_templates import _template_feature_mask
+
+    fmask = _template_feature_mask(template)
+    cver = coordinate_version(model) if model is not None else ''
+    mver = mapping_version(model, kind='mother', transport=False) if model is not None else ''
+    snap_ref = belief_snapshot_ref_for_template(
+        template, mapping_ver=mver, structure_sig=str(template.structure_signature), feature_mask=fmask,
+    )
+    stats = pss.get_or_rebuild_template_stats(model, archive, template, clock=clock) if (model is not None and archive is not None) else None
+    ev_cert = (
+        pss.compute_data_evidence_certificate(
+            stats, ridge=ridge, belief_snapshot_key=snap_ref.snapshot_key,
+        ).to_record()
+        if stats is not None
+        else None
+    )
+    return dict(
+        template_id=str(template.template_id),
+        template_version=int(template.version),
+        lifecycle_status=str(template.metadata.get('lifecycle_status', 'active')),
+        is_composed=bool(template.metadata.get('composed_from')),
+        shared_binding_groups=list(template.metadata.get('source_groups') or template.metadata.get('composed_from') or ()),
+        feature_mask=fmask,
+        structure_signature=str(template.structure_signature),
+        belief_snapshot_key=snap_ref.snapshot_key,
+        evidence_count=len(template.evidence_refs),
+        amortized_uses=int(template.amortized_uses),
+        negative_transfer_count=int(template.negative_transfer_count),
+        mdl_score=template_mdl_score(template, coord_ver=cver).to_record(),
+        counterfactual_score=template_counterfactual_score(template, coord_ver=cver).to_record(),
+        data_evidence_certificate=ev_cert,
+        collision_floor_before_split=template.metadata.get('collision_floor_before_split'),
     )

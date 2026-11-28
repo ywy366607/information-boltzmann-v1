@@ -206,8 +206,8 @@ def main():
     parser.add_argument('--fresh-mother-session', action='store_true',
                         help='Start a fresh Mother session at --context-tokens & --mother-policy instead of inheriting a legacy 8K session ref')
     parser.add_argument('--mother-policy', type=str, default='umwelt_mother_v1',
-                        choices=['umwelt_mother_v1', 'umwelt_mother_v2', 'responsive_v3'],
-                        help='Mother constitutional system persona for fresh sessions (default umwelt_mother_v1; umwelt_mother_v2 enables good-view teaching)')
+                        choices=['umwelt_mother_v1', 'umwelt_mother_v2', 'umwelt_mother_v2_en', 'responsive_v3'],
+                        help='Mother constitutional system persona for fresh sessions (default umwelt_mother_v1; umwelt_mother_v2 / umwelt_mother_v2_en enable good-view teaching)')
     parser.add_argument('--reflect-every-turns', type=int, default=24,
                         help='Trigger periodic Five-Element Mother Agent reflection & plan review every N Mother turns (0=off)')
     parser.add_argument('--mother-notes', type=Path, default=PROJECT / 'data/harness/mother_notes.md',
