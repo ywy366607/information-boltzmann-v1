@@ -1,8 +1,13 @@
 """Typed compositional contracts for MengLi's probabilistic program core.
 
-Implements the explicit value, snapshot, trial-request, and score-compatibility
-types shared by execution, belief revision, counterfactual attribution, and
-proposal routing so cross-module composition preserves mathematical meaning.
+Enforces strict separation among the four distinct statistical quantities:
+  1. `mdl_delta_total`: structural admission and compression value.
+  2. `predictive_log_score`: prequential log predictive density `log p_F(y_t | x_t, H_<t)`
+     evaluated on a common arrived event set, target port, and coordinate version
+     (signed; negative values are preserved, never clamped at 0).
+  3. `counterfactual_gain`: marginal utility delta relative to `without_template`
+     or `parent_template`, governing probation, promotion, retirement, and credit.
+  4. `proposal_logit`: search/exploration allocation using hit rate, cost, and credit.
 """
 from __future__ import annotations
 
@@ -11,6 +16,8 @@ import hashlib
 import json
 import math
 from typing import Any
+
+import torch
 
 
 VALID_SCORE_KINDS = frozenset({
@@ -31,7 +38,7 @@ VALID_REDUCTIONS = frozenset({
 
 @dataclass(frozen=True)
 class ScoreQuantity:
-    """Self-describing scalar score preventing silent cross-unit or cross-target mixing."""
+    """Self-describing scalar score preventing silent cross-unit, cross-target, or cross-event mixing."""
     value: float
     kind: str
     reduction: str
@@ -66,8 +73,14 @@ class ScoreQuantity:
         )
 
 
-def assert_compatible_scores(a: ScoreQuantity, b: ScoreQuantity, *, require_same_reference: bool = True) -> None:
-    """Reject comparing or summing scores with incompatible kinds, reductions, targets, or coordinates."""
+def assert_compatible_scores(
+    a: ScoreQuantity,
+    b: ScoreQuantity,
+    *,
+    require_same_reference: bool = True,
+    require_same_events: bool = False,
+) -> None:
+    """Reject comparing or combining scores with incompatible kinds, reductions, targets, coordinates, or events."""
     if a.kind != b.kind:
         raise ValueError(f'incompatible score kinds: {a.kind!r} vs {b.kind!r}')
     if a.reduction != b.reduction:
@@ -78,6 +91,40 @@ def assert_compatible_scores(a: ScoreQuantity, b: ScoreQuantity, *, require_same
         raise ValueError(f'incompatible coordinate_version: {a.coordinate_version!r} vs {b.coordinate_version!r}')
     if require_same_reference and a.reference_model != b.reference_model:
         raise ValueError(f'incompatible reference_model: {a.reference_model!r} vs {b.reference_model!r}')
+    if require_same_events and tuple(sorted(a.evidence_set)) != tuple(sorted(b.evidence_set)):
+        raise ValueError(
+            f'incompatible evidence_set for common-event predictive combination: '
+            f'{len(a.evidence_set)} vs {len(b.evidence_set)} events'
+        )
+
+
+def prequential_combination_log_weights(
+    scores: tuple[ScoreQuantity, ...] | list[ScoreQuantity],
+    *,
+    temperature: float = 1.0,
+    device=None,
+    dtype: torch.dtype = torch.float64,
+) -> torch.Tensor:
+    """Compute normalized log-weights from verified common-event prequential predictive log-scores.
+
+    Enforces `assert_compatible_scores(..., require_same_events=True)` at the
+    actual combination boundary and preserves signed negative log-densities
+    (never clamps at 0).
+    """
+    q_list = tuple(scores)
+    if not q_list:
+        return torch.empty(0, dtype=dtype, device=device)
+    temp = float(temperature)
+    if not math.isfinite(temp) or temp <= 0.0:
+        raise ValueError(f'positive finite temperature required, got {temperature!r}')
+    ref = q_list[0]
+    if ref.kind != 'predictive_log_score':
+        raise ValueError(f'predictive combination requires kind="predictive_log_score", got {ref.kind!r}')
+    for q in q_list[1:]:
+        assert_compatible_scores(ref, q, require_same_reference=True, require_same_events=True)
+    # Preserve full signed differences among negative log-scores (no max(0, ...) clamp!).
+    vals = torch.tensor([float(q.value) / temp for q in q_list], dtype=dtype, device=device)
+    return vals.log_softmax(0)
 
 
 @dataclass(frozen=True)
@@ -176,7 +223,7 @@ def belief_snapshot_ref_for_template(
 
 
 def template_mdl_score(template, *, coord_ver: str = '') -> ScoreQuantity:
-    """Explicit total description-length saving score used for structural retention."""
+    """Total description-length saving score strictly for structural admission and retention."""
     meta = getattr(template, 'metadata', None) or {}
     is_composed = bool(meta.get('composed_from'))
     if 'mdl_delta_total' in meta and meta['mdl_delta_total'] is not None:
@@ -203,63 +250,12 @@ def template_mdl_score(template, *, coord_ver: str = '') -> ScoreQuantity:
     )
 
 
-def template_predictive_score(
-    template,
-    *,
-    enc_dim: int = 1,
-    coord_ver: str = '',
-) -> ScoreQuantity:
-    """Commensurable per-event, per-dimension predictive score (`nats / dim / event`) for mixture & inference priors.
-
-    Uses explicitly recorded out-of-sample `predictive_log_score` when available;
-    otherwise converts induction total marginal DL onto the exact `nats / dim / event`
-    scale so atomic and promoted composed templates share one declared unit and
-    reference contract across mixture weights, inference priors, and proposal scores.
-    """
-    meta = getattr(template, 'metadata', None) or {}
-    refs = tuple(str(r) for r in (getattr(template, 'evidence_refs', ()) or ()))
-    is_composed = bool(meta.get('composed_from'))
-    d_out = max(1, int(enc_dim or 1))
-    if 'predictive_log_score' in meta and meta['predictive_log_score'] is not None:
-        val = float(meta['predictive_log_score'])
-        eff_n = float(meta.get('predictive_score_count', max(1, int(getattr(template, 'amortized_uses', 0) or 1))))
-        ref_model = 'prequential_common_target'
-        status = 'measured'
-    elif not is_composed:
-        raw_mdl = float(meta.get('mdl_delta_total', getattr(template, 'dl_gain_nats', 0.0)) or 0.0)
-        n_ref = max(1, len(refs))
-        val = raw_mdl / float(n_ref * d_out)
-        eff_n = float(n_ref)
-        ref_model = 'converted_from_mdl_per_dim_event'
-        status = 'converted_prior'
-    else:
-        lifecycle = str(meta.get('lifecycle_status', 'active'))
-        if lifecycle == 'probation':
-            val = 0.0
-            eff_n = float(meta.get('probation_uses', 0) or 0)
-            ref_model = 'probation_neutral'
-            status = 'unmeasured'
-        else:
-            val = float(meta.get('counterfactual_gain', getattr(template, 'dl_gain_nats', 0.0)) or 0.0)
-            eff_n = float(meta.get('probation_uses', max(1, int(getattr(template, 'amortized_uses', 0) or 1))))
-            ref_model = 'converted_from_parent_counterfactual'
-            status = 'measured'
-    return ScoreQuantity(
-        value=val,
-        kind='predictive_log_score',
-        reduction='per_event_mean_per_dim',
-        target_signature='next_event:mother',
-        reference_measure='nats_per_dim_per_event',
-        reference_model=ref_model,
-        evidence_set=refs,
-        effective_count=eff_n,
-        coordinate_version=str(coord_ver),
-        measured_status=status,
-    )
-
-
 def template_counterfactual_score(template, *, coord_ver: str = '') -> ScoreQuantity:
-    """Explicit counterfactual marginal gain relative to `without_template` or `parent_template`."""
+    """Counterfactual marginal utility gain relative to `without_template` or `parent_template`.
+
+    Strictly governs probation promotion, retirement, and realized utility credit —
+    never substituted for absolute prequential predictive density `log p_F(y)`.
+    """
     meta = getattr(template, 'metadata', None) or {}
     is_composed = bool(meta.get('composed_from'))
     if 'counterfactual_gain' in meta and meta['counterfactual_gain'] is not None:
@@ -286,25 +282,51 @@ def template_counterfactual_score(template, *, coord_ver: str = '') -> ScoreQuan
     )
 
 
-def template_mixture_logit(template, *, enc_dim: int = 1, coord_ver: str = '') -> float:
-    """Unified, unit-commensurable log-prior/mixture logit for active templates."""
-    pq = template_predictive_score(template, enc_dim=enc_dim, coord_ver=coord_ver)
-    uses = max(0, int(getattr(template, 'amortized_uses', 0) or 0))
-    return max(0.0, float(pq.value)) + 0.1 * math.log1p(uses)
-
-
-def template_proposal_bonus(template, *, enc_dim: int = 1, coord_ver: str = '') -> ScoreQuantity:
-    """Explicit bounded proposal-routing bonus using normalized per-dim predictive gain (never raw sum DL)."""
-    pq = template_predictive_score(template, enc_dim=enc_dim, coord_ver=coord_ver)
+def uniform_predictive_score(
+    *,
+    target_port: str = 'mother',
+    coord_ver: str = '',
+) -> ScoreQuantity:
+    """Neutral uninformative predictive score when competing candidates share no arrived events yet."""
     return ScoreQuantity(
-        value=0.25 * max(0.0, min(4.0, float(pq.value))),
+        value=0.0,
+        kind='predictive_log_score',
+        reduction='per_event_mean_per_dim',
+        target_signature=f'prequential:{target_port}',
+        reference_measure='nats_per_dim_per_event',
+        reference_model='uniform_uninformative_prior',
+        evidence_set=(),
+        effective_count=0.0,
+        coordinate_version=str(coord_ver),
+        measured_status='unmeasured_uniform_prior',
+    )
+
+
+def template_proposal_bonus(
+    template,
+    *,
+    cf_gain: float | None = None,
+    coord_ver: str = '',
+) -> ScoreQuantity:
+    """Bounded search/exploration bonus driven strictly by realized counterfactual utility (never raw MDL sum)."""
+    if cf_gain is not None and math.isfinite(float(cf_gain)):
+        base_cf = float(cf_gain)
+        status = 'measured'
+    else:
+        cq = template_counterfactual_score(template, coord_ver=coord_ver)
+        base_cf = float(cq.value) if cq.measured_status == 'measured' else 0.0
+        status = cq.measured_status
+    # Preserve signed contrast cleanly within bounded exploration step [-0.5, +1.0].
+    bounded = 0.25 * max(-2.0, min(4.0, base_cf))
+    return ScoreQuantity(
+        value=bounded,
         kind='proposal_logit',
         reduction='scalar',
         target_signature='search_proposal_allocation',
         reference_measure='logit_units',
-        reference_model=pq.reference_model,
-        evidence_set=pq.evidence_set,
-        effective_count=pq.effective_count,
+        reference_model='realized_counterfactual_utility',
+        evidence_set=(),
+        effective_count=float(getattr(template, 'amortized_uses', 0) or 0),
         coordinate_version=str(coord_ver),
-        measured_status=pq.measured_status,
+        measured_status=status,
     )

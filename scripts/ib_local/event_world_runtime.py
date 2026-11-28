@@ -469,6 +469,16 @@ def step(engine, directions, *, now=None, budget_bytes=None):
             if _st2.enabled(engine.model) and last_obs_ev is not None:
                 from scripts.ib_local.causal_relation_program import Port as _Port
                 non_seed_act = [t for t in _st2.list_templates(archive, active_only=True) if not t.metadata.get('seed')]
+                if non_seed_act and row.get('evidence_available'):
+                    _st2.record_common_event_prequential_scores(
+                        engine.model,
+                        archive,
+                        non_seed_act,
+                        last_obs_ev,
+                        target_port=_Port.MOTHER,
+                        ridge=float(getattr(engine, 'relation_ridge', 0.1)),
+                        clock=clock_now,
+                    )
                 cur_frame = _st2.load_inference_frame(archive, unk_id, active_only=True)
                 if cur_frame is not None:
                     upd_frame = _st2.update_frame_with_evidence(

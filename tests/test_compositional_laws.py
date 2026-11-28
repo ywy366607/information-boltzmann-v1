@@ -319,7 +319,8 @@ def test_law_6_and_9_belief_snapshot_isolation_and_cache_rebuild_consistency(tmp
 
 
 def test_law_7_score_contract_rejection_and_cross_consumer_alignment(tmp_path):
-    """Law 7: Incompatible score contracts raise ValueError; mixture, inference prior, and proposal stay aligned."""
+    """Law 7: Strict separation of MDL / counterfactual / common-event prequential predictive log-scores,
+    enforcement of compatibility at combination boundaries, and preservation of signed negative log-scores."""
     q_mdl = cc.ScoreQuantity(
         value=3.2, kind='mdl_delta_total', reduction='sum',
         target_signature='joint_member_evidence:mother', reference_measure='nats_total',
@@ -332,11 +333,28 @@ def test_law_7_score_contract_rejection_and_cross_consumer_alignment(tmp_path):
     )
     with pytest.raises(ValueError, match='incompatible score kinds'):
         cc.assert_compatible_scores(q_mdl, q_cf)
+    with pytest.raises(ValueError, match='predictive_log_score'):
+        cc.prequential_combination_log_weights([q_mdl, q_cf])
 
-    q_coord_a = replace(q_cf, coordinate_version='coord_v1')
-    q_coord_b = replace(q_cf, coordinate_version='coord_v2')
+    q_ev1 = cc.ScoreQuantity(
+        value=-0.8, kind='predictive_log_score', reduction='per_event_mean_per_dim',
+        target_signature='prequential:mother', reference_measure='nats_per_dim_per_event',
+        reference_model='prequential_common_events', evidence_set=('episode:10',),
+        effective_count=1.0, coordinate_version='coord_v1',
+    )
+    q_ev2_same = replace(q_ev1, value=-1.5)
+    q_ev2_diff_event = replace(q_ev1, value=-1.5, evidence_set=('episode:11',))
+    q_ev2_diff_coord = replace(q_ev1, value=-1.5, coordinate_version='coord_v2')
+    with pytest.raises(ValueError, match='incompatible evidence_set'):
+        cc.prequential_combination_log_weights([q_ev1, q_ev2_diff_event])
     with pytest.raises(ValueError, match='incompatible coordinate_version'):
-        cc.assert_compatible_scores(q_coord_a, q_coord_b)
+        cc.prequential_combination_log_weights([q_ev1, q_ev2_diff_coord])
+
+    # Signed negative log-scores (-0.8 vs -1.5) must NOT be clamped to 0!
+    lw_neg = cc.prequential_combination_log_weights([q_ev1, q_ev2_same])
+    w_neg = lw_neg.exp().tolist()
+    exp_neg = torch.tensor([-0.8, -1.5], dtype=torch.float64).softmax(0).tolist()
+    assert abs(w_neg[0] - exp_neg[0]) < 1e-12 and w_neg[0] > 0.65 and w_neg[1] < 0.35
 
     engine, archive = _v20_body(tmp_path / 'law7')
     try:
@@ -375,16 +393,50 @@ def test_law_7_score_contract_rejection_and_cross_consumer_alignment(tmp_path):
             st2.update_template_lifecycle_from_use(archive, trial.template_id, 0.25, clock=4)
             promoted = st2.load_template(archive, trial.template_id)
 
-            mix = st2.prior_structure_mixture(model, archive, [(atomic.template_id, 1), (promoted.template_id, 1)], evs)
-            w_mix = {row['template_id']: float(row['weight']) for row in mix}
-            w_prior = dict(zip([atomic.template_id, promoted.template_id], st2.template_log_prior([atomic, promoted]).exp().tolist()))
-            w_prop = {tid: float(row['prob']) for tid, row in st3.proposal_distribution(archive, [atomic, promoted]).items()}
+            # Promotion writes counterfactual_gain ONLY, never overwrites predictive_log_score.
+            assert 'counterfactual_gain' in promoted.metadata and abs(promoted.metadata['counterfactual_gain'] - 0.25) < 1e-9
+            assert 'predictive_log_score' not in promoted.metadata
 
-            # All three consumers must agree on ordering (promoted 0.25 > atomic 0.20) with no 3.2-vs-0.25 unit distortion!
-            assert w_mix[promoted.template_id] > w_mix[atomic.template_id]
-            assert w_prior[promoted.template_id] > w_prior[atomic.template_id]
+            # Before shared prequential arrivals exist, both mixture and inference prior stay neutral 0.5 / 0.5
+            # (never mixing atomic MDL with composed counterfactual gain!).
+            mix_cold = st2.prior_structure_mixture(model, archive, [(atomic.template_id, 1), (promoted.template_id, 1)], evs)
+            w_mix_cold = {row['template_id']: float(row['weight']) for row in mix_cold}
+            w_prior_cold = dict(zip(
+                [atomic.template_id, promoted.template_id],
+                st2.template_log_prior([atomic, promoted], archive=archive, model=model).exp().tolist(),
+            ))
+            assert abs(w_mix_cold[atomic.template_id] - 0.5) < 1e-9
+            assert abs(w_prior_cold[atomic.template_id] - 0.5) < 1e-9
+
+            # After scoring on a common arrived event (with pre-event state), mixture and inference prior
+            # both update from the exact common prequential log-scores (preserving negative values).
+            cver = st1.coordinate_version(model)
+            with archive.db:
+                archive.db.execute(
+                    'INSERT OR REPLACE INTO template_prequential_scores VALUES (?,?,?,?,?,?,?)',
+                    (atomic.template_id, 1, 'episode:arrived_1', 'mother', cver, -1.5, 10),
+                )
+                archive.db.execute(
+                    'INSERT OR REPLACE INTO template_prequential_scores VALUES (?,?,?,?,?,?,?)',
+                    (promoted.template_id, 1, 'episode:arrived_1', 'mother', cver, -0.8, 10),
+                )
+            mix_warm = st2.prior_structure_mixture(model, archive, [(atomic.template_id, 1), (promoted.template_id, 1)], evs)
+            w_mix_warm = {row['template_id']: float(row['weight']) for row in mix_warm}
+            w_prior_warm = dict(zip(
+                [atomic.template_id, promoted.template_id],
+                st2.template_log_prior([atomic, promoted], archive=archive, model=model).exp().tolist(),
+            ))
+            assert abs(w_mix_warm[promoted.template_id] - exp_neg[0]) < 1e-6
+            assert abs(w_prior_warm[promoted.template_id] - exp_neg[0]) < 1e-6
+            # Proposal distribution uses counterfactual utility cleanly (promoted 0.25 > atomic 0.0).
+            w_prop = {tid: float(row['prob']) for tid, row in st3.proposal_distribution(archive, [atomic, promoted]).items()}
             assert w_prop[promoted.template_id] > w_prop[atomic.template_id]
-            assert abs(w_mix[promoted.template_id] - w_prior[promoted.template_id]) < 1e-6
+
+            # Real production recorder writes common-event prequential scores idempotently.
+            arr_ev = Evidence(s + 0.1, a - 0.1, y, Port.MOTHER, True, fact_id='episode:arrived_real_2')
+            rec_q = st2.record_common_event_prequential_scores(model, archive, [atomic, promoted], arr_ev, clock=11)
+            assert set(rec_q.keys()) == {atomic.template_id, promoted.template_id}
+            assert rec_q[atomic.template_id].evidence_set == ('episode:arrived_real_2',)
     finally:
         archive.close()
 

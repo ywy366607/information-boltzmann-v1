@@ -313,6 +313,18 @@ def ensure_stage2_tables(archive) -> None:
         );
         CREATE INDEX IF NOT EXISTS inference_stack_unknown_idx
             ON inference_stack(unknown_id, status);
+        CREATE TABLE IF NOT EXISTS template_prequential_scores (
+            template_id TEXT NOT NULL,
+            template_version INTEGER NOT NULL,
+            event_id TEXT NOT NULL,
+            target_port TEXT NOT NULL,
+            coordinate_version TEXT NOT NULL,
+            log_score_per_dim REAL NOT NULL,
+            clock INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (template_id, template_version, event_id, target_port, coordinate_version)
+        );
+        CREATE INDEX IF NOT EXISTS idx_prequential_port_coord_event
+            ON template_prequential_scores(target_port, coordinate_version, event_id);
     ''')
 
 
@@ -875,15 +887,15 @@ def update_template_lifecycle_from_use(
             lifecycle = 'active'
             new_dl = net / float(uses)
             meta['counterfactual_gain'] = new_dl
-            meta['predictive_log_score'] = new_dl
-            meta['predictive_score_count'] = uses
-            meta['score_contract_version'] = 2
+            meta['counterfactual_uses'] = uses
+            meta['score_contract_version'] = 3
         elif uses >= 3 and net <= 0.0:
             lifecycle = 'retired'
             new_active = False
             new_dl = net / float(uses)
             meta['counterfactual_gain'] = new_dl
-            meta['score_contract_version'] = 2
+            meta['counterfactual_uses'] = uses
+            meta['score_contract_version'] = 3
         meta['lifecycle_status'] = lifecycle
     elif g_val < -1e-4:
         new_neg += 1
@@ -1473,28 +1485,200 @@ def induce_templates_in_calm_window(
     )
 
 
+@torch.no_grad()
+def record_common_event_prequential_scores(
+    model,
+    archive,
+    templates: tuple[ProgramTemplate, ...] | list[ProgramTemplate],
+    incoming_evidence: Evidence,
+    *,
+    target_port: Port = Port.MOTHER,
+    ridge: float = 0.1,
+    clock: int = 0,
+    max_templates: int = 24,
+) -> dict[str, Any]:
+    """Score every competing template on the SAME newly arrived event using its pre-event state (`exclude_fact`).
+
+    Records true signed prequential log predictive density `log p_F(y_t | x_t, H_<t)`
+    (nats / dim, never clamped at 0) into `template_prequential_scores` keyed by
+    `(template_id, template_version, event_id, target_port, coordinate_version)`.
+    """
+    from scripts.ib_local.compositional_contracts import ScoreQuantity
+    from scripts.ib_local.stage1_prior_and_ledger import coordinate_version
+
+    if archive is None or incoming_evidence is None or not templates:
+        return {}
+    ensure_stage2_tables(archive)
+    event_id = str(incoming_evidence.fact_id or f'clock:{int(clock)}')
+    port_c = canonical_port(target_port)
+    if port_c == Port.RESPONSE:
+        port_c = Port.MOTHER
+    port_s = str(port_c.value)
+    cver = str(coordinate_version(model))
+    enc_target = incoming_evidence.outcome if incoming_evidence.encoded else model.encoder(incoming_evidence.outcome)
+    bindings = {Port.CONDITION: incoming_evidence.source, Port.ACTION: incoming_evidence.action}
+    obs_map = {port_c: enc_target}
+
+    out: dict[str, ScoreQuantity] = {}
+    rows_to_insert: list[tuple] = []
+    for tmpl in list(templates)[:max_templates]:
+        if tmpl is None or tmpl.metadata.get('seed'):
+            continue
+        ll, _ = program_joint_log_likelihood(
+            model,
+            tmpl,
+            bindings,
+            obs_map,
+            archive=archive,
+            ridge=ridge,
+            exclude_fact=event_id,
+        )
+        val = float(ll.mean())
+        if not math.isfinite(val):
+            continue
+        rows_to_insert.append((
+            str(tmpl.template_id),
+            int(tmpl.version),
+            event_id,
+            port_s,
+            cver,
+            val,
+            int(clock),
+        ))
+        out[str(tmpl.template_id)] = ScoreQuantity(
+            value=val,
+            kind='predictive_log_score',
+            reduction='per_event_mean_per_dim',
+            target_signature=f'prequential:{port_s}',
+            reference_measure='nats_per_dim_per_event',
+            reference_model='prequential_common_events',
+            evidence_set=(event_id,),
+            effective_count=1.0,
+            coordinate_version=cver,
+            measured_status='measured',
+        )
+    if rows_to_insert:
+        with archive.db:
+            archive.db.executemany(
+                '''INSERT OR IGNORE INTO template_prequential_scores
+                   (template_id, template_version, event_id, target_port, coordinate_version, log_score_per_dim, clock)
+                   VALUES (?,?,?,?,?,?,?)''',
+                rows_to_insert,
+            )
+    return out
+
+
+def common_event_prequential_scores(
+    archive,
+    templates: tuple[ProgramTemplate, ...] | list[ProgramTemplate],
+    *,
+    target_port: str = 'mother',
+    coord_ver: str = '',
+    max_events: int = 64,
+) -> dict[str, Any]:
+    """Return compatible common-event prequential predictive ScoreQuantities for competing templates.
+
+    Intersects the exact `(event_id, target_port, coordinate_version)` evaluations
+    shared by all competing templates. Returns neutral `uniform_predictive_score`
+    when no common evaluated events exist yet (never substitutes MDL or counterfactual delta).
+    """
+    from scripts.ib_local.compositional_contracts import ScoreQuantity, uniform_predictive_score
+
+    t_list = tuple(templates)
+    if not t_list:
+        return {}
+    port_s = str(target_port or 'mother')
+    cver = str(coord_ver or '')
+    if archive is None:
+        return {
+            str(t.template_id): uniform_predictive_score(target_port=port_s, coord_ver=cver)
+            for t in t_list
+        }
+    ensure_stage2_tables(archive)
+    per_tmpl: dict[str, dict[str, tuple[float, int]]] = {}
+    event_sets: list[set[str]] = []
+    for t in t_list:
+        tid = str(t.template_id)
+        ver_i = int(t.version)
+        if cver:
+            rows = archive.db.execute(
+                '''SELECT event_id, log_score_per_dim, clock FROM template_prequential_scores
+                   WHERE template_id=? AND template_version=? AND target_port=? AND coordinate_version=?
+                   ORDER BY clock DESC, event_id DESC LIMIT ?''',
+                (tid, ver_i, port_s, cver, int(max_events) * 4),
+            ).fetchall()
+        else:
+            rows = archive.db.execute(
+                '''SELECT event_id, log_score_per_dim, clock FROM template_prequential_scores
+                   WHERE template_id=? AND template_version=? AND target_port=?
+                   ORDER BY clock DESC, event_id DESC LIMIT ?''',
+                (tid, ver_i, port_s, int(max_events) * 4),
+            ).fetchall()
+        emap = {str(eid): (float(sc), int(clk)) for eid, sc, clk in rows if math.isfinite(float(sc))}
+        per_tmpl[tid] = emap
+        event_sets.append(set(emap.keys()))
+
+    common_eids = set.intersection(*event_sets) if event_sets else set()
+    if not common_eids:
+        return {
+            str(t.template_id): uniform_predictive_score(target_port=port_s, coord_ver=cver)
+            for t in t_list
+        }
+    # Deterministic newest-first cap on the exact common event intersection.
+    first_map = per_tmpl[str(t_list[0].template_id)]
+    ordered_common = tuple(
+        sorted(common_eids, key=lambda eid: (-first_map[eid][1], eid))[:int(max_events)]
+    )
+    out: dict[str, ScoreQuantity] = {}
+    for t in t_list:
+        tid = str(t.template_id)
+        vals = [per_tmpl[tid][eid][0] for eid in ordered_common]
+        mean_ll = sum(vals) / float(len(vals))
+        out[tid] = ScoreQuantity(
+            value=mean_ll,
+            kind='predictive_log_score',
+            reduction='per_event_mean_per_dim',
+            target_signature=f'prequential:{port_s}',
+            reference_measure='nats_per_dim_per_event',
+            reference_model='prequential_common_events',
+            evidence_set=ordered_common,
+            effective_count=float(len(ordered_common)),
+            coordinate_version=cver,
+            measured_status='measured',
+        )
+    return out
+
+
 def template_log_prior(
     templates: tuple[ProgramTemplate, ...] | list[ProgramTemplate],
     *,
     device=None,
     dtype: torch.dtype = torch.float64,
-    enc_dim: int | None = None,
+    archive=None,
     model=None,
+    target_port: str = 'mother',
+    coord_ver: str = '',
+    temperature: float = 1.0,
 ) -> torch.Tensor:
-    from scripts.ib_local.compositional_contracts import template_mixture_logit
+    """Normalized log-weights strictly from compatible common-event prequential predictive log-scores.
+
+    Preserves signed negative log-densities (no `max(0, ...)` clamping) and enforces
+    `assert_compatible_scores` at the actual combination boundary.
+    """
+    from scripts.ib_local.compositional_contracts import prequential_combination_log_weights
+    from scripts.ib_local.stage1_prior_and_ledger import coordinate_version
+
     t_list = tuple(templates)
     if not t_list:
         return torch.empty(0, dtype=dtype, device=device)
-    model_dim = int(getattr(getattr(model, 'encoder', None), 'out_features', 0) or 0) if model is not None else 0
-    logits = []
-    for t in t_list:
-        t_dim = (
-            int(enc_dim) if (enc_dim is not None and int(enc_dim) > 0)
-            else (model_dim if model_dim > 0 else int((t.metadata or {}).get('enc_dim', 1) or 1))
-        )
-        logits.append(template_mixture_logit(t, enc_dim=t_dim))
-    raw = torch.tensor(logits, dtype=dtype, device=device)
-    return raw.log_softmax(0)
+    eff_cver = str(coord_ver or (coordinate_version(model) if model is not None else ''))
+    q_map = common_event_prequential_scores(
+        archive, t_list, target_port=target_port, coord_ver=eff_cver,
+    )
+    q_list = [q_map[str(t.template_id)] for t in t_list]
+    return prequential_combination_log_weights(
+        q_list, temperature=temperature, device=device, dtype=dtype,
+    )
 
 
 @torch.no_grad()
@@ -1568,21 +1752,37 @@ def prior_structure_mixture(
     union_refs = {str(r) for o in objs for r in getattr(o, 'evidence_refs', ())}
     non_tmpl_facts = tuple(f for f in prior_fact_list if str(getattr(f, 'fact_id', '') or '') not in union_refs)
 
-    from scripts.ib_local.compositional_contracts import template_mixture_logit
-    enc_dim = max(1, int(getattr(getattr(model, 'encoder', None), 'out_features', 1) or 1))
+    from scripts.ib_local.compositional_contracts import prequential_combination_log_weights
+    from scripts.ib_local.stage1_prior_and_ledger import coordinate_version
 
     active_idx = [
         i for i, o in enumerate(objs)
         if str(o.metadata.get('lifecycle_status', 'active')) != 'probation'
     ]
-    raw_logits = [template_mixture_logit(objs[i], enc_dim=enc_dim) for i in active_idx]
-    if non_tmpl_facts:
-        raw_logits.append(0.0)
-    w_active = torch.tensor(raw_logits, dtype=torch.float64).softmax(0).tolist() if raw_logits else []
+    active_objs = [objs[i] for i in active_idx]
+    cver = str(coordinate_version(model)) if model is not None else ''
     w_by_obj = [0.0] * len(objs)
-    for pos, idx in enumerate(active_idx):
-        w_by_obj[idx] = float(w_active[pos])
-    w_non_tmpl = float(w_active[-1]) if (non_tmpl_facts and w_active) else 0.0
+    w_non_tmpl = 0.0
+    if active_objs:
+        q_map = common_event_prequential_scores(
+            archive, active_objs, target_port='mother', coord_ver=cver,
+        )
+        q_list = [q_map[str(o.template_id)] for o in active_objs]
+        # Enforces assert_compatible_scores(..., require_same_events=True) and preserves signed negative log-scores!
+        log_w_active = prequential_combination_log_weights(q_list, dtype=torch.float64)
+        w_active_probs = log_w_active.exp().tolist()
+        if non_tmpl_facts:
+            # Reserve a neutral 1/(K+1) prior share for non-template facts when present alongside active templates.
+            share_non = 1.0 / float(len(active_objs) + 1)
+            scale_act = 1.0 - share_non
+            for pos, idx in enumerate(active_idx):
+                w_by_obj[idx] = float(w_active_probs[pos]) * scale_act
+            w_non_tmpl = share_non
+        else:
+            for pos, idx in enumerate(active_idx):
+                w_by_obj[idx] = float(w_active_probs[pos])
+    elif non_tmpl_facts:
+        w_non_tmpl = 1.0
 
     comps: list[dict] = []
     for o, w_k in zip(objs, w_by_obj):
@@ -2610,7 +2810,7 @@ def infer_missing_role(
     )
 
     def _log_tmpl_prior(t_list, dev, dtype=torch.float64):
-        return template_log_prior(t_list, device=dev, dtype=dtype, model=model)
+        return template_log_prior(t_list, device=dev, dtype=dtype, archive=archive, model=model)
 
     # Case 3: Identify competing templates ('template')
     if role_str == 'template':
