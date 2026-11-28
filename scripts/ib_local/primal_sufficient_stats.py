@@ -1349,6 +1349,10 @@ def compute_data_evidence_certificate(
     s_xx = 0.5 * (s_xx + s_xx.T)
     dev = s_xx.device
     s_xx_trace = float(torch.trace(s_xx).item()) if d > 0 else 0.0
+    # Stored FP32 sufficient statistics have already been rounded, even when
+    # the decomposition below runs in FP64. Carry that input uncertainty too.
+    input_roundoff = (2. * float(torch.finfo(stats.s_xx.dtype).eps)
+                      * max(1., float(torch.linalg.matrix_norm(s_xx, ord='fro')))) if d else 0.
 
     # Separately measure ridged numerical conditioning of precision = S_xx + ridge * I.
     if d > 0:
@@ -1357,6 +1361,8 @@ def compute_data_evidence_certificate(
         prec_min = float(prec_eigs.min().item())
         prec_max = float(prec_eigs.max().item())
         prec_cond = float(prec_max / max(prec_min, 1e-18))
+        if not bool(torch.isfinite(s_xx).all()) or prec_min - r_val < -max(input_roundoff, 1e-12):
+            raise ValueError('data certificate requires finite positive semidefinite raw evidence Gram')
     else:
         prec_min = r_val
         prec_max = r_val
@@ -1457,7 +1463,8 @@ def compute_data_evidence_certificate(
     lam_max_raw = float(w_evals[-1].item())
     g_est = max(0.0, lam_min_raw)
 
-    # Explicit numerical residual margin ||A v_min - lam_min M v_min|| / ||M v_min||.
+    # Full eigendecomposition backward error, not just the residual of one
+    # eigenpair (which only proves closeness to SOME eigenvalue).
     v_min = whitener @ w_evecs[:, 0]
     mv = m_pb @ v_min
     mv_norm = float(mv.norm().item())
@@ -1465,10 +1472,14 @@ def compute_data_evidence_certificate(
     res_margin = float(res_vec.norm().item()) / max(mv_norm, 1e-15)
     # Also include symmetry/roundoff floor ~ 16 * eps * max(|lam_max|, 1).
     roundoff = 16.0 * float(torch.finfo(torch.float64).eps) * max(abs(lam_max_raw), 1.0)
-    total_margin = max(res_margin, roundoff)
+    reconstruction = w_evecs @ torch.diag(w_evals) @ w_evecs.T
+    reconstruction_error = float(torch.linalg.matrix_norm(a_white - reconstruction, ord='fro'))
+    orthogonality_error = float(torch.linalg.matrix_norm(
+        w_evecs @ w_evecs.T - torch.eye(basis_rank, device=dev, dtype=torch.float64), ord='fro'))
+    total_margin = max(res_margin, reconstruction_error + abs(lam_min_raw) * orthogonality_error) + roundoff + input_roundoff
     g_cert_lower = max(0.0, g_est - total_margin)
 
-    null_thresh = max(1e-12, float(null_rel_tol) * max(abs(lam_max_raw), 1.0))
+    null_thresh = max(1e-12, total_margin, float(null_rel_tol) * max(abs(lam_max_raw), 1.0))
     covered_dim = int((w_evals > null_thresh).sum().item())
     nullspace_dim = int(max(0, basis_rank - covered_dim))
     has_unseen = bool(nullspace_dim > 0)
@@ -1521,19 +1532,9 @@ def compute_shared_evidence_gain_certificate(
     c_add = compute_data_evidence_certificate(
         stats_added, target_basis=target_basis, basis_source=basis_source, ridge=ridge,
     )
-    combined = PrimalSufficientStats(
-        s_xx=stats_base.s_xx.detach().to(dtype=torch.float64) + stats_added.s_xx.detach().to(device=stats_base.s_xx.device, dtype=torch.float64),
-        s_xy=stats_base.s_xy.detach().to(dtype=torch.float64) + stats_added.s_xy.detach().to(device=stats_base.s_xy.device, dtype=torch.float64),
-        s_yy=stats_base.s_yy.detach().to(dtype=torch.float64) + stats_added.s_yy.detach().to(device=stats_base.s_yy.device, dtype=torch.float64),
-        n_eff=float(stats_base.n_eff) + float(stats_added.n_eff),
-        raw_count=int(stats_base.raw_count) + int(stats_added.raw_count),
-        coord_ver=stats_base.coord_ver or stats_added.coord_ver,
-        mapping_ver=stats_base.mapping_ver or stats_added.mapping_ver,
-        evidence_eids=tuple(dict.fromkeys((*stats_base.evidence_eids, *stats_added.evidence_eids))),
-        updated_clock=max(int(stats_base.updated_clock), int(stats_added.updated_clock)),
-        structure_sig=stats_base.structure_sig or stats_added.structure_sig,
-        feature_mask=stats_base.feature_mask,
-    )
+    # Reject overlapping event identities and incompatible coordinate/mapping
+    # versions. Without per-event rows an overlap cannot be subtracted safely.
+    combined = stats_base.merge(stats_added)
     c_comb = compute_data_evidence_certificate(
         combined, target_basis=target_basis, basis_source=basis_source, ridge=ridge,
     )

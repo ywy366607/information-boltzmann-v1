@@ -434,7 +434,8 @@ def test_law_7_score_contract_rejection_and_cross_consumer_alignment(tmp_path):
 
             # Real production recorder writes common-event prequential scores idempotently.
             arr_ev = Evidence(s + 0.1, a - 0.1, y, Port.MOTHER, True, fact_id='episode:arrived_real_2')
-            rec_q = st2.record_common_event_prequential_scores(model, archive, [atomic, promoted], arr_ev, clock=11)
+            snap = st2.freeze_program_predictions(model, archive, [atomic, promoted], arr_ev.source, arr_ev.action, decision_id='law:pre:11', clock=10)
+            rec_q = st2.record_common_event_prequential_scores(model, archive, [atomic, promoted], arr_ev, clock=11, frozen_snapshot=snap)
             assert set(rec_q.keys()) == {atomic.template_id, promoted.template_id}
             assert rec_q[atomic.template_id].evidence_set == ('episode:arrived_real_2',)
     finally:

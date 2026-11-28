@@ -171,6 +171,8 @@ $$
 
 ## 4. 现有源码底座、Lean 合同与 L1–L8 依赖总图
 
+**2026-11-28 形式化补全入口：** [生成学习的谱隙、结构识别与资源合同](CGB_GENERATIVE_LEARNING_FORMAL_CONTRACTS_20261128.md)新增三份 `reviews/GenerativeLearning*.lean`，共 50 个已编译并通过逐定理公理依赖审计的定理。覆盖任意维实矩阵预算与有限步收缩、目标支撑谱隙与固定模态统一指数界的充要关系、连续估计的 score 信息下界、实数多候选及连续潜目标的结构识别界、错误合并的向量风险地板和付费资源下的发现复用。接入时分别绑定目标覆盖、原始证据 Gram、完整执行算子、同事件预测密度及真实成本；该指南给出逐项映射与训练验收方式。
+
 | 模块或证明文件 | 当前已具备的实码/证明基础 |
 |---|---|
 | [event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py) / [gaze_pointer.py](../../scripts/ib_local/gaze_pointer.py) | 异步事件队列、顺序多选注意、`stop_logit` 未读防饿死 cap、行动级延迟信用 |

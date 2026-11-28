@@ -1,0 +1,150 @@
+{
+  "scope": "Lean mathematical contracts and source bindings only",
+  "optimizer_updates": 0,
+  "world_calls": 0,
+  "gpu_calls": 0,
+  "body_checkpoint_reads": 0,
+  "git_commit": "02ce10c6043594e8531a850c34c7285220b116b2",
+  "modules": [
+    {
+      "module": "GenerativeLearningSpectral",
+      "source": "lean/CGBAxioms/reviews/GenerativeLearningSpectral.lean",
+      "sha256": "965fef070893ce592f2da6d561db9c2621a1661c4419bf41cee5097829495bd3",
+      "theorem_count": 25,
+      "theorems": [
+        "normSq_nonneg",
+        "normSq_pos",
+        "quadratic_pullback",
+        "gram_quadratic",
+        "gram_posSemidef",
+        "unseen_target_direction_blocks_gap",
+        "coercivity_trace_budget",
+        "no_uniform_gap_for_unbounded_independent_directions",
+        "shared_evidence_preserves_coercivity",
+        "shared_evidence_adds_target_gap",
+        "ridge_gap_without_evidence",
+        "exact_update_energy",
+        "executed_step_contraction",
+        "step_factor_lt_one",
+        "target_coercivity_from_pullback",
+        "normSq_hasDerivAt",
+        "varying_step_product_bound",
+        "continuous_dissipation_bound",
+        "matrix_flow_exponential_bound",
+        "modal_summable",
+        "gap_gives_exponential_envelope",
+        "atom_rate_ge_envelope_rate",
+        "exponential_envelope_requires_gap",
+        "target_gap_iff_exponential_envelope",
+        "gapless_target_has_no_positive_exponential_envelope"
+      ],
+      "compiler_exit_code": 0,
+      "elapsed_seconds": 15.96899999998277,
+      "source_issues": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "unexpected_axioms": [],
+      "audited_theorem_count": 25,
+      "passed": true
+    },
+    {
+      "module": "GenerativeLearningStatistics",
+      "source": "lean/CGBAxioms/reviews/GenerativeLearningStatistics.lean",
+      "sha256": "0bed466b8e559bbf2d5cab1236919013d8bb66088196bbc3b7f6121d79120c0b",
+      "theorem_count": 18,
+      "theorems": [
+        "score_covariance_mse_bound",
+        "score_information_mse_bound",
+        "continuous_unknown_risk_lower_bound",
+        "sigma_sq_over_n_lower_bound",
+        "independent_likelihood_normalized",
+        "independent_overlap_factorizes",
+        "independent_overlap_exponential_bound",
+        "likelihood_le_overlap_on_map_error",
+        "finite_program_map_error_bound",
+        "finite_program_exponential_error_bound",
+        "map_error_density_le_overlaps",
+        "density_program_map_error_bound",
+        "density_program_exponential_error_bound",
+        "merged_targets_error_floor",
+        "target_collision_forbids_small_risk",
+        "representation_collision_risk",
+        "structural_continuous_risk_bound",
+        "combined_resource_risk_bound"
+      ],
+      "compiler_exit_code": 0,
+      "elapsed_seconds": 16.06300000002375,
+      "source_issues": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "unexpected_axioms": [],
+      "audited_theorem_count": 18,
+      "passed": true
+    },
+    {
+      "module": "GenerativeLearningResource",
+      "source": "lean/CGBAxioms/reviews/GenerativeLearningResource.lean",
+      "sha256": "363bc83a495a1ad17f459d97554d84f77304ab4978bde63b765e7158c58cb880",
+      "theorem_count": 7,
+      "theorems": [
+        "paidCost_monotone",
+        "resource_normalized_compression_bound",
+        "bounded_cost_verified_discoveries",
+        "unfinished_work_paid_in_resource_bound",
+        "discovery_count_le_paid_budget",
+        "positive_cost_and_bounded_gain_lower_envelope",
+        "exponential_index_cost_power_law_identity"
+      ],
+      "compiler_exit_code": 0,
+      "elapsed_seconds": 14.25,
+      "source_issues": [],
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "unexpected_axioms": [],
+      "audited_theorem_count": 7,
+      "passed": true
+    }
+  ],
+  "runtime_references": {
+    "scripts/ib_local/primal_sufficient_stats.py": {
+      "sha256": "87c3365523c6b19eea091719fba9a988bbe2dd3ce1a53dae1ecb4bdd5e7ecb40",
+      "signatures": [
+        "class PrimalSufficientStats",
+        "def from_design(",
+        "def primal_posterior("
+      ]
+    },
+    "scripts/ib_local/stage2_generative_templates.py": {
+      "sha256": "1cb161e2c7e24619de865d2f086ac095c2825136998c7652eff819ed78150b89",
+      "signatures": [
+        "def program_joint_log_likelihood(",
+        "def update_frame_with_evidence(",
+        "def measure_template_counterfactual_contributions("
+      ]
+    },
+    "scripts/ib_local/compositional_contracts.py": {
+      "sha256": "a29a9f9608566c2893ab5537fcc172fffb9916c3dc6d9d602a6cb1f10c92e0f9",
+      "signatures": [
+        "class ScoreQuantity"
+      ]
+    },
+    "scripts/ib_local/stage3_autocatalytic_loop.py": {
+      "sha256": "e62dc4cddcb0372b30fbbe6c4a0d05728262019e21f82779dc4357ff7c38a4c9",
+      "signatures": [
+        "def proposal_distribution(",
+        "def allocate_local_plasticity_budgets("
+      ]
+    }
+  },
+  "passed": true,
+  "theorem_count": 50
+}

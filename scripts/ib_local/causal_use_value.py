@@ -224,6 +224,22 @@ def begin(engine, record):
         capture_world(engine, record)
     from scripts.ib_local.causal_use_transport import begin as begin_transport
     begin_transport(engine)
+    from scripts.ib_local import stage2_generative_templates as st2
+    archive = getattr(model, '_causal_archive', None)
+    if archive is not None and st2.enabled(model):
+        import time
+        from scripts.ib_local import generative_contract_runtime as rt
+        started = time.perf_counter()
+        decision_id = f'{int(engine.autonomous_event_clock)}:{int(model.memory.clock)}:{int(engine.causal_use_clock)}'
+        snapshot = st2.freeze_program_predictions(model, archive,
+            st2.list_templates(archive, active_only=True), engine._internal_source.reshape(1, -1),
+            engine._internal_action[selected:selected+1], decision_id=decision_id,
+            clock=int(model.memory.clock), participant_id=participant_id)
+        engine.causal_use_pending['formal_prediction'] = snapshot
+        if snapshot is not None:
+            rt.record_cost(archive, cost_id=f'predict:{decision_id}', operation_id=snapshot['snapshot_id'],
+                phase='pre_world_prediction', clock=int(model.memory.clock),
+                compute_ms=1000. * (time.perf_counter() - started))
 
 
 @torch.no_grad()

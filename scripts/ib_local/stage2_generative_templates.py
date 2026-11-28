@@ -681,8 +681,15 @@ def check_target_collision_floor(
     mean_floor = 0.25 * float((mean_diff * mean_diff).sum().item())
     mean_floor_per_dim = mean_floor / float(d_out)
 
-    exceeds = bool(near_count > 0 and max_near_per_dim > float(collision_tol_per_dim))
-    rec_act = 'split_domain_or_add_binding' if exceeds else 'safe_to_share'
+    # A cosine threshold describes proximity, not equality of effective codes.
+    # Only EXACT equal features force the common residual readout in the theorem.
+    exact_mask = (xa64.unsqueeze(1) == xb64.unsqueeze(0)).all(-1)
+    exact_count = int(exact_mask.sum())
+    forced_floor = float(floors[exact_mask].max()) if exact_count else 0.
+    exceeds = bool(exact_count and forced_floor / d_out > float(collision_tol_per_dim))
+    rec_act = ('split_domain_or_add_binding' if exceeds else
+               'inspect_nearby_targets' if near_count and max_near_per_dim > float(collision_tol_per_dim)
+               else 'no_forced_collision_detected')
     return CollisionBoundaryReceipt(
         group_a_count=len(fa),
         group_b_count=len(fb),
@@ -696,6 +703,9 @@ def check_target_collision_floor(
         collision_tol_per_dim=float(collision_tol_per_dim),
         collision_exceeds_tol=exceeds,
         action_recommendation=rec_act,
+        exact_collision_pairs=exact_count,
+        proven_collision_floor=forced_floor,
+        proximity_only=bool(near_count and not exact_count),
     )
 
 
@@ -1588,6 +1598,50 @@ def induce_templates_in_calm_window(
 
 
 @torch.no_grad()
+def freeze_program_predictions(model, archive, templates, source, action, *,
+                               decision_id: str, clock: int, participant_id: str = ''):
+    """Capture normalized candidate densities at the actual pre-world boundary."""
+    from scripts.ib_local import generative_contract_runtime as rt
+    from scripts.ib_local.compositional_contracts import build_functional_reference
+    from scripts.ib_local.stage1_prior_and_ledger import coordinate_version, mapping_version
+    rt.ensure_tables(archive)
+    sid = f'prediction:{decision_id}'
+    context_hash = rt.content_hash(dict(source=source.detach().cpu().tolist(), action=action.detach().cpu().tolist()))
+    old = archive.db.execute('SELECT payload FROM generative_prediction_snapshots WHERE snapshot_id=?', (sid,)).fetchone()
+    if old is not None:
+        old_snapshot = json.loads(old[0])
+        if old_snapshot.get('context_hash') != context_hash:
+            raise ValueError('prediction identity reused with different condition/action bindings')
+        return old_snapshot
+    pool = [t for t in templates if t is not None and not t.metadata.get('seed')][:24]
+    candidates = {}
+    for tmpl in pool:
+        rec = execute_program_template(model, tmpl, {Port.CONDITION: source, Port.ACTION: action}, archive=archive)
+        pv = rec.output_by_port.get(Port.MOTHER) or rec.output_by_port.get(Port.RESPONSE)
+        if not rec.applicable or rec.out_of_scope or pv is None:
+            continue
+        candidates[str(tmpl.template_id)] = dict(version=int(tmpl.version),
+            density=rt.freeze_student_distribution(pv.metadata), prior=1.,
+            structure_signature=str(tmpl.structure_signature))
+    if not candidates:
+        return None
+    for item in candidates.values():
+        item['prior'] = 1. / len(candidates)
+    ref = build_functional_reference(
+        target_signature='conditional_response_density', target_ports=('response',),
+        target_dim=int(model.encoder.out_features), target_metric='joint_predictive_log_density',
+        participant_scope=participant_id or 'unassigned', coordinate_version=coordinate_version(model),
+        mapping_version=mapping_version(model, kind='mother', transport=False),
+        structure_signature=rt.content_hash({k: (v['version'], v['structure_signature']) for k, v in candidates.items()}),
+        belief_snapshot_key=sid, evaluation_event_ids=(),
+        resource_clock_interval=(int(clock), int(clock)), frozen_pre_outcome=True,
+    )
+    enc = model.encoder
+    return rt.freeze_prediction(archive, decision_id=decision_id, clock=clock, reference=ref,
+        candidates=candidates, encoder=rt.freeze_encoder_frame(archive, enc), context_hash=context_hash)
+
+
+@torch.no_grad()
 def record_common_event_prequential_scores(
     model,
     archive,
@@ -1598,56 +1652,57 @@ def record_common_event_prequential_scores(
     ridge: float = 0.1,
     clock: int = 0,
     max_templates: int = 24,
+    frozen_snapshot: dict | None = None,
 ) -> dict[str, Any]:
-    """Score every competing template on the SAME newly arrived event using its pre-event state (`exclude_fact`).
+    """Score the SAME newly arrived event using immutable pre-world distributions and coordinates.
 
     Records true signed prequential log predictive density `log p_F(y_t | x_t, H_<t)`
     (nats / dim, never clamped at 0) into `template_prequential_scores` keyed by
     `(template_id, template_version, event_id, target_port, coordinate_version)`.
     """
     from scripts.ib_local.compositional_contracts import ScoreQuantity
-    from scripts.ib_local.stage1_prior_and_ledger import coordinate_version
+    from scripts.ib_local import generative_contract_runtime as rt
 
-    if archive is None or incoming_evidence is None or not templates:
+    if archive is None or incoming_evidence is None or (not templates and frozen_snapshot is None):
         return {}
     ensure_stage2_tables(archive)
+    # Leave-one-out under post-event weights is retrospective, not prequential.
+    if frozen_snapshot is None:
+        return {}
+    rt.ensure_tables(archive)
+    saved = archive.db.execute('SELECT payload FROM generative_prediction_snapshots WHERE snapshot_id=?',
+                              (frozen_snapshot['snapshot_id'],)).fetchone()
+    if saved is None or json.loads(saved[0]) != frozen_snapshot:
+        raise ValueError('prequential score requires its immutable pre-world snapshot')
     event_id = str(incoming_evidence.fact_id or f'clock:{int(clock)}')
     port_c = canonical_port(target_port)
     if port_c == Port.RESPONSE:
         port_c = Port.MOTHER
     port_s = str(port_c.value)
-    cver = str(coordinate_version(model))
-    enc_target = incoming_evidence.outcome if incoming_evidence.encoded else model.encoder(incoming_evidence.outcome)
-    bindings = {Port.CONDITION: incoming_evidence.source, Port.ACTION: incoming_evidence.action}
-    obs_map = {port_c: enc_target}
+    if int(clock) < int(frozen_snapshot['created_clock']):
+        raise ValueError('outcome predates prediction')
+    cver = str(frozen_snapshot['reference']['coordinate_version'])
+    raw = incoming_evidence.outcome.detach().double().cpu()
+    if incoming_evidence.encoded:
+        raise ValueError('encoded evidence must be transported into the frozen prediction coordinates first')
+    enc_target = rt.encode_frozen_target(archive, frozen_snapshot['encoder'], raw)
 
     out: dict[str, ScoreQuantity] = {}
     rows_to_insert: list[tuple] = []
-    for tmpl in list(templates)[:max_templates]:
-        if tmpl is None or tmpl.metadata.get('seed'):
-            continue
-        ll, _ = program_joint_log_likelihood(
-            model,
-            tmpl,
-            bindings,
-            obs_map,
-            archive=archive,
-            ridge=ridge,
-            exclude_fact=event_id,
-        )
-        val = float(ll.mean())
+    for tid, candidate in frozen_snapshot['candidates'].items():
+        val = float(rt.student_log_density(candidate['density'], enc_target)) / enc_target.numel()
         if not math.isfinite(val):
             continue
         rows_to_insert.append((
-            str(tmpl.template_id),
-            int(tmpl.version),
+            tid,
+            int(candidate['version']),
             event_id,
             port_s,
             cver,
             val,
             int(clock),
         ))
-        out[str(tmpl.template_id)] = ScoreQuantity(
+        out[tid] = ScoreQuantity(
             value=val,
             kind='predictive_log_score',
             reduction='per_event_mean_per_dim',
@@ -1661,6 +1716,16 @@ def record_common_event_prequential_scores(
         )
     if rows_to_insert:
         with archive.db:
+            outcome = dict(event_id=event_id, observed_clock=int(clock),
+                           target=enc_target.tolist(), snapshot_hash=frozen_snapshot['snapshot_hash'])
+            rt._insert_immutable(archive.db, 'generative_prediction_outcomes', 'snapshot_id',
+                frozen_snapshot['snapshot_id'], 'snapshot_id,event_id,observed_clock,payload',
+                (frozen_snapshot['snapshot_id'], event_id, int(clock), rt.canonical_json(outcome)))
+            archive.db.executemany('''INSERT OR IGNORE INTO generative_prediction_scores
+                VALUES (?,?,?,?,?,?,?,?,?)''',
+                [(frozen_snapshot['snapshot_id'], tid, ver, event_id, port_s, val * enc_target.numel(),
+                  enc_target.numel(), cver, int(clock))
+                 for tid, ver, _, _, _, val, _ in rows_to_insert])
             archive.db.executemany(
                 '''INSERT OR IGNORE INTO template_prequential_scores
                    (template_id, template_version, event_id, target_port, coordinate_version, log_score_per_dim, clock)
@@ -1697,6 +1762,48 @@ def common_event_prequential_scores(
             for t in t_list
         }
     ensure_stage2_tables(archive)
+    from scripts.ib_local import generative_contract_runtime as rt
+    rt.ensure_tables(archive)
+    # Every event has its own pre-outcome measurement frame, shared by ALL
+    # competing candidates. Comparing their conditional densities over the same
+    # event sequence remains valid while the encoder learns. Never rescore old
+    # outcomes under new coordinates or silently mix retrospective legacy rows.
+    frozen_per_template = {}
+    for t in t_list:
+        rows = archive.db.execute('''SELECT snapshot_id,event_id,log_density_joint,target_dim,observed_clock
+            FROM generative_prediction_scores WHERE template_id=? AND template_version=? AND target_port=?
+            ORDER BY observed_clock DESC,snapshot_id DESC LIMIT ?''',
+            (str(t.template_id), int(t.version), port_s, int(max_events) * 4)).fetchall()
+        frozen_per_template[str(t.template_id)] = {(sid, eid): (ll, dim, clk) for sid, eid, ll, dim, clk in rows}
+    shared = set.intersection(*(set(r) for r in frozen_per_template.values())) if frozen_per_template else set()
+    if shared:
+        first = frozen_per_template[str(t_list[0].template_id)]
+        selected = []
+        seen_events = set()
+        registered_dim = None
+        for key in sorted(shared, key=lambda k: (-first[k][2], k)):
+            if key[1] in seen_events:
+                continue
+            dims = {frozen_per_template[str(t.template_id)][key][1] for t in t_list}
+            if len(dims) != 1:
+                raise ValueError('common event has inconsistent frozen target dimensions')
+            dim = next(iter(dims))
+            if registered_dim is not None and dim != registered_dim:
+                continue
+            registered_dim = dim
+            selected.append(key)
+            seen_events.add(key[1])
+            if len(selected) >= max_events:
+                break
+        return {str(t.template_id): ScoreQuantity(
+            value=sum(frozen_per_template[str(t.template_id)][key][0] /
+                      frozen_per_template[str(t.template_id)][key][1] for key in selected) / len(selected),
+            kind='predictive_log_score', reduction='per_event_mean_per_dim',
+            target_signature=f'prequential:{port_s}', reference_measure='nats_per_dim_per_event',
+            reference_model='adaptive_frozen_measurement_protocol_v1',
+            evidence_set=tuple(f'{sid}/{eid}' for sid, eid in selected), effective_count=float(len(selected)),
+            coordinate_version=f'adaptive_frozen_response_d{registered_dim}_v1', measured_status='measured',
+        ) for t in t_list}
     per_tmpl: dict[str, dict[str, tuple[float, int]]] = {}
     event_sets: list[set[str]] = []
     for t in t_list:
@@ -1784,116 +1891,53 @@ def template_log_prior(
 
 
 def compute_program_identification_certificate(
-    archive,
-    templates: tuple[ProgramTemplate, ...] | list[ProgramTemplate],
-    *,
-    model=None,
-    target_port: str = 'mother',
-    coord_ver: str = '',
-    max_events: int = 64,
-    use_uniform_prior: bool = True,
+    archive, templates, *, model=None, target_port='mother', coord_ver='',
+    max_events=64, use_uniform_prior=True,
 ):
-    """Build continuous-density multi-candidate MAP error proxy on common arrived prequential events.
+    """Report observed evidence separately from frozen conditional distribution overlap.
 
-    Instantiates `GenerativeLearningStatistics.lean`:
-      - `density_program_map_error_bound`: `sum_{F != F_*} sqrt(pi_F / pi_{F_*}) BC(P_{F_*}, P_F)`
-      - Tracks candidate count and prior-ratio prefactor explicitly under `conditional_path_density`
-        (never assuming byte-level independence across conversational turns).
+    No observed winner is designated as truth. The numeric error upper estimate
+    takes the worst row over every possible generating candidate. Realized
+    conditional contexts are never multiplied into an unjustified path bound.
     """
     from scripts.ib_local.compositional_contracts import ProgramIdentificationCertificate
+    from scripts.ib_local import generative_contract_runtime as rt
     from scripts.ib_local.stage1_prior_and_ledger import coordinate_version
-
-    t_list = tuple(t for t in (templates or ()) if t is not None and not t.metadata.get('seed'))
-    port_s = str(target_port or 'mother')
-    eff_cver = str(coord_ver or (coordinate_version(model) if model is not None else ''))
-    c_ids = tuple(str(t.template_id) for t in t_list)
-    if len(t_list) < 2 or archive is None:
-        return ProgramIdentificationCertificate(
-            candidate_ids=c_ids,
-            candidate_count=len(t_list),
-            best_template_id=(c_ids[0] if c_ids else ''),
-            target_port=port_s,
-            coordinate_version=eff_cver,
-            common_event_count=0,
-            common_event_ids=(),
-            prior_weights=tuple((cid, 1.0 / max(1, len(c_ids))) for cid in c_ids),
-            prior_ratio_prefactor_sum=float(max(0, len(c_ids) - 1)),
-            pairwise_overlap_bc=(),
-            map_error_bound_proxy=float(max(0, len(c_ids) - 1)),
-            path_model='conditional_path_density',
-            independent_channels_assumed=False,
-            measured_status='insufficient_candidates',
-        )
-
-    q_map = common_event_prequential_scores(
-        archive, t_list, target_port=port_s, coord_ver=eff_cver, max_events=max_events,
-    )
-    first_q = q_map[c_ids[0]]
-    common_eids = tuple(first_q.evidence_set)
-    n_common = len(common_eids)
-    if n_common == 0 or first_q.measured_status != 'measured':
-        u_w = 1.0 / float(len(c_ids))
-        return ProgramIdentificationCertificate(
-            candidate_ids=c_ids,
-            candidate_count=len(c_ids),
-            best_template_id=c_ids[0],
-            target_port=port_s,
-            coordinate_version=eff_cver,
-            common_event_count=0,
-            common_event_ids=(),
-            prior_weights=tuple((cid, u_w) for cid in c_ids),
-            prior_ratio_prefactor_sum=float(len(c_ids) - 1),
-            pairwise_overlap_bc=tuple((cid, 1.0) for cid in c_ids[1:]),
-            map_error_bound_proxy=float(len(c_ids) - 1),
-            path_model='conditional_path_density',
-            independent_channels_assumed=False,
-            measured_status='unmeasured_no_common_events',
-        )
-
-    # Identify highest cumulative prequential predictive log-density candidate F_* on common events.
-    best_tid = max(c_ids, key=lambda cid: (float(q_map[cid].value), cid))
-    best_mean = float(q_map[best_tid].value)
-
-    if use_uniform_prior:
-        priors = {cid: 1.0 / float(len(c_ids)) for cid in c_ids}
-    else:
-        from scripts.ib_local import stage3_autocatalytic_loop as st3
-        pdist = st3.proposal_distribution(archive, t_list)
-        raw_p = {cid: max(1e-8, float((pdist.get(cid) or {}).get('prob', 1.0 / len(c_ids)))) for cid in c_ids}
-        tot_p = sum(raw_p.values())
-        priors = {cid: v / max(tot_p, 1e-12) for cid, v in raw_p.items()}
-
-    pi_star = max(priors[best_tid], 1e-12)
-    prefactor_sum = 0.0
-    pairwise_bc: list[tuple[str, float]] = []
-    map_bound = 0.0
-    for cid in c_ids:
-        if cid == best_tid:
-            continue
-        ratio_sqrt = math.sqrt(max(priors[cid], 1e-12) / pi_star)
-        prefactor_sum += ratio_sqrt
-        # Path-level cumulative per-dim log-likelihood ratio over the common trajectory:
-        # delta_path = sum_{e in E} (l_F(e) - l_{F_*}(e)) <= 0 => BC_path = exp(0.5 * delta_path) in (0, 1].
-        delta_path = float(n_common) * (float(q_map[cid].value) - best_mean)
-        bc_val = math.exp(0.5 * min(0.0, max(-60.0, delta_path)))
-        pairwise_bc.append((cid, float(bc_val)))
-        map_bound += ratio_sqrt * float(bc_val)
-
+    pool = tuple(t for t in (templates or ()) if t is not None and not t.metadata.get('seed'))
+    ids = tuple(str(t.template_id) for t in pool)
+    cver = str(coord_ver or (coordinate_version(model) if model is not None else ''))
+    qs = common_event_prequential_scores(archive, pool, target_port=target_port,
+                                         coord_ver=cver, max_events=max_events) if pool else {}
+    measured = bool(ids and qs[ids[0]].measured_status == 'measured')
+    best = max(ids, key=lambda k: (qs[k].value, k)) if measured else (ids[0] if ids else '')
+    differences = tuple((k, float(qs[k].value - qs[best].value)) for k in ids) if measured else ()
+    experiment = None
+    snapshot = None
+    if archive is not None and len(pool) >= 2:
+        rt.ensure_tables(archive)
+        versions = {str(t.template_id): int(t.version) for t in pool}
+        for (raw,) in archive.db.execute('SELECT payload FROM generative_prediction_snapshots ORDER BY created_clock DESC,rowid DESC LIMIT 64'):
+            cand = json.loads(raw)
+            if {k: int(v['version']) for k, v in cand['candidates'].items()} == versions:
+                snapshot = cand
+                experiment = rt.prediction_identification(cand)
+                break
+    priors = ({k: float(v['prior']) for k, v in snapshot['candidates'].items()}
+              if snapshot else {k: 1. / max(1, len(ids)) for k in ids})
+    prefactor = max((sum(math.sqrt(priors[b]/priors[a]) for b in ids if b != a)
+                     for a in ids), default=0.)
     return ProgramIdentificationCertificate(
-        candidate_ids=c_ids,
-        candidate_count=len(c_ids),
-        best_template_id=best_tid,
-        target_port=port_s,
-        coordinate_version=eff_cver,
-        common_event_count=n_common,
-        common_event_ids=common_eids,
-        prior_weights=tuple((cid, float(priors[cid])) for cid in c_ids),
-        prior_ratio_prefactor_sum=float(prefactor_sum),
-        pairwise_overlap_bc=tuple(pairwise_bc),
-        map_error_bound_proxy=float(map_bound),
-        path_model='conditional_path_density',
+        candidate_ids=ids, candidate_count=len(ids), best_template_id=best,
+        target_port=str(target_port), coordinate_version=(snapshot['reference']['coordinate_version'] if snapshot else cver),
+        common_event_count=len(qs[ids[0]].evidence_set) if measured else 0,
+        common_event_ids=tuple(qs[ids[0]].evidence_set) if measured else (),
+        prior_weights=tuple(priors.items()), prior_ratio_prefactor_sum=prefactor,
+        pairwise_overlap_bc=(),  # old field never contains a likelihood-ratio substitute
+        map_error_bound_proxy=(experiment['worst_case_error_upper'] if experiment else None),
+        path_model='single_event_conditional_density' if experiment else 'unmeasured',
         independent_channels_assumed=False,
-        measured_status='measured',
+        measured_status='numerical_conditional_overlap_upper' if experiment else 'unmeasured_no_frozen_distributions',
+        distribution_experiment=experiment, observed_log_score_differences=differences,
     )
 
 

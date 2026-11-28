@@ -217,14 +217,16 @@ def test_executed_step_contraction_certificate_and_esm_live_recording(tmp_path):
     d_pert = torch.tensor([0.02, -0.01, 0.015], dtype=torch.float64)
     e1 = e0 - eta * Ae + d_pert
 
-    c1 = cc.compute_executed_step_certificate(e0, e1, Ae, eta, step_id='s1', clock=1)
+    c1 = cc.compute_executed_step_certificate(e0, e1, Ae, eta, step_id='s1', clock=1,
+        executed_operator=A, functional_reference_hash='registered:test', reference_registered_pre_step=True)
     assert c1.exact_energy_identity_residual < 1e-12
     assert c1.q_strictly_contractive is True
     assert 0.0 <= c1.contraction_q < 1.0
     assert abs(c1.perturbation_d_norm_sq - float((d_pert * d_pert).sum().item())) < 1e-12
 
     # Second step with different operator -> non-commuting product bound.
-    c2 = cc.compute_executed_step_certificate(e1, e1 - 0.05 * (A @ e1), A @ e1, 0.05, step_id='s2', clock=2)
+    c2 = cc.compute_executed_step_certificate(e1, e1 - 0.05 * (A @ e1), A @ e1, 0.05, step_id='s2', clock=2,
+        executed_operator=A, functional_reference_hash='registered:test', reference_registered_pre_step=True)
     prod = cc.compose_step_contraction_product([c1, c2])
     assert prod['step_count'] == 2
     assert prod['all_strictly_contractive'] is True
@@ -317,11 +319,11 @@ def test_collision_floor_program_id_resource_receipt_and_unified_export(tmp_path
             assert pid_cert.best_template_id == 'fc:t1'
             assert pid_cert.common_event_count == 4
             assert pid_cert.independent_channels_assumed is False
-            assert pid_cert.path_model == 'conditional_path_density'
-            # delta_path = 4 * (-0.70 - (-0.20)) = -2.0 -> BC = exp(-1.0) ≈ 0.3679
-            expected_bc = math.exp(-1.0)
-            assert abs(pid_cert.pairwise_overlap_bc[0][1] - expected_bc) < 1e-9
-            assert abs(pid_cert.map_error_bound_proxy - expected_bc) < 1e-9
+            assert pid_cert.path_model == 'unmeasured'
+            # Observed scores alone contain no distribution overlap information.
+            assert pid_cert.pairwise_overlap_bc == ()
+            assert pid_cert.map_error_bound_proxy is None
+            assert len(pid_cert.observed_log_score_differences) == 2
 
             # Record one pending op + one failed proposal attempt -> ResourceDiscoveryReceipt accounts for all!
             st3.update_proposal_stats(archive, template_id='fc:failed', hit=False, event_kind='proposed', cost_ms=50.0, clock=15)
@@ -333,22 +335,22 @@ def test_collision_floor_program_id_resource_receipt_and_unified_export(tmp_path
                     )'''
                 )
             res_cert = st3.compute_resource_discovery_receipt(archive, clock=20)
-            assert res_cert.verified_discovery_count == 2
+            assert res_cert.verified_discovery_count is None
             assert res_cert.failed_attempt_count >= 1
             assert res_cert.pending_op_count == 1
             assert res_cert.probation_template_count == 1
-            assert res_cert.pending_cost_c_pending > 0.25
-            assert res_cert.total_wall_cost_C > res_cert.total_paid_cost_Cn
-            assert res_cert.effective_rate_g > 0.0
-            assert res_cert.pending_overhead_factor > 1.0
+            assert res_cert.pending_cost_c_pending == 0.25
+            assert res_cert.accounting['legacy_inventory']['operation_replay_bytes'] == 40960
+            assert res_cert.effective_rate_g is None
+            assert res_cert.pending_overhead_factor is None
 
             # Unified scaling_order_metrics export includes all 5 formal_contracts cleanly & JSON-serializable.
             op_metrics = som.compute_operator_and_structure_metrics(engine, probe_facts=evs)
             fc = op_metrics['formal_contracts']
-            assert fc['functional_reference']['frozen_pre_outcome'] is True
+            assert fc['functional_reference']['frozen_pre_outcome'] is False
             assert fc['data_evidence']['shared'] is not None
             assert fc['program_identification']['best_template_id'] == 'fc:t1'
-            assert fc['resource_discovery']['verified_discovery_count'] == 2
+            assert fc['resource_discovery']['verified_discovery_count'] is None
             assert len(fc['template_operator_impacts']) >= 2
             json.dumps(fc)  # strictly JSON-serializable
     finally:

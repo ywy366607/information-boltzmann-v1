@@ -363,7 +363,7 @@ class FunctionalReference:
     exposure_unit: str = 'external_bytes'
     resource_unit: str = 'compute_ms_and_bytes'
     resource_clock_interval: tuple[int, int] = (0, 0)
-    frozen_pre_outcome: bool = True
+    frozen_pre_outcome: bool = False
 
     @property
     def reference_hash(self) -> str:
@@ -416,7 +416,7 @@ def build_functional_reference(
     exposure_unit: str = 'external_bytes',
     resource_unit: str = 'compute_ms_and_bytes',
     resource_clock_interval: tuple[int, int] = (0, 0),
-    frozen_pre_outcome: bool = True,
+    frozen_pre_outcome: bool = False,
 ) -> FunctionalReference:
     if isinstance(evidence_weights, dict):
         ew = tuple((str(k), float(v)) for k, v in sorted(evidence_weights.items()))
@@ -543,6 +543,9 @@ class ExecutedStepCertificate:
     esm_anchor_scale: float = 1.0
     coordinate_version: str = ''
     functional_reference_hash: str = ''
+    certificate_kind: str = 'observed_displacement'
+    operator_bound_available: bool = False
+    reference_registered_pre_step: bool = False
 
     def to_record(self) -> dict[str, Any]:
         return dict(
@@ -567,6 +570,9 @@ class ExecutedStepCertificate:
             esm_anchor_scale=float(self.esm_anchor_scale),
             coordinate_version=str(self.coordinate_version),
             functional_reference_hash=str(self.functional_reference_hash),
+            certificate_kind=self.certificate_kind,
+            operator_bound_available=self.operator_bound_available,
+            reference_registered_pre_step=self.reference_registered_pre_step,
         )
 
 
@@ -584,6 +590,8 @@ def compute_executed_step_certificate(
     esm_anchor_scale: float = 1.0,
     coordinate_version: str = '',
     functional_reference_hash: str = '',
+    executed_operator: torch.Tensor | None = None,
+    reference_registered_pre_step: bool = False,
 ) -> ExecutedStepCertificate:
     """Compute exact finite-step energy identity and contraction factor for `e^+ = e - eta A e + d`."""
     eta_f = float(eta)
@@ -616,7 +624,17 @@ def compute_executed_step_certificate(
         l_est = 0.0
         q_val = 1.0
         actual_ratio = 1.0
-    strictly_contr = bool(math.isfinite(q_val) and 0.0 <= q_val < 1.0)
+    operator_available = executed_operator is not None
+    if operator_available:
+        from scripts.ib_local.generative_contract_runtime import operator_bound
+        a = executed_operator.detach().double().to(e0.device)
+        if a.shape != (e0.numel(), e0.numel()) or not torch.allclose(a @ e0, ae, rtol=1e-9, atol=1e-12):
+            raise ValueError('Ae must come from the supplied executed operator in registered coordinates')
+        bounds = operator_bound(a)
+        g_est, l_est = bounds['g_lower'], bounds['L_upper']
+        q_val = 1.0 - 2.0 * eta_f * g_est + eta_f ** 2 * l_est ** 2
+    strictly_contr = bool(operator_available and reference_registered_pre_step and functional_reference_hash
+                         and math.isfinite(q_val) and 0.0 <= q_val < 1.0)
     return ExecutedStepCertificate(
         step_id=str(step_id or f'step:{int(clock)}'),
         clock=int(clock),
@@ -639,45 +657,55 @@ def compute_executed_step_certificate(
         esm_anchor_scale=float(esm_anchor_scale),
         coordinate_version=str(coordinate_version),
         functional_reference_hash=str(functional_reference_hash),
+        certificate_kind=('registered_operator_bound' if operator_available else 'observed_displacement'),
+        operator_bound_available=operator_available,
+        reference_registered_pre_step=bool(reference_registered_pre_step),
     )
 
 
-def compose_step_contraction_product(
-    certs: tuple[ExecutedStepCertificate, ...] | list[ExecutedStepCertificate],
-) -> dict[str, Any]:
-    """Compose non-commuting step certificates via `varying_step_product_bound` (`prod q_k`)."""
+def compose_step_contraction_product(certs) -> dict[str, Any]:
+    """Compose compatible operator bounds, carrying additive perturbations in norm.
+
+    ||e_(k+1)|| <= sqrt(q_k) ||e_k|| + ||d_k||. Summing squared
+    perturbations alone would miss cross terms and later amplification.
+    """
     seq = tuple(certs or ())
-    if not seq:
-        return dict(
-            step_count=0,
-            all_strictly_contractive=False,
-            product_q=1.0,
-            mean_q=1.0,
-            max_identity_residual=0.0,
-            total_perturbation_d_norm_sq=0.0,
-            actual_cumulative_ratio=1.0,
-        )
-    prod_q = 1.0
-    prod_actual = 1.0
-    all_contr = True
-    max_id_res = 0.0
-    tot_d2 = 0.0
+    reasons = []
+    if seq:
+        first = seq[0]
+        ref, coord = first.functional_reference_hash, first.coordinate_version
+        if not ref:
+            reasons.append('missing_registered_reference')
+        for i, c in enumerate(seq):
+            if not c.operator_bound_available or not c.reference_registered_pre_step:
+                reasons.append('observed_displacement_only')
+            if c.functional_reference_hash != ref or c.coordinate_version != coord:
+                reasons.append('reference_or_coordinate_changed')
+            if i and (c.clock < seq[i-1].clock or not math.isclose(
+                    c.error_norm_sq_before, seq[i-1].error_norm_sq_after_actual,
+                    rel_tol=1e-8, abs_tol=1e-12)):
+                reasons.append('non_contiguous_steps')
+            if not math.isfinite(c.contraction_q) or c.contraction_q < 0:
+                reasons.append('invalid_operator_bound')
+    else:
+        reasons.append('no_steps')
+    applicable = not reasons
+    upper = math.sqrt(max(0., seq[0].error_norm_sq_before)) if seq else 0.
+    prod_q = 1.
     for c in seq:
-        q = float(c.contraction_q)
-        if not c.q_strictly_contractive:
-            all_contr = False
-        prod_q *= max(0.0, q)
-        prod_actual *= max(0.0, float(c.actual_ratio))
-        max_id_res = max(max_id_res, float(c.exact_energy_identity_residual))
-        tot_d2 += float(c.perturbation_d_norm_sq)
+        prod_q *= max(0., c.contraction_q)
+        upper = math.sqrt(max(0., c.contraction_q)) * upper + math.sqrt(c.perturbation_d_norm_sq)
     return dict(
-        step_count=len(seq),
-        all_strictly_contractive=all_contr,
-        product_q=float(prod_q),
-        mean_q=float(sum(float(c.contraction_q) for c in seq) / float(len(seq))),
-        max_identity_residual=float(max_id_res),
-        total_perturbation_d_norm_sq=float(tot_d2),
-        actual_cumulative_ratio=float(prod_actual),
+        step_count=len(seq), bound_applicable=applicable,
+        unavailable_reasons=sorted(set(reasons)),
+        all_strictly_contractive=bool(applicable and all(c.q_strictly_contractive for c in seq)),
+        product_q=prod_q if applicable else None,
+        mean_q=sum(c.contraction_q for c in seq) / len(seq) if seq else None,
+        max_identity_residual=max((c.exact_energy_identity_residual for c in seq), default=0.),
+        total_perturbation_d_norm_sq=sum(c.perturbation_d_norm_sq for c in seq),
+        energy_upper_with_perturbations=upper ** 2 if applicable else None,
+        actual_cumulative_ratio=(seq[-1].error_norm_sq_after_actual / seq[0].error_norm_sq_before
+                                 if seq and seq[0].error_norm_sq_before > 1e-18 else None),
     )
 
 
@@ -694,10 +722,12 @@ class ProgramIdentificationCertificate:
     prior_weights: tuple[tuple[str, float], ...]
     prior_ratio_prefactor_sum: float
     pairwise_overlap_bc: tuple[tuple[str, float], ...]
-    map_error_bound_proxy: float
+    map_error_bound_proxy: float | None
     path_model: str = 'conditional_path_density'
     independent_channels_assumed: bool = False
     measured_status: str = 'measured'
+    distribution_experiment: dict | None = None
+    observed_log_score_differences: tuple[tuple[str, float], ...] = ()
 
     def to_record(self) -> dict[str, Any]:
         return dict(
@@ -711,7 +741,9 @@ class ProgramIdentificationCertificate:
             prior_weights=[[str(k), float(v)] for k, v in self.prior_weights],
             prior_ratio_prefactor_sum=float(self.prior_ratio_prefactor_sum),
             pairwise_overlap_bc=[[str(k), float(v)] for k, v in self.pairwise_overlap_bc],
-            map_error_bound_proxy=float(self.map_error_bound_proxy),
+            map_error_bound_proxy=(None if self.map_error_bound_proxy is None else float(self.map_error_bound_proxy)),
+            distribution_experiment=self.distribution_experiment,
+            observed_log_score_differences=list(self.observed_log_score_differences),
             path_model=str(self.path_model),
             independent_channels_assumed=bool(self.independent_channels_assumed),
             measured_status=str(self.measured_status),
@@ -733,6 +765,9 @@ class CollisionBoundaryReceipt:
     collision_tol_per_dim: float
     collision_exceeds_tol: bool
     action_recommendation: str
+    exact_collision_pairs: int = 0
+    proven_collision_floor: float = 0.0
+    proximity_only: bool = False
 
     def to_record(self) -> dict[str, Any]:
         return dict(
@@ -748,6 +783,9 @@ class CollisionBoundaryReceipt:
             collision_tol_per_dim=float(self.collision_tol_per_dim),
             collision_exceeds_tol=bool(self.collision_exceeds_tol),
             action_recommendation=str(self.action_recommendation),
+            exact_collision_pairs=self.exact_collision_pairs,
+            proven_collision_floor=self.proven_collision_floor,
+            proximity_only=self.proximity_only,
         )
 
 
@@ -755,7 +793,7 @@ class CollisionBoundaryReceipt:
 class ResourceDiscoveryReceipt:
     """Full-cost discovery compression receipt including failed ops and pending work (`GenerativeLearningResource.lean`)."""
     clock: int
-    verified_discovery_count: int
+    verified_discovery_count: int | None
     failed_attempt_count: int
     unmeasured_op_count: int
     pending_op_count: int
@@ -763,20 +801,22 @@ class ResourceDiscoveryReceipt:
     compression_ratios_r: tuple[float, ...]
     paid_costs_c: tuple[float, ...]
     total_paid_cost_Cn: float
-    failed_and_unmeasured_cost: float
+    failed_and_unmeasured_cost: float | None
     pending_cost_c_pending: float
-    total_wall_cost_C: float
-    effective_rate_g: float
-    cumulative_compression_Kn_ratio: float
-    pending_exponent_g_cpending: float
-    pending_overhead_factor: float
-    effective_envelope_with_pending: float
-    cost_unit: str = 'compute_sec_plus_100kib_replay'
+    total_wall_cost_C: float | None
+    effective_rate_g: float | None
+    cumulative_compression_Kn_ratio: float | None
+    pending_exponent_g_cpending: float | None
+    pending_overhead_factor: float | None
+    effective_envelope_with_pending: float | None
+    cost_unit: str = 'recorded_compute_seconds'
+    accounting: dict | None = None
+    rate_status: str = 'unmeasured_no_burden_receipts'
 
     def to_record(self) -> dict[str, Any]:
         return dict(
             clock=int(self.clock),
-            verified_discovery_count=int(self.verified_discovery_count),
+            verified_discovery_count=(None if self.verified_discovery_count is None else int(self.verified_discovery_count)),
             failed_attempt_count=int(self.failed_attempt_count),
             unmeasured_op_count=int(self.unmeasured_op_count),
             pending_op_count=int(self.pending_op_count),
@@ -784,13 +824,15 @@ class ResourceDiscoveryReceipt:
             compression_ratios_r=[float(r) for r in self.compression_ratios_r],
             paid_costs_c=[float(c) for c in self.paid_costs_c],
             total_paid_cost_Cn=float(self.total_paid_cost_Cn),
-            failed_and_unmeasured_cost=float(self.failed_and_unmeasured_cost),
+            failed_and_unmeasured_cost=(None if self.failed_and_unmeasured_cost is None else float(self.failed_and_unmeasured_cost)),
             pending_cost_c_pending=float(self.pending_cost_c_pending),
-            total_wall_cost_C=float(self.total_wall_cost_C),
-            effective_rate_g=float(self.effective_rate_g),
-            cumulative_compression_Kn_ratio=float(self.cumulative_compression_Kn_ratio),
-            pending_exponent_g_cpending=float(self.pending_exponent_g_cpending),
-            pending_overhead_factor=float(self.pending_overhead_factor),
-            effective_envelope_with_pending=float(self.effective_envelope_with_pending),
+            total_wall_cost_C=(None if self.total_wall_cost_C is None else float(self.total_wall_cost_C)),
+            effective_rate_g=(None if self.effective_rate_g is None else float(self.effective_rate_g)),
+            cumulative_compression_Kn_ratio=(None if self.cumulative_compression_Kn_ratio is None else float(self.cumulative_compression_Kn_ratio)),
+            pending_exponent_g_cpending=(None if self.pending_exponent_g_cpending is None else float(self.pending_exponent_g_cpending)),
+            pending_overhead_factor=(None if self.pending_overhead_factor is None else float(self.pending_overhead_factor)),
+            effective_envelope_with_pending=(None if self.effective_envelope_with_pending is None else float(self.effective_envelope_with_pending)),
             cost_unit=str(self.cost_unit),
+            accounting=self.accounting,
+            rate_status=self.rate_status,
         )

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import math
+import time
 
 import torch
 
@@ -88,6 +89,9 @@ def configure(engine, config=None, *, damping: float = DEFAULT_DAMPING,
         last_anchor_scale=1.0,
         last_infeasible_anchors=0,
         last_g_dot_delta=0.0,
+        **({k: existing[k] for k in ('formal_transaction_count', 'anchor_reference',
+             'anchor_reference_hash', 'anchor_reference_key', 'executed_step_certificates')
+            if k in existing} if isinstance(existing, dict) else {}),
     )
     engine._encoder_metric_cache = None
     from scripts.ib_local import run_navigation_residual_wood as legacy
@@ -574,7 +578,42 @@ def apply_to_step(engine):
         return
     before = weight.detach().clone()
     g_pre = None if weight.grad is None else weight.grad.detach().clone()
-    yield
+    # Freeze the anchor identity BEFORE the optimizer transaction. Revision or
+    # eviction creates a new segment; reports never manufacture this identity.
+    from scripts.ib_local.compositional_contracts import build_functional_reference
+    from scripts.ib_local.generative_contract_runtime import content_hash
+    anchors_before = [dict(a) for a in st.get('anchors', ())]
+    anchor_key = content_hash(anchors_before)
+    clock_before = int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0)
+    archive = getattr(engine.model, '_causal_archive', None)
+    if st.get('anchor_reference_key') != anchor_key:
+        clk = int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0)
+        ref = build_functional_reference(target_signature='fixed_encoder_anchor_readouts',
+            target_ports=('encoder',), target_dim=len(anchors_before) * int(weight.shape[0]),
+            target_metric='squared_anchor_preservation_error', participant_scope='body',
+            coordinate_version=f'anchor:{anchor_key}', belief_snapshot_key=f'anchors:{anchor_key}',
+            evaluation_event_ids=tuple(str(a.get('episode_id', '')) for a in anchors_before),
+            resource_clock_interval=(clk, clk), frozen_pre_outcome=True)
+        st['anchor_reference'] = ref.to_record()
+        st['anchor_reference_hash'] = ref.reference_hash
+        st['anchor_reference_key'] = anchor_key
+        if archive is not None:
+            from scripts.ib_local.generative_contract_runtime import register_functional_reference
+            register_functional_reference(archive, ref, clock=clk)
+    st['formal_transaction_count'] = int(st.get('formal_transaction_count', 0)) + 1
+    transaction_id = f'encoder_step:{clock_before}:{st["formal_transaction_count"]}'
+    transaction_started = time.perf_counter()
+    def record_transaction_cost(phase='optimizer_and_encoder_projection'):
+        if archive is not None:
+            from scripts.ib_local.generative_contract_runtime import record_cost
+            record_cost(archive, cost_id=transaction_id, operation_id=transaction_id, phase=phase,
+                clock=int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0),
+                compute_ms=1000. * (time.perf_counter() - transaction_started))
+    try:
+        yield
+    except BaseException:
+        record_transaction_cost('failed_optimizer_transaction')
+        raise
     with torch.no_grad():
         d0 = weight.detach() - before
         if float(d0.abs().max().item()) == 0.0:
@@ -583,6 +622,7 @@ def apply_to_step(engine):
             st['last_anchor_scale'] = 1.0
             st['last_infeasible_anchors'] = 0
             st['last_g_dot_delta'] = 0.0
+            record_transaction_cost()
             return
         allowed_mask = d0 != 0
         if bool(st.get('support_restricted', True)):
@@ -599,14 +639,14 @@ def apply_to_step(engine):
         st['last_g_dot_delta'] = (0.0 if g_ref is None else float((g_ref.float() * d_final.float()).sum().item()))
 
         # Record lightweight ExecutedStepCertificate on fixed functional anchors (exact CPD+ESM step).
-        anchors = st.get('anchors') or []
+        anchors = anchors_before
         if anchors:
             from scripts.ib_local.compositional_contracts import compute_executed_step_certificate
             xs_anc = torch.stack([before.new_tensor(a['x']).double() for a in anchors], dim=1)  # [in_dim, K]
             z0_anc = torch.stack([before.new_tensor(a['z0']).double() for a in anchors], dim=1)  # [out_dim, K]
             e_before = (before.double() @ xs_anc) - z0_anc
             e_after = ((before + d_final).double() @ xs_anc) - z0_anc
-            ae_actual = -(d_final.double() @ xs_anc)
+            ae_actual = -((weight.detach() - before).double() @ xs_anc)
             esm_proj_res_sq = float(((d_final - d0).double() @ xs_anc).square().sum().item())
             cpd_gate_m = 1.0
             opt_obj = getattr(engine, 'optimizer', None)
@@ -626,6 +666,9 @@ def apply_to_step(engine):
                 cpd_gate_mean=cpd_gate_m,
                 esm_drift_reduction=float(st.get('last_drift_reduction', 1.0)),
                 esm_anchor_scale=float(a_star),
+                coordinate_version=f'anchor:{anchor_key}',
+                functional_reference_hash=st['anchor_reference_hash'],
+                reference_registered_pre_step=True,
             )
             cert_rec = cert.to_record()
             cert_rec['esm_projection_residual_norm_sq'] = esm_proj_res_sq
@@ -634,6 +677,15 @@ def apply_to_step(engine):
             ring.append(cert_rec)
             if len(ring) > 16:
                 del ring[:-16]
+            record_transaction_cost()
+            if archive is not None and clock_before < clk_now and cert.error_norm_sq_before > 1e-18:
+                from scripts.ib_local.generative_contract_runtime import record_burden
+                record_burden(archive, receipt_id=transaction_id,
+                    reference_hash=st['anchor_reference_hash'], start_clock=clock_before, end_clock=clk_now,
+                    burden_before=cert.error_norm_sq_before, burden_after=cert.error_norm_sq_after_actual,
+                    cost_ids=(transaction_id,), metric='squared_anchor_preservation_error')
+        else:
+            record_transaction_cost()
 
 
 @contextmanager

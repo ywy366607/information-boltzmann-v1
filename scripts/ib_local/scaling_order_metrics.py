@@ -114,6 +114,9 @@ def compute_operator_and_structure_metrics(
     # 1. Spectral gap: shared induced templates vs isolated single-relation pockets.
     shared_x_rows = []
     isolated_x_rows = []
+    shared_event_ids = []
+    shared_seen = set()
+    isolated_event_ids = []
     used_probe_ref_ids: set[str] = set()
     for t in induced[:6]:
         used_probe_ref_ids.update(t.evidence_refs)
@@ -126,6 +129,11 @@ def compute_operator_and_structure_metrics(
                     pass
         facts = st2._load_fact_group(archive, eids, max_facts=128) if archive is not None and eids else ()
         if facts:
+            facts = tuple(f for f in facts if f.fact_id and f.fact_id not in shared_seen)
+            shared_seen.update(f.fact_id for f in facts)
+            if not facts:
+                continue
+            shared_event_ids.extend(int(f.fact_id.split(':', 1)[1]) for f in facts)
             tx, _, _ = st2._encode_facts(model, facts)
             shared_x_rows.append(tx)
 
@@ -145,6 +153,7 @@ def compute_operator_and_structure_metrics(
             if facts:
                 ix, _, _ = st2._encode_facts(model, facts)
                 isolated_x_rows.append(ix)
+                isolated_event_ids.append(tuple(int(f.fact_id.split(':', 1)[1]) for f in facts))
 
     shared_spec = (
         _matrix_spectral_metrics(torch.cat(shared_x_rows, 0))
@@ -356,6 +365,7 @@ def compute_operator_and_structure_metrics(
         coordinate_version=cver_now,
         evaluation_event_ids=tuple(str(f.fact_id) for f in probe_facts if getattr(f, 'fact_id', '')),
         resource_clock_interval=(0, clock_now),
+        frozen_pre_outcome=False,
     )
 
     shared_data_cert = None
@@ -364,16 +374,18 @@ def compute_operator_and_structure_metrics(
         sy_dummy = torch.zeros((sx_cat.shape[0], max(1, d_enc_out)), device=sx_cat.device, dtype=sx_cat.dtype)
         st_shared = pss.PrimalSufficientStats.from_design(
             sx_cat, sy_dummy, coord_ver=cver_now, mapping_ver=mver_now, clock=clock_now,
+            evidence_eids=tuple(shared_event_ids),
         )
         shared_data_cert = pss.compute_data_evidence_certificate(
             st_shared, ridge=ridge, basis_source='full_relation_feature_identity',
         ).to_record()
 
     isolated_data_certs = []
-    for ix in isolated_x_rows[:4]:
+    for ix, event_ids in zip(isolated_x_rows[:4], isolated_event_ids[:4]):
         iy_dummy = torch.zeros((ix.shape[0], max(1, d_enc_out)), device=ix.device, dtype=ix.dtype)
         st_iso = pss.PrimalSufficientStats.from_design(
             ix, iy_dummy, coord_ver=cver_now, mapping_ver=mver_now, clock=clock_now,
+            evidence_eids=event_ids,
         )
         isolated_data_certs.append(
             pss.compute_data_evidence_certificate(
@@ -406,6 +418,9 @@ def compute_operator_and_structure_metrics(
             esm_anchor_scale=float(r.get('esm_anchor_scale', 1.0)),
             coordinate_version=str(r.get('coordinate_version', '')),
             functional_reference_hash=str(r.get('functional_reference_hash', '')),
+            certificate_kind=str(r.get('certificate_kind', 'legacy_unverified')),
+            operator_bound_available=bool(r.get('operator_bound_available', False)),
+            reference_registered_pre_step=bool(r.get('reference_registered_pre_step', False)),
         )
         for r in raw_step_ring
         if isinstance(r, dict)
@@ -473,6 +488,8 @@ def compute_operator_and_structure_metrics(
             optimizer_has_cpd_state=bool(coherence_tel['has_cpd_state']),
         ),
         formal_contracts=dict(
+            schema=2,
+            reference_status='retrospective_report_references_are_receipt_specific',
             functional_reference=fref.to_record(),
             functional_reference_hash=fref.reference_hash,
             data_evidence=dict(

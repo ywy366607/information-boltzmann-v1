@@ -1,0 +1,68 @@
+{
+  "schema": 2,
+  "base_commit": "e20be24",
+  "git_head": "e20be24efc8c47b180832f4e7614ab4a866c288e",
+  "scope": "runtime receipt semantics, production boundary wiring, mathematical and interface verification",
+  "production_training_runs": 0,
+  "paid_mother_calls": 0,
+  "production_checkpoint_reads": 0,
+  "python_tests": {
+    "tests": 100,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit": "scratch/contract-runtime-accepted-tests.xml",
+    "includes": [
+      "Stage I-IV",
+      "primal statistics",
+      "encoder metric",
+      "event receive-express-receive",
+      "checkpoint restoration",
+      "mathematical counterexamples"
+    ]
+  },
+  "lean": {
+    "passed": true,
+    "theorem_count": 50,
+    "all_proof_hashes_current": true,
+    "compiler_and_axiom_audit": "scratch/cgb_generative_runtime_repair_20261128/lean/verification.json",
+    "verifies": "mathematical conditional contracts; Python refinement is checked separately"
+  },
+  "current_runtime_signatures_present": true,
+  "source_hashes": {
+    "scripts/ib_local/generative_contract_runtime.py": "15db492391f218701b3747dae90505de4cca5336d3cd92fae3df5e8808c34c00",
+    "scripts/ib_local/compositional_contracts.py": "01a1437765ca9e87c88d91c3887bc046aff14d9db5e8c77debe3c9753252b438",
+    "scripts/ib_local/causal_use_value.py": "b858df758173490765c5c76b3974d43f6555383acfda35ee8fe13872219f6ede",
+    "scripts/ib_local/encoder_subspace_metric.py": "6b879eca484f38671ca822367d14b2c3f8532d92061914e7922cc91599112c22",
+    "scripts/ib_local/event_world_runtime.py": "f2056cdfd637ca49a02c29bbcb9b8e966a3ccd37f4d433f6a5a813a7451aa826",
+    "scripts/ib_local/primal_sufficient_stats.py": "c932557d530abb0797549bd0bd054edb9d70745d9ca417e0c294596afddb67da",
+    "scripts/ib_local/scaling_order_metrics.py": "bb1045bd9f8253bcb891cccd756b0b8c757e84ae2f7d95a915eeb25ef8b6093d",
+    "scripts/ib_local/stage2_generative_templates.py": "7f9f31c40d7ee6b9f26f0ee3ff0dd1f58cc6129c0c0705231d42b82d98a04ab3",
+    "scripts/ib_local/stage3_autocatalytic_loop.py": "2363bc43b9dd70077491938262d6485540edc8efbd17b7ce0b0a39be9036821b",
+    "scripts/check_generative_learning_formal_contracts.py": "480de6a1ddc9414e256112f4f38c199375d95a4ab991cc7b6ee069aa84276a99",
+    "tests/test_generative_contract_semantics.py": "654a97032d1aaaa786b4c2b06fe4d1381ee1dc1b81ddcde244a9c68879ad9fb9",
+    "tests/test_formal_contract_receipts.py": "7a6aabffb076e4bd9666adc7abbc4373dbb68296579e36d32fe00319b657865b",
+    "tests/test_compositional_laws.py": "8e6535069d6ca232ed7db611e2c08455d0f2ab98e18e056a2a7d60b34194ae11",
+    "scripts/ib_local/test_v21_event_driven_social_world.py": "7503a596c927767cab0e47b0025edc3d10d3a324d05a3b3bd0f9dae0a9b1531f",
+    "requirements.txt": "89f99975fd92dfac4c65cd415798fc4e619f75f8bcdc9ecd2b4414df306883cb",
+    "pyproject.toml": "beabf8bdd236eb41d334f8d40e85eccc32cda6af67bfba08017be59d703c708b"
+  },
+  "implemented": [
+    "immutable pre-world normalized predictive snapshots with frozen encoder frames and candidate versions",
+    "delayed outcome scoring from original prediction, including real event-world production path",
+    "conditional marginal-CDF overlap upper estimates, per-generating-candidate MAP bounds, explicit realizability assumption",
+    "full matrix/JVP operator API and perturbation-aware compatible-step recurrence",
+    "actual encoder anchor transactions recorded as observed displacement, without a fabricated global contraction certificate",
+    "exact shared-code collision distinction; proximity warning and bounded-prediction-distance helper",
+    "deduplicated shared evidence and coordinate/version checks; source-roundoff-aware eigen residuals",
+    "unique actual resource receipts and historical overlap inventory kept separate",
+    "actual burden observations and pre-validation frozen resource-rate snapshots"
+  ],
+  "active_premise_status": {
+    "full_body_cpd_functional_operator": "not_instantiated; observed anchor displacement retained",
+    "overlap_bound": "numerical single-event conditional upper estimate; not interval arithmetic or a path exponent",
+    "lifetime_cost_coverage": false,
+    "convergence_or_scaling_capability_claim": false
+  },
+  "documentation": "docs/information_boltzmann/CGB_GENERATIVE_CONTRACT_RUNTIME_REPAIR_20261128.md"
+}

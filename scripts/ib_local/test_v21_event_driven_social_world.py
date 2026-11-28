@@ -371,6 +371,11 @@ def test_native_receive_expression_receive_preserves_body_loop(tmp_path, monkeyp
         engine.world = port
         port.attach_engine(engine)
         gp = gp_mod.configure(engine)
+        from dataclasses import replace
+        from scripts.ib_local import stage2_generative_templates as st2
+        st2.configure(engine)
+        seed = st2._default_seed_templates()[0]
+        st2.save_template(archive, replace(seed, template_id='native:prequential', metadata={}), clock=0)
         directions = torch.randn(engine.model.encoder.out_features, 4)
         ev = adapter.commit_external_message(producer_id='mother', text='Look at the red balloon.', available_at=1.)
         # Deterministic routing for an interface test; expression remains the real body.
@@ -416,6 +421,10 @@ def test_native_receive_expression_receive_preserves_body_loop(tmp_path, monkeyp
         assert third['mother_boundary']['stored']
         assert engine.prev['g'] == third['metal_g']
         assert engine._event_pending_expression is None
+        # The REAL receive/express/receive loop scores the original pre-world
+        # distributions after learning has advanced, without paid API calls.
+        assert archive.db.execute('SELECT COUNT(*) FROM generative_prediction_outcomes').fetchone()[0] >= 1
+        assert archive.db.execute('SELECT COUNT(*) FROM generative_prediction_scores').fetchone()[0] >= 1
     finally:
         archive.close()
 

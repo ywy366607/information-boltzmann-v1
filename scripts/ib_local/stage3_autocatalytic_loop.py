@@ -1690,6 +1690,7 @@ def run_stage3_closed_loop_step(
     clock: int = 0,
 ) -> dict:
     """Execute one non-blocking Stage III second-order autocatalytic closed-loop step."""
+    contract_started = time.perf_counter()
     model = engine.model
     archive = getattr(model, '_causal_archive', None)
     threshold = int(getattr(engine, 'stage3_stagnation_threshold', 4) or 4)
@@ -1798,6 +1799,15 @@ def run_stage3_closed_loop_step(
         participation_ratios=part_ratios,
     )
 
+    if archive is not None:
+        from scripts.ib_local.generative_contract_runtime import ensure_tables, record_cost
+        ensure_tables(archive)
+        invocation = int(archive.db.execute("SELECT COUNT(*) FROM generative_cost_receipts WHERE phase='stage2_discovery_and_stage3'").fetchone()[0])
+        record_cost(archive, cost_id=f'stage23:{clock}:{invocation}', operation_id=str(active_op_id or f'stage23:{clock}:{invocation}'),
+            phase='stage2_discovery_and_stage3', clock=clock,
+            compute_ms=float((stage2_diag or {}).get('elapsed_ms', 0.) or 0.) + 1000. * (time.perf_counter() - contract_started),
+            replay_bytes=int((stage2_diag or {}).get('replay_bytes', 0) or 0) + int((recall_diag or {}).get('replay_bytes', 0) or 0))
+
     return dict(
         ran=True,
         stagnation=stag,
@@ -1819,159 +1829,55 @@ def _op_normalized_cost(cost_ms: float, replay_bytes: int, external_bytes: int =
     return float(c_ms + c_rep + c_ext)
 
 
-def compute_resource_discovery_receipt(archive, *, clock: int = 0):
-    """Aggregate full paid discovery costs, failed/unmeasured ops, and pending unfinished work.
+def compute_resource_discovery_receipt(archive, *, clock: int = 0, rate_cutoff_clock: int | None = None):
+    """Actual cost receipts plus separately identified legacy coverage and burden observations.
 
-    Instantiates `GenerativeLearningResource.lean`:
-      - `resource_normalized_compression_bound` (`K_n = K_0 prod r_k <= K_0 exp(-g C_n)`)
-      - `unfinished_work_paid_in_resource_bound` (`exp(g c_pending)` overhead factor)
-      - `discovery_count_le_paid_budget` & `positive_cost_and_bounded_gain_lower_envelope`
+    Prediction-score gains never become residual-burden ratios. Active template
+    counts never become verified discoveries. A rate needs contiguous measured
+    burden receipts and a frozen fit/validation cutoff.
     """
-    from scripts.ib_local.compositional_contracts import (
-        ResourceDiscoveryReceipt,
-        template_counterfactual_score,
-    )
-    from scripts.ib_local import stage2_generative_templates as st2
-
+    from scripts.ib_local.compositional_contracts import ResourceDiscoveryReceipt
+    from scripts.ib_local import generative_contract_runtime as rt
     if archive is None:
-        return ResourceDiscoveryReceipt(
-            clock=int(clock),
-            verified_discovery_count=0,
-            failed_attempt_count=0,
-            unmeasured_op_count=0,
-            pending_op_count=0,
-            probation_template_count=0,
-            compression_ratios_r=(),
-            paid_costs_c=(),
-            total_paid_cost_Cn=0.0,
-            failed_and_unmeasured_cost=0.0,
-            pending_cost_c_pending=0.0,
-            total_wall_cost_C=0.0,
-            effective_rate_g=0.0,
-            cumulative_compression_Kn_ratio=1.0,
-            pending_exponent_g_cpending=0.0,
-            pending_overhead_factor=1.0,
-            effective_envelope_with_pending=1.0,
-        )
-
-    ensure_stage3_tables(archive)
-    st2.ensure_stage2_tables(archive)
-
-    # 1. Gather all learning-op costs split cleanly by settled / unmeasured / pending.
-    op_rows = archive.db.execute(
-        'SELECT op_id, status, cost_ms, replay_bytes, produced_template_ids_json, realized_return '
-        'FROM stage3_learning_ops ORDER BY created_clock ASC'
-    ).fetchall()
-    unmeasured_count = 0
-    pending_count = 0
-    failed_unmeasured_cost = 0.0
-    pending_cost = 0.0
-    cost_by_tid: dict[str, float] = {}
-    for op_id, status, c_ms, r_bytes, prod_json, r_ret in op_rows:
-        op_c = max(1e-4, _op_normalized_cost(float(c_ms or 0.0), int(r_bytes or 0)))
-        st_s = str(status or 'pending')
-        prod_tids = [str(x) for x in json.loads(prod_json or '[]')]
-        if st_s == 'pending':
-            pending_count += 1
-            pending_cost += op_c
-        elif st_s == 'unmeasured':
-            unmeasured_count += 1
-            failed_unmeasured_cost += op_c
-        else:
-            if prod_tids:
-                share = op_c / float(len(prod_tids))
-                for tid in prod_tids:
-                    cost_by_tid[tid] = cost_by_tid.get(tid, 0.0) + share
-            else:
-                failed_unmeasured_cost += op_c
-
-    # 2. Gather failed proposal attempts & template-level proposal costs from stage3_proposal_stats.
-    failed_attempts = 0
-    prop_rows = archive.db.execute(
-        'SELECT template_id, attempts, hits, total_cost_ms, payload FROM stage3_proposal_stats'
-    ).fetchall()
-    for tid, att, hits, tc_ms, raw_p in prop_rows:
-        mp = _read_proposal_record_payload(raw_p, int(att), int(hits), 0.0)
-        p_cnt = int(mp['proposed_count'])
-        v_cnt = int(mp['verified_count'])
-        misses = max(0, p_cnt - v_cnt)
-        failed_attempts += misses
-        c_prop = _op_normalized_cost(float(tc_ms or 0.0), 0)
-        if v_cnt == 0:
-            failed_unmeasured_cost += c_prop
-        else:
-            cost_by_tid[str(tid)] = max(cost_by_tid.get(str(tid), 0.0), c_prop)
-
-    # 3. Classify verified discoveries vs still-probation templates (probation adds to c_pending).
-    all_tmpls = st2.list_templates(archive, active_only=False)
-    r_list: list[float] = []
-    c_list: list[float] = []
-    probation_count = 0
-    for t in all_tmpls:
-        if t.metadata.get('seed'):
-            continue
-        lc = str(t.metadata.get('lifecycle_status', 'active'))
-        is_comp = bool(t.metadata.get('composed_from'))
-        t_cost = max(1e-3, float(cost_by_tid.get(str(t.template_id), 0.01)))
-        if lc == 'probation':
-            probation_count += 1
-            pending_cost += t_cost
-            continue
-        if not t.active or lc == 'retired':
-            failed_unmeasured_cost += t_cost
-            continue
-        # Verified active discovery: extract positive compression proxy strictly from heldout/counterfactual gain.
-        cf_q = template_counterfactual_score(t)
-        gain_per_dim = 0.0
-        if is_comp and cf_q.measured_status == 'measured' and float(cf_q.value) > 0.0:
-            gain_per_dim = float(cf_q.value)
-        elif 'heldout_gain_nats' in t.metadata and float(t.metadata.get('heldout_gain_nats') or 0.0) > 0.0:
-            gain_per_dim = float(t.metadata['heldout_gain_nats'])
-        elif float(t.metadata.get('cross_transfer_gain') or 0.0) > 0.0:
-            gain_per_dim = float(t.metadata['cross_transfer_gain'])
-        if gain_per_dim > 0.0:
-            # Compression ratio r_k = exp(-gain_per_dim) in (0, 1).
-            r_k = math.exp(-min(10.0, gain_per_dim))
-            r_list.append(float(r_k))
-            c_list.append(float(t_cost))
-
-    # Amortize failed/unmeasured overhead honestly across total paid cost C_n.
-    paid_discoveries_sum = sum(c_list)
-    total_paid_Cn = float(paid_discoveries_sum + failed_unmeasured_cost)
-    total_wall_C = float(total_paid_Cn + pending_cost)
-
-    cum_r = 1.0
-    for r_k in r_list:
-        cum_r *= r_k
-
-    # Effective certified rate g satisfying K_n = prod r_k <= exp(-g * C_n) across ALL paid cost C_n.
-    if r_list and total_paid_Cn > 1e-12 and cum_r < 1.0:
-        g_eff = max(0.0, -math.log(max(cum_r, 1e-30)) / total_paid_Cn)
+        accounting = dict(cost_receipt_count=0, compute_ms=0., replay_bytes=0, external_bytes=0,
+                          burden_receipts=[], rate_status='unmeasured_no_archive')
+        ops, proposals, templates = [], [], []
     else:
-        g_eff = 0.0
-
-    pend_exp = float(g_eff * pending_cost)
-    pend_overhead = float(math.exp(min(50.0, pend_exp)))
-    env_with_pending = float(math.exp(max(-50.0, min(50.0, -g_eff * total_paid_Cn + pend_exp))))
-
+        ensure_stage3_tables(archive)
+        from scripts.ib_local import stage2_generative_templates as st2
+        accounting = rt.resource_summary(archive, cutoff_clock=rate_cutoff_clock)
+        ops = archive.db.execute('SELECT op_id,status,cost_ms,replay_bytes FROM stage3_learning_ops').fetchall()
+        proposals = archive.db.execute('SELECT template_id,attempts,hits,total_cost_ms,payload FROM stage3_proposal_stats').fetchall()
+        templates = st2.list_templates(archive, active_only=False)
+    # Old aggregate rows cannot be uniquely linked to proposal timing; expose
+    # them as a separate historical inventory rather than sum or max them twice.
+    accounting['legacy_inventory'] = dict(
+        operation_compute_ms=sum(float(o[2] or 0.) for o in ops),
+        operation_replay_bytes=sum(int(o[3] or 0) for o in ops),
+        proposal_aggregate_compute_ms=sum(float(p[3] or 0.) for p in proposals),
+        overlap_between_legacy_tables='unknown_not_added_to_unique_receipts',
+    )
+    pending_ops = [o for o in ops if o[1] == 'pending']
+    accounting['pending_operation_ids'] = [str(o[0]) for o in pending_ops]
+    accounting['pending_recorded_compute_ms'] = sum(float(o[2] or 0.) for o in pending_ops)
+    accounting['future_waiting_cost_bound'] = None
+    accounting['complete_lifetime_cost_coverage'] = False
+    failed = sum(max(0, int(_read_proposal_record_payload(p[4], p[1], p[2], 0.)['proposed_count'])
+                       - int(_read_proposal_record_payload(p[4], p[1], p[2], 0.)['verified_count'])) for p in proposals)
+    burdens = accounting['burden_receipts']
+    ratios = tuple(b['burden_after'] / b['burden_before'] for b in burdens)
     return ResourceDiscoveryReceipt(
-        clock=int(clock),
-        verified_discovery_count=len(r_list),
-        failed_attempt_count=int(failed_attempts),
-        unmeasured_op_count=int(unmeasured_count),
-        pending_op_count=int(pending_count),
-        probation_template_count=int(probation_count),
-        compression_ratios_r=tuple(r_list),
-        paid_costs_c=tuple(c_list),
-        total_paid_cost_Cn=total_paid_Cn,
-        failed_and_unmeasured_cost=float(failed_unmeasured_cost),
-        pending_cost_c_pending=float(pending_cost),
-        total_wall_cost_C=total_wall_C,
-        effective_rate_g=float(g_eff),
-        cumulative_compression_Kn_ratio=float(cum_r),
-        pending_exponent_g_cpending=pend_exp,
-        pending_overhead_factor=pend_overhead,
-        effective_envelope_with_pending=env_with_pending,
+        clock=int(clock), verified_discovery_count=None,  # discovery effects require their own validated receipts
+        failed_attempt_count=failed, unmeasured_op_count=sum(o[1] == 'unmeasured' for o in ops),
+        pending_op_count=len(pending_ops),
+        probation_template_count=sum(t.metadata.get('lifecycle_status') == 'probation' for t in templates),
+        compression_ratios_r=ratios, paid_costs_c=(),
+        total_paid_cost_Cn=accounting['compute_ms'] / 1000., failed_and_unmeasured_cost=None,
+        pending_cost_c_pending=accounting.get('pending_recorded_compute_ms', 0.) / 1000.,
+        total_wall_cost_C=None, effective_rate_g=None,
+        cumulative_compression_Kn_ratio=None, pending_exponent_g_cpending=None,
+        pending_overhead_factor=None, effective_envelope_with_pending=None,
+        accounting=accounting, rate_status=accounting['rate_status'],
     )
 
 
