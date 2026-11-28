@@ -1212,8 +1212,10 @@ def test_out_of_scope_baseline_probation_comp_slot_and_mother_v2(tmp_path):
             archive, None, base_st, max_facts=2, source_condition=s_in, include_templates=True, return_provenance=True,
         )
         tids_selected = [tid for tid, _ in prov['template_ids']]
+        trial_tids = [tr.template_id for tr in prov['trial_requests']]
         assert 'tmpl:scoped_atomic' in tids_selected
-        assert 'tmpl:comp_prob_trial' in tids_selected
+        assert 'tmpl:comp_prob_trial' not in tids_selected
+        assert 'tmpl:comp_prob_trial' in trial_tids
 
         # 2b. Probation composed template carries exact 0.0 live perturbation weight in mixture,
         #     and after promotion (mean per-dim gain ~0.25) competes commensurably with atomic (total-sum DL 120.0).

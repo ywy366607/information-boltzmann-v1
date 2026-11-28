@@ -154,6 +154,7 @@ class RelationState:
     prior_feature_mask: str | None = field(default=None, compare=False, repr=False)
     prior_structure_signature: str = field(default='', compare=False, repr=False)
     prior_structure_components: tuple[dict, ...] = field(default=(), compare=False, repr=False)
+    trial_requests: tuple = field(default=(), compare=False, repr=False)
 
 
 def revise(state: RelationState, evidence: Evidence, *, model=None) -> RelationState:
@@ -615,11 +616,21 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
         is_response_port(kind)
         and mother is None
         and feature_mask is None
-        and len(prior_components) >= 2
+        and len(prior_components) >= 1
     ):
         comp_dists = []
         raw_weights = []
-        for comp in prior_components:
+        # Canonicalize component order before evaluation so permutation invariance holds strictly.
+        ordered_components = sorted(
+            prior_components,
+            key=lambda c: (
+                str(c.get('template_id') or ''),
+                int(c.get('version', 1) or 1),
+                str(c.get('feature_mask') or ''),
+                str(c.get('structure_signature') or ''),
+            ),
+        )
+        for comp in ordered_components:
             w_c = float(comp.get('weight', 0.0) or 0.0)
             if w_c <= 0.0:
                 continue
@@ -641,6 +652,27 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
             )
             comp_dists.append((comp, d_c))
             raw_weights.append(w_c)
+        if len(comp_dists) == 0:
+            # Explicit 0-component contract: fall back to clean template-free baseline (never stale prior slots).
+            clean_state = replace(
+                state,
+                prior_constraints=(),
+                prior_weight=0.0,
+                prior_template_ids=(),
+                prior_scope='none',
+                prior_sufficient_stats=None,
+                prior_feature_mask=None,
+                prior_structure_signature='',
+                prior_structure_components=(),
+            )
+            return mechanism(
+                model, clean_state, source, action,
+                kind=kind, mother=None, ridge=ridge, momentum=momentum,
+                exclude=exclude, exclude_fact=exclude_fact, legacy=legacy, feature_mask=None,
+            )
+        if len(comp_dists) == 1:
+            # Exact compositional identity: Mix[(1, P), (0, Q)] == Mix[(1, P)] == P.
+            return comp_dists[0][1]
         if len(comp_dists) >= 2:
             dev_m = comp_dists[0][1]['mean'].device
             dt_m = comp_dists[0][1]['mean'].dtype
@@ -671,7 +703,11 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                 for wk, (comp, d) in zip(w_t.tolist(), comp_dists)
             )
             ref_d = next((d for c, d in comp_dists if c.get('feature_mask') is None), comp_dists[0][1])
-            ptids = tuple(getattr(state, 'prior_template_ids', ()))
+            active_ptids = tuple(
+                (str(c.get('template_id')), int(c.get('version', 1) or 1))
+                for c, _ in comp_dists
+                if c.get('template_id') and not str(c.get('template_id')).startswith('prior:')
+            )
             total_prior_cnt = sum(int(d.get('prior_count', 0) or 0) for _, d in comp_dists)
             out_mix = dict(
                 ref_d,
@@ -681,12 +717,12 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                 mixture_components=mix_comps,
                 used_persistent_stats=any(bool(d.get('used_persistent_stats', False)) for _, d in comp_dists),
                 prior_count=total_prior_cnt,
-                prior_template_ids=ptids,
+                prior_template_ids=active_ptids,
                 prior_scope=str(getattr(state, 'prior_scope', 'none')),
                 feature_mask=None,
                 ref_feature_mask=ref_d.get('feature_mask'),
             )
-            if total_prior_cnt > 0 and ptids:
+            if total_prior_cnt > 0 and active_ptids:
                 model._last_executed_templates = [
                     dict(
                         template_id=str(tid),
@@ -694,7 +730,7 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                         participation='shared_prior_mixture',
                         prior_count=total_prior_cnt,
                     )
-                    for tid, ver in ptids
+                    for tid, ver in active_ptids
                 ]
             return out_mix
     from scripts.ib_local.learnable_precision_scales import effective_ridge

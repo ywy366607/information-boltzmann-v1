@@ -326,8 +326,10 @@ def compute_template_disagreement_voi(
             dtype=torch.float32,
         )
     elif len(pool) >= 1:
+        from scripts.ib_local.compositional_contracts import template_predictive_score
+        enc_dim_v = int(getattr(getattr(model, 'encoder', None), 'out_features', 1) or 1)
         w_base = torch.tensor(
-            [1.0 + max(0.0, float(t.dl_gain_nats)) * 0.1 for t in pool],
+            [1.0 + max(0.0, float(template_predictive_score(t, enc_dim=enc_dim_v).value)) for t in pool],
             dtype=torch.float32,
         )
     else:
@@ -661,7 +663,7 @@ def recall_for_disambiguation(
                 ll_list.append(float(ll_r.sum()))
             log_post = (
                 torch.tensor(ll_list, dtype=torch.float64, device=ev.source.device)
-                + st2.template_log_prior(elig, device=ev.source.device, dtype=torch.float64)
+                + st2.template_log_prior(elig, device=ev.source.device, dtype=torch.float64, model=model)
             )
             resp_probs = log_post.softmax(0).tolist()
             ep_resp: dict[str, float] = {}
@@ -1008,6 +1010,10 @@ def proposal_distribution(
     pool = list(templates or ())
     if not pool:
         return {}
+    from scripts.ib_local.compositional_contracts import template_proposal_bonus
+    eng_p = getattr(archive, 'engine', None) if archive is not None else None
+    mdl_p = None if eng_p is None else getattr(eng_p, 'model', None)
+    enc_dim_p = int(getattr(getattr(mdl_p, 'encoder', None), 'out_features', 0) or 0)
     logits: list[float] = []
     p_hits: list[float] = []
     costs: list[float] = []
@@ -1031,7 +1037,9 @@ def proposal_distribution(
         app_pen = 0.0
         if context_source is not None and not bool(t.applicable(context_source).all()):
             app_pen = -5.0
-        score = math.log(max(p_n, 1e-6)) + 0.25 * max(0.0, float(t.dl_gain_nats)) + cf_bonus + app_pen
+        t_dim = enc_dim_p if enc_dim_p > 0 else int((t.metadata or {}).get('enc_dim', 1) or 1)
+        prop_bonus = float(template_proposal_bonus(t, enc_dim=t_dim).value)
+        score = math.log(max(p_n, 1e-6)) + prop_bonus + cf_bonus + app_pen
         logits.append(score)
         p_hits.append(p_n)
         costs.append(c_n)
@@ -1746,7 +1754,11 @@ def run_stage3_closed_loop_step(
 
     max_voi_val = max((float(v.get('voi', 0.0)) for v in voi_map.values()), default=0.0)
     mean_hit_val = (sum(v['hit_rate'] for v in prop.values()) / float(len(prop))) if prop else 0.5
-    mean_dl_val = (sum(max(0.0, float(t.dl_gain_nats)) for t in non_seed) / float(len(non_seed))) if non_seed else 0.0
+    from scripts.ib_local.compositional_contracts import template_predictive_score
+    enc_dim_m = int(getattr(getattr(engine.model, 'encoder', None), 'out_features', 1) or 1)
+    mean_dl_val = (
+        sum(max(0.0, float(template_predictive_score(t, enc_dim=enc_dim_m).value)) for t in non_seed) / float(len(non_seed))
+    ) if non_seed else 0.0
     state_feats = [
         min(1.0, float(len(non_seed)) / 16.0),
         min(1.0, float(stag['consecutive_stagnant']) / float(max(1, threshold))),

@@ -246,9 +246,10 @@ def step(engine, directions, *, now=None, budget_bytes=None):
         dispatch = engine._event_dispatch_receipt
         chosen_q_state = getattr(engine, '_program_question_state', None)
         chosen_ptids = tuple(getattr(chosen_q_state, 'prior_template_ids', ()) or ())
-        if chosen_ptids:
+        chosen_trials = tuple(getattr(chosen_q_state, 'trial_requests', ()) or ())
+        if chosen_ptids or chosen_trials:
             prior_n = len(getattr(chosen_q_state, 'prior_constraints', ()) or ())
-            executed_templates = tuple(
+            exec_list = [
                 dict(
                     template_id=str(tid),
                     version=int(ver),
@@ -256,7 +257,19 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                     prior_count=prior_n,
                 )
                 for tid, ver in chosen_ptids
-            )
+            ]
+            seen_e = {(x['template_id'], x['version']) for x in exec_list}
+            for tr in chosen_trials:
+                key_t = (str(tr.template_id), int(tr.version))
+                if key_t not in seen_e:
+                    seen_e.add(key_t)
+                    exec_list.append(dict(
+                        template_id=key_t[0],
+                        version=key_t[1],
+                        participation='probation_trial',
+                        prior_count=0,
+                    ))
+            executed_templates = tuple(exec_list)
         else:
             executed_templates = tuple(
                 getattr(engine, '_turn_executed_templates', ())
@@ -319,9 +332,10 @@ def step(engine, directions, *, now=None, budget_bytes=None):
         settle_ctx_early = getattr(engine, '_last_decision_settlement_context', None) or {}
         real_base_early = settle_ctx_early.get('base_state')
         real_base_ptids = tuple(getattr(real_base_early, 'prior_template_ids', ()) or ())
-        if real_base_ptids:
+        real_base_trials = tuple(getattr(real_base_early, 'trial_requests', ()) or ())
+        if real_base_ptids or real_base_trials:
             prior_n_early = len(getattr(real_base_early, 'prior_constraints', ()) or ())
-            executed_tmpls = tuple(
+            exec_early = [
                 dict(
                     template_id=str(tid),
                     version=int(ver),
@@ -329,7 +343,19 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                     prior_count=prior_n_early,
                 )
                 for tid, ver in real_base_ptids
-            )
+            ]
+            seen_early = {(x['template_id'], x['version']) for x in exec_early}
+            for tr in real_base_trials:
+                key_t = (str(tr.template_id), int(tr.version))
+                if key_t not in seen_early:
+                    seen_early.add(key_t)
+                    exec_early.append(dict(
+                        template_id=key_t[0],
+                        version=key_t[1],
+                        participation='probation_trial',
+                        prior_count=0,
+                    ))
+            executed_tmpls = tuple(exec_early)
             voi_altered = bool(
                 pending.get('voi_altered_choice', False)
                 if (pending is not None and linked_pending)

@@ -972,7 +972,57 @@ def ensure_sufficient_stats_table(archive) -> None:
             updated_clock INTEGER NOT NULL DEFAULT 0,
             payload TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS template_belief_snapshots (
+            snapshot_key TEXT PRIMARY KEY,
+            template_id TEXT NOT NULL,
+            template_version INTEGER NOT NULL,
+            evidence_digest TEXT NOT NULL,
+            mapping_version TEXT NOT NULL,
+            updated_clock INTEGER NOT NULL DEFAULT 0,
+            payload TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_belief_snapshots_tid_ver
+            ON template_belief_snapshots(template_id, template_version);
     ''')
+
+
+def save_belief_snapshot(archive, ref, stats: PrimalSufficientStats) -> None:
+    if archive is None or ref is None or stats is None:
+        return
+    ensure_sufficient_stats_table(archive)
+    payload = json.dumps(stats.to_record(), sort_keys=True, separators=(',', ':'), allow_nan=False)
+    with archive.db:
+        archive.db.execute(
+            'INSERT OR REPLACE INTO template_belief_snapshots VALUES (?,?,?,?,?,?,?)',
+            (
+                str(ref.snapshot_key),
+                str(ref.template_id),
+                int(ref.template_version),
+                str(ref.evidence_digest),
+                str(ref.mapping_version),
+                int(stats.updated_clock),
+                payload,
+            ),
+        )
+
+
+def load_belief_snapshot(
+    archive,
+    snapshot_key: str,
+    *,
+    device: torch.device | str | None = None,
+    dtype: torch.dtype = torch.float32,
+) -> PrimalSufficientStats | None:
+    if archive is None or not snapshot_key:
+        return None
+    ensure_sufficient_stats_table(archive)
+    row = archive.db.execute(
+        'SELECT payload FROM template_belief_snapshots WHERE snapshot_key=?',
+        (str(snapshot_key),),
+    ).fetchone()
+    if row is None:
+        return None
+    return PrimalSufficientStats.from_record(json.loads(row[0]), device=device, dtype=dtype)
 
 
 def save_template_sufficient_stats(archive, template_id: str, stats: PrimalSufficientStats) -> None:
@@ -1140,47 +1190,97 @@ def rebuild_from_archive(
 
 
 @torch.no_grad()
-def get_or_rebuild_template_stats(
+def belief_at(
+    model,
+    archive,
+    template,
+    *,
+    snapshot_ref=None,
+    clock: int = 0,
+) -> PrimalSufficientStats | None:
+    """Exact version- and evidence-locked belief snapshot for historical replay and counterfactual attribution."""
+    if archive is None or template is None:
+        return None
+    from scripts.ib_local.compositional_contracts import belief_snapshot_ref_for_template
+    from scripts.ib_local.stage1_prior_and_ledger import mapping_version
+    from scripts.ib_local.stage2_generative_templates import _template_feature_mask
+
+    fmask = _template_feature_mask(template)
+    ssig = str(getattr(template, 'structure_signature', '') or '')
+    mver = mapping_version(model, kind='mother', transport=False)
+    ref = (
+        snapshot_ref
+        if snapshot_ref is not None
+        else belief_snapshot_ref_for_template(
+            template, mapping_ver=mver, structure_sig=ssig, feature_mask=fmask,
+        )
+    )
+    dev = model.encoder.weight.device
+    dt = model.encoder.weight.dtype
+    if not ref.evidence_eids:
+        cached_snap = load_belief_snapshot(archive, ref.snapshot_key, device=dev, dtype=dt)
+        if cached_snap is not None and is_coord_fresh(cached_snap, model, structure_sig=ssig, feature_mask=fmask):
+            return cached_snap
+        cached_cur = load_template_sufficient_stats(archive, template.template_id, device=dev, dtype=dt)
+        if (
+            cached_cur is not None
+            and not cached_cur.evidence_eids
+            and is_coord_fresh(cached_cur, model, structure_sig=ssig, feature_mask=fmask)
+        ):
+            return cached_cur
+        return None
+    cached = load_belief_snapshot(archive, ref.snapshot_key, device=dev, dtype=dt)
+    if (
+        cached is not None
+        and is_coord_fresh(cached, model, structure_sig=ssig, feature_mask=fmask)
+        and set(int(e) for e in cached.evidence_eids) == set(int(e) for e in ref.evidence_eids)
+    ):
+        return cached
+    rebuilt = rebuild_from_archive(
+        model, archive, ref.evidence_eids,
+        weights=None, feature_mask=fmask, structure_sig=ssig, clock=clock,
+    )
+    save_belief_snapshot(archive, ref, rebuilt)
+    return rebuilt
+
+
+@torch.no_grad()
+def current_belief(
     model,
     archive,
     template,
     *,
     clock: int = 0,
 ) -> PrimalSufficientStats | None:
+    """Live growing belief for the current latest version of a structure."""
     if archive is None or template is None:
         return None
+    from scripts.ib_local.compositional_contracts import extract_template_eids
     from scripts.ib_local.stage2_generative_templates import _template_feature_mask
+
     fmask = _template_feature_mask(template)
     ssig = str(getattr(template, 'structure_signature', '') or '')
     dev = model.encoder.weight.device
     dt = model.encoder.weight.dtype
     cached = load_template_sufficient_stats(archive, template.template_id, device=dev, dtype=dt)
+    req_eids = extract_template_eids(template)
     if cached is not None and is_coord_fresh(cached, model, structure_sig=ssig, feature_mask=fmask):
-        return cached
+        cached_set = {int(e) for e in cached.evidence_eids}
+        if not req_eids or set(req_eids).issubset(cached_set):
+            return cached
     if cached is not None:
         wmap = cached.weight_map
         eids = [int(e) for e in cached.evidence_eids if int(e) > 0]
         weights: list[float] | None = [float(wmap.get(e, 1.0)) for e in eids]
         seen_eids = set(eids)
-        for ref in getattr(template, 'evidence_refs', ()):
-            if isinstance(ref, str) and ref.startswith('episode:'):
-                try:
-                    reid = int(ref.split(':', 1)[1])
-                except ValueError:
-                    continue
-                if reid > 0 and reid not in seen_eids:
-                    seen_eids.add(reid)
-                    eids.append(reid)
-                    weights.append(1.0)
+        for reid in req_eids:
+            if reid > 0 and reid not in seen_eids:
+                seen_eids.add(reid)
+                eids.append(reid)
+                weights.append(1.0)
     else:
-        eids = []
+        eids = list(req_eids)
         weights = None
-        for ref in getattr(template, 'evidence_refs', ()):
-            if isinstance(ref, str) and ref.startswith('episode:'):
-                try:
-                    eids.append(int(ref.split(':', 1)[1]))
-                except ValueError:
-                    pass
     if not eids:
         return None
     rebuilt = rebuild_from_archive(
@@ -1189,3 +1289,33 @@ def get_or_rebuild_template_stats(
     )
     save_template_sufficient_stats(archive, template.template_id, rebuilt)
     return rebuilt
+
+
+@torch.no_grad()
+def get_or_rebuild_template_stats(
+    model,
+    archive,
+    template,
+    *,
+    exact_snapshot: bool = False,
+    clock: int = 0,
+) -> PrimalSufficientStats | None:
+    """Dispatch cleanly between immutable historical `belief_at` and live `current_belief`."""
+    if archive is None or template is None:
+        return None
+    if exact_snapshot:
+        return belief_at(model, archive, template, clock=clock)
+    req_ver = int(getattr(template, 'version', 1) or 1)
+    latest_ver = None
+    try:
+        row = archive.db.execute(
+            'SELECT version FROM generative_templates WHERE template_id=?',
+            (str(template.template_id),),
+        ).fetchone()
+        if row is not None:
+            latest_ver = int(row[0])
+    except Exception:
+        latest_ver = None
+    if latest_ver is not None and req_ver < latest_ver:
+        return belief_at(model, archive, template, clock=clock)
+    return current_belief(model, archive, template, clock=clock)

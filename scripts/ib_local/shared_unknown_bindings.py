@@ -289,6 +289,7 @@ def _with_constraints(archive, state, question):
             prior_feature_mask=prior_fmask,
             prior_structure_signature=prior_sig,
             prior_structure_components=prior_comps,
+            trial_requests=tuple(prior_prov.get('trial_requests', ())),
         )
     return bound_st
 
@@ -474,6 +475,7 @@ def candidates(engine, state, source, initial_action, target_raw, anchor, *,
                     prior_feature_mask=p_fmask,
                     prior_structure_signature=p_ssig,
                     prior_structure_components=p_comps,
+                    trial_requests=tuple(prior_prov.get('trial_requests', ())),
                 )
         if getattr(model,'joint_relation_update_schema',None)==1:
             canonical=getattr(model,'joint_relation_update_revision',1)>=3

@@ -263,7 +263,7 @@ def collect_shared_prior_facts(
     from scripts.ib_local.causal_relation_program import is_response_port
     from scripts.ib_local.shared_unknown_bindings import _evidence
 
-    empty_prov = dict(template_ids=(), prior_scope='none', counts={})
+    empty_prov = dict(template_ids=(), trial_requests=(), prior_scope='none', counts={})
     if archive is None or max_facts <= 0:
         return ((), empty_prov) if return_provenance else ()
 
@@ -272,6 +272,7 @@ def collect_shared_prior_facts(
     scope_counts: dict[str, int] = {}
     used_templates: list[tuple[str, int]] = []
     seen_templates: set[tuple[str, int]] = set()
+    trial_requests: list = []
 
     def _add_eid(eid: int, scope_tag: str = 'unknown', tmpl_ref: tuple[str, int] | None = None) -> bool:
         if eid <= 0 or eid in seen_eids:
@@ -377,9 +378,10 @@ def collect_shared_prior_facts(
                     eid = _extract_eid(ref)
                     if eid is not None and _add_eid(eid, 'template_matched', tmpl_ref):
                         break
-            # Grant a bounded trial slot to the least-tested applicable probation composed template
-            # so composed TRANSPORT/VALUE extensions can actually enter online evaluation and earn promotion/retirement.
+            # Emit an explicit TrialEvaluationRequest for the least-tested applicable probation composed template,
+            # keeping formal prediction template_ids completely neutral while guaranteeing real evaluation traffic.
             if probation_composed:
+                from scripts.ib_local.compositional_contracts import TrialEvaluationRequest
                 probation_composed.sort(
                     key=lambda t: (
                         int(t.metadata.get('probation_uses', 0) or 0),
@@ -388,16 +390,19 @@ def collect_shared_prior_facts(
                     )
                 )
                 trial_tmpl = probation_composed[0]
-                trial_ref = (str(trial_tmpl.template_id), int(trial_tmpl.version))
-                if trial_ref not in seen_templates:
-                    seen_templates.add(trial_ref)
-                    used_templates.append(trial_ref)
-                    scope_counts['template_matched'] = scope_counts.get('template_matched', 0) + 1
-                if len(ordered_eids) < max_facts:
-                    for ref in trial_tmpl.evidence_refs:
-                        eid = _extract_eid(ref)
-                        if eid is not None and _add_eid(eid, 'template_matched', trial_ref):
-                            break
+                trial_requests.append(
+                    TrialEvaluationRequest(
+                        template_id=str(trial_tmpl.template_id),
+                        version=int(trial_tmpl.version),
+                        parent_template_id=(
+                            str(trial_tmpl.metadata.get('parent_template_id') or trial_tmpl.parent_id)
+                            if (trial_tmpl.metadata.get('parent_template_id') or trial_tmpl.parent_id)
+                            else None
+                        ),
+                        lifecycle_status='probation',
+                        reason='probation_trial_slot',
+                    )
+                )
 
     # 3. Participant-matched historical episodes from unknown_turns / episodes.
     has_turns_table = archive.db.execute(
@@ -462,7 +467,12 @@ def collect_shared_prior_facts(
         if scope_counts.get(tag, 0) > 0:
             dominant_scope = tag
             break
-    prov = dict(template_ids=tuple(used_templates), prior_scope=dominant_scope, counts=scope_counts)
+    prov = dict(
+        template_ids=tuple(used_templates),
+        trial_requests=tuple(trial_requests),
+        prior_scope=dominant_scope,
+        counts=scope_counts,
+    )
     return out_evs, prov
 
 

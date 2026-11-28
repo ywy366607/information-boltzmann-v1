@@ -320,6 +320,15 @@ def save_template(archive, template: ProgramTemplate, *, clock: int = 0) -> None
     if archive is None:
         return
     ensure_stage2_tables(archive)
+    eng = getattr(archive, 'engine', None)
+    mdl = None if eng is None else getattr(eng, 'model', None)
+    enc_dim = int(getattr(getattr(mdl, 'encoder', None), 'out_features', 0) or 0)
+    if isinstance(template.metadata, dict):
+        if enc_dim > 0 and 'enc_dim' not in template.metadata:
+            template.metadata['enc_dim'] = enc_dim
+        if not template.metadata.get('composed_from') and 'mdl_delta_total' not in template.metadata:
+            template.metadata['mdl_delta_total'] = float(template.dl_gain_nats)
+        template.metadata.setdefault('score_contract_version', 2)
     payload = json.dumps(template.to_record(), sort_keys=True, separators=(',', ':'), allow_nan=False)
     with archive.db:
         archive.db.execute(
@@ -865,10 +874,16 @@ def update_template_lifecycle_from_use(
         if uses >= 2 and net > 0.0:
             lifecycle = 'active'
             new_dl = net / float(uses)
+            meta['counterfactual_gain'] = new_dl
+            meta['predictive_log_score'] = new_dl
+            meta['predictive_score_count'] = uses
+            meta['score_contract_version'] = 2
         elif uses >= 3 and net <= 0.0:
             lifecycle = 'retired'
             new_active = False
             new_dl = net / float(uses)
+            meta['counterfactual_gain'] = new_dl
+            meta['score_contract_version'] = 2
         meta['lifecycle_status'] = lifecycle
     elif g_val < -1e-4:
         new_neg += 1
@@ -1463,15 +1478,22 @@ def template_log_prior(
     *,
     device=None,
     dtype: torch.dtype = torch.float64,
+    enc_dim: int | None = None,
+    model=None,
 ) -> torch.Tensor:
+    from scripts.ib_local.compositional_contracts import template_mixture_logit
     t_list = tuple(templates)
     if not t_list:
         return torch.empty(0, dtype=dtype, device=device)
-    raw = torch.tensor(
-        [max(0.0, float(t.dl_gain_nats)) + 0.1 * math.log1p(max(0, int(t.amortized_uses))) for t in t_list],
-        dtype=dtype,
-        device=device,
-    )
+    model_dim = int(getattr(getattr(model, 'encoder', None), 'out_features', 0) or 0) if model is not None else 0
+    logits = []
+    for t in t_list:
+        t_dim = (
+            int(enc_dim) if (enc_dim is not None and int(enc_dim) > 0)
+            else (model_dim if model_dim > 0 else int((t.metadata or {}).get('enc_dim', 1) or 1))
+        )
+        logits.append(template_mixture_logit(t, enc_dim=t_dim))
+    raw = torch.tensor(logits, dtype=dtype, device=device)
     return raw.log_softmax(0)
 
 
@@ -1546,26 +1568,14 @@ def prior_structure_mixture(
     union_refs = {str(r) for o in objs for r in getattr(o, 'evidence_refs', ())}
     non_tmpl_facts = tuple(f for f in prior_fact_list if str(getattr(f, 'fact_id', '') or '') not in union_refs)
 
+    from scripts.ib_local.compositional_contracts import template_mixture_logit
     enc_dim = max(1, int(getattr(getattr(model, 'encoder', None), 'out_features', 1) or 1))
-
-    def _commensurable_score(obj: ProgramTemplate) -> float:
-        """Convert template gain onto one physical unit (nats / dim / event) for Bayesian mixture weights."""
-        raw_dl = max(0.0, float(obj.dl_gain_nats))
-        is_composed = bool(obj.metadata.get('composed_from'))
-        if not is_composed:
-            # Atomic induction stores total marginal DL summed over member episodes and output dims.
-            n_ref = max(1, len(getattr(obj, 'evidence_refs', ()) or ()))
-            per_dim_dl = raw_dl / float(n_ref * enc_dim)
-        else:
-            # Promoted composed templates store mean per-dim log_score gain directly.
-            per_dim_dl = raw_dl
-        return per_dim_dl + 0.1 * math.log1p(max(0, int(obj.amortized_uses)))
 
     active_idx = [
         i for i, o in enumerate(objs)
         if str(o.metadata.get('lifecycle_status', 'active')) != 'probation'
     ]
-    raw_logits = [_commensurable_score(objs[i]) for i in active_idx]
+    raw_logits = [template_mixture_logit(objs[i], enc_dim=enc_dim) for i in active_idx]
     if non_tmpl_facts:
         raw_logits.append(0.0)
     w_active = torch.tensor(raw_logits, dtype=torch.float64).softmax(0).tolist() if raw_logits else []
@@ -2600,7 +2610,7 @@ def infer_missing_role(
     )
 
     def _log_tmpl_prior(t_list, dev, dtype=torch.float64):
-        return template_log_prior(t_list, device=dev, dtype=dtype)
+        return template_log_prior(t_list, device=dev, dtype=dtype, model=model)
 
     # Case 3: Identify competing templates ('template')
     if role_str == 'template':
