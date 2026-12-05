@@ -120,31 +120,44 @@ Step 1D 同时补齐并形式化了 GPT 审查 `V1C` 时指出的三项关键剩
 
 ---
 
-## §9 Lean 4 `V1D` 形式化核验总表
+## §9 Step 1E：跨类型结构编辑范畴、非线性价值回拉与非平坦 $\omega\text{QBS}$ 递归变化（2026-12-06）
+
+针对 GPT 对 `V1D` 变化代数的三项评审缺口，在 [V1E_CrossTypeAndNonFlatChange.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1E_CrossTypeAndNonFlatChange.lean) 完成以下三组形式化闭环：
+
+1. **跨类型结构编辑范畴（缺口 1）**：
+   - 将仅限类型内自同态的 `TypedChangeSystem` 推广为 `TypedEditCategory`：编辑态射具备依赖目标类型 $\delta : X \to Y$、依赖当前状态的合法性谓词 `Valid`、跨类型语义传输 `apply : Valid x δ → Carrier Y`，以及与单位/复合编辑严格相容的传输律（`apply_id`、`apply_comp`）；证明每一对象处的自同态变化可自然还原出内变化作用 `TypedEditCategory.endoChangeAction`，并定义保持合法性与传输律的函子 `TypedEditFunctor`（`map_valid`、`transport_law`）。
+   - 构造具体端口与签名演化实例 `portSignatureEditCat`（基于带守卫的端口态射 `GuardedPortEdit`）：支持增加因果输入端口 `addPortEdit`（严格改变对象端口数，见 `addPort_changes_type_card`）、反转端口条件 `flipPortEdit`、删除末尾端口 `dropLastPortEdit`（满足撤销还原律 `addPort_dropLastPort_transport`），以及概念分裂 `splitConceptEdit`（状态依赖合法性判别 `splitConcept_valid_iff`）。
+2. **广义非线性价值回拉与分解反向表格机（缺口 2）**：
+   - 定义面向任意一般变化代数（无需任何向量空间或线性切映射结构）的广义逆变价值回拉 `changePullback cA cB f df V δx := V (df.df x δx)`，并证明精确损失差分恒等式 `changePullback_exact_loss_diff`（`V(f(x ⊕ δx)) = (f_x^* V)(δx)`）、零变化恒等性 `changePullback_zero`、单位律 `changePullback_id` 与一般链式法则复合律 `changePullback_comp`；给出离散逻辑门控实例 `boolAndChangeDeriv`（`boolAnd_pullback_exact`），并直接提升至跨类型结构编辑层 `editPullback`（`editPullback_comp`）。
+   - 同时为避免“仅停留在抽象定义而不解决反向高效求值”，在 `OpStepMachine` 上对深 $L$ 层有限态链上同时评价 $m$ 条结构候选变化构造严格复杂度分离：逐一前向推演 `forwardBatchOpMachine` 耗时 $m \cdot L$，而按时间反向填表 `reverseTableAt`（`reverseTableAt_eq_forwardAt`）再对每条候选做 $O(1)$ 查表的 `reversePullbackOpMachine` 总步数为 $L \cdot k + m$，在完全对齐输出的同时证明严格胜出定理 `reversePullback_beats_forwardEval`；并显式证明无分解离散编辑空间的 $2^n$ 组合上界定理 `unstructured_bool_edit_space_exp`，标定局部可分解结构与外部搜寻的边界。
+3. **真正非平坦 $\omega\text{QBS}$ 与向递归最小不动点传递非零变化（缺口 3）**：
+   - 将连续变化作用 `OmegaQBSChangeAction` 提升至偏计算空间 `OmegaQBSChangeAction.liftPart`（经 `partChangeAction`、`partAct`、`partCompΔ`，满足 `partAct_bot_bot`）与可数无限流积空间 `OmegaQBS.piNat` / `OmegaQBSChangeAction.piNat`；用 `piNat_part_strictly_ascending_chain` 严格证明空间 $\mathbb{N} \to \mathsf{Part}\,\mathsf{Bool}$ **存在无穷严格递增链（非 `DiscreteOrder` 平坦序）**。
+   - 定义同时要求原函数与变化导数均为 $\omega$-连续可测 QBS 态射的 `OmegaQBSChangeDeriv`（及组合定理 `OmegaQBSChangeDeriv.comp`），证明一般递归不动点非零变化传递定理 `omegaQbs_lfp_change_propagation`：在 $\omega\text{QBS}$ 积空间中从 $(\bot, \bot)$ 出发迭代耦合算子，必收敛到 $(x_\infty, \delta x_\infty)$ 且同时满足 $x_\infty = \mathrm{lfp}(F(p,-))$、$x_\infty \oplus \delta x_\infty = \mathrm{lfp}(F(p \oplus \delta p,-))$ 与可测性 `(fun _ => δx_∞) ∈ CX.oΔ.M`；最后在 $(\mathsf{DiscreteOrder}\,\mathsf{Bool},\, \mathbb{N} \to \mathsf{Part}\,\mathsf{Bool})$ 上通过具体算子给出严格非零传递见证 `nonflat_recursive_nonzero_change_propagation`（$\delta x_\infty = \lambda n.\,\mathsf{Part.some}\,\mathsf{true} \neq \mathsf{zero}$）。
+
+---
+
+## §10 Lean 4 `V1D + V1E` 形式化核验总表
 
 已通过以下串行命令完成无修改全库重编与全量公理审计：
-- `lake build CGBAxioms.GenerativeCausalDomain.V1D_ChangeAlgebraAndLearning`（通过）
-- `lake build CGBAxioms`（`5334` jobs，EXIT=0）
-- `lake env lean CGBAxioms\AuditAll.lean`（EXIT=0，`Non-foundational count: 0`，全部定理仅依赖 `propext`、`Classical.choice`、`Quot.sound`，零 `sorry`、零自定义 `axiom`）
+- `lake build CGBAxioms.GenerativeCausalDomain.V1E_CrossTypeAndNonFlatChange`（EXIT=0，零 `sorry`、零警告）
+- `lake build CGBAxioms`（EXIT=0）
+- `lake env lean CGBAxioms\AuditAll.lean`（EXIT=0，`NON_FOUNDATIONAL_COUNT: 0`，全部定理仅依赖 `propext`、`Classical.choice`、`Quot.sound`，零 `sorry`、零自定义 `axiom`）
 
 | 审计范围 | 模块数 | 声明总数 | 定理总数 | 非基础公理数 |
 |---|---:|---:|---:|---:|
 | `V1D_ChangeAlgebraAndLearning` | 1 | `336`（`176` 定义/结构 + `160` 定理） | `160` | `0` |
-| `CGBAxioms.GenerativeCausalDomain` 全体 | 11 | `1,295`（`674` 定义/结构 + `621` 定理） | `621` | `0` |
-| 全库 `CGBAxioms`（`CGB_AUDIT_SUMMARY`） | `147` | `8,642` | `5,425` | `0` |
+| `V1E_CrossTypeAndNonFlatChange` | 1 | `425`（`175` 定义/结构 + `250` 定理） | `250` | `0` |
+| `CGBAxioms.GenerativeCausalDomain` 全体 | 12 | `1,720`（`849` 定义/结构 + `871` 定理） | `871` | `0` |
+| 全库 `CGBAxioms`（`CGB_AUDIT_SUMMARY`） | `148` | `9,067` | `5,675` | `0` |
 
 关键已证结构与定理索引：
-- 核心代数：`ChangeAction`、`ChangeAction.continuousReal`、`discreteXor`、`hybridProd`、`noncommAffine`、`noncommAffine_not_comm`、`irreversibleOverwrite`、`irreversibleOverwrite_no_inverse`、`funPointwise`、`TypedChangeSystem`、`TypedChangeMor`；
-- 变化微积分与耦合：`ChangeDeriv`、`ChangeDeriv.id`、`ChangeDeriv.comp`、`eval_change_law`、`metaChangeAction`、`metaChangeAction_step_compat`、`finDiff`、`discrete_ftc`、`bool_and_exact_joint_change`、`joint_change_not_sum_of_marginals`；
-- 回拉与变分：`pullbackCredit`、`pullbackCredit_comp`、`quadraticSurrogate`、`variational_step_recovers_gd`、`discrete_variational_exists_min`；
-- 外微分与和乐：`d0`、`d1`、`d1_d0_eq_zero`、`nonzero_d1_no_potential`、`discreteHolonomy`、`noncomm_world_consistent_nonzero_commutator`；
-- 变化压缩：`ProcessChangeAction`、`processChangeAction_correct`、`fullModSumOpMachine`、`incModSumOpMachine`、`incModSum_beats_fullModSum`；
-- `V1C` 缺口封口与 `OmegaQBS`：`partUnitHom`、`partExtendHom`、`partExtend_unit_left`、`partExtend_unit_right`、`partExtend_assoc`、`InputRestrictedMachine`、`inputRestricted_zero_reads_constant`、`inputRestricted_readout_invariant_under_zero_reads`、`queryTreeMachine`、`CfAbductRealization`、`do_realization_not_implies_abduct_cf_realization`、`OmegaQBSChangeAction`、`OmegaQBSChangeAction.ofQbsHom`、`OmegaQBSChangeAction.lfp_zero_change_stable`。
+- **`V1D` 核心代数、微积分、外微积分与 `V1C` 封口**：`ChangeAction`、`TypedChangeSystem`、`ChangeDeriv.comp`、`eval_change_law`、`metaChangeAction_step_compat`、`discrete_ftc`、`joint_change_not_sum_of_marginals`、`pullbackCredit_comp`、`variational_step_recovers_gd`、`discrete_variational_exists_min`、`d1_d0_eq_zero`、`nonzero_d1_no_potential`、`noncomm_world_consistent_nonzero_commutator`、`incModSum_beats_fullModSum`、`partExtend_unit_left`/`right`/`assoc`、`InputRestrictedMachine`、`inputRestricted_zero_reads_constant`、`CfAbductRealization`、`do_realization_not_implies_abduct_cf_realization`、`OmegaQBSChangeAction.lfp_zero_change_stable`；
+- **`V1E` 跨类型编辑、广义回拉与非平坦递归变化**：`TypedEditCategory`、`TypedEditCategory.endoChangeAction`、`TypedEditFunctor`、`GuardedPortEdit`、`portSignatureEditCat`、`addPortEdit`、`dropLastPortEdit`、`flipPortEdit`、`splitConceptEdit`、`addPort_changes_type_card`、`addPort_dropLastPort_transport`、`splitConcept_valid_iff`、`changePullback`、`changePullback_exact_loss_diff`、`changePullback_comp`、`boolAnd_pullback_exact`、`editPullback_comp`、`forwardBatchOpMachine`、`reversePullbackOpMachine`、`reverseTableAt_eq_forwardAt`、`reversePullback_beats_forwardEval`、`unstructured_bool_edit_space_exp`、`OmegaQBSChangeAction.liftPart`、`OmegaQBS.piNat`、`OmegaQBSChangeAction.piNat`、`piNat_part_strictly_ascending_chain`、`OmegaQBSChangeDeriv`、`OmegaQBSChangeDeriv.comp`、`omegaQbs_lfp_change_propagation`、`nonflat_recursive_nonzero_change_propagation`。
 
 ---
 
-## §10 仍显式保留的开放边界
+## §11 仍显式保留的开放边界
 
-尽管 Step 1D 已补全变化代数、广义学习动力学、`liftPart` 单子律、输入受限执行机与事实溯因反事实合同，以下两项最高层结构仍**显式作为开放 `T1/T2` 证明义务保留**，本规格书不以现有阶段性进展宣称已完成全封闭：
+尽管 Step 1D/1E 已补全跨类型编辑范畴、广义非线性回拉、分解反向表格机、`liftPart` / `piNat` 非平坦 $\omega\text{QBS}$ 递归不动点非零变化传递、`InputRestrictedMachine` 与 `CfAbductRealization`，以下两项最高层结构仍**显式作为开放 `T1/T2` 证明义务保留**，本规格书不以现有阶段性进展宣称已完成全封闭：
 1. 一般 $\omega\text{QBS}$ 上的归一化高阶概率 Monad 函子 $\mathsf P : \mathbf{\omega QBS} \longrightarrow \mathbf{\omega QBS}$ 及其与部分计算 Monad 的一般分配律；
 2. 混合变差递归域方程 $D \simeq B + D \times D + (\mathsf T D)^D$ 在一般 $\omega\text{QBS}$ 上的标准双极限构造与泛性质存在性定理。

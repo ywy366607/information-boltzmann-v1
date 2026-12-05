@@ -1,3 +1,14 @@
+## 2026-12-06　Step 1E：跨类型结构编辑范畴、广义非线性回拉与非平坦 $\omega$QBS 递归变化
+
+- **完成内容**：针对 GPT 对 `V1D` 变化代数的三项评审缺口，在继续保持现役 Python 身体代码、测试与 `cycle=16025` 存档不动的前提下完成 Step 1E 形式化与四文档对齐：
+  1. **Lean 4 新模块 [V1E_CrossTypeAndNonFlatChange.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1E_CrossTypeAndNonFlatChange.lean)**（通过 [CGBAxioms.lean](../../lean/CGBAxioms/CGBAxioms.lean) 接入全库）：
+     - **跨类型结构编辑范畴**：定义依赖源/目标类型及当前状态合法性 `Valid` 的 `TypedEditCategory`、`TypedEditFunctor`（`apply_id`、`apply_comp`、`endoChangeAction`），并实例化具体端口/概念编辑范畴 `portSignatureEditCat`（`addPortEdit`、`dropLastPortEdit`、`flipPortEdit`、`splitConceptEdit`、`addPort_changes_type_card`、`addPort_dropLastPort_transport`、`splitConcept_valid_iff`）；
+     - **广义非线性价值回拉与分解反向表格机**：定义一般变化代数价值回拉 `changePullback`（`changePullback_exact_loss_diff`、`changePullback_comp`、`boolAnd_pullback_exact`、`editPullback_comp`），并在 `OpStepMachine` 上证明反向填表查表机 `reversePullbackOpMachine`（`L·k + m` 步）严格胜过逐候选前向推演 `forwardBatchOpMachine`（`m·L` 步、`reversePullback_beats_forwardEval`），同时给出无分解编辑空间的 $2^n$ 组合下界 `unstructured_bool_edit_space_exp`；
+     - **非平坦 $\omega\text{QBS}$ 与递归不动点非零变化传播**：将 `OmegaQBSChangeAction` 提升至 `liftPart` 与可数无限流 `OmegaQBS.piNat`（`piNat_part_strictly_ascending_chain` 构造无穷严格递增链），定义 `OmegaQBSChangeDeriv`（`comp`），证明一般不动点变化传播定理 `omegaQbs_lfp_change_propagation`，并在 $\mathbb{N} \to \mathsf{Part}\,\mathsf{Bool}$ 上给出非零传递见证 `nonflat_recursive_nonzero_change_propagation`。
+  2. **四文档同步与开放边界保留**：更新 [CGB_CHANGE_ALGEBRA_LEARNING_DYNAMICS_V0_20261206.md](CGB_CHANGE_ALGEBRA_LEARNING_DYNAMICS_V0_20261206.md)（§9–§11）、[CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md)（第 8 节）与 [CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md](CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md)（§1.2 与 §5）；继续显式保留 $\mathsf P : \mathbf{\omega QBS} \to \mathbf{\omega QBS}$ 与 $D \simeq B + D \times D + (\mathsf T D)^D$ 为开放 `T1/T2` 义务。
+- **验证结果**：`lake build CGBAxioms.GenerativeCausalDomain.V1E_CrossTypeAndNonFlatChange`、`lake build CGBAxioms` 与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过，`NON_FOUNDATIONAL_COUNT: 0`；`V1E` 含 **`425` 条声明**（`175` 定义/结构 + `250` 定理），`GenerativeCausalDomain` 12 个模块共计 **`1,720` 条声明**（`849` 定义/结构 + `871` 定理），全库 `CGB_AUDIT_SUMMARY` 为 **`148` 个模块、`9,067` 条声明、`5,675` 条定理**。
+- **下一步**：提交并推送 Step 1E 这 6 个文件，审查后推进 [CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md](CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md) 第一刀实盘身体精化。
+
 ## 2026-12-06　Step 1D：统一变化代数、广义学习动力学与 `V1C` 三处缺口封口
 
 - **完成内容**：在修改任何 Python 身体代码或 `cycle=16025` 存档之前，插入完成 Step 1D 理论规格与 Lean 4 形式化（全过程未改动 Python 源码、测试与存档），并将去中心共演化原则及三项数值防线同步写回统一身体精化设计：

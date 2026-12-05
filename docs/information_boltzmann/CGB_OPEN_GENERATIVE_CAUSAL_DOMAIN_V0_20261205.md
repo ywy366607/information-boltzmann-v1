@@ -191,4 +191,14 @@ $$\mathbb E[E(C)] \le D\exp\!\big[-\kappa(C/A)^{1/P}\big]$$
    - 事实溯因反事实合同 `CfAbductRealization`（$P(Y_{a'} \mid Y_a = y)$）及 `do_realization_not_implies_abduct_cf_realization`；
    - `OmegaQBSChangeAction` 与不动点零变化不变性 `lfp_zero_change_stable`。
 3. **显式保留开放边界**：$\mathsf P : \mathbf{\omega QBS} \to \mathbf{\omega QBS}$ 与 $D \simeq B + D \times D + (\mathsf T D)^D$ 仍显式保留为开放 `T1/T2` 证明义务。
-4. **最新全库审计结论**：`lake build CGBAxioms`（`5334 jobs`）与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`GenerativeCausalDomain` 现含 `11` 个模块共计 **`1,295` 条声明（`674` 定义/结构 + `621` 定理）**，其中 `V1D` 含 **`336` 条声明（`176` 定义/结构 + `160` 定理）**；全库 `CGB_AUDIT_SUMMARY` 升至 **`147` 个模块、`8,642` 条声明、`5,425` 条定理**，`Non-foundational count: 0`。
+4. **阶段审计结论**：`lake build CGBAxioms`（`5334 jobs`）与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`GenerativeCausalDomain` 现含 `11` 个模块共计 **`1,295` 条声明（`674` 定义/结构 + `621` 定理）**，其中 `V1D` 含 **`336` 条声明（`176` 定义/结构 + `160` 定理）**；全库 `CGB_AUDIT_SUMMARY` 升至 **`147` 个模块、`8,642` 条声明、`5,425` 条定理**，`Non-foundational count: 0`。
+
+## 8. Step 1E：跨类型编辑范畴、非线性价值回拉与非平坦 ωQBS 递归变化（2026-12-06）
+
+围绕 GPT 对 `V1D` 变化代数的三项评审缺口，在 [V1E_CrossTypeAndNonFlatChange.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1E_CrossTypeAndNonFlatChange.lean) 完成补充形式化，详细展开见 [CGB_CHANGE_ALGEBRA_LEARNING_DYNAMICS_V0_20261206.md §9](CGB_CHANGE_ALGEBRA_LEARNING_DYNAMICS_V0_20261206.md)：
+
+1. **跨类型结构编辑范畴**：建立 `TypedEditCategory` 与 `TypedEditFunctor`（状态依赖合法性 `Valid` 与语义传输 `apply_id` / `apply_comp`），实例化覆盖加端口 `addPortEdit`、删端口 `dropLastPortEdit`（`addPort_dropLastPort_transport`、`addPort_changes_type_card`）、翻条件 `flipPortEdit` 与概念分裂 `splitConceptEdit`（`splitConcept_valid_iff`）的具体范畴 `portSignatureEditCat`，自然诱导出类型内变化作用 `TypedEditCategory.endoChangeAction`。
+2. **广义非线性价值回拉与反向表格执行机**：定义不依赖向量空间线性切映射的 `changePullback`（`changePullback_exact_loss_diff`、`changePullback_comp`、`boolAnd_pullback_exact`）与结构编辑回拉 `editPullback_comp`；并在 `OpStepMachine` 上构造逐候选前向机 `forwardBatchOpMachine`（$mL$ 步）与反向填表查表机 `reversePullbackOpMachine`（$Lk + m$ 步、`reverseTableAt_eq_forwardAt`），证明严格胜出定理 `reversePullback_beats_forwardEval` 及无分解编辑空间的 $2^n$ 下界 `unstructured_bool_edit_space_exp`。
+3. **非平坦 $\omega\text{QBS}$ 与递归不动点非零变化传播**：构造 `OmegaQBSChangeAction.liftPart`、`OmegaQBS.piNat` 与 `OmegaQBSChangeAction.piNat`，证明 `piNat_part_strictly_ascending_chain`（严格非平坦无限链）；基于 `OmegaQBSChangeDeriv` 证明一般不动点变化传播定理 `omegaQbs_lfp_change_propagation`，并在 $\mathbb{N} \to \mathsf{Part}\,\mathsf{Bool}$ 上给出严格非零传递见证 `nonflat_recursive_nonzero_change_propagation`。
+4. **显式保留开放边界**：归一化概率 Monad 函子 $\mathsf P : \mathbf{\omega QBS} \to \mathbf{\omega QBS}$ 与混合变差递归域方程 $D \simeq B + D \times D + (\mathsf T D)^D$ 仍**显式作为开放 `T1/T2` 证明义务保留**。
+5. **最新全库审计结论**：`lake build CGBAxioms` 与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`GenerativeCausalDomain` 现含 `12` 个模块共计 **`1,720` 条声明（`849` 定义/结构 + `871` 定理）**，其中 `V1E` 含 **`425` 条声明（`175` 定义/结构 + `250` 定理）**；全库 `CGB_AUDIT_SUMMARY` 升至 **`148` 个模块、`9,067` 条声明、`5,675` 条定理**，`NON_FOUNDATIONAL_COUNT: 0`。
