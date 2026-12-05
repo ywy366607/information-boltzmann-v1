@@ -5,11 +5,13 @@ from contextlib import contextmanager, nullcontext
 from contextvars import ContextVar
 from hashlib import sha256
 
+import numpy as np
 import torch
 from torch.nn import functional as F
 from torch.utils.checkpoint import checkpoint
 
 from scripts.ib_local.hnet_chunking import HNetStepState, hnet_step_scope
+from scripts.ib_local.language_action import FLOOR, read_only_live_probs
 
 
 _activation_factory = ContextVar('shared_contact_activation_factory', default=nullcontext)
@@ -124,6 +126,23 @@ def _sequence_logp(engine, raw: bytes) -> tuple[torch.Tensor, torch.Tensor]:
     data = bytes(raw)
     ids = torch.tensor(list(data), dtype=torch.long, device=engine.device)[None]
     logp = engine.model.encoder.weight.new_zeros((1, ids.shape[1], 256))
+    return ids, logp
+
+
+def _expression_table_logp(engine, raw: bytes) -> tuple[torch.Tensor, torch.Tensor]:
+    """Condition byte scoring on the read-only Fast-Table prior without mutating counts."""
+    table = getattr(engine, 'table', None)
+    data = bytes(raw)
+    if table is None or not data:
+        return _sequence_logp(engine, data)
+    ids = torch.tensor(list(data), dtype=torch.long, device=engine.device)[None]
+    arr = np.frombuffer(data, dtype=np.uint8).copy()
+    probs = read_only_live_probs(table, arr, advance_history=False)
+    logp = torch.as_tensor(
+        np.log(np.maximum(probs, FLOOR)),
+        device=engine.device,
+        dtype=engine.model.encoder.weight.dtype,
+    )[None]
     return ids, logp
 
 
@@ -279,7 +298,7 @@ def expression_logp(engine, receipt):
     if not words:
         raise ValueError('expression credit requires emitted bytes')
     raw = prefix + words[:-1]
-    all_ids, all_logp = _sequence_logp(engine, raw)
+    all_ids, all_logp = _expression_table_logp(engine, raw)
     target_start = len(prefix) - 1
     width_bytes = width(engine)
     state = model.initial_state(1, device=engine.device)
@@ -552,29 +571,48 @@ def _decode_donor(donor: dict, ref_y: torch.Tensor):
     return receipt, recipients, words, references, responder, d_y
 
 
-def _match_shared_donor(engine, store, donors: list[dict], action_id: str, issued: dict, responder: str) -> tuple[dict, bytes] | None:
+def _match_shared_donor(
+    engine,
+    store,
+    donors: list[dict],
+    action_id: str,
+    issued: dict,
+    responder: str,
+) -> tuple[dict, bytes, str] | None:
+    """Match one ceteris-paribus causal donor on word_diff or responder_diff."""
     if not donors:
         return None
+    cur_aid = str(action_id)
     cur_rec = str(responder)
     cur_words_hex = bytes(issued['words']).hex()
     cur_obs = bytes(issued['observed'])
     cur_obs_hex = cur_obs.hex()
-    act = None if store is None else store.actions.get(str(action_id))
+    has_refs = bool(issued.get('references'))
+    act = None if store is None else store.actions.get(cur_aid)
     w_limit = width(engine)
     for donor in reversed(donors):
-        if donor.get('responder') != cur_rec or donor.get('words_hex') == cur_words_hex:
-            continue
-        donor_parents = set(donor.get('parent_ids') or ())
-        if act is not None and act.parent_context_event_ids and donor_parents:
-            d_time = donor.get('dispatched_at')
-            before = float(act.dispatched_at) if d_time is None else min(float(act.dispatched_at), float(d_time))
-            for parent in reversed(act.parent_context_event_ids):
-                if parent in donor_parents:
-                    cond = observed_context(store, (parent,), act.actor_id, w_limit, before=before)
-                    if cond:
-                        return donor, cond
-        if cur_obs and donor.get('observed_hex') == cur_obs_hex:
-            return donor, cur_obs
+        d_rec = str(donor.get('responder', ''))
+        d_words_hex = str(donor.get('words_hex', ''))
+        d_obs_hex = str(donor.get('observed_hex', ''))
+        if d_rec == cur_rec and d_words_hex != cur_words_hex:
+            donor_parents = set(donor.get('parent_ids') or ())
+            if act is not None and act.parent_context_event_ids and donor_parents:
+                d_time = donor.get('dispatched_at')
+                before = float(act.dispatched_at) if d_time is None else min(float(act.dispatched_at), float(d_time))
+                for parent in reversed(act.parent_context_event_ids):
+                    if parent in donor_parents:
+                        cond = observed_context(store, (parent,), act.actor_id, w_limit, before=before)
+                        if cond:
+                            return donor, cond, 'word_diff'
+            if cur_obs and d_obs_hex == cur_obs_hex:
+                return donor, cur_obs, 'word_diff'
+        elif d_rec != cur_rec and (
+            str(donor.get('action_id', '')) == cur_aid
+            or (cur_obs and d_obs_hex == cur_obs_hex and d_words_hex == cur_words_hex)
+        ):
+            shared_obs = cur_obs if cur_obs else bytes.fromhex(d_obs_hex)
+            if shared_obs or has_refs:
+                return donor, shared_obs, 'responder_diff'
     return None
 
 
@@ -591,8 +629,9 @@ def add_gradients(engine, items):
         y = target(engine, payload)
         weight = float(engine.outcome_weight) / len(items)
         matched = _match_shared_donor(engine, store, ledger['last_donor'], key[1], issued, responder)
+        pair_axis = None
         if matched is not None:
-            donor, shared_obs = matched
+            donor, shared_obs, pair_axis = matched
             d_receipt, d_rec, d_words, d_refs, d_resp, d_y = _decode_donor(donor, y)
             p_receipt = dict(issued, observed=shared_obs)
             q_receipt = dict(d_receipt, observed=shared_obs)
@@ -661,6 +700,7 @@ def add_gradients(engine, items):
             action_id=key[1],
             responder=responder,
             donor_paired=bool(matched is not None),
+            pair_axis=pair_axis,
             span_bytes=span_bytes,
             elapsed_boundaries=age,
             issue_mse=issue_mse,
@@ -676,6 +716,7 @@ def add_gradients(engine, items):
         rows.append(dict(issue_mse=issue_mse,
                          elapsed_boundaries=age, span_bytes=span_bytes,
                          donor_paired=bool(matched is not None),
+                         pair_axis=pair_axis,
                          perspective_revision=perspective_revision,
                          condition_bytes=packet_bytes,
                          activation_chunks=(packet_bytes+width(engine)-1)//width(engine),

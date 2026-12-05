@@ -553,6 +553,9 @@ def main():
             )
             event_adapter.budget_exhausted = False
         event_adapter.bind_outbox_journal(work / "event_outbox.jsonl")
+        if event_adapter.store.clocks.mode != 'live':
+            event_adapter.store.clocks.mode = 'live'
+            event_adapter._last_monotonic = time.monotonic()
         edition = port.english_sidecar
         former = (retained.get('mother_unified_port') or {}).get('book_streams', {}).get('english', {})
         if edition is not None and edition.sections and former.get('sha256') != edition.sha256:

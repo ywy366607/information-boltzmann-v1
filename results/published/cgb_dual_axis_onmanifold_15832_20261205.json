@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "title": "Dual-axis ceteris paribus causal pairing, on-manifold expression Fast-Table prior, and waiting-slot deadlock rescue (15832 -> 15886)",
+  "provenance": {
+    "git_base_head": "b733d0a9d69e8f97c171135ae67fa074b25e871d",
+    "source": {
+      "cycle": 15832,
+      "checkpoint": "F:\\mengli-complete-live-15782-20261205\\life\\body\\last.pt.gz",
+      "sha256": "10480735452572bd577b44f652dbc9eff8f6c6012a031562bd66ceaa376c722e",
+      "parameters": 31574872
+    },
+    "output": {
+      "cycle": 15886,
+      "checkpoint": "F:\\mengli-dual-axis-live-15832-20261205\\body\\last.pt.gz",
+      "sha256": "c7216923589706a0e1336000cb90362a0a4637a3eafc21bfb8d71ba162d0637b",
+      "parameters": 31574872
+    },
+    "command": "D:\\conda_envs\\vox\\python.exe scripts/run_unified_mengli_life.py --source F:/mengli-complete-live-15782-20261205/life/body/last.pt.gz --work F:/mengli-dual-axis-live-15832-20261205 --temp-root F:/mengli-dual-axis-spool --report F:/mengli-dual-axis-live-15832-20261205/report.json --mother-notes F:/mengli-dual-axis-live-15832-20261205/mother_notes.md --shared-contact act --no-peer-expression-scaffolds --no-isolate-discovered-relations --expression-feedback --english-v21 --dialogue-demo-ratio 0.3 --calculator --fresh-mother-session --mother-policy umwelt_mother_v3_en --mother-request-budget 24 --budget-seconds 900 --gpu-act-mb 512 --training-chunk-bytes 480"
+  },
+  "pytest_suite": {
+    "suites": [
+      "tests/test_shared_contact.py",
+      "tests/test_expression_feedback.py",
+      "tests/test_generative_relation_discovery.py",
+      "tests/test_shared_event_consequence.py",
+      "tests/test_finite_use_value.py",
+      "tests/test_mother_checkpoint.py",
+      "tests/test_unified_world_port.py"
+    ],
+    "passed": 72,
+    "failed": 0,
+    "warnings": 1,
+    "seconds": 89.45
+  },
+  "offline_replay_15832": {
+    "report_path": "scratch/contrast_dual_axis_15832_replay_report.json",
+    "arm": "contrast",
+    "all_factual_pairs": 277,
+    "train_count": 48,
+    "test_count": 16,
+    "donor_paired_hits": 26,
+    "axes": {
+      "word_diff": 21,
+      "responder_diff": 5
+    },
+    "holdout_before": {
+      "mse": 0.15224855521228164,
+      "word_contrast_ge12": {"mean": -0.00008927402086555958, "pos": 3, "n": 8},
+      "all_word_contrast": {"mean": -0.0012579417089000344, "pos": 7, "n": 16},
+      "recipient_contrast": {"mean": 0.006691751419566572, "pos": 10, "n": 16},
+      "matched_holdout_direction": -0.0012280194787308574,
+      "matched_holdout_delta_mse": 0.12771520018577576
+    },
+    "holdout_after": {
+      "mse": 0.15087767504155636,
+      "word_contrast_ge12": {"mean": -0.0003685413394123316, "pos": 3, "n": 8},
+      "all_word_contrast": {"mean": -0.0013277512043714523, "pos": 7, "n": 16},
+      "recipient_contrast": {"mean": 0.007720571244135499, "pos": 9, "n": 16},
+      "matched_holdout_direction": -0.001110898912884295,
+      "matched_holdout_delta_mse": 0.12749575078487396
+    },
+    "trunk_probe_displacement": 0.002877552527934313,
+    "peak_gpu_bytes": 2622468608,
+    "seconds": 216.203
+  },
+  "deadlock_diagnosis_and_rescue": {
+    "source_mutism_at_15832": "Source 15832 held 8/8 unsettled waiting slots (action:1120, 1121, 1125, 1128, 1130, 1137, 1139, 1145) whose book and tool:calculator replies were already 100% consumed, permanently locking phase='receive' from cycle 15825 onward (pre-fix 900s continuation 15833->15859 executed receive=27, express=0, mother_replies=0).",
+    "fix": "scripts/ib_local/event_world_runtime.py now allows non-'reply' spans (tool_result, mediated_book_navigation) to settle under expression_feedback and retires fully-consumed stale waiting items with no active provider jobs.",
+    "rescued_post_state": {
+      "waiting_count": 0,
+      "phase": "express",
+      "express_cycles": 13,
+      "receive_cycles": 18
+    }
+  },
+  "live_run_15832_to_15886": {
+    "timing": {
+      "full_wall_seconds": 1041.2483767000012,
+      "life_seconds": 902.1,
+      "save_seconds": 5.185,
+      "peak_vram_gib": 2.5283,
+      "run_external_bytes": 88782,
+      "bytes_per_second": 98.42,
+      "run_calm_pieces": 76,
+      "run_executive_spikes": 31
+    },
+    "clocks": {
+      "source_world_time": 9022.420999999958,
+      "end_world_time": 9932.685999999958,
+      "mode": "live"
+    },
+    "mother_usage": {
+      "api_calls": 7,
+      "failures": 0,
+      "prompt_tokens": 17955,
+      "completion_tokens": 960,
+      "cache_hit_tokens": 15488,
+      "cache_miss_tokens": 2467,
+      "cum_cache_hit_rate": 0.8626009468114731
+    },
+    "shared_contact": {
+      "updates": 10,
+      "donor_paired": 3,
+      "axes": {"word_diff": 0, "responder_diff": 3},
+      "paired_cycles": [15839, 15853, 15859],
+      "paired_trunk_grad_norms": [0.01405, 0.01063, 0.029],
+      "mother_mse_trajectory": [0.1575, 0.1071, 0.0925, 0.0816, 0.1128]
+    },
+    "on_manifold_later_use": [
+      {
+        "cycle": 15875,
+        "action_id": "action:1154",
+        "event_id": "event:2663",
+        "fact_id": "episode:9485",
+        "later_fact_id": "episode:9486",
+        "question_identity": "unknown:7511",
+        "gain": 0.11993196606636047,
+        "delta_benefit": 0.11993196606636047,
+        "total_span_bytes": 6454,
+        "shared_expression_logp": -38.49169921875,
+        "shared_expression_nats_per_byte": -1.60382080078125,
+        "trunk_grad_norm": 1.4310883283615112,
+        "last_trunk_projection_displacement": 0.0013781852321699262,
+        "recipient_credit_decision_id": "dec_out:13713",
+        "recipient_credit_advantage": 0.080315716008068
+      }
+    ],
+    "horizon_ledger": {
+      "pending": 0,
+      "reconciled": 34,
+      "paid_entitlements": 2,
+      "last_donor": 32
+    },
+    "gaze_pointer": {
+      "target_counts": {"book": 3330, "mother": 3060, "none": 359, "tool:calculator": 44},
+      "target_g_ema": {"book": 0.006223, "mother": 0.025888, "none": 0.0, "tool:calculator": 0.018214}
+    }
+  },
+  "strict_audit_15886": {
+    "restore_exact": true,
+    "nan_rows": 0,
+    "sqlite_quick_check": {
+      "causal_archive_7d2e676a887313174241c0381a47fe604bb362ff81db8311e1bfe636ed884a6c.sqlite": "ok"
+    },
+    "english_16kb_nll": {
+      "before_15832": 1.5215163882821798,
+      "after_15886": 1.5262535968795419,
+      "pct_change": 0.3113432541328342
+    },
+    "locked_64_facts_open": {
+      "before_15832": 0.18692325160373002,
+      "after_15886": 0.19218232308048755,
+      "pct_change": 2.813492343898284
+    },
+    "locked_64_facts_isolated": {
+      "before_15832": 0.1670622411184013,
+      "after_15886": 0.17459182016318664,
+      "pct_change": 4.507050749312159
+    },
+    "holdout_15832_panel": {
+      "mse": 0.15394594136159867,
+      "word_contrast_ge12": {"mean": -0.000032900599762797356, "pos": 2, "n": 8},
+      "all_word_contrast": {"mean": -0.0019797381246462464, "pos": 6, "n": 16},
+      "recipient_contrast": {"mean": 0.0028337681433185935, "pos": 11, "n": 16},
+      "matched_pairs": {"n": 1, "mean_dir": 0.0020891374442726374, "mean_delta_mse": 0.1256609559059143}
+    },
+    "discovered_relations": {
+      "active_count": 1,
+      "revoked_count": 7,
+      "disc_rel_3": {"post_uses": 49, "cumulative_post_gain": 0.6512777656316757, "parent_ids": []}
+    },
+    "optimizer_alive_fraction": 0.7563291139240507,
+    "optimizer_mean_gate": 0.14427813798451802
+  },
+  "limits": [
+    "Live word_diff pairing remained 0/10 because unconstrained pages rarely revisit the same heard parent with two different expressions.",
+    "Isolated 64 locked facts MSE drifted +4.51% (0.167062 -> 0.174592), while open discovery 64 facts MSE stayed +2.81% and 16KB English NLL stayed +0.31%.",
+    "Generated drafts still originate from native fragmented prefixes rather than shared conditioned decoding."
+  ]
+}

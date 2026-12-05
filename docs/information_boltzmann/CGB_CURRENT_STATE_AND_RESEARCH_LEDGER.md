@@ -1,3 +1,12 @@
+## 2026-12-05　15832 → 15886 双轴因果配对、on-manifold 表达先验与队列解锁实盘
+
+从第 15832 轮接续并关闭自动表达示范（`--no-peer-expression-scaffolds`、`--shared-contact act`、`--no-isolate-discovered-relations`），打通三处瓶颈并在真实生命时间 902.10 秒内验证至第 15886 轮。参数总量保持 `31,574,872`，`restore_exact = true`，SQLite `quick_check = ok`，峰值显存 `2.528 GiB`。见 [双轴配对与解锁报告](../../results/published/cgb_dual_axis_onmanifold_15832_20261205.json)。
+
+- **双轴 `ceteris paribus` 配对（`shared_contact.py`）**：`_match_shared_donor` 新增同行动/同语境换回应者轴（`responder_diff`），与同回应者换词轴（`word_diff`）并行，并在视界账本与遥测记录 `pair_axis`。`15832` 离线 48 步重放首次双轴同时激活（`26/48`：`word_diff = 21`、`responder_diff = 5`），留出 MSE `0.152249 → 0.150878`，收件人对比 `+0.006692 → +0.007721`；实盘 `15832 → 15886` 共 10 笔共享接触中首次触发 **3 笔真实 `responder_diff` 成对写入**（第 `15839`、`15853`、`15859` 轮：`book` / `tool:calculator` 对 `mother`，主干梯度范数 `0.01063–0.02900`，对比单点写入放大 `30–80×`），妈妈回应 MSE `0.1575 → 0.1071 → 0.0925 → 0.0816`。
+- **`on-manifold` 表达先验**：为 `expression_logp`（`decode=True`）接入只读 `_expression_table_logp(..., advance_history=False)`，消除零快表下 `2.80 nats/B` 的解码失配，同时保留 `forecast()`/`target()` 零快表表不变性。第 `15875` 轮在关闭自动示范下仍自然兑现一笔跨 `6,454` 字节的正向后用写入（`action:1154 → event:2663 → episode:9486`，`gain = +0.119932`、`shared_expression_logp = -38.4917`（`-1.604 nats/B`）、`trunk_grad_norm = 1.4311`、末层投影位移 `0.001378`、`dec_out:13713` 收件人优势 `+0.08032`）。
+- **界膜等待槽位解锁与实时时钟（`event_world_runtime.py`、`run_unified_mengli_life.py`）**：查明 15832 续跑首试（`15833 → 15859`）全程 `express = 0` 系因 `15824` 起 `book`/`tool:calculator` 非 `'reply'` 因果链无法通过 `completed_reply` 检查而填满 `8/8` 等待槽位。修复放行并退役已读完无在途任务的陈旧槽位、恢复 `clocks.mode = 'live'`（`9022.42 → 9932.69`），重跑后解锁至 `express = 13`、`receive = 18`、7 次 DeepSeek 调用（累计缓存命中 `86.26%`）、终点 `waiting = 0`。
+- **审计与理论归档**：终点 `15886`（`SHA-256: c7216923589706a0e1336000cb90362a0a4637a3eafc21bfb8d71ba162d0637b`）16KB 英文 NLL `1.521516 → 1.526254`（`+0.31%`），64 旧事实开放发现 MSE `0.186923 → 0.192182`（`+2.81%`）、隔离 MSE `0.167062 → 0.174592`（`+4.51%`），`disc_rel:3` 累计正收益升至 `+0.6513`（49 次使用），`15832` 留出对方向由 `-0.001228` 翻正至 `+0.002089`。`72` 项相关回归全过。同步将认知代价几何与超图渗流阈值判据补充至[共同学习动力学第 51 节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#51-认知代价几何超图渗流与非局域时间演化2026-12-05)。限制：实盘 `word_diff` 仍 `0/10`，且发声草稿尚未从共享条件前缀解码；下一步由妈妈环世界提供变条件复现，并推进表达生成端接入共享条件前缀。
+
 ## 2026-12-05　15782 → 15832 完整妈妈环世界长跑
 
 第 15832 轮正常保存，重载校验一致。真实生命时间 1,803 秒，新增 98,426 个外部字节，GPU 峰值 2.86 GiB，15 次 DeepSeek 调用，6 条妈妈回应被身体首次听取。完整入口采用 schema 24、共享接触 act、后用表达、自动示范和开放关系发现。见 [完整运行摘要](../../results/published/cgb_complete_live_15832_20261205.json)。

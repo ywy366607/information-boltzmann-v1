@@ -663,10 +663,22 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                 carried = [p for p in carried if p['action_id'] != aid]
             continue
         jobs = [j for j in adapter.store.jobs.values() if j.action_id == aid]
-        replied = any(aid in e.reply_to_action_ids for e in adapter.store.events.values())
+        reply_events = [e for e in adapter.store.events.values() if aid in e.reply_to_action_ids]
+        replied = bool(reply_events)
         if not replied and all(j.status in ('completed', 'budget_paused') and not j.result_event_ids for j in jobs):
             engine.prev = item['previous']
             carried = [p for p in carried if p['action_id'] != aid]
+        elif (replied
+              and not any(j.status not in ('completed', 'budget_paused') for j in jobs)
+              and all(adapter.store.cursors.get(('mengli', e.event_id), 0) >= len(e.payload_bytes)
+                      and e.metadata.get('speech_end') != 'speaking' for e in reply_events)
+              and not shared_contact.awaiting_settlement(adapter.store, item)):
+            # Every reply to this action was already fully consumed and no provider job remains;
+            # retire the stale waiting slot so it cannot permanently deadlock `capacity`.
+            item['settled'] = True
+            if (not recipient_response_outstanding(adapter, aid)
+                    and not expression_feedback.has_later_use(engine, item)):
+                carried = [p for p in carried if p['action_id'] != aid]
     carry_expressions(engine, carried)
     pending = active_expression(engine)
     # This is a memory/resource bound on outstanding contracts, not a prescribed
@@ -701,9 +713,24 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                                          event_ids=[], transport_only=True, idle_refusal=refusal))
         linked_ids = {aid for span in batch.spans if span.exposure_kind == 'first_exposure'
                       for aid in span.reply_to_action_ids}
-        candidates = [p for p in carried if p['action_id'] in linked_ids and
-                      (not expression_feedback.enabled(engine) or expression_feedback.purpose(p) is None or
-                       expression_feedback.completed_reply(engine, p, batch) is not None)]
+
+        def _linked_ready(item):
+            aid = item['action_id']
+            if aid not in linked_ids:
+                return False
+            if not expression_feedback.enabled(engine) or expression_feedback.purpose(item) is None:
+                return True
+            has_reply_span = any(
+                span.exposure_kind == 'first_exposure'
+                and aid in span.reply_to_action_ids
+                and span.causal_link_kind == 'reply'
+                for span in batch.spans
+            )
+            if has_reply_span:
+                return expression_feedback.completed_reply(engine, item, batch) is not None
+            return True
+
+        candidates = [p for p in carried if _linked_ready(p)]
         pending = next((p for p in candidates if not p.get('settled')), None)
         if pending is None and expression_feedback.enabled(engine):
             pending = next((p for p in candidates if p.get('settled') and p.get('decision_context')

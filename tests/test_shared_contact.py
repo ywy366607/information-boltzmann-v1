@@ -456,3 +456,193 @@ def test_learn_peer_scaffolds_extracts_dialogue_questions_and_dedups(tmp_path, m
         assert shared_contact.learn_peer_scaffolds(engine, adapter.store) == []
     finally:
         archive.close()
+
+
+def test_same_action_cross_responder_pairing_and_axis_guard(tmp_path, monkeypatch):
+    from scripts.ib_local.body_weight_update import protect_body_update, step_optimizer
+    from scripts.ib_local.event_world_ledger import ActionRecord, WorldEvent
+
+    torch.set_num_threads(1)
+    torch.manual_seed(716)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'act'
+        engine.outcome_weight = .2
+        engine.training_chunk_bytes = 48
+        store = adapter.store
+        store.record_action(ActionRecord(
+            'action:same', 'action:same', 'mengli', 'dec:same', (), None, 0,
+            'speak', ('mother', 'book'), 'directed_public', b'floating leaf', 'k_same', 0, 12.0,
+        ))
+        store.record_action(ActionRecord(
+            'action:other', 'action:other', 'mengli', 'dec:other', (), None, 1,
+            'speak', ('book',), 'directed_public', b'different words', 'k_other', 1, 13.0,
+        ))
+        issued_same = dict(
+            observed=b'mother: Watch the bowl carefully.',
+            anchors=(),
+            body_sequence=0,
+            issued_ext_bytes=100,
+            recipients=('mother', 'book'),
+            words=b'floating leaf',
+            references=(),
+            previews={},
+        )
+        issued_other = dict(
+            observed=b'book: Totally unrelated chapter.',
+            anchors=(),
+            body_sequence=1,
+            issued_ext_bytes=120,
+            recipients=('book',),
+            words=b'different words',
+            references=(),
+            previews={},
+        )
+        ev_m = store.commit_event(WorldEvent(
+            'event:m1', 'mother', payload_bytes=b'Leaves float lightly.', reply_to_action_ids=('action:same',),
+        ))
+        ev_b = store.commit_event(WorldEvent(
+            'event:b1', 'book', payload_bytes=b'Water carries light bark.', reply_to_action_ids=('action:same',),
+        ))
+        ev_o = store.commit_event(WorldEvent(
+            'event:b2', 'book', payload_bytes=b'Chapters hold long tales.', reply_to_action_ids=('action:other',),
+        ))
+        engine.optimizer.zero_grad(set_to_none=True)
+        with protect_body_update(engine):
+            r1 = shared_contact.add_gradients(engine, [((ev_m.event_id, 'action:same', 'shared_contact', 1), issued_same, 'mother', ev_m.payload_bytes)])
+            assert r1[0]['donor_paired'] is False
+            r2 = shared_contact.add_gradients(engine, [((ev_b.event_id, 'action:same', 'shared_contact', 1), issued_same, 'book', ev_b.payload_bytes)])
+            assert r2[0]['donor_paired'] is True
+            assert r2[0]['pair_axis'] == 'responder_diff'
+            assert r2[0]['trunk_grad_norm'] > 0
+            # Different context + different words + previously 'mother' donor must NOT pair with ('book', other context)
+            shared_contact.ensure_horizon_ledger(engine)['last_donor'] = [
+                shared_contact._encode_donor(store, 'action:same', issued_same, 'mother', shared_contact.target(engine, ev_m.payload_bytes))
+            ]
+            r3 = shared_contact.add_gradients(engine, [((ev_o.event_id, 'action:other', 'shared_contact', 1), issued_other, 'book', ev_o.payload_bytes)])
+            assert r3[0]['donor_paired'] is False
+            assert r3[0]['pair_axis'] is None
+            step_optimizer(engine)
+    finally:
+        archive.close()
+
+
+def test_expression_logp_uses_readonly_table_prior_without_mutation(tmp_path, monkeypatch):
+    torch.set_num_threads(1)
+    torch.manual_seed(717)
+    engine, archive, _, _, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.training_chunk_bytes = 48
+        sample_stream = np.frombuffer(b'What is 12 minus 5? The answer is 7. ' * 6, dtype=np.uint8).copy()
+        engine.table.run(sample_stream)
+        rows_before = engine.table.rows.copy()
+        count_before = engine.table.count.copy()
+        hist_before = int(engine.table.history)
+
+        receipt = dict(
+            observed=b'mother: What is 12 minus 5? You can ask the calculator.',
+            anchors=(),
+            recipients=('mother',),
+            words=b'What is 12 minus 5?',
+            references=(),
+        )
+        prefix = shared_contact.expression_prefix(receipt, receipt['recipients'], receipt['references'])
+        raw = prefix + receipt['words'][:-1]
+        _, zero_logp = shared_contact._sequence_logp(engine, raw)
+        _, table_logp = shared_contact._expression_table_logp(engine, raw)
+        assert not torch.allclose(zero_logp, table_logp)
+        assert np.array_equal(engine.table.rows, rows_before)
+        assert np.array_equal(engine.table.count, count_before)
+        assert int(engine.table.history) == hist_before
+
+        weight = engine.model.body.base.source.embedding.weight
+        score = shared_contact.expression_logp(engine, receipt)
+        grad, = torch.autograd.grad(score, (weight,))
+        monkeypatch.setattr(shared_contact, 'checkpoint', lambda call, *inputs, **_: call(*inputs))
+        direct_score = shared_contact.expression_logp(engine, receipt)
+        direct_grad, = torch.autograd.grad(direct_score, (weight,))
+        torch.testing.assert_close(score, direct_score, atol=1e-4, rtol=1e-4)
+        torch.testing.assert_close(grad, direct_grad, atol=1e-4, rtol=1e-4)
+        assert np.array_equal(engine.table.rows, rows_before)
+        assert np.array_equal(engine.table.count, count_before)
+        assert int(engine.table.history) == hist_before
+    finally:
+        archive.close()
+
+
+def test_non_reply_consequences_and_consumed_zombies_do_not_deadlock_express(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from scripts.ib_local.event_world_ledger import ActionRecord, ProviderJob, WorldEvent
+
+    torch.set_num_threads(1)
+    torch.manual_seed(718)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'act'
+        engine.learn_expression_feedback = True
+        engine.training_chunk_bytes = 48
+        store = adapter.store
+        participation = event_participation(engine)
+        cap = participation['capacity']
+
+        # Part A: a non-'reply' tool_result span with valid unknown:* purpose settles instead of leaking.
+        utter = engine._utter
+
+        def choose_tool_words():
+            _, record = utter()
+            words = b'8 + 5'
+            record['probs'] = [np.full(256, 1 / 256, dtype=np.float32)] * len(words)
+            engine.mode = 'silence'
+            return words, record
+
+        monkeypatch.setattr(engine, '_utter', choose_tool_words)
+        participation['phase'] = 'express'
+        step(engine, torch.randn(8, 4))
+        last_item = active_expression(engine)
+        last_item['causal_use'] = dict(last_item['causal_use'] or {}, unknown='unknown:1', unknown_version=0)
+        real_aid = last_item['action_id']
+        for eid, ev in list(store.events.items()):
+            if real_aid in ev.reply_to_action_ids:
+                store.events[eid] = replace(ev, causal_link_kind='tool_result')
+        participation['phase'] = 'receive'
+        step(engine, torch.randn(8, 4))
+        assert all(p.get('settled') for p in event_participation(engine)['pending'].values() if p['action_id'] == real_aid)
+
+        # Part B: pre-populate `capacity` (8) consumed zombies + 1 active in_flight item -> zombies retire,
+        # phase unlocks to 'express', while the in_flight item stays unsettled.
+        zombies = {}
+        for idx in range(cap):
+            z_aid = f'action:zombie_{idx}'
+            store.record_action(ActionRecord(
+                z_aid, z_aid, 'mengli', f'dec:z{idx}', (), None, idx,
+                'speak', ('book',), 'directed_public', b'look page', f'kz{idx}', idx, 20.0 + idx,
+            ))
+            z_ev = store.commit_event(WorldEvent(
+                f'event:zombie_{idx}', 'book', payload_bytes=b'Some book page text.',
+                reply_to_action_ids=(z_aid,), causal_link_kind='mediated_book_navigation',
+            ))
+            store.cursors['mengli', z_ev.event_id] = len(z_ev.payload_bytes)
+            zombies[z_aid] = dict(
+                action_id=z_aid, words=b'look page', previous=None,
+                causal_use={'unknown': f'unknown:{idx}'},
+            )
+        live_aid = 'action:live_inflight'
+        store.record_action(ActionRecord(
+            live_aid, live_aid, 'mengli', 'dec:live', (), None, cap,
+            'speak', ('mother',), 'directed_public', b'hello?', 'klive', cap, 30.0,
+        ))
+        store.jobs['job:live'] = ProviderJob('job:live', live_aid, 'mother', status='in_flight')
+        zombies[live_aid] = dict(
+            action_id=live_aid, words=b'hello?', previous=None,
+            causal_use={'unknown': 'unknown:live'},
+        )
+        participation['pending'] = zombies
+        participation['active_action'] = live_aid
+        participation['phase'] = 'receive'
+        step(engine, torch.randn(8, 4))
+        after_ep = event_participation(engine)
+        waiting = [p['action_id'] for p in after_ep['pending'].values() if not p.get('settled')]
+        assert waiting == [live_aid]
+        assert after_ep['phase'] == 'express'
+    finally:
+        archive.close()

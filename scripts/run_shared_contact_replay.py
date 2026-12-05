@@ -222,8 +222,9 @@ def main():
                 row = dict(event_ids=(left[2], right[2]), risk=(p_loss+q_loss)/2)
             elif a.arm == 'contrast':
                 matched = shared_contact._match_shared_donor(engine, store, contrast_donors, aid, case, case['responder'])
+                pair_axis = None
                 if matched is not None:
-                    donor, shared_obs = matched
+                    donor, shared_obs, pair_axis = matched
                     p_case = dict(case, observed=shared_obs)
                     q_case = dict(
                         observed=shared_obs,
@@ -248,7 +249,7 @@ def main():
                                       a.work/'activations', mass=1.0)
                 contrast_donors.append(shared_contact._encode_donor(store, aid, case, case['responder'], targets[eid]))
                 del contrast_donors[:-32]
-                row = dict(action_id=aid, event_id=eid, donor_paired=bool(matched is not None), mse=loss)
+                row = dict(action_id=aid, event_id=eid, donor_paired=bool(matched is not None), pair_axis=pair_axis, mse=loss)
             else:
                 loss = accumulate(engine, case, targets[eid], params, a.work/'activations')
                 row = dict(action_id=aid, event_id=eid, mse=loss)
@@ -285,6 +286,13 @@ def main():
               'all_word_contrast', mean_ac, f'({pos_ac}/{len(ac)})',
               'recipient_contrast', mean_rc, f'({pos_rc}/{len(rc)})', flush=True)
     print('trunk displacement', report['trunk_probe_displacement'], flush=True)
+    if a.arm == 'contrast':
+        paired_rows = [r for r in train_scores if r.get('donor_paired')]
+        by_axis = {}
+        for r in paired_rows:
+            ax = str(r.get('pair_axis'))
+            by_axis[ax] = by_axis.get(ax, 0) + 1
+        print(f'contrast donor_paired {len(paired_rows)}/{len(train_scores)} axes={by_axis}', flush=True)
 
 
 if __name__ == '__main__':
