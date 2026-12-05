@@ -179,3 +179,16 @@ $$\mathbb E[E(C)] \le D\exp\!\big[-\kappa(C/A)^{1/P}\big]$$
 3. **分层因果实现语义隔离**：基于 `TwoVarSCM` 与孪生并行组合区分 `ObsRealization`、`DoRealization`、`CfTwinRealization`，证明单次观测零 TV 不推出干预实现达标（`obs_realization_not_implies_do_realization`），且遍历全单行动干预零 TV 仍不推出反事实实现达标（`do_realization_not_implies_cf_realization`）。
 4. **开放证明义务显式保留**：直接在 `OmegaQBS` 上构造归一化概率 Monad `P` 以及求解混合变差递归域方程 $D \simeq B + D \times D + (\mathsf T D)^D$ 仍保留为开放 `T1/T2` 义务。
 5. **最新全库审计结论**：`lake build CGBAxioms` 与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`GenerativeCausalDomain` 现含 `10` 个模块共计 `959` 条声明（`V1C` 新增 `357` 条声明，其中定理 `174` 条），`CGB_AUDIT_SUMMARY` 升至 **`146` 个模块、`8,306` 条声明、`5,265` 条定理**，`Non-foundational count: 0`。
+
+## 7. Step 1D：统一变化代数、广义学习动力学与 V1C 缺口封口（2026-12-06）
+
+在启动实际身体修改前插入 **Step 1D**，完整规格见 [CGB_CHANGE_ALGEBRA_LEARNING_DYNAMICS_V0_20261206.md](CGB_CHANGE_ALGEBRA_LEARNING_DYNAMICS_V0_20261206.md)，Lean 4 形式化落于 [V1D_ChangeAlgebraAndLearning.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1D_ChangeAlgebraAndLearning.lean)：
+
+1. **统一变化代数与广义学习动力学**：定义非交换/不可逆一般 `ChangeAction`、多态 `TypedChangeSystem`、增量链式法则 `ChangeDeriv.comp`、元规则变化 `metaChangeAction`、离散微积分 `discrete_ftc`、布尔合取精确联合变化与边际非可加反例（`joint_change_not_sum_of_marginals`）、逆变价值回拉 `pullbackCredit_comp`、二次变分导出梯度下降 `variational_step_recovers_gd` 与离散极小存在定理 `discrete_variational_exists_min`、离散外微积分 $d_1 \circ d_0 = 0$ 与非交换世界和乐存在性（`noncomm_world_consistent_nonzero_commutator`），以及基于 `OpStepMachine` 的 $O(1)$ 增量变化压缩严格胜过 $O(n+1)$ 全量重算定理 `incModSum_beats_fullModSum`。
+2. **`V1C` 三处理论缺口封口与 `OmegaQBS` 相容性**：
+   - `OmegaQBS.liftPart` Kleisli 三元组 `partUnitHom` / `partExtendHom` 及全部三条单子律（`partExtend_unit_left`、`partExtend_unit_right`、`partExtend_assoc`）；
+   - `InputRestrictedMachine`（常量 `initState` + 单点 `queryAt` 封死免费神谕漏洞、`inputRestricted_zero_reads_constant` 与 `queryTreeMachine`）；
+   - 事实溯因反事实合同 `CfAbductRealization`（$P(Y_{a'} \mid Y_a = y)$）及 `do_realization_not_implies_abduct_cf_realization`；
+   - `OmegaQBSChangeAction` 与不动点零变化不变性 `lfp_zero_change_stable`。
+3. **显式保留开放边界**：$\mathsf P : \mathbf{\omega QBS} \to \mathbf{\omega QBS}$ 与 $D \simeq B + D \times D + (\mathsf T D)^D$ 仍显式保留为开放 `T1/T2` 证明义务。
+4. **最新全库审计结论**：`lake build CGBAxioms`（`5334 jobs`）与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`GenerativeCausalDomain` 现含 `11` 个模块共计 **`1,295` 条声明（`674` 定义/结构 + `621` 定理）**，其中 `V1D` 含 **`336` 条声明（`176` 定义/结构 + `160` 定理）**；全库 `CGB_AUDIT_SUMMARY` 升至 **`147` 个模块、`8,642` 条声明、`5,425` 条定理**，`Non-foundational count: 0`。
