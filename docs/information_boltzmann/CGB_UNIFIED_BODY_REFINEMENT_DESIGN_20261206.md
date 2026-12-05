@@ -15,9 +15,10 @@
 ### 1.2 第一步理论与 Lean 基线（已锁盘推仓）
 
 - **理论规格**：[CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md)（`T1–T8`、`B1–B16` 与四处身体割裂收敛原则）。
-- **已验证 Lean 内核**（提交 `52b568c`，零 `sorryAx`、零未登记 `axiom`、仅依赖基础公理 `propext` / `Classical.choice` / `Quot.sound`）：
-  - `CGBAxioms.GenerativeCausalDomain` 共 `9` 个模块、`602` 条声明：[Core.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/Core.lean)、[BlockA_CausalWiring.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean)、[BlockB_TimeCompression.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean)、[BlockC_GluingAndRevision.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean)、[BlockD_RealizationAndLifeBridge.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean)、[V1_HybridMeasureBridge.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_HybridMeasureBridge.lean)、[V1_HigherOrderCD.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_HigherOrderCD.lean)、[V1_DirectedBilimit.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_DirectedBilimit.lean)、[V1B_QBSModel.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1B_QBSModel.lean)。
-  - **全库审计汇总**：`145` 个受审模块、`7,949` 条声明、`5,091` 条定理，`Non-foundational count: 0`。
+- **已验证 Lean 内核**（完成 `52b568c` 与 `V1C` 补强后全库审计通过：零 `sorryAx`、零未登记 `axiom`、仅依赖基础公理 `propext` / `Classical.choice` / `Quot.sound`）：
+  - `CGBAxioms.GenerativeCausalDomain` 共 **`10` 个模块、`959` 条声明**：[Core.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/Core.lean)、[BlockA_CausalWiring.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean)、[BlockB_TimeCompression.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean)、[BlockC_GluingAndRevision.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean)、[BlockD_RealizationAndLifeBridge.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean)、[V1_HybridMeasureBridge.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_HybridMeasureBridge.lean)、[V1_HigherOrderCD.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_HigherOrderCD.lean)、[V1_DirectedBilimit.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_DirectedBilimit.lean)、[V1B_QBSModel.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1B_QBSModel.lean) 与 [V1C_OmegaQBSAndCertifiedExec.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1C_OmegaQBSAndCertifiedExec.lean)。
+  - **全库审计汇总（`CGB_AUDIT_SUMMARY`）**：`146` 个受审模块、`8,306` 条声明、`5,265` 条定理，`Non-foundational count: 0`。
+  - **仍显式保留的开放理论义务**：在融合 `OmegaQBS` 上直接构造归一化概率 Monad 以及证明混合变差递归域方程 $D \simeq B + D \times D + (\mathsf T D)^D$ 的一般解，目前仍作为开放 `T1/T2` 证明义务保留，不以阶段性进展代替完整封口。
 
 ### 1.3 现役 32 层活身体基线（`cycle=16025`，`schema=24`）
 
@@ -131,12 +132,13 @@
 
 ### 3.1 支柱一：统一工作对象 `ProcessObject` 与 `PastPresentField` 共享共演化槽
 
-#### 3.1.1 统一对象结构
+#### 3.1.1 三层严格解耦的统一对象结构（防止跌回纯向量表示）
 
-在 `CausalArchive` 与工作集边界引入轻量句柄 **`ProcessObject`**（纯数据结构 + SQLite 索引映射，零神经网络参数），作为经历、发现规律、开放未知与二阶变换的**共同工作对象**：
+在 `CausalArchive` 与工作集边界引入轻量句柄 **`ProcessObject`**（纯数据结构 + SQLite/内存索引映射，零新增神经网络参数），显式分离**对象身份**、**生成结构**与**局部表示视图**三层，绝不把 4 锚点向量当成规律或过程的本体：
 
 ```text
 ProcessObject:
+  # 1. 对象身份（Identity）
   obj_id: str                  # "ep:<eid>" | "law:<rid>" | "unk:<uid>" | "xform:<tid>"
   kind: Enum                   # EPISODE | LAW | UNKNOWN | TRANSFORM   (对应 HybridSpace 离散分支)
   version: int                 # 单调版本号，任何修订/分裂/撤销立刻递增
@@ -145,63 +147,83 @@ ProcessObject:
     workset_anchors: tuple[tuple[int, int], ...]   # (slot_id, version)
     participant_id: str        # "mother" | "book" | "tool:calculator" | "open"
     span_bounds: tuple[int, int]
-  anchor_quad: Tensor[4, d_raw] # 映射到编码器潜空间的 4-锚点标准表示
+  # 2. 生成结构（GenerativeSpec：过程本体，而非观测向量）
+  generative_spec:
+    open_ports: tuple[Port, ...]        # 开放/绑定端口类型（CONDITION / ACTION / PARTICIPANT / RESPONSE）
+    scope_pred: ScopeSpec | None        # 作用域谓词与半空间切割约束
+    parent_dag: tuple[str, ...]         # 上游父过程依赖（用于级联失效与动态组合）
+    eval_handle: CallableRef            # 绑定求值入口（M_law / 局部机制算子）
+    expand_handle: CallableRef | None   # 进一步展开/细分入口（expand(ctx, budget)）
+  # 3. 局部表示视图（LocalChart：仅服务于当前有限槽位物理投喂）
+  local_chart:
+    anchors_quad: Tensor[4, d_raw] | None  # 投影进 PastPresentField 的 4 锚点局部视图
+  # 4. 独立三态与账本索引（详见 §3.4）
+  truth_status: Enum           # VALID | SCOPED_SPLIT | FALSIFIED_REVOKED
+  call_status: Enum            # CALLABLE | DEFERRED_BY_BUDGET
+  residency: Enum              # HOT_COEVOLUTION | WARM_SQLITE | DORMANT_ARCHIVE
   cost_ref: str                # 指向 FullCostLedger 的条目键
 ```
 
-#### 3.1.2 直接复用 `body.coevolution`（`PastPresentField`，`slots=32, rank=32`）
+#### 3.1.2 作为“硬件调度视图”复用 `body.coevolution`（`PastPresentField`，`slots=32, rank=32`）
 
 **不改变 `anchors[4, 32, width]`、`slots_id`、`versions`、`valid`、`preference` 与 `key`/`bind`/`memory_ffn` 参数维度（零模型架构破坏，参数量零增加）**：
 
-- **槽位动态配额**：现有 `32` 个槽位保持总容量不变，划分为 `24` 个经历锚点槽（`EPISODE`）+ 最多 `8` 个活跃规律/开放未知槽（`LAW` / `UNKNOWN`，按需动态抢占，空闲时退回给经历）。
-- **统一 4-锚点编码规范**（确保 `encoder(anchors)` 语义兼容 `PastPresentField.prepare()`）：
+- **`24 + 8` 仅为当前 32 槽缓冲区的动态调度策略，而非认知对象分类配额**：`PastPresentField` 物理容量上限为 `32` 槽；当前策略默认保留至多 `24` 个 `EPISODE` 槽与按需求竞争上槽的至多 `8` 个高频 `LAW`/`UNKNOWN` 槽，全部属于 `residency = HOT_COEVOLUTION` 的可配置调度视图，绝不把 `8` 写死为系统可拥有规律的总数上限。
+- **局部投影视图（`LocalChart`）的 4-锚点编码规范**（确保 `encoder(anchors)` 语义兼容 `PastPresentField.prepare()`，且发现新类型高阶关系时不依赖修改神经网络结构）：
   - `EPISODE`：保持现有 `(source, action, mother_next, internal_next)` 不变。
-  - `LAW`：`(mu_cond_raw, action_probe_raw, pred_delta_raw, residual_probe_raw)`——其中 `mu_cond_raw`、`action_probe_raw` 为规律作用域中心与作用增量原型，`pred_delta_raw` 与 `residual_probe_raw` 分别编码规律典型预测偏移及其受压边界方向。
-  - `UNKNOWN`：`(premise_source_raw, premise_action_raw, rival_outcome_a_raw, rival_outcome_b_raw)`——把“同一条件/动作下相互打架的两个局部预测端点”直接作为工作记忆锚点喂入 32 层主干。
+  - `LAW`：由 `generative_spec` 在当前上下文 $\Xi$ 下**现算生成**的局部 4-锚点观测视图 `(mu_cond_raw, action_probe_raw, pred_delta_raw, scope_boundary_raw)`；真正决定作用域判断、父依赖耦合与精化展开的仍是 `generative_spec` 与 `RealizationRouter`。
+  - `UNKNOWN`：`(premise_source_raw, premise_action_raw, rival_outcome_a_raw, rival_outcome_b_raw)`——把“在同一条件 $\Xi$ 下尚未相容的局部预测/探索端点”作为局部工作锚点送入 32 层主干。
 - **因果上下文 $\Xi$ 统一**：
   - [shared_contact.py](../../scripts/ib_local/shared_contact.py#L101) 的 `workset(model, anchors)`、[`observed_context`](../../scripts/ib_local/shared_contact.py#L33)、[relation_discovery.py](../../scripts/ib_local/relation_discovery.py) 与 [causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py) 共享同一个 `ContextEnvelope(Ξ)` 对象；`shared_contact.forecast` 与 `expression_logp` 在计算字节概率与后果预测时，直接读取 `PastPresentField` 中的激活 `LAW`/`UNKNOWN` 槽。
-  - **自然打通的逆向收益**：`PastPresentField.prepare()` 已自带 `ReadParticipation`（[past_present_coevolution.py](../../scripts/ib_local/past_present_coevolution.py#L71-L76)）。当一条规律或未知放进共演化槽参与 `calm_sensory_piece` 与 `shared_contact` 时，**语言预测梯度与后果预测梯度自动通过 `bias = preference` 回传给该规律/未知的保留信用**，无需单设 HyperNetwork。
+  - **自然打通的逆向收益**：`PastPresentField.prepare()` 已自带 `ReadParticipation`（[past_present_coevolution.py](../../scripts/ib_local/past_present_coevolution.py#L71-L76)）。当一条规律或未知投影进共演化槽参与 `calm_sensory_piece` 与 `shared_contact` 时，**语言预测梯度与后果预测梯度自动通过 `bias = preference` 回传给该对象在热工作集中的 `residency` 保留偏好**，无需单设 HyperNetwork。
 
 ---
 
-### 3.2 支柱二：统一多实现合同路由器 `RealizationRouter`
+### 3.2 支柱二：内部多实现路由器 `RealizationRouter` 与真实世界行动 `WorldCommit` 的严格分离
 
-对照 Lean `Core.CausalQueryContract` 与 `Core.ExecMachine`，废除“GDN 永远当老师、直接 MLP 永远当学生、两者靠写死 `act_gate` 硬加权”的分裂局面，把所有世界预测与规划实现统一纳入 **`RealizationRouter`**：
+对照 Lean `Core.CausalQueryContract`、`OpStepMachine` 与 `CausalRealization`（`V1C`），不仅要废除“GDN 永远当老师、直接 MLP 永远当学生、两者靠写死 `act_gate` 硬加权”的分裂局面，更要严格区分**内部认识求值 `Imagine(r, a)`** 与 **改变共同历史的真实世界行动 `Act(W, a)`**：
 
-#### 3.2.1 查询合同与四类平等实现机 `ExecMachine`
+#### 3.2.1 严格二分：`InternalRealizer`（内部求值） vs `WorldCommit`（外部改变世界）
 
-每次因果查询统一封装为合同：
+- **内部路由器 `RealizationRouter` 仅管理不改变外部环世界的认识实现 `{M_slow, M_law, M_gdn}`**（若后续引入如无副作用计算器等纯工具只读查询，也仅作为显式标记 `side_effect_free=True` 的外部计算算子纳入合同预算，**绝不把向妈妈发声、指向、翻书等会改变 $(S_t, W_t) \to (S_{t+1}, W_{t+1})$ 联合状态的真实交互行为塞进预测器路由器**）。
+- **外部行动走显式 `WorldCommit / Act(W, a)` 因果提交**：只有由用途与探索价值 $V(a) > 0$ 共同驱动的外部行动决策，才经过界膜（[event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py) `transport_take` + `UnifiedWorldPort.dispatch`）执行不可逆因果提交、冻结行动身份与条件合约、并在环世界中产生新经历。
+
+每个内部预测查询统一封装为合同：
 
 ```text
-QueryContract:
+CausalQueryContract:
   query_id: str
+  query_kind: Enum             # OBS | INTERVENE | COUNTERFACTUAL   (V1C 分层语义)
   source_raw: Tensor
   action_raw: Tensor
   ctx_scope: ContextEnvelope   # 共享外生上下文 Ξ
-  eps_tol: float               # 允许误差上界 ε
+  eps_tol: float               # 允许误差上界 ε（只在此合同与决策损失中核算）
   budget_ms: float             # 单步算力时间预算 b_time
-  budget_ext: int              # 允许外部字节/API 预算 b_ext
 ```
 
-同一查询合同下注册四台平等实现机（先复用现役函数，零新增骨干参数）：
+内部路由器下统一注册三台平等内部实现机（先复用现役函数，零新增骨干参数）：
 
-| 实现机编号 | 底层现役函数 | 估算开销 `(cost_ms, cost_ext, cost_vram)` | 输出结构 |
+| 实现机编号 | 底层现役函数 | 估算开销 `(cost_ms, gpu_chunks)` | 输出结构 |
 |---|---|---|---|
-| **`M_slow`** | `long_predictor + mother_from_boundary`（[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py#L725-L729)） | 极低（`< 0.5 ms`, `0 ext`, 零块重算） | `(mean_slow, var_cal_slow)` |
-| **`M_law`** | `M_slow + predict_discovered + RelationBank/posterior`（[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py#L730-L839)） | 低（`1–3 ms`, `0 ext`） | `(mean_law, scale2_posterior, var_cal_law)` |
-| **`M_gdn`** | `shared_contact.forecast`（[shared_contact.py](../../scripts/ib_local/shared_contact.py#L305-L340)，480B 跨块 GDN + `PastPresentField` 共演化槽） | 中高（随 `condition_bytes` 与 `activation_chunks` 增长，`0 ext`） | `(mean_gdn, var_cal_gdn)` |
-| **`M_world`** | 真实边界动作发射与回执等待（`UnifiedWorldPort` + `Mother` / `Calculator` / `Book`） | 高（数秒至数十秒 + `ext_bytes` / API 配额） | 真实到达标签 `y_real` |
+| **`M_slow`** | `long_predictor + mother_from_boundary`（[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py#L725-L729)） | 极低（`< 0.5 ms`, `0` 跨块重算） | `(mean_slow, cov_row_slow)` |
+| **`M_law`** | `M_slow + predict_discovered + RelationBank/posterior`（[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py#L730-L839)） | 低（`1–3 ms`, `0` 跨块重算） | `(mean_law, scale2_posterior, cov_row_law)` |
+| **`M_gdn`** | `shared_contact.forecast`（[shared_contact.py](../../scripts/ib_local/shared_contact.py#L305-L340)，480B 跨块 GDN + `PastPresentField` 共演化槽） | 中高（随 `condition_bytes` 与 `activation_chunks` 增长） | `(mean_gdn, cov_row_gdn)` |
 
-#### 3.2.2 因果对齐的预到达世界校准账本（防 `B13` 一致性幻觉）
+#### 3.2.2 因果对齐的预到达残差协方差校准（严禁独立性假定）
 
-- 每台实现机 $i \in \{\text{slow}, \text{law}, \text{gdn}\}$ 按参与者/上下文桶 $c$ 维护严格**基于真实到达结果 `y_real` 的指数滑动残差方差** $\hat\sigma_i^2(c)$ 与近期真实预测误差 EMA（只在 `shared_contact` 或 `event_world_runtime` 实收到 `y_real` 时滞后更新，**绝不以实现机彼此之间的一致性替代对世界的正确性**）。
-- 废除 [event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py#L225-L229) 中仅凭 `act_gate` 混合均值的做法：在所有激活且满足预算的实现机集合 $\mathcal A(q) = \{i : \text{cost}_i \le b\}$ 中，按**校准精度加权**：
-  $$\hat\mu_*(q) = \frac{\sum_{i\in\mathcal A} w_i \hat\mu_i}{\sum_{i\in\mathcal A} w_i},\quad \hat\sigma_*^2(q) = \left(\sum_{i\in\mathcal A} w_i\right)^{-1},\quad w_i = \frac{\mathbf{1}[\text{veto}_i=0]}{\hat\sigma_i^2(c) + \delta_0}$$
+`M_slow`、`M_law` 与 `M_gdn` 共享编码器与历史经历（`M_law` 甚至直接包含 `M_slow`），它们的误差高度正相关。因此**严禁沿用独立假设方差 $(\sum w_i)^{-1}$**：
+
+- 按参与者/上下文桶 $c$ 维护三台内部实现机在**真实到达结果 `y_real` 上**的因果对齐 $3\times 3$ 经验残差协方差矩阵 $\widehat\Sigma(c)$（与正则项 $\widehat\Sigma_{\text{reg}}(c) = \widehat\Sigma(c) + \delta_0 I$），其中仅当实际到达 `y_real` 时利用各自发行时冻结预测 $e_i = y_{\text{real}} - \hat\mu_i^{\text{issued}}$ 滞后更新 $\widehat\Sigma(c)$（防 `B13` 一致性幻觉）。
+- **单机优先与相关误差融合**：
+  - 当单台廉价实现机 $i \in \mathcal A(q)$（满足预算 `cost_i <= budget_ms`、未触发局部否决）已经满足误差合同且决策排名已稳定时，**直接由该单机输出** $(\hat\mu_i, \widehat\Sigma_{ii}(c))$，零虚假降方差；
+  - 当需要联合多台候选实现机 $i \in \mathcal A(q)$ 输出组合预测时，令归一化非负权重向量 $\boldsymbol\alpha$（$\sum_{i\in\mathcal A}\alpha_i = 1$，可选无约束/单形约束最优 $\boldsymbol\alpha \propto \widehat\Sigma_{\text{reg},\mathcal A}^{-1}\mathbf{1}$ 截断到非负单形），则融合均值与**真实相关方差**严格写为：
+    $$\hat\mu_*(q) = \sum_{i\in\mathcal A} \alpha_i \hat\mu_i(q), \qquad \operatorname{Var}(e_*) = \boldsymbol\alpha^\top \widehat\Sigma_{\text{reg},\mathcal A}(c)\, \boldsymbol\alpha$$
+    若两台实现机误差高度相关（例如相关系数 $\rho=0.80$、单机方差均为 $1$），相关公式给出 $\operatorname{Var}(e_*) = 0.90$，如实反映共享误差不可被重复消除，彻底堵死“靠多个同源小头互相叠加制造虚假高确定性”的漏洞。
 - **统一排位翻转升级（替代固定 `full_search_every=8` 与孤立 `three_tier_gate`）**：
-  - 先用轻量池 $\{M_{\text{slow}}, M_{\text{law}}\}$ 计算候选动作上界 $V_{\max}$ 与次优差距 $\Delta V_{12} = V_{(1)} - V_{(2)}$。
-  - 若由 $\hat\sigma_{\text{law}}^2(c)$ 导出的预期排序翻转风险 $L_{\text{flip}} = \mathbb E[\max(0, Z_{\text{rem}} - \Delta V_{12})] > c_{\text{gdn}}$（且 `budget_ms` 允许），才触发 $M_{\text{gdn}}$ 跨块重演精算；只有当包含 $M_{\text{gdn}}$ 后仍未分胜负且 $V(a) > 0$（见支柱三），才升级到 $M_{\text{world}}$ 外部发声/提问。
-  - **周期校准保底**：为防止冷启动盲区，仅保留低频随机/周期性锚点校准抽样（不再假设某种实现天生永远是老师；哪台在真实 `y_real` 下的 $\hat\sigma_i^2(c)$ 更低，哪台在合同路由中的精度权重就更高）。
-- **发现器残差重定锚**：[relation_discovery.py](../../scripts/ib_local/relation_discovery.py#L235-L238,L451-L455) 记录真实到达时最优可用基础实现的基准（当 `M_gdn` 运行时记录 `y - mean_gdn`，否则记录 `y - mean_slow`），使新发现规律仅在能压缩“当前身体最准确快/慢实现仍未解释的残差”或提供更低全成本替代实现时才准入。
+  - 先用轻量池 $\{M_{\text{slow}}, M_{\text{law}}\}$ 计算候选动作效用上界与次优差距 $\Delta V_{12} = V_{(1)} - V_{(2)}$。
+  - 由 $M_{\text{gdn}}$ 相对轻量池的条件残差方差 $\operatorname{Var}(e_{\text{gdn}} - e_{\text{law}}) = \widehat\Sigma_{\text{gg}} + \widehat\Sigma_{\text{ll}} - 2\widehat\Sigma_{\text{gl}}$ 核算排序翻转风险；仅当潜在翻转期望值显著高于 `cost_gdn`（且在 `budget_ms` 内）时触发 $M_{\text{gdn}}$。
+  - 仅保留低频随机/周期锚点校准抽样，彻底取消“固定某台永远为老师”的先验等级。
+- **发现器残差重定锚**：[relation_discovery.py](../../scripts/ib_local/relation_discovery.py#L235-L238,L451-L455) 记录真实到达时当前身体已运行的最准基础实现基准（若该次运行过 `M_gdn` 则同步记录相对 `mean_gdn` 与 `mean_slow` 的残差），确保新发现规律体现真实增量压缩。
 
 ---
 
@@ -209,37 +231,46 @@ QueryContract:
 
 用 Lean `BlockC` 的三步闭环替换现役分散在三处的“按模长提问题 + 孤立切割 + 零星阈值触发”：
 
-#### 3.3.1 两类拼接障碍的统一显式检测
+#### 3.3.1 严格区分四类现象：结构拼接障碍 ≠ 向量反向 ≠ 正常更新
 
-在预测、局部推理与实收对账边界运行统一障碍检测器 `detect_obstruction()`：
+在预测、局部推理与实收对账边界运行统一障碍检测时，必须显式分离以下四类性质完全不同的现象：
 
-1. **类型一（重叠直接冲突 `Type1OverlapConflict`）**：
-   - **跨实现冲突**：在相同上下文 $\Xi$ 下，两个未冻结实现机（如 $M_{\text{gdn}}$ 与 $M_{\text{law}}$）或发行时预览 `issue_pred` 与新上下文 `arrival_pred` 的标准化分歧超过阈值：
-     $$D_{ij}(\Xi) = \frac{\|\hat\mu_i - \hat\mu_j\|^2}{d_{\text{lat}}(\hat\sigma_i^2 + \hat\sigma_j^2)} > \tau_1$$
-   - **同作用域规律对撞**：[relation_discovery.py](../../scripts/ib_local/relation_discovery.py#L170-L221) 执行中，两个同时命中的 `active` 规律给出反向偏移（$\langle\Delta_a, \Delta_b\rangle < -\eta \|\Delta_a\|\|\Delta_b\|$），或新实收结果与活跃规律预测反号（`proj < -0.25 * shift_norm2`）。
+| 现象类别 | 数学/代码本质 | 正确响应（严禁混为一谈） |
+|---|---|---|
+| **1. 合法多过程竞争叠加** | 如重力与浮力方向相反（$\langle \Delta_a, \Delta_b\rangle < 0$），或组合体系内的多因子加和抵消 | **属于正常机制组合**，绝不直接判为矛盾或删去其中一方 |
+| **2. 新证据条件化修订** | 到达时相对发行时获得了新上下文/新到达观察（$\Xi' \supset \Xi$，引起 `perspective_revision`） | 记为**条件更新**与 `ctx_scope` 推进，不把正常贝叶斯修订诬为规律冲突 |
+| **3. 校准误差内数值差异** | 两个实现机之间的差值仍在相关残差方差 $\boldsymbol\alpha^\top \widehat\Sigma_{\text{reg}}(c) \boldsymbol\alpha$ 容差范围内 | 交由 `RealizationRouter` 精度管理与常规微调，不开结构障碍 |
+| **4. 真实拼接障碍（两类）** | **同一条件、同一上下文 $\Xi$ 下出现无法共同成立的约束** | **触发 `ObstructionMaskLoop` 开放未知与取证过滤** |
+
+其中**向量分歧仅作为低成本触发约束核查的候选线索，绝不单独充当结构矛盾的证明**：
+
+1. **类型一（同条件重叠直接约束冲突 `Type1ConstraintConflict`）**：
+   - 仅当**固定同一上下文 $\Xi$ 与共享控制条件**下，两个局部规律声称的确定性/高置信硬约束区间互斥（交集不可满足或均无法在可容许重构误差内同时贴合已验证同一批证据），或实收 `y_real` 直接证伪激活规律在其宣称无条件作用域内的预测（反例验证 `falsified` 成立，而不仅是多因子合力变化），才立为类型一冲突；
+   - 发行时与到达时预测差 `perspective_revision` 若由中间新观测引起，先扣除上下文扩张 $\Xi \to \Xi'$ 贡献后再做一致性检验。
 2. **类型二（局部可满足但全局不可实现 / 情境性障碍 `Type2ContextualObstruction`）**：
-   - 检查三元组循环 `(participant p, context c, action a)` 与 [shared_contact.py](../../scripts/ib_local/shared_contact.py#L557-L586) 积累的对比信号：当各局部边缘配对（如同一收件人不同词 `word_diff`、同词不同收件人 `responder_diff`、同族继承子事实）分别看似局部拟合良好，但条件组合预测闭环残差持续显著大于各边误差之和（或 `question_evidence_chain` 连续停滞伴随 `contradiction_pressure` 抬升）时，判定为**隐藏条件/作用域缺失或跨对象干预混淆**。
+   - 检查三元组循环 `(participant p, context c, action a)` 与 [shared_contact.py](../../scripts/ib_local/shared_contact.py#L557-L586) 积累的对比信号：当各局部边缘配对（如同一收件人不同词 `word_diff`、同词不同收件人 `responder_diff`、同族继承子事实）分别满足各自局部证据约束且边缘相容，但**联合环路不存在能够同时满足所有局部约束的全局解释模型**（或 `question_evidence_chain` 连续停滞伴随 `contradiction_pressure` 抬升）时，判定为类型二全局拼接障碍（隐藏条件/作用域缺失或跨对象干预混淆）。
 
 #### 3.3.2 障碍开放未知与成本敏感取证过滤
 
 - **障碍 → 分离端口绑定 `open_unknown_from_obstruction`**：
-  - 不再按 `shift.norm()` 盲选 `Port.MOTHER`，而是依据冲突发生的具体差异轴决定开放哪一个端口：
-    - 同行动在不同背景/书页片段上反转 → 开放 `Port.CONDITION`（或细化 `scope`）；
-    - 同背景在不同措辞 `word_diff` 上未分清 → 开放 `Port.ACTION`；
-    - 同话语在不同收件人 `responder_diff` 上冲突 → 开放 `Port.PARTICIPANT`；
-    - 新处境下后果自身完全出人意料 → 开放 `Port.MOTHER` / `Port.RESPONSE`。
+  - 不再按 `shift.norm()` 盲选 `Port.MOTHER`，而是依据冲突发生的具体分离轴决定开放哪一个端口：
+    - 同行动在不同背景/书页片段上违反同一全局约束 → 开放 `Port.CONDITION`（或细化 `scope_pred`）；
+    - 同背景在不同措辞 `word_diff` 上边界无法拼合 → 开放 `Port.ACTION`；
+    - 同话语在不同收件人 `responder_diff` 上形成环路矛盾 → 开放 `Port.PARTICIPANT`；
+    - 新处境下后果自身无法被任何已有约束解释 → 开放 `Port.MOTHER` / `Port.RESPONSE`。
   - 同时严格保留**无矛盾前提下的主动探索分支**（当无冲突但信息增益指标高且未曾覆盖时，保留 `causal_use_value.information` 驱动边界试探），避免变成只会被动修错的保守系统。
 - **取证价值过滤**：无论是障碍诱导的还是无矛盾探索产生的未知 $u$，一律通过统一取证值过滤（对应 `BlockC.contradiction_not_implies_positive_value`）：
   $$V(a \mid u) = \Delta J_{\text{use}}(u, a) - C_{\text{full}}(a) > 0$$
-  若询问/实验的预期全成本 $C_{\text{full}}(a)$ 高于预期用途收益增量，直接将问题记入**挂起/推迟队列**（不硬发声抢占界膜带宽）。
+  此处 $\Delta J_{\text{use}}$ 是决策风险下降收益，$C_{\text{full}}(a)$ 是纯物理/交互资源全成本（无重复误差计费）。若期望收益不抵资源代价，则将问题记入**挂起/推迟队列**。
 
-#### 3.3.3 原子化非单调修订步 `closed_loop_revision_step`
+#### 3.3.3 原子化非单调修订步 `closed_loop_revision_step`（真实性修订 ≠ 经济性淘汰）
 
-实收证据 `y_real` 到达并经 `question_evidence_chain.evaluate_evidence_admission` 归属核验后，由同一个修订算子原子化联动四个现有表/状态（不再各自离散写入）：
+实收证据 `y_real` 到达并经 `question_evidence_chain.evaluate_evidence_admission` 归属核验后，由修订算子联动四个现有表/状态，严格按**真实性证据**执行结构更新：
 
-1. **精化/增精**：收益严格为正且无反例 → 收缩该规律 `var_cal`、累加 `FullCostLedger` 正收益、更新 `UnknownBindings` 支持集与版本。
-2. **局部分裂 + 路由否决**：若出现局部反例切割（`counterexample_split`）→ 写入半空间 `scope_cuts`，**同步**刷新 `three_tier_gate.WaterSubspaceSketch.mark_veto()` 与 `RealizationRouter` 局部桶校准，禁止 `M_slow` / `M_law` 在该切割邻域继续盲信。
-3. **级联失效与整条撤销（非单调删减）**：当完整复用净收益 $G_r(n) < -\theta_{\text{rev}}$ 或反转达阈值 → 撤销该规律，按父依赖拓扑冻结所有依赖它的子规律，`evaluate_relations` 自动屏蔽，并**立即释放其在 `PastPresentField` 中的共演化槽位**，同步推进 `ProcessObject.version += 1`。
+1. **证真精化**：实收符合预测且扩大有效作用域 → 维持 `truth_status = VALID`，收缩相关协方差矩阵中该规律的对应分量、更新 `UnknownBindings` 支持集与 `version`。
+2. **局部分裂 + 作用域收缩**：若实收在**同一控制条件 $\Xi$ 下构成确定反例** → `truth_status = SCOPED_SPLIT`，写入半空间 `scope_cuts` 缩小适用域，并**同步**向 `three_tier_gate.WaterSubspaceSketch.mark_veto()` 与 `RealizationRouter` 局部桶登记否决。
+3. **证伪撤销 + 级联冻结（非单调删减）**：**仅当真实证据与反例持续证伪规律命题本身**（`reversal_count` 超阈且在受控条件上仍无法靠局部作用域收缩挽救）时，才将其置为 `truth_status = FALSIFIED_REVOKED`，按 `parent_dag` 冻结下游子规律，并立即释放其占用的 `PastPresentField` 热槽位、推进 `ProcessObject.version += 1`。
+   *(注意：若一条规律并未被证伪，只是当前极少用到或暂时划算不来，其 `truth_status` 保持 `VALID`，仅由 §3.4 账本降级其 `call_status` / `residency`。)*
 
 #### 3.3.4 动态有向图端口（收口手工 6 切片写死）
 
@@ -256,18 +287,27 @@ QueryContract:
 - 所有含参子模块（`body.base` / `encoder` / `GazeObjectPointer` 含 `_dual_channel`、`_seq_head`、`_other_world_model` / `LearnableAlifRhythm`）必须通过 [body_weight_update.py](../../scripts/ib_local/body_weight_update.py) 的 **`BodyPlasticityRegistry`** 登记各自分化 `param_group`（保留各自 `lr`、动量配置）。
 - **每一步真实参数写入必须经由统一 `protect_body_update` + `step_optimizer`**：统一计数、统一梯度有限性/范数审计、统一接受 `encoder_subspace_metric` 漂移检查与 `plasticity_contract` 可塑性观测；`GazeObjectPointer` 隐藏在 `__dict__` 里的 `_dual_channel` / `_seq_head` 纳入统一快照与参数组审计（向后兼容旧档加载）。
 
-#### 3.4.2 同一本完整成本账本 `FullCostLedger`（真实对接 `T7` 摊还收益）
+#### 3.4.2 同一本纯物理完整成本账本 `FullCostLedger` 与三态分离（严禁重复计费）
 
-在 `CausalArchive` 新增 `process_cost_ledger` 表与内存视图，统一记录每个 `ProcessObject` 的原始多维费用与可校准标量折算值：
+在 `CausalArchive` 新增 `process_cost_ledger` 表与内存视图，先彻底解决两个数学混账问题：
 
-- **原始费用向量（不丢结构维度）**：`raw = (wall_ms, gpu_chunks, ext_bytes, api_calls, nats_error)`。
-- **可审计统一换算成本**：$C_{\text{full}} = \lambda_t \cdot \text{wall\_ms} + \lambda_c \cdot \text{gpu\_chunks} + \lambda_b \cdot \text{ext\_bytes} + \lambda_a \cdot \text{api\_calls} + \lambda_e \cdot \text{nats\_error}$（各 $\lambda$ 随日志显式落盘，供审计回放重算不同权重下的 Pareto 前沿，杜绝暗箱常数调参）。
-- **摊还净收益实时核算**（精确实现理论规格式 $G_r(n)$）：
-  $$G_r(n) = \sum_{j=1}^{n} \Big( C_j^{\text{baseline\_no\_}r} - C_j^{\text{with\_}r} \Big) - C_{\text{discover}}(r) - C_{\text{maint}}(r, n)$$
-  其中 $C_{\text{discover}}(r)$ 计入 SVD 拟合耗时、预演验证耗时与发现时触发的外部查询成本；$C_{\text{maint}}(r, n)$ 计入每次在工作集评估/占据 `PastPresentField` 槽位的维持与重读成本。
-- **准入与信用统一出口**：
-  - 只有 `G_r(n)` 呈现正摊还趋势的规律才能晋升进 `PastPresentField` 高价值工作槽；
-  - 一次外部事件到达后产生的净信用（来自 `finite_U` / 实收后果 / 表达后用收益扣除实际发生的全成本），以**守恒单回执（Single-Receipt Lineage）**按实际参与权重归属到：`shared_contact`（主干）、`PastPresentField`（参与 `ProcessObject` 偏好）、`GazeObjectPointer`（选对象/选接收者）、`LearnableAlifRhythm`（唤醒间隔），防止同一事件被多头重复奖励或相互推诿。
+1. **消除精度与计算费用的重复计费**：
+   - `FullCostLedger` **仅核算纯物理与交互资源开销**，原始费用向量为：
+     $$\text{raw\_res} = (\text{wall\_ms},\; \text{gpu\_chunks},\; \text{ext\_bytes},\; \text{api\_calls})$$
+     （显式剔除 `nats_error`！）。预测误差保留在两处各自明确的数学语义位置：**可靠度合同容差 $\varepsilon_{\text{tol}}$**（`Realization` 是否达标）以及**决策用途损失 $J$**（计算 $\Delta J_{\text{use}}$）。
+   - 纯资源标量换算为 $C_{\text{full}} = \lambda_t \cdot \text{wall\_ms} + \lambda_c \cdot \text{gpu\_chunks} + \lambda_b \cdot \text{ext\_bytes} + \lambda_a \cdot \text{api\_calls}$，同时随日志完整落盘 $\text{raw\_res}$ 与各权重 $\lambda$ 以便事后重算 Pareto 前沿。
+2. **严格分离知识的三重独立状态（`G_r(n) < 0` 绝不当作证伪依据）**：
+
+| 正交状态轴 | 可选取值 | 唯一决定依据 | 与 `G_r(n)` 的关系 |
+|---|---|---|---|
+| **真实性 `truth_status`** | `VALID` / `SCOPED_SPLIT` / `FALSIFIED_REVOKED` | **只由真实证据与控制条件反例决定** | 与 $G_r(n)$ 正负**完全解耦**；一条正确但罕用的规律永不因此被标记为错误 |
+| **调用资格 `call_status`** | `CALLABLE` / `DEFERRED_BY_BUDGET` | 查询合同的 $\varepsilon_{\text{tol}}$、`budget_ms` 与单次调用边际收益 | 若当前单步预算不足或替代实现更便宜，置为 `DEFERRED_BY_BUDGET` |
+| **资源驻留 `residency`** | `HOT_COEVOLUTION` / `WARM_SQLITE` / `DORMANT_ARCHIVE` | 维护费用 $C_{\text{maint}}$、工作集槽位竞争及作为上游父规律的未来期权价值 | **$G_r(n) < 0$ 只触发降频、退出 32 槽热区（`residency` 降为 `WARM_SQLITE` / `DORMANT_ARCHIVE`）或更换执行方式**，绝不删除知识真实身份 |
+
+- **摊还净收益实时核算**（在相同可靠性合同达标前提下比较完整资源节省，对应 `T7` 规格式 $G_r(n)$）：
+  $$G_r(n) = \sum_{j=1}^{n} \Big( C_{\text{full}, j}^{\text{baseline\_no\_}r} - C_{\text{full}, j}^{\text{with\_}r} \Big) - C_{\text{discover}}(r) - C_{\text{maint}}(r, n)$$
+  其中 $C_{\text{discover}}(r)$ 计入 SVD 拟合耗时、预演验证耗时与发现时耗费的外部资源；$C_{\text{maint}}(r, n)$ 计入在工作集评估与占据热槽位的维持成本。对高发现成本但具备跨任务复用潜力的父规律，保留**低维护态 `WARM_SQLITE` 驻留权**，待下游规律需要或上下文再次出现时按动态分辨率按需唤醒。
+- **共同信用出口**：一次外部事件到达并产生净用途收益后（扣除实际发生的资源成本 $C_{\text{full}}$），以**守恒单回执（Single-Receipt Lineage）**按实际参与权重归属到：`shared_contact`（主干）、`PastPresentField`（热驻留偏好）、`GazeObjectPointer`（选对象/选接收者）、`LearnableAlifRhythm`（唤醒间隔），防止同一事件被多头重复奖励或相互推诿。
 
 #### 3.4.3 串行非空存活守卫 `ViabilityGuard`
 
@@ -286,9 +326,9 @@ QueryContract:
 
 | 切刀阶段 | 核心改造内容 | 涉及主要文件 | 参数/状态变化 |
 |---|---|---|---|
-| **第一刀（最小核心闭环）** | 落地 `ProcessObject` + `PastPresentField`（24 经历 + 8 规律/未知配额）+ `ContextEnvelope` 统一；落地 `RealizationRouter`（接管 `M_slow` / `M_law` / `M_gdn` / `M_world` 精度加权与因果校准方差）；落地 `ObstructionMaskLoop` 一期（跨实现/同域冲突检测 → 开放未知 + 原子修订/槽位释放） | [past_present_coevolution.py](../../scripts/ib_local/past_present_coevolution.py)、[shared_contact.py](../../scripts/ib_local/shared_contact.py)、[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py)、[event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py)、[relation_discovery.py](../../scripts/ib_local/relation_discovery.py)、[shared_unknown_bindings.py](../../scripts/ib_local/shared_unknown_bindings.py) | **零新增神经网络参数**（保持 `31,574,872` 参数；`PastPresentField` 仅改变槽位内容编码与读取逻辑） |
-| **第二刀（共同治理与完整成本）** | 落地 `BodyPlasticityRegistry`（收敛 `GazeObjectPointer` 与 `LearnableAlifRhythm` 更新通道至 `body_weight_update`）；落地 `FullCostLedger` 与 $G_r(n)$ 真实摊还核算；落地 `ViabilityGuard` 串行存活门控 | [body_weight_update.py](../../scripts/ib_local/body_weight_update.py)、[gaze_pointer.py](../../scripts/ib_local/gaze_pointer.py)、[learnable_alif_rhythm.py](../../scripts/ib_local/learnable_alif_rhythm.py)、[causal_archive.py](../../scripts/ib_local/causal_archive.py)、[alif_executive.py](../../scripts/ib_local/alif_executive.py) | 保留原有所有学习率与参数组，`state_dict` 对旧档向后兼容 |
-| **第三刀（动态组合端口与高阶变换）** | 将 `relation_discovery` 的固定 6 切片/`MAX_PARENT_SLOTS=8` 替换为基于活跃 `ProcessObject` 的动态 DAG 端口；打通二阶机制变换对象（对应 `V1_HigherOrderCD.doTransform`）在工作集内的显式复用 | [relation_discovery.py](../../scripts/ib_local/relation_discovery.py)、[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py) | 升级 SQLite `discovered_relations` payload 版本，保留旧记录只读兼容迁移 |
+| **第一刀（最小核心闭环）** | 落地三层解耦的 `ProcessObject`（区分身份、`GenerativeSpec` 与局部 4 锚点视图）+ `PastPresentField` 动态槽调度（先以 24+8 策略起步）+ `ContextEnvelope(Ξ)` 统一；落地内部 `RealizationRouter`（`{M_slow, M_law, M_gdn}` 相关残差协方差校准与分离 `WorldCommit`）；落地 `ObstructionMaskLoop` 一期（同条件约束矛盾/环路障碍 → 开放未知 + 真实性修订与槽位释放） | [past_present_coevolution.py](../../scripts/ib_local/past_present_coevolution.py)、[shared_contact.py](../../scripts/ib_local/shared_contact.py)、[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py)、[event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py)、[relation_discovery.py](../../scripts/ib_local/relation_discovery.py)、[shared_unknown_bindings.py](../../scripts/ib_local/shared_unknown_bindings.py) | **零新增神经网络参数**（保持 `31,574,872` 参数；`PastPresentField` 仅改变槽位投影与调度策略） |
+| **第二刀（共同治理与完整成本）** | 落地 `BodyPlasticityRegistry`（收敛 `GazeObjectPointer` 与 `LearnableAlifRhythm` 更新通道至 `body_weight_update`）；落地纯资源 `FullCostLedger`、`truth_status / call_status / residency` 三态分离与 $G_r(n)$ 摊还；落地 `ViabilityGuard` 串行存活门控 | [body_weight_update.py](../../scripts/ib_local/body_weight_update.py)、[gaze_pointer.py](../../scripts/ib_local/gaze_pointer.py)、[learnable_alif_rhythm.py](../../scripts/ib_local/learnable_alif_rhythm.py)、[causal_archive.py](../../scripts/ib_local/causal_archive.py)、[alif_executive.py](../../scripts/ib_local/alif_executive.py) | 保留原有所有学习率与参数组，`state_dict` 对旧档向后兼容 |
+| **第三刀（动态组合端口与高阶变换）** | 将 `relation_discovery` 的固定 6 切片/`MAX_PARENT_SLOTS=8` 替换为基于活跃 `ProcessObject.generative_spec` 的动态 DAG 端口；打通二阶机制变换对象（对应 `V1_HigherOrderCD.doTransform`）在工作集内的显式复用 | [relation_discovery.py](../../scripts/ib_local/relation_discovery.py)、[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py) | 升级 SQLite `discovered_relations` payload 版本，保留旧记录只读兼容迁移 |
 
 ### 4.2 `cycle=16025` 零丢失迁移合同
 
@@ -309,8 +349,8 @@ QueryContract:
 
 #### 理论硬判据（必须出现跨环节共同变化）
 1. **摊还完整成本收益**：在未见过的妈妈变条件复现语境与书页混合任务中，对比“关闭新规律/仅 `M_gdn`”对照组，在相同预测准确率/回复质量下，**总求解全成本（`wall_ms` + `gpu_chunks` + `ext_bytes`）实现净下降且代表性规律 `G_r(n) > 0` 交叉超越发现与维持费用**。
-2. **多实现路由真实分工**：`RealizationRouter` 表现出随任务难度与预到达残差方差动态切换 `M_slow` / `M_law` / `M_gdn` 的可观测曲线，且各实现机的预到达预测误差与各自校准方差 $\hat\sigma_i^2(c)$ 高度对齐（非齐步虚高）。
-3. **障碍→提问→修订→行动整圈联动**：实盘日志可完整追踪至少多例因果闭环链条：**发现拼接冲突/周期障碍 → 自动生成对应分隔端口 `UNKNOWN` → 经 $V(a)>0$ 过滤发声求证 → 实收妈妈回应 → 原子化修订/切割或撤销规律并同步释放 `PastPresentField` 槽位 → 改写下一拍 `forecast`、对象选择与语言表达。**
+2. **多实现路由真实分工与相关方差对齐**：`RealizationRouter` 表现出随任务难度动态切换 `M_slow` / `M_law` / `M_gdn` 的可观测曲线；多机组合预测方差按 $\boldsymbol\alpha^\top \widehat\Sigma_{\text{reg}}(c)\boldsymbol\alpha$ 严格匹配真实到达残差，且内部 `Imagine` 与外部 `WorldCommit` (`Act`) 边界清晰。
+3. **障碍→提问→修订→行动整圈联动**：实盘日志可完整追踪至少多例因果闭环链条：**同条件约束矛盾/周期障碍（而非单纯反向向量）→ 自动生成对应分隔端口 `UNKNOWN` → 经 $V(a)>0$ 过滤后执行 `WorldCommit` → 实收妈妈回应 → 区分真实性修订与 `residency` 退槽降频 → 改写下一拍 `forecast`、对象选择与语言表达。**
 
 #### 明确证伪与回滚触发条件
 若出现以下任一情况，立即判定当前切刀失败、阻断合并并回滚调参或重审设计：
@@ -325,9 +365,9 @@ QueryContract:
 
 | 理论义务 / 边界 | Lean 4 形式化落点 | 精化后身体对应机制 | 诚实承认的有限资源近似与开放边界 |
 |---|---|---|---|
-| **T1 / T2**：混合空间、高阶过程、递归双极限与 QBS | `V1_HybridMeasureBridge`、`V1_HigherOrderCD`、`V1_DirectedBilimit`、`V1B_QBSModel` | `ProcessObject` 统一离散分支 + `PastPresentField` 共演化工作集 + 动态 DAG 组合 | 身体端以有限 `slots=32` 与有限拓扑深度近似无限 bilimit 与任意阶 $\omega$QBS |
-| **T4 / B5 / B6**：外生上下文接线与观测/干预/反事实三分 | `Core`（`CausalProcess`/`OpenProcess`）、`BlockA`（`TwoVarSCM`/`obs_eq_not_implies_do_eq`/`do_eq_not_implies_cf_eq`） | `ContextEnvelope Ξ` + `shared_contact` 同父变词/换对象 `ceteris paribus` 配对 | 在自然生活流中无法任意克隆世界历史，主要依赖共享已读前缀与潜邻域控制变量近似 |
-| **T5 / B11 / B12**：结构化时间压缩与独立信息读取下界 | `BlockB`（`CanonicalAffineMod`/`fastPowMachine`/`QueryTree`/`adaptive_xor_parity_lower_bound`） | `M_law` 与 `M_gdn` 在同一查询合同下竞争，规律对独立随机噪声（如无规律字面）自动退回读取/世界查询 | 当前仿射低秩规律仍是多项式/切空间近似，非图灵完备程序合成；保持对不可压缩自由信息的多读敬畏 |
-| **T6 / B3 / B7**：拼接障碍驱动掩码与非单调修订 | `BlockC`（`overlap_conflict_no_global`/`triangle_pairwise_sat_no_global`/`closedLoopRevisionStep`） | `ObstructionMaskLoop`：跨实现与局部三元循环障碍自动开端口未知 + $V(a)$ 过滤 + 原子切割/撤销/删槽 | 高阶情境性循环目前优先覆盖三元组高频子图，暂不做指数级全超图SAT求解 |
-| **T3 / T7 / B8 / B10 / B13 / B16**：合同多实现与完整成本摊还 | `Core`（`ExecMachine`/`Realization`）、`BlockD`（`cheaper_realization_preserves_contract`/`reuse_amortization_crossover`/`agreement_not_implies_truth`） | `RealizationRouter` + `FullCostLedger`（含 $C_{\text{discover}}, C_{\text{maint}}$）+ 预到达世界校准 $\hat\sigma_i^2$ | 统一标量换算权重 $\lambda$ 属于资源配置策略，须同步保留原始多维向量防止单一权重掩盖瓶颈 |
+| **T1 / T2**：混合空间、高阶过程、融合 $\omega$QBS 与递归双极限 | `V1_HybridMeasureBridge`、`V1_HigherOrderCD`、`V1_DirectedBilimit`、`V1B_QBSModel`、`V1C`（`OmegaQBS`/`liftPart`/`omegaQbs_lfp`） | `ProcessObject`（`Identity + GenerativeSpec + LocalChart` 三层解耦）+ `PastPresentField` 动态槽调度 + 动态 DAG 组合 | 身体端以有限 `slots=32` 与有限拓扑深度近似无限 bilimit；`OmegaQBS` 上直接构造归一化概率 Monad 与求解 $D\simeq B+D\times D+(\mathsf T D)^D$ 仍为开放理论义务 |
+| **T4 / B5 / B6**：外生上下文接线与观测/干预/反事实三分 | `Core`（`CausalProcess`/`OpenProcess`）、`BlockA`（`TwoVarSCM`）、`V1C`（`obs_realization_not_implies_do_realization`/`do_realization_not_implies_cf_realization`） | `ContextEnvelope Ξ` + `shared_contact` 同父变词/换对象 `ceteris paribus` 配对 + `Imagine` / `WorldCommit` 分离 | 在自然生活流中无法任意克隆世界历史，主要依赖共享已读前缀与潜邻域控制变量近似 |
+| **T5 / B11 / B12**：结构化时间压缩、原语计费与独立读取下界 | `BlockB`（`CanonicalAffineMod`/`QueryTree`）、`V1C`（`OpStepMachine`/`LegalTrace`/`fastAffineOpMachine`/`queryTreeOpMachine`） | `M_law` 与 `M_gdn` 在同一查询合同下竞争，规律对独立随机噪声自动退回读取/世界查询 | 当前仿射低秩规律仍是多项式/切空间近似，非图灵完备程序合成；保持对不可压缩自由信息的多读敬畏 |
+| **T6 / B3 / B7**：拼接障碍驱动掩码与非单调修订 | `BlockC`（`overlap_conflict_no_global`/`triangle_pairwise_sat_no_global`/`closedLoopRevisionStep`） | `ObstructionMaskLoop`：同条件约束矛盾与局部三元环路障碍触发端口未知 + 区分合理合力反向与条件更新 | 高阶情境性循环目前优先覆盖三元组高频子图，暂不做指数级全超图SAT求解 |
+| **T3 / T7 / B8 / B10 / B13 / B16**：合同多实现与纯资源摊还 | `Core`（`ExecMachine`/`Realization`）、`BlockD`（`cheaper_realization_preserves_contract`/`reuse_amortization_crossover`/`agreement_not_implies_truth`） | `RealizationRouter`（$\boldsymbol\alpha^\top\widehat\Sigma_{\text{reg}}\boldsymbol\alpha$ 相关方差）+ 纯资源 `FullCostLedger` + `truth/call/residency` 三态分离 | 统一资源换算权重 $\lambda$ 属于物理调度策略，须同步保留原始多维资源向量；误差单独留在合同 $\varepsilon_{\text{tol}}$ 与决策损失 $J$ |
 | **T8 / B14 / B15**：统一可塑性与串行非空可存活核 | `BlockD`（`viabilityOp`/`viabilityKernel_invariant`/`viabilityKernel_exists_infinite_trajectory`/`empty_post_not_viable`） | `BodyPlasticityRegistry` + `ViabilityGuard`（队列、可塑性下限、显存、保底动作四重守卫） | 运行时守卫只能保证**单步至有限地平**的局部串行活性与安全退路，不能替无限未来提供全局数学完备保证 |

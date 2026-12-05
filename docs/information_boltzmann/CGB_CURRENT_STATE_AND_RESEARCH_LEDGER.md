@@ -1,3 +1,16 @@
+## 2026-12-06　Step 2B：设计书五处数学收紧与 Lean `V1C`（融合 $\omega$QBS、原语计费机与多层合同）
+
+按 GPT 对提交 `605b690` 的全面审查，在进入第三步身体代码修改之前完成双线收口，并在不触碰任何现役 Python 身体及 `cycle=16025` 存档的前提下通过全库构建与公理审计（详见 [精化设计书](CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md) 与 [理论规格第 6 节](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md#6-v1c-补强融合-ωqbs原语计费机与多层因果合同与开放边界修正2026-12-06)）：
+
+- **线 1（[统一身体精化设计书](CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md) 五项数学收紧）**：
+  1. `ProcessObject` 严格解耦为 `Identity`、`GenerativeSpec` 与局部投影 `LocalChart`，并将 `24 + 8` 降格为动态硬件调度策略；
+  2. 废除独立精度融合方差，改为基于预到达真实残差的 $3\times 3$ 正则化经验协方差融合 $\operatorname{Var}(e_*) = \boldsymbol\alpha^\top \widehat\Sigma_{\text{reg}}(c) \boldsymbol\alpha$；
+  3. 把改变共同历史的真实行动 `WorldCommit / Act(W, a)` 从内部预测路由器 `{M_slow, M_law, M_gdn}` 中彻底剥离；
+  4. 严格区分合法多过程叠加（如反向合力）、新证据条件修订、误差内数值差与同条件不可相容约束障碍，向量分歧仅作候选线索；
+  5. 从 `C_full` 剔除 `nats_error` 防重复计费，并分离 `truth_status`、`call_status`、`residency` 三态（`G_r(n) < 0` 只降频或退槽，不证伪真规律）。
+- **线 2（[V1C_OmegaQBSAndCertifiedExec.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1C_OmegaQBSAndCertifiedExec.lean)）**：构造融合 `OmegaQBS`（`omegaQbsCurryEquiv`、`OmegaQBS.liftPart`、`omegaQbs_lfp_sound`）、原语步级计费机 `OpStepMachine`（`LegalTrace`、`fastAffineOpMachine_matches_seq`、`queryTreeOpMachine_sound`）与多层因果实现隔离定理（`obs_realization_not_implies_do_realization`、`do_realization_not_implies_cf_realization`）；同时收回“彻底封口”表述，明确保留 `OmegaQBS` 上归一化概率 Monad 与 $D \simeq B + D \times D + (\mathsf T D)^D$ 递归域方程作为开放 `T1/T2` 义务。
+- **全库构建与审计**：`lake build CGBAxioms` 与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`GenerativeCausalDomain` 现含 `10` 个模块、`959` 条声明，`CGB_AUDIT_SUMMARY` 升至 **`146` 个模块、`8,306` 条声明、`5,265` 条定理**，`Non-foundational count: 0`。
+
 ## 2026-12-06　第二步：现役 32 层身体源码审计与《统一身体精化设计书》
 
 在不修改任何 Python 身体代码、`cycle=16025` 实盘存档或 Lean 内核的前提下，对照 `V0/V1/Step 1B` 统一理论核与 `2026-11-28` 五行回退边界，完成现役 32 层身体源码级根因审计，并沉淀 [统一身体精化设计书](CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md)：
@@ -12,7 +25,7 @@
 
 ## 2026-12-06　Step 1B 真实性封口与具体笛卡尔闭 QBS 模型（`V1B`）
 
-紧随 `V1` 三模块完成 **Step 1B** 真实性封口，将 `f012fcf` 评审暴露出的结构性缺口全部落实为无 `sorry` 机器验证代码，在保持现役 32 层 Python 身体与 `cycle=16025` 存档不动的前提下彻底封口 Lean 语义核（详见 [理论规格第 5 节](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md#5-step-1b-真实性封口与具体-qbs-模型审计结果2026-12-06)）：
+紧随 `V1` 三模块完成 **Step 1B** 阶段性闭环，将 `f012fcf` 评审暴露出的五处具体结构性缺口落实为无 `sorry` 机器验证代码（注：完整 $\omega$QBS 与混合变差递归域方程求解仍在后续 `V1C` 之后保持为显式开放证明义务），在保持现役 32 层 Python 身体与 `cycle=16025` 存档不动的前提下推进 Lean 语义核（详见 [理论规格第 5 节](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md#5-step-1b-真实性封口与具体-qbs-模型审计结果2026-12-06)）：
 
 - **`Core` & `BlockD` 执行机与预算分离**：用 `CausalQueryContract`、`ExecOutcome`、`ExecMachine` 重构 `Realization`，要求输出分布 `outDist : NoiseDist Y` 与开销由独立执行机运行产生，证明 `existence_not_implies_budget_realizable`、`cheaper_realization_preserves_contract`、`agreement_not_implies_truth`；同时为存活算子 `viabilityOp` 补全串行非空条件 `(Post s a).Nonempty` 与 `viabilityKernel_exists_infinite_trajectory` / `empty_post_not_viable`。
 - **`BlockA` 统一 SCM 导出**：新增 `TwoVarSCM`（`obsProcess`、`interveneX`、`doYProcess`），使 `obs_eq_not_implies_do_eq` 由同一结构因果模型通过机制替换导出观测与干预。
