@@ -809,12 +809,16 @@ def calm_sensory_piece(engine, directions) -> dict:
     )
     st['last_event'] = copy.deepcopy(event['alif_executive'])
     if adapter is not None:
-        from scripts.ib_local.event_participation import event_participation
+        from scripts.ib_local.event_participation import event_participation, merge_last_consumed
         from scripts.ib_local.event_world_runtime import retain_condition
         participation = event_participation(engine)
         if not participation['pending']:
             participation['phase'] = 'express'
-        participation['last_consumed'] = tuple(dict.fromkeys(sp.event_id for sp in batch.spans))
+        participation['last_consumed'] = merge_last_consumed(
+            participation['last_consumed'],
+            tuple(dict.fromkeys(sp.event_id for sp in batch.spans)),
+            adapter.store,
+        )
         if (batch.spans and torch.is_tensor(features) and features.numel() > 0
                 and getattr(getattr(engine, 'model', None), 'gaze_pointer', None) is not None):
             span = batch.spans[-1]

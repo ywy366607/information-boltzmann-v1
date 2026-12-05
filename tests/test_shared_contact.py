@@ -759,3 +759,136 @@ def test_shared_prefix_generation_matches_td_replay_and_self_hearing(tmp_path, m
             assert 'start_state' not in (container.get('_selected_handover') or {})
     finally:
         archive.close()
+
+
+def test_last_consumed_retains_interactive_parent_and_enables_exact_word_diff(tmp_path, monkeypatch):
+    from scripts.ib_local.event_participation import merge_last_consumed
+    from scripts.ib_local.event_world_ledger import ActionRecord, Consumption, WorldEvent
+
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'learn'
+        engine.outcome_weight = 0.2
+        engine.training_chunk_bytes = 240
+        store = adapter.store
+        ev_m = store.commit_event(WorldEvent(
+            'event:mother_anchor', 'mother', causal_link_kind='reply',
+            payload_bytes=b'First half about bulbs in sand. Second half: never bruise the root crown.',
+        ))
+        store.consumptions.append(Consumption(
+            'cons:m1', ev_m.event_id, 'mengli', 0, 32, 'att:m1', 'first_exposure', 1, 5.0,
+        ))
+        store.consumptions.append(Consumption(
+            'cons:m2', ev_m.event_id, 'mengli', 32, len(ev_m.payload_bytes), 'att:m2', 'first_exposure', 1, 6.0,
+        ))
+        last_consumed = merge_last_consumed((), (ev_m.event_id,), store)
+        for i in range(5):
+            bid = f'event:book_{i}'
+            bev = store.commit_event(WorldEvent(
+                bid, 'book', causal_link_kind='ambient_page',
+                payload_bytes=f'Ambient book page {i}: filler narrative padding for chunk {i}.'.encode('utf-8'),
+            ))
+            store.consumptions.append(Consumption(
+                f'cons:b{i}', bid, 'mengli', 0, len(bev.payload_bytes), f'att:b{i}', 'first_exposure', 1, 7.0 + i,
+            ))
+            last_consumed = merge_last_consumed(last_consumed, (bid,), store)
+
+        assert ev_m.event_id in last_consumed
+        assert len(last_consumed) <= 4
+        # Cumulative mother text across chunk boundaries (beyond chunk 2 start=32) survives fair sharing.
+        ctx_compact = shared_contact.observed_context(store, last_consumed, 'mengli', 240)
+        assert b'bulbs in sand' in ctx_compact and b'never bruise the root crown' in ctx_compact
+        ctx = shared_contact.observed_context(store, last_consumed, 'mengli', 480)
+        assert b'First half about bulbs' in ctx and b'never bruise the root crown' in ctx
+        assert b'Ambient book page 4' in ctx
+
+        store.record_action(ActionRecord(
+            'action:w1', 'action:w1', 'mengli', 'dec:w1', last_consumed, None, 0,
+            'speak', ('mother',), 'directed_public', b'plant bulb in shallow sand', 'kw1', 0, 20.0,
+        ))
+        store.record_action(ActionRecord(
+            'action:w2', 'action:w2', 'mengli', 'dec:w2', last_consumed, None, 1,
+            'speak', ('mother',), 'directed_public', b'split the crowded clump gently', 'kw2', 1, 21.0,
+        ))
+        issued_1 = dict(
+            observed=ctx, anchors=(), body_sequence=10, issued_ext_bytes=200,
+            recipients=('mother',), words=b'plant bulb in shallow sand', references=(), previews={},
+        )
+        issued_2 = dict(
+            observed=ctx, anchors=(), body_sequence=11, issued_ext_bytes=240,
+            recipients=('mother',), words=b'split the crowded clump gently', references=(), previews={},
+        )
+        r1 = shared_contact.add_gradients(engine, [(('ev:r1', 'action:w1', 'shared_contact', 1), issued_1, 'mother', b'Good sandy drainage.')])
+        r2 = shared_contact.add_gradients(engine, [(('ev:r2', 'action:w2', 'shared_contact', 1), issued_2, 'mother', b'Room helps them bloom.')])
+        assert r1[0]['donor_paired'] is False
+        assert r2[0]['donor_paired'] is True
+        assert r2[0]['pair_axis'] == 'word_diff'
+        assert r2[0]['pair_similarity'] == 1.0
+    finally:
+        archive.close()
+
+
+def test_latent_neighborhood_word_diff_pairs_without_fabricating_prefix(tmp_path, monkeypatch):
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'learn'
+        engine.outcome_weight = 0.2
+        engine.training_chunk_bytes = 96
+        dim = shared_contact.target(engine, b'probe').numel()
+        v_a = torch.zeros(dim, device=engine.device)
+        v_a[0] = 1.0
+        v_b = torch.zeros(dim, device=engine.device)
+        v_b[0], v_b[1] = 0.92, 0.3919  # cos == 0.92 >= 0.65
+        v_orth = torch.zeros(dim, device=engine.device)
+        v_orth[2] = 1.0
+
+        def fake_target(eng, raw):
+            b = bytes(raw)
+            if b'bulb_a' in b:
+                return v_a.clone()
+            if b'bulb_b' in b:
+                return v_b.clone()
+            if b'orth_z' in b:
+                return v_orth.clone()
+            return torch.full((dim,), 0.1, device=eng.device)
+
+        monkeypatch.setattr(shared_contact, 'target', fake_target)
+        seen_observed = []
+        orig_forecast = shared_contact.forecast
+
+        def spy_forecast(eng, receipt, recipients, words, references=(), *, responder=None):
+            seen_observed.append(bytes(receipt['observed']))
+            return orig_forecast(eng, receipt, recipients, words, references, responder=responder)
+
+        monkeypatch.setattr(shared_contact, 'forecast', spy_forecast)
+
+        issued_a = dict(
+            observed=b'mother: bulb_a sandy bed context', anchors=(), body_sequence=1, issued_ext_bytes=50,
+            recipients=('mother',), words=b'why sandy bed?', references=(), previews={},
+        )
+        issued_b = dict(
+            observed=b'mother: bulb_b rock garden context', anchors=(), body_sequence=2, issued_ext_bytes=90,
+            recipients=('mother',), words=b'why rock garden?', references=(), previews={},
+        )
+        issued_z = dict(
+            observed=b'mother: orth_z totally unrelated topic', anchors=(), body_sequence=3, issued_ext_bytes=130,
+            recipients=('mother',), words=b'unrelated third phrase?', references=(), previews={},
+        )
+        shared_contact.add_gradients(engine, [(('ev:la', 'action:la', 'shared_contact', 1), issued_a, 'mother', b'reply a')])
+        seen_observed.clear()
+        rows_b = shared_contact.add_gradients(engine, [(('ev:lb', 'action:lb', 'shared_contact', 1), issued_b, 'mother', b'reply b')])
+        assert rows_b[0]['donor_paired'] is True
+        assert rows_b[0]['pair_axis'] == 'word_diff_latent'
+        assert rows_b[0]['pair_similarity'] >= 0.90
+        # Neither branch gets a fabricated common prefix; each keeps its true observed context.
+        assert b'mother: bulb_b rock garden context' in seen_observed
+        assert b'mother: bulb_a sandy bed context' in seen_observed
+
+        # Orthogonal context must NOT trigger latent pairing.
+        matched_z = shared_contact._match_shared_donor(
+            engine, adapter.store, shared_contact.ensure_horizon_ledger(engine)['last_donor'],
+            'action:lz', issued_z, 'mother', obs_embed=v_orth,
+        )
+        assert matched_z is None
+    finally:
+        archive.close()

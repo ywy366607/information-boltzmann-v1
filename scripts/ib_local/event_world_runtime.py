@@ -14,7 +14,8 @@ import torch
 
 from scripts.ib_local import boundary_intervention, expression_feedback, shared_contact
 from scripts.ib_local.event_participation import (
-    active_expression, carry_expressions as store_pending, event_participation, pending_expressions,
+    active_expression, carry_expressions as store_pending, event_participation,
+    merge_last_consumed, pending_expressions,
 )
 from scripts.ib_local.event_world_ledger import ActionPlan, AttentionPlan, CreditReceipt, EventReference
 from scripts.ib_local.revision_rules import Revision, issued_revision, revision_of
@@ -927,7 +928,9 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                                                     or {}).get('version_after'))
                     if result is not None:
                         row['slow_response_validation'] = result
-        participation['last_consumed'] = consumed
+        participation['last_consumed'] = merge_last_consumed(
+            participation['last_consumed'], consumed, adapter.store,
+        )
         # This endpoint has already been computed by the native observation
         # path. Retain its order-sensitive understanding with the actual seen
         # prefix; next selection need not reread every historical candidate.

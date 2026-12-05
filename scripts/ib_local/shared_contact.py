@@ -34,31 +34,32 @@ def observed_context(store, parent_ids, actor, budget, *, before=None):
     """Follow heard replies back to the actions that elicited them, within one workset."""
     if not parent_ids:
         return b''
-    reads = {}
+    read_end: dict[str, int] = {}
     for read in reversed(store.consumptions):
         if read.observer_id != actor or (before is not None and read.completed_at > before):
             continue
-        if before is None:
-            reads.setdefault(read.event_id, read)
-        elif read.first_exposure_or_revisit == 'first_exposure':
-            # Old snapshots retain the parents but not their issue-time cursors.
-            # Use the first independently witnessed interval for each parent.
-            reads[read.event_id] = read
+        if before is not None and read.first_exposure_or_revisit != 'first_exposure':
+            continue
+        end = int(read.payload_end)
+        if end > read_end.get(read.event_id, 0):
+            read_end[read.event_id] = end
     todo = list(reversed(parent_ids))
     seen = set()
     excerpts = []
     while todo and budget > 0:
         eid = todo.pop(0)
-        if eid in seen or eid not in reads or eid not in store.events:
+        if eid in seen or eid not in read_end or eid not in store.events:
             continue
         seen.add(eid)
-        read, event = reads[eid], store.events[eid]
+        end, event = read_end[eid], store.events[eid]
         action = (store.actions.get(event.reply_to_action_ids[0])
                   if len(event.reply_to_action_ids) == 1 else None)
         related = action is not None and action.actor_id == actor and action.payload_bytes
-        # Keep space for the earlier utterance to which this reply belongs.
-        allowance = max(1, budget // 2) if related else budget
-        text = (event.producer_id + ': ').encode('utf-8') + event.payload_bytes[read.payload_start:read.payload_end]
+        remaining = sum(1 for peid in todo if peid not in seen and peid in read_end and peid in store.events)
+        share = max(1, budget // (1 + remaining))
+        # Keep space for earlier utterances and peer anchors in the same working window.
+        allowance = max(1, share // 2) if related else share
+        text = (event.producer_id + ': ').encode('utf-8') + event.payload_bytes[:end]
         excerpt = text[-allowance:].decode('utf-8', 'ignore').encode('utf-8')
         excerpts.append(excerpt)
         budget -= len(excerpt) + 1
@@ -586,9 +587,10 @@ def _contrast_telemetry(engine, store, issued, responder, y: torch.Tensor, arriv
 
 UNPAIRED_TRUNK_MASS = 0.02
 PAIRED_DIFF_WEIGHT = 0.25
+LATENT_WORD_DIFF_MIN_COS = 0.65
 
 
-def _encode_donor(store, action_id, issued, responder, y: torch.Tensor) -> dict:
+def _encode_donor(store, action_id, issued, responder, y: torch.Tensor, *, obs_embed: torch.Tensor | None = None) -> dict:
     aid = str(action_id)
     act = None if store is None else store.actions.get(aid)
     return dict(
@@ -597,6 +599,7 @@ def _encode_donor(store, action_id, issued, responder, y: torch.Tensor) -> dict:
         dispatched_at=(None if act is None else float(act.dispatched_at)),
         parent_ids=([] if act is None else [str(p) for p in act.parent_context_event_ids]),
         observed_hex=bytes(issued['observed']).hex(),
+        obs_embed=(None if obs_embed is None else obs_embed.detach().float().cpu().reshape(-1).tolist()),
         anchors=[[int(s), int(v)] for s, v in issued.get('anchors', ())],
         recipients=[str(r) for r in issued['recipients']],
         words_hex=bytes(issued['words']).hex(),
@@ -626,8 +629,10 @@ def _match_shared_donor(
     action_id: str,
     issued: dict,
     responder: str,
-) -> tuple[dict, bytes, str] | None:
-    """Match one ceteris-paribus causal donor on word_diff or responder_diff."""
+    *,
+    obs_embed: torch.Tensor | None = None,
+) -> tuple[dict, bytes | None, str, float, float] | None:
+    """Match one ceteris-paribus causal donor across exact word_diff, responder_diff, or latent word_diff."""
     if not donors:
         return None
     cur_aid = str(action_id)
@@ -651,16 +656,39 @@ def _match_shared_donor(
                     if parent in donor_parents:
                         cond = observed_context(store, (parent,), act.actor_id, w_limit, before=before)
                         if cond:
-                            return donor, cond, 'word_diff'
+                            return donor, cond, 'word_diff', 1.0, 1.0
             if cur_obs and d_obs_hex == cur_obs_hex:
-                return donor, cur_obs, 'word_diff'
+                return donor, cur_obs, 'word_diff', 1.0, 1.0
         elif d_rec != cur_rec and (
             str(donor.get('action_id', '')) == cur_aid
             or (cur_obs and d_obs_hex == cur_obs_hex and d_words_hex == cur_words_hex)
         ):
             shared_obs = cur_obs if cur_obs else bytes.fromhex(d_obs_hex)
             if shared_obs or has_refs:
-                return donor, shared_obs, 'responder_diff'
+                return donor, shared_obs, 'responder_diff', 1.0, 1.0
+    if obs_embed is not None and cur_words_hex:
+        cur_vec = obs_embed.detach().float().reshape(-1).cpu()
+        best_sim = LATENT_WORD_DIFF_MIN_COS
+        best_donor = None
+        for donor in reversed(donors):
+            if str(donor.get('responder', '')) != cur_rec:
+                continue
+            d_words_hex = str(donor.get('words_hex', ''))
+            if not d_words_hex or d_words_hex == cur_words_hex:
+                continue
+            d_vec_raw = donor.get('obs_embed')
+            if not d_vec_raw:
+                continue
+            d_vec = torch.tensor(d_vec_raw, dtype=cur_vec.dtype)
+            if d_vec.numel() != cur_vec.numel():
+                continue
+            sim = float(F.cosine_similarity(cur_vec[None, :], d_vec[None, :], dim=-1).item())
+            if sim >= LATENT_WORD_DIFF_MIN_COS and (best_donor is None or sim > best_sim):
+                best_sim = sim
+                best_donor = donor
+        if best_donor is not None:
+            scale = min(1.0, max(0.1, (best_sim - LATENT_WORD_DIFF_MIN_COS) / (1.0 - LATENT_WORD_DIFF_MIN_COS)))
+            return best_donor, None, 'word_diff_latent', scale, best_sim
     return None
 
 
@@ -675,19 +703,32 @@ def add_gradients(engine, items):
     trunk = {id(p) for p in engine.model.body.base.layers.parameters()}
     for key, issued, responder, payload in items:
         y = target(engine, payload)
+        with torch.no_grad():
+            obs_embed = (
+                None if not issued.get('observed')
+                else F.normalize(target(engine, issued['observed']).detach().float().reshape(-1), dim=0, eps=1e-6)
+            )
         weight = float(engine.outcome_weight) / len(items)
-        matched = _match_shared_donor(engine, store, ledger['last_donor'], key[1], issued, responder)
+        matched = _match_shared_donor(
+            engine, store, ledger['last_donor'], key[1], issued, responder, obs_embed=obs_embed,
+        )
         pair_axis = None
+        pair_similarity = None
         if matched is not None:
-            donor, shared_obs, pair_axis = matched
+            donor, shared_obs, pair_axis, pair_scale, pair_similarity = matched
             d_receipt, d_rec, d_words, d_refs, d_resp, d_y = _decode_donor(donor, y)
-            p_receipt = dict(issued, observed=shared_obs)
-            q_receipt = dict(d_receipt, observed=shared_obs)
+            if shared_obs is not None:
+                p_receipt = dict(issued, observed=shared_obs)
+                q_receipt = dict(d_receipt, observed=shared_obs)
+            else:
+                p_receipt = issued
+                q_receipt = d_receipt
+            diff_weight = PAIRED_DIFF_WEIGHT * float(pair_scale)
             with torch.no_grad():
                 p0 = forecast(engine, p_receipt, issued['recipients'], issued['words'],
                               issued['references'], responder=responder)
                 q0 = forecast(engine, q_receipt, d_rec, d_words, d_refs, responder=d_resp)
-                if shared_obs == bytes(issued['observed']):
+                if bytes(p_receipt['observed']) == bytes(issued['observed']):
                     arrival_mse = float(F.mse_loss(p0.float(), y.float()))
                 else:
                     pred_issued = forecast(engine, issued, issued['recipients'], issued['words'],
@@ -696,12 +737,12 @@ def add_gradients(engine, items):
             with _activation_factory.get()():
                 p_pred = forecast(engine, p_receipt, issued['recipients'], issued['words'],
                                   issued['references'], responder=responder)
-                loss_1 = F.mse_loss(p_pred.float(), y.float()) + PAIRED_DIFF_WEIGHT * F.mse_loss(
+                loss_1 = F.mse_loss(p_pred.float(), y.float()) + diff_weight * F.mse_loss(
                     p_pred.float() - q0.float(), y.float() - d_y.float())
             gradients_1 = torch.autograd.grad(0.5 * weight * loss_1, engine.params, allow_unused=True)
             with _activation_factory.get()():
                 q_pred = forecast(engine, q_receipt, d_rec, d_words, d_refs, responder=d_resp)
-                loss_2 = F.mse_loss(q_pred.float(), d_y.float()) + PAIRED_DIFF_WEIGHT * F.mse_loss(
+                loss_2 = F.mse_loss(q_pred.float(), d_y.float()) + diff_weight * F.mse_loss(
                     q_pred.float() - p0.float(), d_y.float() - y.float())
             gradients_2 = torch.autograd.grad(0.5 * weight * loss_2, engine.params, allow_unused=True)
         else:
@@ -731,7 +772,7 @@ def add_gradients(engine, items):
                 parameter.grad.add_(combined)
         swap_words_mse, swap_recipient_mse, word_contrast, recipient_contrast = _contrast_telemetry(
             engine, store, issued, responder, y, arrival_mse)
-        ledger['last_donor'].append(_encode_donor(store, key[1], issued, responder, y))
+        ledger['last_donor'].append(_encode_donor(store, key[1], issued, responder, y, obs_embed=obs_embed))
         del ledger['last_donor'][:-32]
         prior = issued.get('previews', {}).get(responder)
         issue_mse = None if prior is None else float(F.mse_loss(prior.to(y), y))
@@ -749,6 +790,7 @@ def add_gradients(engine, items):
             responder=responder,
             donor_paired=bool(matched is not None),
             pair_axis=pair_axis,
+            pair_similarity=pair_similarity,
             span_bytes=span_bytes,
             elapsed_boundaries=age,
             issue_mse=issue_mse,
@@ -765,6 +807,7 @@ def add_gradients(engine, items):
                          elapsed_boundaries=age, span_bytes=span_bytes,
                          donor_paired=bool(matched is not None),
                          pair_axis=pair_axis,
+                         pair_similarity=pair_similarity,
                          perspective_revision=perspective_revision,
                          condition_bytes=packet_bytes,
                          activation_chunks=(packet_bytes+width(engine)-1)//width(engine),

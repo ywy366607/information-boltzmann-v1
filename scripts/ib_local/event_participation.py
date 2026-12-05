@@ -67,6 +67,39 @@ def active_expression(engine) -> dict | None:
     return state['pending'].get(state['active_action'])
 
 
+def merge_last_consumed(previous, consumed, store=None, *, limit: int = 4, interactive_keep: int = 2) -> tuple[str, ...]:
+    """Preserve recent interactive anchors across ambient reading without exceeding `limit`."""
+    ordered: list[str] = []
+    seen_prev = set()
+    for eid in previous or ():
+        s = str(eid)
+        if s and s not in seen_prev:
+            seen_prev.add(s)
+            ordered.append(s)
+    new_ids = []
+    seen_new = set()
+    for eid in consumed or ():
+        s = str(eid)
+        if s and s not in seen_new:
+            seen_new.add(s)
+            new_ids.append(s)
+    ordered = [eid for eid in ordered if eid not in seen_new] + new_ids
+    if len(ordered) <= limit or store is None:
+        return tuple(ordered[-limit:]) if limit > 0 else ()
+    interactive = []
+    for eid in ordered:
+        ev = store.events.get(eid)
+        if ev is not None and ev.causal_link_kind != 'ambient_page':
+            interactive.append(eid)
+    k_inter = min(max(0, int(interactive_keep)), max(0, int(limit)))
+    keep = set(interactive[-k_inter:]) if k_inter > 0 else set()
+    for eid in reversed(ordered):
+        if len(keep) >= limit:
+            break
+        keep.add(eid)
+    return tuple(eid for eid in ordered if eid in keep)
+
+
 def carry_expressions(state: EventParticipation, items, active=None) -> None:
     if active is None and items:
         active = items[-1]

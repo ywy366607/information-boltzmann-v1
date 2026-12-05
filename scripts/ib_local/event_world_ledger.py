@@ -224,7 +224,7 @@ class ProviderJob:
 class EventWorldStore:
     """Authoritative ledger of committed events, cursors, actions, consumptions, jobs & credit."""
 
-    def __init__(self, *, max_events: int = 4096, max_consumed_ambient_pages: int = 8):
+    def __init__(self, *, max_events: int = 4096, max_consumed_ambient_pages: int = 24):
         self.clocks = WorldClocks()
         self.max_events = max(64, int(max_events))
         self.max_consumed_ambient_pages = max(1, int(max_consumed_ambient_pages))

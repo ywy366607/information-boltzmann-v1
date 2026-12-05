@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "title": "Continuous working-context horizon, two-tier word_diff pairing, and recursive parent-modulated relation discovery (15957 -> 16025)",
+  "provenance": {
+    "git_base_head": "8cadea7",
+    "source": {
+      "cycle": 15957,
+      "checkpoint": "F:\\mengli-unified-prefix-recurrence-15886-20261205\\body\\last.pt.gz",
+      "sha256": "500cea5254f0b13b5dfb18675b3493d28147a4be31b6bc2aecec2e48ee744543",
+      "parameters": 31574872
+    },
+    "output": {
+      "cycle": 16025,
+      "checkpoint": "F:\\mengli-context-compositional-15957-20261205\\body\\last.pt.gz",
+      "sha256": "9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83",
+      "parameters": 31574872
+    },
+    "command": "D:\\conda_envs\\vox\\python.exe scripts/run_unified_mengli_life.py --source F:/mengli-unified-prefix-recurrence-15886-20261205/body/last.pt.gz --work F:/mengli-context-compositional-15957-20261205 --temp-root F:/mengli-comp-spool --report F:/mengli-context-compositional-15957-20261205/report.json --mother-notes F:/mengli-context-compositional-15957-20261205/mother_notes.md --shared-contact act --peer-expression-scaffolds --no-isolate-discovered-relations --expression-feedback --english-v21 --dialogue-demo-ratio 0.3 --calculator --fresh-mother-session --mother-policy umwelt_mother_v3_en --mother-request-budget 24 --budget-seconds 1200 --gpu-act-mb 512 --training-chunk-bytes 480"
+  },
+  "mechanisms": {
+    "continuous_working_context": "event_participation.merge_last_consumed retains up to 2 recent interactive (non-ambient_page) anchors within the 4-slot last_consumed window across calm_flow and event_world_runtime reads; EventWorldStore raises default max_consumed_ambient_pages from 8 to 24; shared_contact.observed_context accumulates causal read_end = max(payload_end) up to event.payload_bytes[:end] with fair multi-parent budget sharing.",
+    "two_tier_word_diff": "shared_contact._encode_donor and _match_shared_donor preserve unit-normalized obs_embed and pair word_diff both on shared exact parent/observed prefix (scale=1.0) and on nearest latent neighborhood (word_diff_latent, cos >= 0.65, calibrated from 15957 Mother-Mother p90=0.453 vs genuine continuation=0.751) without fabricating a shared prefix, scaling paired contrast weight proportionally.",
+    "recursive_compositional_discovery": "relation_discovery widens the default candidate window from 24 to 64 valid episodes, adds nonlinear composed_even and aligned + cross-subspace parent_modulation channels, evaluates block-structured hypotheses with scale-invariant dual-SVD shrinkage, filters parent_ids strictly to active in-scope parents, and enforces parent-liveness gating so revoking a parent disables its dependents."
+  },
+  "pytest_regression": {
+    "suites": [
+      "tests/test_shared_contact.py",
+      "tests/test_generative_relation_discovery.py",
+      "tests/test_expression_feedback.py",
+      "tests/test_shared_event_consequence.py",
+      "tests/test_finite_use_value.py",
+      "tests/test_mother_checkpoint.py",
+      "tests/test_unified_world_port.py",
+      "tests/test_mother_pedagogy_v3.py",
+      "tests/test_joint_acquisition.py",
+      "tests/test_rhythm_and_input_gaze_coupling.py",
+      "tests/test_five_phase_viability_closure.py"
+    ],
+    "passed": 112,
+    "failed": 0,
+    "warnings": 1,
+    "seconds": 111.66
+  },
+  "live_run_15957_to_16025": {
+    "timing": {
+      "full_wall_seconds": 1301.4938784000042,
+      "life_seconds": 1218.696,
+      "save_seconds": 5.922,
+      "peak_vram_gib": 2.4212,
+      "run_external_bytes": 88447,
+      "bytes_per_second": 72.58,
+      "run_calm_pieces": 71,
+      "run_executive_spikes": 39
+    },
+    "turns": {
+      "total_rows": 68,
+      "cycles": [15958, 16025],
+      "express_rows": 17,
+      "receive_rows": 22,
+      "conditioned_draft_turns": 17
+    },
+    "expression_alignment": {
+      "max_policy_replay_max_error": 3.814697265625e-06,
+      "measured_replay_turns": 39,
+      "max_draft_raw_action_l2": 4.334317418397404e-05,
+      "measured_draft_l2_turns": 30
+    },
+    "mother_usage": {
+      "api_calls": 14,
+      "failures": 0,
+      "mother_replies_consumed": 12,
+      "prompt_tokens": 57645,
+      "completion_tokens": 2559,
+      "cache_hit_tokens": 50304,
+      "cache_miss_tokens": 7341,
+      "cum_cache_hit_rate": 0.8726515742909186
+    },
+    "shared_contact": {
+      "updates": 22,
+      "donor_paired": 10,
+      "axes": {
+        "responder_diff": 8,
+        "word_diff": 1,
+        "word_diff_latent": 1
+      },
+      "word_diff_sample": {
+        "action_id": "action:1188",
+        "event_id": "event:2821",
+        "pair_similarity": 1.0,
+        "trunk_grad_norm": 0.03655693951789955
+      },
+      "word_diff_latent_sample": {
+        "action_id": "action:1180",
+        "event_id": "event:2789",
+        "pair_similarity": 0.6717470288276672,
+        "word_contrast": 0.003101438283920288,
+        "trunk_grad_norm": 0.022187675916306736
+      },
+      "mean_mse": 0.11941959082402966,
+      "mean_issue_mse": 0.12040788883512671,
+      "mean_trunk_grad_norm": 0.00905848176387909
+    },
+    "peer_expression_scaffolds": {
+      "count": 22,
+      "mean_logp_before": -56.002068519592285,
+      "mean_logp_after": -55.97624310580167,
+      "mean_trunk_grad_norm": 0.005283179343678057
+    },
+    "on_manifold_later_use": {
+      "count": 3,
+      "sum_delta_benefit": 0.20195109769701958,
+      "sum_gain": 0.20195109769701958,
+      "span_bytes": [7469, 3976, 6436]
+    },
+    "horizon_ledger": {
+      "pending": 1,
+      "reconciled": 64,
+      "paid_entitlements": 10,
+      "last_donor": 32,
+      "recent_donor_obs_bytes": [435, 480]
+    },
+    "gaze_pointer": {
+      "target_counts": {"book": 3385, "mother": 3087, "none": 359, "tool:calculator": 56},
+      "target_g_ema": {"book": 0.045816, "mother": 0.050595, "none": 0.0, "tool:calculator": 0.036499}
+    }
+  },
+  "strict_audit_16025": {
+    "restore_exact": true,
+    "nan_rows": 0,
+    "waiting_count": 0,
+    "transient_start_keys_persisted": 0,
+    "sqlite_quick_check": {
+      "causal_archive_696bf163ff9d141578d68ef94602d368cd135ac75bc6b8411446b06889477738.sqlite": "ok",
+      "working_7bcb1878eed744af9b26a282c832a001.sqlite": "ok"
+    },
+    "english_16kb_nll": {
+      "before_15957": 1.513446481898427,
+      "after_16025": 1.5172357819974422,
+      "pct_change": 0.25037555913831887
+    },
+    "locked_64_facts_open": {
+      "before_15957": 0.19880842603743076,
+      "after_16025": 0.19281089468859136,
+      "pct_change": -3.0167390167365187
+    },
+    "locked_64_facts_isolated": {
+      "before_15957": 0.17678030685056,
+      "after_16025": 0.1781968527357094,
+      "pct_change": 0.8013030464279396
+    },
+    "holdout_15832_panel": {
+      "before_15957": {
+        "mse": 0.15930082881823182,
+        "word_contrast_ge12": {"mean": 0.0006047752685844898, "pos": 5, "n": 8},
+        "all_word_contrast": {"mean": -0.005480421474203467, "pos": 4, "n": 16},
+        "recipient_contrast": {"mean": 0.0003148387186229229, "pos": 9, "n": 16},
+        "matched_pairs": {"n": 1, "mean_dir": 0.0012845998862758279, "mean_delta_mse": 0.14326035976409912}
+      },
+      "after_16025": {
+        "mse": 0.1556047082412988,
+        "word_contrast_ge12": {"mean": 0.005612596403807402, "pos": 6, "n": 8},
+        "all_word_contrast": {"mean": 0.0003243058454245329, "pos": 8, "n": 16},
+        "recipient_contrast": {"mean": -0.0008663700427860022, "pos": 7, "n": 16},
+        "matched_pairs": {"n": 1, "mean_dir": 0.0036888078320771456, "mean_delta_mse": 0.1397746503353119}
+      }
+    },
+    "discovered_relations": {
+      "total": 20,
+      "active_count": 8,
+      "revoked_count": 12,
+      "newly_admitted": 12,
+      "newly_admitted_with_parents": 9,
+      "live_splits_events": 16,
+      "disc_rel_3": {
+        "before_15957_post_uses": 71,
+        "before_15957_cum_gain": 0.9416764676570892,
+        "after_16025_post_uses": 89,
+        "after_16025_cum_gain": 1.1280595064163208,
+        "parent_ids": []
+      },
+      "compositional_examples": [
+        {
+          "id": "disc_rel:11",
+          "status": "active",
+          "parent_ids": ["disc_rel:3", "disc_rel:9"],
+          "supported_roles": ["condition", "action", "composed_parents", "composed_even", "parent_modulation"],
+          "post_uses": 10,
+          "cumulative_post_gain": 0.04491139575839043
+        },
+        {
+          "id": "disc_rel:16",
+          "status": "active",
+          "parent_ids": ["disc_rel:3"],
+          "supported_roles": ["condition", "action", "composed_parents", "composed_even", "parent_modulation"],
+          "post_uses": 5,
+          "cumulative_post_gain": 0.028225380927324295
+        },
+        {
+          "id": "disc_rel:17",
+          "status": "active",
+          "parent_ids": [],
+          "supported_roles": ["condition", "action", "even_tangent"],
+          "post_uses": 4,
+          "cumulative_post_gain": 0.06356912851333618
+        }
+      ]
+    },
+    "optimizer_alive_frac": 0.32531645569620254,
+    "optimizer_mean_gate": 0.06925720805198678
+  }
+}

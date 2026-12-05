@@ -242,3 +242,64 @@ def test_negative_post_gain_revokes_without_reversals(tmp_path):
     assert row is not None and row[0] == 'revoked'
     assert float(predict_discovered(model, archive, q_s, q_s).norm()) == 0.0
     archive.close()
+
+
+def test_parent_modulated_second_order_composition_and_revocation_gating(tmp_path):
+    engine, archive = _dummy_engine(tmp_path, d_lat=16, width=16)
+    model = engine.model
+    d = 16
+    # Step 1: discover first-order law disc_rel:1 (s[1] -> output[0]).
+    episodes_1 = []
+    with torch.no_grad():
+        for k, val in enumerate((-2.2, -1.4, -0.7, 0.5, 1.1, 1.6, 2.1, -1.8, 0.9, -1.1), start=1):
+            s = torch.zeros(1, d)
+            s[0, 1] = val
+            s[0, 2] = 1.0
+            y = torch.zeros(1, d)
+            y[0, 0] = 2.4 * math.tanh(val)
+            episodes_1.append(dict(episode_id=k, source=s[0].numpy(), action=s[0].numpy(), mother_next=y[0].numpy()))
+    rel1 = propose_and_validate(engine, episodes_1, ridge=0.05)
+    assert rel1 is not None and rel1['id'] == 'disc_rel:1'
+
+    # Step 2: pure 2nd-order law depending on tanh(disc_rel:1(s)) * (a - s) with zero marginal linear or action-only signal.
+    episodes_2 = []
+    with torch.no_grad():
+        pairs = [
+            (-1.8, 0.9), (-1.2, -0.9), (1.7, 0.8), (1.3, -0.8), (-2.0, 1.1),
+            (2.1, -1.1), (-0.8, -0.7), (0.9, 0.7), (-1.5, 1.0), (1.5, -1.0),
+            (-1.0, 1.2), (1.0, -1.2),
+        ]
+        for k, (val, act_delta) in enumerate(pairs, start=30):
+            s = torch.zeros(1, d)
+            s[0, 1] = val
+            s[0, 2] = 1.0
+            a = s.clone()
+            a[0, 5] += act_delta
+            f1 = predict_discovered(model, archive, s, a)[0]
+            g_mod = float(torch.tanh(f1[0])) * act_delta
+            y = f1.clone()
+            y[6] = 2.5 * (g_mod / math.sqrt(g_mod * g_mod + 1e-4))
+            episodes_2.append(dict(episode_id=k, source=s[0].numpy(), action=a[0].numpy(), mother_next=y.numpy()))
+
+    rel2 = propose_and_validate(engine, episodes_2, ridge=0.05)
+    assert rel2 is not None and rel2['id'] == 'disc_rel:2'
+    assert rel2['parent_ids'] == ['disc_rel:1']
+    assert 'parent_modulation' in rel2['supported_roles']
+    assert 'composed_parents' in rel2['supported_roles']
+    assert rel2['val_mse_after'] < rel2['val_mse_before'] * 0.5
+
+    q_s = torch.zeros(1, d)
+    q_s[0, 1] = 1.6
+    q_s[0, 2] = 1.0
+    q_a = q_s.clone()
+    q_a[0, 5] += 0.9
+    pred_active = predict_discovered(model, archive, q_s, q_a)
+    assert abs(float(pred_active[0, 6])) > 0.5
+
+    # Revoking disc_rel:1 must automatically gate off child relation disc_rel:2.
+    from scripts.ib_local.relation_discovery import _load_records, _save_record
+    r1 = [r for r in _load_records(archive, active_only=False) if r['id'] == 'disc_rel:1'][0]
+    r1['status'] = 'revoked'
+    _save_record(archive, r1)
+    assert float(predict_discovered(model, archive, q_s, q_a).norm()) == 0.0
+    archive.close()

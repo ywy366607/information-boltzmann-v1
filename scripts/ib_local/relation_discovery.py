@@ -23,7 +23,7 @@ MAX_DISCOVERED_RELATIONS = 32
 MAX_PARENT_SLOTS = 8
 COMP_RANK = 2
 COMP_WIDTH = MAX_PARENT_SLOTS * COMP_RANK
-_ROLE_NAMES = ('condition', 'action', 'even_tangent', 'composed_parents')
+_ROLE_NAMES = ('condition', 'action', 'even_tangent', 'composed_parents', 'composed_even', 'parent_modulation')
 
 
 def enabled(body) -> bool:
@@ -112,12 +112,39 @@ def even_tangent_features(model, source_enc: torch.Tensor) -> torch.Tensor:
 
 
 def _role_slices(d_lat: int, mod_w: int, even_w: int) -> dict[str, slice]:
+    c_start = mod_w + even_w
+    ce_start = c_start + COMP_WIDTH
+    pm_start = ce_start + COMP_WIDTH
     return {
         'condition': slice(0, d_lat),
         'action': slice(d_lat, mod_w),
-        'even_tangent': slice(mod_w, mod_w + even_w),
-        'composed_parents': slice(mod_w + even_w, mod_w + even_w + COMP_WIDTH),
+        'even_tangent': slice(mod_w, c_start),
+        'composed_parents': slice(c_start, ce_start),
+        'composed_even': slice(ce_start, pm_start),
+        'parent_modulation': slice(pm_start, pm_start + 4 * d_lat),
     }
+
+
+def _compose_features(
+    base_feat: torch.Tensor,
+    comp_buf: torch.Tensor,
+    delta_total: torch.Tensor,
+    source_enc: torch.Tensor,
+    action_enc: torch.Tensor,
+) -> torch.Tensor:
+    """Append nonlinear parent coordinates plus aligned & cross-subspace parent modulations."""
+    comp_even = comp_buf * (torch.sigmoid(comp_buf) - 0.5)
+    g_vec = torch.tanh(delta_total)
+    g_scalar = torch.tanh(comp_buf.sum(dim=-1, keepdim=True))
+    act_delta = action_enc - source_enc
+    p_cond_vec = F.normalize(g_vec * source_enc, dim=-1, eps=1e-6)
+    p_act_vec = F.normalize(g_vec * act_delta, dim=-1, eps=1e-6)
+    p_cond_cross = F.normalize(g_scalar * source_enc, dim=-1, eps=1e-6)
+    p_act_cross = F.normalize(g_scalar * act_delta, dim=-1, eps=1e-6)
+    return torch.cat(
+        (base_feat, comp_buf, comp_even, p_cond_vec, p_act_vec, p_cond_cross, p_act_cross),
+        dim=-1,
+    )
 
 
 def _scope_mask(psi: torch.Tensor, rec: dict) -> torch.Tensor:
@@ -157,12 +184,17 @@ def evaluate_relations(
     comp_buf = source_enc.new_zeros((n, COMP_WIDTH))
     delta_total = torch.zeros_like(source_enc)
     traces = []
+    active_ids = {r['id'] for r in records if exclude_id is None or r['id'] != exclude_id}
 
     for rec in records:
         if exclude_id is not None and rec['id'] == exclude_id:
             continue
-        psi = torch.cat((base_feat, comp_buf), dim=-1)
-        in_scope = _scope_mask(psi, rec)
+        psi = _compose_features(base_feat, comp_buf, delta_total, source_enc, action_enc)
+        req_parents = rec.get('parent_ids') or ()
+        if req_parents and any(pid not in active_ids for pid in req_parents):
+            in_scope = torch.zeros(n, device=psi.device, dtype=torch.bool)
+        else:
+            in_scope = _scope_mask(psi, rec)
         mu_in = psi.new_tensor(rec['mu_in']).reshape(1, -1)
         u_in = psi.new_tensor(rec['u_in'])  # [D_in, r]
         theta = psi.new_tensor(rec['theta'])  # [r, r]
@@ -184,7 +216,7 @@ def evaluate_relations(
             comp_buf[:, comp_slot:comp_slot + r_dim] = coords_masked[:, :r_dim]
 
     if return_all:
-        psi_next = torch.cat((base_feat, comp_buf), dim=-1)
+        psi_next = _compose_features(base_feat, comp_buf, delta_total, source_enc, action_enc)
         return delta_total, psi_next, f_mod.shape[-1], f_even.shape[-1], traces
     return delta_total
 
@@ -238,7 +270,7 @@ def _fit_candidate_svd(
     ridge: float = 0.25,
     noise_prior: torch.Tensor | None = None,
 ) -> dict | None:
-    """Fit whitened Cov(psi, r) SVD on train, prune weak role blocks, validate prequentially on val."""
+    """Fit block-structured shrinkage cross-covariance SVD and compete hypotheses prequentially."""
     n_tr, d_lat = r_tr.shape
     n_val = len(r_val)
     if n_tr < 4 or n_val < 2:
@@ -251,16 +283,11 @@ def _fit_candidate_svd(
                if noise_prior is None else noise_prior.detach().double().reshape(d_lat))
 
     mu_in = psi_tr64.mean(dim=0)
-    x_tr = psi_tr64 - mu_in
+    x_full_tr = psi_tr64 - mu_in
+    x_full_va = psi_val64 - mu_in
     r_bar = r_tr64.mean(dim=0)
     y_tr = r_tr64 - r_bar
-
-    d_in = x_tr.shape[1]
-    gram_x = x_tr.T @ x_tr + ridge * torch.eye(d_in, device=x_tr.device, dtype=torch.float64)
-    evals, evecs = torch.linalg.eigh(gram_x)
-    inv_sqrt = (evecs / evals.clamp_min(ridge).sqrt()[None, :]) @ evecs.T
-    m_cov = inv_sqrt @ (x_tr.T @ y_tr)
-    u_raw, _, vh_raw = torch.linalg.svd(m_cov, full_matrices=False)
+    d_in = x_full_tr.shape[1]
 
     sigma2_without = (prior64 + 0.5 * r_tr64.square().sum(0)) / (1.0 + n_tr / 2.0)
     df_tr = 2.0 * (1.0 + n_tr / 2.0)
@@ -272,85 +299,113 @@ def _fit_candidate_svd(
     ll_without = log_score(base_dist, r_val64)
     mse_without = float(r_val64.square().mean().item())
 
+    hypotheses: list[tuple[str, ...]] = [
+        ('condition', 'action', 'even_tangent'),
+        ('condition', 'action'),
+        ('action',),
+        ('even_tangent',),
+    ]
+    if active_parent_ids:
+        hypotheses.extend([
+            ('composed_parents', 'composed_even'),
+            ('composed_parents', 'composed_even', 'parent_modulation'),
+            ('condition', 'action', 'composed_parents', 'composed_even', 'parent_modulation'),
+        ])
+    hyp_penalty = math.log(max(1, len(hypotheses)))
+
     best = None
-    for rank in (1, 2):
-        if rank > min(u_raw.shape[1], vh_raw.shape[0]):
+    for h_roles in hypotheses:
+        col_indices = []
+        for rn in h_roles:
+            sl = role_slices[rn]
+            col_indices.extend(range(sl.start, sl.stop))
+        if not col_indices:
             continue
-        u_in = inv_sqrt @ u_raw[:, :rank]
-        # Mask out role blocks carrying < 15% of input direction energy so spurious ports stay closed.
-        block_energies = {}
-        total_e = float(u_in.square().sum().item()) + 1e-12
-        supported_roles = []
-        u_masked = torch.zeros_like(u_in)
-        for role_name, sl in role_slices.items():
-            e_blk = float(u_in[sl].square().sum().item()) / total_e
-            block_energies[role_name] = e_blk
-            if e_blk >= 0.15:
-                supported_roles.append(role_name)
-                u_masked[sl] = u_in[sl]
-        if not supported_roles:
-            top_role = max(block_energies, key=block_energies.get)
-            supported_roles = [top_role]
-            sl = role_slices[top_role]
-            u_masked[sl] = u_in[sl]
-        u_orth, _ = torch.linalg.qr(u_masked, mode='reduced')
-        v_orth = vh_raw[:rank].T  # [d_lat, rank]
-
-        z_tr = x_tr @ u_orth  # [n_tr, rank]
-        y_proj = r_tr64 @ v_orth  # [n_tr, rank]
-        b_out = r_bar @ v_orth  # [rank]
-        y_centered = y_proj - b_out[None, :]
-        z_gram = z_tr.T @ z_tr + ridge * torch.eye(rank, device=z_tr.device, dtype=torch.float64)
-        theta = torch.linalg.solve(z_gram, z_tr.T @ y_centered)  # [rank, rank]
-
-        pred_tr = (z_tr @ theta + b_out[None, :]) @ v_orth.T
-        res_tr = r_tr64 - pred_tr
-        sigma2_with = (prior64 + 0.5 * res_tr.square().sum(0)) / (1.0 + n_tr / 2.0)
-
-        x_val = psi_val64 - mu_in
-        z_val = x_val @ u_orth
-        pred_val = (z_val @ theta + b_out[None, :]) @ v_orth.T
-        z_inv = torch.linalg.inv(z_gram)
-        lev_val = ((z_val @ z_inv) * z_val).sum(-1).clamp_min(0.0)
-        dist_with = dict(
-            mean=pred_val,
-            scale2=(1.0 + lev_val[:, None]) * sigma2_with[None, :],
-            df=df_tr,
-        )
-        ll_with = log_score(dist_with, r_val64)
-        mse_with = float((r_val64 - pred_val).square().mean().item())
-        gain = float((ll_with - ll_without).mean().item())
-        # MDL penalty for admitting a rank-r operator: (r * log(1 + n_tr)) / (d_lat * n_val).
-        mdl_threshold = (rank * math.log(1.0 + n_tr)) / max(1.0, float(d_lat * n_val))
-        improved_count = int(torch.count_nonzero(ll_with > ll_without).item())
-        if gain <= mdl_threshold or improved_count < min(2, n_val) or mse_with >= mse_without:
+        idx_t = torch.tensor(col_indices, device=psi_tr64.device, dtype=torch.long)
+        x_tr = x_full_tr[:, idx_t]
+        if float(x_tr.abs().max().item()) < 1e-8:
             continue
-        score = gain - mdl_threshold
-        if best is None or score > best['selection_score']:
-            dist_sq = x_tr.square().sum(-1)
-            cos_vals = F.cosine_similarity(psi_tr64, mu_in[None, :].expand_as(psi_tr64), dim=-1)
-            best = dict(
-                selection_score=score,
-                rank=rank,
-                supported_roles=supported_roles,
-                parent_ids=(list(active_parent_ids) if 'composed_parents' in supported_roles else []),
-                mu_in=mu_in.float().cpu().tolist(),
-                u_in=u_orth.float().cpu().tolist(),
-                theta=theta.float().cpu().tolist(),
-                b_out=b_out.float().cpu().tolist(),
-                v_out=v_orth.float().cpu().tolist(),
-                max_radius_sq=float(dist_sq.max().item()),
-                min_cos=float(min(0.05, float(cos_vals.min().item()) - 0.15)),
-                val_log_score_gain=gain,
-                mdl_threshold=mdl_threshold,
-                val_mse_before=mse_without,
-                val_mse_after=mse_with,
-                improved_val_count=improved_count,
-                val_count=n_val,
-                train_count=n_tr,
-                action_center=None,
-                action_probe_delta=None,
-            )
+        x_val = x_full_va[:, idx_t]
+        tr_var = float(x_tr.square().sum().item()) / max(1, n_tr)
+        ux, sx, vhx = torch.linalg.svd(x_tr, full_matrices=False)
+        for mult in (0.05, 0.25, 1.0, 4.0, 16.0):
+            lam = max(ridge, mult * tr_var)
+            inv_std = (sx.square() + lam).sqrt()
+            filt = sx / inv_std
+            proj_y = (ux.T @ y_tr) * filt[:, None]
+            u_c, _, vh_c = torch.linalg.svd(proj_y, full_matrices=False)
+            for rank in (1, 2):
+                if rank > min(u_c.shape[1], vh_c.shape[0]):
+                    continue
+                u_sub = vhx.T @ ((filt[:, None] / inv_std[:, None]) * u_c[:, :rank])
+                if float(u_sub.norm().item()) < 1e-10:
+                    continue
+                u_orth_sub, _ = torch.linalg.qr(u_sub, mode='reduced')
+                v_orth = vh_c[:rank].T  # [d_lat, rank]
+
+                z_tr = x_tr @ u_orth_sub  # [n_tr, rank]
+                y_proj = r_tr64 @ v_orth  # [n_tr, rank]
+                b_out = r_bar @ v_orth  # [rank]
+                y_centered = y_proj - b_out[None, :]
+                z_lam = (max(ridge, float(z_tr.square().sum().item()) / max(1, n_tr * rank))
+                         if n_tr >= 16 else ridge)
+                z_gram = z_tr.T @ z_tr + z_lam * torch.eye(rank, device=z_tr.device, dtype=torch.float64)
+                theta = torch.linalg.solve(z_gram, z_tr.T @ y_centered)
+
+                pred_tr = (z_tr @ theta + b_out[None, :]) @ v_orth.T
+                res_tr = r_tr64 - pred_tr
+                sigma2_with = (prior64 + 0.5 * res_tr.square().sum(0)) / (1.0 + n_tr / 2.0)
+
+                z_val = x_val @ u_orth_sub
+                pred_val = (z_val @ theta + b_out[None, :]) @ v_orth.T
+                z_inv = torch.linalg.inv(z_gram)
+                lev_val = ((z_val @ z_inv) * z_val).sum(-1).clamp_min(0.0)
+                dist_with = dict(
+                    mean=pred_val,
+                    scale2=(1.0 + lev_val[:, None]) * sigma2_with[None, :],
+                    df=df_tr,
+                )
+                ll_with = log_score(dist_with, r_val64)
+                mse_with = float((r_val64 - pred_val).square().mean().item())
+                gain = float((ll_with - ll_without).mean().item())
+                mdl_threshold = (rank * math.log(1.0 + n_tr)) / max(1.0, float(d_lat * n_val))
+                improved_count = int(torch.count_nonzero(ll_with > ll_without).item())
+                if gain <= mdl_threshold or improved_count < min(2, n_val) or mse_with >= mse_without:
+                    continue
+                score = gain - mdl_threshold
+                if best is None or score > best['selection_score']:
+                    u_orth = psi_tr64.new_zeros((d_in, rank))
+                    u_orth[idx_t, :] = u_orth_sub
+                    dist_sq = x_full_tr.square().sum(-1)
+                    cos_vals = F.cosine_similarity(psi_tr64, mu_in[None, :].expand_as(psi_tr64), dim=-1)
+                    supported_roles = list(h_roles)
+                    uses_parent = any(
+                        r in supported_roles for r in ('composed_parents', 'composed_even', 'parent_modulation')
+                    )
+                    if uses_parent and 'composed_parents' not in supported_roles:
+                        supported_roles.append('composed_parents')
+                    best = dict(
+                        selection_score=score,
+                        rank=rank,
+                        supported_roles=supported_roles,
+                        parent_ids=(list(active_parent_ids) if uses_parent else []),
+                        mu_in=mu_in.float().cpu().tolist(),
+                        u_in=u_orth.float().cpu().tolist(),
+                        theta=theta.float().cpu().tolist(),
+                        b_out=b_out.float().cpu().tolist(),
+                        v_out=v_orth.float().cpu().tolist(),
+                        max_radius_sq=float(dist_sq.max().item()),
+                        min_cos=float(min(0.05, float(cos_vals.min().item()) - 0.15)),
+                        val_log_score_gain=gain,
+                        mdl_threshold=mdl_threshold,
+                        val_mse_before=mse_without,
+                        val_mse_after=mse_with,
+                        improved_val_count=improved_count,
+                        val_count=n_val,
+                        train_count=n_tr,
+                        action_center=None,
+                        action_probe_delta=None,
+                    )
     return best
 
 
@@ -380,7 +435,7 @@ def propose_and_validate(
         return None
     ensure_tables(archive)
     if episodes is None:
-        episodes = _recent_valid_episodes(archive, limit=24)
+        episodes = _recent_valid_episodes(archive, limit=64)
     if len(episodes) < 6:
         return None
 
@@ -396,7 +451,7 @@ def propose_and_validate(
     prior_body = _body_mother_prior(model, s, a)
 
     records = _load_records(archive, active_only=True)
-    delta_prev, psi_all, mod_w, even_w, _ = evaluate_relations(model, records, s, a, return_all=True)
+    delta_prev, psi_all, mod_w, even_w, traces = evaluate_relations(model, records, s, a, return_all=True)
     r_net = y - prior_body - delta_prev
 
     # Split oldest ~2/3 vs newest ~1/3, ensuring validation has >= 2 distinct contexts if available.
@@ -419,7 +474,10 @@ def propose_and_validate(
     va_idx = torch.tensor(val_indices, device=dev, dtype=torch.long)
     d_lat = s.shape[-1]
     role_slices = _role_slices(d_lat, mod_w, even_w)
-    parent_ids = [r['id'] for r in records if int(r.get('comp_slot', -1)) >= 0]
+    parent_ids = [
+        tr['record']['id'] for tr in traces
+        if int(tr['record'].get('comp_slot', -1)) >= 0 and bool(tr['in_scope'][tr_idx].any())
+    ]
     noise_prior = (model.relation_basis.noise(mother=True)
                    if hasattr(model, 'relation_basis') else None)
 
@@ -548,12 +606,16 @@ def propose_unknown_binding(engine, source_raw: torch.Tensor, anchor: str, *,
     f_even = even_tangent_features(model, s_enc)
     base_feat = torch.cat((f_mod, f_even), dim=-1)
     comp_buf = s_enc.new_zeros((1, COMP_WIDTH))
+    delta_total = torch.zeros_like(s_enc)
+    active_ids = {r['id'] for r in records}
 
     best_rec = None
     best_score = 0.0
     for rec in records:
-        psi = torch.cat((base_feat, comp_buf), dim=-1)
-        if bool(_scope_mask(psi, rec)[0].item()):
+        psi = _compose_features(base_feat, comp_buf, delta_total, s_enc, s_enc)
+        req_parents = rec.get('parent_ids') or ()
+        parents_ok = not (req_parents and any(pid not in active_ids for pid in req_parents))
+        if parents_ok and bool(_scope_mask(psi, rec)[0].item()):
             mu_in = psi.new_tensor(rec['mu_in']).reshape(1, -1)
             u_in = psi.new_tensor(rec['u_in'])
             theta = psi.new_tensor(rec['theta'])
@@ -562,6 +624,7 @@ def propose_unknown_binding(engine, source_raw: torch.Tensor, anchor: str, *,
             z = (psi[:, :mu_in.shape[-1]] - mu_in) @ u_in
             coords = z @ theta + b_out
             shift = coords @ v_out.T
+            delta_total = delta_total + shift
             mag = float(shift.norm().item())
             if mag > best_score:
                 best_score = mag
