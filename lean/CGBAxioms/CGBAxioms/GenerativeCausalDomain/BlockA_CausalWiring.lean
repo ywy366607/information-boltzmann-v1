@@ -102,26 +102,53 @@ private theorem bool_filter_sum (p : Bool → Prop) [DecidablePred p] (f : Bool 
       (if p true then f true else 0) + (if p false then f false else 0) := by
   rw [Finset.sum_filter, Fintype.sum_bool]
 
-/-- `B5` counterexample: direct causation `(X=U, Y=X)` and common cause `(X=U, Y=U)` share
-identical joint observational distributions while differing strictly under `do(X = false)`. -/
+/-- Two-variable structural causal model `X ← fX(Ω)`, `Y ← fY(X, Ω)`. -/
+structure TwoVarSCM (X Y Ω : Type*) where
+  /-- Structural equation generating `X` from exogenous context `Ω`. -/
+  fX : Ω → X
+  /-- Structural equation generating `Y` from `X` and exogenous context `Ω`. -/
+  fY : X → Ω → Y
+
+namespace TwoVarSCM
+
+/-- Observational joint process `(X, Y)` derived from structural causal model `M`. -/
+def obsProcess {X Y Ω : Type*} (M : TwoVarSCM X Y Ω) : CausalProcess Unit (X × Y) Ω where
+  eval _ ω :=
+    let x := M.fX ω
+    (x, M.fY x ω)
+
+/-- Mechanism replacement `do(X = x₀)` inside structural causal model `M`. -/
+def interveneX {X Y Ω : Type*} (M : TwoVarSCM X Y Ω) (x₀ : X) : TwoVarSCM X Y Ω where
+  fX _ := x₀
+  fY := M.fY
+
+/-- Interventional process `x₀ ↦ Y | do(X = x₀)` derived via `interveneX`. -/
+def doYProcess {X Y Ω : Type*} (M : TwoVarSCM X Y Ω) : CausalProcess X Y Ω where
+  eval x₀ ω := ((M.interveneX x₀).obsProcess.eval () ω).2
+
+end TwoVarSCM
+
+/-- `B5` counterexample: direct-cause SCM `(X=U, Y=X)` and common-cause SCM `(X=U, Y=U)`
+derive identical `obsProcess` joint distributions while diverging strictly under unified
+mechanism-replacement `doYProcess`. -/
 theorem obs_eq_not_implies_do_eq :
-    let obsDirect : CausalProcess Unit (Bool × Bool) Bool := ⟨fun _ u => (u, u)⟩
-    let obsCommon : CausalProcess Unit (Bool × Bool) Bool := ⟨fun _ u => (u, u)⟩
-    let doDirect : CausalProcess Bool Bool Bool := ⟨fun x _ => x⟩
-    let doCommon : CausalProcess Bool Bool Bool := ⟨fun _ u => u⟩
-    (∀ xy, marg NoiseDist.uniformBool obsDirect () xy =
-      marg NoiseDist.uniformBool obsCommon () xy) ∧
-      marg NoiseDist.uniformBool doDirect false true ≠
-        marg NoiseDist.uniformBool doCommon false true := by
+    let scmDirect : TwoVarSCM Bool Bool Bool := ⟨fun u => u, fun x _ => x⟩
+    let scmCommon : TwoVarSCM Bool Bool Bool := ⟨fun u => u, fun _ u => u⟩
+    (∀ xy, marg NoiseDist.uniformBool scmDirect.obsProcess () xy =
+      marg NoiseDist.uniformBool scmCommon.obsProcess () xy) ∧
+      marg NoiseDist.uniformBool scmDirect.doYProcess false true ≠
+        marg NoiseDist.uniformBool scmCommon.doYProcess false true := by
   refine ⟨fun _ => rfl, ?_⟩
-  have h1 : marg NoiseDist.uniformBool (⟨fun x _ => x⟩ : CausalProcess Bool Bool Bool)
+  have h1 : marg NoiseDist.uniformBool
+      (TwoVarSCM.doYProcess (⟨fun u => u, fun x _ => x⟩ : TwoVarSCM Bool Bool Bool))
       false true = 0 := by
     rw [marg, bool_filter_sum]
-    simp
-  have h2 : marg NoiseDist.uniformBool (⟨fun _ u => u⟩ : CausalProcess Bool Bool Bool)
+    simp [TwoVarSCM.doYProcess, TwoVarSCM.interveneX, TwoVarSCM.obsProcess]
+  have h2 : marg NoiseDist.uniformBool
+      (TwoVarSCM.doYProcess (⟨fun u => u, fun _ u => u⟩ : TwoVarSCM Bool Bool Bool))
       false true = (1 / 2 : ℝ) := by
     rw [marg, bool_filter_sum]
-    simp [NoiseDist.uniformBool]
+    simp [TwoVarSCM.doYProcess, TwoVarSCM.interveneX, TwoVarSCM.obsProcess, NoiseDist.uniformBool]
   rw [h1, h2]
   norm_num
 

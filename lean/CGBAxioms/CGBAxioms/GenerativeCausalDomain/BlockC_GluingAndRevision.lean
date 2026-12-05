@@ -103,4 +103,68 @@ theorem nonmonotonic_revision_reduces_error :
     simp at h
   · simp [ruleLoss]
 
+/-- Joint epistemic state carrying current partial rule and open causal unknown mask. -/
+structure BeliefLoopState where
+  /-- Current partial belief rule. -/
+  rule : PartialRule Bool
+  /-- Unknown coordinate opened by local conflict (`none` when no active mask). -/
+  openUnknown : Option Bool
+
+/-- Opens a causal unknown coordinate whenever two local partial rules disagree on `x`. -/
+def detectConflict (r₁ r₂ : PartialRule Bool) (x : Bool) : Option Bool :=
+  match r₁ x, r₂ x with
+  | some b₁, some b₂ => if b₁ ≠ b₂ then some x else none
+  | _, _ => none
+
+/-- Executes one obstruction-driven inquiry and non-monotonic revision step if cost allows. -/
+def closedLoopRevisionStep (truth : Bool → Bool) (actionCost : ℝ)
+    (st : BeliefLoopState) : BeliefLoopState :=
+  match st.openUnknown with
+  | none => st
+  | some x =>
+      let revised : PartialRule Bool := fun z => if z = x then some (truth x) else st.rule z
+      if 0 < inquiryValue (ruleLoss truth st.rule) (ruleLoss truth revised) actionCost then
+        ⟨revised, none⟩
+      else
+        st
+
+/-- Closed-loop transition from detected conflict through inquiry-value gating strictly reduces
+factual loss while violating semantic information monotonicity `leRule` (`B3`). -/
+theorem obstruction_loop_strictly_reduces_loss (actionCost : ℝ) (hc : actionCost < 4) :
+    let truth : Bool → Bool := fun x => x
+    let K₀ : PartialRule Bool := fun _ => some false
+    let rLocal : PartialRule Bool := fun x => if x then some true else some false
+    let st₀ : BeliefLoopState := ⟨K₀, detectConflict K₀ rLocal true⟩
+    let st₁ : BeliefLoopState := closedLoopRevisionStep truth actionCost st₀
+    st₀.openUnknown = some true ∧
+      ¬ leRule st₀.rule st₁.rule ∧
+      ruleLoss truth st₁.rule < ruleLoss truth st₀.rule := by
+  dsimp only
+  have hdet : detectConflict (fun _ => some false) (fun x => if x then some true else some false)
+      true = some true := by
+    simp [detectConflict]
+  have hloss0 : ruleLoss (fun x => x) (fun _ => some false) = 4 := by
+    simp [ruleLoss]
+  have hloss1 : ruleLoss (fun x => x)
+      (fun z => if z = true then some true else some false) = 0 := by
+    simp [ruleLoss]
+  have hval : 0 < inquiryValue (ruleLoss (fun x => x) (fun _ => some false))
+      (ruleLoss (fun x => x) (fun z => if z = true then some true else some false))
+      actionCost := by
+    rw [hloss0, hloss1]
+    unfold inquiryValue
+    linarith
+  have hstep : (closedLoopRevisionStep (fun x => x) actionCost
+      ⟨fun _ => some false, some true⟩).rule =
+      fun z => if z = true then some true else some false := by
+    dsimp [closedLoopRevisionStep]
+    simp only [hval, ↓reduceIte]
+  refine ⟨hdet, ?_, ?_⟩
+  · intro hle
+    have hcontra := hle true false rfl
+    rw [hdet, hstep] at hcontra
+    simp at hcontra
+  · rw [hdet, hstep, hloss0, hloss1]
+    norm_num
+
 end CGB.GenerativeCausalDomain

@@ -259,4 +259,182 @@ theorem finite_state_capacity_bound {S : Type*} [Fintype S] (n : ℕ)
   rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hle
   omega
 
+/-- Canonical bounded-parameter modular affine transformation in `Fin m × Fin m`. -/
+structure CanonicalAffineMod (m : ℕ) where
+  /-- Bounded multiplicative slope in `Fin m`. -/
+  a : Fin m
+  /-- Bounded additive shift in `Fin m`. -/
+  b : Fin m
+  deriving DecidableEq
+
+namespace CanonicalAffineMod
+
+/-- Exact equivalence `CanonicalAffineMod m ≃ Fin m × Fin m`, bounding representation bits. -/
+def equivProd (m : ℕ) : CanonicalAffineMod m ≃ (Fin m × Fin m) where
+  toFun T := (T.a, T.b)
+  invFun p := ⟨p.1, p.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- Representation state space has exact cardinality `m * m` (constant in horizon `n`). -/
+theorem card_eq (m : ℕ) :
+    let _ : Fintype (CanonicalAffineMod m) := Fintype.ofEquiv _ (equivProd m).symm
+    Fintype.card (CanonicalAffineMod m) = m * m := by
+  intro _
+  rw [Fintype.card_congr (equivProd m), Fintype.card_prod, Fintype.card_fin]
+
+/-- Evaluates a canonical affine transformation on `Fin m`. -/
+def eval {m : ℕ} (hm : 0 < m) (T : CanonicalAffineMod m) (x : Fin m) : Fin m :=
+  ⟨(T.a.val * x.val + T.b.val) % m, Nat.mod_lt _ hm⟩
+
+/-- Views canonical affine map as a `CausalProcess (Fin m) (Fin m) Unit`. -/
+def toCausalProcess {m : ℕ} (hm : 0 < m) (T : CanonicalAffineMod m) :
+    CausalProcess (Fin m) (Fin m) Unit where
+  eval x _ := T.eval hm x
+
+/-- Repeated-squaring power on canonical `CanonicalAffineMod m`. -/
+def pow {m : ℕ} (hm : 0 < m) (T : CanonicalAffineMod m) (n : ℕ) : CanonicalAffineMod m :=
+  let raw := affinePow m ⟨T.a.val, T.b.val⟩ n
+  ⟨⟨raw.a % m, Nat.mod_lt _ hm⟩, ⟨raw.b % m, Nat.mod_lt _ hm⟩⟩
+
+/-- Canonical `pow` matches `n`-step evaluation in `Fin m` with `≤ 2 * Nat.log 2 n + 2` steps. -/
+theorem pow_sound {m : ℕ} (hm : 0 < m) (T : CanonicalAffineMod m) (n : ℕ) (x : Fin m) :
+    (T.pow hm n).eval hm x = (T.eval hm)^[n] x ∧ powCost n ≤ 2 * Nat.log 2 n + 2 := by
+  have hraw := affinePow_sound hm ⟨T.a.val, T.b.val⟩ n x
+  have hiter : ∀ k : ℕ, ((T.eval hm)^[k] x).val =
+      (((⟨T.a.val, T.b.val⟩ : AffineMod m).eval)^[k] x.val) := by
+    intro k
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+        rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ← ih]
+        rfl
+  refine ⟨?_, hraw.2⟩
+  ext
+  change ((affinePow m ⟨T.a.val, T.b.val⟩ n).a % m * x.val +
+    (affinePow m ⟨T.a.val, T.b.val⟩ n).b % m) % m = ((T.eval hm)^[n] x).val
+  have hmod : (affinePow m ⟨T.a.val, T.b.val⟩ n).a % m * x.val +
+      (affinePow m ⟨T.a.val, T.b.val⟩ n).b % m ≡
+      (affinePow m ⟨T.a.val, T.b.val⟩ n).a * x.val +
+      (affinePow m ⟨T.a.val, T.b.val⟩ n).b [MOD m] :=
+    ((Nat.mod_modEq _ m).mul_right x.val).add (Nat.mod_modEq _ m)
+  rw [hmod, hiter n]
+  exact hraw.1
+
+end CanonicalAffineMod
+
+/-- Sequential unfolding `ExecMachine` executing `n` explicit transitions at cost `n`. -/
+def seqUnfoldMachine {m : ℕ} (hm : 0 < m) (T : CanonicalAffineMod m) (n : ℕ) :
+    ExecMachine (Fin m) (Fin m) where
+  Trace := ℕ × Fin m
+  run x := (n, (T.eval hm)^[n] x)
+  readout t := ExecOutcome.completed (NoiseDist.dirac t.2)
+  traceCost t := (t.1 : ℝ)
+  traceCost_nonneg t := Nat.cast_nonneg t.1
+
+/-- Fast repeated-squaring `ExecMachine` executing canonical affine power at cost `powCost n`. -/
+def fastPowMachine {m : ℕ} (hm : 0 < m) (T : CanonicalAffineMod m) (n : ℕ) :
+    ExecMachine (Fin m) (Fin m) where
+  Trace := ℕ × Fin m
+  run x := (powCost n, (T.pow hm n).eval hm x)
+  readout t := ExecOutcome.completed (NoiseDist.dirac t.2)
+  traceCost t := (t.1 : ℝ)
+  traceCost_nonneg t := Nat.cast_nonneg t.1
+
+/-- Fast machine produces the exact same completed `NoiseDist` as `seqUnfoldMachine` while
+paying at most `2 * Nat.log 2 n + 2` trace cost. -/
+theorem fastPowMachine_matches_seqUnfold {m : ℕ} (hm : 0 < m)
+    (T : CanonicalAffineMod m) (n : ℕ) (x : Fin m) :
+    (fastPowMachine hm T n).readout ((fastPowMachine hm T n).run x) =
+      (seqUnfoldMachine hm T n).readout ((seqUnfoldMachine hm T n).run x) ∧
+      (fastPowMachine hm T n).costOn x ≤ (2 * Nat.log 2 n + 2 : ℝ) := by
+  have hs := T.pow_sound hm n x
+  refine ⟨?_, ?_⟩
+  · simp [fastPowMachine, seqUnfoldMachine, hs.1]
+  · simp only [ExecMachine.costOn, fastPowMachine]
+    exact_mod_cast hs.2
+
+/-- Adaptive binary decision tree querying input bits sequentially depending on prior answers. -/
+inductive QueryTree (n : ℕ)
+  | leaf (ans : Bool) : QueryTree n
+  | branch (idx : Fin n) (onFalse : QueryTree n) (onTrue : QueryTree n) : QueryTree n
+
+namespace QueryTree
+
+/-- Evaluates an adaptive query tree on input bitstring `b : Fin n → Bool`. -/
+def eval {n : ℕ} : QueryTree n → (Fin n → Bool) → Bool
+  | leaf ans, _ => ans
+  | branch idx onFalse onTrue, b => if b idx then onTrue.eval b else onFalse.eval b
+
+/-- Maximum query depth of an adaptive decision tree. -/
+def depth {n : ℕ} : QueryTree n → ℕ
+  | leaf _ => 0
+  | branch _ onFalse onTrue => max onFalse.depth onTrue.depth + 1
+
+/-- Exact set of coordinates queried by tree `t` when executed on input `b`. -/
+def queried {n : ℕ} : QueryTree n → (Fin n → Bool) → Finset (Fin n)
+  | leaf _, _ => ∅
+  | branch idx onFalse onTrue, b =>
+      insert idx (if b idx then onTrue.queried b else onFalse.queried b)
+
+/-- Number of coordinates queried along any trace never exceeds `t.depth`. -/
+theorem card_queried_le_depth {n : ℕ} (t : QueryTree n) (b : Fin n → Bool) :
+    (t.queried b).card ≤ t.depth := by
+  induction t with
+  | leaf _ => simp [queried, depth]
+  | branch idx onFalse onTrue ihF ihT =>
+      simp only [queried, depth]
+      refine le_trans (Finset.card_insert_le _ _) ?_
+      split_ifs
+      · exact Nat.succ_le_succ (le_trans ihT (le_max_right _ _))
+      · exact Nat.succ_le_succ (le_trans ihF (le_max_left _ _))
+
+/-- Adaptive query tree produces identical output on any `b₁` agreeing with `b₀` on the
+coordinates actually queried along `b₀`'s trace. -/
+theorem eval_eq_of_agree_queried {n : ℕ} (t : QueryTree n) (b₀ b₁ : Fin n → Bool)
+    (hagree : ∀ i ∈ t.queried b₀, b₁ i = b₀ i) : t.eval b₁ = t.eval b₀ := by
+  induction t with
+  | leaf _ => rfl
+  | branch idx onFalse onTrue ihF ihT =>
+      have hidx : b₁ idx = b₀ idx := hagree idx (Finset.mem_insert_self idx _)
+      simp only [eval, hidx]
+      split_ifs with hb
+      · apply ihT
+        intro i hi
+        apply hagree i
+        exact Finset.mem_insert_of_mem (by simp [hb, hi])
+      · apply ihF
+        intro i hi
+        apply hagree i
+        exact Finset.mem_insert_of_mem (by simp [hb, hi])
+
+end QueryTree
+
+/-- `B12` adaptive strengthening: any adaptive decision tree of depth `< n` errs on XOR parity
+on some input bitstring. -/
+theorem adaptive_xor_parity_lower_bound {n : ℕ} (t : QueryTree n) (hdepth : t.depth < n) :
+    ∃ b : Fin n → Bool, t.eval b ≠ parityBool b := by
+  let b₀ : Fin n → Bool := fun _ => false
+  have hcard : (t.queried b₀).card < n := lt_of_le_of_lt (t.card_queried_le_depth b₀) hdepth
+  have hex : ∃ i₀ : Fin n, i₀ ∉ t.queried b₀ := by
+    by_contra hnone
+    push Not at hnone
+    have hsub : (Finset.univ : Finset (Fin n)) ⊆ t.queried b₀ := fun i _ => hnone i
+    have hle : (Finset.univ : Finset (Fin n)).card ≤ (t.queried b₀).card := Finset.card_le_card hsub
+    rw [Finset.card_fin] at hle
+    omega
+  rcases hex with ⟨i₀, hi₀⟩
+  let b₁ : Fin n → Bool := flipBit i₀ b₀
+  have h_agree : ∀ i ∈ t.queried b₀, b₁ i = b₀ i := by
+    intro i hi
+    have hne : i ≠ i₀ := fun heq => hi₀ (heq ▸ hi)
+    simp [b₁, flipBit, hne]
+  have heval : t.eval b₁ = t.eval b₀ := t.eval_eq_of_agree_queried b₀ b₁ h_agree
+  have hpar : parityBool b₁ = !(parityBool b₀) := parityBool_flipBit i₀ b₀
+  by_cases h0 : t.eval b₀ = parityBool b₀
+  · refine ⟨b₁, ?_⟩
+    rw [heval, h0, hpar]
+    cases parityBool b₀ <;> decide
+  · exact ⟨b₀, h0⟩
+
 end CGB.GenerativeCausalDomain

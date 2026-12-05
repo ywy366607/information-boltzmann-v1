@@ -1,3 +1,23 @@
+## 2026-12-06　Step 1B 真实性封口与具体笛卡尔闭 QBS 模型（`V1B`）
+
+紧随 `V1` 三模块完成 **Step 1B** 真实性封口，将 `f012fcf` 评审暴露出的结构性缺口全部落实为无 `sorry` 机器验证代码，在保持现役 32 层 Python 身体与 `cycle=16025` 存档不动的前提下彻底封口 Lean 语义核（详见 [理论规格第 5 节](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md#5-step-1b-真实性封口与具体-qbs-模型审计结果2026-12-06)）：
+
+- **`Core` & `BlockD` 执行机与预算分离**：用 `CausalQueryContract`、`ExecOutcome`、`ExecMachine` 重构 `Realization`，要求输出分布 `outDist : NoiseDist Y` 与开销由独立执行机运行产生，证明 `existence_not_implies_budget_realizable`、`cheaper_realization_preserves_contract`、`agreement_not_implies_truth`；同时为存活算子 `viabilityOp` 补全串行非空条件 `(Post s a).Nonempty` 与 `viabilityKernel_exists_infinite_trajectory` / `empty_post_not_viable`。
+- **`BlockA` 统一 SCM 导出**：新增 `TwoVarSCM`（`obsProcess`、`interveneX`、`doYProcess`），使 `obs_eq_not_implies_do_eq` 由同一结构因果模型通过机制替换导出观测与干预。
+- **`BlockB` → `BlockD` 规范计算与自适应下界**：新增 `Fin m` 规范类型上的 `CanonicalAffineMod`（`pow_sound`）、`seqUnfoldMachine`、`fastPowMachine`（`fastPowMachine_matches_seqUnfold`、`canonicalFastPowRealization`、`affine_fast_machine_beats_sequential`），并用自适应决策树 `QueryTree` 证明 `adaptive_xor_parity_lower_bound`。
+- **`BlockC` 闭环修订**：新增 `BeliefLoopState`、`detectConflict`、`closedLoopRevisionStep`，证明局部冲突触发开放未知与主动求证后的严格损失下降 `obstruction_loop_strictly_reduces_loss`。
+- **`V1B_QBSModel`**（[V1B_QBSModel.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1B_QBSModel.lean)）：构建具体零 `sorry` 笛卡尔闭 Quasi-Borel 空间模型（`QBS`、`QBSHom`、`QBS.ofMeasurable`、`QBS.real`、`QBS.hybrid`、`QBS.prod`、`QBS.exp`、`qbsCurryEquiv`、`CausalProcess.toQBSHom`、`CausalProcess.toQBSRandomFun`）。
+- **全库构建与审计**：`lake build CGBAxioms`（`5330 jobs`）与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`GenerativeCausalDomain` 9 个模块共计 `602` 条声明，`CGB_AUDIT_SUMMARY` 升至 **`145` 个模块、`7,949` 条声明、`5,091` 条定理**，`Non-foundational count: 0`。
+
+## 2026-12-06　开放高阶生成因果域 `V1` 上下汇合三模块（离散–连续余积、CD 高阶过程与有向 Bilimit）
+
+按“第一步：Lean `V1` 上下汇合”规划，在不修改 Python 身体与 `16025` 存档的前提下，将测度核、混合空间余积、一等高阶过程、Mathlib CD-范畴接线及任意有向偏序 Bilimit 统一接入 [Core.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/Core.lean) 语义核（详见 [理论规格第 4.4 节](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md#4-v1-上下汇合阶段已编译与公理审计结果2026-12-06)）：
+
+- **`V1_HybridMeasureBridge`**（[V1_HybridMeasureBridge.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_HybridMeasureBridge.lean)）：定义离散–连续混合空间 `HybridSpace 𝒢 Θ := Sigma Θ`（含 `measurable_injectBranch`、`measurable_hybrid_elim` 与 `ℝ / Fin 2` 混合见证 `hybridDiscreteContinuousMeasurable`），并将 `NoiseDist` 与 `CausalProcess` 忠实嵌入 Mathlib `IsProbabilityMeasure` / `ProbabilityTheory.Kernel`（`IsMarkovKernel`、`toKernel_singleton_eq_marg`、`toKernel_seqComp_indep`）。
+- **`V1_HigherOrderCD`**（[V1_HigherOrderCD.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_HigherOrderCD.lean)）：定义一等高阶过程 `HigherOrderProcess`、上下文拆分柯里化等价 `processCurryEquiv` / `contextCurryEquiv` 与 `doTransform` 逆变组合（及改变反事实的二阶见证 `higherOrder_changes_causal_behavior`），并把共享/独立噪声接线对接至任意 `CategoryTheory.CopyDiscardCategory C`（`cdShareSeq` / `cdSharePar`）。
+- **`V1_DirectedBilimit`**（[V1_DirectedBilimit.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1_DirectedBilimit.lean)）：将 `Core.EPPair` 推广至有向偏序系统 `DirectedEPSystem`，构造双极限 ωCPO `BilimitObj` 与 `bilimitEPPair`，证明任意共尾链恢复定理 `bilimit_cofinal_chain_recovery`（$\mathrm{id}_{D_\infty}=\bigsqcup_n(e_n^\infty\circ p_n^\infty)$）与 `PartDomain` Kleene 递归最小不动点 `causal_recursive_lfp`。
+- **全库构建与审计**：`lake build CGBAxioms`（`5328 jobs`）与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`CGB_AUDIT_SUMMARY` 升至 **`144` 个模块、`7,687` 条声明、`4,987` 条定理**（`V1_*` 新增 `97` 条声明），零 `sorryAx`、零未登记 `axiom`、零非基础公理。
+
 ## 2026-12-05　开放高阶生成因果域理论（V0 规格与 Lean 4 双向夹击内核）
 
 将五轮“开放高阶生成因果域理论（Open Higher-Order Generative Causal Domain Theory）”综合讨论正式落盘为[V0 理论规格与证明蓝图](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md)，并在 `CGBAxioms`（Lean `v4.36.0-rc1` / Mathlib `v4.36.0-rc1`）落地统一语义内核与四个证明块，避免 Lean 定义割裂与过强公理化假设。Python 主干与 `16025` 实盘存档保持原状未改动。

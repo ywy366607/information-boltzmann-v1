@@ -18,21 +18,27 @@ open scoped BigOperators
 namespace CGB.GenerativeCausalDomain
 
 /-- Replacing a faithful realization `R₁` with a cheaper realization `R₂` preserving the same
-`QueryContract` retains contract satisfaction while strictly reducing resource expenditure. -/
+`QueryContract` retains contract satisfaction while strictly reducing machine trace expenditure. -/
 theorem cheaper_realization_preserves_contract {X Y Ω : Type*}
     [Fintype Ω] [Fintype Y] [DecidableEq Y]
     (μ : NoiseDist Ω) (P : CausalProcess X Y Ω) (q : QueryContract X)
-    (R₁ R₂ : Realization μ P q) (hcheap : R₂.cost < R₁.cost) :
-    tvDist (marg μ P q.input) R₂.outDist ≤ q.eps ∧
-      R₂.cost ≤ q.budget ∧ R₂.cost < R₁.cost :=
+    (R₁ R₂ : Realization μ P q) (hcheap : R₂.paidCost < R₁.paidCost) :
+    tvDist (marg μ P q.input) R₂.outDist.prob ≤ q.eps ∧
+      R₂.paidCost ≤ q.budget ∧ R₂.paidCost < R₁.paidCost :=
   ⟨R₂.fidelity, R₂.within_budget, hcheap⟩
 
-/-- `B13`: agreement among multiple predictors/realizations does not imply truth relative to world
-causal semantics. -/
+/-- `B13`: agreement among multiple executable realizations returning valid normalized
+distributions does not imply truth relative to world causal semantics. -/
 theorem agreement_not_implies_truth :
     let P : CausalProcess Unit Bool Bool := ⟨fun _ u => u⟩
     let μ : NoiseDist Bool := NoiseDist.dirac false
-    let wrongDist : Bool → ℝ := fun y => if y = true then 1 else 0
+    let wrongDist : NoiseDist Bool := NoiseDist.dirac true
+    let wrongMach : ExecMachine Unit Bool :=
+      { Trace := Bool
+        run := fun _ => true
+        readout := fun b => ExecOutcome.completed (NoiseDist.dirac b)
+        traceCost := fun _ => 0
+        traceCost_nonneg := fun _ => le_rfl }
     let q : QueryContract Unit := ⟨(), 1, 1⟩
     let hmt : marg μ P () true = 0 := by
       rw [marg, Finset.sum_filter, Fintype.sum_bool]
@@ -40,37 +46,109 @@ theorem agreement_not_implies_truth :
     let hmf : marg μ P () false = 1 := by
       rw [marg, Finset.sum_filter, Fintype.sum_bool]
       simp [P, μ, NoiseDist.dirac]
-    let htv : tvDist (marg μ P ()) wrongDist = 1 := by
+    let htv : tvDist (marg μ P ()) wrongDist.prob = 1 := by
       rw [tvDist, Fintype.sum_bool, hmt, hmf]
-      simp [wrongDist]
+      simp [wrongDist, NoiseDist.dirac]
       norm_num
-    let R₁ : Realization μ P q := ⟨wrongDist, 0, le_rfl, by simpa [q] using htv.le, by norm_num⟩
-    let R₂ : Realization μ P q := ⟨wrongDist, 0, le_rfl, by simpa [q] using htv.le, by norm_num⟩
-    R₁.outDist = R₂.outDist ∧ 0 < tvDist (marg μ P ()) R₁.outDist := by
+    let R₁ : Realization μ P q :=
+      ⟨wrongMach, wrongDist, rfl, by simpa [q] using htv.le, by change (0 : ℝ) ≤ 1; norm_num⟩
+    let R₂ : Realization μ P q :=
+      ⟨wrongMach, wrongDist, rfl, by simpa [q] using htv.le, by change (0 : ℝ) ≤ 1; norm_num⟩
+    R₁.outDist.prob = R₂.outDist.prob ∧ 0 < tvDist (marg μ P ()) R₁.outDist.prob := by
   dsimp only
   refine ⟨rfl, ?_⟩
   rw [tvDist, Fintype.sum_bool]
-  have hmt : marg (NoiseDist.dirac false) (⟨fun _ u => u⟩ : CausalProcess Unit Bool Bool) () true = 0 := by
+  have hmt : marg (NoiseDist.dirac false)
+      (⟨fun _ u => u⟩ : CausalProcess Unit Bool Bool) () true = 0 := by
     rw [marg, Finset.sum_filter, Fintype.sum_bool]
     simp [NoiseDist.dirac]
-  have hmf : marg (NoiseDist.dirac false) (⟨fun _ u => u⟩ : CausalProcess Unit Bool Bool) () false = 1 := by
+  have hmf : marg (NoiseDist.dirac false)
+      (⟨fun _ u => u⟩ : CausalProcess Unit Bool Bool) () false = 1 := by
     rw [marg, Finset.sum_filter, Fintype.sum_bool]
     simp [NoiseDist.dirac]
   rw [hmt, hmf]
-  simp
+  simp [NoiseDist.dirac]
 
-/-- `B8`: semantic existence of a causal process and an error-free distribution does not imply
-budget feasibility when every accurate realization incurs a cost floor above budget. -/
+/-- `B8` non-circular formulation: whenever every independent `ExecMachine` solving `(μ, P)`
+within error `q.eps` incurs trace cost `≥ c_min > q.budget`, no `Realization` exists. -/
 theorem existence_not_implies_budget_realizable {X Y Ω : Type*}
     [Fintype Ω] [Fintype Y] [DecidableEq Y]
     (μ : NoiseDist Ω) (P : CausalProcess X Y Ω) (q : QueryContract X) (c_min : ℝ)
-    (h_floor : ∀ R : Realization μ P q, c_min ≤ R.cost)
+    (h_mach_floor : ∀ (M : ExecMachine X Y) (d : NoiseDist Y),
+      M.readout (M.run q.input) = ExecOutcome.completed d →
+      tvDist (marg μ P q.input) d.prob ≤ q.eps → c_min ≤ M.costOn q.input)
     (h_tight : q.budget < c_min) :
     IsEmpty (Realization μ P q) := by
   refine ⟨fun R => ?_⟩
-  have h1 := h_floor R
+  have h1 := h_mach_floor R.machine R.outDist R.completed R.fidelity
   have h2 := R.within_budget
   linarith
+
+private theorem canonical_fastPow_fidelity {m : ℕ} (hm : 0 < m)
+    (T : CanonicalAffineMod m) (n : ℕ) (x : Fin m) :
+    let P : CausalProcess (Fin m) (Fin m) Unit := ⟨fun y _ => (T.eval hm)^[n] y⟩
+    tvDist (marg (NoiseDist.dirac ()) P x)
+      (NoiseDist.dirac ((T.pow hm n).eval hm x)).prob = 0 := by
+  intro P
+  have hs := T.pow_sound hm n x
+  have hmarg : ∀ y : Fin m,
+      marg (NoiseDist.dirac ()) P x y =
+        (NoiseDist.dirac ((T.pow hm n).eval hm x)).prob y := by
+    intro y
+    unfold marg
+    rw [Finset.sum_filter, Fintype.sum_unique]
+    simp only [P, PUnit.default_eq_unit, NoiseDist.dirac, hs.1]
+    by_cases hy : (T.eval hm)^[n] x = y
+    · simp [hy]
+    · simp [hy, Ne.symm hy]
+  unfold tvDist
+  suffices hsum : ∑ y : Fin m, |marg (NoiseDist.dirac ()) P x y -
+      (NoiseDist.dirac ((T.pow hm n).eval hm x)).prob y| = 0 by
+    rw [hsum, mul_zero]
+  refine Finset.sum_eq_zero (fun y _ => ?_)
+  rw [hmarg y, sub_self, abs_zero]
+
+/-- Constructs a faithful zero-error `Realization` backed by `fastPowMachine` for any
+canonical affine map when `2 * Nat.log 2 n + 2 ≤ budget`. -/
+def canonicalFastPowRealization {m : ℕ} (hm : 0 < m) (T : CanonicalAffineMod m)
+    (n : ℕ) (x : Fin m) (budget : ℝ)
+    (hbud : ((2 * Nat.log 2 n + 2 : ℕ) : ℝ) ≤ budget) :
+    Realization (NoiseDist.dirac ()) ⟨fun y _ => (T.eval hm)^[n] y⟩ ⟨x, 0, budget⟩ where
+  machine := fastPowMachine hm T n
+  outDist := NoiseDist.dirac ((T.pow hm n).eval hm x)
+  completed := rfl
+  fidelity := (canonical_fastPow_fidelity hm T n x).le
+  within_budget := by
+    have hcost := (fastPowMachine_matches_seqUnfold hm T n x).2
+    exact le_trans hcost (by exact_mod_cast hbud)
+
+/-- Constructive `BlockB → BlockD` bridge: for canonical affine evolution `n = 16` steps on
+`Fin 5`, `fastPowMachine` yields a valid `Realization` within `budget = 10` (`paidCost ≤ 10`),
+whereas `seqUnfoldMachine` pays `16 > 10` and exceeds both `fastPowMachine` and the budget. -/
+theorem affine_fast_machine_beats_sequential :
+    let hm : 0 < 5 := by decide
+    let T : CanonicalAffineMod 5 := ⟨⟨2, by decide⟩, ⟨1, by decide⟩⟩
+    let x : Fin 5 := ⟨1, by decide⟩
+    let n : ℕ := 16
+    let P : CausalProcess (Fin 5) (Fin 5) Unit := ⟨fun y _ => (T.eval hm)^[n] y⟩
+    let q : QueryContract (Fin 5) := ⟨x, 0, 10⟩
+    let Mseq := seqUnfoldMachine hm T n
+    ∃ Rfast : Realization (NoiseDist.dirac ()) P q,
+      Rfast.paidCost ≤ 10 ∧ Rfast.paidCost < Mseq.costOn x ∧ q.budget < Mseq.costOn x := by
+  intro hm T x n P q Mseq
+  have hlog : Nat.log 2 16 = 4 := by decide
+  have hbud : ((2 * Nat.log 2 n + 2 : ℕ) : ℝ) ≤ 10 := by
+    change ((2 * Nat.log 2 16 + 2 : ℕ) : ℝ) ≤ 10
+    rw [hlog]
+    norm_num
+  refine ⟨canonicalFastPowRealization hm T n x 10 hbud, ?_, ?_, ?_⟩
+  · exact (canonicalFastPowRealization hm T n x 10 hbud).within_budget
+  · have hfast := (canonicalFastPowRealization hm T n x 10 hbud).within_budget
+    change (fastPowMachine hm T 16).costOn x < (16 : ℝ)
+    change (fastPowMachine hm T 16).costOn x ≤ 10 at hfast
+    linarith
+  · change (10 : ℝ) < (16 : ℝ)
+    norm_num
 
 /-- `B10`: compositional closure of valid budget-`b` processes does not guarantee budget-`b`
 realizability of their sequential composition when costs add. -/
@@ -175,24 +253,60 @@ theorem reuse_amplifies_sub_power_law_escape
     le_trans hread (mul_le_mul_of_nonneg_left (le_trans hprod_le hexp_le) hi)
   linarith
 
-/-- Monotone operator defining backward controlled safety / viability inside niche `V₀`. -/
+/-- Monotone serial viability operator requiring an action with NON-EMPTY successor set inside
+both niche `V₀` and continuation set `X` (preventing empty-successor dead-end vacuity). -/
 def viabilityOp {S A : Type*} (V₀ : Set S) (Post : S → A → Set S) : Set S →o Set S where
-  toFun X := {s | s ∈ V₀ ∧ ∃ a, Post s a ⊆ X}
-  monotone' _ _ hXY _ hs := ⟨hs.1, hs.2.imp (fun _ ha => ha.trans hXY)⟩
+  toFun X := {s | s ∈ V₀ ∧ ∃ a, (Post s a).Nonempty ∧ Post s a ⊆ X}
+  monotone' _ _ hXY _ hs := ⟨hs.1, hs.2.imp (fun _ ha => ⟨ha.1, ha.2.trans hXY⟩)⟩
 
-/-- Coinductive greatest viability kernel `ν X. Φ(X)` via `OrderHom.gfp`. -/
+/-- Coinductive greatest serial viability kernel `ν X. Φ(X)` via `OrderHom.gfp`. -/
 def viabilityKernel {S A : Type*} (V₀ : Set S) (Post : S → A → Set S) : Set S :=
   (viabilityOp V₀ Post).gfp
 
-/-- `T8`: every state inside the coinductive viability kernel remains in `V₀` and admits an
-action keeping all possible successor states inside the kernel forever. -/
+/-- `T8`: every state inside the serial viability kernel remains in `V₀` and admits an
+action with NON-EMPTY successors all remaining inside the kernel forever. -/
 theorem viabilityKernel_invariant {S A : Type*} (V₀ : Set S) (Post : S → A → Set S)
     {s : S} (hs : s ∈ viabilityKernel V₀ Post) :
-    s ∈ V₀ ∧ ∃ a, Post s a ⊆ viabilityKernel V₀ Post := by
+    s ∈ V₀ ∧ ∃ a, (Post s a).Nonempty ∧ Post s a ⊆ viabilityKernel V₀ Post := by
   have hfix : (viabilityOp V₀ Post) (viabilityKernel V₀ Post) = viabilityKernel V₀ Post :=
     OrderHom.map_gfp (viabilityOp V₀ Post)
   rw [← hfix] at hs
   exact hs
+
+/-- `T8` de-vacuation: any state inside `viabilityKernel` genuinely spawns an infinite
+trajectory staying inside `V₀` at every future step. -/
+theorem viabilityKernel_exists_infinite_trajectory {S A : Type*}
+    (V₀ : Set S) (Post : S → A → Set S) {s₀ : S} (hs₀ : s₀ ∈ viabilityKernel V₀ Post) :
+    ∃ traj : ℕ → S, traj 0 = s₀ ∧ (∀ n, traj n ∈ V₀) ∧
+      (∀ n, ∃ a, traj (n + 1) ∈ Post (traj n) a) := by
+  have hstep : ∀ s : S, s ∈ viabilityKernel V₀ Post →
+      ∃ s' : S, s' ∈ viabilityKernel V₀ Post ∧ ∃ a : A, s' ∈ Post s a := by
+    intro s hs
+    obtain ⟨_, a, hne, hsub⟩ := viabilityKernel_invariant V₀ Post hs
+    obtain ⟨s', hs'⟩ := hne
+    exact ⟨s', hsub hs', a, hs'⟩
+  let nextK : {s : S // s ∈ viabilityKernel V₀ Post} →
+      {s : S // s ∈ viabilityKernel V₀ Post} :=
+    fun s =>
+      let h := hstep s.1 s.2
+      ⟨Classical.choose h, (Classical.choose_spec h).1⟩
+  refine ⟨fun n => (nextK^[n] ⟨s₀, hs₀⟩).1, rfl, ?_, ?_⟩
+  · intro n
+    exact (viabilityKernel_invariant V₀ Post (nextK^[n] ⟨s₀, hs₀⟩).2).1
+  · intro n
+    dsimp only
+    rw [Function.iterate_succ_apply']
+    exact (Classical.choose_spec (hstep (nextK^[n] ⟨s₀, hs₀⟩).1 (nextK^[n] ⟨s₀, hs₀⟩).2)).2
+
+/-- `B15` de-vacuation: a dead-end state with `∀ a, Post s a = ∅` is NEVER in the serial
+viability kernel, even if `s ∈ V₀`. -/
+theorem empty_post_not_viable {S A : Type*} (V₀ : Set S) (Post : S → A → Set S)
+    {s : S} (hdead : ∀ a, Post s a = ∅) :
+    s ∉ viabilityKernel V₀ Post := by
+  intro hs
+  obtain ⟨_, a, hne, _⟩ := viabilityKernel_invariant V₀ Post hs
+  rw [hdead a] at hne
+  exact Set.not_nonempty_empty hne
 
 /-- `B14`: mere existence of a feedback loop (`s ↦ s - 1` when draining) does not guarantee
 constraint closure or remaining inside niche `V₀ = {s | 0 < s}`. -/
@@ -227,13 +341,13 @@ theorem nonempty_gfp_not_implies_start_viable :
   · have hsub : ({2} : Set ℕ) ≤ viabilityOp V₀ Post {2} := by
       intro x hx
       rcases Set.mem_singleton_iff.mp hx with rfl
-      refine ⟨by norm_num [V₀], (), ?_⟩
+      refine ⟨by norm_num [V₀], (), Set.singleton_nonempty _, ?_⟩
       intro y hy
       rw [Set.mem_singleton_iff] at hy
       simpa [Post] using hy
     exact OrderHom.le_gfp (viabilityOp V₀ Post) hsub rfl
   · intro h1
-    rcases (viabilityKernel_invariant V₀ Post h1).2 with ⟨_, ha⟩
+    rcases (viabilityKernel_invariant V₀ Post h1).2 with ⟨_, _, ha⟩
     have h0 : (0 : ℕ) ∈ viabilityKernel V₀ Post := ha (by simp [Post])
     have h0V := (viabilityKernel_invariant V₀ Post h0).1
     exact Nat.lt_irrefl 0 h0V

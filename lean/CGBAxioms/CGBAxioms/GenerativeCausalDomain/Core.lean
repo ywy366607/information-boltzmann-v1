@@ -189,19 +189,63 @@ structure QueryContract (X : Type*) where
   /-- Maximum admissible resource cost. -/
   budget : ℝ
 
-/-- Concrete finite realization of `P` under noise `μ` honoring query contract `q`. -/
+/-- Causal query contract additionally carrying an explicit input intervention map. -/
+structure CausalQueryContract (X : Type*) extends QueryContract X where
+  /-- Explicit intervention transformation applied to the query target (`id` for observation). -/
+  intervene : X → X := id
+
+/-- Outcome emitted by an abstract execution machine over finite output space `Y`. -/
+inductive ExecOutcome (Y : Type*) [Fintype Y]
+  /-- Machine halted cleanly and emitted a valid normalized `NoiseDist Y`. -/
+  | completed (dist : NoiseDist Y)
+  /-- Machine exhausted its resource budget before completing. -/
+  | exhausted
+  /-- Machine abstained / judged the query undecidable within bounds. -/
+  | abstained
+
+/-- Independent execution machine separating execution trace & cost from semantics. -/
+structure ExecMachine (X Y : Type*) [Fintype Y] where
+  /-- Concrete execution trace type. -/
+  Trace : Type
+  /-- Runs the machine on input `x` to produce an execution trace. -/
+  run : X → Trace
+  /-- Reads out a valid completed probability distribution or partial termination status. -/
+  readout : Trace → ExecOutcome Y
+  /-- Nonnegative resource cost charged to each execution trace. -/
+  traceCost : Trace → ℝ
+  /-- All trace costs are nonnegative. -/
+  traceCost_nonneg : ∀ t, 0 ≤ traceCost t
+
+/-- Resource cost incurred by running execution machine `M` on input `x`. -/
+def ExecMachine.costOn {X Y : Type*} [Fintype Y] (M : ExecMachine X Y) (x : X) : ℝ :=
+  M.traceCost (M.run x)
+
+/-- Concrete finite realization backed by an independent `ExecMachine` and a valid
+normalized distribution `outDist : NoiseDist Y`. -/
 structure Realization {X Y Ω : Type*} [Fintype Ω] [Fintype Y] [DecidableEq Y]
     (μ : NoiseDist Ω) (P : CausalProcess X Y Ω) (q : QueryContract X) where
-  /-- Produced output weight distribution over `Y`. -/
-  outDist : Y → ℝ
-  /-- Paid resource cost of executing this realization. -/
-  cost : ℝ
-  /-- Resource costs are nonnegative. -/
-  nonneg_cost : 0 ≤ cost
+  /-- Executable machine realizing this query. -/
+  machine : ExecMachine X Y
+  /-- Normalized valid output distribution produced by the machine trace. -/
+  outDist : NoiseDist Y
+  /-- Proof that the machine halted cleanly with `outDist` on `q.input`. -/
+  completed : machine.readout (machine.run q.input) = ExecOutcome.completed outDist
   /-- TV distance from true marginalized causal semantics does not exceed `q.eps`. -/
-  fidelity : tvDist (marg μ P q.input) outDist ≤ q.eps
-  /-- Execution cost fits within contract budget `q.budget`. -/
-  within_budget : cost ≤ q.budget
+  fidelity : tvDist (marg μ P q.input) outDist.prob ≤ q.eps
+  /-- Machine execution trace cost fits within contract budget `q.budget`. -/
+  within_budget : machine.costOn q.input ≤ q.budget
+
+/-- Paid execution cost of a realization derived directly from its machine trace. -/
+def Realization.paidCost {X Y Ω : Type*} [Fintype Ω] [Fintype Y] [DecidableEq Y]
+    {μ : NoiseDist Ω} {P : CausalProcess X Y Ω} {q : QueryContract X}
+    (R : Realization μ P q) : ℝ :=
+  R.machine.costOn q.input
+
+/-- Paid execution cost is always nonnegative. -/
+theorem Realization.paidCost_nonneg {X Y Ω : Type*} [Fintype Ω] [Fintype Y] [DecidableEq Y]
+    {μ : NoiseDist Ω} {P : CausalProcess X Y Ω} {q : QueryContract X}
+    (R : Realization μ P q) : 0 ≤ R.paidCost :=
+  R.machine.traceCost_nonneg _
 
 /-- Embedding–projection pair between ω-complete partial orders (upper `T1/T2` interface). -/
 structure EPPair (α β : Type*) [OmegaCompletePartialOrder α] [OmegaCompletePartialOrder β] where
