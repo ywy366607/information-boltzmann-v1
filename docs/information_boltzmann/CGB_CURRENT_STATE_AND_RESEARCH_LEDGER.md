@@ -1,3 +1,15 @@
+## 2026-12-06　第二步：现役 32 层身体源码审计与《统一身体精化设计书》
+
+在不修改任何 Python 身体代码、`cycle=16025` 实盘存档或 Lean 内核的前提下，对照 `V0/V1/Step 1B` 统一理论核与 `2026-11-28` 五行回退边界，完成现役 32 层身体源码级根因审计，并沉淀 [统一身体精化设计书](CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md)：
+
+- **实测 `16025` 身体基线盘点**：主干及外围共 `31,574,872` 参数（`state_dict` 总元素 `48,192,575`）、`BudgetedAdamW` `20` 个 `param_groups`（`optimizer_alive_frac = 0.325316`）、`PastPresentField`（`slots=32, rank=32`）、`CausalArchive` 10 张 SQLite 表。
+- **四处结构割裂的源码定位**：
+  1. **工作对象割裂**：`PastPresentField` 仅注入原始经历四元组，`discovered_relations` 在 SQLite 内以 `@torch.no_grad()` 只服务直觉预测器，32 层 GDN `shared_contact.forecast` / `expression_logp` 对此不可见且无共同外生上下文 $\Xi$。
+  2. **多实现求值割裂**：`M_slow`、`M_law`、`M_gdn` 四处预测分立，方差与成本口径未统一，`event_world_runtime._condition_use_values` 用标量 `act_gate` 硬混合均值而未校准方差，`root_latent_planning` 仍写死 `full_search_every=8` / `teacher_cal_every=4`，`relation_discovery` 残差基准忽略 `M_gdn`。
+  3. **发现与纠错割裂**：`relation_discovery` 写死 6 切片特征与 `MAX_PARENT_SLOTS=8`；`propose_unknown_binding` 按最大 `shift.norm()` 选未知而非由类型一/二拼接障碍驱动；纠错切割、`contradiction_pressure`、`vetoed_relations` 与 `perspective_revision` 彼此断开。
+  4. **共同信用与完整成本割裂**：`GazeObjectPointer` 藏有 `_dual_channel` / `_seq_head` 及 3–4 个独立 `Adam`、`LearnableAlifRhythm` 直接调 `opt.step()` 绕行 `body_weight_update`；存在六套独立货币且缺发现/维持/API 全成本核算 `G_r(n)` 与串行非空存活守卫 `viabilityOp`。
+- **四支柱收敛方案与三刀演进路径**：提出 `ProcessObject`（`24` 经历 + `8` 规律/未知共享 `PastPresentField` 共演化槽，**第一刀零新增神经网络参数**）、`RealizationRouter`（预到达真实校准方差精度加权与排位翻转升级）、`ObstructionMaskLoop`（类型一/二拼接障碍 → 分离端口未知 + $V(a)>0$ 过滤 + 原子修订/删槽）及 `BodyPlasticityRegistry` + `FullCostLedger` + `ViabilityGuard`；明确从 `cycle=16025` 零丢失迁移合同与第三步硬验收/证伪门槛。
+
 ## 2026-12-06　Step 1B 真实性封口与具体笛卡尔闭 QBS 模型（`V1B`）
 
 紧随 `V1` 三模块完成 **Step 1B** 真实性封口，将 `f012fcf` 评审暴露出的结构性缺口全部落实为无 `sorry` 机器验证代码，在保持现役 32 层 Python 身体与 `cycle=16025` 存档不动的前提下彻底封口 Lean 语义核（详见 [理论规格第 5 节](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md#5-step-1b-真实性封口与具体-qbs-模型审计结果2026-12-06)）：
