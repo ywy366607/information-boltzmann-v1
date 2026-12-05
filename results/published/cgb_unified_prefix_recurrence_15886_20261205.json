@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "title": "Unified shared-prefix expression boundary and Mother condition-varied recurrence (15886 -> 15957)",
+  "provenance": {
+    "git_base_head": "c83f4de2284c504f6e8296e3e7055c0ce12dd162",
+    "source": {
+      "cycle": 15886,
+      "checkpoint": "F:\\mengli-dual-axis-live-15832-20261205\\body\\last.pt.gz",
+      "sha256": "c7216923589706a0e1336000cb90362a0a4637a3eafc21bfb8d71ba162d0637b",
+      "parameters": 31574872
+    },
+    "output": {
+      "cycle": 15957,
+      "checkpoint": "F:\\mengli-unified-prefix-recurrence-15886-20261205\\body\\last.pt.gz",
+      "sha256": "500cea5254f0b13b5dfb18675b3493d28147a4be31b6bc2aecec2e48ee744543",
+      "parameters": 31574872
+    },
+    "command": "D:\\conda_envs\\vox\\python.exe scripts/run_unified_mengli_life.py --source F:/mengli-dual-axis-live-15832-20261205/body/last.pt.gz --work F:/mengli-unified-prefix-recurrence-15886-20261205 --temp-root F:/mengli-prefix-spool --report F:/mengli-unified-prefix-recurrence-15886-20261205/report.json --mother-notes F:/mengli-unified-prefix-recurrence-15886-20261205/mother_notes.md --shared-contact act --peer-expression-scaffolds --no-isolate-discovered-relations --expression-feedback --english-v21 --dialogue-demo-ratio 0.3 --calculator --fresh-mother-session --mother-policy umwelt_mother_v3_en --mother-request-budget 24 --budget-seconds 1200 --gpu-act-mb 512 --training-chunk-bytes 480"
+  },
+  "mechanisms": {
+    "shared_prefix_expression_boundary": "shared_contact.prepare_expression_starts encodes the on-manifold expression_prefix(observed, recipients, references)[:-1] once per candidate recipient via read-only _expression_table_logp and model.body.predict(..., decode=False) inside workset and hnet_step_scope; navigation_joint_cycle._film (both multi-context conditioned drafts and budget=1 fallback), variable_expression.film/_proposal_score, navigation_direct_read.causal_prefix, self_evolution.complete_self_evolution/_hear_own_expression, known_utterance_runtime.remember/deliver, and language_navigation_kanli_v4e._speak_bytes align draft sampling, TD replay, FastTable sliding history, and self-hearing onto that shared prefix; event_world_runtime._strip_transient_proposal_starts strips transient start_state/shared_start tensors before persistence.",
+    "mother_condition_varied_recurrence": "UMWELT_MOTHER_SYSTEM_V3_EN Principle 6 (Condition-Varied Recurrence & Cross-Object Testing) and UMWELT_MOTHER_SYSTEM_V3 Principle 5 instruct the caregiver to bring back previously examined topics/words under shifted conditions or across concrete objects so the child tests whether her rule survives variation."
+  },
+  "pytest_verification": {
+    "targeted": {
+      "shared_prefix_test": {"passed": 1, "deselected": 13, "seconds": 5.21},
+      "pedagogy_and_joint_acquisition": {"passed": 22, "seconds": 14.44}
+    },
+    "eight_suite_regression": {
+      "suites": [
+        "tests/test_shared_contact.py",
+        "tests/test_expression_feedback.py",
+        "tests/test_generative_relation_discovery.py",
+        "tests/test_shared_event_consequence.py",
+        "tests/test_finite_use_value.py",
+        "tests/test_mother_checkpoint.py",
+        "tests/test_unified_world_port.py",
+        "tests/test_mother_pedagogy_v3.py"
+      ],
+      "passed": 76,
+      "failed": 0,
+      "warnings": 1,
+      "seconds": 92.02
+    }
+  },
+  "live_run_15886_to_15957": {
+    "timing": {
+      "full_wall_seconds": 1301.8777550000013,
+      "life_seconds": 1220.905,
+      "save_seconds": 5.498,
+      "peak_vram_gib": 2.3098,
+      "run_external_bytes": 101350,
+      "bytes_per_second": 83.01,
+      "run_calm_pieces": 78,
+      "run_executive_spikes": 47
+    },
+    "turns": {
+      "total_rows": 71,
+      "cycles": [15887, 15957],
+      "express_rows": 17,
+      "receive_rows": 30,
+      "conditioned_draft_turns": 17,
+      "spoken_turns": 10
+    },
+    "expression_alignment": {
+      "max_policy_replay_max_error": 4.76837158203125e-06,
+      "measured_replay_turns": 47,
+      "max_draft_raw_action_l2": 4.345778870629147e-05,
+      "measured_draft_l2_turns": 27
+    },
+    "mother_usage": {
+      "api_calls": 9,
+      "failures": 0,
+      "mother_replies_consumed": 9,
+      "prompt_tokens": 34074,
+      "completion_tokens": 1780,
+      "cache_hit_tokens": 29312,
+      "cache_miss_tokens": 4762,
+      "cum_cache_hit_rate": 0.860245348359453
+    },
+    "shared_contact": {
+      "updates": 17,
+      "donor_paired": 7,
+      "axes": {"word_diff": 0, "responder_diff": 7},
+      "mean_mse": 0.1529243069098276,
+      "mean_issue_mse": 0.15305962019106922,
+      "mean_trunk_grad_norm": 0.011139546100840492
+    },
+    "peer_expression_scaffolds": {
+      "count": 30,
+      "mean_logp_before": -58.92956059773763,
+      "mean_logp_after": -58.85841236114502,
+      "mean_trunk_grad_norm": 0.005339411910002431
+    },
+    "on_manifold_later_use": {
+      "count": 5,
+      "sum_delta_benefit": 0.2940916419029236,
+      "sum_gain": 0.2940916419029236,
+      "span_bytes": [1600, 14857, 4836, 6436, 8036]
+    },
+    "horizon_ledger": {
+      "pending": 0,
+      "reconciled": 51,
+      "paid_entitlements": 7,
+      "last_donor": 32
+    },
+    "gaze_pointer": {
+      "target_counts": {"book": 3362, "mother": 3072, "none": 359, "tool:calculator": 49},
+      "target_g_ema": {"book": 0.024461, "mother": 0.048579, "none": 0.0, "tool:calculator": 0.014185}
+    }
+  },
+  "strict_audit_15957": {
+    "restore_exact": true,
+    "nan_rows": 0,
+    "waiting_count": 0,
+    "transient_start_keys_persisted": 0,
+    "sqlite_quick_check": {
+      "causal_archive_51638120ea62d1dd0e1755ecded9ec30df434ff678841f396cdde89fdc20a7b6.sqlite": "ok",
+      "working_b1cb63c1b7624c09928f810064988016.sqlite": "ok"
+    },
+    "english_16kb_nll": {
+      "before_15886": 1.5262535968795419,
+      "after_15957": 1.513446481898427,
+      "pct_change": -0.839121030676082
+    },
+    "locked_64_facts_open": {
+      "before_15886": 0.19218232308048755,
+      "after_15957": 0.19880842603743076,
+      "pct_change": 3.4478217376642466
+    },
+    "locked_64_facts_isolated": {
+      "before_15886": 0.17459182016318664,
+      "after_15957": 0.17678030685056,
+      "pct_change": 1.2534875267978767
+    },
+    "holdout_15832_panel": {
+      "before_15886": {
+        "mse": 0.1734223656821996,
+        "word_contrast_ge12": {"mean": -0.0003717690706253052, "pos": 2, "n": 8},
+        "all_word_contrast": {"mean": -0.0035175730008631945, "pos": 5, "n": 16},
+        "recipient_contrast": {"mean": 0.0027865164447575808, "pos": 10, "n": 16},
+        "matched_pairs": {"n": 1, "mean_dir": 0.0014952028868719935, "mean_delta_mse": 0.1228148341178894}
+      },
+      "after_15957": {
+        "mse": 0.1784853688441217,
+        "word_contrast_ge12": {"mean": -0.0006241444498300552, "pos": 3, "n": 8},
+        "all_word_contrast": {"mean": -0.006390899885445833, "pos": 3, "n": 16},
+        "recipient_contrast": {"mean": 3.0349241569638252e-05, "pos": 9, "n": 16},
+        "matched_pairs": {"n": 1, "mean_dir": 0.0006315144128166139, "mean_delta_mse": 0.12141584604978561}
+      }
+    },
+    "discovered_relations": {
+      "active_count": 1,
+      "revoked_count": 7,
+      "admissions": 0,
+      "revocations": 0,
+      "disc_rel_3": {
+        "before_15886_post_uses": 49,
+        "before_15886_cum_gain": 0.6512777656316757,
+        "after_15957_post_uses": 71,
+        "after_15957_cum_gain": 0.9416764676570892,
+        "parent_ids": []
+      }
+    },
+    "optimizer_alive_frac": 0.27759493670886076,
+    "optimizer_mean_gate": 0.08757994216420667
+  },
+  "limits": [
+    "Live word_diff donor pairing remained 0/17 even as conditioned_drafts ran on all 17/17 express turns and Mother practiced condition-varied analogies; accumulating multiple distinct wordings on the exact same heard parent still needs longer interaction.",
+    "Open-discovery 64 locked facts MSE shifted +3.45% (0.192182 -> 0.198808) while isolated 64 facts stayed +1.25% (0.174592 -> 0.176780) and 16KB English NLL improved -0.84% (1.526254 -> 1.513446)."
+  ]
+}

@@ -31,7 +31,17 @@ class EqualEngine(WitnessEngine):
             result = deliver(self, bytes(utterance_iter), record)
             if result is not None:
                 return result
-        byte = self.pending
+        shared_start = getattr(self.model, '_expression_start', None) if not sample else None
+        if shared_start is not None:
+            from scripts.ib_local.ngram_fast_table import MASK64
+            hist = np.uint64(self.table.history)
+            for hb in shared_start['history_bytes']:
+                hist = ((hist << np.uint64(8)) | np.uint64(hb)) & MASK64
+            self.table.history = int(hist)
+            byte = int(shared_start['start_byte'])
+            self.decision.start(shared_start['start_state'])
+        else:
+            byte = self.pending
         p = peek(self.table, byte)
         variable=getattr(self,'variable_expression_schema',None)==1
         if variable:self.model._expression_remaining=1.

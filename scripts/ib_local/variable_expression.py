@@ -16,15 +16,28 @@ _proposal_batch = ContextVar('variable_expression_proposal_batch', default=None)
 @contextmanager
 def proposal_context(model, proposal):
     """Replay or hear a draft in the speech context that actually generated it."""
-    if 'context' not in proposal:
+    has_ctx = 'context' in proposal
+    has_start = 'shared_start' in proposal
+    if not has_ctx and not has_start:
         yield
         return
-    previous = model._question_context
-    model._question_context = proposal['context']
+    previous_ctx = getattr(model, '_question_context', None)
+    had_start = hasattr(model, '_expression_start')
+    previous_start = getattr(model, '_expression_start', None)
+    if has_ctx:
+        model._question_context = proposal['context']
+    if has_start:
+        model._expression_start = proposal['shared_start']
     try:
         yield
     finally:
-        model._question_context = previous
+        if has_ctx:
+            model._question_context = previous_ctx
+        if has_start:
+            if had_start:
+                model._expression_start = previous_start
+            else:
+                vars(model).pop('_expression_start', None)
 
 
 def issued_proposal(engine, record):
@@ -140,8 +153,18 @@ def film(engine, words, table):
     sampled=words is None
     cap=engine.max_utterance
     count=cap if sampled else len(words)
-    byte=engine.pending
-    engine.decision.start(engine.recurrent)
+    shared_start = getattr(engine.model, '_expression_start', None) if sampled else None
+    if shared_start is not None:
+        from scripts.ib_local.ngram_fast_table import MASK64
+        hist = np.uint64(table.history)
+        for hb in shared_start['history_bytes']:
+            hist = ((hist << np.uint64(8)) | np.uint64(hb)) & MASK64
+        table.history = int(hist)
+        byte = int(shared_start['start_byte'])
+        engine.decision.start(shared_start['start_state'])
+    else:
+        byte=engine.pending
+        engine.decision.start(engine.recurrent)
     p=peek(table,byte)
     said,logps,probs,stops=[],[],[],[]
     stop_ended, stop_tensors, logp_tensors = [], [], []
@@ -208,7 +231,10 @@ def film(engine, words, table):
     engine._draft_actions.append(state.detach().clone().reshape(-1))
     engine._last_expression_receipt=dict(stops=stops,final_probability=p,
         reason=('budget' if len(said)==cap else 'handover') if sampled else 'reused_payload',
-        length=len(said),cap=cap)
+        length=len(said),cap=cap,
+        **(dict(start_state=shared_start['start_state'].detach().clone(),
+                start_byte=int(shared_start['start_byte']))
+           if shared_start is not None else {}))
     if credit_policy:
         from scripts.ib_local.expression_feedback import capture
         phase = getattr(engine.model, 'phase_boltzmann', None)
@@ -334,13 +360,15 @@ def proposal_score(engine,proposal):
 def _proposal_score(engine, proposal):
     words=proposal['words'];n=len(words)
     from scripts.ib_local.adaptive_hamiltonian import bridge_state
-    ids=torch.tensor([[engine.pending,*words]],device=engine.device,dtype=torch.long)
     receipt=proposal['handover']
+    init_byte = int(receipt.get('start_byte', engine.pending))
+    init_state = receipt.get('start_state', engine.recurrent)
+    ids=torch.tensor([[init_byte,*words]],device=engine.device,dtype=torch.long)
     probs=[*proposal['probs'],receipt['final_probability']]
     logp=torch.as_tensor(np.log(np.maximum(np.stack(probs),1e-6)),device=engine.device)[None]
     remaining=1-torch.arange(n+1,device=engine.device,dtype=logp.dtype)[None]/engine.max_utterance
     with budget_scope(engine.model,remaining), read_route_scope(engine,receipt):
-        out=engine.model.predict_observed(ids,bridge_state(engine.model,engine.recurrent.detach()),logp)
+        out=engine.model.predict_observed(ids,bridge_state(engine.model,init_state.detach()),logp)
     hnet = getattr(getattr(engine.model, 'body', None), 'hnet_chunker', None)
     if hnet is not None:
         hnet._pending_ratio_loss = None
@@ -358,7 +386,7 @@ def _proposal_score(engine, proposal):
         # both owners before building the exact one-byte graph; otherwise its
         # saved tensors coexist with the fallback's much larger graph.
         del out, byte_terms
-        state=bridge_state(engine.model,engine.recurrent.detach());features=[];predictions=[]
+        state=bridge_state(engine.model,init_state.detach());features=[];predictions=[]
         from scripts.ib_local.hnet_chunking import HNetStepState, hnet_step_scope
         step_st = HNetStepState()
         for i in range(n+1):

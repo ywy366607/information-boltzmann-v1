@@ -146,6 +146,54 @@ def _expression_table_logp(engine, raw: bytes) -> tuple[torch.Tensor, torch.Tens
     return ids, logp
 
 
+@torch.no_grad()
+def prepare_expression_starts(engine, store, candidate_objects) -> list[dict]:
+    """Encode on-manifold expression_prefix[:-1] once per candidate recipient."""
+    receipt = context(engine, store)
+    model = engine.model
+    w_limit = width(engine)
+    hnet = getattr(model.body, 'hnet_chunker', None)
+    cache: dict[tuple[str, ...], dict] = {}
+    out: list[dict] = []
+    for obj in candidate_objects:
+        key = (str(obj),) if obj else ()
+        if key not in cache:
+            prefix = expression_prefix(receipt, key, ())
+            pre_raw = prefix[:-1]
+            state = model.initial_state(1, device=engine.device)
+            if pre_raw:
+                all_ids, all_logp = _expression_table_logp(engine, pre_raw)
+                ratio_loss = None if hnet is None else hnet._pending_ratio_loss
+                try:
+                    with workset(model, receipt['anchors']), hnet_step_scope(model):
+                        for start in range(0, len(pre_raw), w_limit):
+                            stop = min(start + w_limit, len(pre_raw))
+                            _, state, _ = model.body.predict(
+                                all_ids[:, start:stop],
+                                state,
+                                all_logp[:, start:stop],
+                                decode=False,
+                                endpoint=False,
+                            )
+                finally:
+                    if hnet is not None:
+                        hnet._pending_ratio_loss = ratio_loss
+            cache[key] = dict(
+                start_state=state.detach(),
+                start_byte=int(prefix[-1]),
+                history_bytes=prefix[-9:-1],
+                recipients=key,
+            )
+        cached = cache[key]
+        out.append(dict(
+            start_state=cached['start_state'].clone(),
+            start_byte=cached['start_byte'],
+            history_bytes=cached['history_bytes'],
+            recipients=cached['recipients'],
+        ))
+    return out
+
+
 def ensure_horizon_ledger(engine) -> dict:
     """Plain-Python event-horizon ledger persisted inside engine attributes."""
     ledger = getattr(engine, 'event_horizon_ledger', None)

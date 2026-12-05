@@ -60,16 +60,19 @@ def causal_prefix(engine,targets,own,record):
     from scripts.ib_local.adaptive_hamiltonian import bridge_state
     route = (getattr(engine, '_selected_handover', None)
              if own and record.get('choice') == 1 else None)
+    has_shared_start = isinstance(route, dict) and 'start_state' in route
+    init_byte = int(route['start_byte']) if has_shared_start else engine.pending
+    init_state = route['start_state'] if has_shared_start else engine.recurrent
     if getattr(engine,'policy_replay_backend','one_byte')=='batched_guarded':
         count=max(own,1)
-        ids=torch.cat((targets.new_tensor([[engine.pending]]),targets[:,:max(own-1,0)]),1)
+        ids=torch.cat((targets.new_tensor([[init_byte]]),targets[:,:max(own-1,0)]),1)
         values=record['probs'][:count] if own else [record['boundary_probability']]
         logp=torch.as_tensor(np.log(np.maximum(np.stack(values),1e-6)),device=engine.device)[None]
         from scripts.ib_local.variable_expression import budget_scope
         remaining=(1-torch.arange(count,device=engine.device)[None]/engine.max_utterance
                    if getattr(engine,'variable_expression_schema',None)==1 and own else None)
         with budget_scope(engine.model,remaining), read_route_scope(engine,route,0,count):
-            out=engine.model.predict_observed(ids,bridge_state(engine.model,engine.recurrent.detach()),logp)
+            out=engine.model.predict_observed(ids,bridge_state(engine.model,init_state.detach()),logp)
         expected=record.get('expected_byte_logp',record.get('byte_logp'))
         if own and expected is not None and len(expected)==own:
             actual=out[0][0].log_softmax(-1).gather(1,targets[0,:own,None]).flatten()
@@ -83,10 +86,10 @@ def causal_prefix(engine,targets,own,record):
         # A discrete top-k boundary may move with GEMM rounding. Preserve the
         # original one-byte path, with the same strict replay tolerance.
         engine._batched_replay_fallbacks=getattr(engine,'_batched_replay_fallbacks',0)+1
-    state=bridge_state(engine.model,engine.recurrent.detach())
+    state=bridge_state(engine.model,init_state.detach())
     logits,features=[],[]
     for i in range(max(own,1)):
-        byte=engine.pending if i==0 else int(targets[0,i-1])
+        byte=init_byte if i==0 else int(targets[0,i-1])
         probability=record['probs'][i] if own else record['boundary_probability']
         ids=torch.tensor([[byte]],device=engine.device)
         logp=torch.as_tensor(np.log(np.maximum(probability,1e-6)),device=engine.device)[None,None]

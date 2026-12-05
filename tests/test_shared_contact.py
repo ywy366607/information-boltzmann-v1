@@ -646,3 +646,116 @@ def test_non_reply_consequences_and_consumed_zombies_do_not_deadlock_express(tmp
         assert after_ep['phase'] == 'express'
     finally:
         archive.close()
+
+
+def test_shared_prefix_generation_matches_td_replay_and_self_hearing(tmp_path, monkeypatch):
+    from scripts.ib_local.event_world_ledger import WorldEvent
+
+    torch.set_num_threads(1)
+    torch.manual_seed(719)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'act'
+        engine.shared_revision_learning_schema = 24
+        engine.model._shared_revision_learning_schema = 24
+        from scripts.ib_local.variable_expression import configure_variable_expression
+        configure_variable_expression(engine)
+        engine.training_chunk_bytes = 48
+        engine.max_utterance = 24
+        engine.mode = 'active'
+        sample_stream = np.frombuffer(
+            b'What is 12 minus 5? Where did the warm leaf go? The bowl has water. ' * 6,
+            dtype=np.uint8,
+        ).copy()
+        engine.table.run(sample_stream)
+        rows_before = engine.table.rows.copy()
+        count_before = engine.table.count.copy()
+        hist_before = int(engine.table.history)
+
+        ev = adapter.store.commit_event(WorldEvent(
+            'event:mother_ctx', 'mother',
+            payload_bytes=b'The warm water moved the leaf in the bowl. Why?',
+        ))
+        adapter.store.cursors['mengli', ev.event_id] = len(ev.payload_bytes)
+        ep = event_participation(engine)
+        ep['last_consumed'] = (ev.event_id,)
+        ep['phase'] = 'express'
+
+        # Enable variable_expression + outgoing_draft_contexts via question_context and address impression.
+        q = getattr(engine.model, '_question_context', None)
+        if q is None:
+            q = torch.randn(engine.model.encoder.out_features, device=engine.device)
+            engine.model._question_context = q
+        gp = engine.model.gaze_pointer
+        keys = torch.cat((gp.recipient_keys(('mother',)), gp.recipient_keys(('book',))), dim=0)
+        impression = dict(
+            objects=['mother', 'book'],
+            keys=keys.detach(),
+            weights=torch.tensor([0.6, 0.4], device=engine.device),
+            mean=(torch.tensor([0.6, 0.4], device=engine.device) @ keys).detach(),
+        )
+        orig_select = gp.select_action_recipients
+        monkeypatch.setattr(
+            gp,
+            'select_action_recipients',
+            lambda *a, **k: (impression if k.get('impression_only') else orig_select(*a, **k)),
+        )
+        engine.joint_proposal_budget = 2
+        # Guarantee GENERATE (`choice == 1`) and full proposal budget so conditioned_drafts,
+        # self-hearing, and TD replay on the spoken utterance all execute.
+        from scripts.ib_local import finite_choice_contract, phase_coupled_rhythm, root_latent_planning
+        orig_choose = finite_choice_contract.choose
+        monkeypatch.setattr(
+            finite_choice_contract,
+            'choose',
+            lambda probs, stage='actor', **k: (1 if stage == 'actor' else orig_choose(probs, stage=stage, **k)),
+        )
+        monkeypatch.setattr(phase_coupled_rhythm, 'proposal_budget', lambda e, b: b)
+        monkeypatch.setattr(root_latent_planning, 'proposal_budget', lambda e, b: b)
+
+        # 1) Preparing shared expression starts must be completely read-only on engine.table.
+        starts = shared_contact.prepare_expression_starts(engine, adapter.store, ['mother', 'book'])
+        assert len(starts) == 2 and starts[0]['recipients'] == ('mother',) and starts[1]['recipients'] == ('book',)
+        assert np.array_equal(engine.table.rows, rows_before)
+        assert np.array_equal(engine.table.count, count_before)
+        assert int(engine.table.history) == hist_before
+
+        # 2) Full express step: TD replay error < 1e-3, self-hearing matches draft endpoint,
+        # only spoken bytes advance FastTable counts, and transient start_state is stripped.
+        count_sum_before = int(count_before.sum())
+        row = step(engine, torch.randn(8, 4))
+        assert int(engine.table.count.sum()) <= count_sum_before + int(row.get('self_bytes', 0))
+        assert row.get('policy_replay_max_error', 0.0) < 1e-3
+        draft_l2 = row.get('draft_raw_action_l2')
+        assert draft_l2 is None or draft_l2 < 1e-3
+        ew = row.get('event_world') or {}
+        assert 'conditioned_drafts' in ew and len(ew['conditioned_drafts']['candidates']) >= 2
+        pending = active_expression(engine)
+        dc = pending['decision_context']
+        for prop in dc.get('_joint_proposals') or ():
+            assert 'shared_start' not in prop
+            if isinstance(prop.get('handover'), dict):
+                assert 'start_state' not in prop['handover']
+        for prop in vars(engine).get('_joint_proposals') or ():
+            assert 'shared_start' not in prop
+            if isinstance(prop.get('handover'), dict):
+                assert 'start_state' not in prop['handover']
+        assert 'start_state' not in (vars(engine).get('_selected_handover') or {})
+
+        # 3) Single-draft fallback (`budget = 1`, `contexts == []`) must also keep shared_start aligned.
+        ep['pending_expressions'] = []
+        ep['phase'] = 'express'
+        engine.joint_proposal_budget = 1
+        row_single = step(engine, torch.randn(8, 4))
+        assert row_single.get('policy_replay_max_error', 0.0) < 1e-3
+        draft_l2_single = row_single.get('draft_raw_action_l2')
+        assert draft_l2_single is None or draft_l2_single < 1e-3
+        pending_single = active_expression(engine)
+        for container in (pending_single['decision_context'], vars(engine)):
+            for prop in container.get('_joint_proposals') or ():
+                assert 'shared_start' not in prop
+                if isinstance(prop.get('handover'), dict):
+                    assert 'start_state' not in prop['handover']
+            assert 'start_state' not in (container.get('_selected_handover') or {})
+    finally:
+        archive.close()

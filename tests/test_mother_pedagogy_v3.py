@@ -22,6 +22,8 @@ def test_mother_v3_prompts_encode_pedagogy_and_anti_template_rules():
     assert '变体组' in p_bi
     assert '最小对立' in p_bi
     assert 'came out whole' in p_bi
+    assert 'Condition-Varied Recurrence' in p_en
+    assert '变条件复现' in p_bi
 
 
 def test_body_mirror_removes_scared_literal_and_short_en_straitjacket():

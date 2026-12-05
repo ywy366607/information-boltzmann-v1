@@ -1,3 +1,11 @@
+## 2026-12-05　15886 → 15957 表达生成共享条件前缀与母语变条件复现
+
+从第 15886 轮接续，在开启自动表达示范（`--shared-contact act --peer-expression-scaffolds --no-isolate-discovered-relations`）下执行 1,220.91 秒真实生命连续运行至第 15957 轮，参数总量保持 `31,574,872`，`restore_exact = true`，SQLite `quick_check = ok`，峰值显存 `2.310 GiB`。见 [统一前缀与变条件复现报告](../../results/published/cgb_unified_prefix_recurrence_15886_20261205.json)。
+
+- **生成—回放—自听—后用共享前缀闭环**：`shared_contact.prepare_expression_starts` 只读预编码 `expression_prefix(observed, recipients, references)[:-1]`（使用 `_expression_table_logp(..., advance_history=False)` 与 `workset`/`hnet_step_scope`）；`navigation_joint_cycle._film`（含多对象 `conditioned_drafts` 与 `budget=1` 单稿回退）、`variable_expression.film/_proposal_score`、`navigation_direct_read.causal_prefix`、`self_evolution.complete_self_evolution/_hear_own_expression`、`known_utterance_runtime.remember/deliver`（含按收件人区分缓存键与滑动 `table.history` 对齐）及 `language_navigation_kanli_v4e._speak_bytes` 统一起点，`event_world_runtime._strip_transient_proposal_starts` 在持久前剥离瞬时 `start_state`/`shared_start`（存档零残留）。实盘 17/17 次表达全走 `conditioned_drafts`，47 次 TD 回放最大误差 `4.77e-06`（`< 1e-3`），27 次 `draft_raw_action_l2` 最大值 `4.35e-05`（`< 1e-3`）。
+- **母语环世界变条件复现与后用巩固**：`mother_reply_world.py` 为英文 V3 与中文 V3 分别增设第 6 / 第 5 原则（跨对象/变条件复现求证），实盘 9 次 DeepSeek 妈妈回应（累计缓存命中 `86.02%`）在水仙球茎与攀岩岩塞类比、“types” 跨语境消歧、loyalty 与 loyalty programs 反事实对比中实际执行。实盘 17 笔共享接触触发 7 笔 `responder_diff` 成对写入；30 次旁观表达示范使 `shared_expression_logp` 均值由 `-58.9296` 升至 `-58.8584`；**5 笔跨 `1,600–14,857` 字节的正向后用**全部兑现（合计 `gain = +0.2941`）；`disc_rel:3` 保持激活并由 `49 → 71` 次复用、累计正收益升至 `+0.9417`。
+- **审计与局限**：终点 `15957`（`SHA-256: 500cea5254f0b13b5dfb18675b3493d28147a4be31b6bc2aecec2e48ee744543`）16KB 英文 NLL 从 `1.526254` 改善至 `1.513446`（`-0.84%`），64 旧事实隔离 MSE `0.174592 → 0.176780`（`+1.25%`），开放发现 MSE `0.192182 → 0.198808`（`+3.45%`），终点 `waiting = 0`。`8` 套测试回归 `76 passed`（`92.02s`）。局限：`1,221s` 内尚未在同一已听父事件上自然凑齐两句同回应者换词的 `word_diff` 配对（`0/17`）。
+
 ## 2026-12-05　15832 → 15886 双轴因果配对、on-manifold 表达先验与队列解锁实盘
 
 从第 15832 轮接续并关闭自动表达示范（`--no-peer-expression-scaffolds`、`--shared-contact act`、`--no-isolate-discovered-relations`），打通三处瓶颈并在真实生命时间 902.10 秒内验证至第 15886 轮。参数总量保持 `31,574,872`，`restore_exact = true`，SQLite `quick_check = ok`，峰值显存 `2.528 GiB`。见 [双轴配对与解锁报告](../../results/published/cgb_dual_axis_onmanifold_15832_20261205.json)。

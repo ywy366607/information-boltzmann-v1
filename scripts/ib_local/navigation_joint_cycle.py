@@ -97,9 +97,35 @@ class JointCycleMixin:
                 and getattr(self, 'variable_expression_schema', None) == 1):
             from scripts.ib_local.event_world_runtime import outgoing_draft_contexts
             contexts = outgoing_draft_contexts(self, budget)
+        if (contexts
+                and getattr(self, 'shared_contact_mode', None) == 'act'
+                and getattr(getattr(self, 'world', None), 'event_world_v21', None) is not None):
+            from scripts.ib_local import shared_contact
+            starts = shared_contact.prepare_expression_starts(
+                self, self.world.event_world_v21.store, [c.get('object') for c in contexts]
+            )
+            for condition, start_info in zip(contexts, starts, strict=True):
+                condition['shared_start'] = start_info
+        draft_conditions = contexts
+        if not draft_conditions:
+            if (getattr(self, '_event_contact_cues', None) is not None
+                    and getattr(self, 'variable_expression_schema', None) == 1
+                    and getattr(self, 'shared_contact_mode', None) == 'act'
+                    and getattr(getattr(self, 'world', None), 'event_world_v21', None) is not None):
+                from scripts.ib_local import shared_contact
+                imp = getattr(self, '_event_address_impression', None) or {}
+                objs = imp.get('objects') or ()
+                wts = imp.get('weights')
+                top_obj = objs[int(wts.argmax())] if (len(objs) > 0 and wts is not None) else None
+                starts = shared_contact.prepare_expression_starts(
+                    self, self.world.event_world_v21.store, [top_obj] * budget
+                )
+                draft_conditions = [{'shared_start': s} for s in starts]
+            else:
+                draft_conditions = [{}] * budget
         # All proposed words start at the SAME real state and fast-table prefix.
         # None of the proposed observations are committed as world evidence.
-        for condition in contexts or [{}] * budget:
+        for condition in draft_conditions:
             with proposal_context(self.model, condition), table_branch(self.table) as branch:
                 result = super()._film(None, branch)
             endpoint = self._draft_actions.pop()
@@ -114,7 +140,10 @@ class JointCycleMixin:
         if budget == 1 and (phase_coupled_rhythm.enabled(self) or root_latent_planning.is_latent_single_active(self)):
             # Exact singleton REINFORCE identity: log_softmax([v])[0] == 0, selected == 0.
             selected = 0
-            self._joint_proposals = [dict(words=v[0], logp=v[1], probs=v[2]) for v in candidates]
+            self._joint_proposals = [
+                dict(condition, words=v[0], logp=v[1], probs=v[2])
+                for condition, v in zip(draft_conditions, candidates, strict=True)
+            ]
             if getattr(self,'variable_expression_schema',None)==1:
                 self._joint_proposals[0]['handover'] = handovers[0]
                 self._selected_handover = handovers[0]
@@ -151,7 +180,10 @@ class JointCycleMixin:
                     actions, self._event_recipient_keys, getattr(self, '_event_reference_key', None))
                 self._boundary_proposal_slate = dict(
                     actions=conditioned.detach(), probabilities=probability.detach(), selected=selected)
-        self._joint_proposals = [dict(words=v[0], logp=v[1], probs=v[2]) for v in candidates]
+        self._joint_proposals = [
+            dict(condition, words=v[0], logp=v[1], probs=v[2])
+            for condition, v in zip(draft_conditions, candidates, strict=True)
+        ]
         if getattr(self,'variable_expression_schema',None)==1:
             for proposal,handover in zip(self._joint_proposals,handovers):
                 proposal['handover']=handover
@@ -248,7 +280,8 @@ class JointCycleMixin:
             groups = {}
             others = []
             for index, proposal in indexed:
-                if 'handover' in proposal and 'context' not in proposal:
+                if ('handover' in proposal and 'context' not in proposal
+                        and 'start_state' not in proposal['handover']):
                     has_routes = proposal['handover'].get('read_slots') is not None
                     groups.setdefault(has_routes, []).append((index, proposal))
                 else:

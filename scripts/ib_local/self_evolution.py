@@ -34,7 +34,8 @@ def _clear_question_context(model) -> None:
         model._question_output_mask = None
 
 
-def _hear_own_expression(engine, utterance, utterance_probs, raw_self, ids_s, target_s, logp_s):
+def _hear_own_expression(engine, utterance, utterance_probs, raw_self, ids_s, target_s, logp_s,
+                         *, start_state=None, final_probability=None):
     """Advance the spoken prefix and read its endpoint without writing the Fast Table."""
     self_speech_nll = None
     if utterance:
@@ -43,12 +44,13 @@ def _hear_own_expression(engine, utterance, utterance_probs, raw_self, ids_s, ta
         from scripts.ib_local.language_action import peek
         from scripts.ib_local.question_language_port import observation_scope
         last_b = int(utterance[-1])
-        p_last = peek(engine.table, last_b)
+        p_last = final_probability if final_probability is not None else peek(engine.table, last_b)
         raw_full = np.concatenate((raw_self, np.array([last_b], np.uint8)))
         probs_full = np.concatenate((utterance_probs, np.asarray(p_last, np.float32).reshape(1, 256)), axis=0)
         ids_full = torch.as_tensor(raw_full[:-1].astype(np.int64), device=engine.device)[None]
         logp_full = torch.as_tensor(np.log(np.maximum(probs_full, 1e-6)), device=engine.device)[None]
-        start_state = bridge_state(engine.model, engine.recurrent.detach())
+        base_state = engine.recurrent if start_state is None else start_state
+        start_state = bridge_state(engine.model, base_state.detach())
         with torch.no_grad():
             logits_self, next_state, _, h_self, _ = engine.model.predict_observed(ids_s, start_state, logp_s)
             self_speech_nll = float(F.cross_entropy(logits_self[0].float(), target_s[0]).item())
@@ -226,9 +228,14 @@ def complete_self_evolution(
     utterance_probs = np.asarray(record['probs'], np.float32).reshape(-1, 256)
 
     try:
+        from scripts.ib_local.variable_expression import issued_proposal, proposal_context
+        issued = issued_proposal(engine, record)
+        handover = issued.get('handover') if isinstance(issued, dict) else None
+        has_shared_start = own > 0 and isinstance(handover, dict) and 'start_state' in handover
         # 1. Policy replay & delayed TD settlement FIRST (strictly before mutating recurrent/BFSS state!).
         if own > 0:
-            raw_self = np.concatenate((np.array([pending], np.uint8), np.frombuffer(utterance, np.uint8)))
+            init_b = int(handover['start_byte']) if has_shared_start else pending
+            raw_self = np.concatenate((np.array([init_b], np.uint8), np.frombuffer(utterance, np.uint8)))
             ids_s, target_s, logp_s = engine._inputs(raw_self, utterance_probs)
         else:
             raw_self = None
@@ -240,10 +247,11 @@ def complete_self_evolution(
 
         delayed, advantage, td = settle_previous_action(engine, value_now)
 
-        from scripts.ib_local.variable_expression import issued_proposal, proposal_context
-        with proposal_context(engine.model, issued_proposal(engine, record)):
+        with proposal_context(engine.model, issued):
             self_speech_nll, feat_for_anchor, raw_action_for_gaze = _hear_own_expression(
                 engine, utterance, utterance_probs, raw_self, ids_s, target_s, logp_s,
+                start_state=(handover['start_state'] if has_shared_start else None),
+                final_probability=(handover.get('final_probability') if has_shared_start else None),
             )
 
         # Clear speech-only question context immediately after self-hearing so witness scoring

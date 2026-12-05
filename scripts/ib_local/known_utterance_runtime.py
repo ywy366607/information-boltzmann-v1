@@ -42,7 +42,9 @@ def known_film(engine, words, table):
 def remember(engine, words, probabilities, endpoint):
     cache = getattr(engine, '_utterance_payload_cache', None)
     if cache is not None:
-        key = bytes(words), getattr(engine.model, '_question_context', None)
+        shared_start = getattr(engine.model, '_expression_start', None)
+        key = (bytes(words), getattr(engine.model, '_question_context', None),
+               None if shared_start is None else shared_start['recipients'])
         cache[key] = dict(probabilities=np.asarray(probabilities, np.float32).reshape(-1, 256),
             feature=endpoint.detach().clone(), state=engine.decision.state.detach().clone())
 
@@ -50,13 +52,23 @@ def remember(engine, words, probabilities, endpoint):
 def deliver(engine, words, record):
     """Commit actual self-hearing; reuse only a same-scope executed draft."""
     cache = getattr(engine, '_utterance_payload_cache', None)
-    key = bytes(words), getattr(engine.model, '_question_context', None)
+    shared_start = getattr(engine.model, '_expression_start', None)
+    key = (bytes(words), getattr(engine.model, '_question_context', None),
+           None if shared_start is None else shared_start['recipients'])
     receipt = None if cache is None else cache.get(key)
     if receipt is None:
         return None
     words = bytes(words)
     if words:
-        raw = np.frombuffer(bytes([engine.pending])+words, np.uint8)
+        init_byte = int(engine.pending)
+        if shared_start is not None:
+            from scripts.ib_local.ngram_fast_table import MASK64
+            hist = np.uint64(engine.table.history)
+            for hb in shared_start['history_bytes']:
+                hist = ((hist << np.uint64(8)) | np.uint64(hb)) & MASK64
+            engine.table.history = int(hist)
+            init_byte = int(shared_start['start_byte'])
+        raw = np.frombuffer(bytes([init_byte]) + words, np.uint8)
         _, probabilities, _ = engine.table.run_credit(raw, max_window=len(words))
         if not np.array_equal(probabilities, receipt['probabilities']):
             raise RuntimeError('frozen draft table differs from actual self-hearing')

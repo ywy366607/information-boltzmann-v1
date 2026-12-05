@@ -39,8 +39,24 @@ _DECISION_FIELDS = (
 )
 
 
+def _strip_transient_proposal_starts(container) -> None:
+    if not isinstance(container, dict):
+        return
+    for proposal in container.get('_joint_proposals') or ():
+        if isinstance(proposal, dict):
+            proposal.pop('shared_start', None)
+            handover = proposal.get('handover')
+            if isinstance(handover, dict):
+                handover.pop('start_state', None)
+    selected = container.get('_selected_handover')
+    if isinstance(selected, dict):
+        selected.pop('start_state', None)
+
+
 def capture_decision_context(engine):
-    return copy.deepcopy({k: getattr(engine, k) for k in _DECISION_FIELDS if hasattr(engine, k)})
+    captured = copy.deepcopy({k: getattr(engine, k) for k in _DECISION_FIELDS if hasattr(engine, k)})
+    _strip_transient_proposal_starts(captured)
+    return captured
 
 
 def reply_field(name):
@@ -814,6 +830,8 @@ def step(engine, directions, *, now=None, budget_bytes=None):
         recipient_condition = vars(engine).pop('_issued_recipient_condition', None)
         from scripts.ib_local.expression_feedback import take_issued
         expression_receipt = take_issued(engine, engine._pending_record, bytes(action_plan.payload_bytes))
+        decision_context = capture_decision_context(engine)
+        _strip_transient_proposal_starts(vars(engine))
         # The native expression path already computed the exact actor score
         # and self-heard once. Carry it; never reconstruct it under new weights.
         new_pending = dict(
@@ -821,7 +839,7 @@ def step(engine, directions, *, now=None, budget_bytes=None):
             words=bytes(action_plan.payload_bytes),
             previous=engine.prev,
             causal_use=causal_use,
-            decision_context=capture_decision_context(engine),
+            decision_context=decision_context,
             source=ctx.get('source'), action=ctx.get('raw_action'),
             action_id=dispatch['action_id'],
             reference_key=(None if issued_reference_key is None else issued_reference_key.detach().clone()),
