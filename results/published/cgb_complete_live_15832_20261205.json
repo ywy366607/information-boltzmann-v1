@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "mode": "single natural continued-learning run",
+  "source": {
+    "path": "D:\\mengli-unified-stream-pair-15723-20261205\\treatment_unified\\body\\last.pt.gz",
+    "sha256": "8845a81274850488853dd93ad6165bb359b6071d8ac2048ca64e4c2cc4d07b30",
+    "cycle": 15782
+  },
+  "output": {
+    "checkpoint": "F:\\mengli-complete-live-15782-20261205\\life\\body\\last.pt.gz",
+    "sha256": "10480735452572bd577b44f652dbc9eff8f6c6012a031562bd66ceaa376c722e",
+    "cycle": 15832
+  },
+  "restore_exact": true,
+  "timing": {
+    "full_wall_seconds": 2152.254656000001,
+    "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+    "life_seconds": 1802.993,
+    "save_seconds": 13.305,
+    "peak_vram_gib": 2.8635,
+    "run_external_bytes": 98426,
+    "bytes_per_second": 54.59,
+    "run_calm_pieces": 81,
+    "run_executive_spikes": 34,
+    "mean_calm_seconds": 3.8538,
+    "mean_exec_seconds": 29.6574
+  },
+  "provenance": {
+    "git_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+    "source_sha256": "8845a81274850488853dd93ad6165bb359b6071d8ac2048ca64e4c2cc4d07b30",
+    "mother_notes": "F:\\mengli-complete-live-15782-20261205\\mother_notes.md",
+    "esm_seeded_anchors": 16,
+    "plasticity_group_budget_mode": "observe"
+  },
+  "usage": {
+    "reply_usage": {
+      "prompt_tokens": 70733,
+      "completion_tokens": 2405,
+      "cache_hit_tokens": 61824,
+      "cache_miss_tokens": 8909,
+      "total_tokens": 73138
+    },
+    "summary_usage": null,
+    "source_counts": {
+      "api": 15,
+      "local": 0,
+      "shared": 0
+    },
+    "api_calls": 15,
+    "failures": 0
+  },
+  "learning_config": {
+    "mother_enabled": true,
+    "growth_world": false,
+    "shared_contact": "act",
+    "peer_expression_scaffolds": true,
+    "expression_feedback": true,
+    "isolate_discovered_relations": false,
+    "training_chunk_bytes": 480,
+    "mother_request_budget": 0
+  },
+  "telemetry": {
+    "logged_rows": 50,
+    "nonfinite_cycles": [],
+    "heard_mother_event_ids": [
+      "event:2555",
+      "event:2570",
+      "event:2578",
+      "event:2582",
+      "event:2590",
+      "event:2595"
+    ],
+    "shared_contact_count": 14,
+    "shared_contact_by_responder": {
+      "book": 5,
+      "mother": 6,
+      "tool:calculator": 3
+    },
+    "paired_contact_count": 0,
+    "learned_peer_scaffolds": 24,
+    "later_use": [
+      {
+        "cycle": 15786,
+        "action_id": "action:1135",
+        "event_id": "event:2549",
+        "later_fact_id": "episode:9450",
+        "gain": 0.04286131262779236,
+        "delta_benefit": 0.04286131262779236,
+        "trunk_grad_norm": 0.7489024996757507,
+        "last_trunk_projection_displacement": 0.0023954915814101696,
+        "total_span_bytes": 7132,
+        "expression_credit_path": "shared_event_reactivation"
+      }
+    ],
+    "discovery_admissions": [
+      {
+        "cycle": 15790,
+        "id": "disc_rel:6",
+        "rank": 2,
+        "supported_roles": [
+          "condition",
+          "even_tangent"
+        ],
+        "parent_ids": [],
+        "val_log_score_gain": 0.027547812589292602,
+        "discovery_ms": 215.8223000005819
+      },
+      {
+        "cycle": 15820,
+        "id": "disc_rel:7",
+        "rank": 1,
+        "supported_roles": [
+          "condition",
+          "action",
+          "even_tangent"
+        ],
+        "parent_ids": [],
+        "val_log_score_gain": 0.029787450441607067,
+        "discovery_ms": 325.34519999899203
+      },
+      {
+        "cycle": 15825,
+        "id": "disc_rel:8",
+        "rank": 1,
+        "supported_roles": [
+          "condition",
+          "action",
+          "even_tangent"
+        ],
+        "parent_ids": [],
+        "val_log_score_gain": 0.0037173331858642213,
+        "discovery_ms": 397.1804000029806
+      }
+    ],
+    "discovery_revocations": [
+      {
+        "cycle": 15790,
+        "id": "disc_rel:5",
+        "event": "revoked_negative_post_gain",
+        "post_uses": 2,
+        "cumulative_post_gain": -0.031461410224437714,
+        "status": "revoked"
+      },
+      {
+        "cycle": 15800,
+        "id": "disc_rel:6",
+        "event": "counterexample_split",
+        "reversal_count": 3,
+        "status": "revoked"
+      },
+      {
+        "cycle": 15811,
+        "id": "disc_rel:4",
+        "event": "revoked_negative_post_gain",
+        "post_uses": 15,
+        "cumulative_post_gain": -0.06627095863223076,
+        "status": "revoked"
+      },
+      {
+        "cycle": 15826,
+        "id": "disc_rel:8",
+        "event": "revoked_negative_post_gain",
+        "post_uses": 1,
+        "cumulative_post_gain": -0.0031261146068573,
+        "status": "revoked"
+      },
+      {
+        "cycle": 15829,
+        "id": "disc_rel:7",
+        "event": "revoked_negative_post_gain",
+        "post_uses": 5,
+        "cumulative_post_gain": -0.0060547832399606705,
+        "status": "revoked"
+      }
+    ],
+    "natural_expressions": [
+      {
+        "cycle": 15795,
+        "bytes": 43,
+        "text": "at generate the point is 26 and other syste"
+      },
+      {
+        "cycle": 15799,
+        "bytes": 45,
+        "text": "Most Party Tost Foodric Here Biologiciarcy or"
+      },
+      {
+        "cycle": 15805,
+        "bytes": 27,
+        "text": "\nThe University Castro's pa"
+      },
+      {
+        "cycle": 15810,
+        "bytes": 67,
+        "text": "t lick living curing hear to increase charge or changes in Counce r"
+      },
+      {
+        "cycle": 15815,
+        "bytes": 90,
+        "text": " guilding the section he page is water in the same A to propose only those Communication i"
+      },
+      {
+        "cycle": 15824,
+        "bytes": 1,
+        "text": "."
+      }
+    ]
+  },
+  "fixed_evaluations": {
+    "english_16kb_nll": {
+      "before": 1.524232734926045,
+      "after": 1.5215163882821798,
+      "pct": -0.1782107536220101
+    },
+    "locked_64_facts_with_discovery_read": {
+      "before": 0.24480707489419729,
+      "after": 0.18692325160373002,
+      "pct": -23.64466930356648
+    },
+    "locked_64_facts_with_discovery_isolation": {
+      "before": 0.16203321516513824,
+      "after": 0.1670622411184013,
+      "pct": 3.1037006505966414
+    }
+  },
+  "strict_scope_audit": {
+    "cycle": 15832,
+    "sha256": "10480735452572bd577b44f652dbc9eff8f6c6012a031562bd66ceaa376c722e",
+    "params": 31574872,
+    "recurrent_shape": [
+      32,
+      1,
+      11520
+    ],
+    "facts_open": 0.18692325160373002,
+    "facts_isolated": 0.1670622411184013,
+    "sqlite": {
+      "causal_archive_07fd4458939762795f3ef2c85f3515cbf711ea58ce7b96ba2cd9121bce294e3a.sqlite": "ok"
+    },
+    "discovered_relations": [
+      {
+        "id": "disc_rel:1",
+        "status": "revoked",
+        "parent_ids": [],
+        "post_uses": 1,
+        "cumulative_post_gain": -0.2306872457265854
+      },
+      {
+        "id": "disc_rel:2",
+        "status": "revoked",
+        "parent_ids": [],
+        "post_uses": 8,
+        "cumulative_post_gain": -0.0053805578500032425
+      },
+      {
+        "id": "disc_rel:3",
+        "status": "active",
+        "parent_ids": [],
+        "post_uses": 35,
+        "cumulative_post_gain": 0.5304418541491032
+      },
+      {
+        "id": "disc_rel:4",
+        "status": "revoked",
+        "parent_ids": [],
+        "post_uses": 15,
+        "cumulative_post_gain": -0.06627095863223076
+      },
+      {
+        "id": "disc_rel:5",
+        "status": "revoked",
+        "parent_ids": [],
+        "post_uses": 2,
+        "cumulative_post_gain": -0.031461410224437714
+      },
+      {
+        "id": "disc_rel:6",
+        "status": "revoked",
+        "parent_ids": [],
+        "post_uses": 3,
+        "cumulative_post_gain": -0.05632769875228405
+      },
+      {
+        "id": "disc_rel:7",
+        "status": "revoked",
+        "parent_ids": [],
+        "post_uses": 5,
+        "cumulative_post_gain": -0.0060547832399606705
+      },
+      {
+        "id": "disc_rel:8",
+        "status": "revoked",
+        "parent_ids": [],
+        "post_uses": 1,
+        "cumulative_post_gain": -0.0031261146068573
+      }
+    ]
+  },
+  "evidence_paths": {
+    "raw_report": "F:\\mengli-complete-live-15782-20261205\\report.json",
+    "raw_metrics": "F:\\mengli-complete-live-15782-20261205\\life\\body\\metrics.jsonl",
+    "scope_audit": "F:\\mengli-complete-live-15782-20261205\\facts_scope_audit.json"
+  }
+}

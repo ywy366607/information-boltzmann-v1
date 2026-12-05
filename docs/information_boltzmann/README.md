@@ -1,13 +1,17 @@
 # CGB / 梦漓研究入口
 
-先读三份即可恢复当前工程：
+## 现役系统
 
-1. [AGENTS](../../AGENTS.md)：原定义、连续生命史及整圈交付约束。
-2. [当前台账](CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md)：5356轮完整停止点、最新证据、实际未完成项。
-3. **[总工程计划](CGB_MASTER_PLAN_20261114.md)**：共同生成范式、下一平台、实施顺序和验收出口。
+- [仓库总览](../../README.md) 说明持续听读、经历重激活、后果学习、表达示范与迟到信用的关系，并列出主干接通后的实盘证据。
+- [研究台账](CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md) 记录最新终点、训练配置、发现、失败和可接续存档。2026-12-05 的自然长跑保存到了第 15832 轮。 [长跑报告](../../results/published/cgb_complete_live_15832_20261205.json)
+- [代码入口](../../scripts/ib_local/README.md) · [Lean 定理索引](CGB_PROVEN_INDEX.md) · [协作规则与研究定义](../../AGENTS.md)
 
-随后按[文档地图](CGB_DOCUMENT_MAP_20261114.md)读专题。原[矩阵动力学A—E](CGB_MATRIX_DYNAMICS_HANDOVER_20261110.md)保留完整合同，执行优先级由新总计划承接。
+## 机制与实验
 
-当前主线：保留同一持续身体、世界与因果档案，联合扩展语言身体和表达/交话边界，经充分真实学习检验主动取证及长期关系用途。训练停止，没有后台续跑。
+- [跨窗口重激活与梯度](../../lean/CGBAxioms/reviews/WindowedContactCredit.lean) · [前瞻与过去的事件身份](../../lean/CGBAxioms/reviews/EventPerspective.lean) · [异步信用补差](../../lean/CGBAxioms/reviews/AsynchronousContactCredit.lean)
+- [生成式关系发现交接](CGB_GENERATIVE_DISCOVERY_S24_HANDOFF_20261204.md) · [共同学习动力学](CGB_JOINT_LEARNING_DYNAMICS_20261129.md)
+- [15723 同源 A/B](../../results/published/cgb_unified_stream_pair_15723_20261205.json) · [引文取证后用对照](../../results/published/cgb_verified_citation_exchange_14240_20261203.json)
 
-已完成的8份诊断/修复报告进入[归档](archive/20261114_closed_records/README.md)，旧路径兼容保留；旧台账和旧AGENTS有原字节快照及哈希。完整整理范围见[文档地图](CGB_DOCUMENT_MAP_20261114.md#这次归档实际做了什么)。历史“当前/最高优先/正在运行”按日期阅读，不自动执行。
+## 历史导航
+
+[2026-11-14 总工程计划](CGB_MASTER_PLAN_20261114.md)、[历史文档地图](CGB_DOCUMENT_MAP_20261114.md)及 [旧诊断归档](archive/20261114_closed_records/README.md)保留当时的状态和执行记录。继续研发时，以当前台账的存档和入口为准。
