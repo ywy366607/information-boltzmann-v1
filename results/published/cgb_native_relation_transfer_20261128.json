@@ -1,0 +1,402 @@
+{
+  "source_sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+  "n_test": 48,
+  "primary_epsilon": 0.95,
+  "common_support_horizon": 4,
+  "paired_interval": "mean difference and 95% paired conversation bootstrap interval; two training orders averaged first",
+  "history": {
+    "inherited_legacy": [
+      {
+        "history": 0,
+        "mean_normalized_mse_k4": 0.4551953907832393,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0,
+        "updates_each": 0,
+        "training_seconds_each": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "history": 64,
+        "mean_normalized_mse_k4": 0.29732210805962245,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0,
+        "updates_each": 256,
+        "training_seconds_each": [
+          0.8628227000008337,
+          0.8100568000227213
+        ]
+      },
+      {
+        "history": 128,
+        "mean_normalized_mse_k4": 0.29395433067269533,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0,
+        "updates_each": 512,
+        "training_seconds_each": [
+          1.7124229000182822,
+          1.6184100999962538
+        ]
+      },
+      {
+        "history": 256,
+        "mean_normalized_mse_k4": 0.2927527232730924,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0,
+        "updates_each": 1024,
+        "training_seconds_each": [
+          3.3652799999690615,
+          3.326073400035966
+        ]
+      },
+      {
+        "history": 512,
+        "mean_normalized_mse_k4": 0.2922258281907776,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0,
+        "updates_each": 2048,
+        "training_seconds_each": [
+          6.654724699968938,
+          6.5890295000281185
+        ]
+      }
+    ],
+    "native_diagonal": [
+      {
+        "history": 0,
+        "mean_normalized_mse_k4": 0.2938569107882579,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0208333333333333,
+        "updates_each": 0,
+        "training_seconds_each": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "history": 64,
+        "mean_normalized_mse_k4": 0.28449284630307253,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0208333333333333,
+        "updates_each": 256,
+        "training_seconds_each": [
+          1.341832300007809,
+          0.5903118000132963
+        ]
+      },
+      {
+        "history": 128,
+        "mean_normalized_mse_k4": 0.2758588837363654,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0208333333333333,
+        "updates_each": 512,
+        "training_seconds_each": [
+          1.9791906000464223,
+          1.1713076999876648
+        ]
+      },
+      {
+        "history": 256,
+        "mean_normalized_mse_k4": 0.2606196590776686,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0,
+        "updates_each": 1024,
+        "training_seconds_each": [
+          3.189052400062792,
+          2.39368309994461
+        ]
+      },
+      {
+        "history": 512,
+        "mean_normalized_mse_k4": 0.23559926657426608,
+        "attained_full": [
+          48,
+          48
+        ],
+        "attained_through_k4": [
+          48,
+          48
+        ],
+        "restricted_mean_support_cost": 1.0,
+        "updates_each": 2048,
+        "training_seconds_each": [
+          5.553258800064214,
+          4.7049161999020725
+        ]
+      }
+    ]
+  },
+  "diagnostics": {
+    "constant_residual": {
+      "normalized_mse_k4": 0.45530382858895996,
+      "attained": 48
+    },
+    "inherited_legacy_20261128_read_action_zero": {
+      "normalized_mse_k4": 0.2922234666461365,
+      "attained": 48
+    },
+    "inherited_legacy_20261129_read_action_zero": {
+      "normalized_mse_k4": 0.29222814042395534,
+      "attained": 48
+    },
+    "native_diagonal_20261128_read_action_zero": {
+      "normalized_mse_k4": 0.23536764047742506,
+      "attained": 48
+    },
+    "native_diagonal_20261129_read_action_zero": {
+      "normalized_mse_k4": 0.23537520402820541,
+      "attained": 48
+    }
+  },
+  "costs": {
+    "load_seconds": 74.50970449997112,
+    "encode_seconds": 838.5147907999926,
+    "wire_bytes": {
+      "train": 372525,
+      "dev": 33043,
+      "test": 34860
+    },
+    "superseded_native_updates": 4096,
+    "superseded_native_learning_seconds": 9.74428790010279,
+    "historical_calibration_restore_seconds": 9.617492699995637,
+    "total_read_updates_all_candidates": 8192,
+    "total_read_learning_seconds_all_candidates": 23.501929199963342,
+    "total_read_updates_including_superseded": 12288,
+    "total_read_learning_seconds_including_superseded": 33.24621710006613
+  },
+  "native_minus_legacy_k4": [
+    -0.056626561616511494,
+    -0.06623401721561888,
+    -0.04480234350621307
+  ],
+  "native_minus_legacy_restricted_cost": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "native_learning_minus_cold_k4": [
+    -0.05825764421399182,
+    -0.060853272670117205,
+    -0.05527248659401072
+  ],
+  "source_checkpoint_unchanged": true,
+  "scope": "component-level fixed-evidence transfer on SODA; latent response score, not semantic interaction success or power-law escape",
+  "cost_frontier_selected_points_exploratory": {
+    "0.2": {
+      "inherited_legacy_0": {
+        "restricted_mean_support": 4.0,
+        "attained_mean_over_two_orders": 0.0
+      },
+      "inherited_legacy_512": {
+        "restricted_mean_support": 4.0,
+        "attained_mean_over_two_orders": 0.0
+      },
+      "native_diagonal_0": {
+        "restricted_mean_support": 4.0,
+        "attained_mean_over_two_orders": 1.0
+      },
+      "native_diagonal_512": {
+        "restricted_mean_support": 3.9375,
+        "attained_mean_over_two_orders": 22.0
+      }
+    },
+    "0.25": {
+      "inherited_legacy_0": {
+        "restricted_mean_support": 4.0,
+        "attained_mean_over_two_orders": 0.0
+      },
+      "inherited_legacy_512": {
+        "restricted_mean_support": 4.0,
+        "attained_mean_over_two_orders": 15.0
+      },
+      "native_diagonal_0": {
+        "restricted_mean_support": 3.9791666666666665,
+        "attained_mean_over_two_orders": 16.0
+      },
+      "native_diagonal_512": {
+        "restricted_mean_support": 3.6041666666666665,
+        "attained_mean_over_two_orders": 35.0
+      }
+    },
+    "0.3": {
+      "inherited_legacy_0": {
+        "restricted_mean_support": 4.0,
+        "attained_mean_over_two_orders": 0.0
+      },
+      "inherited_legacy_512": {
+        "restricted_mean_support": 3.9166666666666665,
+        "attained_mean_over_two_orders": 35.0
+      },
+      "native_diagonal_0": {
+        "restricted_mean_support": 3.7916666666666665,
+        "attained_mean_over_two_orders": 35.0
+      },
+      "native_diagonal_512": {
+        "restricted_mean_support": 3.1666666666666665,
+        "attained_mean_over_two_orders": 38.0
+      }
+    },
+    "0.4": {
+      "inherited_legacy_0": {
+        "restricted_mean_support": 4.0,
+        "attained_mean_over_two_orders": 2.0
+      },
+      "inherited_legacy_512": {
+        "restricted_mean_support": 3.1458333333333335,
+        "attained_mean_over_two_orders": 44.0
+      },
+      "native_diagonal_0": {
+        "restricted_mean_support": 3.0625,
+        "attained_mean_over_two_orders": 42.0
+      },
+      "native_diagonal_512": {
+        "restricted_mean_support": 2.3958333333333335,
+        "attained_mean_over_two_orders": 45.0
+      }
+    },
+    "0.5": {
+      "inherited_legacy_0": {
+        "restricted_mean_support": 3.8333333333333335,
+        "attained_mean_over_two_orders": 41.0
+      },
+      "inherited_legacy_512": {
+        "restricted_mean_support": 2.1666666666666665,
+        "attained_mean_over_two_orders": 47.0
+      },
+      "native_diagonal_0": {
+        "restricted_mean_support": 2.3125,
+        "attained_mean_over_two_orders": 46.0
+      },
+      "native_diagonal_512": {
+        "restricted_mean_support": 1.9791666666666667,
+        "attained_mean_over_two_orders": 46.0
+      }
+    },
+    "0.75": {
+      "inherited_legacy_0": {
+        "restricted_mean_support": 2.0416666666666665,
+        "attained_mean_over_two_orders": 47.0
+      },
+      "inherited_legacy_512": {
+        "restricted_mean_support": 1.0625,
+        "attained_mean_over_two_orders": 48.0
+      },
+      "native_diagonal_0": {
+        "restricted_mean_support": 1.0416666666666667,
+        "attained_mean_over_two_orders": 48.0
+      },
+      "native_diagonal_512": {
+        "restricted_mean_support": 1.0416666666666667,
+        "attained_mean_over_two_orders": 48.0
+      }
+    },
+    "0.95": {
+      "inherited_legacy_0": {
+        "restricted_mean_support": 1.0,
+        "attained_mean_over_two_orders": 48.0
+      },
+      "inherited_legacy_512": {
+        "restricted_mean_support": 1.0,
+        "attained_mean_over_two_orders": 48.0
+      },
+      "native_diagonal_0": {
+        "restricted_mean_support": 1.0208333333333333,
+        "attained_mean_over_two_orders": 48.0
+      },
+      "native_diagonal_512": {
+        "restricted_mean_support": 1.0,
+        "attained_mean_over_two_orders": 48.0
+      }
+    }
+  },
+  "protocol_correction": {
+    "reason": "entire current training history must not calibrate initial moments at earlier history nodes",
+    "initial_calibration_facts": 3370,
+    "calibration_current_corpus_exposure": 0,
+    "encoded_facts_reused": true,
+    "legacy_arm_reused": true,
+    "superseded_native_retained": true
+  },
+  "implementation_entry_after_correction_sha256": "f1630640734fac9772c231d1fa351bceef79b0c287a4af183788906983270d10",
+  "validation": {
+    "tests": 5,
+    "passed": 5,
+    "command": "D:/conda_envs/vox/python.exe -m pytest tests/test_native_relation_transfer.py -q --basetemp=D:/information-boltzmann-v1/scratch/native-transfer-historical-prior-unit",
+    "source_body_optimizer_updates": 0,
+    "paid_api_calls": 0,
+    "world_steps": 0
+  },
+  "code_provenance": {
+    "frozen_extraction_entry": "E:/cgb-native-relation-transfer-final-20261128/extraction_entry.py",
+    "frozen_extraction_entry_matches_original_hash": true,
+    "inference_and_solver_libraries_unchanged": true,
+    "corrected_entry_sha256": "f1630640734fac9772c231d1fa351bceef79b0c287a4af183788906983270d10",
+    "calibration_correction_sha256": "ec5f33e48f8beae1eca882e7a958d633b9a12b72d2a1dd66cdfc8b2e20a0c11c",
+    "final_test_sha256": "d3fb78a070e66bded1231971416e4d9dfb5a43bc35c597376b74a5e925e73956"
+  },
+  "preparation_cache_cleanup": "automatic review blocked removal; interrupted caches retained, about 0.7 GiB"
+}

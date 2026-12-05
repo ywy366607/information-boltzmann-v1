@@ -109,6 +109,8 @@ def main():
     assert (ROOT/'smoke.json').exists()
     # Freeze code, proof and test inputs for both arms.
     files = ['scripts/ib_local/bounded_reading_option.py', 'scripts/ib_local/world_learning_cycle.py',
+        'scripts/ib_local/world_observation.py', 'scripts/ib_local/self_evolution.py',
+        'scripts/ib_local/navigation_settlement.py', 'scripts/ib_local/legacy_world_routing.py',
         'scripts/ib_local/navigation_gain_units.py', 'scripts/ib_local/run_causal_water_reply.py',
         'scripts/ib_local/run_mother_continuation.py', 'scripts/run_native_preview_restore_comparison.py',
         'scripts/ib_local/mother_checkpoint.py',

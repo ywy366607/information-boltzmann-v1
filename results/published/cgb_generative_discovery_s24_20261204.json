@@ -1,0 +1,4315 @@
+{
+  "schema": 1,
+  "date": "2026-12-04",
+  "offline": {
+    "schema": 1,
+    "check1": {
+      "source_checkpoint": "D:\\mengli-conditioned-wood-15556-20261204\\life\\body\\last.pt.gz",
+      "source_sha256": "90a09d6ebfba9b34f662f54e3f4c0d45d36c7674babb147518db11f2f534ae21",
+      "n_params_s23": 31574872,
+      "n_params_s24": 31574872,
+      "param_digest_s23": "861bc3c4e3c4d83d334b5d4ab0f0ef009688f6213251761c6090df40fff85352",
+      "param_digest_s24": "861bc3c4e3c4d83d334b5d4ab0f0ef009688f6213251761c6090df40fff85352",
+      "param_digest_reload": "861bc3c4e3c4d83d334b5d4ab0f0ef009688f6213251761c6090df40fff85352",
+      "roundtrip_saved_sha256": "5442faa0d8b2fae6298468c8c1b71a74744838810e30380df3acf91938de8b41",
+      "sqlite_quick_check_before": "ok",
+      "sqlite_quick_check_reload": "ok",
+      "discovered_relations_table_exists": true,
+      "facts64_mse_s23": 0.16568160278256983,
+      "facts64_mse_s24": 0.16568160278256983,
+      "facts64_mse_reload": 0.16568160278256983
+    },
+    "check2": {
+      "budget_1600": {
+        "unread_before": [
+          "event:2250",
+          "event:2267",
+          "event:2305",
+          "event:2327",
+          "event:2355",
+          "event:2366",
+          "event:2377",
+          "event:2409"
+        ],
+        "unread_after": [],
+        "steps": [
+          {
+            "consumed_bytes": 1600,
+            "spans": [
+              {
+                "event_id": "event:2412",
+                "producer_id": "book",
+                "bytes": 256,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2250",
+                "producer_id": "mother",
+                "bytes": 239,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2267",
+                "producer_id": "mother",
+                "bytes": 381,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2305",
+                "producer_id": "mother",
+                "bytes": 632,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2327",
+                "producer_id": "mother",
+                "bytes": 92,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 1600,
+            "spans": [
+              {
+                "event_id": "event:2413",
+                "producer_id": "book",
+                "bytes": 256,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2327",
+                "producer_id": "mother",
+                "bytes": 572,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2355",
+                "producer_id": "mother",
+                "bytes": 265,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2366",
+                "producer_id": "mother",
+                "bytes": 311,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2377",
+                "producer_id": "mother",
+                "bytes": 196,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 1367,
+            "spans": [
+              {
+                "event_id": "event:2414",
+                "producer_id": "book",
+                "bytes": 921,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2377",
+                "producer_id": "mother",
+                "bytes": 123,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2409",
+                "producer_id": "mother",
+                "bytes": 323,
+                "kind": "first_exposure"
+              }
+            ]
+          }
+        ]
+      },
+      "budget_480": {
+        "unread_before": [
+          "event:2250",
+          "event:2267",
+          "event:2305",
+          "event:2327",
+          "event:2355",
+          "event:2366",
+          "event:2377",
+          "event:2409"
+        ],
+        "unread_after": [],
+        "steps": [
+          {
+            "consumed_bytes": 479,
+            "spans": [
+              {
+                "event_id": "event:2412",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2250",
+                "producer_id": "mother",
+                "bytes": 239,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2413",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2267",
+                "producer_id": "mother",
+                "bytes": 240,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2414",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2267",
+                "producer_id": "mother",
+                "bytes": 150,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2305",
+                "producer_id": "mother",
+                "bytes": 90,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2415",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2305",
+                "producer_id": "mother",
+                "bytes": 240,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2416",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2305",
+                "producer_id": "mother",
+                "bytes": 240,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2417",
+                "producer_id": "book",
+                "bytes": 233,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2305",
+                "producer_id": "mother",
+                "bytes": 89,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2327",
+                "producer_id": "mother",
+                "bytes": 158,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2418",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2327",
+                "producer_id": "mother",
+                "bytes": 240,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2419",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2327",
+                "producer_id": "mother",
+                "bytes": 240,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2420",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2327",
+                "producer_id": "mother",
+                "bytes": 44,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2355",
+                "producer_id": "mother",
+                "bytes": 196,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2421",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2355",
+                "producer_id": "mother",
+                "bytes": 78,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2366",
+                "producer_id": "mother",
+                "bytes": 162,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2422",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2366",
+                "producer_id": "mother",
+                "bytes": 158,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2377",
+                "producer_id": "mother",
+                "bytes": 82,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 477,
+            "spans": [
+              {
+                "event_id": "event:2423",
+                "producer_id": "book",
+                "bytes": 240,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2377",
+                "producer_id": "mother",
+                "bytes": 237,
+                "kind": "first_exposure"
+              }
+            ]
+          },
+          {
+            "consumed_bytes": 480,
+            "spans": [
+              {
+                "event_id": "event:2424",
+                "producer_id": "book",
+                "bytes": 157,
+                "kind": "first_exposure"
+              },
+              {
+                "event_id": "event:2409",
+                "producer_id": "mother",
+                "bytes": 323,
+                "kind": "first_exposure"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "timestamp": "2026-12-04T18:37:47",
+    "check3": {
+      "passed": false,
+      "arm_a_mixed_sign": {
+        "writes_step1": 1,
+        "writes_step2": 1,
+        "step2_pool_net_gain": 0.0,
+        "step2_hidden_displacement": 0.0,
+        "step2_logits_displacement": 0.0,
+        "decoder_diff": 0.0,
+        "hidden_gate_after": {
+          "mean": 0.0,
+          "max": 0.0,
+          "nonzero_tiles": 0,
+          "total_tiles": 16
+        },
+        "interpretation": "mixed signs on distinct expression directions; cancellation is not required"
+      },
+      "arm_b_consistent": {
+        "precision": 0.14575840831524323,
+        "steps": [
+          {
+            "event_id": "ev:chk3_b1",
+            "writes": 1,
+            "eff_gain": 0.02040617716413407,
+            "pool_size": 1,
+            "hidden_disp": 0.0,
+            "logits_disp": 0.0,
+            "hidden_gate": {
+              "mean": 0.0,
+              "max": 0.0,
+              "nonzero_tiles": 0,
+              "total_tiles": 16
+            }
+          },
+          {
+            "event_id": "ev:chk3_b2",
+            "writes": 1,
+            "eff_gain": 0.023321345330438902,
+            "pool_size": 2,
+            "hidden_disp": 0.0,
+            "logits_disp": 0.0,
+            "hidden_gate": {
+              "mean": 0.0,
+              "max": 0.0,
+              "nonzero_tiles": 0,
+              "total_tiles": 16
+            }
+          },
+          {
+            "event_id": "ev:chk3_b3",
+            "writes": 1,
+            "eff_gain": 0.02186376124728647,
+            "pool_size": 3,
+            "hidden_disp": 0.0,
+            "logits_disp": 0.0,
+            "hidden_gate": {
+              "mean": 0.0,
+              "max": 0.0,
+              "nonzero_tiles": 0,
+              "total_tiles": 16
+            }
+          }
+        ],
+        "total_question_to_hidden_displacement": 0.0,
+        "decoder_max_diff": 0.0,
+        "hidden_gate_before": {
+          "mean": 0.0,
+          "max": 0.0,
+          "nonzero_tiles": 0,
+          "total_tiles": 16
+        },
+        "hidden_gate_after": {
+          "mean": 0.0,
+          "max": 0.0,
+          "nonzero_tiles": 0,
+          "total_tiles": 16
+        },
+        "logits_gate_before": {
+          "mean": 0.0,
+          "max": 0.0,
+          "nonzero_tiles": 0,
+          "total_tiles": 8
+        },
+        "logits_gate_after": {
+          "mean": 0.0,
+          "max": 0.0,
+          "nonzero_tiles": 0,
+          "total_tiles": 8
+        },
+        "conditioned_draft_prob_l1_shift": 0.0,
+        "facts64_mse_before": 0.16468381229788065,
+        "facts64_mse_after": 0.16468381229788065
+      }
+    },
+    "elapsed_seconds": 165.89,
+    "check4": {
+      "check4a_discovery": {
+        "id": "disc_rel:1",
+        "supported_roles": [
+          "condition",
+          "even_tangent"
+        ],
+        "val_mse_before": 0.016568058132555158,
+        "val_mse_after": 4.836148672175381e-06,
+        "val_log_score_gain": 0.3223259585832821,
+        "mdl_threshold": 0.0046660402844480595,
+        "heldout_paraphrase_dots": [
+          1.469177484512329,
+          1.4622132778167725,
+          1.4629242420196533,
+          1.4731582403182983,
+          1.4830288887023926,
+          1.4806731939315796,
+          1.499516487121582,
+          1.4774982929229736
+        ]
+      },
+      "check4b_counterexamples": [
+        {
+          "pair_type": "agent_patient_swap",
+          "events": [
+            {
+              "id": "disc_rel:1",
+              "event": "counterexample_split",
+              "reversal_count": 1,
+              "status": "active"
+            }
+          ],
+          "pos_norm_before": 6.801153182983398,
+          "neg_norm_before": 6.804665565490723,
+          "neg_norm_after": 0.0,
+          "pos_norm_after": 0.0
+        },
+        {
+          "pair_type": "negation",
+          "events": [
+            {
+              "id": "disc_rel:1",
+              "event": "counterexample_split",
+              "reversal_count": 2,
+              "status": "active"
+            }
+          ],
+          "pos_norm_before": 6.821028232574463,
+          "neg_norm_before": 6.817821025848389,
+          "neg_norm_after": 0.0,
+          "pos_norm_after": 0.0
+        },
+        {
+          "pair_type": "temporal_order",
+          "events": [
+            {
+              "id": "disc_rel:1",
+              "event": "counterexample_split",
+              "reversal_count": 3,
+              "status": "revoked"
+            }
+          ],
+          "pos_norm_before": 6.765002727508545,
+          "neg_norm_before": 6.768317699432373,
+          "neg_norm_after": 0.0,
+          "pos_norm_after": 0.0
+        }
+      ],
+      "check4c_composition": {
+        "f1_record": {
+          "id": "disc_rel:1",
+          "roles": [
+            "condition"
+          ],
+          "val_mse_before": 0.04703739088489302,
+          "val_mse_after": 0.0018913820393681227,
+          "val_log_score_gain": 0.5445108313788776
+        },
+        "min_episodes_with_F1": 6,
+        "min_episodes_cold": 6,
+        "curve": [
+          {
+            "n_episodes": 6,
+            "with_F1": {
+              "id": "disc_rel:2",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "parent_ids": [],
+              "val_mse_before": 0.16637606788897552,
+              "val_mse_after": 0.0028451419370027985,
+              "val_log_score_gain": 0.8238995571112631,
+              "mdl_threshold": 0.006286866845445704,
+              "discovery_ms": 181.13420000008773
+            },
+            "cold_without_F1": {
+              "id": "disc_rel:1",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "val_mse_before": 0.23446362369617202,
+              "val_mse_after": 0.002911944088190766,
+              "val_log_score_gain": 0.9933896901517042,
+              "mdl_threshold": 0.012573733690891408,
+              "discovery_ms": 113.89259999850765
+            }
+          },
+          {
+            "n_episodes": 8,
+            "with_F1": {
+              "id": "disc_rel:2",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "parent_ids": [],
+              "val_mse_before": 0.23726991352866372,
+              "val_mse_after": 0.0025643422923674287,
+              "val_log_score_gain": 0.99214520223566,
+              "mdl_threshold": 0.007601211519747317,
+              "discovery_ms": 105.28530000010505
+            },
+            "cold_without_F1": {
+              "id": "disc_rel:1",
+              "roles": [
+                "condition"
+              ],
+              "val_mse_before": 0.30489831936332723,
+              "val_mse_after": 0.0031118007757681577,
+              "val_log_score_gain": 1.1505242071887598,
+              "mdl_threshold": 0.015202423039494635,
+              "discovery_ms": 98.88750000391155
+            }
+          },
+          {
+            "n_episodes": 10,
+            "with_F1": {
+              "id": "disc_rel:2",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "parent_ids": [],
+              "val_mse_before": 0.21422970849281714,
+              "val_mse_after": 0.0019389701448398633,
+              "val_log_score_gain": 1.004880556598864,
+              "mdl_threshold": 0.0054152123481245725,
+              "discovery_ms": 102.19140000117477
+            },
+            "cold_without_F1": {
+              "id": "disc_rel:1",
+              "roles": [
+                "condition"
+              ],
+              "val_mse_before": 0.2854093093763818,
+              "val_mse_after": 0.0024257314155429486,
+              "val_log_score_gain": 1.1371143580050145,
+              "mdl_threshold": 0.010830424696249145,
+              "discovery_ms": 99.29189999820665
+            }
+          },
+          {
+            "n_episodes": 12,
+            "with_F1": {
+              "id": "disc_rel:2",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "parent_ids": [],
+              "val_mse_before": 0.21793688264073946,
+              "val_mse_after": 0.0033029874215473117,
+              "val_log_score_gain": 1.0556149955201475,
+              "mdl_threshold": 0.005996315346338661,
+              "discovery_ms": 105.61579999921378
+            },
+            "cold_without_F1": {
+              "id": "disc_rel:1",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "val_mse_before": 0.29011559892893435,
+              "val_mse_after": 0.0033879192802075604,
+              "val_log_score_gain": 1.210636010013922,
+              "mdl_threshold": 0.011992630692677322,
+              "discovery_ms": 106.50100000202656
+            }
+          },
+          {
+            "n_episodes": 16,
+            "with_F1": {
+              "id": "disc_rel:2",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "parent_ids": [],
+              "val_mse_before": 0.20895377136588172,
+              "val_mse_after": 0.002301483026612975,
+              "val_log_score_gain": 1.1255648973336454,
+              "mdl_threshold": 0.005009666713792064,
+              "discovery_ms": 148.55099999113008
+            },
+            "cold_without_F1": {
+              "id": "disc_rel:1",
+              "roles": [
+                "condition",
+                "action"
+              ],
+              "val_mse_before": 0.2800144272298681,
+              "val_mse_after": 0.0024115921950962427,
+              "val_log_score_gain": 1.3206552811251524,
+              "mdl_threshold": 0.010019333427584128,
+              "discovery_ms": 106.53720000118483
+            }
+          }
+        ]
+      }
+    }
+  },
+  "arms": {
+    "control_s23": {
+      "report": {
+        "schema": 1,
+        "source": {
+          "path": "D:\\mengli-conditioned-wood-15556-20261204\\life\\body\\last.pt.gz",
+          "sha256": "90a09d6ebfba9b34f662f54e3f4c0d45d36c7674babb147518db11f2f534ae21",
+          "cycle": 15585
+        },
+        "output": {
+          "checkpoint": "D:\\mengli-s24-pair-15585-20261204\\control_s23\\body\\last.pt.gz",
+          "sha256": "d0c504ec3916d34b79f16b929d59d1976a123247651a33de5f36e8decff6da5e",
+          "cycle": 15616
+        },
+        "provenance": {
+          "git_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+          "source_sha256": "90a09d6ebfba9b34f662f54e3f4c0d45d36c7674babb147518db11f2f534ae21",
+          "mother_notes": "D:\\mengli-s24-pair-15585-20261204\\control_s23\\mother_notes.md",
+          "esm_seeded_anchors": 16,
+          "plasticity_group_budget_mode": "observe"
+        },
+        "config": {
+          "schema": 1,
+          "branch_id": "mengli-5ef2167133756c24c1d5a2bb",
+          "mirror_version": "v2_evidence_compact",
+          "mother_enabled": true,
+          "separate_bookmarks": false,
+          "mother_harness_url": "http://127.0.0.1:8902",
+          "mother_cooldown": 3,
+          "mother_max_gap": 8,
+          "reflect_every_turns": 24,
+          "stream_mother": true,
+          "mother_request_budget": 0,
+          "mirror_ratio": 0.7,
+          "english_corpus": "D:\\information-boltzmann-v1\\data\\cgb_english_clean_prose_20261125\\train.bin",
+          "chinese_corpus": null,
+          "chinese_val_file": null,
+          "chinese_mix_ratio": 0.0,
+          "dialogue_demo_corpus": "D:\\information-boltzmann-v1\\data\\cgb_english_dialogue_20261128\\dialogues.jsonl",
+          "dialogue_demo_ratio": 0.3,
+          "context_baseline_schema": 1,
+          "question_chain_v2": true,
+          "optimizer_policy_kind": "budgeted",
+          "encoder_subspace_metric": false,
+          "encoder_subspace_metric_anchors": 16,
+          "plasticity_group_budget_mode": "observe",
+          "mother_notes": "D:\\mengli-s24-pair-15585-20261204\\control_s23\\mother_notes.md",
+          "git_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+          "restored_prior_port_state": true,
+          "event_world_v21": true,
+          "ambient_book_in_calm": false,
+          "growth_world": false,
+          "calculator": true,
+          "training_chunk_bytes": 480,
+          "expression_feedback": true
+        },
+        "encoder_subspace_metric": null,
+        "plasticity_contract": {
+          "schema": 1,
+          "group_budget_mode": "observe",
+          "settled_count": 683,
+          "group_budgets": {
+            "backbone": 1.0,
+            "encoder": 1.0,
+            "language_ports": 1.0,
+            "causal_inquiry": 1.0,
+            "other": 1.0
+          },
+          "last_settled_feedback": {
+            "change_id": 1093,
+            "settled": true,
+            "applied": false,
+            "mode": "observe",
+            "source": "self_cons_fixed_gain",
+            "feedback": -0.0,
+            "old_rho": 1.0,
+            "new_rho": 1.0,
+            "anchor_version": 4,
+            "unknown_id": "unknown:6865",
+            "unknown_id_matched": false,
+            "attribution_meta": {
+              "pending_unknown_id": "unknown:6865",
+              "current_unknown_id": "unknown:6864",
+              "unknown_id_matched": false,
+              "self_cons_fixed_gain": -0.0,
+              "self_cons_norm_g": -1e-06,
+              "fresh_mse_delta": null
+            }
+          }
+        },
+        "timing": {
+          "full_wall_seconds": 522.8089991000015,
+          "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+          "life_seconds": 436.126,
+          "save_seconds": 7.659,
+          "peak_vram_gib": 2.5593,
+          "run_external_bytes": 51023,
+          "bytes_per_second": 116.99,
+          "run_calm_pieces": 44,
+          "run_executive_spikes": 20,
+          "mean_calm_seconds": 2.0174,
+          "mean_exec_seconds": 11.1714
+        },
+        "unified_port": {
+          "ambient_reads": 15902,
+          "sidecar_reads": 4406,
+          "spike_turns": 5849,
+          "mother_turns": 2844,
+          "mother_responsive_turns": 2030,
+          "mother_proactive_turns": 158,
+          "book_navigation_turns": 721,
+          "explicit_addressed_turns": 0,
+          "mirror_visible_turns": 1587,
+          "book_only_turns": 1214,
+          "parent_turns": 0,
+          "tool_turns": 0,
+          "ambient_fallback_turns": 1724,
+          "self_evolution_turns": 1926,
+          "inner_monologue_turns": 1552,
+          "mother_quiet_turns": 18,
+          "mother_book_turns": 24,
+          "mother_present": true,
+          "active_floor": "book",
+          "last_book_source": "text",
+          "active_interlocutor": "mother",
+          "awaiting_reply_from": null,
+          "turns_since_name_call": 2188,
+          "care_stage": "reflective_inquiry",
+          "care_plan_version": 113,
+          "stage_transitions": [
+            {
+              "turn": 4,
+              "kind": "mother_autonomous_reflection",
+              "stage": "infant_direct_modeling",
+              "version": 2
+            },
+            {
+              "turn": 11,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 3
+            },
+            {
+              "turn": 25,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 4
+            },
+            {
+              "turn": 30,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 5
+            },
+            {
+              "turn": 41,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 6
+            },
+            {
+              "turn": 41,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 7
+            },
+            {
+              "turn": 48,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 8
+            },
+            {
+              "turn": 73,
+              "kind": "mother_autonomous_reflection",
+              "stage": "infant_direct_modeling",
+              "version": 9
+            },
+            {
+              "turn": 81,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 10
+            },
+            {
+              "turn": 91,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 11
+            },
+            {
+              "turn": 98,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 12
+            },
+            {
+              "turn": 104,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 13
+            },
+            {
+              "turn": 110,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 14
+            },
+            {
+              "turn": 139,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 15
+            },
+            {
+              "turn": 145,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 16
+            },
+            {
+              "turn": 155,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 17
+            },
+            {
+              "turn": 217,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 18
+            },
+            {
+              "turn": 224,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 19
+            },
+            {
+              "turn": 252,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 20
+            },
+            {
+              "turn": 262,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 21
+            },
+            {
+              "turn": 266,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 22
+            },
+            {
+              "turn": 278,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 23
+            },
+            {
+              "turn": 310,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 24
+            },
+            {
+              "turn": 313,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 25
+            },
+            {
+              "turn": 339,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 26
+            },
+            {
+              "turn": 384,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 27
+            },
+            {
+              "turn": 389,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 28
+            },
+            {
+              "turn": 390,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 29
+            },
+            {
+              "turn": 415,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 30
+            },
+            {
+              "turn": 431,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 31
+            },
+            {
+              "turn": 447,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 32
+            },
+            {
+              "turn": 463,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 33
+            },
+            {
+              "turn": 526,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 34
+            },
+            {
+              "turn": 622,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 35
+            },
+            {
+              "turn": 638,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 36
+            },
+            {
+              "turn": 654,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 37
+            },
+            {
+              "turn": 686,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 38
+            },
+            {
+              "turn": 702,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 39
+            },
+            {
+              "turn": 750,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 40
+            },
+            {
+              "turn": 766,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 41
+            },
+            {
+              "turn": 862,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 42
+            },
+            {
+              "turn": 869,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 43
+            },
+            {
+              "turn": 878,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 44
+            },
+            {
+              "turn": 886,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 45
+            },
+            {
+              "turn": 916,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 46
+            },
+            {
+              "turn": 942,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 47
+            },
+            {
+              "turn": 958,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 48
+            },
+            {
+              "turn": 974,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 49
+            },
+            {
+              "turn": 975,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 50
+            },
+            {
+              "turn": 990,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 51
+            },
+            {
+              "turn": 1183,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 52
+            },
+            {
+              "turn": 1198,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 53
+            },
+            {
+              "turn": 1255,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 54
+            },
+            {
+              "turn": 1271,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 55
+            },
+            {
+              "turn": 1287,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 56
+            },
+            {
+              "turn": 1303,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 57
+            },
+            {
+              "turn": 1319,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 58
+            },
+            {
+              "turn": 1342,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 59
+            },
+            {
+              "turn": 1367,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 60
+            },
+            {
+              "turn": 1372,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 61
+            },
+            {
+              "turn": 1430,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 62
+            },
+            {
+              "turn": 1446,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 63
+            },
+            {
+              "turn": 1516,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 64
+            },
+            {
+              "turn": 1611,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 65
+            },
+            {
+              "turn": 1627,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 66
+            },
+            {
+              "turn": 1633,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 67
+            },
+            {
+              "turn": 1667,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 68
+            },
+            {
+              "turn": 1880,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 69
+            },
+            {
+              "turn": 1891,
+              "kind": "mother_autonomous_reflection",
+              "stage": "infant_direct_modeling",
+              "version": 70
+            },
+            {
+              "turn": 1904,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 71
+            },
+            {
+              "turn": 1914,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 72
+            },
+            {
+              "turn": 1927,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 73
+            },
+            {
+              "turn": 1939,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 74
+            },
+            {
+              "turn": 1943,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 75
+            },
+            {
+              "turn": 1949,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 76
+            },
+            {
+              "turn": 1978,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 77
+            },
+            {
+              "turn": 2029,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 78
+            },
+            {
+              "turn": 2041,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 79
+            },
+            {
+              "turn": 2048,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 80
+            },
+            {
+              "turn": 2054,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 81
+            },
+            {
+              "turn": 2079,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 82
+            },
+            {
+              "turn": 2087,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 83
+            },
+            {
+              "turn": 2095,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 84
+            },
+            {
+              "turn": 2107,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 85
+            },
+            {
+              "turn": 2116,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 86
+            },
+            {
+              "turn": 2124,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 87
+            },
+            {
+              "turn": 2136,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 88
+            },
+            {
+              "turn": 2153,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 89
+            },
+            {
+              "turn": 2170,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 90
+            },
+            {
+              "turn": 2176,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 91
+            },
+            {
+              "turn": 2182,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 92
+            },
+            {
+              "turn": 2190,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 93
+            },
+            {
+              "turn": 2221,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 94
+            },
+            {
+              "turn": 2241,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 95
+            },
+            {
+              "turn": 2304,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 96
+            },
+            {
+              "turn": 2308,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 97
+            },
+            {
+              "turn": 2332,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 98
+            },
+            {
+              "turn": 2474,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 99
+            },
+            {
+              "turn": 2525,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 100
+            },
+            {
+              "turn": 2537,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 101
+            },
+            {
+              "turn": 2543,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 102
+            },
+            {
+              "turn": 2549,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 103
+            },
+            {
+              "turn": 2571,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 104
+            },
+            {
+              "turn": 2594,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 105
+            },
+            {
+              "turn": 2600,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 106
+            },
+            {
+              "turn": 2739,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 107
+            },
+            {
+              "turn": 2749,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 108
+            },
+            {
+              "turn": 2759,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 109
+            },
+            {
+              "turn": 2759,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 110
+            },
+            {
+              "turn": 2839,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 111
+            },
+            {
+              "turn": 2840,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 112
+            },
+            {
+              "turn": 2842,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 113
+            }
+          ],
+          "gaze_pointer": {
+            "schema": 2,
+            "centered_target_v1": true,
+            "d_model": 256,
+            "d_gaze": 64,
+            "param_count": 115010,
+            "step_count": 5514,
+            "boundary_steps": 4325,
+            "target_to_action_norm": 19.24264,
+            "raw_fp_max_cos": 0.9673,
+            "rel_fp_max_cos": 0.58516,
+            "delta_unit_sep": 0.83428,
+            "baseline_g": 0.011494,
+            "mean_entropy": 1.0307,
+            "known_objects": [
+              "book",
+              "mother",
+              "tool:calculator"
+            ],
+            "target_counts": {
+              "book": 3207,
+              "mother": 3009,
+              "none": 359,
+              "tool:calculator": 21
+            },
+            "target_g_ema": {
+              "book": 0.014524,
+              "mother": 0.008178,
+              "none": 0.0,
+              "tool:calculator": 0.004347
+            },
+            "interaction_mode_counts": {
+              "quiet_reading": 250,
+              "co_reading_talk": 215,
+              "face_to_face_chat": 530,
+              "read_aloud_to_mother": 455,
+              "book_search": 371,
+              "call_book_and_pause": 250,
+              "self_talk_observing_mother": 395,
+              "quiet_self_evolution": 147,
+              "call_mother_and_pause": 109,
+              "read_aloud_solo": 316,
+              "look_at_mother": 62,
+              "inner_monologue": 212
+            },
+            "other_world_model": {},
+            "last_decision": {
+              "decision_id": "dec_in:13295",
+              "kind": "in",
+              "selected_object_ids": [
+                "book",
+                "mother"
+              ],
+              "stopped_by_policy": false,
+              "stopped_by_budget": true,
+              "path_logp": -0.6968561683315784,
+              "step_probs": [
+                {
+                  "probs": {
+                    "0": 0.9963,
+                    "1": 0.0005
+                  },
+                  "stop_prob": 0.0032
+                },
+                {
+                  "probs": {
+                    "1": 0.5
+                  },
+                  "stop_prob": 0.5
+                }
+              ],
+              "sampled": true,
+              "policy_version": 1409
+            }
+          },
+          "summary_version": 0,
+          "provider_hit_rate": 0.3646723646723647,
+          "usage_totals": {
+            "reply_usage": {
+              "prompt_tokens": 1404,
+              "completion_tokens": 157,
+              "cache_hit_tokens": 512,
+              "cache_miss_tokens": 892,
+              "total_tokens": 1561
+            },
+            "summary_usage": null,
+            "source_counts": {
+              "api": 1,
+              "local": 0,
+              "shared": 0
+            },
+            "api_calls": 1,
+            "failures": 0
+          }
+        },
+        "hnet": {
+          "schema": 1,
+          "enc_layers": 4,
+          "dec_layers": 4,
+          "target_ratio": 4.0,
+          "ratio_loss_weight": 0.25,
+          "min_seq_len": 1,
+          "router_scale": 6.0,
+          "router_thresh": 0.05809251591563225,
+          "calibrated": true,
+          "calls": 84201,
+          "last_boundary_rate": 0.25,
+          "last_compression_ratio": 4.0,
+          "mean_boundary_rate_ema": 0.2579147219657898,
+          "effective_compression_ema": 3.8772505593249598,
+          "last_ratio_loss": 1.0,
+          "residual_weight_rms": 0.04177522286772728,
+          "wiener_mean_gate": 0.008725027088075876
+        },
+        "flux_trajectory": [],
+        "dialogue_samples": [
+          {
+            "cycle": 15587,
+            "life_seconds": 20.48,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "ern on one and growth con of medical contents and clot realizes of for each of text following site Barber o",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": null,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15590,
+            "life_seconds": 64.38,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "called cell six",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": null,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15593,
+            "life_seconds": 105.6,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "rmance. Most was a single now.\nNo dom t",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": null,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15596,
+            "life_seconds": 150.29,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": "book_only",
+            "care_stage": "reflective_inquiry",
+            "care_plan_version": 113,
+            "utterance_kind": null,
+            "mirror_excerpt": "",
+            "child_text": " may disorder b",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15603,
+            "life_seconds": 233.13,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "u up with\n\"T",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.3646723646723647,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15606,
+            "life_seconds": 276.01,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": " were in your las telegy, pologies or smoks “fale ema putle a",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.3646723646723647,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15609,
+            "life_seconds": 322.67,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "s you love on minor clean photographes reflection, film so sorry and fiber of bull es a good village of ‘… new jinger humrs.",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.3646723646723647,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15612,
+            "life_seconds": 361.42,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "Yeah, how what's just get to sold. Because work you and show how to city on one of an help you should b",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.3646723646723647,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15615,
+            "life_seconds": 409.17,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": " Plan see there's products of so omises and ea than and was a",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.3646723646723647,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          }
+        ],
+        "evaluation": null,
+        "restore_exact": null
+      },
+      "zero_update_reload": {
+        "cycle": 15616,
+        "checkpoint_sha256": "d0c504ec3916d34b79f16b929d59d1976a123247651a33de5f36e8decff6da5e",
+        "report_sha_matches": true,
+        "parameter_digest": "6304f2c4acfa67585670b9e1144bb52200d7651ada4e36639d6ae038b2dda999",
+        "eval_preserves_parameters": true,
+        "sqlite_quick_check": "ok",
+        "facts64": {
+          "queries": [
+            {
+              "relation": 602,
+              "query": "episode:3603",
+              "score": -0.5267282724380493,
+              "mse": 0.16810187697410583
+            },
+            {
+              "relation": 602,
+              "query": "episode:3619",
+              "score": -0.40006837248802185,
+              "mse": 0.11716127395629883
+            },
+            {
+              "relation": 602,
+              "query": "episode:3639",
+              "score": -0.20308274030685425,
+              "mse": 0.0734386295080185
+            },
+            {
+              "relation": 602,
+              "query": "episode:3657",
+              "score": -1.4934468269348145,
+              "mse": 0.4866432547569275
+            },
+            {
+              "relation": 602,
+              "query": "episode:3708",
+              "score": -0.24263904988765717,
+              "mse": 0.08624085783958435
+            },
+            {
+              "relation": 602,
+              "query": "episode:3892",
+              "score": -0.5719795227050781,
+              "mse": 0.20988094806671143
+            },
+            {
+              "relation": 602,
+              "query": "episode:3920",
+              "score": -0.467962384223938,
+              "mse": 0.1812317669391632
+            },
+            {
+              "relation": 602,
+              "query": "episode:3924",
+              "score": -0.34985095262527466,
+              "mse": 0.14340347051620483
+            },
+            {
+              "relation": 641,
+              "query": "episode:3017",
+              "score": -0.47323864698410034,
+              "mse": 0.16578194499015808
+            },
+            {
+              "relation": 641,
+              "query": "episode:3239",
+              "score": -0.7397313714027405,
+              "mse": 0.2982110381126404
+            },
+            {
+              "relation": 641,
+              "query": "episode:3494",
+              "score": -0.5768293142318726,
+              "mse": 0.23525819182395935
+            },
+            {
+              "relation": 641,
+              "query": "episode:3575",
+              "score": -1.1371103525161743,
+              "mse": 0.3726307451725006
+            },
+            {
+              "relation": 641,
+              "query": "episode:3622",
+              "score": -0.6899730563163757,
+              "mse": 0.21219410002231598
+            },
+            {
+              "relation": 641,
+              "query": "episode:3625",
+              "score": -0.7201583385467529,
+              "mse": 0.2443200647830963
+            },
+            {
+              "relation": 641,
+              "query": "episode:3885",
+              "score": -0.32938051223754883,
+              "mse": 0.0771428793668747
+            },
+            {
+              "relation": 641,
+              "query": "episode:3896",
+              "score": -0.5843192338943481,
+              "mse": 0.17050796747207642
+            },
+            {
+              "relation": 655,
+              "query": "episode:3017",
+              "score": -0.47323864698410034,
+              "mse": 0.16578194499015808
+            },
+            {
+              "relation": 655,
+              "query": "episode:3239",
+              "score": -0.7397313714027405,
+              "mse": 0.2982110381126404
+            },
+            {
+              "relation": 655,
+              "query": "episode:3494",
+              "score": -0.5768293142318726,
+              "mse": 0.23525819182395935
+            },
+            {
+              "relation": 655,
+              "query": "episode:3575",
+              "score": -1.1371103525161743,
+              "mse": 0.3726307451725006
+            },
+            {
+              "relation": 655,
+              "query": "episode:3622",
+              "score": -0.6899730563163757,
+              "mse": 0.21219410002231598
+            },
+            {
+              "relation": 655,
+              "query": "episode:3625",
+              "score": -0.7201583385467529,
+              "mse": 0.2443200647830963
+            },
+            {
+              "relation": 655,
+              "query": "episode:3885",
+              "score": -0.32938051223754883,
+              "mse": 0.0771428793668747
+            },
+            {
+              "relation": 655,
+              "query": "episode:3896",
+              "score": -0.5843192338943481,
+              "mse": 0.17050796747207642
+            },
+            {
+              "relation": 659,
+              "query": "episode:3298",
+              "score": -0.4871727228164673,
+              "mse": 0.16517771780490875
+            },
+            {
+              "relation": 659,
+              "query": "episode:3424",
+              "score": -0.5381506681442261,
+              "mse": 0.16386006772518158
+            },
+            {
+              "relation": 659,
+              "query": "episode:3505",
+              "score": -0.2780798375606537,
+              "mse": 0.1165139451622963
+            },
+            {
+              "relation": 659,
+              "query": "episode:3520",
+              "score": -0.25319185853004456,
+              "mse": 0.12819764018058777
+            },
+            {
+              "relation": 659,
+              "query": "episode:3524",
+              "score": -0.3473981022834778,
+              "mse": 0.16021943092346191
+            },
+            {
+              "relation": 659,
+              "query": "episode:3651",
+              "score": -0.20047935843467712,
+              "mse": 0.0898052304983139
+            },
+            {
+              "relation": 659,
+              "query": "episode:3770",
+              "score": -0.3033195734024048,
+              "mse": 0.1400618851184845
+            },
+            {
+              "relation": 659,
+              "query": "episode:3811",
+              "score": -0.32753539085388184,
+              "mse": 0.12788604199886322
+            },
+            {
+              "relation": 708,
+              "query": "episode:2973",
+              "score": -0.11397801339626312,
+              "mse": 0.05850638449192047
+            },
+            {
+              "relation": 708,
+              "query": "episode:3502",
+              "score": -0.3694887161254883,
+              "mse": 0.13889560103416443
+            },
+            {
+              "relation": 708,
+              "query": "episode:3548",
+              "score": -0.417607843875885,
+              "mse": 0.15618714690208435
+            },
+            {
+              "relation": 708,
+              "query": "episode:3607",
+              "score": -0.7164836525917053,
+              "mse": 0.21445433795452118
+            },
+            {
+              "relation": 708,
+              "query": "episode:3752",
+              "score": -0.29237663745880127,
+              "mse": 0.10783591121435165
+            },
+            {
+              "relation": 708,
+              "query": "episode:3753",
+              "score": -0.2953730821609497,
+              "mse": 0.1359504610300064
+            },
+            {
+              "relation": 708,
+              "query": "episode:3789",
+              "score": -0.45134466886520386,
+              "mse": 0.1537710428237915
+            },
+            {
+              "relation": 708,
+              "query": "episode:3871",
+              "score": -0.3843846321105957,
+              "mse": 0.1265019029378891
+            },
+            {
+              "relation": 718,
+              "query": "episode:3473",
+              "score": -0.5444972515106201,
+              "mse": 0.19102060794830322
+            },
+            {
+              "relation": 718,
+              "query": "episode:3502",
+              "score": -0.3232271671295166,
+              "mse": 0.1319662630558014
+            },
+            {
+              "relation": 718,
+              "query": "episode:3684",
+              "score": -0.34177425503730774,
+              "mse": 0.12358275055885315
+            },
+            {
+              "relation": 718,
+              "query": "episode:3726",
+              "score": -0.3217726945877075,
+              "mse": 0.11974053084850311
+            },
+            {
+              "relation": 718,
+              "query": "episode:3752",
+              "score": -0.27188724279403687,
+              "mse": 0.10254982113838196
+            },
+            {
+              "relation": 718,
+              "query": "episode:3763",
+              "score": -0.466476708650589,
+              "mse": 0.18448950350284576
+            },
+            {
+              "relation": 718,
+              "query": "episode:3789",
+              "score": -0.37188515067100525,
+              "mse": 0.15014848113059998
+            },
+            {
+              "relation": 718,
+              "query": "episode:3888",
+              "score": -0.1641559898853302,
+              "mse": 0.07442305982112885
+            },
+            {
+              "relation": 746,
+              "query": "episode:3674",
+              "score": -0.03930478170514107,
+              "mse": 0.03911028802394867
+            },
+            {
+              "relation": 746,
+              "query": "episode:3707",
+              "score": -0.705807089805603,
+              "mse": 0.23968899250030518
+            },
+            {
+              "relation": 746,
+              "query": "episode:3711",
+              "score": -0.17139427363872528,
+              "mse": 0.09993773698806763
+            },
+            {
+              "relation": 746,
+              "query": "episode:3715",
+              "score": -0.36054152250289917,
+              "mse": 0.16558964550495148
+            },
+            {
+              "relation": 746,
+              "query": "episode:3753",
+              "score": -0.30030348896980286,
+              "mse": 0.13365218043327332
+            },
+            {
+              "relation": 746,
+              "query": "episode:3789",
+              "score": -0.3761768937110901,
+              "mse": 0.14536823332309723
+            },
+            {
+              "relation": 746,
+              "query": "episode:3808",
+              "score": -0.3938595652580261,
+              "mse": 0.13947662711143494
+            },
+            {
+              "relation": 746,
+              "query": "episode:3914",
+              "score": -0.24121057987213135,
+              "mse": 0.10332918912172318
+            },
+            {
+              "relation": 768,
+              "query": "episode:3556",
+              "score": -0.7179303169250488,
+              "mse": 0.2782556712627411
+            },
+            {
+              "relation": 768,
+              "query": "episode:3616",
+              "score": -0.7309380769729614,
+              "mse": 0.22311140596866608
+            },
+            {
+              "relation": 768,
+              "query": "episode:3642",
+              "score": -0.6118389368057251,
+              "mse": 0.1997424215078354
+            },
+            {
+              "relation": 768,
+              "query": "episode:3654",
+              "score": -0.6033375263214111,
+              "mse": 0.219404935836792
+            },
+            {
+              "relation": 768,
+              "query": "episode:3829",
+              "score": -0.6284938454627991,
+              "mse": 0.22717870771884918
+            },
+            {
+              "relation": 768,
+              "query": "episode:3837",
+              "score": -0.3996354341506958,
+              "mse": 0.14118598401546478
+            },
+            {
+              "relation": 768,
+              "query": "episode:3854",
+              "score": -0.4302939176559448,
+              "mse": 0.15022875368595123
+            },
+            {
+              "relation": 768,
+              "query": "episode:3911",
+              "score": -0.5137563347816467,
+              "mse": 0.17043551802635193
+            }
+          ],
+          "mean_score": -0.47756411839509383,
+          "mean_mse": 0.17118184373248369
+        }
+      },
+      "discovered_relations": [],
+      "current_run_linked_mother_events": [
+        {
+          "event_id": "event:2374",
+          "action_ids": [
+            "action:1097"
+          ],
+          "text": "Let me read the page with you. On this page, scientists went to Sardinia to fight malaria. They drained the swamp water and cut back the thick weeds around the streams, because that is where the mosquito larvae lived. Before the campaign, seventy-five thousand people on the island got malaria. After it finished, only nine did.\n\nThen they looked up at the wires near the ceiling and saw what else the spray had done — the houseflies were gone too. The flies died along with the mosquitoes. That is what that last sentence is about: people noticed their homes had fewer flies, and that felt like a bonus.\n\nWhich part would you like to stay with — the swamps being drained, the counting of the larvae in the lab, or the flies on the ceiling wires?\n",
+          "payload_bytes": 751,
+          "read_payload_bytes": 0,
+          "fully_read": false
+        }
+      ],
+      "trajectory": {
+        "metric_rows": 31,
+        "first_cycle": 15586,
+        "last_cycle": 15616,
+        "utterances": [
+          {
+            "cycle": 15587,
+            "text": "ern on one and growth con of medical contents and clot realizes of for each of text following site Barber o"
+          },
+          {
+            "cycle": 15590,
+            "text": "called cell six"
+          },
+          {
+            "cycle": 15593,
+            "text": "rmance. Most was a single now.\nNo dom t"
+          },
+          {
+            "cycle": 15596,
+            "text": " may disorder b"
+          },
+          {
+            "cycle": 15603,
+            "text": "u up with\n\"T"
+          },
+          {
+            "cycle": 15606,
+            "text": " were in your las telegy, pologies or smoks “fale ema putle a"
+          },
+          {
+            "cycle": 15609,
+            "text": "s you love on minor clean photographes reflection, film so sorry and fiber of bull es a good village of ‘… new jinger humrs."
+          },
+          {
+            "cycle": 15612,
+            "text": "Yeah, how what's just get to sold. Because work you and show how to city on one of an help you should b"
+          },
+          {
+            "cycle": 15615,
+            "text": " Plan see there's products of so omises and ea than and was a"
+          }
+        ],
+        "expression_feedback": [],
+        "feedback_with_nonzero_hidden_displacement": 0,
+        "feedback_with_nonzero_logits_displacement": 0,
+        "rows_mentioning_discovered_relation": []
+      }
+    },
+    "discovery_s24": {
+      "report": {
+        "schema": 1,
+        "source": {
+          "path": "D:\\mengli-conditioned-wood-15556-20261204\\life\\body\\last.pt.gz",
+          "sha256": "90a09d6ebfba9b34f662f54e3f4c0d45d36c7674babb147518db11f2f534ae21",
+          "cycle": 15585
+        },
+        "output": {
+          "checkpoint": "D:\\mengli-s24-pair-15585-20261204\\discovery_s24\\body\\last.pt.gz",
+          "sha256": "f83c74a60c1ece34d83a5cf252d01d835d92e4ed482fac52f2dc99541f67ff00",
+          "cycle": 15623
+        },
+        "provenance": {
+          "git_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+          "source_sha256": "90a09d6ebfba9b34f662f54e3f4c0d45d36c7674babb147518db11f2f534ae21",
+          "mother_notes": "D:\\mengli-s24-pair-15585-20261204\\discovery_s24\\mother_notes.md",
+          "esm_seeded_anchors": 16,
+          "plasticity_group_budget_mode": "observe"
+        },
+        "config": {
+          "schema": 1,
+          "branch_id": "mengli-7e11732d2548200bc3ea7a06",
+          "mirror_version": "v2_evidence_compact",
+          "mother_enabled": true,
+          "separate_bookmarks": false,
+          "mother_harness_url": "http://127.0.0.1:8902",
+          "mother_cooldown": 3,
+          "mother_max_gap": 8,
+          "reflect_every_turns": 24,
+          "stream_mother": true,
+          "mother_request_budget": 0,
+          "mirror_ratio": 0.7,
+          "english_corpus": "D:\\information-boltzmann-v1\\data\\cgb_english_clean_prose_20261125\\train.bin",
+          "chinese_corpus": null,
+          "chinese_val_file": null,
+          "chinese_mix_ratio": 0.0,
+          "dialogue_demo_corpus": "D:\\information-boltzmann-v1\\data\\cgb_english_dialogue_20261128\\dialogues.jsonl",
+          "dialogue_demo_ratio": 0.3,
+          "context_baseline_schema": 1,
+          "question_chain_v2": true,
+          "optimizer_policy_kind": "budgeted",
+          "encoder_subspace_metric": false,
+          "encoder_subspace_metric_anchors": 16,
+          "plasticity_group_budget_mode": "observe",
+          "mother_notes": "D:\\mengli-s24-pair-15585-20261204\\discovery_s24\\mother_notes.md",
+          "git_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+          "restored_prior_port_state": true,
+          "event_world_v21": true,
+          "ambient_book_in_calm": false,
+          "growth_world": false,
+          "calculator": true,
+          "training_chunk_bytes": 480,
+          "expression_feedback": true
+        },
+        "encoder_subspace_metric": null,
+        "plasticity_contract": {
+          "schema": 1,
+          "group_budget_mode": "observe",
+          "settled_count": 683,
+          "group_budgets": {
+            "backbone": 1.0,
+            "encoder": 1.0,
+            "language_ports": 1.0,
+            "causal_inquiry": 1.0,
+            "other": 1.0
+          },
+          "last_settled_feedback": {
+            "change_id": 1093,
+            "settled": true,
+            "applied": false,
+            "mode": "observe",
+            "source": "self_cons_fixed_gain",
+            "feedback": -0.0,
+            "old_rho": 1.0,
+            "new_rho": 1.0,
+            "anchor_version": 4,
+            "unknown_id": "unknown:6865",
+            "unknown_id_matched": false,
+            "attribution_meta": {
+              "pending_unknown_id": "unknown:6865",
+              "current_unknown_id": "unknown:6864",
+              "unknown_id_matched": false,
+              "self_cons_fixed_gain": -0.0,
+              "self_cons_norm_g": -1e-06,
+              "fresh_mse_delta": null
+            }
+          }
+        },
+        "timing": {
+          "full_wall_seconds": 535.7456272999989,
+          "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+          "life_seconds": 447.342,
+          "save_seconds": 7.187,
+          "peak_vram_gib": 2.5322,
+          "run_external_bytes": 44067,
+          "bytes_per_second": 98.51,
+          "run_calm_pieces": 35,
+          "run_executive_spikes": 19,
+          "mean_calm_seconds": 2.1529,
+          "mean_exec_seconds": 9.7672
+        },
+        "unified_port": {
+          "ambient_reads": 15898,
+          "sidecar_reads": 4406,
+          "spike_turns": 5849,
+          "mother_turns": 2846,
+          "mother_responsive_turns": 2030,
+          "mother_proactive_turns": 158,
+          "book_navigation_turns": 721,
+          "explicit_addressed_turns": 0,
+          "mirror_visible_turns": 1589,
+          "book_only_turns": 1214,
+          "parent_turns": 0,
+          "tool_turns": 0,
+          "ambient_fallback_turns": 1724,
+          "self_evolution_turns": 1926,
+          "inner_monologue_turns": 1552,
+          "mother_quiet_turns": 18,
+          "mother_book_turns": 24,
+          "mother_present": true,
+          "active_floor": "book",
+          "last_book_source": "text",
+          "active_interlocutor": "mother",
+          "awaiting_reply_from": null,
+          "turns_since_name_call": 2188,
+          "care_stage": "reflective_inquiry",
+          "care_plan_version": 113,
+          "stage_transitions": [
+            {
+              "turn": 4,
+              "kind": "mother_autonomous_reflection",
+              "stage": "infant_direct_modeling",
+              "version": 2
+            },
+            {
+              "turn": 11,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 3
+            },
+            {
+              "turn": 25,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 4
+            },
+            {
+              "turn": 30,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 5
+            },
+            {
+              "turn": 41,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 6
+            },
+            {
+              "turn": 41,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 7
+            },
+            {
+              "turn": 48,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 8
+            },
+            {
+              "turn": 73,
+              "kind": "mother_autonomous_reflection",
+              "stage": "infant_direct_modeling",
+              "version": 9
+            },
+            {
+              "turn": 81,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 10
+            },
+            {
+              "turn": 91,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 11
+            },
+            {
+              "turn": 98,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 12
+            },
+            {
+              "turn": 104,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 13
+            },
+            {
+              "turn": 110,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 14
+            },
+            {
+              "turn": 139,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 15
+            },
+            {
+              "turn": 145,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 16
+            },
+            {
+              "turn": 155,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 17
+            },
+            {
+              "turn": 217,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 18
+            },
+            {
+              "turn": 224,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 19
+            },
+            {
+              "turn": 252,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 20
+            },
+            {
+              "turn": 262,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 21
+            },
+            {
+              "turn": 266,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 22
+            },
+            {
+              "turn": 278,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 23
+            },
+            {
+              "turn": 310,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 24
+            },
+            {
+              "turn": 313,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 25
+            },
+            {
+              "turn": 339,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 26
+            },
+            {
+              "turn": 384,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 27
+            },
+            {
+              "turn": 389,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 28
+            },
+            {
+              "turn": 390,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 29
+            },
+            {
+              "turn": 415,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 30
+            },
+            {
+              "turn": 431,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 31
+            },
+            {
+              "turn": 447,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 32
+            },
+            {
+              "turn": 463,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 33
+            },
+            {
+              "turn": 526,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 34
+            },
+            {
+              "turn": 622,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 35
+            },
+            {
+              "turn": 638,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 36
+            },
+            {
+              "turn": 654,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 37
+            },
+            {
+              "turn": 686,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 38
+            },
+            {
+              "turn": 702,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 39
+            },
+            {
+              "turn": 750,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 40
+            },
+            {
+              "turn": 766,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 41
+            },
+            {
+              "turn": 862,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 42
+            },
+            {
+              "turn": 869,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 43
+            },
+            {
+              "turn": 878,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 44
+            },
+            {
+              "turn": 886,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 45
+            },
+            {
+              "turn": 916,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 46
+            },
+            {
+              "turn": 942,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 47
+            },
+            {
+              "turn": 958,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 48
+            },
+            {
+              "turn": 974,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 49
+            },
+            {
+              "turn": 975,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 50
+            },
+            {
+              "turn": 990,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 51
+            },
+            {
+              "turn": 1183,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 52
+            },
+            {
+              "turn": 1198,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 53
+            },
+            {
+              "turn": 1255,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 54
+            },
+            {
+              "turn": 1271,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 55
+            },
+            {
+              "turn": 1287,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 56
+            },
+            {
+              "turn": 1303,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 57
+            },
+            {
+              "turn": 1319,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 58
+            },
+            {
+              "turn": 1342,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 59
+            },
+            {
+              "turn": 1367,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 60
+            },
+            {
+              "turn": 1372,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 61
+            },
+            {
+              "turn": 1430,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 62
+            },
+            {
+              "turn": 1446,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 63
+            },
+            {
+              "turn": 1516,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 64
+            },
+            {
+              "turn": 1611,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 65
+            },
+            {
+              "turn": 1627,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 66
+            },
+            {
+              "turn": 1633,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 67
+            },
+            {
+              "turn": 1667,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 68
+            },
+            {
+              "turn": 1880,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 69
+            },
+            {
+              "turn": 1891,
+              "kind": "mother_autonomous_reflection",
+              "stage": "infant_direct_modeling",
+              "version": 70
+            },
+            {
+              "turn": 1904,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 71
+            },
+            {
+              "turn": 1914,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 72
+            },
+            {
+              "turn": 1927,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 73
+            },
+            {
+              "turn": 1939,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 74
+            },
+            {
+              "turn": 1943,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 75
+            },
+            {
+              "turn": 1949,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 76
+            },
+            {
+              "turn": 1978,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 77
+            },
+            {
+              "turn": 2029,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 78
+            },
+            {
+              "turn": 2041,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 79
+            },
+            {
+              "turn": 2048,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 80
+            },
+            {
+              "turn": 2054,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 81
+            },
+            {
+              "turn": 2079,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 82
+            },
+            {
+              "turn": 2087,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 83
+            },
+            {
+              "turn": 2095,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 84
+            },
+            {
+              "turn": 2107,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 85
+            },
+            {
+              "turn": 2116,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 86
+            },
+            {
+              "turn": 2124,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 87
+            },
+            {
+              "turn": 2136,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 88
+            },
+            {
+              "turn": 2153,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 89
+            },
+            {
+              "turn": 2170,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 90
+            },
+            {
+              "turn": 2176,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 91
+            },
+            {
+              "turn": 2182,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 92
+            },
+            {
+              "turn": 2190,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 93
+            },
+            {
+              "turn": 2221,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 94
+            },
+            {
+              "turn": 2241,
+              "kind": "mother_autonomous_reflection",
+              "stage": "emerging_scaffolded",
+              "version": 95
+            },
+            {
+              "turn": 2304,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 96
+            },
+            {
+              "turn": 2308,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 97
+            },
+            {
+              "turn": 2332,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 98
+            },
+            {
+              "turn": 2474,
+              "kind": "developmental_transition",
+              "from_stage": "reflective_inquiry",
+              "to_stage": "emerging_scaffolded",
+              "version": 99
+            },
+            {
+              "turn": 2525,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 100
+            },
+            {
+              "turn": 2537,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 101
+            },
+            {
+              "turn": 2543,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 102
+            },
+            {
+              "turn": 2549,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 103
+            },
+            {
+              "turn": 2571,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "infant_direct_modeling",
+              "version": 104
+            },
+            {
+              "turn": 2594,
+              "kind": "developmental_transition",
+              "from_stage": "infant_direct_modeling",
+              "to_stage": "emerging_scaffolded",
+              "version": 105
+            },
+            {
+              "turn": 2600,
+              "kind": "developmental_transition",
+              "from_stage": "emerging_scaffolded",
+              "to_stage": "reflective_inquiry",
+              "version": 106
+            },
+            {
+              "turn": 2739,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 107
+            },
+            {
+              "turn": 2749,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 108
+            },
+            {
+              "turn": 2759,
+              "kind": "mother_autonomous_reflection",
+              "stage": "reflective_inquiry",
+              "version": 109
+            },
+            {
+              "turn": 2759,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 110
+            },
+            {
+              "turn": 2839,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 111
+            },
+            {
+              "turn": 2840,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 112
+            },
+            {
+              "turn": 2842,
+              "kind": "user_override",
+              "stage": "reflective_inquiry",
+              "version": 113
+            }
+          ],
+          "gaze_pointer": {
+            "schema": 2,
+            "centered_target_v1": true,
+            "d_model": 256,
+            "d_gaze": 64,
+            "param_count": 115010,
+            "step_count": 5514,
+            "boundary_steps": 4325,
+            "target_to_action_norm": 19.242538,
+            "raw_fp_max_cos": 0.9622,
+            "rel_fp_max_cos": 0.53074,
+            "delta_unit_sep": 0.83198,
+            "baseline_g": 0.017766,
+            "mean_entropy": 1.0307,
+            "known_objects": [
+              "book",
+              "mother",
+              "tool:calculator"
+            ],
+            "target_counts": {
+              "book": 3206,
+              "mother": 3011,
+              "none": 359,
+              "tool:calculator": 21
+            },
+            "target_g_ema": {
+              "book": 0.025076,
+              "mother": 0.02492,
+              "none": 0.0,
+              "tool:calculator": 0.004347
+            },
+            "interaction_mode_counts": {
+              "quiet_reading": 250,
+              "co_reading_talk": 215,
+              "face_to_face_chat": 530,
+              "read_aloud_to_mother": 455,
+              "book_search": 371,
+              "call_book_and_pause": 250,
+              "self_talk_observing_mother": 395,
+              "quiet_self_evolution": 147,
+              "call_mother_and_pause": 109,
+              "read_aloud_solo": 316,
+              "look_at_mother": 62,
+              "inner_monologue": 212
+            },
+            "other_world_model": {},
+            "last_decision": {
+              "decision_id": "dec_in:13285",
+              "kind": "in",
+              "selected_object_ids": [
+                "book",
+                "mother"
+              ],
+              "stopped_by_policy": false,
+              "stopped_by_budget": true,
+              "path_logp": -0.697805505245924,
+              "step_probs": [
+                {
+                  "probs": {
+                    "0": 0.9954,
+                    "1": 0.0023
+                  },
+                  "stop_prob": 0.0023
+                },
+                {
+                  "probs": {
+                    "1": 0.5
+                  },
+                  "stop_prob": 0.5
+                }
+              ],
+              "sampled": true,
+              "policy_version": 1409
+            }
+          },
+          "summary_version": 0,
+          "provider_hit_rate": 0.8577810871183916,
+          "usage_totals": {
+            "reply_usage": {
+              "prompt_tokens": 4029,
+              "completion_tokens": 192,
+              "cache_hit_tokens": 3456,
+              "cache_miss_tokens": 573,
+              "total_tokens": 4221
+            },
+            "summary_usage": null,
+            "source_counts": {
+              "api": 2,
+              "local": 1,
+              "shared": 0
+            },
+            "api_calls": 2,
+            "failures": 0
+          }
+        },
+        "hnet": {
+          "schema": 1,
+          "enc_layers": 4,
+          "dec_layers": 4,
+          "target_ratio": 4.0,
+          "ratio_loss_weight": 0.25,
+          "min_seq_len": 1,
+          "router_scale": 6.0,
+          "router_thresh": 0.058757662773132324,
+          "calibrated": true,
+          "calls": 84180,
+          "last_boundary_rate": 0.260869562625885,
+          "last_compression_ratio": 3.8333332538604736,
+          "mean_boundary_rate_ema": 0.24803510308265686,
+          "effective_compression_ema": 4.031687400580366,
+          "last_ratio_loss": 1.018819808959961,
+          "residual_weight_rms": 0.04175170511007309,
+          "wiener_mean_gate": 0.08558967430144548
+        },
+        "flux_trajectory": [],
+        "dialogue_samples": [
+          {
+            "cycle": 15587,
+            "life_seconds": 22.0,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "ern on one and growth con of medical contents and clot realizes of for each of text following site Barber o",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": null,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15590,
+            "life_seconds": 67.74,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "called cell six",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": null,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15593,
+            "life_seconds": 112.12,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "rmance. Most was a single now.\nNo dom t",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": null,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15596,
+            "life_seconds": 161.87,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": "book_only",
+            "care_stage": "reflective_inquiry",
+            "care_plan_version": 113,
+            "utterance_kind": null,
+            "mirror_excerpt": "",
+            "child_text": " may disorder b",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15603,
+            "life_seconds": 252.93,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "u up with\n\"T",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15606,
+            "life_seconds": 299.2,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": " were in your las telegen notoo a",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15617,
+            "life_seconds": 351.84,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": "mirror_visible",
+            "care_stage": "reflective_inquiry",
+            "care_plan_version": 113,
+            "utterance_kind": null,
+            "mirror_excerpt": "书页：p at all.",
+            "child_text": "\n\nHe presents b",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": null,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15618,
+            "life_seconds": 376.46,
+            "channel": "event_receive",
+            "speaker": null,
+            "speaker_id": "multiple",
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "",
+            "reply_text": "That page is about pouring — the water leaves the bottle and goes into the cup. Once the bottle is empty, all the water is in the cup, and none is left behind.\n\nSo here is the same scene said another way: Mom tips the bottle, and the water runs down into the cup. The cup fills, and the bottle runs dry. Nothing was added — the water simply moved from one place to another.\n\nNow the bowl. The bowl holds milk, not water, so it stays full while the bottle goes empty. If you poured the milk out too, then the bowl would be empty and only the cup would hav",
+            "metal_g": 0.02094167470932007,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.839344262295082,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15619,
+            "life_seconds": 403.83,
+            "channel": "event_receive",
+            "speaker": null,
+            "speaker_id": "multiple",
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": [
+              {
+                "offset": 0,
+                "speaker_id": "book",
+                "addressee_id": "mengli",
+                "mask_start": 0,
+                "mask_end": 0
+              }
+            ],
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "",
+            "reply_text": "\"Her first time\" — that's the clearest thing on the page. So someone is doing something for the very first time. That's worth stopping on: first times are exactly when things feel strange and new.\n\n\"I\" again at the end of your line, so the speaker is back. Do you think it's the same person as \"her\"? If the page says \"her first time,\" someone else is watching her do it — or maybe she's telling it herself as \"I.\"\n",
+            "metal_g": 0.10861396789550781,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.839344262295082,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15622,
+            "life_seconds": 419.76,
+            "channel": "event_expression",
+            "speaker": null,
+            "speaker_id": null,
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": null,
+            "perspective_mode": "mirror_visible",
+            "care_stage": "reflective_inquiry",
+            "care_plan_version": 113,
+            "utterance_kind": null,
+            "mirror_excerpt": "书页：yanara：",
+            "child_text": "A",
+            "reply_text": null,
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.839344262295082,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          },
+          {
+            "cycle": 15623,
+            "life_seconds": 447.34,
+            "channel": "event_receive",
+            "speaker": null,
+            "speaker_id": "multiple",
+            "addressee_id": null,
+            "is_action_consequence": null,
+            "source_transitions": [
+              {
+                "offset": 0,
+                "speaker_id": "book",
+                "addressee_id": "mengli",
+                "mask_start": 0,
+                "mask_end": 0
+              }
+            ],
+            "perspective_mode": null,
+            "care_stage": null,
+            "care_plan_version": null,
+            "utterance_kind": null,
+            "mirror_excerpt": null,
+            "child_text": "",
+            "reply_text": "That page has turned into code — constructors and parentheses and that word \"this\" doing a special job. There's no story in it, just rules for a computer language.\n\nShall we leave it and find something you can see in your head?\n",
+            "metal_g": 0.0,
+            "cache_hit_tokens": null,
+            "cache_miss_tokens": null,
+            "turn_hit_rate": null,
+            "provider_hit_rate": 0.8577810871183916,
+            "caregiver_source": null,
+            "summary_version": 0,
+            "stage_changed": false
+          }
+        ],
+        "evaluation": null,
+        "restore_exact": null
+      },
+      "zero_update_reload": {
+        "cycle": 15623,
+        "checkpoint_sha256": "f83c74a60c1ece34d83a5cf252d01d835d92e4ed482fac52f2dc99541f67ff00",
+        "report_sha_matches": true,
+        "parameter_digest": "40aacb0e030785bafc43a41c6a52ed6835e20c7f5f05d1f0a9138cf98c8246d1",
+        "eval_preserves_parameters": true,
+        "sqlite_quick_check": "ok",
+        "facts64": {
+          "queries": [
+            {
+              "relation": 602,
+              "query": "episode:3603",
+              "score": -0.47317302227020264,
+              "mse": 0.1551135629415512
+            },
+            {
+              "relation": 602,
+              "query": "episode:3619",
+              "score": -0.39580807089805603,
+              "mse": 0.11155259609222412
+            },
+            {
+              "relation": 602,
+              "query": "episode:3639",
+              "score": -0.1836351603269577,
+              "mse": 0.07399964332580566
+            },
+            {
+              "relation": 602,
+              "query": "episode:3657",
+              "score": -1.4989216327667236,
+              "mse": 0.47596073150634766
+            },
+            {
+              "relation": 602,
+              "query": "episode:3708",
+              "score": -0.22957924008369446,
+              "mse": 0.08363974094390869
+            },
+            {
+              "relation": 602,
+              "query": "episode:3892",
+              "score": -0.45542073249816895,
+              "mse": 0.1655822992324829
+            },
+            {
+              "relation": 602,
+              "query": "episode:3920",
+              "score": -0.40198081731796265,
+              "mse": 0.15861102938652039
+            },
+            {
+              "relation": 602,
+              "query": "episode:3924",
+              "score": -0.2942492961883545,
+              "mse": 0.1261131465435028
+            },
+            {
+              "relation": 641,
+              "query": "episode:3017",
+              "score": -0.4982526898384094,
+              "mse": 0.1723652482032776
+            },
+            {
+              "relation": 641,
+              "query": "episode:3239",
+              "score": -0.7486388683319092,
+              "mse": 0.29763108491897583
+            },
+            {
+              "relation": 641,
+              "query": "episode:3494",
+              "score": -0.5917751789093018,
+              "mse": 0.22536174952983856
+            },
+            {
+              "relation": 641,
+              "query": "episode:3575",
+              "score": -1.140832781791687,
+              "mse": 0.38038599491119385
+            },
+            {
+              "relation": 641,
+              "query": "episode:3622",
+              "score": -0.7057833671569824,
+              "mse": 0.21723619103431702
+            },
+            {
+              "relation": 641,
+              "query": "episode:3625",
+              "score": -0.7117636203765869,
+              "mse": 0.2437482625246048
+            },
+            {
+              "relation": 641,
+              "query": "episode:3885",
+              "score": -0.3257441222667694,
+              "mse": 0.07680712640285492
+            },
+            {
+              "relation": 641,
+              "query": "episode:3896",
+              "score": -0.5514434576034546,
+              "mse": 0.1560535579919815
+            },
+            {
+              "relation": 655,
+              "query": "episode:3017",
+              "score": -0.4982526898384094,
+              "mse": 0.1723652482032776
+            },
+            {
+              "relation": 655,
+              "query": "episode:3239",
+              "score": -0.7486388683319092,
+              "mse": 0.29763108491897583
+            },
+            {
+              "relation": 655,
+              "query": "episode:3494",
+              "score": -0.5917751789093018,
+              "mse": 0.22536174952983856
+            },
+            {
+              "relation": 655,
+              "query": "episode:3575",
+              "score": -1.140832781791687,
+              "mse": 0.38038599491119385
+            },
+            {
+              "relation": 655,
+              "query": "episode:3622",
+              "score": -0.7057833671569824,
+              "mse": 0.21723619103431702
+            },
+            {
+              "relation": 655,
+              "query": "episode:3625",
+              "score": -0.7117636203765869,
+              "mse": 0.2437482625246048
+            },
+            {
+              "relation": 655,
+              "query": "episode:3885",
+              "score": -0.3257441222667694,
+              "mse": 0.07680712640285492
+            },
+            {
+              "relation": 655,
+              "query": "episode:3896",
+              "score": -0.5514434576034546,
+              "mse": 0.1560535579919815
+            },
+            {
+              "relation": 659,
+              "query": "episode:3298",
+              "score": -0.46309658885002136,
+              "mse": 0.16317686438560486
+            },
+            {
+              "relation": 659,
+              "query": "episode:3424",
+              "score": -0.5132402181625366,
+              "mse": 0.15487149357795715
+            },
+            {
+              "relation": 659,
+              "query": "episode:3505",
+              "score": -0.27016642689704895,
+              "mse": 0.11588656902313232
+            },
+            {
+              "relation": 659,
+              "query": "episode:3520",
+              "score": -0.23974141478538513,
+              "mse": 0.12068801373243332
+            },
+            {
+              "relation": 659,
+              "query": "episode:3524",
+              "score": -0.35070568323135376,
+              "mse": 0.15232521295547485
+            },
+            {
+              "relation": 659,
+              "query": "episode:3651",
+              "score": -0.1894022822380066,
+              "mse": 0.09133175015449524
+            },
+            {
+              "relation": 659,
+              "query": "episode:3770",
+              "score": -0.2754298448562622,
+              "mse": 0.12490637600421906
+            },
+            {
+              "relation": 659,
+              "query": "episode:3811",
+              "score": -0.2763352394104004,
+              "mse": 0.11241260170936584
+            },
+            {
+              "relation": 708,
+              "query": "episode:2973",
+              "score": -0.09247308224439621,
+              "mse": 0.05806617811322212
+            },
+            {
+              "relation": 708,
+              "query": "episode:3502",
+              "score": -0.3766976594924927,
+              "mse": 0.13697542250156403
+            },
+            {
+              "relation": 708,
+              "query": "episode:3548",
+              "score": -0.43729937076568604,
+              "mse": 0.15983065962791443
+            },
+            {
+              "relation": 708,
+              "query": "episode:3607",
+              "score": -0.7234748005867004,
+              "mse": 0.21768906712532043
+            },
+            {
+              "relation": 708,
+              "query": "episode:3752",
+              "score": -0.27808651328086853,
+              "mse": 0.10593849420547485
+            },
+            {
+              "relation": 708,
+              "query": "episode:3753",
+              "score": -0.2870694398880005,
+              "mse": 0.13401174545288086
+            },
+            {
+              "relation": 708,
+              "query": "episode:3789",
+              "score": -0.40917545557022095,
+              "mse": 0.13953238725662231
+            },
+            {
+              "relation": 708,
+              "query": "episode:3871",
+              "score": -0.3461914360523224,
+              "mse": 0.11592701077461243
+            },
+            {
+              "relation": 718,
+              "query": "episode:3473",
+              "score": -0.5750991106033325,
+              "mse": 0.19674405455589294
+            },
+            {
+              "relation": 718,
+              "query": "episode:3502",
+              "score": -0.3132730722427368,
+              "mse": 0.12902474403381348
+            },
+            {
+              "relation": 718,
+              "query": "episode:3684",
+              "score": -0.33191072940826416,
+              "mse": 0.12140526622533798
+            },
+            {
+              "relation": 718,
+              "query": "episode:3726",
+              "score": -0.3145858943462372,
+              "mse": 0.11881566047668457
+            },
+            {
+              "relation": 718,
+              "query": "episode:3752",
+              "score": -0.2477569431066513,
+              "mse": 0.1006380021572113
+            },
+            {
+              "relation": 718,
+              "query": "episode:3763",
+              "score": -0.4027078151702881,
+              "mse": 0.164743110537529
+            },
+            {
+              "relation": 718,
+              "query": "episode:3789",
+              "score": -0.34085386991500854,
+              "mse": 0.13533341884613037
+            },
+            {
+              "relation": 718,
+              "query": "episode:3888",
+              "score": -0.08991645276546478,
+              "mse": 0.05768080800771713
+            },
+            {
+              "relation": 746,
+              "query": "episode:3674",
+              "score": -0.03697555512189865,
+              "mse": 0.03979741409420967
+            },
+            {
+              "relation": 746,
+              "query": "episode:3707",
+              "score": -0.6897988319396973,
+              "mse": 0.2319142073392868
+            },
+            {
+              "relation": 746,
+              "query": "episode:3711",
+              "score": -0.18450415134429932,
+              "mse": 0.09640884399414062
+            },
+            {
+              "relation": 746,
+              "query": "episode:3715",
+              "score": -0.36007159948349,
+              "mse": 0.15237264335155487
+            },
+            {
+              "relation": 746,
+              "query": "episode:3753",
+              "score": -0.2909058928489685,
+              "mse": 0.13283056020736694
+            },
+            {
+              "relation": 746,
+              "query": "episode:3789",
+              "score": -0.3648776710033417,
+              "mse": 0.1312766820192337
+            },
+            {
+              "relation": 746,
+              "query": "episode:3808",
+              "score": -0.38220277428627014,
+              "mse": 0.13619530200958252
+            },
+            {
+              "relation": 746,
+              "query": "episode:3914",
+              "score": -0.22534792125225067,
+              "mse": 0.10201756656169891
+            },
+            {
+              "relation": 768,
+              "query": "episode:3556",
+              "score": -0.708121657371521,
+              "mse": 0.27190446853637695
+            },
+            {
+              "relation": 768,
+              "query": "episode:3616",
+              "score": -0.5590340495109558,
+              "mse": 0.17077605426311493
+            },
+            {
+              "relation": 768,
+              "query": "episode:3642",
+              "score": -0.5996607542037964,
+              "mse": 0.20092567801475525
+            },
+            {
+              "relation": 768,
+              "query": "episode:3654",
+              "score": -0.593120276927948,
+              "mse": 0.218516007065773
+            },
+            {
+              "relation": 768,
+              "query": "episode:3829",
+              "score": -0.6361143589019775,
+              "mse": 0.22905606031417847
+            },
+            {
+              "relation": 768,
+              "query": "episode:3837",
+              "score": -0.3919549584388733,
+              "mse": 0.1395329236984253
+            },
+            {
+              "relation": 768,
+              "query": "episode:3854",
+              "score": -0.4056200385093689,
+              "mse": 0.14422601461410522
+            },
+            {
+              "relation": 768,
+              "query": "episode:3911",
+              "score": -0.45759719610214233,
+              "mse": 0.14695122838020325
+            }
+          ],
+          "mean_score": -0.4611223933752626,
+          "mean_mse": 0.16503762104548514
+        }
+      },
+      "discovered_relations": [],
+      "current_run_linked_mother_events": [
+        {
+          "event_id": "event:2374",
+          "action_ids": [
+            "action:1097"
+          ],
+          "text": "Let me read the page with you. On this page, scientists went to Sardinia to fight malaria. They drained the swamp water and cut back the thick weeds around the streams, because that is where the mosquito larvae lived. Before the campaign, seventy-five thousand people on the island got malaria. After it finished, only nine did.\n\nThen they looked up at the wires near the ceiling and saw what else the spray had done — the houseflies were gone too. The flies died along with the mosquitoes. That is what that last sentence is about: people noticed their homes had fewer flies, and that felt like a bonus.\n\nWhich part would you like to stay with — the swamps being drained, the counting of the larvae in the lab, or the flies on the ceiling wires?\n",
+          "payload_bytes": 751,
+          "read_payload_bytes": 0,
+          "fully_read": false
+        },
+        {
+          "event_id": "event:2389",
+          "action_ids": [
+            "action:1101"
+          ],
+          "text": "That page is about pouring — the water leaves the bottle and goes into the cup. Once the bottle is empty, all the water is in the cup, and none is left behind.\n\nSo here is the same scene said another way: Mom tips the bottle, and the water runs down into the cup. The cup fills, and the bottle runs dry. Nothing was added — the water simply moved from one place to another.\n\nNow the bowl. The bowl holds milk, not water, so it stays full while the bottle goes empty. If you poured the milk out too, then the bowl would be empty and only the cup would have anything in it.\n",
+          "payload_bytes": 576,
+          "read_payload_bytes": 558,
+          "fully_read": false
+        },
+        {
+          "event_id": "event:2392",
+          "action_ids": [
+            "action:1102"
+          ],
+          "text": "That letter looks like the start of a word right there in the line. I'll read the line as it sits on the page, so you can follow the same spot with me.\n\nThen, if you'd like, we can smooth it into a full sentence together and see where the story goes next.\n",
+          "payload_bytes": 256,
+          "read_payload_bytes": 0,
+          "fully_read": false
+        }
+      ],
+      "trajectory": {
+        "metric_rows": 38,
+        "first_cycle": 15586,
+        "last_cycle": 15623,
+        "utterances": [
+          {
+            "cycle": 15587,
+            "text": "ern on one and growth con of medical contents and clot realizes of for each of text following site Barber o"
+          },
+          {
+            "cycle": 15590,
+            "text": "called cell six"
+          },
+          {
+            "cycle": 15593,
+            "text": "rmance. Most was a single now.\nNo dom t"
+          },
+          {
+            "cycle": 15596,
+            "text": " may disorder b"
+          },
+          {
+            "cycle": 15603,
+            "text": "u up with\n\"T"
+          },
+          {
+            "cycle": 15606,
+            "text": " were in your las telegen notoo a"
+          },
+          {
+            "cycle": 15617,
+            "text": "\n\nHe presents b"
+          },
+          {
+            "cycle": 15622,
+            "text": "A"
+          }
+        ],
+        "expression_feedback": [],
+        "feedback_with_nonzero_hidden_displacement": 0,
+        "feedback_with_nonzero_logits_displacement": 0,
+        "rows_mentioning_discovered_relation": []
+      }
+    }
+  },
+  "verification": {
+    "cpu_tests_passed": 58,
+    "cuda_tests_passed": 2,
+    "lean_exit_code": 0,
+    "post_membrane_fix_full_regression_passed": 61,
+    "post_membrane_fix_full_regression_seconds": 16.42
+  },
+  "interpretation": {
+    "check3_passed": false,
+    "check4_uses_constructed_outcomes": true,
+    "check4_preserves_positive_examples": false,
+    "check4_parent_composition_used": false
+  },
+  "post_run_membrane_repair": {
+    "control_s23": {
+      "unread_before": [
+        "event:2241",
+        "event:2250",
+        "event:2267",
+        "event:2305",
+        "event:2327",
+        "event:2355",
+        "event:2374"
+      ],
+      "unread_after": [],
+      "steps": [
+        [
+          {
+            "event_id": "event:2397",
+            "producer": "book",
+            "bytes": 256
+          },
+          {
+            "event_id": "event:2241",
+            "producer": "mother",
+            "bytes": 428
+          },
+          {
+            "event_id": "event:2250",
+            "producer": "mother",
+            "bytes": 239
+          },
+          {
+            "event_id": "event:2267",
+            "producer": "mother",
+            "bytes": 381
+          },
+          {
+            "event_id": "event:2305",
+            "producer": "mother",
+            "bytes": 296
+          }
+        ],
+        [
+          {
+            "event_id": "event:2398",
+            "producer": "book",
+            "bytes": 256
+          },
+          {
+            "event_id": "event:2305",
+            "producer": "mother",
+            "bytes": 345
+          },
+          {
+            "event_id": "event:2327",
+            "producer": "mother",
+            "bytes": 655
+          },
+          {
+            "event_id": "event:2355",
+            "producer": "mother",
+            "bytes": 265
+          },
+          {
+            "event_id": "event:2374",
+            "producer": "mother",
+            "bytes": 79
+          }
+        ],
+        [
+          {
+            "event_id": "event:2399",
+            "producer": "book",
+            "bytes": 910
+          },
+          {
+            "event_id": "event:2374",
+            "producer": "mother",
+            "bytes": 690
+          }
+        ]
+      ],
+      "scope": "saved real event queue replay with inert passive book base; no live policy, neural learning or checkpoint updates"
+    },
+    "discovery_s24": {
+      "unread_before": [
+        "event:2267",
+        "event:2305",
+        "event:2327",
+        "event:2355",
+        "event:2374",
+        "event:2389",
+        "event:2392"
+      ],
+      "unread_after": [],
+      "steps": [
+        [
+          {
+            "event_id": "event:2394",
+            "producer": "book",
+            "bytes": 256
+          },
+          {
+            "event_id": "event:2267",
+            "producer": "mother",
+            "bytes": 381
+          },
+          {
+            "event_id": "event:2305",
+            "producer": "mother",
+            "bytes": 632
+          },
+          {
+            "event_id": "event:2327",
+            "producer": "mother",
+            "bytes": 331
+          }
+        ],
+        [
+          {
+            "event_id": "event:2395",
+            "producer": "book",
+            "bytes": 256
+          },
+          {
+            "event_id": "event:2327",
+            "producer": "mother",
+            "bytes": 333
+          },
+          {
+            "event_id": "event:2355",
+            "producer": "mother",
+            "bytes": 265
+          },
+          {
+            "event_id": "event:2374",
+            "producer": "mother",
+            "bytes": 746
+          }
+        ],
+        [
+          {
+            "event_id": "event:2396",
+            "producer": "book",
+            "bytes": 1285
+          },
+          {
+            "event_id": "event:2374",
+            "producer": "mother",
+            "bytes": 23
+          },
+          {
+            "event_id": "event:2389",
+            "producer": "mother",
+            "bytes": 27
+          },
+          {
+            "event_id": "event:2392",
+            "producer": "mother",
+            "bytes": 265
+          }
+        ]
+      ],
+      "scope": "saved real event queue replay with inert passive book base; no live policy, neural learning or checkpoint updates"
+    }
+  },
+  "experiment_boundary": "Both natural arms used pre-queued-book reservation bug; reservation repaired after the experiment and verified on copied saved event queues. Check 3 uses constructed scalar gains and Check 4 uses constructed outcomes on real encoder features.",
+  "conclusions": [
+    "Checkpoint preservation and multi-step queue consumption validated.",
+    "Check 3: actual hidden/logits displacement zero with all latent gates closed.",
+    "Check 4: all three local cuts also suppressed positive examples; composition admission required six episodes with and without parent and used no parent slots.",
+    "Natural runs: both discovered relation tables empty and both expression_feedback learning lists empty.",
+    "Post-run queued passive book fix: seven saved unread Mother events per terminal queue fully consumed within three selected-input steps."
+  ]
+}

@@ -87,7 +87,7 @@ def _make_cn_corpus(tmp_path: Path) -> tuple[Path, bytes]:
     return p, raw
 
 
-def test_mother_reply_consumes_only_remaining_book_bytes_and_stays_contiguous(tmp_path: Path):
+def test_mother_reply_keeps_book_cursor_until_actual_reading(tmp_path: Path):
     cn_path, raw = _make_cn_corpus(tmp_path)
     base = _ArrayBaseWorld(b'English fallback text ' * 400)
     cg = _FixedCaregiver('妈妈听见啦，慢慢读。')
@@ -95,57 +95,46 @@ def test_mother_reply_consumes_only_remaining_book_bytes_and_stays_contiguous(tm
         base, caregiver=cg, sidecar_corpus=cn_path, sidecar_mix_ratio=1.0,
         mother_cooldown=0, mother_max_gap=1,
     )
-    # Prime sidecar as active book source.
     r0, c0, _ = port.take_ambient(64, 32)
     assert len(r0) == 64 and len(c0) == 32
     cur_before = port.sidecar.cursor
+    seen_before = port.sidecar.seen.copy()
 
-    # Mother responds to an explicit call; response_bytes=128, holdout_bytes=64.
     resp, cont, info = port.take('妈妈'.encode('utf-8'), 128, 64)
-    assert len(resp) == 128 and len(cont) == 64
+    assert bytes(resp).decode('utf-8') == '妈妈：妈妈听见啦，慢慢读。\n'
     assert info['channel'] == 'dsh_mother'
-    cur_after = port.sidecar.cursor
+    assert len(cont) == info['book_body_bytes'] == 0
+    assert port.sidecar.cursor == cur_before
+    np.testing.assert_array_equal(port.sidecar.seen, seen_before)
 
-    # Extract delivered book tail from response after `said` + `书页：`.
-    spans = info['envelope_mask_spans']
-    assert len(spans) == 2  # `妈妈：` and `书页：`
-    book_start_in_resp = spans[1][1]
-    book_tail = bytes(resp[book_start_in_resp:])
-    assert len(book_tail) == info['book_body_bytes']
-    delivered_book = book_tail + bytes(cont)
-
-    # Every single consumed byte from cur_before..cur_after must match delivered_book (minus any trailing UTF-8 '\n' pad).
-    raw_slice = raw[cur_before:cur_after]
-    assert delivered_book.startswith(raw_slice), 'Book bytes were skipped or disjoint between ambient and holdout!'
-    assert len(raw_slice) <= len(delivered_book) <= len(raw_slice) + 3
-
-    # Next ambient read continues seamlessly from cur_after with zero gap.
     r_next, _, _ = port.take_ambient(32, 16)
-    assert bytes(r_next).startswith(raw[cur_after:cur_after + 20])
+    assert bytes(r_next).startswith(raw[cur_before:cur_before + 20])
 
 
-def test_long_mother_reply_utf8_safe_truncation_and_zero_book_body_consumption(tmp_path: Path):
+def test_long_mother_reply_with_book_turn_keeps_utf8_and_navigation_contiguous(tmp_path: Path):
     cn_path, raw = _make_cn_corpus(tmp_path)
     base = _ArrayBaseWorld(b'English fallback text ' * 400)
     long_reply = '这是一段很长的妈妈回应，包含很多完整的中文汉字，用来测试截断后不裂字符并且书页游标不跳过正文。' * 4
-    cg = _FixedCaregiver(long_reply)
+    cg = _FixedCaregiver(f'@翻书:河边 {long_reply}')
     port = UnifiedWorldPort(
         base, caregiver=cg, sidecar_corpus=cn_path, sidecar_mix_ratio=1.0,
         mother_cooldown=0, mother_max_gap=1,
     )
     port.take_ambient(32, 16)
-    cur_before = port.sidecar.cursor
 
     resp, cont, info = port.take('妈妈'.encode('utf-8'), 128, 64)
+    assert info['mother_out'] == 'book' and info['mother_book_query'] == '河边'
     assert len(resp) == 128 and len(cont) == 64
-    # Must decode cleanly with zero replacement characters (no split UTF-8 byte!).
-    decoded_resp = bytes(resp).decode('utf-8', errors='strict')
-    assert decoded_resp.startswith('妈妈：')
-    # Holdout begins right at cur_before (zero skipped bytes!).
-    cur_after = port.sidecar.cursor
-    raw_slice = raw[cur_before:cur_after]
-    assert bytes(cont).startswith(raw_slice[:max(0, len(raw_slice) - 3)])
-    assert cur_after - cur_before <= 64 + info['book_body_bytes']
+    assert info['book_body_bytes'] == 0
+    decoded = bytes(resp).decode('utf-8', errors='strict')
+    assert decoded.startswith('妈妈：')
+    truncated = decoded[len('妈妈：'):].rstrip('\n')
+    assert truncated and len(truncated) < len(long_reply) and long_reply.startswith(truncated)
+    start, end = info['start'], port.sidecar.cursor
+    assert start < end <= start + 64
+    assert bytes(cont).startswith(raw[start:end])
+    r_next, _, _ = port.take_ambient(32, 16)
+    assert bytes(r_next).startswith(raw[end:end + 20])
 
 
 def test_roster_notice_on_book_turn_preserves_zero_skip_and_restore_roundtrip(tmp_path: Path):

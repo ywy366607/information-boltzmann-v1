@@ -34,7 +34,8 @@ def configure(engine):
     engine._latent_world_receipt = None
     engine._competing_action_roots = None
     engine._latent_teacher_selection = None
-    engine._root_native_correction_last = None
+    if not hasattr(engine, '_root_native_correction_last'):
+        engine._root_native_correction_last = None
 
 
 def _context_packet(engine, state, pre, proposal):
@@ -62,23 +63,32 @@ def _context_packet(engine, state, pre, proposal):
                            (y-s).mean(0, keepdim=True)))
         else:
             blocks.extend([torch.zeros_like(pre)]*3)
-    role = (Port.MOTHER, Port.ACTION, Port.CONDITION).index(proposal['role'])
-    scalars = [float(role == i) for i in range(3)]+[0.]*3
+    role = proposal['role']
+    # Keep the saved input width. Other open roles remain typed in the packet
+    # but have no slot among the three original role coefficients.
+    scalars = [float(role in (Port.MOTHER, Port.RESPONSE)), float(role == Port.ACTION),
+               float(role == Port.CONDITION)]+[0.]*3
     scalars += [engine.gamma, math.log1p(engine.max_utterance), len(state.valid)]
     scalars += engine.intero().detach().reshape(-1).tolist()
     scalars += torch.log1p(engine.recurrent.detach().float().square().mean(-1).sqrt()).reshape(-1).tolist()
     binding = state.binding
     identity = '' if binding is None else binding.identity
     scalars += [(b-127.5)/127.5 for b in hashlib.sha256(identity.encode()).digest()[:8]]
+    condition = torch.cat([
+        torch.zeros_like(pre) if (value := getattr(engine, name, None)) is None
+        else value.to(pre).reshape_as(pre)
+        for name in ('_event_recipient_context', '_event_reference_key')], 0)
     return dict(raw=torch.cat(blocks).detach().cpu(), scalars=scalars,
-                role=proposal['role'].value, relation=(state.identity, state.generation, state.version),
+                condition_raw=condition.detach().cpu(), endpoint_space='body', role=proposal['role'].value, relation=(state.identity, state.generation, state.version),
                 unknown=identity)
 
 
 @torch.no_grad()
 def packet(engine, state, pre, proposal, nominal, option):
     from scripts.ib_local.preview_runtime import read, tensor_key
-    anchors = (state, pre, proposal['source'], proposal['action'], proposal['target'])
+    anchors = (state, pre, proposal['source'], proposal['action'], proposal['target'],
+               *(value for name in ('_event_recipient_context', '_event_reference_key')
+                 if (value := getattr(engine, name, None)) is not None))
     key = (id(state), tuple(tensor_key(t) for t in anchors[1:]), proposal['role'].value)
     template = read(engine.model, 'latent_action_context', key,
                     lambda: _context_packet(engine, state, pre, proposal), anchors=anchors)
@@ -95,7 +105,13 @@ def features(engine, packets):
     direction = F.normalize(z, dim=-1).flatten(1)/math.sqrt(z.shape[1])
     scalars = z.new_tensor([p['scalars'] for p in packets])
     magnitude = torch.log1p(z.square().mean(-1).sqrt())
-    return torch.cat((direction, F.normalize(torch.cat((magnitude, scalars), -1), dim=-1)), -1)/math.sqrt(2)
+    condition = torch.stack([p.get('condition_raw', torch.zeros_like(p['raw'][:2]))
+                             for p in packets]).to(raw)
+    # Use the current native encoder and cancel its common bias. Old packets
+    # have zero condition: their old pairwise kernel remains unchanged.
+    encoded = engine.model.encoder(condition) - engine.model.encoder(torch.zeros_like(condition))
+    condition = F.normalize(encoded, dim=-1).flatten(1)/math.sqrt(encoded.shape[1])
+    return torch.cat((direction, F.normalize(torch.cat((magnitude, scalars, condition), -1), dim=-1)), -1)/math.sqrt(2)
 
 
 def gain_readout(model, source, delta, options):
@@ -121,11 +137,17 @@ def prior(engine, packets):
 def predict(engine, packets):
     from scripts.ib_local.native_amortized_decision import _kernel
     bank = engine.latent_action_bank
-    key = (bank['revision'], int(engine.model.memory.clock),
+    event_world = getattr(engine.world, 'event_world_v21', None) is not None
+    key = (bank['revision'], event_world, int(engine.model.memory.clock),
            tuple(p._version for p in engine.model.parameters()))
     cache = engine._latent_action_fit
     if cache is None or cache['key'] != key:
-        records = bank['records']
+        # Legacy event-world labels mix public addressed actions with physical
+        # endpoints. Retain them in the checkpoint, but do not fit a raw-body
+        # endpoint predictor with those unrecoverable labels. Native examples
+        # and non-event-world histories already use physical endpoints.
+        records = [r for r in bank['records'] if not event_world or r['kind'] != 'world'
+                   or r['packet'].get('endpoint_space') == 'body']
         if records:
             inputs = [r['packet'] for r in records]
             x = features(engine, inputs)
@@ -154,7 +176,9 @@ def predict(engine, packets):
 
 def retain(engine, p, target, kind):
     bank = engine.latent_action_bank
-    key = hashlib.sha256(p['raw'].numpy().tobytes()+repr(p['scalars']).encode()+kind.encode()).hexdigest()
+    condition = p.get('condition_raw')
+    condition_bytes = b'' if condition is None else condition.detach().cpu().numpy().tobytes()
+    key = hashlib.sha256(p['raw'].numpy().tobytes()+repr(p['scalars']).encode()+kind.encode()+condition_bytes).hexdigest()
     bank['pending'][key] = dict(packet=p, target=target.detach().cpu(), kind=kind,
                                 key=key, revision=bank['revision'])
     cap = engine.model.causal_relations.evidence_budget**2
@@ -460,7 +484,10 @@ def capture_world(engine, record):
     pre = captured[0]['raw'][:1].to(engine.model.encoder.weight)
     proposal = dict(engine._generative_query)
     proposal['role'] = Port(proposal['role'])
-    action = engine._internal_action[int(record['choice'])].reshape_as(pre)
+    actions = (engine._internal_raw_action
+               if getattr(engine.world, 'event_world_v21', None) is not None
+               else engine._internal_action)
+    action = actions[int(record['choice'])].reshape_as(pre)
     p = packet(engine, engine._program_question_state, pre, proposal, action, int(record['choice']))
     prediction, _ = predict(engine, [p])
     engine._latent_world_receipt = dict(packet=p, pre=pre.detach().cpu(),
@@ -477,9 +504,21 @@ def settle(engine, actual, *, committed):
         post = engine._wood_source.reshape_as(pre)
         action = engine._wood_action.reshape_as(pre)
         p = captured['packet']
-        q = pre.new_tensor([actual])
-        target = torch.cat(((post-pre)[0], (action-pre)[0], q))
-        retain(engine, p, target, 'world'); world = True
+        event_world = getattr(engine.world, 'event_world_v21', None) is not None
+        valid_endpoint = True
+        if event_world:
+            from scripts.ib_local.event_participation import active_expression
+            pending = active_expression(engine)
+            raw = pending.get('action') if pending is not None else None
+            valid_endpoint = (p.get('endpoint_space') == 'body'
+                              and torch.is_tensor(raw)
+                              and bool(getattr(engine, '_event_linked_reply', False)))
+            if valid_endpoint:
+                action = raw.reshape_as(pre).to(pre)
+        if valid_endpoint:
+            q = pre.new_tensor([actual])
+            target = torch.cat(((post-pre)[0], (action-pre)[0], q))
+            retain(engine, p, target, 'world'); world = True
     cap = engine.model.causal_relations.evidence_budget**2
     joined = {r['key']:r for r in [*bank['records'], *bank['pending'].values()]
               if r['revision'] >= bank['revision']-cap}

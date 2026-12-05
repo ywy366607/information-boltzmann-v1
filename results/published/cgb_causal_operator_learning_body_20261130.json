@@ -1,0 +1,98 @@
+{
+  "date": "2026-11-30",
+  "source": "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz",
+  "source_sha256": "88ca23ffd1eab408f25d0162336839381d235c844c3f4fc49d582549d0c5ef67",
+  "parameters": 31575259,
+  "unknown": "unknown:6891",
+  "queries": [
+    {
+      "identity": "episode:8674",
+      "stamp": 20119287,
+      "earlier_supports": 1
+    },
+    {
+      "identity": "episode:8673",
+      "stamp": 20119192,
+      "earlier_supports": 0
+    }
+  ],
+  "later_query": "episode:8674",
+  "later_query_causal_loss": 0.015130281448364258,
+  "support_gradient_contribution_norms": {
+    "encoder.weight": 0.5670351982116699,
+    "long_predictor.0.weight": 0.03341304883360863,
+    "long_predictor.0.bias": 0.0028333270456641912,
+    "long_predictor.2.weight": 0.031656380742788315,
+    "long_predictor.2.bias": 0.010920549742877483,
+    "mother_from_boundary.weight": 0.033861443400382996,
+    "relation_basis.condition.weight": 0.00011561989958863705,
+    "relation_basis.condition.bias": 3.878706775140017e-05,
+    "relation_basis.action.weight": 0.003369714831933379,
+    "relation_basis.gate.weight": 0.00012479806900955737,
+    "relation_basis.gate.bias": 4.1866071114782244e-05
+  },
+  "calibration": {
+    "weight": 0.0,
+    "information": -0.17967259883880615,
+    "queries": 2
+  },
+  "shared_training": {
+    "6": {
+      "queries": 2,
+      "innovation_used": false,
+      "compressed": 2,
+      "predictive_loss": 0.010655650869011879,
+      "shared_compression_loss": 0.0011533654760569334,
+      "conditional_response_loss": 0.006219041999429464,
+      "scope": "same actual revision; identity-held-out old real queries and original shared prior"
+    },
+    "7": {
+      "queries": 2,
+      "innovation_used": false,
+      "compressed": 2,
+      "predictive_loss": 0.12423750758171082,
+      "causal_support_counts": [
+        1,
+        0
+      ],
+      "adaptation": "strict earlier real supports; original differentiable conditional revision",
+      "shared_compression_loss": 0.0011533654760569334,
+      "conditional_response_loss": 0.006215612404048443,
+      "scope": "strict earlier-support adaptation at current parameters; later real revision compresses useful structure"
+    }
+  },
+  "seconds": {
+    "6": {
+      "samples": [
+        0.02966230000311043,
+        0.03143250000721309,
+        0.029453299997840077
+      ],
+      "median": 0.02966230000311043
+    },
+    "7": {
+      "samples": [
+        0.03243839999777265,
+        0.03147449999960372,
+        0.030772500002058223
+      ],
+      "median": 0.03147449999960372
+    }
+  },
+  "timing_target": null,
+  "timing_protocol": "bounded replay component with no incoming reply; one warmup; alternating old/new order; same actual queries and parameters; forward+backward without optimizer step; no whole-life throughput claim",
+  "current_U_exact": true,
+  "model_unchanged": true,
+  "optimizer_unchanged": true,
+  "sql_unchanged": true,
+  "source_unchanged": true,
+  "optimizer_steps": 0,
+  "new_world_calls": 0,
+  "full_verification_seconds": 76.16114410000591,
+  "scope": "strict earlier-support adaptation at CURRENT shared parameters; not frozen historical predictions or new-task external accuracy",
+  "code_sha256": {
+    "scripts/ib_local/finite_use_value.py": "6aae75867f09841262b5cc1f4ece06f247cb791e9313471c3c810477bdd185e8",
+    "scripts/ib_local/causal_relation_program.py": "63138615fad44bde4558babb30e0ae9ccdbab5ee0696995064bf92c0ab348bf8",
+    "scripts/ib_local/navigation_causal_program.py": "24b126f87239ba92349cb703fb4e50787716a70fa379b61ecef6a19c95484a20"
+  }
+}

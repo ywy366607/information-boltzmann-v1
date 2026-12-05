@@ -185,6 +185,10 @@ class PersistentQuestionEngine(MotherBoundaryEngine):
 
     def step(self, directions, age_ablate=False):
         row = super().step(directions, age_ablate)
+        self._store_question_receipt(row)
+        return row
+
+    def _store_question_receipt(self, row):
         m, slot = self.model.memory, row['episode_slot']
         receipt = self._question_turn_receipt
         receipt, parent_carried = carry_question_parent(
@@ -204,7 +208,6 @@ class PersistentQuestionEngine(MotherBoundaryEngine):
             parent_evidence_carried=parent_carried and bool(m.question_valid[slot]),
             correction_norm=float(self._retained_question_delta.norm()),
             actual_boundary_used=self._retained_actual_boundary_used)
-        return row
 
 
 def configure_persistent_question(engine):

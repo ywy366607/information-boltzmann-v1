@@ -28,13 +28,15 @@ import torch.nn.functional as F
 from scripts.ib_local.language_action import peek
 from scripts.ib_local.language_navigation_v2 import DialogueEngine
 from scripts.ib_local.latent_navigation_v2 import TransitionRead
-from scripts.ib_local.train_gdn_fast_table import FLOOR
+from scripts.ib_local.table_gdn import FLOOR
 
 
 class DecisionGraphV3:
     """One-byte causal rollout that also returns the injected hidden state."""
     def __init__(self, model, capture=True):
         self.model = model
+        self.decoder_input = None
+        self.pre_question_hidden = None
         device = next(model.parameters()).device
         self.capture = capture and device.type == 'cuda'
         self.state = model.initial_state(1, device=device)
@@ -62,8 +64,10 @@ class DecisionGraphV3:
             torch.cuda.current_stream().wait_stream(stream)
             self.graph = torch.cuda.CUDAGraph()
             with torch.cuda.graph(self.graph), torch.no_grad():
-                self.logits, self.next_state, _, self.h, self.read = model.predict_observed(
+                self.logits, self.next_state, details, self.h, self.read = model.predict_observed(
                     self.ids, self.state, self.table)
+                self.decoder_input = details.get('decoder_input')
+                self.pre_question_hidden = details.get('pre_question_hidden')
                 if hasattr(self, '_capture_handover_budget'):
                     from scripts.ib_local.variable_expression import handover_logits
                     self.handover_logit = handover_logits(
@@ -132,9 +136,11 @@ class DecisionGraphV3:
 
         self._graph_dec = torch.cuda.CUDAGraph()
         with torch.cuda.graph(self._graph_dec), torch.no_grad():
-            self.logits, dec_st, _, self.h, self.read = model.predict_observed_hnet_dec(
+            self.logits, dec_st, details, self.h, self.read = model.predict_observed_hnet_dec(
                 self._hnet_x_enc, self._hnet_z_bar, self.state, self.table,
                 self._hnet_inc_bar, self._hnet_f_keys, self._hnet_f_bias)
+            self.decoder_input = details.get('decoder_input')
+            self.pre_question_hidden = details.get('pre_question_hidden')
             self.state[core_end:].copy_(dec_st)
             if hasattr(self, '_capture_handover_budget'):
                 from scripts.ib_local.variable_expression import handover_logits
@@ -183,11 +189,13 @@ class DecisionGraphV3:
             if self._hnet_step_state is None:
                 self._hnet_step_state = HNetStepState()
             with hnet_step_scope(self.model, self._hnet_step_state):
-                logits, state, _, h, self.read = self.model.predict_observed(self.ids, self.state, self.table)
+                logits, state, details, h, self.read = self.model.predict_observed(self.ids, self.state, self.table)
             self._hnet_total_steps = self._hnet_step_state.steps
             self._hnet_boundaries = self._hnet_step_state.boundaries
         else:
-            logits, state, _, h, self.read = self.model.predict_observed(self.ids, self.state, self.table)
+            logits, state, details, h, self.read = self.model.predict_observed(self.ids, self.state, self.table)
+        self.decoder_input = details.get('decoder_input')
+        self.pre_question_hidden = details.get('pre_question_hidden')
         self.state.copy_(state)
         return logits[0, 0].clone(), h[0].clone()
 

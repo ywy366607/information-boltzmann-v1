@@ -184,6 +184,9 @@ class DirectReadGainEngine(CausalWoodEngine):
     def step(self,*a,**kw):
         with observer_reads(self):
             row=super().step(*a,**kw)
+        return self.finish_direct_read(row)
+
+    def finish_direct_read(self, row):
         k=self._pending_record['choice'];p=self._gain_forecast
         target=row['wood_target'][3]
         shuffled_raw=float(self._forecast['episodic_raw_shuffled'][k,3])

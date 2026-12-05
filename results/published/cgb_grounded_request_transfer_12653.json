@@ -1,0 +1,1118 @@
+{
+  "source_sha": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+  "cycle": 12653,
+  "material_sha": "d88eb31d907327e4f4051053de8d987ae23faf9d0c8f81cac3a988ed55c92108",
+  "load_seconds": 89.63028569996823,
+  "total_seconds": 237.69062629999826,
+  "arms": {
+    "reader_unrelated": {
+      "history": [
+        {
+          "title": "Adult contemporary music",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1239,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "AC radio often targets the 25\u201344 age group, the demographic that has received the most attention from advertisers since the 1960s.",
+          "question": "What age group does adult contemporary radio typically focus on?",
+          "pending_at_start": false,
+          "seconds": 2.3590547000057995
+        },
+        {
+          "title": "Portugal",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1151,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 1758 Joseph I was wounded in an attempted assassination.",
+          "question": "Who was implicated in the attempted assassination of Joseph I?",
+          "pending_at_start": false,
+          "seconds": 2.9691261000116356
+        },
+        {
+          "title": "Race and ethnicity in the United States Census",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1609,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "The biggest change in this year's census was in racial classification.",
+          "question": "What word was dropped as a racial classification in this year's census?",
+          "pending_at_start": false,
+          "seconds": 3.202745800022967
+        },
+        {
+          "title": "Czech language",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1088,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Czech's closest relative is Slovak, with which it is mutually intelligible.",
+          "question": "Which language is closest to Czech?",
+          "pending_at_start": false,
+          "seconds": 2.234918200003449
+        },
+        {
+          "title": "IBM",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1046,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 2012, Fortune ranked IBM the second largest U.S.",
+          "question": "How many employees did IBM have in 2012?",
+          "pending_at_start": false,
+          "seconds": 2.585771800018847
+        },
+        {
+          "title": "Bern",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1181,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Bern is also the capital of the Canton of Bern, the second most populous of Switzerland's cantons.",
+          "question": " What is the second most populous of Switzerland's cantons?",
+          "pending_at_start": false,
+          "seconds": 2.3302590000093915
+        }
+      ],
+      "test": [
+        {
+          "title": "Political philosophy",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1779,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Chinese political philosophy dates back to the Spring and Autumn Period, specifically with Confucius in the 6th century BC.",
+          "question": "What specifically dates back with Confucius in the 6th century BC?",
+          "pending_at_start": true,
+          "seconds": 3.3310602999990806
+        },
+        {
+          "title": "Green",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1143,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "The modern English word green comes from the Middle English and Anglo-Saxon word grene, from the same Germanic root as the words \"grass\" and \"grow\".",
+          "question": "Which old english word does the word \"green\" originate from?",
+          "pending_at_start": false,
+          "seconds": 2.230336500040721
+        },
+        {
+          "title": "Beyonc\u00e9",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1209,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "Born and raised in Houston, Texas, she performed in various singing and dancing competitions as a child, and rose to fame in the late 1990s as lead singer of R&B girl-group Destiny's Child.",
+          "question": "When did Beyonce leave Destiny's Child and become a solo singer?",
+          "pending_at_start": true,
+          "seconds": 2.009084699966479
+        },
+        {
+          "title": "Pope Paul VI",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1695,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Succeeding Pope John XXIII, he continued the Second Vatican Council which he closed in 1965, implementing its numerous reforms, and fostered improved ecumenical relations with Eastern Orthodox and Protestants, which resulted in many historic meetings and agreements.",
+          "question": "In what year did Pope Paul VI close the Second Vatican Counsel?",
+          "pending_at_start": false,
+          "seconds": 2.3163547000149265
+        },
+        {
+          "title": "Super Nintendo Entertainment System",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1245,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "It was released in Brazil on September 2, 1992, by Playtronic.",
+          "question": "When was the SNES released in the US?",
+          "pending_at_start": true,
+          "seconds": 1.9827413999591954
+        },
+        {
+          "title": "Philadelphia",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1102,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "In 1682, William Penn founded the city to serve as capital of the Pennsylvania Colony.",
+          "question": "Who founded Philadelphia?",
+          "pending_at_start": false,
+          "seconds": 2.814139499969315
+        },
+        {
+          "title": "Baptists",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1481,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Other tenets of Baptist churches include soul competency (liberty), salvation through faith alone, Scripture alone as the rule of faith and practice, and the autonomy of the local congregation.",
+          "question": "Soul competency (liberty), salvation through faith alone, Scripture alone as the rule of faith and practice, and the autonomy of the local congregation what examples of what?",
+          "pending_at_start": true,
+          "seconds": 1.848523100023158
+        },
+        {
+          "title": "Bermuda",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1670,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Subsequent Spanish or other European parties are believed to have released pigs there, which had become feral and abundant on the island by the time European settlement began.",
+          "question": "What animal did the Spaniards or other Europeans bring to the island that then became wild inhabitants?",
+          "pending_at_start": false,
+          "seconds": 2.564885800005868
+        },
+        {
+          "title": "Culture",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1413,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "War or competition over resources may impact technological development or social dynamics.",
+          "question": "What may impact social dynamics and technical development?",
+          "pending_at_start": true,
+          "seconds": 2.6591770999948494
+        }
+      ]
+    },
+    "reader_related": {
+      "history": [
+        {
+          "title": "Adult contemporary music",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1239,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "AC radio often targets the 25\u201344 age group, the demographic that has received the most attention from advertisers since the 1960s.",
+          "question": "What age group does adult contemporary radio typically focus on?",
+          "pending_at_start": false,
+          "seconds": 2.2873643999919295
+        },
+        {
+          "title": "Portugal",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1151,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 1758 Joseph I was wounded in an attempted assassination.",
+          "question": "Who was implicated in the attempted assassination of Joseph I?",
+          "pending_at_start": false,
+          "seconds": 2.9165681999875233
+        },
+        {
+          "title": "Race and ethnicity in the United States Census",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1609,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "The biggest change in this year's census was in racial classification.",
+          "question": "What word was dropped as a racial classification in this year's census?",
+          "pending_at_start": false,
+          "seconds": 3.172273900010623
+        },
+        {
+          "title": "Czech language",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1088,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Czech's closest relative is Slovak, with which it is mutually intelligible.",
+          "question": "Which language is closest to Czech?",
+          "pending_at_start": false,
+          "seconds": 2.1857610999722965
+        },
+        {
+          "title": "IBM",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1046,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 2012, Fortune ranked IBM the second largest U.S.",
+          "question": "How many employees did IBM have in 2012?",
+          "pending_at_start": false,
+          "seconds": 2.4187218000297435
+        },
+        {
+          "title": "Bern",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1181,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Bern is also the capital of the Canton of Bern, the second most populous of Switzerland's cantons.",
+          "question": " What is the second most populous of Switzerland's cantons?",
+          "pending_at_start": false,
+          "seconds": 2.3773816999746487
+        }
+      ],
+      "test": [
+        {
+          "title": "Political philosophy",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1779,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Chinese political philosophy dates back to the Spring and Autumn Period, specifically with Confucius in the 6th century BC.",
+          "question": "What specifically dates back with Confucius in the 6th century BC?",
+          "pending_at_start": true,
+          "seconds": 3.3342516000266187
+        },
+        {
+          "title": "Green",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1143,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "The modern English word green comes from the Middle English and Anglo-Saxon word grene, from the same Germanic root as the words \"grass\" and \"grow\".",
+          "question": "Which old english word does the word \"green\" originate from?",
+          "pending_at_start": false,
+          "seconds": 2.1874762999941595
+        },
+        {
+          "title": "Beyonc\u00e9",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1209,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "Born and raised in Houston, Texas, she performed in various singing and dancing competitions as a child, and rose to fame in the late 1990s as lead singer of R&B girl-group Destiny's Child.",
+          "question": "When did Beyonce leave Destiny's Child and become a solo singer?",
+          "pending_at_start": true,
+          "seconds": 1.9730239999480546
+        },
+        {
+          "title": "Pope Paul VI",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1695,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Succeeding Pope John XXIII, he continued the Second Vatican Council which he closed in 1965, implementing its numerous reforms, and fostered improved ecumenical relations with Eastern Orthodox and Protestants, which resulted in many historic meetings and agreements.",
+          "question": "In what year did Pope Paul VI close the Second Vatican Counsel?",
+          "pending_at_start": false,
+          "seconds": 2.465075899963267
+        },
+        {
+          "title": "Super Nintendo Entertainment System",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1245,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "It was released in Brazil on September 2, 1992, by Playtronic.",
+          "question": "When was the SNES released in the US?",
+          "pending_at_start": true,
+          "seconds": 2.149327599967364
+        },
+        {
+          "title": "Philadelphia",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1102,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "In 1682, William Penn founded the city to serve as capital of the Pennsylvania Colony.",
+          "question": "Who founded Philadelphia?",
+          "pending_at_start": false,
+          "seconds": 2.4499418000341393
+        },
+        {
+          "title": "Baptists",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1481,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Other tenets of Baptist churches include soul competency (liberty), salvation through faith alone, Scripture alone as the rule of faith and practice, and the autonomy of the local congregation.",
+          "question": "Soul competency (liberty), salvation through faith alone, Scripture alone as the rule of faith and practice, and the autonomy of the local congregation what examples of what?",
+          "pending_at_start": true,
+          "seconds": 1.8128800999838859
+        },
+        {
+          "title": "Bermuda",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1670,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Subsequent Spanish or other European parties are believed to have released pigs there, which had become feral and abundant on the island by the time European settlement began.",
+          "question": "What animal did the Spaniards or other Europeans bring to the island that then became wild inhabitants?",
+          "pending_at_start": false,
+          "seconds": 2.5613373999949545
+        },
+        {
+          "title": "Culture",
+          "contacts": 2,
+          "path": [
+            "reader",
+            "read"
+          ],
+          "wire_bytes": 1413,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "War or competition over resources may impact technological development or social dynamics.",
+          "question": "What may impact social dynamics and technical development?",
+          "pending_at_start": true,
+          "seconds": 2.6654381999978796
+        }
+      ]
+    },
+    "note_unrelated": {
+      "history": [
+        {
+          "title": "Adult contemporary music",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1239,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "AC radio often targets the 25\u201344 age group, the demographic that has received the most attention from advertisers since the 1960s.",
+          "question": "What age group does adult contemporary radio typically focus on?",
+          "pending_at_start": false,
+          "seconds": 2.2108516999869607
+        },
+        {
+          "title": "Portugal",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1151,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 1758 Joseph I was wounded in an attempted assassination.",
+          "question": "Who was implicated in the attempted assassination of Joseph I?",
+          "pending_at_start": false,
+          "seconds": 2.860333399963565
+        },
+        {
+          "title": "Race and ethnicity in the United States Census",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1609,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "The biggest change in this year's census was in racial classification.",
+          "question": "What word was dropped as a racial classification in this year's census?",
+          "pending_at_start": false,
+          "seconds": 3.199540600006003
+        },
+        {
+          "title": "Czech language",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1088,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Czech's closest relative is Slovak, with which it is mutually intelligible.",
+          "question": "Which language is closest to Czech?",
+          "pending_at_start": false,
+          "seconds": 2.1366629999829456
+        },
+        {
+          "title": "IBM",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1046,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 2012, Fortune ranked IBM the second largest U.S.",
+          "question": "How many employees did IBM have in 2012?",
+          "pending_at_start": false,
+          "seconds": 2.372120299958624
+        },
+        {
+          "title": "Bern",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1181,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Bern is also the capital of the Canton of Bern, the second most populous of Switzerland's cantons.",
+          "question": " What is the second most populous of Switzerland's cantons?",
+          "pending_at_start": false,
+          "seconds": 2.363256700045895
+        }
+      ],
+      "test": [
+        {
+          "title": "Political philosophy",
+          "contacts": 3,
+          "path": [
+            "reader",
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1896,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Chinese political philosophy was developed as a response to the social and political breakdown of the country characteristic of the Spring and Autumn Period and the Warring States period.",
+          "question": "Chinese political philosophy was developed as a response to what?",
+          "pending_at_start": true,
+          "seconds": 3.6205952999880537
+        },
+        {
+          "title": "Green",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1095,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "It is the color of living grass and leaves and as a result is the color most associated with springtime, growth and nature.",
+          "question": "Which season is green most commonly associated with?",
+          "pending_at_start": false,
+          "seconds": 2.1370495000155643
+        },
+        {
+          "title": "Beyonc\u00e9",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1093,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "Managed by her father, Mathew Knowles, the group became one of the world's best-selling girl groups of all time.",
+          "question": "When did Beyonce start becoming popular?",
+          "pending_at_start": true,
+          "seconds": 2.037244000006467
+        },
+        {
+          "title": "Pope Paul VI",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1670,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Pope Paul VI (Latin: Paulus VI; Italian: Paolo VI), born Giovanni Battista Enrico Antonio Maria Montini (Italian pronunciation: [d\u0292io\u02c8vani ba\u02c8tista en\u02c8riko an\u02c8tonjo mar\u02c8ija mon\u02c8tini]; 26 September 1897 \u2013 6 August 1978), reigned as Pope from 21 June 1963 to his death in 1978.",
+          "question": "On What date was Pope Paul VI born?",
+          "pending_at_start": false,
+          "seconds": 2.4001326000434346
+        },
+        {
+          "title": "Super Nintendo Entertainment System",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1380,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "In Japan, the system is called the Super Famicom (Japanese: \u30b9\u30fc\u30d1\u30fc\u30d5\u30a1\u30df\u30b3\u30f3, Hepburn: S\u016bp\u0101 Famikon?, officially adopting the abbreviated name of its predecessor, the Family Computer), or SFC for short.",
+          "question": "What was the SNES called in Japan?",
+          "pending_at_start": true,
+          "seconds": 2.1722542000352405
+        },
+        {
+          "title": "Philadelphia",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1249,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Philadelphia played an instrumental role in the American Revolution as a meeting place for the Founding Fathers of the United States, who signed the Declaration of Independence in 1776 and the Constitution in 1787.",
+          "question": "What role did Philadelphia play in the American Revolution?",
+          "pending_at_start": false,
+          "seconds": 2.3295953000197187
+        },
+        {
+          "title": "Baptists",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1519,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Baptists are individuals who comprise a group of Christian denominations and churches that subscribe to a doctrine that baptism should be performed only for professing believers (believer's baptism, as opposed to infant baptism), and that it must be done by complete immersion (as opposed to affusion or sprinkling).",
+          "question": "What individuals subscribe to a doctrine that baptism should be performed only for professing believers?",
+          "pending_at_start": true,
+          "seconds": 1.7468062000116333
+        },
+        {
+          "title": "Bermuda",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1587,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "The first known European explorer to reach Bermuda was Spanish sea captain Juan de Berm\u00fadez in 1503, after whom the islands are named.",
+          "question": "The first known European explorer to reach Bermuda was of what nationality?",
+          "pending_at_start": false,
+          "seconds": 2.653436900000088
+        },
+        {
+          "title": "Culture",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1451,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "For example, hamburgers, fast food in the United States, seemed exotic when introduced into China.",
+          "question": "In the example given, what seemed exotic when introduced into China but is common in the United States?",
+          "pending_at_start": true,
+          "seconds": 2.4739878000109456
+        }
+      ]
+    },
+    "note_related": {
+      "history": [
+        {
+          "title": "Adult contemporary music",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1239,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "AC radio often targets the 25\u201344 age group, the demographic that has received the most attention from advertisers since the 1960s.",
+          "question": "What age group does adult contemporary radio typically focus on?",
+          "pending_at_start": false,
+          "seconds": 2.1728816000395454
+        },
+        {
+          "title": "Portugal",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1151,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 1758 Joseph I was wounded in an attempted assassination.",
+          "question": "Who was implicated in the attempted assassination of Joseph I?",
+          "pending_at_start": false,
+          "seconds": 2.9270579000003636
+        },
+        {
+          "title": "Race and ethnicity in the United States Census",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1609,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "The biggest change in this year's census was in racial classification.",
+          "question": "What word was dropped as a racial classification in this year's census?",
+          "pending_at_start": false,
+          "seconds": 3.152980500017293
+        },
+        {
+          "title": "Czech language",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1088,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Czech's closest relative is Slovak, with which it is mutually intelligible.",
+          "question": "Which language is closest to Czech?",
+          "pending_at_start": false,
+          "seconds": 2.177775099989958
+        },
+        {
+          "title": "IBM",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1046,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "In 2012, Fortune ranked IBM the second largest U.S.",
+          "question": "How many employees did IBM have in 2012?",
+          "pending_at_start": false,
+          "seconds": 2.5010427000233904
+        },
+        {
+          "title": "Bern",
+          "contacts": 4,
+          "path": [
+            "reader",
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1181,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "Bern is also the capital of the Canton of Bern, the second most populous of Switzerland's cantons.",
+          "question": " What is the second most populous of Switzerland's cantons?",
+          "pending_at_start": false,
+          "seconds": 2.4139154000440612
+        }
+      ],
+      "test": [
+        {
+          "title": "Political philosophy",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1827,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Chinese political philosophy was developed as a response to the social and political breakdown of the country characteristic of the Spring and Autumn Period and the Warring States period.",
+          "question": "Chinese political philosophy was developed as a response to what?",
+          "pending_at_start": true,
+          "seconds": 3.35615540004801
+        },
+        {
+          "title": "Green",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1095,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "It is the color of living grass and leaves and as a result is the color most associated with springtime, growth and nature.",
+          "question": "Which season is green most commonly associated with?",
+          "pending_at_start": false,
+          "seconds": 2.193507399992086
+        },
+        {
+          "title": "Beyonc\u00e9",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1093,
+          "clarified": true,
+          "success": false,
+          "native_citation_correct": false,
+          "lexical_citation_correct": false,
+          "quote": "Managed by her father, Mathew Knowles, the group became one of the world's best-selling girl groups of all time.",
+          "question": "When did Beyonce start becoming popular?",
+          "pending_at_start": true,
+          "seconds": 2.0460567999980412
+        },
+        {
+          "title": "Pope Paul VI",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1670,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Pope Paul VI (Latin: Paulus VI; Italian: Paolo VI), born Giovanni Battista Enrico Antonio Maria Montini (Italian pronunciation: [d\u0292io\u02c8vani ba\u02c8tista en\u02c8riko an\u02c8tonjo mar\u02c8ija mon\u02c8tini]; 26 September 1897 \u2013 6 August 1978), reigned as Pope from 21 June 1963 to his death in 1978.",
+          "question": "On What date was Pope Paul VI born?",
+          "pending_at_start": false,
+          "seconds": 2.5514177000150084
+        },
+        {
+          "title": "Super Nintendo Entertainment System",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1380,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "In Japan, the system is called the Super Famicom (Japanese: \u30b9\u30fc\u30d1\u30fc\u30d5\u30a1\u30df\u30b3\u30f3, Hepburn: S\u016bp\u0101 Famikon?, officially adopting the abbreviated name of its predecessor, the Family Computer), or SFC for short.",
+          "question": "What was the SNES called in Japan?",
+          "pending_at_start": true,
+          "seconds": 2.178833600017242
+        },
+        {
+          "title": "Philadelphia",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1249,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Philadelphia played an instrumental role in the American Revolution as a meeting place for the Founding Fathers of the United States, who signed the Declaration of Independence in 1776 and the Constitution in 1787.",
+          "question": "What role did Philadelphia play in the American Revolution?",
+          "pending_at_start": false,
+          "seconds": 2.3930453000357375
+        },
+        {
+          "title": "Baptists",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1519,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": false,
+          "lexical_citation_correct": true,
+          "quote": "Baptists are individuals who comprise a group of Christian denominations and churches that subscribe to a doctrine that baptism should be performed only for professing believers (believer's baptism, as opposed to infant baptism), and that it must be done by complete immersion (as opposed to affusion or sprinkling).",
+          "question": "What individuals subscribe to a doctrine that baptism should be performed only for professing believers?",
+          "pending_at_start": true,
+          "seconds": 1.7558980000321753
+        },
+        {
+          "title": "Bermuda",
+          "contacts": 3,
+          "path": [
+            "note",
+            "search",
+            "read"
+          ],
+          "wire_bytes": 1587,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "The first known European explorer to reach Bermuda was Spanish sea captain Juan de Berm\u00fadez in 1503, after whom the islands are named.",
+          "question": "The first known European explorer to reach Bermuda was of what nationality?",
+          "pending_at_start": false,
+          "seconds": 2.608156299975235
+        },
+        {
+          "title": "Culture",
+          "contacts": 2,
+          "path": [
+            "note",
+            "read"
+          ],
+          "wire_bytes": 1451,
+          "clarified": true,
+          "success": true,
+          "native_citation_correct": true,
+          "lexical_citation_correct": true,
+          "quote": "For example, hamburgers, fast food in the United States, seemed exotic when introduced into China.",
+          "question": "In the example given, what seemed exotic when introduced into China but is common in the United States?",
+          "pending_at_start": true,
+          "seconds": 2.52069209999172
+        }
+      ]
+    }
+  }
+}

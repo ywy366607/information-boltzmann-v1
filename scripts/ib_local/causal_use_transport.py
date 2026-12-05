@@ -27,14 +27,19 @@ def begin(engine):
         raise ValueError('transport audit requires the actual shared unknown binding')
     facts = tuple(clone_fact(f) for f in mechanism_evidence(engine.model, state, Port.MOTHER))
     receipt = engine.causal_use_pending
-    selected = {q['identity']: q for q in receipt['queries']}
+    if receipt['arm'] == 'C2':
+        finite = receipt['finite']
+        scores = {f.fact_id: score for f, score in zip(finite['facts'], finite['before_action'])}
+    else:
+        scores = {q['identity']: float(log_score(q['before'], q['target']).mean()) for q in receipt['queries']}
+    selected = receipt['choice']
+    x = engine._program_forecasts['path']['mother']['query']
     engine._use_transport_pending = dict(
         state=replace(state, constraints=facts, extra=(), evidence_bound=True,
                       organization=None, variable_uses=()),
-        queries=tuple(f for f in facts if f.fact_id in selected),
-        initial_scores={key: float(log_score(q['before'], q['target']).mean())
-                        for key, q in selected.items()},
-        predicted_x=receipt['incoming_x'].clone(),
+        queries=tuple(f for f in facts if f.fact_id in scores),
+        initial_scores=scores,
+        predicted_x=x[selected:selected+1].detach().clone(),
         prediction_event=receipt['prediction_event'])
 
 
@@ -80,6 +85,11 @@ def finish(engine, row):
             supports=supports))
     actual_d = mechanism(engine.model, state, incoming.source, incoming.action,
                          ridge=engine.relation_ridge)
+    act_q = actual_d['query']
+    pred_x = pending['predicted_x']
+    common_dim = min(act_q.shape[-1], pred_x.shape[-1])
+    feat_change = float((act_q[..., :common_dim] - pred_x[..., :common_dim]).norm())
+    dim_changed = act_q.shape[-1] != pred_x.shape[-1]
     count = len(values)
     row['use_transport'] = dict(schema=1, committed=True, unknown=state.binding.identity,
         measurement_event=('finite_U_commit_before_value_fit' if
@@ -91,7 +101,10 @@ def finish(engine, row):
               for key in ('append_gain', 'release_effect', 'actual_U_gain', 'representation_shift')},
         decomposition_residual=max((abs(q['actual_U_gain']-q['append_gain']-q['release_effect'])
                                     for q in values), default=0.),
-        incoming_feature_change=float((actual_d['query']-pending['predicted_x']).norm()),
+        incoming_feature_change=feat_change,
+        **({'feature_dimension_changed': True,
+            'predicted_feature_dim': int(pred_x.shape[-1]),
+            'actual_feature_dim': int(act_q.shape[-1])} if dim_changed else {}),
         coordinate_contract='three end-of-event scores share current parameters and target; '
                             'before-action score is separately labelled representation shift')
     del engine._use_transport_pending

@@ -76,7 +76,7 @@ def value(engine, state, source, action, mother, distribution, momentum):
         if len(source)!=1:raise ValueError('native joint successor requires one original typed branch')
         points,weights,geometry_trace=joint_quadrature(engine,state,source,action,mother,distribution)
     else:
-        points,weights=quadrature(distribution,engine.joint_proposal_budget)
+        points,weights=quadrature(distribution,engine.successor_sample_budget)
     b,k,d=points.shape
     def expand(tensor):
         return tensor[:,None].expand(b,k,*tensor.shape[1:]).reshape(b*k,*tensor.shape[1:])
@@ -85,7 +85,7 @@ def value(engine, state, source, action, mother, distribution, momentum):
     # Centering makes a constant downstream value exact for every branch mass.
     reference=values[:,:1]
     expected=reference[:,0]+((values-reference)*weights).sum(-1)
-    engine.successor_distribution_last=dict(schema=1,budget=int(engine.joint_proposal_budget),
+    engine.successor_distribution_last=dict(schema=1,budget=int(engine.successor_sample_budget),
         branches=k,weights=weights.tolist(),values=values.tolist(),expected=expected.tolist(),
         df=float(torch.as_tensor(distribution['df']).detach()),
         scale_mean=float(distribution['scale2'].mean()),

@@ -15,11 +15,13 @@ import urllib.request
 from scripts.ib_local.mother_reply_world import (
     RESPONSIVE_SYSTEM, RESPONSIVE_SYSTEM_V2, RESPONSIVE_SYSTEM_V3,
     RESPONSIVE_TAIL_V3, UMWELT_MOTHER_SYSTEM_V1, UMWELT_MOTHER_SYSTEM_V2,
-    UMWELT_MOTHER_SYSTEM_V2_EN,
+    UMWELT_MOTHER_SYSTEM_V2_EN, UMWELT_MOTHER_SYSTEM_V3, UMWELT_MOTHER_SYSTEM_V3_EN,
 )
 
 
 DEFAULT_ENDPOINT = 'http://127.0.0.1:8900'
+MOTHER_SPEECH_POLICIES = ('umwelt_mother_v3', 'umwelt_mother_v3_en')
+DEFAULT_MOTHER_SPEECH_TOKENS = 4096
 DEFAULT_SETTINGS = dict(model='deepseek-flash', temperature=.7, max_tokens=120,
                         context_tokens=8192, headroom_tokens=1024,
                         retain_tokens=2048, summary_tokens=512)
@@ -55,7 +57,9 @@ def policy_prompt(policy):
                    responsive_v3=RESPONSIVE_SYSTEM_V3 + '\n\n' + RESPONSIVE_TAIL_V3,
                    umwelt_mother_v1=UMWELT_MOTHER_SYSTEM_V1,
                    umwelt_mother_v2=UMWELT_MOTHER_SYSTEM_V2,
-                   umwelt_mother_v2_en=UMWELT_MOTHER_SYSTEM_V2_EN)
+                   umwelt_mother_v2_en=UMWELT_MOTHER_SYSTEM_V2_EN,
+                   umwelt_mother_v3=UMWELT_MOTHER_SYSTEM_V3,
+                   umwelt_mother_v3_en=UMWELT_MOTHER_SYSTEM_V3_EN)
     if policy not in prompts:
         raise ValueError('DSH migration needs an explicit responsive caregiver policy')
     return prompts[policy]
@@ -96,7 +100,11 @@ class DshMother:
             raise ValueError('an independent caregiver branch identity is required')
         self.policy = policy
         self.settings = dict(DEFAULT_SETTINGS, **(settings or {}))
-        if policy in ('umwelt_mother_v2', 'umwelt_mother_v2_en'):
+        if policy in MOTHER_SPEECH_POLICIES:
+            self.settings['temperature'] = 1.0
+            if 'max_tokens' not in (settings or {}):
+                self.settings['max_tokens'] = DEFAULT_MOTHER_SPEECH_TOKENS
+        elif policy in ('umwelt_mother_v2', 'umwelt_mother_v2_en'):
             self.settings['temperature'] = 1.0
             if 'max_tokens' not in (settings or {}):
                 self.settings['max_tokens'] = 180
@@ -111,6 +119,8 @@ class DshMother:
         self.turn_count = 0
         self.last_pair = None
         self.last_telemetry = {}
+        self.last_speech_end = None
+        self._speaking_step = None
         self.usage_totals = None
         self.pending = None
         self._migration = []
@@ -175,7 +185,10 @@ class DshMother:
         if self.checkpoint_ref is not None:
             raise ValueError('changing a committed DSH persona requires a new explicit migration')
         self.policy = policy
-        if policy in ('umwelt_mother_v2', 'umwelt_mother_v2_en'):
+        if policy in MOTHER_SPEECH_POLICIES:
+            self.settings['temperature'] = 1.0
+            self.settings['max_tokens'] = DEFAULT_MOTHER_SPEECH_TOKENS
+        elif policy in ('umwelt_mother_v2', 'umwelt_mother_v2_en'):
             self.settings['temperature'] = 1.0
             self.settings['max_tokens'] = max(180, int(self.settings.get('max_tokens', 180)))
         elif policy == 'umwelt_mother_v1':
@@ -185,7 +198,45 @@ class DshMother:
         else:
             self.settings['temperature'] = 0.
 
-    def reply(self, transcript):
+    def migrate_policy(self, policy, *, reset_history: bool = False):
+        """Migrate caregiver persona explicitly; optionally start a fresh DSH branch."""
+        policy_prompt(policy)
+        if reset_history:
+            if not self.branch_id.endswith('-v3'):
+                self.branch_id = f'{self.branch_id}-v3'
+            self.checkpoint_ref = None
+            self._ready = False
+            self._migration = []
+            self.last_pair = None
+            self.pending = None
+        self.set_policy(policy)
+
+    def _stream(self, payload, on_speech):
+        if self._transport is not None:
+            return self._transport('speak', copy.deepcopy(payload), on_speech)
+        request = urllib.request.Request(
+            f'{self.endpoint_url}/api/mengli/speak',
+            data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
+            headers={'Content-Type': 'application/json'},
+        )
+        # A partial delivery cannot be retried as a fresh turn.
+        with urllib.request.urlopen(request, timeout=120) as response:
+            for line in response:
+                frame = json.loads(line)
+                if 'delta' in frame:
+                    on_speech(frame['delta'])
+                elif 'result' in frame:
+                    return frame['result']
+                elif 'error' in frame:
+                    raise RuntimeError(f'caregiver speech failed: {frame["error"]}')
+        raise RuntimeError('caregiver speech ended without a receipt')
+
+    def interrupt_speech(self):
+        if (step := self._speaking_step) is None:
+            return False
+        return bool(self._call('interrupt', dict(branch_id=self.branch_id, step_id=step)).get('cancelled'))
+
+    def reply(self, transcript, *, on_speech=None):
         turns = [[str(who), str(text)] for who, text in transcript]
         if not turns or turns[-1][0] != 'child':
             raise ValueError('a caregiver request must end in the actual child turn')
@@ -199,11 +250,21 @@ class DshMother:
         self._restore()
         step_id = fingerprint(dict(branch_id=self.branch_id,
                                    checkpoint_ref=self.checkpoint_ref, transcript=turns))
-        result = self._call('prepare', dict(branch_id=self.branch_id,
+        payload = dict(branch_id=self.branch_id,
             checkpoint_ref=copy.deepcopy(self.checkpoint_ref), step_id=step_id,
-            transcript=turns[-1][1]))
+            transcript=turns[-1][1])
+        if on_speech is None:
+            result = self._call('prepare', payload)
+        else:
+            self._speaking_step = step_id
+            try:
+                result = self._stream(payload, on_speech)
+            finally:
+                self._speaking_step = None
         raw, delivered = result['raw'], result['delivered']
-        if not isinstance(raw, str) or not raw.strip() or delivered != raw.strip():
+        self.last_speech_end = result.get('speech_end')
+        if (not isinstance(raw, str) or delivered != raw.strip()
+                or (not delivered and self.last_speech_end != 'interrupted')):
             raise RuntimeError('caregiver harness returned an invalid real reply')
         self.pending = dict(step_id=step_id, transcript_key=key,
                             child=turns[-1][1], raw=raw, delivered=delivered)
@@ -287,17 +348,17 @@ class DshMother:
             if saved.get('schema') != 1:
                 raise ValueError('incompatible saved DSH caregiver settings')
             saved_s = saved.get('settings')
-            window_resize_only = (
+            budget_resize = (
                 isinstance(saved_s, dict)
                 and (
                     int(self.settings.get('context_tokens', 0)) != int(saved_s.get('context_tokens', 0))
                     or self.settings.get('retain_tokens') != saved_s.get('retain_tokens')
+                    or self.settings.get('max_tokens') != saved_s.get('max_tokens')
                 )
                 and self.settings.get('model') == saved_s.get('model')
                 and self.settings.get('temperature') == saved_s.get('temperature')
-                and self.settings.get('max_tokens') == saved_s.get('max_tokens')
             )
-            if saved_s != self.settings and not window_resize_only:
+            if saved_s != self.settings and not budget_resize:
                 raise ValueError('incompatible saved DSH caregiver settings')
             if state.get('policy') != self.policy:
                 raise ValueError('caregiver policy differs from saved DSH world')

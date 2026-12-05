@@ -7,6 +7,51 @@ import torch
 from scripts.ib_local.hnet_chunking import HNetDynamicChunker, hnet_bypass
 
 
+def test_observation_chunks_keep_router_budget_and_preceding_dechunk_state():
+    from scripts.ib_local.hnet_chunking import HNetStepState
+
+    torch.manual_seed(44)
+    router = HNetDynamicChunker(16, target_ratio=4., router_thresh_init=-1.)
+    router.calibrated.fill_(True)
+    x = torch.randn(1, 160, 16)
+    incoming = torch.randn(1, 160, 3, 4)
+    with torch.no_grad():
+        p, b, _ = router.route(x)
+        full = router.chunk(x, p, b, incoming)
+        reference, selected = router.dechunk(2 * full['x_chunk'], full, full['incoming_chunk'])
+        stream = HNetStepState()
+        stream.observation_length = x.shape[1]
+        out, causal_field, decisions = [], [], []
+        for start, end in ((0, 41), (41, 117), (117, 160)):
+            block = x[:, start:end]
+            prob, mask, _ = router.route(block, stream=stream)
+            pack = router.chunk(block, prob, mask, incoming[:, start:end])
+            y, field = router.dechunk(2 * pack['x_chunk'], pack, pack['incoming_chunk'], stream=stream)
+            out.append(y)
+            causal_field.append(field)
+            decisions.append(mask)
+        assert torch.equal(torch.cat(decisions, 1), b)
+        torch.testing.assert_close(torch.cat(out, 1), reference)
+        torch.testing.assert_close(torch.cat(causal_field, 1), selected)
+
+
+def test_no_grad_reference_read_does_not_assimilate_router_statistics():
+    router = HNetDynamicChunker(16, target_ratio=4.)
+    router.calibrated.fill_(True)
+    before = {k:v.clone() for k,v in router.state_dict().items()}
+    x = torch.randn(1, 48, 16)
+    with torch.no_grad():
+        p_read, b_read, _ = router.route(x)
+    for k,v in router.state_dict().items():
+        assert torch.equal(v, before[k]), k
+    p_learn, b_learn, loss = router.route(x)
+    torch.testing.assert_close(p_read, p_learn)
+    assert torch.equal(b_read, b_learn)
+    assert int(router.calls) == 1
+    loss.backward()
+    assert router.router_thresh.grad is not None
+
+
 def test_causality_zero_future_leakage():
     torch.manual_seed(0)
     for B in (1, 3):

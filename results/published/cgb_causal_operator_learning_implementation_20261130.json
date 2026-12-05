@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-30",
+  "schema": 7,
+  "operation": "original bounded real queries learn from strictly earlier raw supports through the same shared representation/residual/ridge/solve; useful later revision still compresses into the same shared base",
+  "strategy": "shared transferable law plus a learned absorption operator supports new bindings without independently relearning every binding; original real evidence acquisition, actual U and delayed credit remain coupled",
+  "distinction": "current-parameter support chronology, not historical prequential accuracy; full support-gradient contribution compared with detached-support control",
+  "preservation": "saved schemas 1-6 and issued pending laws; original optimizer/reward/actual-current-U and same query budget",
+  "math": {
+    "declarations": [
+      "prefix_no_self",
+      "earlier_data_determines_prefix",
+      "future_data_cannot_change_operator",
+      "normal_step_identity",
+      "normal_step_solution",
+      "joint_readout_change",
+      "adaptation_descent",
+      "readout_credit_decomposition",
+      "bounded_operator_invoice"
+    ],
+    "compiled": true,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "role": "strict raw-support invariance, exact finite joint update identities, conditional descent and fully paid bounded solves",
+    "scaling_bridge": "GoalBindingComposition.original_evolve_inverse_family_escape and original growing closure",
+    "premises": [
+      "physical family calibration and candidate coverage",
+      "actual realized expression and external readout",
+      "history-adapted real evidence separation",
+      "full costs including world, teacher, failures, repairs and unfinished work"
+    ]
+  },
+  "verification": {
+    "pytest_passed": 120,
+    "pytest_seconds": 269.79,
+    "scope": "production numerical/restore contracts; actual component at a completed real checkpoint without training or new world interaction"
+  },
+  "actual_body_report": "results/published/cgb_causal_operator_learning_body_20261130.json",
+  "costs": {
+    "replay_forward_backward_medians_seconds": {
+      "6": 0.02966230000311043,
+      "7": 0.03147449999960372
+    },
+    "scope": "bounded replay component with no incoming reply; one warmup; alternating old/new order; same actual queries and parameters; forward+backward without optimizer step; no whole-life throughput claim",
+    "query_count": 2
+  },
+  "new_networks": 0,
+  "new_parameter_groups": 0,
+  "new_rewards": 0,
+  "live_growth_updates": 0,
+  "paid_calls": 0,
+  "protected_original": {
+    "path": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+    "sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff"
+  },
+  "code_sha256": {
+    "scripts/ib_local/finite_use_value.py": "6aae75867f09841262b5cc1f4ece06f247cb791e9313471c3c810477bdd185e8",
+    "scripts/ib_local/causal_relation_program.py": "63138615fad44bde4558babb30e0ae9ccdbab5ee0696995064bf92c0ab348bf8",
+    "scripts/ib_local/navigation_causal_program.py": "24b126f87239ba92349cb703fb4e50787716a70fa379b61ecef6a19c95484a20",
+    "scripts/ib_local/run_causal_water_reply.py": "ac55037832fa472587413c17d686ffc8ce29393a8153f3e5acd96c4962c4c9ba",
+    "scripts/ib_local/run_mother_continuation.py": "e3f9db9e50be1d9216088ba87819bae6f3af60cdfd3b18ff1af037a08dc22462",
+    "scripts/run_unified_mengli_life.py": "89a2faff23fe0964b18f1efc689237c5db1a4baca501c659830a8036d921079a",
+    "scripts/check_causal_adaptation_body.py": "3f19896996b9c4c105b23ffd00bf30e12ec95631da25fda8b150a7b3a6acfc4b",
+    "tests/test_causal_adaptation.py": "ab53ffaf575d9baefa3209dba6f1e0d2f3404adbc01a9fb042044aacd304fdae",
+    "tests/test_goal_binding_composition.py": "f32c79a23cf5bcb23a78575fba1965cef36e62f1c65af53bf425082ef1a98db8",
+    "tests/test_native_relation_checkpoint.py": "94ac9739d37d110295cbe1aad1ea1403138e8e77903c9b6bbf96d526664aa741",
+    "lean/CGBAxioms/reviews/CausalOperatorLearning.lean": "516ec6e97c337c64ad0602c37938bde72f743fa4ee0a1ce442a238426f0e5beb"
+  },
+  "cleanup": {
+    "removed_private_runtime": "D:\\information-boltzmann-v1\\scratch\\causal_adaptation_readonly_20261130",
+    "removed_bytes": 497435392.0,
+    "protected_checkpoints_sha256": {
+      "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz": "88CA23FFD1EAB408F25D0162336839381D235C844C3F4FC49D582549D0C5EF67",
+      "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz": "B3E5045D57418BF137557FAFB6D0397FB0D5F1C3C444ECF0847E83A45D6EE9FF",
+      "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\source\\life\\body\\last.pt.gz": "0DE9D398701839048C6A02613791082B8EF7CB9339986FA0DCF5C2963E044507"
+    },
+    "verified_unchanged": true
+  }
+}

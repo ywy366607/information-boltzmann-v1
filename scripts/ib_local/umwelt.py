@@ -33,9 +33,9 @@ from scripts.ib_local.mengli_harness.mengli_world_client import (
     branch_for_output,
 )
 from scripts.ib_local.unified_world_port import (
-    SidecarCorpusStream,
     UnifiedWorldPort as MembranePort,
 )
+from scripts.ib_local.world_streams import SidecarCorpusStream
 
 __all__ = [
     'MembranePort',

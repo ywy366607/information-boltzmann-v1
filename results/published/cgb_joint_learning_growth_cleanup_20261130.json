@@ -1,0 +1,41 @@
+{
+  "removed": [
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_learning_adoption_13073_20261130",
+      "bytes": 3121356864.0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\continuation",
+      "bytes": 241763072.0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\checkpoint_spool",
+      "bytes": null
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\inspect_spool",
+      "bytes": null
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\optimizer_spool",
+      "bytes": null
+    }
+  ],
+  "protected_sha256": {
+    "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\causal_archive_200d4164661dc383c0282402dd1160c6b10d7229fca069928e3217ee6a0414f9.sqlite": "200D4164661DC383C0282402DD1160C6B10D7229FCA069928E3217EE6A0414F9",
+    "E:\\cgb-shared-event-life-12653-20261128\\body\\causal_archive_20c571a935007829c5531d51e270390492a690e7e984fe516a72e0f956d8d6b0.sqlite": "20C571A935007829C5531D51E270390492A690E7E984FE516A72E0F956D8D6B0",
+    "D:\\information-boltzmann-v1\\results\\bodies\\mengli_native_learning_13073_20261130\\causal_archive_812569523135731744dd7a4c9e975d77c8f2d3ab3ace380e84a2b240c7b62c11.sqlite": "812569523135731744DD7A4C9E975D77C8F2D3AB3ACE380E84A2B240C7B62C11",
+    "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz": "88CA23FFD1EAB408F25D0162336839381D235C844C3F4FC49D582549D0C5EF67",
+    "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\source\\life\\body\\last.pt.gz": "0DE9D398701839048C6A02613791082B8EF7CB9339986FA0DCF5C2963E044507",
+    "D:\\information-boltzmann-v1\\results\\bodies\\mengli_shared_learning_12940_20261130\\last.pt.gz": "01CD50262C19DDA8221A4BE238D0735CE595EF16766A475F35A9EF1A5BE7D337",
+    "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz": "B3E5045D57418BF137557FAFB6D0397FB0D5F1C3C444ECF0847E83A45D6EE9FF",
+    "D:\\information-boltzmann-v1\\results\\bodies\\mengli_shared_learning_12940_20261130\\causal_archive_ee620ac6000b37a8de89e37efaa519cae9eaeb31cbb0334686f14804fe3f7e5b.sqlite": "EE620AC6000B37A8DE89E37EFAA519CAE9EAEB31CBB0334686F14804FE3F7E5B",
+    "D:\\information-boltzmann-v1\\results\\bodies\\mengli_native_learning_13073_20261130\\last.pt.gz": "B934DE48736F5F97F938D469623C87EACE322C5AD80B8EED0058A6DDE59AAA6B",
+    "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\continuation_fast\\life\\body\\causal_archive_6c45d03fd62362a4da71870c6b0c0a88b0228893840f6d4869785f0730192c4e.sqlite": "6C45D03FD62362A4DA71870C6B0C0A88B0228893840F6D4869785F0730192C4E",
+    "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\source\\life\\body\\causal_archive_6719e7f43d908becc94e2d22db3b20181725f7b8e253c1b558ef9bb0a7564d1c.sqlite": "6719E7F43D908BECC94E2D22DB3B20181725F7B8E253C1B558EF9BB0A7564D1C",
+    "D:\\information-boltzmann-v1\\results\\bodies\\mengli_memory_expansion_12940_20261130\\causal_archive_75d640a34f792fc0feb09d87f127ef1e53f4ee30349af6a8378a861ff425c6c7.sqlite": "75D640A34F792FC0FEB09D87F127EF1E53F4EE30349AF6A8378A861FF425C6C7",
+    "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\continuation_fast\\life\\body\\last.pt.gz": "65D6141E860476F2548F15A6537B52FBB9B0CF842936C647F73522F40C736A36",
+    "D:\\information-boltzmann-v1\\results\\bodies\\mengli_memory_expansion_12940_20261130\\last.pt.gz": "06B769AE391CC0E68307C3ED06516A3213466A15227D64863994AC11BE4D8BF5"
+  },
+  "all_protected_unchanged": true
+}

@@ -1,0 +1,69 @@
+{
+  "kind": "whole_body_acquisition_current_and_original_successor_use_not_scaling_result",
+  "objective": "Knowledge of the later situation must affect present joint acquisition, including when old-query scope is empty.",
+  "config": {
+    "shared_revision_learning": {
+      "schema": 3
+    }
+  },
+  "value": "10*calibrated(original_current_finite_U) + original_gamma*original_compatible_one_successor_use",
+  "mechanism": {
+    "revision": "same response hypotheses and one original U per branch shared by both terms",
+    "forward": "original mediated/direct successor coordination; compatible original continuation readout",
+    "learning": "actual later boundary and original gain learning; original frozen decision/return credit",
+    "scope": "one original successor-use lookahead; not an exact infinite-horizon value",
+    "empty_case": "no old query -> exact zero current; no compatible future evidence -> zero future; both absent -> no response hypotheses",
+    "continuity": "new configuration3; configurations1/2 and previously issued transition laws remain identifiable"
+  },
+  "proof": {
+    "file": "reviews/JointLearningEscape.lean",
+    "command": "lake env lean reviews/JointLearningEscape.lean",
+    "exit_code": 0,
+    "new_theorems": [
+      "acquisition_difference",
+      "no_old_queries_keeps_future",
+      "downstream_use_can_change_choice",
+      "chosen_use_vs_feasible_frame",
+      "forecast_choice_preserves_gap"
+    ],
+    "output": "'CGB.JointLearningEscape.correction_energy' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.excitation_minus_distortion' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.coordinate_frame_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.original_evolve_gap' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.original_evolve_paid_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.events_cost_monotone' depends on axioms: [propext, Quot.sound]\n'CGB.JointLearningEscape.paid_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.shared_external_error' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.external_projection' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.incremental_full_cost_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.invisible_direction_unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.polynomial_resource_beats_any_power' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.variable_gap_product' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.coverage_clock_lower' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.variable_clock_resource' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.acquisition_difference' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.no_old_queries_keeps_future' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.downstream_use_can_change_choice' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.chosen_use_vs_feasible_frame' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.forecast_choice_preserves_gap' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "assumptions": "True external-use prediction accuracy, feasible physical correction and actual choice deficit are explicit. Internal finite-U and predicted future are not assumed equal to external risk."
+  },
+  "regression": {
+    "exit_code": 0,
+    "output": "........................................................................ [ 94%]\n....                                                                     [100%]\n76 passed in 105.90s (0:01:45)",
+    "files": [
+      "test_joint_acquisition",
+      "test_finite_use_value",
+      "test_native_relation_checkpoint",
+      "test_shared_event_consequence",
+      "test_shared_response_transition",
+      "test_generative_access",
+      "test_native_replay_batch",
+      "test_native_amortized_decision",
+      "test_successor_distribution"
+    ]
+  },
+  "component_result": "cgb_future_acquisition_body_20261129.json",
+  "component_sha256": "beb491af82d61590bbbda113f411ab6334b30251465c9d206eb84008ab918ba1",
+  "source_sha256": {
+    "scripts/ib_local/finite_use_value.py": "c6e0505975a7ad8152e189abe3a5e44b5b33c33bc46e378c73739cf22d84016e",
+    "scripts/ib_local/event_world_runtime.py": "da77f727a82ebc818640211bbeca229b341781e4ffc63836e86a95b6d26007f5",
+    "scripts/ib_local/navigation_internal_rollout.py": "7eb9a4318ab18e8476d68b30a51c4e1f3a6dace927043c49cfd30ce2ab868b5e",
+    "scripts/ib_local/navigation_causal_program.py": "f851f911d641af8065b756491f59e7b35f6f526a06d66b205bef5a633624938c",
+    "scripts/ib_local/run_causal_water_reply.py": "e00f6fe9d8487a038cbffb4c508cd414f78348a14310042b27b02a2ab38d2a08",
+    "scripts/ib_local/run_mother_continuation.py": "75339aee1d493db005272964bcdf1384d16bf9e679615af2312502ad3ed919e1",
+    "scripts/run_unified_mengli_life.py": "31c2cc9b3795e6591f8402b9b2416e0a03d06b91e5fd32c7088d7acbfa47431d",
+    "tests/test_joint_acquisition.py": "dc8bbb651506965e55006acc647fd9fa62d8ecfb9f7401d2a3550f8eda31ae7f",
+    "tests/test_native_relation_checkpoint.py": "7d22443b00e3f04eca4a082acac32054a930452d7bfc9882bdb36d543fc0c3ec",
+    "lean/CGBAxioms/reviews/JointLearningEscape.lean": "850bbff68c3d060536b7bb64c72def1cbf0182aad9f5ceacbb90920ec4880981"
+  },
+  "new_network_parameters": 0,
+  "new_optimizers": 0,
+  "new_reward_definitions": 0,
+  "new_backbone_executions": 0,
+  "training_runs": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "source_checkpoint_changed": false
+}

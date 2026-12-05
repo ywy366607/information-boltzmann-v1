@@ -1,0 +1,130 @@
+{
+  "source": "D:\\mengli-pairwise-expression-continue-15659-20261204\\body\\last.pt.gz",
+  "source_sha": "4de773366a367807139fbf819d2616d63b8d25bc6f9c625de0d861f116596dc3",
+  "controlled_selection": true,
+  "external_calls": 0,
+  "reading_steps": [
+    {
+      "step": 0,
+      "events": [
+        "event:2392"
+      ],
+      "linked": "event:2392",
+      "bindings": [
+        {
+          "event_id": "event:2392",
+          "action_id": "action:1102",
+          "fact_id": "episode:9410",
+          "question": {
+            "identity": "unknown:7443",
+            "version": 0,
+            "relation": [
+              5059,
+              37,
+              0
+            ]
+          },
+          "status": "bound_for_later_use"
+        }
+      ],
+      "feedback": [
+        {
+          "event_id": "event:2392",
+          "action_id": "action:1102",
+          "gain": 0.0,
+          "reading_gain": 0.00265347957611084,
+          "gain_source": "awaiting_later_predictive_use",
+          "question": {
+            "identity": "unknown:7443",
+            "version": 0,
+            "relation": [
+              5059,
+              37,
+              0
+            ]
+          },
+          "parameters_changed": false,
+          "optimizer_called": false,
+          "batch_weight_displacement": 0.0,
+          "question_to_hidden_displacement": 0.0,
+          "decoder_weight_displacement": 0.0
+        }
+      ]
+    }
+  ],
+  "use_replay": [
+    {
+      "later_fact_id": "episode:9409",
+      "benefits": {
+        "episode:9387": -0.010513603687286377,
+        "episode:9410": -0.009175598621368408
+      },
+      "updates": [
+        {
+          "action_id": "action:1102",
+          "event_id": "event:2392",
+          "fact_id": "episode:9410",
+          "later_fact_id": "episode:9409",
+          "question": {
+            "identity": "unknown:7443",
+            "version": 0,
+            "relation": [
+              5059,
+              37,
+              0
+            ]
+          },
+          "gain": -0.009175598621368408,
+          "eff_gain": -0.001471712734663313,
+          "gain_source": "frozen_later_predictive_use",
+          "units": "nats_per_latent_coordinate",
+          "word_credit": [
+            1.0
+          ],
+          "batch_weight_displacement": 0.001004195655696094,
+          "question_to_hidden_displacement": 0.0,
+          "decoder_weight_displacement": 0.0,
+          "question_to_logits_gate": {
+            "mean": 0.07735656201839447,
+            "max": 0.2226455956697464,
+            "nonzero_tiles": 4,
+            "total_tiles": 8
+          },
+          "question_to_hidden_gate": {
+            "mean": 0.0,
+            "max": 0.0,
+            "nonzero_tiles": 0,
+            "total_tiles": 16
+          },
+          "coherence_rule": "exact_pairwise_ema",
+          "optimizer_called": true,
+          "parameters_changed": true,
+          "recipient_credit": {
+            "applied": true,
+            "decisions": [
+              {
+                "applied": true,
+                "application_status": "applied",
+                "decision_id": "dec_out:13284",
+                "kind": "out",
+                "lag": 23,
+                "advantage": -0.02041836215450963,
+                "return_correction": -0.02041836215450963,
+                "observed_return": -0.009175598621368408,
+                "return_age": 0,
+                "issued_prefix_credit": true
+              }
+            ],
+            "future_trace_count": 0,
+            "trace_count": 1,
+            "return_clock": 692,
+            "policy_version": 1433
+          }
+        }
+      ],
+      "duplicate": []
+    }
+  ],
+  "meaning": "Original real queued reply and actual archived independent outcome; chosen attention and held-out query are controlled replay, not natural capability evidence",
+  "sqlite_quick_check": "ok"
+}

@@ -149,7 +149,7 @@ class HNetDynamicChunker(nn.Module):
     def active_for(self, seq_len: int) -> bool:
         return (not self._bypass) and (int(seq_len) >= self.min_seq_len) and (self.target_ratio > 1.0)
 
-    def route(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def route(self, x: torch.Tensor, *, stream=None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Compute causal boundary probabilities `p`, binary masks `b`, and ratio loss."""
         B, T, _ = x.shape
         q = F.normalize(self.q_proj(x), dim=-1, eps=1e-6)
@@ -169,14 +169,21 @@ class HNetDynamicChunker(nn.Module):
 
         p_rest = torch.sigmoid(self.router_scale * (dissim - self.router_thresh))
         p0 = torch.ones((B, 1), device=x.device, dtype=x.dtype)
+        if stream is not None and stream.prev_k is not None:
+            first = 0.5 * (1.0 - (q[:, 0] * stream.prev_k).sum(dim=-1, keepdim=True))
+            p0 = torch.sigmoid(self.router_scale * (first - self.router_thresh))
         p = torch.cat((p0, p_rest), dim=1)            # [B, T] in (0, 1], p[:, 0] == 1
         b = (p >= 0.5).to(x.dtype)
-        b[:, 0] = 1.0                                 # Guarantee M >= 1 per sequence (Theorem 4)
         # Strictly causal VRAM safety cap (zero future leakage; inactive on short utterances T < 128
         # so single-step §2.4 decode and utterance replay match identically).
-        if self.target_ratio >= 2.5 and T >= 128:
-            m_cap = max(2, int(math.ceil(0.5 * T)))
-            b = b * (b.cumsum(dim=1) <= m_cap).to(b.dtype)
+        total = T if stream is None else stream.observation_length
+        if self.target_ratio >= 2.5 and total >= 128:
+            m_cap = max(2, int(math.ceil(0.5 * total)))
+            seen = 0 if stream is None else stream.boundaries
+            b = b * (seen + b.cumsum(dim=1) <= m_cap).to(b.dtype)
+        if stream is not None:
+            stream.prev_k = k[:, -1].detach()
+            stream.boundaries += int(b.sum())
 
         # H-Net Eq. 10 load-balancing loss (Theorems 1 & 2).
         N = self.target_ratio
@@ -184,7 +191,10 @@ class HNetDynamicChunker(nn.Module):
         G_rate = p.mean()
         ratio_loss = (N / (N - 1.0)) * ((N - 1.0) * F_rate * G_rate + (1.0 - F_rate) * (1.0 - G_rate))
 
-        if T >= 32:
+        # Route statistics describe learning writes. A no-grad memory read,
+        # forecast or independent evaluation must not assimilate its imagined
+        # / repeated text into the persistent routing EMA.
+        if T >= 32 and torch.is_grad_enabled():
             with torch.no_grad():
                 fr = float(F_rate)
                 self.calls.add_(1)
@@ -294,6 +304,8 @@ class HNetDynamicChunker(nn.Module):
         z_chunk: torch.Tensor,
         pack: dict,
         incoming_chunk: torch.Tensor | None = None,
+        *,
+        stream=None,
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         """Triton causal EMA dechunking + upsampling + STE confidence + skip residual."""
         p_c = pack['p_chunk']                 # [B, M]
@@ -301,15 +313,32 @@ class HNetDynamicChunker(nn.Module):
 
         # Causal EMA: z_bar_m = p_m * z_m + (1 - p_m) * z_bar_{m-1}, with z_bar_0 = z_0.
         # p_c[:, 0] == 1.0 so a[:, 0] == 0.0 -> initial zero state yields exact z_bar_0 = z_0!
-        a = (1.0 - p_c).unsqueeze(-1).expand(B, M, D)
-        u = p_c.unsqueeze(-1) * z_chunk
         init = z_chunk.new_zeros((B, D))
-        z_smooth = causal_scan(a, u, init)    # [B, M, D] (fused Triton CUDA forward+backward!)
+        if stream is not None and stream.prev_z_bar is not None:
+            init = stream.prev_z_bar
+        if M:
+            a = (1.0 - p_c).unsqueeze(-1).expand(B, M, D)
+            u = p_c.unsqueeze(-1) * z_chunk
+            z_smooth = causal_scan(a, u, init)
+        else:
+            z_smooth = z_chunk
 
         # Causal upsampling via gather on chunk_idx [B, T].
         chunk_idx = pack['chunk_idx']         # [B, T]
         T = chunk_idx.shape[1]
-        if B == 1:
+        if stream is not None:
+            stream.prev_z_bar = z_smooth[:, -1].detach() if M else init
+            source = torch.cat((init[:, None], z_smooth), dim=1)
+            z_up = source[:, chunk_idx[0] + 1]
+            inc_up = None
+            if incoming_chunk is not None:
+                previous = stream.prev_inc
+                if previous is None:
+                    previous = incoming_chunk[:, :1]
+                source = torch.cat((previous, incoming_chunk), dim=1)
+                inc_up = source[:, chunk_idx[0] + 1]
+                stream.prev_inc = source[:, -1:].detach()
+        elif B == 1:
             z_up = z_smooth[:, chunk_idx[0]]  # [1, T, D]
             inc_up = None if incoming_chunk is None else incoming_chunk[:, chunk_idx[0]]
         else:

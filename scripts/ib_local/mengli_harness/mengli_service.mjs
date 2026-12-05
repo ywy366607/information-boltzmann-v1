@@ -186,9 +186,25 @@ export function createMengliServer(runtime, { lifeCardPath = null, family = null
       let payload;
       try { payload = JSON.parse(body); } catch { throw new BridgeError('INVALID_JSON', 'Invalid JSON request', 400); }
       if (!payload || Array.isArray(payload) || typeof payload !== 'object') throw new BridgeError('INVALID_JSON', 'Expected a JSON object', 400);
+      if (url.pathname === '/api/mengli/speak') {
+        res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
+        res.flushHeaders();
+        const send = frame => { if (!res.destroyed) res.write(`${JSON.stringify(frame)}\n`); };
+        res.on('close', () => { if (!res.writableEnded) runtime.cancelSpeech(payload); });
+        try {
+          const result = await runtime.prepare(payload, delta => send({ delta }));
+          send({ result });
+        } catch (error) {
+          send({ error: error instanceof BridgeError ? error.code : 'BACKEND_FAILED' });
+        } finally {
+          res.end();
+        }
+        return;
+      }
       const operations = {
         '/api/mengli/restore': request => runtime.restore(request),
         '/api/mengli/prepare': request => runtime.prepare(request),
+        '/api/mengli/interrupt': request => runtime.cancelSpeech(request),
         '/api/mengli/commit': request => runtime.commit(request),
         '/api/mengli/compact': request => runtime.compactNow(request.branch_id, request.checkpoint_ref),
         '/api/mengli/context': request => runtime.context(request),

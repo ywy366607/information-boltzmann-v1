@@ -105,6 +105,18 @@ def boundary(engine, state, source, action, mother, latent):
         raw_displacement=float((value-source).norm()))
 
 
+def _issued_transition(state, overlay):
+    # Every shadow address is part of the SAME issued counterfactual, even
+    # when the next address is a previously unmatched relation.
+    if overlay is None:
+        return state
+    revision = getattr(overlay, 'shared_transition_revision', 0)
+    organization = state.organization
+    if organization is not None:
+        organization = replace(organization, shared_transition_revision=revision)
+    return replace(state, shared_transition_revision=revision, organization=organization)
+
+
 def preview_bind(model, source, *, overlay=None):
     """The native address and scope rule, without allocating a live relation."""
     bank, m = model.causal_relations, model.memory
@@ -136,7 +148,8 @@ def preview_bind(model, source, *, overlay=None):
         eligible = m.occupied & (m.count == 1) & m.mother_valid & (m.mother_stamp == m.last_write)
         slots = m.read_encoded(model.encoder(source), model.encoder, eligible=eligible).slots[0, :bank.evidence_budget]
         # A fresh shadow address owns no persisted identity or source buffer.
-        state = RelationState(-1, 0, 0, -1, slots.clone(), m.last_write[slots].clone(), eligible[slots].clone())
+        state = RelationState(-1, 0, 0, -1, slots.clone(), m.last_write[slots].clone(), eligible[slots].clone(),
+                shared_transition_revision=getattr(bank, 'shared_transition_revision', 0))
         from scripts.ib_local.relation_evidence import mechanism_evidence
         facts = tuple(e for kind in (Port.MOTHER, Port.DECISION)
                       for e in mechanism_evidence(model, state, kind))
@@ -145,6 +158,7 @@ def preview_bind(model, source, *, overlay=None):
             from scripts.ib_local.generative_relations import PROGRAMS
             state=replace(state,program_weights=bank.program_scores.new_full(
                 (len(PROGRAMS),),1/len(PROGRAMS)))
+    state = _issued_transition(state, overlay)
     # Materialize branch facts so the next U has its own one-event extra slot.
     if state.extra:
         state = materialize_branch(state)
@@ -182,7 +196,8 @@ def preview_bind_batch(model, sources, *, overlay=None):
         else:
             eligible = m.occupied & (m.count == 1) & m.mother_valid & (m.mother_stamp == m.last_write)
             slots = m.read_encoded(model.encoder(sources[k:k+1]), model.encoder, eligible=eligible).slots[0, :bank.evidence_budget]
-            state = RelationState(-1, 0, 0, -1, slots.clone(), m.last_write[slots].clone(), eligible[slots].clone())
+            state = RelationState(-1, 0, 0, -1, slots.clone(), m.last_write[slots].clone(), eligible[slots].clone(),
+                shared_transition_revision=getattr(bank, 'shared_transition_revision', 0))
             from scripts.ib_local.relation_evidence import mechanism_evidence
             facts = tuple(e for kind in (Port.MOTHER, Port.DECISION)
                           for e in mechanism_evidence(model, state, kind))
@@ -191,6 +206,7 @@ def preview_bind_batch(model, sources, *, overlay=None):
                 from scripts.ib_local.generative_relations import PROGRAMS
                 state = replace(state, program_weights=bank.program_scores.new_full(
                     (len(PROGRAMS),), 1/len(PROGRAMS)))
+        state = _issued_transition(state, overlay)
         if state.extra:
             state = materialize_branch(state)
         state = replace(state, release=release_choice(model, state))
@@ -284,11 +300,17 @@ def value(engine, state, source, action, mother, latent, momentum):
                     drafts = acting_source
                 endpoints = torch.cat((acting_source, drafts, acting_source if reuse is None else reuse))
                 z = model.encoder(acting_source)
-                path = compose(model, qs, acting_source.expand_as(endpoints), endpoints,
+                public_endpoints = endpoints
+                if (getattr(engine.world, 'event_world_v21', None) is not None
+                        and getattr(engine, '_event_receive_batch', None) is None):
+                    public_endpoints = model.gaze_pointer.recipient_action(
+                        endpoints, engine._event_recipient_keys,
+                        getattr(engine, '_event_reference_key', None))
+                path = compose(model, qs, acting_source.expand_as(endpoints), public_endpoints,
                     ridge=engine.relation_ridge, reward_valid=engine.reward_label_valid(wood=True),
                     momentum=acting_momentum.expand(len(endpoints), -1))
                 q = 10*float(calibrated(engine, 1.))*ev.expected(model, context, z,
-                    model.encoder(endpoints), ridge=engine.relation_ridge, distribution=path['mother'])
+                    model.encoder(public_endpoints), ridge=engine.relation_ridge, distribution=path['mother'])
                 # Original two-program execution supplies the terminal boundary.
                 total = q+engine.gamma*path['value']
                 if getattr(engine, 'native_amortization', {}).get('planner') == 'action_batch':

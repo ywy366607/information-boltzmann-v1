@@ -1,0 +1,58 @@
+{
+  "kind": "numerical_existing_selector_cost_not_capability_or_full_runtime",
+  "body_training_updates": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "rows": [
+    {
+      "active_traces": 1,
+      "device": "cpu",
+      "d_model": 256,
+      "d_gaze": 64,
+      "selector_parameter_count": 262927,
+      "eligibility_bytes": 263712,
+      "median_seconds": 0.0017482000002928544,
+      "max_seconds": 0.002727900000536465,
+      "samples_seconds": [
+        0.0017757999994501006,
+        0.0019112999998469604,
+        0.0016876999998203246,
+        0.00167420000070706,
+        0.0017482000002928544,
+        0.0016672999990987591,
+        0.002727900000536465
+      ]
+    },
+    {
+      "active_traces": 64,
+      "device": "cpu",
+      "d_model": 256,
+      "d_gaze": 64,
+      "selector_parameter_count": 262927,
+      "eligibility_bytes": 16877568,
+      "median_seconds": 0.013339299999643117,
+      "max_seconds": 0.014417899999898509,
+      "samples_seconds": [
+        0.012347600000794046,
+        0.013339299999643117,
+        0.012227000001075794,
+        0.011919399999896996,
+        0.01400889999968058,
+        0.013546199999836972,
+        0.014417899999898509
+      ]
+    }
+  ],
+  "method": "CPU actual selection scores and original Adam steps; same callback with 1 or existing maximum 64 traces; excludes construction and I/O. No GPU or full-body speed claim.",
+  "source_sha256": {
+    "scripts/ib_local/gaze_pointer.py": "4599be05a421fa09919d98f91155ffae243548f417464ce792ab586294a1d00f",
+    "scripts/ib_local/gaze_checkpoint.py": "94941b72fe53aec9742816d8fb049369e155bc70af9d903e3fe05f223d533cf4",
+    "scripts/ib_local/event_world_adapter.py": "1b289d2dd4db83836e55fbc6553e30d022bdb80a91b70c41aefc4c0f13597ec9"
+  },
+  "measured_source_sha256": {
+    "scripts/ib_local/gaze_pointer.py": "ae1acfc4d7b57d74072816a2f8a782ff883fca4b04b71f612f99cb654cfb04d8",
+    "scripts/ib_local/gaze_checkpoint.py": "94941b72fe53aec9742816d8fb049369e155bc70af9d903e3fe05f223d533cf4",
+    "scripts/ib_local/event_world_adapter.py": "1b289d2dd4db83836e55fbc6553e30d022bdb80a91b70c41aefc4c0f13597ec9"
+  },
+  "source_note": "Timing preceded the final zero-correction skip. All timed corrections were nonzero. measured_source_sha256 records that timing version; source_sha256 records the final verified version."
+}

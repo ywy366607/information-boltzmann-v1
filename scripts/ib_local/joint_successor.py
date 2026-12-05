@@ -106,7 +106,7 @@ def quadrature(engine,state,source,action,mother,distribution,*,project=None):
     white=standardized(float(distribution['df']),distribution['mean'].shape[-1]).to(source)
     points=distribution['mean']+white@factor.T
     identities=geometry.addresses(packet,points)['identity']
-    selected,weights,strata=reduce_cells(points,white,identities,engine.joint_proposal_budget)
+    selected,weights,strata=reduce_cells(points,white,identities,engine.successor_sample_budget)
     return selected[None],weights,dict(samples=len(points),strata=strata,
         fresh_mass=float((identities==-1).float().mean()),
         represented_cells=sorted(set(identities.tolist())),

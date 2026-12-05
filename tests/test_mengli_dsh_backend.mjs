@@ -42,6 +42,92 @@ async function turn(runtime, branch_id, checkpoint_ref, step_id, transcript) {
   return { prepared, ...committed };
 }
 
+test('streamed speech is observable before it ends and a budget edge commits the prefix', async t => {
+  const tail = Promise.withResolvers();
+  const prefix = Promise.withResolvers();
+  const seen = [];
+  const frame = data => `data: ${JSON.stringify(data)}\n\n`;
+  const f = await fixture(t, { fetchImpl: async (_url, { body }) => {
+    const request = JSON.parse(body);
+    assert.equal(request.stream, true);
+    assert.equal(request.max_tokens, 4096);
+    return new Response(new ReadableStream({
+      start(controller) {
+        const encoder = new TextEncoder();
+        const send = value => controller.enqueue(encoder.encode(value));
+        const raw = encoder.encode(frame({ choices: [{ delta: { content: '雨下了一夜。' } }] }));
+        const middle = raw.indexOf(0xe9) + 1;
+        controller.enqueue(raw.subarray(0, middle));
+        controller.enqueue(raw.subarray(middle));
+        void tail.promise.then(() => {
+          send(frame({ choices: [{ delta: { content: '后来' } }] }));
+          send(frame({ choices: [{ delta: {}, finish_reason: 'length' }],
+            usage: { prompt_tokens: 15, completion_tokens: 4096 } }));
+          send('data: [DONE]\n\n');
+          controller.close();
+        });
+      },
+    }));
+  } });
+  const { checkpoint_ref } = await f.runtime.restore(restore('main', [], { max_tokens: 4096 }));
+  let completed = false;
+  const output = f.runtime.prepare({ branch_id: 'main', checkpoint_ref, step_id: 'speech', transcript: '桥怎么了？' }, delta => {
+    seen.push(delta);
+    prefix.resolve();
+  }).finally(() => { completed = true; });
+  await prefix.promise;
+  assert.deepEqual(seen, ['雨下了一夜。']);
+  assert.equal(completed, false);
+  tail.resolve();
+  const prepared = await output;
+  assert.equal(prepared.speech_end, 'budget');
+  assert.equal(prepared.raw, '雨下了一夜。后来');
+  assert.equal(prepared.usage.completion_tokens, 4096);
+  await f.runtime.commit({ branch_id: 'main', step_id: 'speech' });
+  const fork = await f.runtime.restore({ branch_id: 'longer', checkpoint_ref: prepared.result_ref,
+    settings: { max_tokens: 4608 } });
+  assert.notEqual(fork.checkpoint_ref.session_id, checkpoint_ref.session_id);
+});
+
+test('listener can interrupt a live stream and the spoken part is committed', async t => {
+  const f = await fixture(t, { fetchImpl: async (_url, { signal }) => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"content":"It was raining."}}]}\n\n'));
+      signal.addEventListener('abort', () => controller.error(signal.reason), { once: true });
+    },
+  })) });
+  const { checkpoint_ref } = await f.runtime.restore(restore());
+  const server = createMengliServer(f.runtime);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); return new Promise(resolve => server.close(resolve)); });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const post = (route, payload) => fetch(`${origin}/api/mengli/${route}`, { method: 'POST',
+    headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  const speech = await post('speak', { branch_id: 'main', checkpoint_ref, step_id: 'speech', transcript: 'The bridge?' });
+  const reader = speech.body.pipeThrough(new TextDecoderStream()).getReader();
+  let received = '';
+  while (!received.includes('\n')) {
+    const chunk = await reader.read();
+    assert.equal(chunk.done, false);
+    received += chunk.value;
+  }
+  const boundary = received.indexOf('\n');
+  assert.deepEqual(JSON.parse(received.slice(0, boundary)), { delta: 'It was raining.' });
+  const stopped = await post('interrupt', { branch_id: 'main', step_id: 'speech' });
+  assert.deepEqual(await stopped.json(), { cancelled: true });
+  let remainder = received.slice(boundary + 1);
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    remainder += chunk.value;
+  }
+  const prepared = JSON.parse(remainder).result;
+  assert.equal(prepared.raw, 'It was raining.');
+  assert.equal(prepared.speech_end, 'interrupted');
+  const committed = await f.runtime.commit({ branch_id: 'main', step_id: 'speech' });
+  assert.deepEqual(committed.checkpoint_ref, prepared.result_ref);
+});
+
 test('real official loop/persistence: pending survives restart, raw preserved, commit is idempotent', async t => {
   const f = await fixture(t);
   let r = f.runtime;

@@ -149,3 +149,35 @@ def test_action_plans_learn_from_native_and_real_settlement_and_freeze_reads(tmp
             planner.predict(e, [r['packet'] for r in e.latent_action_bank['records']])
     finally:
         archive.close()
+
+
+def test_same_nominal_action_retains_different_real_conditions_and_old_zero_kernel():
+    from types import SimpleNamespace
+    from torch import nn
+    encoder = nn.Linear(4, 3)
+    engine = SimpleNamespace(model=SimpleNamespace(encoder=encoder,
+        causal_relations=SimpleNamespace(evidence_budget=8)),
+        latent_action_bank=dict(records=[], pending={}, revision=0))
+    packet = dict(raw=torch.randn(13, 4), scalars=[.3, .2], option=1)
+    other = dict(packet, raw=torch.randn(13, 4))
+    got = planner.features(engine, [packet, other])
+    raw = torch.stack([packet['raw'], other['raw']])
+    z = encoder(raw)
+    direction = torch.nn.functional.normalize(z, dim=-1).flatten(1) / (13 ** .5)
+    magnitude = torch.log1p(z.square().mean(-1).sqrt())
+    old = torch.cat((direction, torch.nn.functional.normalize(
+        torch.cat((magnitude, z.new_tensor([p['scalars'] for p in (packet, other)])), -1), dim=-1)), -1) / (2 ** .5)
+    torch.testing.assert_close(got @ got.T, old @ old.T)
+    first = dict(packet, condition_raw=torch.tensor([[1., 0., 0., 0.], [0., 0., 0., 0.]]))
+    second = dict(packet, condition_raw=torch.tensor([[0., 0., 0., 0.], [1., 0., 0., 0.]]))
+    x = planner.features(engine, [first, second])
+    assert not torch.equal(x[0], x[1])
+    target = torch.zeros(9)
+    planner.retain(engine, first, target, 'world')
+    planner.retain(engine, second, target, 'world')
+    assert len(engine.latent_action_bank['pending']) == 2
+    # Generic checkpoint transport can move nested tensors; host restore
+    # includes the condition as well as the original packet.
+    amort.restore_host_bank(engine.latent_action_bank)
+    assert all(r['packet']['condition_raw'].device.type == 'cpu'
+               for r in engine.latent_action_bank['pending'].values())

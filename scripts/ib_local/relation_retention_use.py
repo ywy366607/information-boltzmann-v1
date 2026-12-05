@@ -348,10 +348,23 @@ def begin_fresh(engine, state, source, action):
         return {k:(v.detach().clone() if torch.is_tensor(v) else v)
                 for k,v in d.items() if k in ('mean','scale2','df')}
     full=freeze(mechanism(engine.model,state,source,action,ridge=engine.relation_ridge))
-    old=mechanism_evidence(engine.model,state,Port.MOTHER)
+    old=list(mechanism_evidence(engine.model,state,Port.MOTHER))
+    seen={evidence_key(f) for f in old}
+    for f in getattr(state,'inherited',()):
+        k=evidence_key(f)
+        if k not in seen:
+            seen.add(k)
+            old.append(f)
     cut={evidence_key(f):freeze(mechanism(engine.model,state,source,action,
         ridge=engine.relation_ridge,exclude_fact=evidence_key(f))) for f in old}
-    return dict(full=full,cut=cut,encoder=engine.model.encoder.weight.detach().clone(),
+    from scripts.ib_local.event_participation import pending_expressions
+    groups = {}
+    for item in pending_expressions(engine):
+        identities = frozenset(item.get('expression_use', {})).intersection(cut)
+        if len(identities) > 1:
+            groups[item['action_id']] = freeze(mechanism(engine.model, state, source, action,
+                ridge=engine.relation_ridge, exclude_fact=frozenset(identities)))
+    return dict(full=full,cut=cut,origin_cuts=groups,encoder=engine.model.encoder.weight.detach().clone(),
         bias=None if engine.model.encoder.bias is None else engine.model.encoder.bias.detach().clone(),
         scope=None if state.retention_use is None else state.retention_use.scope,
         consumed=[] if state.retention_use is None else list(state.retention_use.moments),
@@ -372,6 +385,7 @@ def finish_fresh(engine, frozen, target):
     return dict(scope=frozen['scope'],score=full,
         mse=float((frozen['full']['mean']-y).square().mean()),
         benefits={key:full-float(log_score(d,y).mean()) for key,d in frozen['cut'].items()},
+        origin_benefits={key:full-float(log_score(d,y).mean()) for key,d in frozen.get('origin_cuts',{}).items()},
         consumed=frozen['consumed'],
         **{k: frozen[k] for k in ('prior_scope', 'prior_revision', 'prior_consumed') if k in frozen},
         timing='prediction and encoder frozen before actual response and learning; label used once on arrival')

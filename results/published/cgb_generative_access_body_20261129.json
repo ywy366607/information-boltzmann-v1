@@ -1,0 +1,61 @@
+{
+  "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+  "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "source_cycle": 12795,
+  "code_sha256": {
+    "event_world_ledger.py": "71144e9f35643a38084d7af530cd401f64fa5664402ed34e82a0f3488fcce475",
+    "event_world_adapter.py": "a1a4cff7283663ddff6ac46c08991148f54cb399ae1bd14b2691c5198b65fe14",
+    "event_world_runtime.py": "d272db1e6bb3ad6ae347ffaf269c0e721b23511c0f1a187d1c26989d1993b405",
+    "gaze_pointer.py": "0a388d06bbad0e0525364dec7d679c1b47be4e707990a79872b95371f3c3c249",
+    "gaze_sensory.py": "b2b6e9d7c70eb037794405518fc56ed838ae215b2fdf3505149e912ca16cf4fd",
+    "hnet_chunking.py": "618625531c827425d0b2c3d9af7430a94585d6dec6d58ae7e7f7b38203c9cbea",
+    "navigation_internal_rollout.py": "cf37e71f34fcee685157783427a1f0e880be255649dfd8a8cef3313a96717ac7",
+    "navigation_question_context.py": "1579edda6367670749296864e369e57063c473dbba7af0c36cb6c914f5446095",
+    "world_learning_cycle.py": "14e482b9793e9b71a5581e8eed80df0d2b2e5c26dfd76885764324435f3aca28"
+  },
+  "parameters": 31575259,
+  "observed_reference_candidates": 501,
+  "checked_event_ids": [
+    "event:1",
+    "event:502"
+  ],
+  "checked_reference_bytes": [
+    70,
+    1024
+  ],
+  "semantic_read_seconds": [
+    0.19302830000015092,
+    0.17616330000055314
+  ],
+  "load_seconds": 64.26545970000006,
+  "preparation_seconds": 0.4431353999998464,
+  "real_policy_selection": {
+    "recipient_ids": [
+      "book"
+    ],
+    "reference_event_ids": [],
+    "reference_bytes": 0,
+    "decision_id": "dec_out:9227"
+  },
+  "restored_event_surface_only": true,
+  "providers_restored": false,
+  "content_key_distance": 1.3592268228530884,
+  "conditioned_action_distance": 1.3655216693878174,
+  "boundary_forecast_distance": 0.013525433838367462,
+  "semantic_read_model_recurrent_pending_table_exact": true,
+  "semantic_read_changed_model_fields": [],
+  "original_pending_recurrent_clock_exact": true,
+  "source_unchanged": true,
+  "optimizer_updates": 0,
+  "world_steps": 0,
+  "paid_calls": 0,
+  "meaning": "production content/address conditions and original causal state; no dialogue or scaling capability claim",
+  "verification": {
+    "pytest_passed": 108,
+    "pytest_command": "python -m pytest -q tests/test_generative_access.py tests/test_shared_event_consequence.py scripts/ib_local/test_v21_event_driven_social_world.py tests/test_gaze_pointer.py tests/test_unified_world_port.py tests/test_joint_world_cycle.py tests/test_mother_checkpoint.py tests/test_hnet_chunking.py tests/test_phase_space_boltzmann.py",
+    "new_neural_parameters": 0,
+    "complete_pending_reference_disk_restore_exact": true
+  },
+  "superseded_by": "cgb_continuation_endpoint_body_20261129.json",
+  "acceptance_scope": "Historical read-only diagnostic; first-time-step feature or experimental read layer. Not accepted as whole-reference content evidence."
+}

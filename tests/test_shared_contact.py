@@ -1,0 +1,458 @@
+"""Integration contract for attributed outcome learning through the shared body."""
+import numpy as np
+import torch
+
+from scripts.ib_local import shared_contact
+from scripts.ib_local.event_participation import active_expression, event_participation
+from scripts.ib_local.event_world_runtime import step
+from tests.test_shared_event_consequence import routed_body
+
+
+def test_addressed_reply_writes_the_full_depth_and_pays_once(tmp_path, monkeypatch):
+    torch.set_num_threads(1)
+    torch.manual_seed(708)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'learn'
+        engine.outcome_weight = .1
+        engine.training_chunk_bytes = 48
+        utter = engine._utter
+
+        def choose_fixture_words():
+            _, record = utter()
+            words = b'floating leaf'
+            record['probs'] = [np.full(256, 1/256, dtype=np.float32)] * len(words)
+            engine.mode = 'silence'  # This fixture exercises shared consequence credit.
+            return words, record
+
+        monkeypatch.setattr(engine, '_utter', choose_fixture_words)
+        event_participation(engine)['phase'] = 'express'
+        step(engine, torch.randn(8, 4))
+        pending = active_expression(engine)
+        issued = pending['shared_contact']
+        assert issued['recipients'] == ('mother',)
+        assert not issued['previews']['mother'].requires_grad
+        with torch.no_grad():
+            alternative = shared_contact.forecast(engine, issued, ('book',), issued['words'])
+        assert not torch.equal(issued['previews']['mother'], alternative.cpu())
+        reply, = [ev for ev in adapter.store.events.values()
+                  if ev.reply_to_action_ids == (pending['action_id'],)]
+        before = engine.model.body.base.layers[-1].o_proj.weight.detach().clone()
+        event_participation(engine)['phase'] = 'receive'
+        row = step(engine, torch.randn(8, 4))
+        paid, = row['world']['shared_contact_learning']
+        assert paid['event_id'] == reply.event_id
+        assert paid['trunk_grad_norm'] > 0
+        assert not torch.equal(before, engine.model.body.base.layers[-1].o_proj.weight)
+        key = (reply.event_id, pending['action_id'], 'shared_contact', 1)
+        assert key in adapter.store.applied_credit_keys
+        assert key in {tuple(x) for x in adapter.store.state_dict()['applied_credit_keys']}
+    finally:
+        archive.close()
+
+
+
+def test_selected_old_bytes_can_teach_across_reactivation_chunks(tmp_path, monkeypatch):
+    torch.set_num_threads(1)
+    torch.manual_seed(709)
+    engine, archive, _, _, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.training_chunk_bytes = 48
+        receipt = dict(observed=b'#' * 40 + b' ' * 56, anchors=())
+        args = (engine, receipt, ('mother',), b'where did it go')
+        energy = shared_contact.forecast(*args)
+        weight = engine.model.body.base.source.embedding.weight
+        grad, = torch.autograd.grad(energy.square().mean(), (weight,))
+        assert grad[ord('#')].norm() > 0
+        with torch.no_grad():
+            torch.testing.assert_close(energy, shared_contact.forecast(*args))
+        monkeypatch.setattr(shared_contact, 'checkpoint', lambda call, *inputs, **_: call(*inputs))
+        direct, = torch.autograd.grad(shared_contact.forecast(*args).square().mean(), (weight,))
+        torch.testing.assert_close(grad, direct)
+    finally:
+        archive.close()
+
+
+
+def test_fully_heard_stream_can_settle_after_a_later_close():
+    from scripts.ib_local.event_world_ledger import EventWorldStore, MembraneBatch, ProviderJob, WorldEvent
+
+    store = EventWorldStore()
+    aid, eid = 'action:1', 'event:1'
+    event = WorldEvent(eid, 'mother', payload_bytes=b'It is still floating.',
+                       metadata={'speech_end': 'speaking'}, reply_to_action_ids=(aid,))
+    store.commit_event(event)
+    store.cursors['mengli', eid] = len(event.payload_bytes)
+    pending = dict(action_id=aid, shared_contact=dict(recipients=('mother',)))
+    batch = MembraneBatch(np.empty(0, dtype=np.uint8))
+    row = ProviderJob('job:1', aid, 'mother', status='completed', result_event_ids=(eid,))
+    store.jobs[row.job_id] = row
+    assert shared_contact.completed(store, batch, [pending]) == []
+    store.append_speech(eid, b'', 'finished')
+    assert shared_contact.awaiting_settlement(store, pending)
+    receipt, = shared_contact.completed(store, batch, [pending])
+    store.applied_credit_keys.add(receipt[0])
+    assert shared_contact.completed(store, batch, [pending]) == []
+
+
+def test_multi_turn_context_uses_old_consumed_parent_and_its_expression():
+    from scripts.ib_local.event_world_ledger import ActionRecord, Consumption, EventWorldStore, WorldEvent
+
+    store = EventWorldStore()
+    old = store.commit_event(WorldEvent('event:1', 'mother', payload_bytes=b'A leaf is in the bowl.'))
+    aid = 'action:1'
+    act = ActionRecord(aid, 'action:test', 'mengli', 'decision:test', (old.event_id,), None, 0,
+                       'speak', ('mother',), 'directed_public', b'Why is it there?', 'example', 0, 1.)
+    store.record_action(act)
+    reply = store.commit_event(WorldEvent('event:2', 'mother', payload_bytes=b'It fell from the tree.',
+                                        reply_to_action_ids=(aid,)))
+    for index, event in enumerate((old, reply)):
+        store.consumptions.append(Consumption(
+            f'consumption:{index}', event.event_id, 'mengli', 0, len(event.payload_bytes),
+            'attention:test', 'first_exposure', index, float(index)))
+    store.clocks.body_seq = 100_000
+    seen = shared_contact.observed_context(store, (reply.event_id,), 'mengli', 480)
+    assert seen.index(old.payload_bytes) < seen.index(act.payload_bytes) < seen.index(reply.payload_bytes)
+
+
+def test_shared_later_use_updates_body_once_with_original_context(tmp_path, monkeypatch):
+    from scripts.ib_local import expression_feedback
+    import copy
+
+    torch.set_num_threads(1)
+    torch.manual_seed(710)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'learn'
+        engine.learn_expression_feedback = True
+        engine.training_chunk_bytes = 48
+        engine.precision = lambda: 1.
+        monkeypatch.setattr(expression_feedback, 'has_later_use', lambda e, item: True)
+        fact = 'episode:7'
+        receipt = dict(observed=b'mother: The leaf floated. ' * 4, anchors=(),
+                       recipients=('mother',), words=b'Where did it go?', references=())
+        item = dict(action_id='action:old', expression_use={fact: dict(
+            fact_id=fact, event_id='event:old', question=dict(identity='unknown:1'))},
+            shared_expression=receipt)
+        row = dict(evidence_available=True,
+                   world=dict(received_messages=[dict(exposure_kind='first_exposure')]),
+                   causal_program=dict(committed_episode_identity='episode:new'),
+                   causal_use=dict(finite_U=dict(fresh_use=dict(benefits={fact: .05}))))
+        probe = engine.model.body.base.layers[-1].o_proj.weight
+        before = probe.detach().clone()
+        result, = expression_feedback.settle_later_use(engine, row, [item])
+        assert result['trunk_grad_norm'] > 0
+        assert result['last_trunk_projection_displacement'] > 0
+        assert not torch.equal(before, probe)
+        ledger = copy.deepcopy(adapter.store.state_dict())
+        adapter.store.load_state_dict(ledger)
+        assert expression_feedback.settle_later_use(engine, row, [item]) == []
+    finally:
+        archive.close()
+
+
+def test_expression_demo_is_contextual_and_does_not_send_words(tmp_path, monkeypatch):
+    import pytest
+    from scripts.ib_local.event_world_ledger import WorldEvent
+
+    torch.set_num_threads(1)
+    torch.manual_seed(711)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.training_chunk_bytes = 48
+        engine.outcome_weight = .1
+        engine.max_utterance = 128
+        event = adapter.store.commit_event(WorldEvent(
+            'event:demo', 'mother', payload_bytes=b'The leaf floated.'))
+        demo = dict(context_event_ids=[event.event_id], recipients=['mother'], expression='Where did it go?')
+        with pytest.raises(ValueError, match='must have been heard'):
+            shared_contact.teach_expressions(engine, [demo])
+        _, _, heard = adapter.store.consume_span('mengli', event.event_id, 1600)
+        assert heard is not None
+        count = len(adapter.store.actions)
+        result, = shared_contact.teach_expressions(engine, [demo])
+        assert result['trunk_grad_norm'] > 0
+        assert result['last_trunk_projection_displacement'] > 0
+        assert shared_contact.teach_expressions(engine, [demo]) == []
+        assert len(adapter.store.actions) == count
+    finally:
+        archive.close()
+
+
+def test_sequence_logp_is_table_invariant_and_matches_checkpoint_gradients(tmp_path, monkeypatch):
+    torch.set_num_threads(1)
+    torch.manual_seed(712)
+    engine, archive, _, _, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.training_chunk_bytes = 48
+        receipt = dict(observed=b'#' * 40 + b' ' * 56, anchors=())
+        args = (engine, receipt, ('mother',), b'where did it go')
+        with torch.no_grad():
+            forecast_before = shared_contact.forecast(*args)
+            target_before = shared_contact.target(engine, b'Warm air rises slowly.')
+        sample_stream = np.frombuffer(b'The balloon drifted over the warm sunlit roof. ' * 4, dtype=np.uint8).copy()
+        engine.table.run(sample_stream)
+        with torch.no_grad():
+            forecast_after = shared_contact.forecast(*args)
+            target_after = shared_contact.target(engine, b'Warm air rises slowly.')
+        assert torch.equal(forecast_before, forecast_after)
+        assert torch.equal(target_before, target_after)
+
+        energy = shared_contact.forecast(*args)
+        weight = engine.model.body.base.source.embedding.weight
+        grad, = torch.autograd.grad(energy.square().mean(), (weight,))
+        assert grad[ord('#')].norm() > 0
+        monkeypatch.setattr(shared_contact, 'checkpoint', lambda call, *inputs, **_: call(*inputs))
+        direct, = torch.autograd.grad(shared_contact.forecast(*args).square().mean(), (weight,))
+        torch.testing.assert_close(grad, direct)
+    finally:
+        archive.close()
+
+
+def test_counterfactual_contrast_adds_trunk_gradient_and_improves_word_contrast(tmp_path, monkeypatch):
+    from scripts.ib_local.body_weight_update import protect_body_update, step_optimizer
+    from scripts.ib_local.event_world_ledger import ActionRecord, Consumption, WorldEvent
+
+    def run_arm(donor_on: bool, sub: str):
+        torch.set_num_threads(1)
+        torch.manual_seed(713)
+        engine, archive, _, adapter, _ = routed_body(tmp_path / sub, monkeypatch)
+        try:
+            engine.shared_contact_mode = 'learn'
+            engine.outcome_weight = .2
+            engine.training_chunk_bytes = 48
+            store = adapter.store
+            parent = store.commit_event(WorldEvent(
+                'event:p0', 'mother', payload_bytes=b'Look at the water bowl in front of us.',
+            ))
+            store.consumptions.append(Consumption(
+                'cons:p0', parent.event_id, 'mengli', 0, len(parent.payload_bytes),
+                'att:0', 'first_exposure', 1, 10.75,
+            ))
+            store.record_action(ActionRecord(
+                'action:cd', 'action:cd', 'mengli', 'dec:d', (parent.event_id,), None, 0,
+                'speak', ('book',), 'directed_public', b'unrelated book words', 'kd', 0, 10.75,
+            ))
+            store.record_action(ActionRecord(
+                'action:c1', 'action:c1', 'mengli', 'dec:1', (parent.event_id,), None, 1,
+                'speak', ('mother',), 'directed_public', b'floating leaf in water', 'k1', 1, 10.75,
+            ))
+            store.record_action(ActionRecord(
+                'action:c2', 'action:c2', 'mengli', 'dec:2', (parent.event_id,), None, 2,
+                'speak', ('mother',), 'directed_public', b'heavy stone in water', 'k2', 2, 11.25,
+            ))
+            shared_obs = shared_contact.observed_context(store, (parent.event_id,), 'mengli', 48, before=10.75)
+            assert shared_obs
+            dim = shared_contact.target(engine, b'probe').numel()
+            y_leaf = torch.ones(dim, device=engine.device) * 0.5
+            y_stone = -torch.ones(dim, device=engine.device) * 0.5
+            y_zero = torch.zeros(dim, device=engine.device)
+            with monkeypatch.context() as mp:
+                mp.setattr(
+                    shared_contact, 'target',
+                    lambda eng, raw: (y_leaf if b'Light' in raw else (y_stone if b'Heavy' in raw else y_zero)),
+                )
+                issued_distractor = dict(
+                    observed=shared_obs,
+                    anchors=(),
+                    body_sequence=0,
+                    issued_ext_bytes=80,
+                    recipients=('book',),
+                    words=b'unrelated book words',
+                    references=(),
+                    previews={},
+                )
+                issued_1 = dict(
+                    observed=shared_obs,
+                    anchors=(),
+                    body_sequence=1,
+                    issued_ext_bytes=100,
+                    recipients=('mother',),
+                    words=b'floating leaf in water',
+                    references=(),
+                    previews={},
+                )
+                issued_2 = dict(
+                    observed=shared_obs + b'\nmother: extra later note',
+                    anchors=(),
+                    body_sequence=2,
+                    issued_ext_bytes=140,
+                    recipients=('mother',),
+                    words=b'heavy stone in water',
+                    references=(),
+                    previews={},
+                )
+                reply_d = store.commit_event(WorldEvent(
+                    'event:cd', 'book', payload_bytes=b'Pages rustle quietly near the bowl.',
+                    reply_to_action_ids=('action:cd',),
+                ))
+                reply_1 = store.commit_event(WorldEvent(
+                    'event:c1', 'mother', payload_bytes=b'Light leaves stay on top of water.',
+                    reply_to_action_ids=('action:c1',),
+                ))
+                reply_2 = store.commit_event(WorldEvent(
+                    'event:c2', 'mother', payload_bytes=b'Heavy stones sink down under water.',
+                    reply_to_action_ids=('action:c2',),
+                ))
+                item_d = ((reply_d.event_id, 'action:cd', 'shared_contact', 1), issued_distractor, 'book', reply_d.payload_bytes)
+                item_1 = ((reply_1.event_id, 'action:c1', 'shared_contact', 1), issued_1, 'mother', reply_1.payload_bytes)
+                item_2 = ((reply_2.event_id, 'action:c2', 'shared_contact', 1), issued_2, 'mother', reply_2.payload_bytes)
+                p_cond_1 = dict(issued_1, observed=shared_obs)
+                p_cond_2 = dict(issued_2, observed=shared_obs)
+                with torch.no_grad():
+                    p1_before = shared_contact.forecast(engine, p_cond_1, ('mother',), issued_1['words'], (), responder='mother')
+                    p2_before = shared_contact.forecast(engine, p_cond_2, ('mother',), issued_2['words'], (), responder='mother')
+                    diff_before = float(torch.nn.functional.mse_loss(
+                        p2_before.float() - p1_before.float(), y_stone.float() - y_leaf.float()))
+                if not donor_on:
+                    mp.setattr(shared_contact, '_match_shared_donor', lambda *a, **k: None)
+                rows_before = None
+                for step_idx in range(4):
+                    engine.optimizer.zero_grad(set_to_none=True)
+                    with protect_body_update(engine):
+                        rows_d = shared_contact.add_gradients(engine, [item_d])
+                        rows_1 = shared_contact.add_gradients(engine, [item_1])
+                        rows_2 = shared_contact.add_gradients(engine, [item_2])
+                        if step_idx == 0:
+                            assert rows_d[0]['donor_paired'] is False
+                            # Cross-responder distractor ('book') must NOT match same-responder ('mother').
+                            assert rows_1[0]['donor_paired'] is False
+                            rows_before = rows_2
+                        assert rows_2[0]['donor_paired'] is donor_on
+                        assert rows_2[0]['word_contrast'] is not None
+                        assert rows_2[0]['recipient_contrast'] is not None
+                        assert rows_2[0]['trunk_grad_norm'] > 0
+                        step_optimizer(engine)
+                engine.optimizer.zero_grad(set_to_none=True)
+                with torch.no_grad():
+                    p1_after = shared_contact.forecast(engine, p_cond_1, ('mother',), issued_1['words'], (), responder='mother')
+                    p2_after = shared_contact.forecast(engine, p_cond_2, ('mother',), issued_2['words'], (), responder='mother')
+                    diff_after = float(torch.nn.functional.mse_loss(
+                        p2_after.float() - p1_after.float(), y_stone.float() - y_leaf.float()))
+                rows_after = shared_contact.add_gradients(engine, [item_2])
+                engine.optimizer.zero_grad(set_to_none=True)
+                return rows_before[0], rows_after[0], diff_before, diff_after, len(
+                    shared_contact.ensure_horizon_ledger(engine)['last_donor'])
+        finally:
+            archive.close()
+
+    _, _, diff_before_p, diff_after_p, _ = run_arm(False, 'plain')
+    c_before, c_after, diff_before_c, diff_after_c, n_donors = run_arm(True, 'contrast')
+    assert c_after['mse'] < c_before['mse']
+    assert (diff_before_c - diff_after_c) > (diff_before_p - diff_after_p) > 0
+    assert n_donors <= 32
+
+
+def test_event_horizon_ledger_spans_kilobytes_and_reconciles_incrementally(tmp_path, monkeypatch):
+    from scripts.ib_local import expression_feedback
+    from scripts.ib_local.event_world_ledger import WorldEvent
+
+    torch.set_num_threads(1)
+    torch.manual_seed(714)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'learn'
+        engine.learn_expression_feedback = True
+        engine.training_chunk_bytes = 48
+        engine.precision = lambda: 1.0
+        engine.alif_executive_state = {'total_external_bytes': 1000}
+        monkeypatch.setattr(expression_feedback, 'has_later_use', lambda e, item: True)
+
+        issued = dict(
+            observed=b'mother: Look at the warm balloon.',
+            anchors=(),
+            body_sequence=5,
+            issued_ext_bytes=1000,
+            recipients=('mother',),
+            words=b'Why does it rise?',
+            references=(),
+            previews={},
+        )
+        shared_contact.record_prospect(engine, 'action:h1', issued, concern_id='unknown:1')
+        assert 'action:h1' in shared_contact.ensure_horizon_ledger(engine)['pending']
+
+        engine.alif_executive_state['total_external_bytes'] = 5200
+        reply = adapter.store.commit_event(WorldEvent(
+            'event:h1', 'mother', payload_bytes=b'Warm air is lighter than cool air.',
+            reply_to_action_ids=('action:h1',),
+        ))
+        rows = shared_contact.add_gradients(engine, [((reply.event_id, 'action:h1', 'shared_contact', 1),
+                                                        issued, 'mother', reply.payload_bytes)])
+        assert rows[0]['span_bytes'] == 4200
+        ledger = shared_contact.ensure_horizon_ledger(engine)
+        assert ledger['reconciled'][-1]['span_bytes'] == 4200
+
+        engine.alif_executive_state['total_external_bytes'] = 12800
+        fact = 'episode:7'
+        item = dict(
+            action_id='action:h1',
+            expression_use={fact: dict(fact_id=fact, event_id='event:h1', question=dict(identity='unknown:1'))},
+            shared_expression={k: issued[k] for k in ('observed', 'anchors', 'recipients', 'words', 'references', 'issued_ext_bytes')},
+        )
+        row_tpl = dict(
+            evidence_available=True,
+            world=dict(received_messages=[dict(exposure_kind='first_exposure')]),
+            causal_program=dict(committed_episode_identity='episode:new'),
+        )
+        res1 = expression_feedback.settle_later_use(
+            engine, dict(row_tpl, causal_use=dict(finite_U=dict(fresh_use=dict(benefits={fact: 0.05})))), [item]
+        )
+        assert len(res1) == 1
+        assert abs(res1[0]['delta_benefit'] - 0.05) < 1e-9
+        assert res1[0]['total_span_bytes'] == 11800
+
+        res2 = expression_feedback.settle_later_use(
+            engine, dict(row_tpl, causal_use=dict(finite_U=dict(fresh_use=dict(benefits={fact: 0.08})))), [item]
+        )
+        assert len(res2) == 1
+        assert abs(res2[0]['delta_benefit'] - 0.03) < 1e-9
+
+        res3 = expression_feedback.settle_later_use(
+            engine, dict(row_tpl, causal_use=dict(finite_U=dict(fresh_use=dict(benefits={fact: 0.08})))), [item]
+        )
+        assert res3 == []
+        # The ledger is written into the checkpoint config, so it must survive JSON.
+        import json
+        assert json.loads(json.dumps(shared_contact.ensure_horizon_ledger(engine))) == \
+            shared_contact.ensure_horizon_ledger(engine)
+    finally:
+        archive.close()
+
+
+def test_learn_peer_scaffolds_extracts_dialogue_questions_and_dedups(tmp_path, monkeypatch):
+    from scripts.ib_local.event_world_ledger import WorldEvent
+
+    torch.set_num_threads(1)
+    torch.manual_seed(715)
+    engine, archive, _, adapter, _ = routed_body(tmp_path, monkeypatch)
+    try:
+        engine.shared_contact_mode = 'learn'
+        engine.training_chunk_bytes = 48
+        engine.outcome_weight = .1
+        engine.max_utterance = 128
+        payload = b'[obs_0] The balloon floated up high.\n[obs_1] Where did the warm balloon go?'
+        transitions = [
+            dict(offset=0, speaker_id='obs_0', addressee_id='obs_1', mask_start=0, mask_end=8),
+            dict(offset=39, speaker_id='obs_1', addressee_id='obs_0', mask_start=39, mask_end=47),
+        ]
+        ev = adapter.store.commit_event(WorldEvent(
+            'event:dlg1', 'book', payload_bytes=payload,
+            metadata=dict(channel='observational_dialogue', source_transitions=transitions),
+        ))
+        adapter.store.cursors['mengli', ev.event_id] = len(ev.payload_bytes)
+        res = shared_contact.learn_peer_scaffolds(engine, adapter.store)
+        assert len(res) == 1
+        assert res[0]['is_question'] is True
+        assert res[0]['trunk_grad_norm'] > 0
+        assert res[0]['last_trunk_projection_displacement'] > 0
+        assert 'shared_expression_logp_after' in res[0]
+        state = adapter.store.state_dict()
+        current_key = [ev.event_id, 'observational_dialogue', 'peer_expression_scaffold', 1]
+        assert current_key in state['applied_credit_keys']
+        adapter.store.load_state_dict(state)
+        assert shared_contact.learn_peer_scaffolds(engine, adapter.store) == []
+        state['applied_credit_keys'] = [[ev.event_id, 'peer_expression_scaffold', 1]]
+        adapter.store.load_state_dict(state)
+        assert shared_contact.learn_peer_scaffolds(engine, adapter.store) == []
+    finally:
+        archive.close()

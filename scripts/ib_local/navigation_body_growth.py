@@ -14,7 +14,7 @@ from torch import nn
 
 from scripts.ib_local.gated_deltanet import GatedDeltaNetLM
 from scripts.ib_local.scoped_decision_graph import ScopedDecisionGraph
-from scripts.ib_local.train_gdn_fast_table import TableGDN
+from scripts.ib_local.table_gdn import TableGDN
 
 
 def parameter_lift(name, value, target_shape, *, covector=False, second=False):

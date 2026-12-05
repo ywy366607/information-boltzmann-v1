@@ -1,0 +1,127 @@
+{
+  "scope": "private complete-life acceptance of shared event consequence repair",
+  "source_cycle": 12653,
+  "end_cycle": 12795,
+  "checkpoint": {
+    "checkpoint": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+    "sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+    "cycle": 12795
+  },
+  "source_unchanged": true,
+  "paid_calls": 0,
+  "official_body_promoted": false,
+  "optimizer": "inherited BudgetedAdamW",
+  "relation_read": "inherited schema 1; no native adoption",
+  "life_seconds": 604.865,
+  "full_run_wall_seconds": 830.1743396000238,
+  "external_bytes": 56596,
+  "reported_body_updates": 237,
+  "counts": {
+    "body_calls": 277,
+    "receive": 41,
+    "max_composition_steps": 8,
+    "address_response_updates": 16,
+    "settled_pending": 39,
+    "executive": 63,
+    "express": 38,
+    "event_wait": 135,
+    "composed_updates": 20
+  },
+  "initial_eight_pending_settled": true,
+  "final_pending_count": 7,
+  "parameter_displacements": {
+    "encoder.weight": 0.0633876696228981,
+    "long_predictor.0.weight": 0.20622354745864868,
+    "long_predictor.0.bias": 0.018956033512949944,
+    "long_predictor.2.weight": 0.14912518858909607,
+    "long_predictor.2.bias": 0.0223965123295784,
+    "gaze_pointer.target_to_action.weight": 2.1785178184509277
+  },
+  "fixed_evaluation": {
+    "before": {
+      "combined_16384_nll": 1.551934295333922,
+      "fresh_64_facts_score": -0.37585258041508496,
+      "fresh_64_facts_mse": 0.1475476089399308
+    },
+    "after": {
+      "combined_16384_nll": 1.554471549578011,
+      "fresh_64_facts_score": -0.3699318238068372,
+      "fresh_64_facts_mse": 0.145910429477226
+    },
+    "nll_delta": 0.0025372542440891266,
+    "old_fact_mse_delta": -0.0016371794627048075
+  },
+  "restoration": {
+    "runtime_value_exact": true,
+    "raw_container_type_identical": false,
+    "all_pending_leaf_values_exact": true,
+    "normalization": "torch.return_types.linalg_lu_factor becomes tuple under existing to_device; every tensor is unchanged",
+    "checks": {
+      "model": true,
+      "optimizer": true,
+      "cycle": true,
+      "carried": {
+        "recurrent": true,
+        "pending": true,
+        "_draft_actions": true,
+        "_wood_source": true,
+        "_wood_action": true,
+        "_wood_predictions": true,
+        "_wood_replay": true,
+        "_forecast": true,
+        "internal_pending": true,
+        "bfss_momenta": true,
+        "draft_diagnostics": true,
+        "_pending_record": true,
+        "_batch_baseline": true,
+        "_event_phase": true,
+        "_event_pending_expression": false,
+        "_event_last_consumed": true,
+        "_event_calm_decisions": true,
+        "_event_deferred_expressions": false
+      },
+      "gaze_dynamic_and_optimizer": true
+    },
+    "normalized_pending_hash_matches": {
+      "_event_pending_expression": true,
+      "_event_deferred_expressions": true
+    },
+    "independent_rebuild_seconds": 134.9027123999549,
+    "records": [
+      "E:/cgb-shared-event-life-restore-12653-20261128/result.json",
+      "E:/cgb-shared-event-life-restore-detail-12653-20261128/result.json"
+    ]
+  },
+  "resource": {
+    "life_bytes_per_second": 93.57,
+    "full_run_bytes_per_second": 68.17363209186618,
+    "executive_spikes": 79,
+    "calm_pieces": 0,
+    "wait_kernel_seconds": 2.8003023998462595,
+    "peak_vram_gib": 2.2502
+  },
+  "interpretation": {
+    "closure_operational": true,
+    "stable_language_gain_demonstrated": false,
+    "power_law_escape_demonstrated": false,
+    "transfer_cost_frontier_measured": false,
+    "next_root": "pending receipt presence currently forces complete executive processing, even for unrelated input; identify the received evidence before choosing full settlement versus calm reading"
+  },
+  "current_code_sha256": {
+    "scripts/ib_local/gaze_pointer.py": "03a9514b5cbbcb94835169939cf986c29f5f81ea9019be05056d59e8e9405245",
+    "scripts/ib_local/event_world_runtime.py": "fd0f8d40c31f209a984127dbdbaf89138f554f7f2eb0eb2fdbba375876df88f8",
+    "scripts/ib_local/navigation_internal_rollout.py": "ef4c05be5bbe90e948903a115949aa914786fc3ac93929eebf406b61b94812aa",
+    "scripts/ib_local/navigation_causal_program.py": "f0c51720273ed0414c03c83f5225e112ee2b70417deb90c7371c08377b05a74f",
+    "scripts/ib_local/navigation_generative_cycle.py": "523145c59b963452720f09e1d744cad4cf6bca847bc460624caccadf4a006c78",
+    "scripts/ib_local/world_learning_cycle.py": "242de4963bcdc9af0b08e30e9babbaf8b5bbda5c06371b4c9a4d9d08d772f601",
+    "tests/test_shared_event_consequence.py": "7df3dfdb00a672599708b39f8d0ad416d0b84058678faa5314f8e2cd04c54377",
+    "lean/CGBAxioms/reviews/SharedEventConsequence.lean": "aede8e1848e0c1d3f00c2f5a7012583567b74d5a673e598e9d93974670af3653",
+    "scripts/check_shared_event_consequence_body.py": "556a278ad7336c66f6981a3376d1fcb00e5a6de388a366919c17e245c9cbf4f3"
+  },
+  "private_audit": "scratch/shared_event_life_12653_20261128",
+  "notes": [
+    "settled_pending includes no-response retirements; it is not a count of measured replies",
+    "Expected-use variations during life combine all ongoing learning; no causal attribution solely to address-map changes",
+    "Both independent restore attempts and the CPU container check are additional acceptance overhead, beyond full_run_wall_seconds"
+  ]
+}

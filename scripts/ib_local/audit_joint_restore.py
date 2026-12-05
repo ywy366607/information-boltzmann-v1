@@ -44,9 +44,14 @@ def canonical(value):
     return value
 
 
-def fingerprints(path):
+def fingerprints(path, *, invalidate_plan_cache=False):
     with gzip.open(path, 'rb') as stream:
         state = torch.load(stream, map_location='cpu', weights_only=False)
+    if invalidate_plan_cache:
+        # Parameter tensor _version counters are runtime-local. Only their
+        # cached plan stamp is invalidated; every recipe/value/counter remains.
+        for plan in state['engine'].get('rhythm_state', {}).get('plans', {}).values():
+            plan['stamp'] = None
     result = {key: state_digest(canonical(value))['sha256']
               for key, value in state.items() if key != 'config'}
     result['engine_fields'] = {key: state_digest(canonical(value))['sha256']

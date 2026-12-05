@@ -1,0 +1,1670 @@
+{
+  "timestamp": "2026-12-04T16:55:39.362824+08:00",
+  "before_disks": {
+    "C": {
+      "total_bytes": 213668327424,
+      "used_bytes": 212417716224,
+      "free_bytes": 1250611200,
+      "free_gib": 1.165,
+      "total_gib": 198.994
+    },
+    "D": {
+      "total_bytes": 107373129728,
+      "used_bytes": 106837057536,
+      "free_bytes": 536072192,
+      "free_gib": 0.499,
+      "total_gib": 99.999
+    },
+    "E": {
+      "total_bytes": 107374178304,
+      "used_bytes": 106811990016,
+      "free_bytes": 562188288,
+      "free_gib": 0.524,
+      "total_gib": 100.0
+    },
+    "F": {
+      "total_bytes": 81671483392,
+      "used_bytes": 80925528064,
+      "free_bytes": 745955328,
+      "free_gib": 0.695,
+      "total_gib": 76.062
+    }
+  },
+  "after_disks": {
+    "C": {
+      "total_bytes": 213668327424,
+      "used_bytes": 203038846976,
+      "free_bytes": 10629480448,
+      "free_gib": 9.899,
+      "total_gib": 198.994
+    },
+    "D": {
+      "total_bytes": 107373129728,
+      "used_bytes": 79925899264,
+      "free_bytes": 27447230464,
+      "free_gib": 25.562,
+      "total_gib": 99.999
+    },
+    "E": {
+      "total_bytes": 107374178304,
+      "used_bytes": 89670819840,
+      "free_bytes": 17703358464,
+      "free_gib": 16.488,
+      "total_gib": 100.0
+    },
+    "F": {
+      "total_bytes": 81671483392,
+      "used_bytes": 61298954240,
+      "free_bytes": 20372529152,
+      "free_gib": 18.973,
+      "total_gib": 76.062
+    }
+  },
+  "total_reclaimed_bytes": 73058141959,
+  "total_reclaimed_gib": 68.041,
+  "deleted_count": 259,
+  "deleted_items": [
+    {
+      "path": "D:\\mengli-early-reader-ordered-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1965312850
+    },
+    {
+      "path": "D:\\mengli-english-growth-14272-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2091588245
+    },
+    {
+      "path": "D:\\mengli-growth-home-15034-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1988308536
+    },
+    {
+      "path": "D:\\mengli-growth-offers-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1988624676
+    },
+    {
+      "path": "D:\\mengli-growth-shared-action-15083-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1961716171
+    },
+    {
+      "path": "D:\\mengli-learning-sources-pair-15001-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 4150692390
+    },
+    {
+      "path": "D:\\mengli-live-speech-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2160963632
+    },
+    {
+      "path": "D:\\mengli-live-speech-receipts-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2153687136
+    },
+    {
+      "path": "D:\\mengli-local-speech-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2154626849
+    },
+    {
+      "path": "D:\\mengli-local-speech-floor-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2039200448
+    },
+    {
+      "path": "D:\\mengli-recipient-return-15001-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2074236017
+    },
+    {
+      "path": "D:\\mengli-speech-listening-space-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2182380680
+    },
+    {
+      "path": "E:\\mengli-calculator-followthrough-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1731646233
+    },
+    {
+      "path": "E:\\mengli-citation-exchange-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2059467769
+    },
+    {
+      "path": "E:\\mengli-citation-receipt-replay-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 789817968
+    },
+    {
+      "path": "E:\\mengli-citation-receipt-replay2-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 541832307
+    },
+    {
+      "path": "E:\\mengli-citation-spool",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "E:\\mengli-conditioned-wood-staging-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "E:\\mengli-early-reading-order-staging-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "E:\\mengli-early-reading-staging-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "E:\\mengli-growth-absorption-15378-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1889033893
+    },
+    {
+      "path": "E:\\mengli-growth-gesture-15198-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 2219696679
+    },
+    {
+      "path": "E:\\mengli-growth-pair-staging-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 483526144
+    },
+    {
+      "path": "E:\\mengli-growth-sink-15271-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1735345162
+    },
+    {
+      "path": "E:\\mengli-growth-towel-15308-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1763743627
+    },
+    {
+      "path": "E:\\mengli-intent-staging-15469-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 241763072
+    },
+    {
+      "path": "E:\\mengli-joint-contact-staging-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "E:\\mengli-language-growth-pair-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1856394822
+    },
+    {
+      "path": "E:\\mengli-paired-action-margins-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 514831729
+    },
+    {
+      "path": "E:\\mengli-paired-action-representations-14240-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 515210879
+    },
+    {
+      "path": "E:\\mengli-shared-reading-14212-20261202",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 798289219
+    },
+    {
+      "path": "F:\\mengli-boundary-intervention-14272-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1940125986
+    },
+    {
+      "path": "F:\\mengli-boundary-proposal-14272-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1937752787
+    },
+    {
+      "path": "F:\\mengli-boundary-shared-14272-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1913908684
+    },
+    {
+      "path": "F:\\mengli-expression-actual-reply-r2-15623-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1198
+    },
+    {
+      "path": "F:\\mengli-expression-feedback-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 288784076
+    },
+    {
+      "path": "F:\\mengli-expression-feedback-r2-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 27679
+    },
+    {
+      "path": "F:\\mengli-expression-feedback-r2-staging-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "F:\\mengli-expression-feedback-r3-staging-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 241763072
+    },
+    {
+      "path": "F:\\mengli-expression-feedback-staging-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "F:\\mengli-growth-reenact-15198-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1990172153
+    },
+    {
+      "path": "F:\\mengli-language-growth-pair-15585-20261204",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1995250792
+    },
+    {
+      "path": "F:\\mengli-recipient-consequence-15001-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1830131553
+    },
+    {
+      "path": "F:\\mengli-recipient-consequence-15001-r1-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1947055334
+    },
+    {
+      "path": "F:\\mengli-shared-co-reading-14569-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1162050855
+    },
+    {
+      "path": "F:\\mengli-shared-deepseek-life-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1861016147
+    },
+    {
+      "path": "F:\\mengli-shared-life-14292-30min-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1245821556
+    },
+    {
+      "path": "F:\\mengli-shared-live-mother-20261203",
+      "kind": "external_run_dir",
+      "reclaimed_bytes": 1272441311
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-contact\\natural-15409\\life",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 1638158608
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-contact\\natural-15409\\tmp",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 241763072
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-contact\\natural-15442\\life",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 1614106302
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-contact\\natural-15442\\tmp",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 241763072
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-early-reading-15585\\life",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 1852486733
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-intent\\natural-calculator-15469\\life",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 287014912
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-intent\\natural-calculator-15469\\tmp",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 241763072
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-intent\\natural-calculator-15469-r2\\life",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 1641869200
+    },
+    {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-wood-joint-15535\\life",
+      "kind": "codex_blob_dir",
+      "reclaimed_bytes": 1619744459
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_cross_2587.directory_admission.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 724
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_cross_2587.directory_admission.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_cross_2587.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_cross_2587.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_pair_2585_retry1.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_pair_2585_retry1.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_pair_2585_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 569
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\action_pair_2585_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\calibration_medium_12x8x8.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 3301
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\calibration_medium_12x8x8.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 42
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\calibration_medium_8x8x8.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\calibration_medium_8x8x8.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 42
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_competing_action_teachers_2521_20261120.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_competing_action_teachers_2521_20261120.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_future_boundary_2493_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 756
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_future_boundary_2493_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 850
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_joint_successor_supervisor_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_joint_successor_supervisor_20261119.out.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_language_consequence_arrived_12653.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 11642
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_language_consequence_cost_12653.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 10175
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.resume.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 787
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.resume.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.resume2.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 587
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.resume2.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.resume3.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.resume3.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 771
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_latent_planner_learning_2493_20261120.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_pair_recovery_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 397
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_pair_recovery_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_pair_resume_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 257
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_pair_resume_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_pair_supervisor_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 255
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_pair_supervisor_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_restart_20261119_165230.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_decision_restart_20261119_165230.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_self_execution_supervisor_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_native_self_execution_supervisor_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_navigation_horizon.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 5631
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_persistent_rhythm_2537_20261120.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_persistent_rhythm_2537_20261120.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_prospective_final_checks_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 747
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_prospective_regression_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 840
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_retention_scope_prior_2569_20261120.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 790
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_retention_scope_prior_2569_20261120.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_root_native_correction_2553_20261120.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_root_native_correction_2553_20261120.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_routed_consequences.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 4851
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_self_execution_admission_2493_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 106
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_self_execution_checks_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 101
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_self_execution_regression_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 778
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_self_execution_restore_checks_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 747
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_successor_address_geometry_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 654
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_successor_address_geometry_20261119.out.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 624
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_successor_address_mass_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 7521
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_successor_joint_geometry_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 8527
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_successor_supervisor_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_successor_supervisor_20261119.out.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_transition_ensemble_2493_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1338
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_transition_ensemble_2493_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_transition_ensemble_checked_2493_20261119.err.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2061
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_transition_ensemble_checked_2493_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\cgb_word_execution_2493_20261119.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 155
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\claude_dest_fork_12x16_20261105.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1770
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\claude_metal_fork_48_20261105.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 12549
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\claude_mother_fork_48_20261105.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 12098
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\contract-runtime-accepted-tests.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 14986
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\contract-runtime-final-tests.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 5971
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\contract-runtime-tests.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 14987
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-new-invariants.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 940
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-numerics.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2456
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-ownership.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 12047
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-restore-accepted.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 944
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-restore.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1195
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-routing.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 3058
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-tests.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 21066
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\decoder_scale_cuda_fused.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 127
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\decoder_scale_cuda_native.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 116
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\decoder_scale_full_pytest.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 910
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\decoder_scale_owt_calibration.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 8950
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\event_timing_full_tests.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 3898
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\final_learning_value_analysis.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 13080
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\five-phase-rollback-accepted.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 9337
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\five-phase-rollback-final-checks.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 5229
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\five-phase-rollback-tests-20261128.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 29984
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\fly_champion_causality.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 984
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\fly_champion_rollback.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 416
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\functional-growth-accepted-20261128.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 17620
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\functional-growth-final-20261128.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 17621
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\functional-growth-suite-20261128.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 22889
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\fused_all_checks.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 4750
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\fused_medium_checks.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 66883
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\fused_replay_final.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 922
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\growth-contract-tests-20261128.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 12930
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\joint_response_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\joint_response_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\latent_action_calibrated_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\latent_action_calibrated_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\latent_action_fixed_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\latent_action_fixed_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\latent_action_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\latent_action_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\learned_read_full_suite.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 3835
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\learning-transfer-accepted-tests.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 16119
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\learning-transfer-final-accepted-tests.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 16516
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\local_activity_adapted.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 63457
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\local_activity_baseline.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 36041
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\local_stp_execution_optimized.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 78575
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_4pillar_calibration_20261008.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_4pillar_calibration_20261008.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 43
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_birth.restart.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 634
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_birth.restart.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1587
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_birth.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 634
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_birth.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_server.restart.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_server.restart.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 121
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_server.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_budget_server.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 121
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_cosmos_server.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1231
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_cosmos_server.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 108
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_160k_20261008.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_160k_20261008.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 42
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_calibration_20261008.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2206
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_calibration_20261008.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_eager_calibration_20261008.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_eager_calibration_20261008.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 42
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_eval_repaired.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_eval_repaired.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 486
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_fused_resume.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 983
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_fused_resume.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 135
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_recompute_calibration_20261008.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1153
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_recompute_calibration_20261008.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_spatial.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_spatial.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 711
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.resume.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 3063
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.resume.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.resume2.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 982
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.resume2.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.resume3.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2684
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.resume3.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 933
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_d768_xavier_8x8x8.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 240
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_dynamic_read_full_cpu.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 165757
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_event_fusion_benchmark.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 934
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\medium_event_fusion_benchmark.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 811
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-birth-service-20261121.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 169
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-birth-service-20261121.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 104
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-entry-service-20261121.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 169
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-entry-service-20261121.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 104
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-logout-ui-20261121.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 169
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-logout-ui-20261121.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 104
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-ui-20261121.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 168
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-ui-20261121.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 104
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-ui-entry-20261121.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 169
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\mengli-ui-entry-20261121.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 104
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\milestone_docs_commit_20261105.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 5202
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\milestone_runtime_commit_20261105.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 17072
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-budget-recheck.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2762
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-checkpoint.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 394
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-cold.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2390
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-current.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 5200
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-final-targets.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 4029
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-frozen.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 23509
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-integration-final.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 24255
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-integration.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 128196
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-latest.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 5052
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native-relation-unit.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 12847
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_amortized_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_amortized_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_batch_scores_admission.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 880
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_batch_scores_admission.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_batch_scores_admission_v2.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_batch_scores_admission_v2.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_residual_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_residual_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_word_batch_supervisor.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\native_word_batch_supervisor.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\plastic_all_fused_execution.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 79565
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\plastic_fusion_cpu_checks.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 114
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\plastic_native_execution_matched.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 79573
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\plastic_training_captured_profile_fused.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 887
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\question_prereply_v2.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 4586
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\read_probe_capture_test.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 115
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\self-question-actual-c.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2397
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\self-question-other-c.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 2395
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\self_action_observer_parent.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\self_action_observer_recovered_parent.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\shared_event_life_12653_20261128.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 32775
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\shared_event_life_restore_12653_20261128.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1375
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\shared_event_life_restore_detail_12653_20261128.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1478
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\shared_event_pending_containers.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1783
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\transfer-retention-final.xml",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1495
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_choice_2587.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 554
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_choice_2587.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_choice_2587_retry1.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_choice_2587_retry1.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_policy_use_16rounds.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 587
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_policy_use_16rounds.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_policy_use_recovery.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 1086
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_policy_use_recovery.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_policy_use_recovery2.stderr.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 773
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\wood_policy_use_recovery2.stdout.log",
+      "kind": "scratch_log_or_xml",
+      "reclaimed_bytes": 0
+    }
+  ],
+  "locked_or_skipped": [
+    {
+      "path": "F:\\mengli-shared-mother-life-14553-20261203",
+      "reason": "PermissionError: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'F:\\\\mengli-shared-mother-life-14553-20261203\\\\bridge.err'"
+    }
+  ],
+  "archived_evidence_count": 35,
+  "archived_evidence": [
+    {
+      "source": "D:\\mengli-early-reader-ordered-15585-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-early-reader-ordered-15585-20261204\\report.json",
+      "size_bytes": 32140,
+      "sha256": "1849b603a7e5064601625203b92dd0ff8d8e897931893fb5c3b435384ad6f132"
+    },
+    {
+      "source": "D:\\mengli-english-growth-14272-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-english-growth-14272-20261203\\report.json",
+      "size_bytes": 59082,
+      "sha256": "ca79325900e970479fb89b30e70706642194e0bddab152afe62486485b117b3f"
+    },
+    {
+      "source": "D:\\mengli-growth-home-15034-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-growth-home-15034-20261204\\report.json",
+      "size_bytes": 45412,
+      "sha256": "499fc6a154acff0356163f21a141d65d77815803f10b307c01eeade4620ff3ce"
+    },
+    {
+      "source": "D:\\mengli-growth-offers-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-growth-offers-20261204\\report.json",
+      "size_bytes": 42160,
+      "sha256": "a550eb35d894b084b4576444b0d35d7c9bff227e1dab8e90a8dfa1f49cc17d81"
+    },
+    {
+      "source": "D:\\mengli-growth-shared-action-15083-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-growth-shared-action-15083-20261204\\report.json",
+      "size_bytes": 51010,
+      "sha256": "6e55ec8c7ed53a8965d6942ed97615a6bb9127a2d6fc3a2c80aec08e83e02154"
+    },
+    {
+      "source": "D:\\mengli-learning-sources-pair-15001-20261203\\experiment.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-learning-sources-pair-15001-20261203\\experiment.json",
+      "size_bytes": 1487,
+      "sha256": "a10b5371d04c4200265b136f4e26831f82b28ff6743c0a5027701f9f21af569f"
+    },
+    {
+      "source": "D:\\mengli-learning-sources-pair-15001-20261203\\matched_trace.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-learning-sources-pair-15001-20261203\\matched_trace.json",
+      "size_bytes": 12969,
+      "sha256": "fb608fee925947fc309876b84938afc1276b6f33027dfad4601e6e2af9f0ce0d"
+    },
+    {
+      "source": "D:\\mengli-learning-sources-pair-15001-20261203\\comparison\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-learning-sources-pair-15001-20261203\\comparison\\report.json",
+      "size_bytes": 39837,
+      "sha256": "43a8bfbd964fdc5fac993ec2bb37c5ea62d11ab983e993e730115b2c16448903"
+    },
+    {
+      "source": "D:\\mengli-learning-sources-pair-15001-20261203\\coupled\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-learning-sources-pair-15001-20261203\\coupled\\report.json",
+      "size_bytes": 36344,
+      "sha256": "eb77930e7d1ee7525a22343248e98b4ef732ddc651703cab9187d057d3d3dd4c"
+    },
+    {
+      "source": "D:\\mengli-live-speech-14240-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-live-speech-14240-20261203\\report.json",
+      "size_bytes": 36344,
+      "sha256": "51bb84f5934e769669e0bbcd556915d9aee90d2080a7362529ce0fbc7921854c"
+    },
+    {
+      "source": "D:\\mengli-live-speech-receipts-14240-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-live-speech-receipts-14240-20261203\\report.json",
+      "size_bytes": 35658,
+      "sha256": "ea990fd0360ac561290390f961067e0d6d2e06528f2d4687c915dd03ca282dbb"
+    },
+    {
+      "source": "D:\\mengli-local-speech-14240-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-local-speech-14240-20261203\\report.json",
+      "size_bytes": 34981,
+      "sha256": "5075030d0947d03532effc0c438fc8a9b0e8d2d7540475f0896d0e8aacaf7e17"
+    },
+    {
+      "source": "D:\\mengli-local-speech-floor-14240-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-local-speech-floor-14240-20261203\\report.json",
+      "size_bytes": 31715,
+      "sha256": "787317691e147ad9d610f87ed0339ea75ab13a17334cfcf94335ffb8c18cd7c7"
+    },
+    {
+      "source": "D:\\mengli-recipient-return-15001-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-recipient-return-15001-20261203\\report.json",
+      "size_bytes": 32387,
+      "sha256": "e3f22a3cdcc610578d4e40b610a55a284e8fc8a7923add22c65494311e218a88"
+    },
+    {
+      "source": "D:\\mengli-speech-listening-space-14240-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\D_mengli-speech-listening-space-14240-20261203\\report.json",
+      "size_bytes": 38145,
+      "sha256": "1ebdbee179a8e0bbc83e9911f8a1cd184d5d020e541252ab6b7533755de7da1a"
+    },
+    {
+      "source": "E:\\mengli-calculator-followthrough-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-calculator-followthrough-20261204\\report.json",
+      "size_bytes": 38857,
+      "sha256": "ce745b5fc56faaf254f175a3acb4c372db70b734cdecdf21735006bbb6b601dd"
+    },
+    {
+      "source": "E:\\mengli-citation-exchange-14240-20261203\\result.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-citation-exchange-14240-20261203\\result.json",
+      "size_bytes": 602105,
+      "sha256": "5823d56bd54f242638df517f16afff240bbb642192478766b0d44e92739b0f30"
+    },
+    {
+      "source": "E:\\mengli-citation-receipt-replay2-14240-20261203\\result.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-citation-receipt-replay2-14240-20261203\\result.json",
+      "size_bytes": 276009,
+      "sha256": "3df6a0abb5a250ceaa135f0bc91a1bb6996a5fce0e13506957b5d1c1102c1215"
+    },
+    {
+      "source": "E:\\mengli-growth-absorption-15378-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-growth-absorption-15378-20261204\\report.json",
+      "size_bytes": 39001,
+      "sha256": "cc549278df6d8e29d7f19decbf92515c86f4b78a3cc1e44e9687460a4b449ef4"
+    },
+    {
+      "source": "E:\\mengli-growth-gesture-15198-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-growth-gesture-15198-20261204\\report.json",
+      "size_bytes": 50383,
+      "sha256": "7bfc9ca6a6ad7439dbbe1a7e26a61b5cb46ed5d76b909b6f647953b56dbcec78"
+    },
+    {
+      "source": "E:\\mengli-growth-sink-15271-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-growth-sink-15271-20261204\\report.json",
+      "size_bytes": 44541,
+      "sha256": "fb3a29984f00b3c9a511e30e7fe0e3201f6cb46e95bb5fef7d56a576b532929b"
+    },
+    {
+      "source": "E:\\mengli-growth-towel-15308-20261204\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-growth-towel-15308-20261204\\report.json",
+      "size_bytes": 51879,
+      "sha256": "2b14c833f14e8e12671cad1ffb198d4ce3f040cae44397adcfde19bc6ab61a2b"
+    },
+    {
+      "source": "E:\\mengli-language-growth-pair-15585-20261204\\ordinary-final\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\E_mengli-language-growth-pair-15585-20261204\\ordinary-final\\report.json",
+      "size_bytes": 58724,
+      "sha256": "46e1f0b514bab01e640f668f283efc6640995655908b6ebb44b39fafb0aa0b14"
+    },
+    {
+      "source": "F:\\mengli-boundary-intervention-14272-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-boundary-intervention-14272-20261203\\report.json",
+      "size_bytes": 31039,
+      "sha256": "faedf2a6d5c3ea6cebb9b54cf6b0a479b8e12f6ee41f87775b0767488c800d9f"
+    },
+    {
+      "source": "F:\\mengli-boundary-proposal-14272-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-boundary-proposal-14272-20261203\\report.json",
+      "size_bytes": 29512,
+      "sha256": "2ca8153f454ec265d7a039120738977d4760625789aaf644227fc443cab0ad2e"
+    },
+    {
+      "source": "F:\\mengli-boundary-shared-14272-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-boundary-shared-14272-20261203\\report.json",
+      "size_bytes": 31065,
+      "sha256": "461d3a6ac637527b63576eea61f14c9c4bf755ab37ed16ea660eadbc21ef528f"
+    },
+    {
+      "source": "F:\\mengli-expression-actual-reply-r2-15623-20261204\\result.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-expression-actual-reply-r2-15623-20261204\\result.json",
+      "size_bytes": 1198,
+      "sha256": "1c38e2b55fce775a8c0466d77dc1690b0895f09b721b970c63b323ec41ca6da1"
+    },
+    {
+      "source": "F:\\mengli-language-growth-pair-15585-20261204\\growth\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-language-growth-pair-15585-20261204\\growth\\report.json",
+      "size_bytes": 57836,
+      "sha256": "5ab31a40f9a9c59eb42a48f0b04812b5dbb5ce71d15f43e48404213abbb75e65"
+    },
+    {
+      "source": "F:\\mengli-recipient-consequence-15001-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-recipient-consequence-15001-20261203\\report.json",
+      "size_bytes": 27481,
+      "sha256": "f9f00b7f6a310096a680c671da6e518e005f1ff218e9cad0dd8930bcaeda11b3"
+    },
+    {
+      "source": "F:\\mengli-recipient-consequence-15001-r1-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-recipient-consequence-15001-r1-20261203\\report.json",
+      "size_bytes": 37098,
+      "sha256": "2cff386bd05376f7e770a36c1db6659a939564f8caf9a657c2328c4ac0f822eb"
+    },
+    {
+      "source": "F:\\mengli-shared-co-reading-14569-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-shared-co-reading-14569-20261203\\report.json",
+      "size_bytes": 52028,
+      "sha256": "a2ae7d40e180607d2ecd8845111ba395f890959d01b82c28c0e8850fcdbb445d"
+    },
+    {
+      "source": "F:\\mengli-shared-deepseek-life-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-shared-deepseek-life-20261203\\report.json",
+      "size_bytes": 63394,
+      "sha256": "3c6969c4414e3a0da7879841d2a804623555cc555ad2c61728242cc4bc3ba63a"
+    },
+    {
+      "source": "F:\\mengli-shared-life-14292-30min-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-shared-life-14292-30min-20261203\\report.json",
+      "size_bytes": 51737,
+      "sha256": "2dc706e449a8a7729463000ffcce528c092815b60a83c2c55b1f8b2aaa236df5"
+    },
+    {
+      "source": "F:\\mengli-shared-live-mother-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-shared-live-mother-20261203\\report.json",
+      "size_bytes": 29863,
+      "sha256": "04ff5834de9817c7150250f6c8cd62c5ccebdb0abd87e60c904dd53322bfb6c5"
+    },
+    {
+      "source": "F:\\mengli-shared-mother-life-14553-20261203\\report.json",
+      "archived_to": "D:\\information-boltzmann-v1\\results\\published\\cleanup_evidence_20261204\\F_mengli-shared-mother-life-14553-20261203\\report.json",
+      "size_bytes": 28859,
+      "sha256": "5c01516e3e9e09dc9c9e6334698e0ad9e5e257d486cd2e1dc2be04a8cbb36d55"
+    }
+  ],
+  "preserved_verification_after": {
+    "15585_baseline": {
+      "path": "D:\\mengli-conditioned-wood-15556-20261204\\life\\body\\last.pt.gz",
+      "size_bytes": 1263064061,
+      "sha256": "90a09d6ebfba9b34f662f54e3f4c0d45d36c7674babb147518db11f2f534ae21",
+      "verified": true
+    },
+    "15623_candidate": {
+      "path": "F:\\mengli-expression-feedback-r3-15585-20261204\\life\\body\\last.pt.gz",
+      "size_bytes": 1377498360,
+      "sha256": "5ab0b40869c0c3796d469c51ab56ff8fb542b17a6287cb44974f1f5ce6a9d0c7",
+      "verified": true
+    },
+    "14240_s23_candidate": {
+      "path": "E:\\mengli-active-second-contact-s23-fixed-mother-14212-20261203\\shared\\life\\body\\last.pt.gz",
+      "size_bytes": 1385351953,
+      "sha256": "554f36f4e2e5cabad40262f2dc59e6c0cefa137e8799f20f7fcda647d83b7fbd",
+      "verified": true
+    },
+    "path:mengli-s19-isolated-reply-14106-20261202:C:": {
+      "path": "C:\\mengli-s19-isolated-reply-14106-20261202",
+      "exists": true
+    },
+    "path:mengli-conditioned-wood-15556-20261204:D:": {
+      "path": "D:\\mengli-conditioned-wood-15556-20261204",
+      "exists": true
+    },
+    "path:last.pt.gz:E:": {
+      "path": "E:\\mengli-family-reopen-s22-mother-14178-20261202\\shared\\life\\body\\last.pt.gz",
+      "exists": true
+    },
+    "path:mengli-active-second-contact-s23-mother-14212-20261203:E:": {
+      "path": "E:\\mengli-active-second-contact-s23-mother-14212-20261203",
+      "exists": true
+    },
+    "path:mengli-active-second-contact-s23-fixed-mother-14212-20261203:E:": {
+      "path": "E:\\mengli-active-second-contact-s23-fixed-mother-14212-20261203",
+      "exists": true
+    },
+    "path:mengli-citation-exchange-linked-14240-20261203:E:": {
+      "path": "E:\\mengli-citation-exchange-linked-14240-20261203",
+      "exists": true
+    },
+    "path:mengli-expression-feedback-r3-15585-20261204:F:": {
+      "path": "F:\\mengli-expression-feedback-r3-15585-20261204",
+      "exists": true
+    },
+    "path:mengli-expression-actual-reply-r3-15623-20261204:F:": {
+      "path": "F:\\mengli-expression-actual-reply-r3-15623-20261204",
+      "exists": true
+    },
+    "path:mengli-expression-optimizer-audit-15623-20261204:F:": {
+      "path": "F:\\mengli-expression-optimizer-audit-15623-20261204",
+      "exists": true
+    },
+    "path:last.pt.gz:D:": {
+      "path": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_three_tier_14052_20261201\\last.pt.gz",
+      "exists": true
+    },
+    "path:shared-mother-life-14553-20261203:D:": {
+      "path": "D:\\information-boltzmann-v1\\data\\harness\\shared-mother-life-14553-20261203",
+      "exists": true
+    },
+    "path:ib_main_wt:E:": {
+      "path": "E:\\ib_main_wt",
+      "exists": true
+    },
+    "path:ib_models:E:": {
+      "path": "E:\\ib_models",
+      "exists": true
+    },
+    "path:mengli-rollback-archive:D:": {
+      "path": "D:\\mengli-rollback-archive",
+      "exists": true
+    },
+    "path:read_waiting_reply.py:C:": {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-expression-development\\read_waiting_reply.py",
+      "exists": true,
+      "sha256": "4c7e01b1fa675628fabedb07effd9e72513db332fe8cf50fed26ce7017b6b3f4",
+      "size_bytes": 6757
+    },
+    "path:ordinary.bin:C:": {
+      "path": "C:\\Users\\85750\\.codex\\visualizations\\2026\\10\\23\\01a16868-701e-7813-8650-1e90545354c4\\mengli-growth-pair-15585\\ordinary.bin",
+      "exists": true,
+      "sha256": "7efcd00e6e0e84152da103d1604baae5c20bac7b667c3072a06a405e0c8d66a2",
+      "size_bytes": 1048343
+    }
+  }
+}

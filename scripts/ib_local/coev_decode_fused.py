@@ -60,7 +60,7 @@ def _cell(H, M, OLD, KEYS, BIAS, VALID, ENABLED, HN, QW, VW, KW, OW,
 def exchange(field, layer, hidden, incoming, previous, keys, bias):
     r, k, d = field.rank, field.slots, hidden.shape[-1]
     if (hidden.shape[:2] != (1, 1) or hidden.dtype != torch.float32 or
-            r not in (8, 16, 32) or k not in (1, 2, 4, 8) or d not in (32, 64, 128, 256) or
+            r not in (8, 16, 32) or k not in (1, 2, 4, 8, 16, 32) or d not in (32, 64, 128, 256) or
             layer.mlp is None or layer.mlp['gate'].weight.shape[0] < 2*r):
         return None
     output, work = torch.empty_like(hidden), torch.empty_like(incoming)

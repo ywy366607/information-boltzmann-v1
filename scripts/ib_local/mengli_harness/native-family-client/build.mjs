@@ -190,7 +190,13 @@ export function ensureNativeFamilyBuild({ packageRoot = DEFAULT_PACKAGE_ROOT } =
   }
   const historySource = fs.readFileSync(path.join(root, 'history-provenance.mjs'), 'utf8').replaceAll('export ', '');
   const stateSource = historySource + '\n' + fs.readFileSync(path.join(root, 'family-state.mjs'), 'utf8').replace("import { speechFromHistory } from './history-provenance.mjs';", '').replaceAll('export ', '');
-  const clientSource = fs.readFileSync(path.join(root, 'account-client.js'), 'utf8') + '\n'
+  const web = path.join(root, '../web');
+  const ct = fs.readFileSync(path.join(web, 'body-ct.html'), 'utf8').replace(
+    /<script src="(body-ct-(?:model|demo|view)\.js)"><\/script>/g,
+    (_, file) => '<script>' + fs.readFileSync(path.join(web, file), 'utf8').replace(/<\/script/gi, '<\\/script') + '</script>',
+  );
+  const clientSource = `const bodyCtDocument = ${JSON.stringify(ct)};\n`
+    + fs.readFileSync(path.join(root, 'account-client.js'), 'utf8') + '\n'
     + fs.readFileSync(path.join(root, 'client-source.js'), 'utf8');
   // Reuse the loaded official settings form's own field classes; no new stylesheet.
   const officialForm = fs.readFileSync(path.join(packageRoot, 'dsh-client-ui-settings-models/lib/client.js'), 'utf8');

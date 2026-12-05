@@ -1,0 +1,159 @@
+{
+  "date": "2026-11-28",
+  "status": "implementation_and_numeric_contracts_verified",
+  "purpose": "Reusable distinctions must reduce the total cost of later unfamiliar learning and improve subsequent evidence acquisition.",
+  "production_basis_schema": 1,
+  "candidate_basis_schema": 2,
+  "candidate_kind": "native_diagonal",
+  "candidate_kernel": "Explicit finite weighted latent features with inherited quadratic revision; not the offline exponential-cosine kernel.",
+  "tests": {
+    "unique": 176,
+    "passed": 176,
+    "unresolved": [],
+    "artifacts": [
+      "scratch/native-relation-frozen.xml",
+      "scratch/native-relation-budget-recheck.xml",
+      "scratch/native-relation-checkpoint.xml",
+      "scratch/native-relation-final-targets.xml"
+    ],
+    "scope": "Numerical, derivative, archive, optimizer, pending-credit and complete restore contracts; not synthetic capability studies."
+  },
+  "formal": {
+    "file": "lean/CGBAxioms/reviews/NativeRelationGeometry.lean",
+    "command": "lake env lean reviews/NativeRelationGeometry.lean",
+    "exit_code": 0,
+    "declarations": [
+      "diagonal_read_injective",
+      "role_read_injective",
+      "same_context_action_difference",
+      "null_action_exact_zero",
+      "action_magnitude_preserved"
+    ],
+    "scope": "Existing encoded coordinates and nonzero positive diagonal weights. Encoder sufficiency and spectral coverage remain separate premises."
+  },
+  "complete_checkpoint_restore": {
+    "checks": {
+      "model_and_memory": true,
+      "optimizer": true,
+      "carried_state": true,
+      "byte_table": true,
+      "local_rng": true,
+      "gaze_dynamic": true,
+      "encoder_protection": true
+    },
+    "restore_exact": true,
+    "source_cycle": 12653,
+    "pending_expressions": 8,
+    "internal_pending": true,
+    "source_unchanged": true,
+    "source_sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "budgets": {
+      "read": 8,
+      "support": 8,
+      "relations": 64,
+      "expression": 4,
+      "inverse_binding": 8,
+      "successor": 4
+    },
+    "optimizer_updates": 0,
+    "world_steps": 0,
+    "paid_api_calls": 0,
+    "wall_seconds": 81.07389140001033
+  },
+  "real_body_retrospective": {
+    "source": "E:\\mengli-v21-live-20261127-r2\\body\\last.pt.gz",
+    "source_sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "source_unchanged": true,
+    "source_cycle": 12653,
+    "initialization": {
+      "facts": 3370,
+      "role_width": 128,
+      "feature_widths": [
+        256,
+        384
+      ],
+      "role_rms": [
+        0.3315301537513733,
+        0.7113990783691406,
+        0.4225921928882599
+      ],
+      "covariance": "positive diagonal; action magnitudes retained"
+    },
+    "summary": {
+      "pairs": 76,
+      "neural_mse": 0.024616919176064823,
+      "legacy": {
+        "mse": 0.021566643404137147,
+        "log_score": -0.02386304755437825
+      },
+      "native_diagonal_untrained": {
+        "mse": 0.0219339159635925,
+        "log_score": -0.05295359076147801
+      },
+      "native_better_than_legacy": 25
+    },
+    "real_body_forward": {
+      "hypotheses": [
+        4,
+        2,
+        128
+      ],
+      "finite": true,
+      "basis_schema": 2,
+      "response_features": 256,
+      "decision_features": 384
+    },
+    "scope": "Retrospective frozen-body arithmetic. Native scaling uses existing memories, including this history. No new held-out generalization claim.",
+    "optimizer_updates": 0,
+    "world_steps": 0,
+    "paid_api_calls": 0,
+    "wall_seconds": 93.5190186999971
+  },
+  "budget_roles": [
+    "memory_read",
+    "relation_support",
+    "live_relation_capacity",
+    "inverse_binding",
+    "expression",
+    "successor_integration"
+  ],
+  "archive_growth": {
+    "old_cold_records": "prefix preserved and empty new support tail",
+    "invalid_payload": "rejected before physical workset mutation",
+    "sync": "invalidate replaced-tensor version cache once"
+  },
+  "validation_sequence": {
+    "broad_runtime_frozen": true,
+    "post_broad_runtime_change": "archive-backed expansion cache invalidation",
+    "post_broad_coverage": "scratch/native-relation-final-targets.xml"
+  },
+  "source_hashes": {
+    "scripts/ib_local/relation_read_adoption.py": "30ed90bfb1b6371af0c2dcc420bad78aa5e2ce97ac858254e920af394934f833",
+    "tests/test_native_relation_read.py": "f548680b277be9a6c52545bf7055886ef2d41f027e10ff9e4f411322fb78b059",
+    "lean/CGBAxioms/reviews/NativeRelationGeometry.lean": "eed5e86da78be2c5c63f9752241f8b81db37258f0373355b92bc372e1317272c",
+    "scripts/ib_local/shared_relation_basis.py": "0764b7c4e3f3de07b5d0e1e6f280551e5dab8fe1b2ff6dac1adb4bd5a00d7cc6",
+    "scripts/ib_local/causal_relation_program.py": "2efcf0c391f752d726467d23aec7c9d72a0697085cf905631e21122aba0d16fc",
+    "scripts/ib_local/navigation_causal_program.py": "116bd771c07d7f51359865a71a196e467de3b9307c2ccacc829f8416b7e61e35",
+    "scripts/ib_local/navigation_joint_cycle.py": "47e2da3519c102acee2d3def652495dbedf873790183da4c1fc448e8f5643ae7",
+    "scripts/ib_local/navigation_generative_cycle.py": "73b329787243c1a23146ae857c047dd70e95b1fb2d8b921eaaa53fba7f34a9d5",
+    "scripts/ib_local/shared_unknown_bindings.py": "0e6e8d6566c1e055536d5cd4fe3077d6ad455490caf09bade2c267b6f4da6fa9",
+    "scripts/ib_local/run_causal_water_reply.py": "ecf510a136b0293d151bd2997bf051c3e6add80b3b42cede5a19cf3c872a7b95",
+    "scripts/ib_local/run_mother_continuation.py": "d4c3899c9947beb3ea383fbd74bb540e88db447e05536e18519664036fb7671b",
+    "scripts/ib_local/native_navigation_body.py": "f1ca0ad1664ed6e491b434836e72e0ab6d0f16ef20caca374c043e2a9e6b181f",
+    "scripts/ib_local/latent_navigation_v3.py": "df280891b2632e50b80e4e1118510deb0840d91ede28a9c586687e049a441afc",
+    "scripts/ib_local/experience_consolidation.py": "0baaef806d5b9aa7a4922b1140bd6ba70f7cabebc289a39033b3a3f449af9a2f",
+    "scripts/ib_local/self_action_observer.py": "b7c47ef4ff5c8762c99cc20dca32af5e041ac16a4d6f1f79ca3a70bb07b6565f",
+    "scripts/ib_local/successor_distribution.py": "76f1c334e978eb9018a431e6a6feb4c7b97b9978abb606281e93556e779306cb",
+    "scripts/ib_local/native_residual_quadrature.py": "538ca08687a963866870b0657870de5d6261c9a82bf4d23ef6b8fb250dc621b2",
+    "scripts/ib_local/joint_successor.py": "b3aebbb81488271c52678f39cd77f9fe7943f382907162652bbb722f0f08b005",
+    "scripts/ib_local/causal_archive.py": "e4c131d88f9df166550c1ba471beadaf43df7c54a944e3ba60de2d5ba36c9830",
+    "tests/test_joint_world_cycle.py": "111f6187633a1f27bcf125f1d5ba3698527c0b9b49d9b43fbd3870bd56b934ae",
+    "tests/test_native_relation_checkpoint.py": "8ce39280140900b8a02a5f55fc88c98f2d92bd197dcb1b1dd3c7194780926518",
+    "tests/test_native_relation_cold_growth.py": "8b7222e45536edb01fabb704ea565d35f0dd6f07f17b43f5635485f9cfa81236"
+  },
+  "backup": "D:/mengli-rollback-archive/native-relation-20261128-193447",
+  "official_training_updates": 0,
+  "world_steps": 0,
+  "paid_api_calls": 0,
+  "capability_claim": "No measured change of the learning-cost exponent. The next empirical criterion is difficulty-matched unseen-context C_epsilon with full discovery and maintenance cost."
+}

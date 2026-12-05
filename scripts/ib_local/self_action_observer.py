@@ -30,9 +30,13 @@ class FrozenActionForecast:
     def capture(cls, model, distribution, actions, *, legacy=None):
         freeze = lambda value: value.detach().to('cpu').clone()
         geometry=None
-        if distribution.get('basis_schema')==1:
+        if distribution.get('basis_schema') in (1, 2):
             x=distribution['x'].double()
-            c,a=x[:,:2],x[:,2:4]
+            if distribution['basis_schema'] == 1:
+                c,a=x[:,:2],x[:,2:4]
+            else:
+                width = model.encoder.out_features
+                c,a=x[:,:width],x[:,width:2*width]
             residual=a-c@torch.linalg.pinv(c)@a
             rank=lambda v:int(torch.linalg.matrix_rank(v,tol=1e-6))
             geometry=dict(input_dimension=x.shape[1],support=len(x),
@@ -156,7 +160,7 @@ def attach_self_action_observer(engine):
         before=None if basis is None else {k:p.detach().clone() for k,p in basis.named_parameters()}
         row = original_step(*args, **kwargs)
         if before is not None:
-            row['shared_relation_basis']=dict(schema=1,
+            row['shared_relation_basis']=dict(schema=getattr(basis, 'schema', 1),
                 parameter_update_norms={k:float((p.detach()-before[k]).norm())
                                         for k,p in basis.named_parameters()},
                 noise_prior_mean=basis.noise(mother=True).mean().item(),

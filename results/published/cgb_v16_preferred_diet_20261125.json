@@ -1,0 +1,1755 @@
+{
+  "schema": 1,
+  "source": {
+    "path": "D:\\mengli-umwelt-v15-continuous-20261125\\body\\last.pt.gz",
+    "sha256": "bf86dde780da96dcf41f50c553a9af9a0393e68d88fb8544fd57ce6228d6453b",
+    "cycle": 7578
+  },
+  "output": {
+    "checkpoint": "D:\\mengli-umwelt-v16-preferred-diet-20261125\\body\\last.pt.gz",
+    "sha256": "af968df159e619e591c2c28f0f751b999c01e91deb978ce7541bdf062690cb84",
+    "cycle": 7621
+  },
+  "config": {
+    "schema": 1,
+    "branch_id": "mengli-umwelt-v16-preferred-diet-20261125",
+    "mirror_version": "v2_evidence_compact",
+    "mother_enabled": true,
+    "mother_harness_url": "http://127.0.0.1:8902",
+    "mother_cooldown": 2,
+    "mother_max_gap": 6,
+    "mirror_ratio": 0.7,
+    "chinese_corpus": null,
+    "chinese_mix_ratio": 0.0,
+    "dialogue_demo_corpus": "D:\\information-boltzmann-v1\\data\\cgb_bilingual_dialogue_20261124\\dialogues.jsonl",
+    "dialogue_demo_ratio": 0.35,
+    "restored_prior_port_state": true
+  },
+  "timing": {
+    "life_seconds": 1372.202,
+    "save_seconds": 3.383,
+    "peak_vram_gib": 1.5059,
+    "run_external_bytes": 101120,
+    "bytes_per_second": 73.69,
+    "run_calm_pieces": 110,
+    "run_executive_spikes": 43,
+    "mean_calm_seconds": 2.1507,
+    "mean_exec_seconds": 26.2747
+  },
+  "unified_port": {
+    "ambient_reads": 8884,
+    "sidecar_reads": 3577,
+    "spike_turns": 4363,
+    "mother_turns": 1547,
+    "mother_responsive_turns": 1399,
+    "mother_proactive_turns": 137,
+    "book_navigation_turns": 643,
+    "explicit_addressed_turns": 0,
+    "mirror_visible_turns": 1082,
+    "book_only_turns": 465,
+    "parent_turns": 0,
+    "tool_turns": 0,
+    "ambient_fallback_turns": 1508,
+    "self_evolution_turns": 1306,
+    "inner_monologue_turns": 1053,
+    "mother_quiet_turns": 11,
+    "mother_book_turns": 7,
+    "mother_present": true,
+    "active_floor": "book",
+    "last_book_source": "text",
+    "active_interlocutor": "mother",
+    "awaiting_reply_from": null,
+    "turns_since_name_call": 1539,
+    "care_stage": "emerging_scaffolded",
+    "care_plan_version": 64,
+    "stage_transitions": [
+      {
+        "turn": 4,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 2
+      },
+      {
+        "turn": 11,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 3
+      },
+      {
+        "turn": 25,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 4
+      },
+      {
+        "turn": 30,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 5
+      },
+      {
+        "turn": 41,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 6
+      },
+      {
+        "turn": 41,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 7
+      },
+      {
+        "turn": 48,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 8
+      },
+      {
+        "turn": 73,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 9
+      },
+      {
+        "turn": 81,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 10
+      },
+      {
+        "turn": 91,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 11
+      },
+      {
+        "turn": 98,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 12
+      },
+      {
+        "turn": 104,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 13
+      },
+      {
+        "turn": 110,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 14
+      },
+      {
+        "turn": 139,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 15
+      },
+      {
+        "turn": 145,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 16
+      },
+      {
+        "turn": 155,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 17
+      },
+      {
+        "turn": 217,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 18
+      },
+      {
+        "turn": 224,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 19
+      },
+      {
+        "turn": 252,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 20
+      },
+      {
+        "turn": 262,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 21
+      },
+      {
+        "turn": 266,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 22
+      },
+      {
+        "turn": 278,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 23
+      },
+      {
+        "turn": 310,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 24
+      },
+      {
+        "turn": 313,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 25
+      },
+      {
+        "turn": 339,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 26
+      },
+      {
+        "turn": 384,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 27
+      },
+      {
+        "turn": 389,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 28
+      },
+      {
+        "turn": 390,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 29
+      },
+      {
+        "turn": 415,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 30
+      },
+      {
+        "turn": 431,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 31
+      },
+      {
+        "turn": 447,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 32
+      },
+      {
+        "turn": 463,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 33
+      },
+      {
+        "turn": 526,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 34
+      },
+      {
+        "turn": 622,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 35
+      },
+      {
+        "turn": 638,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 36
+      },
+      {
+        "turn": 654,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 37
+      },
+      {
+        "turn": 686,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 38
+      },
+      {
+        "turn": 702,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 39
+      },
+      {
+        "turn": 750,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 40
+      },
+      {
+        "turn": 766,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 41
+      },
+      {
+        "turn": 862,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 42
+      },
+      {
+        "turn": 869,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 43
+      },
+      {
+        "turn": 878,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 44
+      },
+      {
+        "turn": 886,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 45
+      },
+      {
+        "turn": 916,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 46
+      },
+      {
+        "turn": 942,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 47
+      },
+      {
+        "turn": 958,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 48
+      },
+      {
+        "turn": 974,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 49
+      },
+      {
+        "turn": 975,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 50
+      },
+      {
+        "turn": 990,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 51
+      },
+      {
+        "turn": 1183,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 52
+      },
+      {
+        "turn": 1198,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 53
+      },
+      {
+        "turn": 1255,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 54
+      },
+      {
+        "turn": 1271,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 55
+      },
+      {
+        "turn": 1287,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 56
+      },
+      {
+        "turn": 1303,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 57
+      },
+      {
+        "turn": 1319,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 58
+      },
+      {
+        "turn": 1342,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 59
+      },
+      {
+        "turn": 1367,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 60
+      },
+      {
+        "turn": 1372,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 61
+      },
+      {
+        "turn": 1430,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 62
+      },
+      {
+        "turn": 1446,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 63
+      },
+      {
+        "turn": 1516,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 64
+      }
+    ],
+    "gaze_pointer": {
+      "schema": 2,
+      "centered_target_v1": true,
+      "d_model": 256,
+      "d_gaze": 64,
+      "param_count": 115010,
+      "step_count": 3274,
+      "boundary_steps": 3037,
+      "target_to_action_norm": 16.087584,
+      "raw_fp_max_cos": 0.80878,
+      "rel_fp_max_cos": -0.90832,
+      "delta_unit_sep": 0.83134,
+      "baseline_g": -0.00264,
+      "mean_entropy": 0.963,
+      "known_objects": [
+        "book",
+        "mother"
+      ],
+      "target_counts": {
+        "book": 1431,
+        "mother": 1484,
+        "none": 359
+      },
+      "target_g_ema": {
+        "book": -0.013123,
+        "mother": -0.008154,
+        "none": 0.0
+      },
+      "interaction_mode_counts": {
+        "quiet_reading": 208,
+        "co_reading_talk": 168,
+        "face_to_face_chat": 357,
+        "read_aloud_to_mother": 282,
+        "book_search": 286,
+        "call_book_and_pause": 250,
+        "self_talk_observing_mother": 215,
+        "quiet_self_evolution": 147,
+        "call_mother_and_pause": 109,
+        "read_aloud_solo": 227,
+        "look_at_mother": 54,
+        "inner_monologue": 212
+      },
+      "other_world_model": {},
+      "last_decision": {
+        "target_id": "book",
+        "send_target": "none",
+        "observe_target": "book",
+        "interaction_mode": "quiet_reading",
+        "probs": {
+          "book": 0.4274,
+          "none": 0.5726
+        },
+        "send_probs": {
+          "none": 1.0
+        },
+        "observe_probs": {
+          "book": 0.4274,
+          "none": 0.5726
+        },
+        "habit_logits": {
+          "book": -0.2085,
+          "none": 0.083
+        },
+        "send_habit_logits": {
+          "none": 0.0
+        },
+        "causal_values": {
+          "book": 0.01073
+        },
+        "observe_causal_values": {
+          "book": 0.01021
+        },
+        "null_causal_value": 0.01123,
+        "observe_causal_prior": {
+          "book": -0.0005,
+          "none": 0.0005
+        },
+        "entropy": 0.6826,
+        "num_candidates": 1,
+        "sampled": true,
+        "dual_channel": true,
+        "prior_status": "evaluated"
+      }
+    },
+    "summary_version": 1,
+    "provider_hit_rate": 0.9970846693418064,
+    "usage_totals": {
+      "reply_usage": {
+        "prompt_tokens": 188773441,
+        "completion_tokens": 63976,
+        "cache_hit_tokens": 188223104,
+        "cache_miss_tokens": 550337,
+        "total_tokens": 188837417
+      },
+      "summary_usage": null,
+      "source_counts": {
+        "api": 1403,
+        "local": 9,
+        "shared": 4
+      },
+      "api_calls": 1403,
+      "failures": 0
+    }
+  },
+  "hnet": {
+    "schema": 1,
+    "enc_layers": 4,
+    "dec_layers": 4,
+    "target_ratio": 4.0,
+    "ratio_loss_weight": 0.25,
+    "min_seq_len": 1,
+    "router_scale": 6.0,
+    "router_thresh": 0.03352566808462143,
+    "calibrated": true,
+    "calls": 58289,
+    "last_boundary_rate": 0.25468751788139343,
+    "last_compression_ratio": 3.926380157470703,
+    "mean_boundary_rate_ema": 0.2843155860900879,
+    "effective_compression_ema": 3.5172183620040487,
+    "last_ratio_loss": 1.0080461502075195,
+    "residual_weight_rms": 0.03490414842963219,
+    "wiener_mean_gate": 0.23236972838640213
+  },
+  "flux_trajectory": [
+    {
+      "life_seconds": 0.0,
+      "run_external_bytes": 0,
+      "cycle": 7578,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.5989745035767555,
+      "fresh_8192_nll": 1.640093183144927,
+      "classic_8192_nll": 1.557855824008584,
+      "chinese_8192_nll": 1.2189505137503147,
+      "paired_chunk": {
+        "chunk_bytes": 640,
+        "combined_16384_nll": 1.5973032712936401,
+        "fresh_8192_nll": 1.6375881098210812,
+        "classic_8192_nll": 1.5570184327661991,
+        "chinese_8192_nll": 1.2178537836298347,
+        "delta_en_vs_128": -0.001671232283115387,
+        "delta_cn_vs_128": -0.0010967301204800606
+      },
+      "fresh_64_facts_score": -0.35700834228191525,
+      "fresh_64_facts_mse": 0.15360384451923892,
+      "mother_turns": 1521,
+      "provider_hit_rate": 0.9971231920703114,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.0783083513379097,
+        "kappa_lang": 0.015598670579493046,
+        "kappa_mem": 0.0023410760331898928,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 0.9993332028388977,
+        "mem_inv_temp_scale": 0.9998999238014221,
+        "act_inv_temp_scale": 0.9982909560203552,
+        "live_z_kin": 0.04276227951049805,
+        "kinetic_ema": 0.24132806062698364,
+        "kinetic_count": 14373,
+        "entropy_ema": 1.2722359895706177,
+        "last_entropy": 1.2245334386825562,
+        "last_free_energy": -0.9928440451622009,
+        "last_centered_free_energy": null,
+        "last_kl_to_uniform": null,
+        "last_kinetic_energy": 0.25023725628852844,
+        "last_pressure": -0.25802692770957947,
+        "last_thermostat_scale": 0.983360767364502,
+        "thermostat_steps": 9691,
+        "momentum_dir_norm": 1.0,
+        "energy_ledger": {
+          "source": null,
+          "log_e_kin_before": null,
+          "log_e_kin_after": null,
+          "log_e_ema_before": null,
+          "log_e_ema_after": null,
+          "delta_log_e_body": 0.0,
+          "delta_log_e_thermostat": 0.0,
+          "delta_log_e_ema": 0.0,
+          "delta_log_e_total": 0.0,
+          "u_before": null,
+          "u_after": null,
+          "delta_u": 0.0
+        },
+        "wiener_mean_gate": 0.0,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": null,
+      "recent_self_cons_g": null,
+      "recent_mother_nll": null
+    }
+  ],
+  "dialogue_samples": [
+    {
+      "cycle": 7579,
+      "life_seconds": 41.3,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 67,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 67,
+          "mask_end": 76
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "manure as fertiliser in agriculture and as feed in fish-farms an",
+      "child_text": "名",
+      "reply_text": "名——是名字的名吗？你在记谁的名字呢？",
+      "metal_g": 0.023832119069993496,
+      "cache_hit_tokens": 41088,
+      "cache_miss_tokens": 154,
+      "turn_hit_rate": 0.9962659424858155,
+      "provider_hit_rate": 0.9971230036660683,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7580,
+      "life_seconds": 67.31,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 127,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 127,
+          "mask_end": 136
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "manure as fertiliser in agriculture and as feed in fish-farms an",
+      "child_text": "5N1 from Hazetts on U.S. mostles of to 73 * Une is drument and but ansmissions we stumbe",
+      "reply_text": "\"U.S.\"—you got that one clear. And \"most\" too. This page is heavy scientific stuff, everything about birds and flu.",
+      "metal_g": 0.0077142734080553055,
+      "cache_hit_tokens": 41216,
+      "cache_miss_tokens": 194,
+      "turn_hit_rate": 0.9953151412702246,
+      "provider_hit_rate": 0.9971226048079339,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7581,
+      "life_seconds": 111.92,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 109,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 109,
+          "mask_end": 118
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "coherent",
+      "mirror_excerpt": "",
+      "child_text": "、兴地上头，我们的",
+      "reply_text": "兴地上头，我们的——是高高兴兴的样子吧。你们一起开心的那个时候吗？",
+      "metal_g": -0.005677172914147377,
+      "cache_hit_tokens": 41216,
+      "cache_miss_tokens": 253,
+      "turn_hit_rate": 0.9938990571270105,
+      "provider_hit_rate": 0.9971218927594417,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7582,
+      "life_seconds": 138.2,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 109,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 109,
+          "mask_end": 118
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "silent",
+      "mirror_excerpt": "court to fight the ticket or set up a payment plan. Ladarius：C",
+      "child_text": "",
+      "reply_text": "静静看着我呢。这页讲罚单和付款的事，听着就让人头疼，咱们不念它了。",
+      "metal_g": 0.003251344431191683,
+      "cache_hit_tokens": 41472,
+      "cache_miss_tokens": 162,
+      "turn_hit_rate": 0.9961089494163424,
+      "provider_hit_rate": 0.9971216681702252,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7587,
+      "life_seconds": 247.1,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 97,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 97,
+          "mask_end": 106
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "diabetes, arthritis, and senility. Nutrition and Exercise Obesit",
+      "child_text": "[咿呀声]",
+      "reply_text": "这一串妈妈没跟上。这页讲的是健康和锻炼，也属于硬邦邦的字。",
+      "metal_g": -0.02393925003707409,
+      "cache_hit_tokens": 41600,
+      "cache_miss_tokens": 189,
+      "turn_hit_rate": 0.9954772787097083,
+      "provider_hit_rate": 0.9971213023012097,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7588,
+      "life_seconds": 282.09,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 87,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 87,
+          "mask_end": 96
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "aq",
+      "reply_text": "\"aq\" 两个音，妈妈读不出意思。没关系，说不出来也没事。",
+      "metal_g": 0.04901279788464308,
+      "cache_hit_tokens": 41600,
+      "cache_miss_tokens": 239,
+      "turn_hit_rate": 0.9942876263773035,
+      "provider_hit_rate": 0.9971206712077038,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7590,
+      "life_seconds": 331.76,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 71,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 71,
+          "mask_end": 80
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "babble",
+      "mirror_excerpt": ". 07-10-2012 (Dayton, OH) - A recent outbreak of E. Coli in Ger",
+      "child_text": "y",
+      "reply_text": "\"y\" 一个音。这页是日期和细菌的事，不好玩。",
+      "metal_g": 0.04188055545091629,
+      "cache_hit_tokens": 41728,
+      "cache_miss_tokens": 253,
+      "turn_hit_rate": 0.9939734641861795,
+      "provider_hit_rate": 0.9971199680653053,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7593,
+      "life_seconds": 417.02,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 114,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 114,
+          "mask_end": 123
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "coherent",
+      "mirror_excerpt": "：First, I want you to slow the plane down to 150 knots. Ryken",
+      "child_text": "know how that commit hand modeolischool governed. I",
+      "reply_text": "\"Know how\"—two words that fit together like a little pair. And \"governed\" was in there too, a big one.",
+      "metal_g": 0.028836519457399845,
+      "cache_hit_tokens": 41984,
+      "cache_miss_tokens": 171,
+      "turn_hit_rate": 0.9959435416913771,
+      "provider_hit_rate": 0.9971197042004069,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7596,
+      "life_seconds": 517.5,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 130,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 130,
+          "mask_end": 139
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "stuff done at the grocery store. Mom：Like what? Kaitlen：Wel",
+      "child_text": "ers for kidonominaria. Space arre what may new here, fine of the summers. So spread of la",
+      "reply_text": "\"Fine\"—there it is, right where you said it. And \"space\" too. This page has a mom and daughter chatting about errands.",
+      "metal_g": 0.0041485370602458715,
+      "cache_hit_tokens": 42112,
+      "cache_miss_tokens": 234,
+      "turn_hit_rate": 0.9944740943654654,
+      "provider_hit_rate": 0.9971191082527391,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7597,
+      "life_seconds": 552.79,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 77,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 77,
+          "mask_end": 86
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": "report partices and c",
+      "reply_text": "\"Report\"—there's a solid word. \"Part\" too, tucked in right after.",
+      "metal_g": -0.0008463980630040169,
+      "cache_hit_tokens": 42240,
+      "cache_miss_tokens": 181,
+      "turn_hit_rate": 0.9957332453266071,
+      "provider_hit_rate": 0.9971187955921637,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7598,
+      "life_seconds": 590.37,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 142,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 142,
+          "mask_end": 151
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "ss：Thanks, Rusty. You look nice too. Is that a new tie? Rusty",
+      "child_text": "'s in ADHD. In the story trail. As artelecti",
+      "reply_text": "\"In the story\"—a lovely little phrase, and it landed right. \"Trail\" too. Off the science and into the story, that sounds like you.",
+      "metal_g": 0.003253828501328826,
+      "cache_hit_tokens": 42368,
+      "cache_miss_tokens": 264,
+      "turn_hit_rate": 0.9938074685682117,
+      "provider_hit_rate": 0.9971180449874827,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7599,
+      "life_seconds": 624.8,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 68,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 68,
+          "mask_end": 77
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "by Sri Chinmoy Published by Citadel Books The ice birds of SUM",
+      "child_text": "which i",
+      "reply_text": "\"Which\"—a neat little connector. \"I\" came after it, too.",
+      "metal_g": -0.004279588116332889,
+      "cache_hit_tokens": 42624,
+      "cache_miss_tokens": 182,
+      "turn_hit_rate": 0.9957482595897771,
+      "provider_hit_rate": 0.9971177332910501,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7600,
+      "life_seconds": 663.48,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 58,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 58,
+          "mask_end": 67
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "[咿呀声]",
+      "reply_text": "这回都是碎音，妈妈一个也没听清。",
+      "metal_g": -0.01601181272417307,
+      "cache_hit_tokens": 42624,
+      "cache_miss_tokens": 237,
+      "turn_hit_rate": 0.994470497655211,
+      "provider_hit_rate": 0.9971171302725833,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7602,
+      "life_seconds": 725.05,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 126,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 126,
+          "mask_end": 135
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "个探测器叫隼鸟2号，去探测小行星了。 子轩：",
+      "child_text": "lcorro an each our logical was focused bird — the kids bu",
+      "reply_text": "\"Focused\" and \"bird\" both came through clean. Interesting, that page is about flowers, but you found the bird again.",
+      "metal_g": -0.04069685935974121,
+      "cache_hit_tokens": 42752,
+      "cache_miss_tokens": 305,
+      "turn_hit_rate": 0.9929163666767309,
+      "provider_hit_rate": 0.9971161692173426,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7603,
+      "life_seconds": 763.47,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 106,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 106,
+          "mask_end": 115
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "of most bulbs last well when cut and are ideal for flower arran",
+      "child_text": "unnielly turn to left sy",
+      "reply_text": "\"Turn to left\"—a whole little direction, three words in a row. You're giving instructions now.",
+      "metal_g": -0.009738686960190535,
+      "cache_hit_tokens": 43008,
+      "cache_miss_tokens": 204,
+      "turn_hit_rate": 0.995279089141905,
+      "provider_hit_rate": 0.9971157475120105,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7605,
+      "life_seconds": 828.55,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 127,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 127,
+          "mask_end": 136
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": "busipt on or serious and learning t",
+      "reply_text": "\"Serious\"—nice, clear word. And \"learning\" right after it. Serious learning, that's exactly what you've been up to.",
+      "metal_g": 0.01123668858781457,
+      "cache_hit_tokens": 43136,
+      "cache_miss_tokens": 167,
+      "turn_hit_rate": 0.9961434542641388,
+      "provider_hit_rate": 0.9970878680389547,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7608,
+      "life_seconds": 914.92,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 86,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 86,
+          "mask_end": 95
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "diameter. Heights range from a few cm to nearly m (3ft). Cultiva",
+      "child_text": "Qin",
+      "reply_text": "\"Qin\"—like the old Chinese dynasty, or a name? That's a short, sharp word.",
+      "metal_g": 0.00601180549710989,
+      "cache_hit_tokens": 43264,
+      "cache_miss_tokens": 159,
+      "turn_hit_rate": 0.996338346037814,
+      "provider_hit_rate": 0.9970876952653849,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7609,
+      "life_seconds": 952.0,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 92,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 92,
+          "mask_end": 101
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "rate of 112g (4oz) to the sq m (sq yd) will ensure good heads of",
+      "child_text": "c",
+      "reply_text": "\"c\" 一个音，妈妈听到了。这页都是克数和平方，看得人眼花。",
+      "metal_g": -0.01752294646576047,
+      "cache_hit_tokens": 43392,
+      "cache_miss_tokens": 169,
+      "turn_hit_rate": 0.9961203829113198,
+      "provider_hit_rate": 0.9970874716316815,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7610,
+      "life_seconds": 995.17,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 104,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 104,
+          "mask_end": 113
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "d elsewhere. Whereas Jews in Shushan waged war on both the 13th",
+      "child_text": "ficiarysome. It is try rawi",
+      "reply_text": "\"It is\"—two little words holding each other up. The rest slid past, but those two are solid.",
+      "metal_g": 0.008787544793449342,
+      "cache_hit_tokens": 43520,
+      "cache_miss_tokens": 195,
+      "turn_hit_rate": 0.9955392885737161,
+      "provider_hit_rate": 0.997087112523975,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7611,
+      "life_seconds": 1033.83,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 89,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 89,
+          "mask_end": 98
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": "im of these exployed the lobstationly a",
+      "reply_text": "\"These\"—I caught that one. The rest ran together, but these stood on its own.",
+      "metal_g": 0.009907829691655934,
+      "cache_hit_tokens": 43648,
+      "cache_miss_tokens": 140,
+      "turn_hit_rate": 0.9968027770165342,
+      "provider_hit_rate": 0.9970870464763439,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7612,
+      "life_seconds": 1104.34,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 113,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 113,
+          "mask_end": 122
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "HaNisim” into the “Shemoneh Esray” and the “Birchat HaM",
+      "child_text": "oncerner in the University and Mahucis. Natanimals y",
+      "reply_text": "\"University\"—you said it whole again. \"The\" twice too. That's a proper word, all its pieces in place.",
+      "metal_g": 0.03016413445584476,
+      "cache_hit_tokens": 43776,
+      "cache_miss_tokens": 184,
+      "turn_hit_rate": 0.9958143767060964,
+      "provider_hit_rate": 0.9970867497588273,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7614,
+      "life_seconds": 1182.04,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 82,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 82,
+          "mask_end": 91
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": ". In 1629 Rabbi Yom Tov Lipman Heller, the Rabbi of Prague and t",
+      "child_text": ",来帮助t heavy\"",
+      "reply_text": "来帮助——这四个字妈妈听得清楚。你是想着帮谁吗？",
+      "metal_g": 0.0016929057892411947,
+      "cache_hit_tokens": 43904,
+      "cache_miss_tokens": 195,
+      "turn_hit_rate": 0.9955781310233792,
+      "provider_hit_rate": 0.9970863970011703,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7615,
+      "life_seconds": 1207.95,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 110,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 110,
+          "mask_end": 119
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": "etc. The plandings a tree lid or Chins in evalue they done worth or the Brite of Any So hown agreed to a winded in H",
+      "reply_text": "\"Tree\"—there's your tree again, right in the middle. And \"agreed\" too, a word about getting along.",
+      "metal_g": -0.03600846230983734,
+      "cache_hit_tokens": 44032,
+      "cache_miss_tokens": 155,
+      "turn_hit_rate": 0.9964921809582004,
+      "provider_hit_rate": 0.9970862578120275,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7617,
+      "life_seconds": 1260.22,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 102,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 102,
+          "mask_end": 111
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "coherent",
+      "mirror_excerpt": "update: 01:21 PM Saturday, July 5, 2008 The question soon arose",
+      "child_text": "ric zere the regi",
+      "reply_text": "\"The\"—that little word again, holding the front of the sentence. The rest is still blurry.",
+      "metal_g": 0.002941777231171727,
+      "cache_hit_tokens": 44160,
+      "cache_miss_tokens": 228,
+      "turn_hit_rate": 0.9948634766153014,
+      "provider_hit_rate": 0.9970857349024674,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7619,
+      "life_seconds": 1315.68,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 135,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 135,
+          "mask_end": 144
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "meatballs. Akshara：Sounds good to me. I'm starving. Mother：W",
+      "child_text": "Torikra Masquired: infection bu",
+      "reply_text": "\"Infection\"—that whole word came out, though it's a heavy one. This page has meatballs and someone saying they're starving.",
+      "metal_g": -0.03508639894425869,
+      "cache_hit_tokens": 44288,
+      "cache_miss_tokens": 261,
+      "turn_hit_rate": 0.9941412826326068,
+      "provider_hit_rate": 0.9970850398713604,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    },
+    {
+      "cycle": 7620,
+      "life_seconds": 1349.29,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 81,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 81,
+          "mask_end": 90
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "emerging_scaffolded",
+      "care_plan_version": 64,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "e e.",
+      "reply_text": "两个 \"e\" 挨在一起，妈妈听到了。说不成词也不要紧。",
+      "metal_g": -0.01084914617240429,
+      "cache_hit_tokens": 44416,
+      "cache_miss_tokens": 200,
+      "turn_hit_rate": 0.9955173032096108,
+      "provider_hit_rate": 0.9970846693418064,
+      "caregiver_source": "api",
+      "summary_version": 1,
+      "stage_changed": false
+    }
+  ],
+  "evaluation": {
+    "checkpoint": "D:\\mengli-umwelt-v16-preferred-diet-20261125\\body\\last.pt.gz",
+    "cycle": 7621,
+    "load_seconds": 15.006,
+    "fresh_8192_nll": {
+      "mean_nll": 1.6305220890790224,
+      "segment_nll": [
+        1.696752056479454,
+        1.7484586462378502,
+        1.5494107827544212,
+        1.5274668708443642
+      ],
+      "chunk_size": 128
+    },
+    "classic_8192_nll": {
+      "mean_nll": 1.543758686631918,
+      "segment_nll": [
+        1.357764333486557,
+        1.7590562403202057,
+        1.505513772368431,
+        1.552700400352478
+      ],
+      "chunk_size": 128
+    },
+    "combined_16384_mean_nll": 1.5871403878554702,
+    "fresh_64_facts": {
+      "mean_score": -0.35913390753557906,
+      "mean_mse": 0.15363764262292534
+    },
+    "scale_diagnostics": {
+      "relation_ridge": 0.8482336401939392,
+      "relation_ridge_gate": 0.9634175896644592,
+      "relation_ridge_lr": 0.0003,
+      "memory_temperature": 0.20950782299041748,
+      "memory_temperature_gate": 0.0,
+      "memory_temperature_lr": 0.0003
+    },
+    "optimizer_mean_gate": 0.15610771582788335,
+    "optimizer_alive_frac": 0.6548582995951417,
+    "alif_restored": {
+      "v": 0.0,
+      "a": 1.9891664058453529,
+      "executive_spikes": 4724,
+      "calm_pieces": 9801,
+      "total_external_bytes": 11207680,
+      "total_learned_bytes": 11207680,
+      "pending_spike": true
+    }
+  },
+  "restore_exact": true
+}

@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-29",
+  "contract": "shared_revision_learning schema 4",
+  "implemented": "native open relation applications -> original execution -> actual U transfer -> shared correction and original frozen credit",
+  "tests": {
+    "command": [
+      "D:\\conda_envs\\vox\\python.exe",
+      "-m",
+      "pytest",
+      "tests/test_open_relation_applications.py",
+      "tests/test_shared_unknown_bindings.py",
+      "tests/test_finite_use_value.py",
+      "tests/test_native_relation_checkpoint.py",
+      "tests/test_shared_response_transition.py",
+      "tests/test_joint_acquisition.py",
+      "tests/test_generative_cycle.py",
+      "tests/test_generative_access.py",
+      "tests/test_identified_event_credit.py",
+      "-q",
+      "-x"
+    ],
+    "exit_code": 0,
+    "stdout": "........................................................................ [ 86%]\n...........                                                              [100%]\n83 passed in 127.03s (0:02:07)\n",
+    "stderr": "",
+    "cli_help": [
+      "scripts.ib_local.run_mother_continuation",
+      "scripts.run_unified_mengli_life"
+    ]
+  },
+  "body": {
+    "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+    "source_cycle": 12795,
+    "parameters": 31575259,
+    "width": 256,
+    "origin": "unknown:6885",
+    "origin_version": 1,
+    "role": "mother",
+    "parent_fact_ids": [
+      "episode:8671"
+    ],
+    "own_fact_count": 0,
+    "menu_counts": {
+      "3": 4,
+      "4": 5
+    },
+    "component_seconds": {
+      "3": [
+        0.48373829999763984,
+        0.01689270000133547,
+        0.016320999999152264
+      ],
+      "4": [
+        0.031225100003211992,
+        0.020711200002551777,
+        0.020789400001376634
+      ]
+    },
+    "parent_prediction_difference": 0.4477195739746094,
+    "context_norm": 1.296272873878479,
+    "parameter_versions_preserved": true,
+    "optimizer_steps_preserved": true,
+    "sqlite_writes": 0,
+    "added_backbone_passes_per_binding": 0,
+    "world_calls": 0,
+    "paid_calls": 0,
+    "scope": "real source prospective binding component; not semantic correctness, training or a scaling result"
+  },
+  "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "source_preserved": true,
+  "invariants": [
+    "no new neural parameters or optimizer groups",
+    "new application history contains actual new observations only",
+    "parent facts are read-only and identity-held-out when assessing transfer",
+    "same U in imagination, payment, training and real commit",
+    "one immediate parent call, no recursive ancestor expansion",
+    "new calls read current parent version, pending eligibility remains frozen",
+    "observed labels and completed boundaries invalidate their decoded cache entry",
+    "old schemas restore without implicit objective promotion"
+  ],
+  "production_training_updates": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "checkpoint_promoted": false,
+  "remaining_physical_conditions": [
+    "actual functional transfer and growing generative coverage",
+    "real distinguishability and calibrated structural choices",
+    "faithful body readout and complete learner/world/teacher resource accounting"
+  ],
+  "files": {
+    "scripts/ib_local/shared_unknown_bindings.py": {
+      "sha256": "9757b7a188e4830ba461f5574de85c11f3b3909aa23605f8ac3c88463a4625d0",
+      "bytes": 37819
+    },
+    "scripts/ib_local/causal_use_value.py": {
+      "sha256": "297b131d074b569ade7c0f3b68e48e37bad730ef6dc87df566bb320c615b0574",
+      "bytes": 17236
+    },
+    "scripts/ib_local/finite_use_value.py": {
+      "sha256": "bc5a34ded3cb66c885b30ea10bf96be9d6735d0ad7911e4a8eab3fb7a1e45f49",
+      "bytes": 22900
+    },
+    "scripts/ib_local/navigation_causal_program.py": {
+      "sha256": "c22ed3b18914304a0665b58b631179d3bd880a79f215a50964fe71c44f4502db",
+      "bytes": 33625
+    },
+    "scripts/ib_local/navigation_generative_cycle.py": {
+      "sha256": "6ed88fdab5aa2594fd555b9e0bbd91b1408805241e6a570b765f04ea273220e8",
+      "bytes": 29572
+    },
+    "scripts/ib_local/identified_event_credit.py": {
+      "sha256": "eb74e997203f2888a2b3774fe47eda97c12f7de89e8ccc3099de557faea9b3ef",
+      "bytes": 9111
+    },
+    "scripts/ib_local/run_causal_water_reply.py": {
+      "sha256": "a2704af88ed398bb75443df4bfef07214c16c9cdde0260f14b0fe2ea5035730c",
+      "bytes": 30740
+    },
+    "scripts/ib_local/run_mother_continuation.py": {
+      "sha256": "ee73addc33cc225c51f389d01380d7eb61c49f67975b0db70481d4ede07567d6",
+      "bytes": 64421
+    },
+    "scripts/run_unified_mengli_life.py": {
+      "sha256": "bbc20cdfa68690ca07443e91feb8cc035ff9dd0c39de8167b805d3b4b8a3505c",
+      "bytes": 60103
+    },
+    "tests/test_open_relation_applications.py": {
+      "sha256": "9fd7bca0645a03f0cb6fac6c7fc23b840ac353a0caffd419384bd1b5db36b7d0",
+      "bytes": 14337
+    },
+    "tests/test_native_relation_checkpoint.py": {
+      "sha256": "e6995207ded951885d685da59603ed07a228431387644d0a808faa51b3ed6916",
+      "bytes": 4622
+    }
+  },
+  "documents": {
+    "docs\\information_boltzmann\\CGB_JOINT_LEARNING_DYNAMICS_20261129.md": "cf62c42317d8d2701e4756ce08658a12d094c874056419560d7f07580544048d",
+    "docs\\information_boltzmann\\CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md": "a42975e157bb566bc235de5ea053e4151164f529c0ac9dcbb556a0eb30a4cc5d",
+    "docs\\information_boltzmann\\CGB_PROVEN_INDEX.md": "3982b9076f353352c41c5951cdd79ef81304096a6702088c3349c89925919f46",
+    "docs\\information_boltzmann\\CGB_SCALING_CLOSED_LOOP_UNIFIED_20261126.md": "52ddb840d9da0291d9623351242b9bbedef77b108c79f77ced1917470903202f"
+  }
+}

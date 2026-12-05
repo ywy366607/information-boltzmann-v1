@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-29",
+  "strategic_target": "Faster-than-any-fixed-power scaling under complete paid resources",
+  "deliverable": "Growing shared generative semantics and real discrimination to fixed infinite task risk on original evolve",
+  "lean": {
+    "exit_code": 0,
+    "theorem_count": 25,
+    "declarations": [
+      "shared_semantics",
+      "evidence_selects_law",
+      "evidence_selects_semantics",
+      "wrong_choice_requires_calibration",
+      "local_rebindings_count",
+      "append_preserves_old",
+      "append_uses_retained",
+      "append_correct",
+      "firstFailure_nonnegative",
+      "failure_has_first",
+      "first_failure_requires_bad_evidence",
+      "infinite_task_risk",
+      "growing_scope_error",
+      "independent_growth_bound",
+      "stage_work_polynomial",
+      "full_work_polynomial",
+      "growing_world_paid_escape",
+      "paid_discrimination",
+      "precision_from_polynomial_contact",
+      "log_confidence_budget",
+      "polynomial_contact_identifies",
+      "decoded_growing_risk",
+      "hidden_world_not_a_law_input",
+      "actual_event_invoice",
+      "original_evolve_generative_escape"
+    ],
+    "printed_standard_axiom_dependencies": 25,
+    "sorry_or_custom_axioms": false,
+    "stdout": "'CGB.JointLearningGenerativeClosure.shared_semantics' depends on axioms: [Quot.sound]\n'CGB.JointLearningGenerativeClosure.evidence_selects_law' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.failure_has_first' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.infinite_task_risk' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.growing_scope_error' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.independent_growth_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.stage_work_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.full_work_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.growing_world_paid_escape' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningGenerativeClosure.paid_discrimination' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.precision_from_polynomial_contact' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningGenerativeClosure.decoded_growing_risk' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.original_evolve_generative_escape' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningGenerativeClosure.evidence_selects_semantics' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningGenerativeClosure.local_rebindings_count' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.append_preserves_old' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.append_uses_retained' depends on axioms: [propext, Quot.sound]\n'CGB.JointLearningGenerativeClosure.append_correct' depends on axioms: [propext, Quot.sound]\n'CGB.JointLearningGenerativeClosure.log_confidence_budget' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.polynomial_contact_identifies' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningGenerativeClosure.first_failure_requires_bad_evidence' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningGenerativeClosure.actual_event_invoice' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.wrong_choice_requires_calibration' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningGenerativeClosure.firstFailure_nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningGenerativeClosure.hidden_world_not_a_law_input' does not depend on any axioms\n",
+    "stderr": "",
+    "reproduction": {
+      "cwd": "lean/CGBAxioms",
+      "dependencies": [
+        "JointLearningDynamics",
+        "GenerativeAccessCost",
+        "JointLearningEscape"
+      ],
+      "build_dependency": "lake env lean -o .lake/build/lib/lean/reviews/<module>.olean reviews/<module>.lean",
+      "compile": "lake env lean reviews/JointLearningGenerativeClosure.lean"
+    }
+  },
+  "derived": {
+    "local_bindings": "N^r",
+    "confidence": "paid real information floor + polynomial local comparisons -> exponentially small identification error",
+    "risk": "fixed countably infinite task distribution; uncovered mass + first wrong inherited law + actual decoder failure",
+    "cost_exponent": "P=d+2w+s+p+2; d=1 gives p+2w+s+3",
+    "resource_envelope": "expected risk <= (tail+confidence+decoder)*exp(2*kappa)*exp(-kappa*(expected_actual_cost/A)^(1/P))"
+  },
+  "physical_premises": [
+    "truth-containing local candidates under correct prefixes",
+    "real distinguishability/concentration under actual adaptive interaction",
+    "declared generative coverage of the fixed task distribution",
+    "semantic execution and actual body decoder fidelity",
+    "polynomial independent law growth and all-branch complete paid invoices",
+    "actual structural selection reliability, including random sampling error"
+  ],
+  "current_body": {
+    "source_cycle": 12795,
+    "production_equations_changed": false,
+    "training_updates": 0,
+    "world_calls": 0,
+    "paid_calls": 0,
+    "checkpoint_promoted": false,
+    "outstanding": "Open binding, genuinely growing executable law/condition closure, discrimination and actual cost/decoder conditions require joint body instantiation; two fixed PROGRAMS do not establish them"
+  },
+  "artifacts": {
+    "lean\\CGBAxioms\\reviews\\JointLearningGenerativeClosure.lean": {
+      "sha256": "8ee6b112c203265cb63d189f2bc90eabbb9b92265e06cd6bae64239bf6e9256d",
+      "bytes": 27967
+    },
+    "docs\\information_boltzmann\\CGB_JOINT_LEARNING_DYNAMICS_20261129.md": {
+      "sha256": "8e1be769c0339f04ae1725534983317276742863af2b31ddd6c753ea6febafcf",
+      "bytes": 86508
+    },
+    "docs\\information_boltzmann\\CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md": {
+      "sha256": "dcf5b457f4453b6a3272b09e28baa7eba42f97fa6d00745624e38d5ec7dded15",
+      "bytes": 227651
+    },
+    "docs\\information_boltzmann\\CGB_SCALING_CLOSED_LOOP_UNIFIED_20261126.md": {
+      "sha256": "b705f8d5892b1378b454e421f1e79bddef9f7e508c9af4ff04f2fc7839b7ea61",
+      "bytes": 46781
+    },
+    "docs\\information_boltzmann\\CGB_PROVEN_INDEX.md": {
+      "sha256": "a8d6f3fee84eb60216dfb2bc4c45ccf66019ea6aa2f8b6d0c72c18eff997e8fa",
+      "bytes": 431362
+    }
+  },
+  "audited_production_hashes": {
+    "scripts/ib_local/generative_relations.py": "3e6ac2825365bf12ced24cd6238052121808258fddaa808407280b3ffd97728f",
+    "scripts/ib_local/navigation_generative_cycle.py": "523145c59b963452720f09e1d744cad4cf6bca847bc460624caccadf4a006c78",
+    "scripts/ib_local/causal_relation_program.py": "105cf44d8b45e8f3e72bb7e523f7606b6a128b0c4a7d53721d1934d2e9e8b838",
+    "scripts/ib_local/event_world_runtime.py": "da77f727a82ebc818640211bbeca229b341781e4ffc63836e86a95b6d26007f5",
+    "scripts/ib_local/finite_use_value.py": "c6e0505975a7ad8152e189abe3a5e44b5b33c33bc46e378c73739cf22d84016e"
+  },
+  "final_verification": {
+    "all_recorded_hashes_match": true,
+    "production_hashes_unchanged": true,
+    "all_declarations_standard_trust": true,
+    "documentation_counts_match": true
+  }
+}

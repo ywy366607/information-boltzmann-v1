@@ -15,6 +15,7 @@ import math
 import torch
 from torch import nn
 from torch.nn import functional as F
+from scripts.ib_local.revision_rules import Revision, inherited_model_revision, revision_of
 
 
 class Port(str, Enum):
@@ -51,8 +52,6 @@ class Operation:
 
 TRANSITION = Operation('body_transition', (Port.CONDITION, Port.ACTION), Port.DECISION)
 MOTHER = Operation('mother_response', (Port.CONDITION, Port.ACTION), Port.MOTHER)
-MOTHER_ACTION_ONLY = Operation('mother_action_invariant', (Port.ACTION,), Port.MOTHER)
-MOTHER_CONDITION_ONLY = Operation('mother_condition_invariant', (Port.CONDITION,), Port.MOTHER)
 TRANSPORT = Operation('ambient_transport', (Port.CONDITION, Port.ACTION, Port.MOTHER), Port.DECISION)
 VALUE = Operation('existing_continuation', (Port.DECISION,), Port.VALUE)
 
@@ -146,15 +145,10 @@ class RelationState:
     binding_premises: dict | None = field(default=None, compare=False, repr=False)
     admission_contract: dict | None = field(default=None, compare=False, repr=False)
     evidence_admission: dict | None = field(default=None, compare=False, repr=False)
-    prior_constraints: tuple[Evidence, ...] = field(default=(), compare=False, repr=False)
-    prior_weight: float = field(default=0.0, compare=False, repr=False)
-    prior_template_ids: tuple[tuple[str, int], ...] = field(default=(), compare=False, repr=False)
-    prior_scope: str = field(default='none', compare=False, repr=False)
-    prior_sufficient_stats: object = field(default=None, compare=False, repr=False)
-    prior_feature_mask: str | None = field(default=None, compare=False, repr=False)
-    prior_structure_signature: str = field(default='', compare=False, repr=False)
-    prior_structure_components: tuple[dict, ...] = field(default=(), compare=False, repr=False)
-    trial_requests: tuple = field(default=(), compare=False, repr=False)
+    inherited: tuple[Evidence, ...] = ()  # read-only parent facts; never committed to this question
+    # A pending prediction retains the transition law under which it was issued.
+    shared_transition_revision: int = 0
+    inheritance: tuple | None = field(default=None, compare=False, repr=False)
 
 
 def revise(state: RelationState, evidence: Evidence, *, model=None) -> RelationState:
@@ -238,13 +232,20 @@ def role_features(source, action, mother=None):
     return F.normalize(bound.flatten(1), dim=-1)
 
 
+def _modulated_basis_active(model, mother=None, legacy=False):
+    return (not legacy and mother is None and hasattr(model, 'relation_basis') and
+            getattr(model.relation_basis, 'schema', 1) >= 2 and
+            revision_of(model) >= Revision.OPERATOR_GEOMETRY)
+
+
 def relation_features(model, source, action, mother=None, *, legacy=False):
     if not legacy and hasattr(model, 'relation_basis'):
-        return model.relation_basis(source, action, mother)
+        return model.relation_basis(source, action, mother,
+                                    modulated=_modulated_basis_active(model, mother, legacy))
     return role_features(source, action, mother)
 
 
-def posterior(x, y, query, ridge, *, noise_prior=None, effective_n=None):
+def posterior(x, y, query, ridge, *, noise_prior=None):
     """Normal-inverse-gamma residual mechanism, solved in evidence space.
 
     Per output: B|s2 ~ N(0,s2/ridge I), s2 ~ InvGamma(1,1).
@@ -259,27 +260,30 @@ def posterior(x, y, query, ridge, *, noise_prior=None, effective_n=None):
         raise ValueError('positive precision and 2D tensors required')
     if len(x) != len(y) or x.shape[1] != query.shape[1]:
         raise ValueError('incompatible role-bound evidence')
-    if len(x) > 16 and not x.requires_grad and not y.requires_grad and not query.requires_grad:
-        from scripts.ib_local.primal_sufficient_stats import PrimalSufficientStats, primal_posterior
-        st = PrimalSufficientStats.from_design(x, y)
-        if effective_n is not None:
-            st = PrimalSufficientStats(
-                s_xx=st.s_xx, s_xy=st.s_xy, s_yy=st.s_yy,
-                n_eff=float(effective_n), raw_count=st.raw_count,
-                coord_ver=st.coord_ver, mapping_ver=st.mapping_ver,
-                evidence_eids=st.evidence_eids, evidence_weights=st.evidence_weights,
-                updated_clock=st.updated_clock,
-            )
-        p_res = primal_posterior(st, query, ridge, noise_prior=noise_prior)
-        p_res.update(x=x, y=y, ridge=ridge)
-        return p_res
-    from scripts.ib_local.quadratic_revision import evidence_correction
-    kernel, coefficient, mean, projected, factor, gram = evidence_correction(
-        x, y, query, ridge, return_factor=True, return_gram=True)
-    leverage = ((query.square().sum(-1) - (query @ x.T * projected.T).sum(-1)) / ridge).clamp_min(0)
-    n_eff = float(len(x)) if effective_n is None else float(effective_n)
-    alpha = 1. + n_eff / 2.
-    residual_sum = (y.square().sum(0) - (y * (gram @ coefficient)).sum(0))
+    if len(x) > x.shape[1] and x.shape[1] > 0:
+        from scripts.ib_local.quadratic_revision import _eye
+        f_dim = x.shape[1]
+        s_xx = x.T @ x
+        s_xy = x.T @ y
+        a_mat = s_xx + ridge * _eye(f_dim, x.device, x.dtype)
+        primal_factor = torch.linalg.lu_factor(a_mat)
+        solved_p = torch.linalg.lu_solve(*primal_factor, torch.cat((s_xy, query.T), -1))
+        primal_beta, a_inv_q = solved_p.split((y.shape[-1], len(query)), -1)
+        mean = query @ primal_beta
+        leverage = (query * a_inv_q.T).sum(-1).clamp_min(0)
+        alpha = 1. + len(x) / 2.
+        residual_sum = (y.square().sum(0) - (s_xy * primal_beta).sum(0))
+        coefficient = (y - x @ primal_beta) / ridge
+        kernel = None
+        factor = None
+    else:
+        from scripts.ib_local.quadratic_revision import evidence_correction
+        kernel, coefficient, mean, projected, factor, gram = evidence_correction(
+            x, y, query, ridge, return_factor=True, return_gram=True)
+        leverage = ((query.square().sum(-1) - (query @ x.T * projected.T).sum(-1)) / ridge).clamp_min(0)
+        alpha = 1. + len(x) / 2.
+        residual_sum = (y.square().sum(0) - (y * (gram @ coefficient)).sum(0))
+        primal_factor = None
     if noise_prior is None:
         beta = (1. + .5 * residual_sum).clamp_min(torch.finfo(y.dtype).eps)
         noise = (beta / alpha).detach()
@@ -293,23 +297,14 @@ def posterior(x, y, query, ridge, *, noise_prior=None, effective_n=None):
     scale2 = (1. + leverage[:, None]) * noise
     return dict(mean=mean, scale2=scale2, noise=noise, leverage=leverage,
                 df=2*alpha, kernel=kernel, x=x, y=y, coefficient=coefficient, ridge=ridge,
-                factor=factor)
+                factor=factor, primal_factor=primal_factor)
 
 
 def log_score(distribution, target):
-    """Prequential Student-t score in the forecast's own latent coordinates (exact mixture log-density when multi-component)."""
+    """Prequential Student-t score in the forecast's own latent coordinates."""
     if 'scale_matrix' in distribution:
         from scripts.ib_local.joint_successor import score
         return score(distribution,target)
-    if 'mixture_components' in distribution and distribution['mixture_components']:
-        comps = distribution['mixture_components']
-        d_dim = float(target.shape[-1])
-        comp_lps = []
-        for comp in comps:
-            lw = float(comp.get('log_weight', math.log(max(float(comp.get('weight', 1.0)), 1e-12))))
-            lp_k = log_score(comp, target).to(dtype=torch.float64)
-            comp_lps.append(lw + d_dim * lp_k)
-        return (torch.logsumexp(torch.stack(comp_lps, dim=0), dim=0) / max(d_dim, 1.0)).to(dtype=target.dtype)
     df = torch.as_tensor(distribution['df'],device=target.device,dtype=target.dtype)
     variance = distribution['scale2'].clamp_min(torch.finfo(target.dtype).eps)
     error = (target - distribution['mean']).square() / variance
@@ -325,35 +320,25 @@ def mechanism_hypotheses(distribution, query, directions, observation_directions
     These are conditional Gaussian quadrature hypotheses, not calibrated
     discrete world explanations. Their likelihood is checked on real replies.
     """
+    x, kernel = distribution['x'], distribution['kernel']
     r_val = distribution['ridge']
-    r_scalar = float(getattr(r_val, '_cached_float', None) or (r_val.detach() if torch.is_tensor(r_val) else r_val))
-    prior = directions[:, :query.shape[1]] / math.sqrt(r_scalar)
-    if 'kernel' in distribution and distribution['kernel'] is not None:
-        x, kernel = distribution['x'], distribution['kernel']
-        n_rows = len(x)
-        if 'fact_identities' in distribution and len(distribution['fact_identities']) == n_rows:
-            from scripts.ib_local.identity_preview import observation_noise
-            eps = observation_noise(distribution['fact_identities'], observation_directions)
-        elif n_rows <= observation_directions.shape[1]:
-            eps = observation_directions[:, :n_rows]
-        else:
-            from scripts.ib_local.identity_preview import observation_noise
-            extra_ids = tuple(f'extra_row:{i}' for i in range(observation_directions.shape[1], n_rows))
-            eps = torch.cat((observation_directions, observation_noise(extra_ids, observation_directions)), dim=1)
+    r_float = float(r_val.detach()) if torch.is_tensor(r_val) else float(r_val)
+    prior = directions[:, :query.shape[1]] / math.sqrt(r_float)
+    if 'fact_identities' in distribution:
+        from scripts.ib_local.identity_preview import observation_noise
+        eps = observation_noise(distribution['fact_identities'], observation_directions)
+    else:
+        eps = observation_directions[:, :len(x)]
+    pf = distribution.get('primal_factor')
+    if pf is not None:
+        rhs = r_val * prior - torch.einsum('fn,hnd->hfd', x.T, eps)
+        conditional = torch.linalg.lu_solve(pf[0][None], pf[1][None], rhs)
+    else:
         latent = torch.einsum('nf,hfd->hnd', x, prior) + eps
         factor = distribution.get('factor')
         solved = (torch.linalg.solve(kernel[None], latent) if factor is None else
                   torch.linalg.lu_solve(factor[0][None], factor[1][None], latent))
         conditional = prior - torch.einsum('fn,hnd->hfd', x.T, solved)
-    elif 'precision' in distribution:
-        prec = distribution['precision'].to(device=query.device, dtype=torch.float64)
-        prec = 0.5 * (prec + prec.T)
-        chol = torch.linalg.cholesky(prec / max(r_scalar, 1e-12))
-        conditional = torch.linalg.solve_triangular(
-            chol.T.unsqueeze(0), prior.to(device=query.device, dtype=torch.float64), upper=True,
-        ).to(dtype=query.dtype)
-    else:
-        conditional = prior
     deviation = torch.einsum('bf,hfd->bhd', query, conditional) * distribution['noise'].sqrt()
     return distribution['mean'][:, None] + deviation
 
@@ -400,18 +385,91 @@ class RelationBank(nn.Module):
         self.register_buffer('directions', torch.cat((w, -w), 0)[:hypotheses])
         self.register_buffer('observation_directions', torch.cat((e, -e), 0)[:hypotheses])
 
+    @torch.no_grad()
+    def _raw_address_scores(self, model, sources):
+        from scripts.ib_local.generative_relations import dataset
+        from scripts.ib_local.learnable_precision_scales import effective_ridge
+        from scripts.ib_local.preview_runtime import read, tensor_key
+        basis = getattr(model, 'relation_basis', None)
+        eps = torch.finfo(self.condition.dtype).eps
+        w_rel = (F.softplus(basis.log_relevance[0]) + eps).sqrt()
+        enc_cond = read(model, 'preview_raw_cond_enc',
+            (tensor_key(self.condition), tuple(tensor_key(p) for p in model.encoder.parameters())),
+            lambda: model.encoder(self.condition), anchors=(self,))
+        enc_q = model.encoder(sources)
+        global_cos = F.normalize(enc_q * w_rel, dim=-1) @ F.normalize(enc_cond * w_rel, dim=-1).T
+        if not (hasattr(self, 'program_owner') and hasattr(model, 'long_predictor') and hasattr(model, 'mother_from_boundary')):
+            return global_cos
+        ridge = effective_ridge(model, getattr(model, 'causal_relation_ridge', 0.1))
+        ridge_f = float(ridge.detach()) if torch.is_tensor(ridge) else float(ridge)
+        archive = getattr(model, '_causal_archive', None)
+        arch_changes = 0 if archive is None else int(archive.db.total_changes)
+        key = (arch_changes, tensor_key(self.condition), tensor_key(self.valid), tensor_key(self.version),
+               tensor_key(self.support_episode_ids) if hasattr(self, 'support_episode_ids') else None,
+               tuple(tensor_key(p) for p in model.encoder.parameters()),
+               tensor_key(basis.log_relevance), tensor_key(basis.scale),
+               tensor_key(model.long_predictor.weight if hasattr(model.long_predictor, 'weight') else enc_cond),
+               tensor_key(model.mother_from_boundary.weight if hasattr(model.mother_from_boundary, 'weight') else enc_cond),
+               ridge_f, revision_of(model))
+        cache = getattr(self, '_subspace_address_cache', None)
+        cached = None if (cache is None or torch.is_grad_enabled()) else cache.get(key)
+        if cached is not None:
+            p_mul_k, p_sq = cached
+        else:
+            d = enc_cond.shape[-1]
+            p_mat = w_rel.unsqueeze(0).repeat(self.capacity, 1)
+            for j in range(self.capacity):
+                support_count = (int((self.support_episode_ids[j] > 0).sum())
+                                 if hasattr(self, 'support_episode_ids') else int(self.valid[j].sum()))
+                if int(self.identity[j]) <= 0 or support_count < 4:
+                    continue
+                if hasattr(self, 'program_owner') and int(self.program_owner[j]) != int(self.identity[j]):
+                    continue
+                st = self.preview_state(j) if hasattr(self, 'preview_state') else self.state(j)
+                ox, oy, _, _ = dataset(model, st)
+                if len(ox) < 4:
+                    continue
+                n_obs = len(ox)
+                gram = ox @ ox.T + ridge_f * torch.eye(n_obs, device=ox.device, dtype=ox.dtype)
+                coeff = torch.linalg.solve(gram, oy)
+                w_j = ox.T @ coeff
+                if not bool((oy - ox @ w_j).square().sum() < oy.square().sum()):
+                    continue
+                g_sq = w_j[:d].square().sum(-1)
+                if w_j.shape[0] >= 3 * d:
+                    g_sq = g_sq + w_j[2 * d:3 * d].square().sum(-1)
+                if float(g_sq.sum()) > float(eps) * d:
+                    g = (g_sq + eps).sqrt()
+                    p_mat[j] = w_rel * (g / g.mean().clamp_min(eps))
+            norm_sub_keys = F.normalize(enc_cond * p_mat, dim=-1)
+            p_mul_k = p_mat * norm_sub_keys
+            p_sq = p_mat.square()
+            if not torch.is_grad_enabled():
+                self._subspace_address_cache = {key: (p_mul_k, p_sq)}
+        denom = (enc_q.square() @ p_sq.T).clamp_min(eps).sqrt()
+        sub_cos = (enc_q @ p_mul_k.T) / denom
+        return torch.maximum(global_cos, sub_cos)
+
+    def _use_subspace_addressing(self, model):
+        return (revision_of(model) >= Revision.OPERATOR_GEOMETRY and
+                hasattr(model, 'relation_basis') and getattr(model.relation_basis, 'schema', 1) >= 2 and
+                hasattr(model.relation_basis, 'log_relevance') and hasattr(model.encoder, 'parameters'))
+
     def binding_address(self, model, source):
         from scripts.ib_local.preview_runtime import read, tensor_key
         live = self.identity > 0
         if hasattr(self, 'applicable'):
             live = live & self.applicable(source)
-        keys = read(model, 'preview_relation_keys',
-            (tensor_key(self.condition), tuple(tensor_key(p) for p in model.encoder.parameters())),
-            lambda: F.normalize(model.encoder(self.condition), dim=-1), anchors=(self,))
-        score = (F.normalize(model.encoder(source), dim=-1) @ keys.T)[0]
+        if self._use_subspace_addressing(model):
+            score = self._raw_address_scores(model, source)[0]
+        else:
+            keys = read(model, 'preview_relation_keys',
+                (tensor_key(self.condition), tuple(tensor_key(p) for p in model.encoder.parameters())),
+                lambda: F.normalize(model.encoder(self.condition), dim=-1), anchors=(self,))
+            score = (F.normalize(model.encoder(source), dim=-1) @ keys.T)[0]
         score = score.masked_fill(~live, -2)
         value, index = score.max(0)
-        return bool(live.any()) and float(value) >= model.memory.threshold, int(index), value
+        return bool(live.any()) and float(value.detach()) >= model.memory.threshold, int(index), value
 
     def binding_address_batch(self, model, sources):
         from scripts.ib_local.preview_runtime import read, tensor_key
@@ -422,10 +480,13 @@ class RelationBank(nn.Module):
             live = torch.stack([live[0] & self.applicable(sources[i:i+1]) for i in range(len(sources))])
         else:
             live = live.expand(len(sources), -1)
-        keys = read(model, 'preview_relation_keys',
-            (tensor_key(self.condition), tuple(tensor_key(p) for p in model.encoder.parameters())),
-            lambda: F.normalize(model.encoder(self.condition), dim=-1), anchors=(self,))
-        scores = F.normalize(model.encoder(sources), dim=-1) @ keys.T
+        if self._use_subspace_addressing(model):
+            scores = self._raw_address_scores(model, sources)
+        else:
+            keys = read(model, 'preview_relation_keys',
+                (tensor_key(self.condition), tuple(tensor_key(p) for p in model.encoder.parameters())),
+                lambda: F.normalize(model.encoder(self.condition), dim=-1), anchors=(self,))
+            scores = F.normalize(model.encoder(sources), dim=-1) @ keys.T
         scores = scores.masked_fill(~live, -2)
         values, indices = scores.max(-1)
         any_live = live.any(-1)
@@ -461,8 +522,8 @@ class RelationBank(nn.Module):
             # Existing real evidence supplies the initial mechanism. Selection
             # supplies applicability, not competing-hypothesis probabilities.
             eligible = m.occupied & (m.count == 1) & m.mother_valid & (m.mother_stamp == m.last_write)
-            read = m.read_encoded(enc(source), enc, eligible=eligible)
-            slots = read.slots[0, :self.evidence_budget]
+            read = m.read_encoded(enc(source), enc, eligible=eligible, topk=self.evidence_budget)
+            slots = read.slots[0]
             self.slots[i].copy_(slots); self.stamps[i].copy_(m.last_write[slots])
             self.valid[i].copy_(eligible[slots])
             if hasattr(self,'support_episode_ids'):
@@ -484,7 +545,8 @@ class RelationBank(nn.Module):
     def state(self, index):
         return RelationState(int(self.identity[index]), int(self.generation[index]),
             int(self.version[index]), index, self.slots[index].clone(),
-            self.stamps[index].clone(), self.valid[index].clone())
+            self.stamps[index].clone(), self.valid[index].clone(),
+            shared_transition_revision=getattr(self, 'shared_transition_revision', 0))
 
     @torch.no_grad()
     def commit(self, model, state, evidence):
@@ -536,10 +598,10 @@ def release_choice(model, state):
     choice is frozen in the execution receipt, so real/shadow U agree.
     """
     from scripts.ib_local.preview_runtime import read, tensor_key
+    if not bool(state.valid.all()):
+        return -1
     m, enc = model.memory, model.encoder
     def _compute():
-        if not bool(state.valid.all()):
-            return -1
         x = relation_features(model, enc(m.source[state.slots]), enc(m.action[state.slots]),
                           enc(m.mother_next[state.slots]))
         x_cpu = x.detach().cpu()
@@ -557,33 +619,57 @@ def release_choice(model, state):
     return read(model, 'preview_release_choice', key, _compute, anchors=(m, state.slots, state.valid))
 
 
-def _bound_evidence_design(model, facts, kind, transport, legacy, *, feature_mask: str | None = None):
+def shared_response_transition(model, source, action, response):
+    """Shared continuation of a response innovation in the original latent roles.
+
+    F is the existing long predictor. An expected response changes nothing in
+    its own prior; actual differences are transported by F with the SAME
+    relative action. Both the query and every real support use this function.
+    """
+    if (source.ndim != 2 or action.shape != source.shape or response.ndim != 2
+            or response.shape[-1] != source.shape[-1]
+            or response.shape[0] not in (1, source.shape[0])):
+        raise ValueError('matched latent source, action and response rows required')
+    # A genuinely known response may condition a batch of alternative actions,
+    # as in the original mechanism. This broadcasts no missing observation.
+    response = response.expand_as(source)
+    from scripts.ib_local.navigation_internal_rollout import next_boundary_encoded
+    direct = next_boundary_encoded(model, source, action)
+    expected = direct + model.mother_from_boundary(direct)
+    delta = action-source
+    anchors = torch.cat((response, expected), 0)
+    actions = torch.cat((response+delta, expected+delta), 0)
+    continued = next_boundary_encoded(model, anchors, actions)
+    actual, predicted = continued.chunk(2, dim=0)
+    return direct + (actual-predicted)
+
+
+def _bound_evidence_design(model, facts, kind, transport, legacy, *, transition_revision=0, return_base=False):
     """Same ordered facts, batched shared encoders/operators, no cached graph."""
     if not torch.is_grad_enabled():
         from scripts.ib_local.preview_runtime import _scope, tensor_key
         active = _scope.get()
         if active is not None and active[0] is model:
             cache = active[1]
-            key = ('bound_evidence_design', kind, transport, legacy, feature_mask,
+            arch = getattr(model, '_causal_archive', None)
+            key = ('bound_evidence_design', kind, transport, legacy, transition_revision, return_base,
+                   revision_of(model), 0 if arch is None else int(arch.db.total_changes),
+                   _modulated_basis_active(model, True if transport else None, legacy),
                    tuple((tensor_key(e.source), tensor_key(e.action), tensor_key(e.outcome),
                           e.encoded, None if not transport else tensor_key(e.mother)) for e in facts))
             entry = cache.get(key)
             if entry is not None:
                 return entry[0]
-            res = _bound_evidence_design_compute(model, facts, kind, transport, legacy, feature_mask=feature_mask)
+            res = _bound_evidence_design_compute(model, facts, kind, transport, legacy, transition_revision=transition_revision, return_base=return_base)
             cache[key] = (res, tuple(facts))
             return res
-    return _bound_evidence_design_compute(model, facts, kind, transport, legacy, feature_mask=feature_mask)
+    return _bound_evidence_design_compute(model, facts, kind, transport, legacy, transition_revision=transition_revision, return_base=return_base)
 
 
-def _bound_evidence_design_compute(model, facts, kind, transport, legacy, *, feature_mask: str | None = None):
+def _bound_evidence_design_compute(model, facts, kind, transport, legacy, *, transition_revision=0, return_base=False):
     enc = model.encoder
     es = enc(torch.cat([e.source for e in facts]))
     ea = enc(torch.cat([e.action for e in facts]))
-    if feature_mask == 'action_only':
-        es = torch.zeros_like(es)
-    elif feature_mask == 'condition_only':
-        ea = torch.zeros_like(ea)
 
     def outcomes(name):
         raw = [getattr(e, name) for e in facts if not e.encoded]
@@ -599,140 +685,26 @@ def _bound_evidence_design_compute(model, facts, kind, transport, legacy, *, fea
     ey = outcomes('outcome')
     if transport:
         em = outcomes('mother')
-        return relation_features(model, es, ea, em, legacy=legacy), ey-em
+        base = shared_response_transition(model, es, ea, em) if transition_revision else em
+        result = (relation_features(model, es, ea, em, legacy=legacy), ey-base)
+        return (*result, base) if return_base else result
     ex = relation_features(model, es, ea, legacy=legacy)
     prior = model.long_predictor(torch.cat((es, ea), -1))
     if is_response_port(kind):
         prior = prior+model.mother_from_boundary(prior)
-    return ex, ey-prior
+        if not legacy and (revision_of(model) >= Revision.GENERATIVE_DISCOVERY
+                           or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY):
+            arch = getattr(model, '_causal_archive', None)
+            if arch is not None:
+                from scripts.ib_local.relation_discovery import predict_discovered
+                prior = prior + predict_discovered(model, arch, es, ea)
+    result = (ex, ey-prior)
+    return (*result, prior) if return_base else result
 
 
 def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
-              ridge=.1, momentum=None, exclude=-1, exclude_fact='', legacy=False,
-              feature_mask: str | None = None):
+              ridge=.1, momentum=None, exclude=-1, exclude_fact='', legacy=False):
     """Execute a role-bound body mechanism from its real and shadow evidence."""
-    prior_components = tuple(getattr(state, 'prior_structure_components', ()) or ())
-    if (
-        is_response_port(kind)
-        and mother is None
-        and feature_mask is None
-        and len(prior_components) >= 1
-    ):
-        comp_dists = []
-        raw_weights = []
-        # Canonicalize component order before evaluation so permutation invariance holds strictly.
-        ordered_components = sorted(
-            prior_components,
-            key=lambda c: (
-                str(c.get('template_id') or ''),
-                int(c.get('version', 1) or 1),
-                str(c.get('feature_mask') or ''),
-                str(c.get('structure_signature') or ''),
-            ),
-        )
-        for comp in ordered_components:
-            w_c = float(comp.get('weight', 0.0) or 0.0)
-            if w_c <= 0.0:
-                continue
-            c_tid = comp.get('template_id')
-            c_ver = int(comp.get('version', 1) or 1)
-            c_state = replace(
-                state,
-                prior_constraints=tuple(comp.get('facts', ()) or ()),
-                prior_sufficient_stats=comp.get('stats'),
-                prior_feature_mask=comp.get('feature_mask'),
-                prior_structure_signature=str(comp.get('structure_signature', '') or ''),
-                prior_structure_components=(),
-                prior_template_ids=((str(c_tid), c_ver),) if c_tid else (),
-            )
-            d_c = mechanism(
-                model, c_state, source, action,
-                kind=kind, mother=None, ridge=ridge, momentum=momentum,
-                exclude=exclude, exclude_fact=exclude_fact, legacy=legacy, feature_mask=None,
-            )
-            comp_dists.append((comp, d_c))
-            raw_weights.append(w_c)
-        if len(comp_dists) == 0:
-            # Explicit 0-component contract: fall back to clean template-free baseline (never stale prior slots).
-            clean_state = replace(
-                state,
-                prior_constraints=(),
-                prior_weight=0.0,
-                prior_template_ids=(),
-                prior_scope='none',
-                prior_sufficient_stats=None,
-                prior_feature_mask=None,
-                prior_structure_signature='',
-                prior_structure_components=(),
-            )
-            return mechanism(
-                model, clean_state, source, action,
-                kind=kind, mother=None, ridge=ridge, momentum=momentum,
-                exclude=exclude, exclude_fact=exclude_fact, legacy=legacy, feature_mask=None,
-            )
-        if len(comp_dists) == 1:
-            # Exact compositional identity: Mix[(1, P), (0, Q)] == Mix[(1, P)] == P.
-            return comp_dists[0][1]
-        if len(comp_dists) >= 2:
-            dev_m = comp_dists[0][1]['mean'].device
-            dt_m = comp_dists[0][1]['mean'].dtype
-            w_t = torch.tensor(raw_weights, dtype=torch.float64, device=dev_m).clamp_min(1e-12)
-            w_t = w_t / w_t.sum()
-            means_k = torch.stack([d['mean'].to(dtype=torch.float64) for _, d in comp_dists], dim=0)
-            s2_k = torch.stack([d['scale2'].to(dtype=torch.float64) for _, d in comp_dists], dim=0)
-            w_view = w_t.view(-1, *([1] * (means_k.ndim - 1)))
-            mix_mean64 = (w_view * means_k).sum(dim=0)
-            mix_var64 = (w_view * (s2_k + (means_k - mix_mean64.unsqueeze(0)).square())).sum(dim=0)
-            dfs_k = torch.stack([
-                torch.as_tensor(d['df'], dtype=torch.float64, device=dev_m).reshape(())
-                for _, d in comp_dists
-            ], dim=0)
-            mix_df = (w_t * dfs_k).sum(dim=0).to(dtype=dt_m)
-            mix_comps = tuple(
-                dict(
-                    template_id=comp.get('template_id'),
-                    version=int(comp.get('version', 1) or 1),
-                    feature_mask=comp.get('feature_mask'),
-                    structure_signature=str(comp.get('structure_signature', '') or ''),
-                    weight=float(wk),
-                    log_weight=float(math.log(max(float(wk), 1e-12))),
-                    mean=d['mean'],
-                    scale2=d['scale2'],
-                    df=d['df'],
-                )
-                for wk, (comp, d) in zip(w_t.tolist(), comp_dists)
-            )
-            ref_d = next((d for c, d in comp_dists if c.get('feature_mask') is None), comp_dists[0][1])
-            active_ptids = tuple(
-                (str(c.get('template_id')), int(c.get('version', 1) or 1))
-                for c, _ in comp_dists
-                if c.get('template_id') and not str(c.get('template_id')).startswith('prior:')
-            )
-            total_prior_cnt = sum(int(d.get('prior_count', 0) or 0) for _, d in comp_dists)
-            out_mix = dict(
-                ref_d,
-                mean=mix_mean64.to(dtype=dt_m),
-                scale2=mix_var64.to(dtype=dt_m),
-                df=mix_df,
-                mixture_components=mix_comps,
-                used_persistent_stats=any(bool(d.get('used_persistent_stats', False)) for _, d in comp_dists),
-                prior_count=total_prior_cnt,
-                prior_template_ids=active_ptids,
-                prior_scope=str(getattr(state, 'prior_scope', 'none')),
-                feature_mask=None,
-                ref_feature_mask=ref_d.get('feature_mask'),
-            )
-            if total_prior_cnt > 0 and active_ptids:
-                model._last_executed_templates = [
-                    dict(
-                        template_id=str(tid),
-                        version=int(ver),
-                        participation='shared_prior_mixture',
-                        prior_count=total_prior_cnt,
-                    )
-                    for tid, ver in active_ptids
-                ]
-            return out_mix
     from scripts.ib_local.learnable_precision_scales import effective_ridge
     ridge = effective_ridge(model, ridge)
     enc, m = model.encoder, model.memory
@@ -740,18 +712,14 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
     linked = getattr(model,'joint_relation_update_schema',None)==1 and bool(state.variable_uses)
     slots = (real_evidence(model, state, kind, exclude=exclude) if not canonical and state.binding is None and not linked
              else torch.empty(0, device=m.source.device, dtype=torch.long))
-    eff_mask = feature_mask if feature_mask is not None else getattr(state, 'prior_feature_mask', None)
     s, a = enc(source), enc(action)
-    if eff_mask == 'action_only':
-        s = torch.zeros_like(s)
-    elif eff_mask == 'condition_only':
-        a = torch.zeros_like(a)
     transport = mother is not None
     if transport and kind != Port.DECISION:
         raise ValueError('only mother-to-decision transport consumes a mother port')
     if transport:
         query = relation_features(model, s, a, mother, legacy=legacy)
-        base = mother
+        base = (shared_response_transition(model, s, a, mother)
+                if getattr(state, 'shared_transition_revision', 0) else mother)
     else:
         query = relation_features(model, s, a, legacy=legacy)
         base = model.long_predictor(torch.cat((s, a), -1))
@@ -759,6 +727,12 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
             base = base + model.momentum_to_boundary(momentum)
         if is_response_port(kind):
             base = base + model.mother_from_boundary(base)
+            if not legacy and (revision_of(model) >= Revision.GENERATIVE_DISCOVERY
+                               or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY):
+                arch = getattr(model, '_causal_archive', None)
+                if arch is not None:
+                    from scripts.ib_local.relation_discovery import predict_discovered
+                    base = base + predict_discovered(model, arch, s, a)
     if canonical:
         # Canonical evidence is supplied by identified constraints below.
         # Its legacy hot-slot prefix is exactly empty; avoid running shared
@@ -767,14 +741,12 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
         y = base[:0]
     else:
         old_s, old_a = enc(m.source[slots]), enc(m.action[slots])
-        if eff_mask == 'action_only':
-            old_s = torch.zeros_like(old_s)
-        elif eff_mask == 'condition_only':
-            old_a = torch.zeros_like(old_a)
         if transport:
             old_mother = enc(m.mother_next[slots])
             x = relation_features(model, old_s, old_a, old_mother, legacy=legacy)
-            y = enc(m.internal_next[slots]) - old_mother
+            old_base = (shared_response_transition(model, old_s, old_a, old_mother)
+                        if getattr(state, 'shared_transition_revision', 0) else old_mother)
+            y = enc(m.internal_next[slots]) - old_base
         else:
             x = relation_features(model, old_s, old_a, legacy=legacy)
             old_base = model.long_predictor(torch.cat((old_s, old_a), -1))
@@ -782,32 +754,37 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                 old_base = old_base + model.mother_from_boundary(old_base)
             target = m.mother_next[slots] if is_response_port(kind) else m.internal_next[slots]
             y = enc(target) - old_base
-    shared_count = 0
     if canonical:
         from scripts.ib_local.relation_evidence import mechanism_evidence
         facts=mechanism_evidence(model,state,kind,exclude=exclude,exclude_fact=exclude_fact)
     else:facts=state.constraints+state.extra
     accepted = []
-    is_resp = is_response_port(kind)
     for evidence in facts:
-        if not ((is_resp and is_response_port(evidence.kind)) or evidence.kind == kind) or (transport and evidence.mother is None):
+        if evidence.kind != kind or (transport and evidence.mother is None):
             continue
         if canonical:
             from scripts.ib_local.relation_evidence import excludes_evidence
             if excludes_evidence(model,evidence,exclude=exclude,exclude_fact=exclude_fact):continue
         else:
-            if exclude_fact and evidence.fact_id == exclude_fact:continue
+            if exclude_fact and (evidence.fact_id in exclude_fact if isinstance(exclude_fact, frozenset) else evidence.fact_id == exclude_fact):continue
             if exclude >= 0 and evidence.slot == exclude:continue
         accepted.append(evidence)
+    direct_count = len(accepted)
+    if kind == Port.MOTHER and getattr(state, 'inherited', ()):
+        from scripts.ib_local.relation_evidence import excludes_evidence
+        direct_ids = {e.fact_id for e in accepted}
+        accepted.extend(e for e in state.inherited if e.fact_id not in direct_ids
+                        and not excludes_evidence(model,e,exclude=exclude,exclude_fact=exclude_fact))
     mech_cache = None
     mech_key = None
-    if (canonical and not torch.is_grad_enabled() and not transport and kind == Port.DECISION and eff_mask is None):
+    if (canonical and not torch.is_grad_enabled() and not transport and kind == Port.DECISION):
         from scripts.ib_local.preview_runtime import _scope, tensor_key
         active = _scope.get()
         if active is not None and active[0] is model:
             mech_cache = active[1]
             r_id = getattr(ridge, '_cached_float', None) if torch.is_tensor(ridge) else ridge
-            mech_key = ('preview_direct_mechanism', legacy, eff_mask,
+            mech_key = ('preview_direct_mechanism', legacy, getattr(state, 'shared_transition_revision', 0),
+                        _modulated_basis_active(model, None, legacy),
                         tuple((tensor_key(e.source), tensor_key(e.action), tensor_key(e.outcome), e.encoded)
                               for e in accepted),
                         tensor_key(source), tensor_key(action),
@@ -816,150 +793,54 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
             if cached_m is not None:
                 return cached_m[0]
     if accepted:
-        ex, residual = _bound_evidence_design(model, accepted, kind, transport, legacy, feature_mask=eff_mask)
-        x, y = torch.cat((x, ex)), torch.cat((y, residual))
-        shared_count = len(accepted)
-    noise_prior = (model.relation_basis.noise(mother=is_resp, transport=transport)
+        ex, residual = _bound_evidence_design(model, accepted, kind, transport, legacy,
+            transition_revision=getattr(state, 'shared_transition_revision', 0))
+        x, y = (ex, residual) if canonical else (torch.cat((x, ex)), torch.cat((y, residual)))
+    noise_prior = (model.relation_basis.noise(mother=is_response_port(kind), transport=transport)
                    if hasattr(model,'relation_basis') and not legacy else None)
-    prior_accepted = []
-    pw = float(getattr(state, 'prior_weight', 0.0) or 0.0)
-    prior_stats = getattr(state, 'prior_sufficient_stats', None)
-    hot_prior_list = list(getattr(state, 'prior_constraints', ()) or ())
-    eff_prior_stats = prior_stats
-    stats_downdated_fact = None
-    can_use_stats = (
-        is_resp
-        and not transport
-        and not torch.is_grad_enabled()
-        and exclude < 0
-        and len(slots) == 0
-        and prior_stats is not None
-        and getattr(prior_stats, 'raw_count', 0) > 0
-        and (pw > 0.0 or not accepted)
-        and (not hot_prior_list or int(prior_stats.raw_count) > len(hot_prior_list))
-    )
-    if can_use_stats and exclude_fact:
-        ex_eid = None
-        if isinstance(exclude_fact, str) and exclude_fact.startswith('episode:'):
-            try:
-                ex_eid = int(exclude_fact.split(':', 1)[1])
-            except ValueError:
-                ex_eid = None
-        if ex_eid is not None and ex_eid in getattr(prior_stats, 'evidence_eids', ()):
-            ex_ev = next(
-                (
-                    e for e in (*getattr(state, 'constraints', ()), *hot_prior_list, *getattr(state, 'extra', ()))
-                    if getattr(e, 'fact_id', '') == exclude_fact
-                ),
-                None,
-            )
-            if ex_ev is None and getattr(model, '_causal_archive', None) is not None:
-                from scripts.ib_local.shared_unknown_bindings import _evidence as _load_ep_ev
-                try:
-                    ep_evs = _load_ep_ev(model._causal_archive, ex_eid)
-                    ex_ev = next((x for x in ep_evs if is_response_port(x.kind) and x.observed), None)
-                except Exception:
-                    ex_ev = None
-            if ex_ev is not None:
-                from scripts.ib_local.stage2_generative_templates import _encode_facts
-                x_r, y_r, _ = _encode_facts(model, (ex_ev,), feature_mask=eff_mask)
-                w_r = float(prior_stats.weight_map.get(ex_eid, 1.0))
-                try:
-                    eff_prior_stats = prior_stats.remove_observations(
-                        (ex_eid,), x_removed=x_r, y_removed=y_r, weights_removed=w_r,
-                    )
-                    stats_downdated_fact = str(exclude_fact)
-                except ValueError:
-                    eff_prior_stats = None
-            else:
-                eff_prior_stats = None
-        elif ex_eid is None and any(getattr(e, 'fact_id', '') == exclude_fact for e in hot_prior_list):
-            eff_prior_stats = None
-
-    use_persistent_stats = False
-    if can_use_stats and eff_prior_stats is not None and getattr(eff_prior_stats, 'raw_count', 0) > 0:
-        from scripts.ib_local.primal_sufficient_stats import is_coord_fresh
-        if is_coord_fresh(
-            eff_prior_stats,
-            model,
-            kind='mother',
-            transport=False,
-            structure_sig=str(getattr(state, 'prior_structure_signature', '') or ''),
-            feature_mask=eff_mask,
-        ):
-            use_persistent_stats = True
-
-    if use_persistent_stats:
-        from scripts.ib_local.primal_sufficient_stats import primal_posterior_with_prior_stats
-        stats_pw = pw if (accepted or pw > 0.0) else 1.0
-        result = primal_posterior_with_prior_stats(
-            x, y, query, ridge,
-            prior_stats=eff_prior_stats,
-            prior_weight=stats_pw,
-            noise_prior=noise_prior,
-            local_fact_ids=tuple(e.fact_id for e in accepted),
-        )
-        result.update(x=x, y=y, ridge=ridge, used_persistent_stats=True)
-        if stats_downdated_fact is not None:
-            result['stats_downdated_fact'] = stats_downdated_fact
-        prior_count_val = int(eff_prior_stats.raw_count)
+    if (canonical and accepted and len(x) <= x.shape[1] and not torch.is_grad_enabled()
+            and revision_of(model) >= Revision.OPERATOR_GEOMETRY):
+        from scripts.ib_local.preview_runtime import _scope, tensor_key
+        scope = _scope.get()
     else:
-        if is_resp and not transport and pw > 0.0 and hot_prior_list:
-            from scripts.ib_local.relation_evidence import evidence_key, excludes_evidence
-            seen_keys = {evidence_key(e) for e in accepted}
-            for pe in hot_prior_list:
-                if not is_response_port(pe.kind) or evidence_key(pe) in seen_keys:
-                    continue
-                if canonical:
-                    if excludes_evidence(model, pe, exclude=exclude, exclude_fact=exclude_fact):
-                        continue
-                else:
-                    if exclude_fact and pe.fact_id == exclude_fact:
-                        continue
-                    if exclude >= 0 and pe.slot == exclude:
-                        continue
-                seen_keys.add(evidence_key(pe))
-                prior_accepted.append(pe)
-            if prior_accepted:
-                px, pres = _bound_evidence_design(model, prior_accepted, kind, False, legacy, feature_mask=eff_mask)
-                w_sqrt = math.sqrt(pw)
-                x, y = torch.cat((x, px * w_sqrt)), torch.cat((y, pres * w_sqrt))
-        eff_n = (float(len(x)) if not prior_accepted
-                 else float(shared_count) + pw * float(len(prior_accepted)))
-        result = posterior(x, y, query, ridge, noise_prior=noise_prior, effective_n=eff_n)
-        result['used_persistent_stats'] = False
-        prior_count_val = len(prior_accepted)
-
+        scope = None
+    if scope is not None and scope[0] is model:
+        # The immutable preview owns the encoded evidence. Reuse its factor and
+        # residual fit while reading each new action at its own query position.
+        arch_fit = getattr(model, '_causal_archive', None)
+        key = ('relation_fit', tensor_key(x), tensor_key(y),
+               tensor_key(ridge) if torch.is_tensor(ridge) else ridge,
+               legacy, is_response_port(kind), transport,
+               revision_of(model), 0 if arch_fit is None else int(arch_fit.db.total_changes),
+               _modulated_basis_active(model, True if transport else None, legacy))
+        entry = scope[1].get(key)
+        if entry is None:
+            result = posterior(x, y, query, ridge, noise_prior=noise_prior)
+            scope[1][key] = (dict(result), ridge)
+        else:
+            fit = entry[0]
+            cross = query @ x.T
+            proj = torch.linalg.lu_solve(*fit['factor'], cross.T)
+            leverage = ((query.square().sum(-1) - (cross * proj.T).sum(-1))/ridge).clamp_min(0)
+            result = dict(fit, mean=cross @ fit['coefficient'], leverage=leverage,
+                          scale2=(1 + leverage[:, None]) * fit['noise'])
+    else:
+        result = posterior(x, y, query, ridge, noise_prior=noise_prior)
     result['mean'] = base + result['mean']
-    ptids = tuple(getattr(state, 'prior_template_ids', ()))
-    pscope = str(getattr(state, 'prior_scope', 'none'))
-    result.update(base=base, query=query, slots=slots, bound_evidence=shared_count,
-                  prior_count=prior_count_val,
-                  prior_template_ids=ptids,
-                  prior_scope=pscope,
-                  feature_mask=eff_mask,
-                  basis_schema=0 if legacy or not hasattr(model,'relation_basis') else 1)
-    if prior_count_val > 0 and ptids:
-        model._last_executed_templates = [
-            dict(
-                template_id=str(tid),
-                version=int(ver),
-                participation='shared_prior',
-                prior_count=prior_count_val,
-            )
-            for tid, ver in ptids
-        ]
-    if not use_persistent_stats and canonical and getattr(model, 'identity_preview_revision', 0) >= 1:
+    result.update(base=base, query=query, slots=slots, bound_evidence=direct_count,
+                  basis_schema=(0 if legacy or not hasattr(model,'relation_basis') else
+                                getattr(model.relation_basis, 'schema', 1)))
+    if canonical and getattr(model, 'identity_preview_revision', 0) >= 1:
         from scripts.ib_local.identity_preview import fact_identity
-        assert len(slots) == 0 and len(accepted) + len(prior_accepted) == len(x)
-        result['fact_identities'] = tuple(fact_identity(e) for e in (*accepted, *prior_accepted))
+        assert len(slots) == 0 and len(accepted) == len(x)
+        result['fact_identities'] = tuple(fact_identity(e) for e in accepted)
     if mech_cache is not None and mech_key is not None:
         mech_cache[mech_key] = (result, (source, action, momentum, tuple(accepted)))
     return result
 
 
 def _compose_fixed(model, state, source, action, *, ridge, reward_valid, momentum=None,
-            mother=None, skip_value=False, skip_mother=False):
+            mother=None, skip_value=False, skip_mother=False, response_read=None):
     """Mother effect -> actual ambient transport -> next action/value.
 
     This graph is evaluated, not merely recorded as a diagram. Independent
@@ -992,7 +873,9 @@ def _compose_fixed(model, state, source, action, *, ridge, reward_valid, momentu
     if not skip_value:
         calls.append(Call(VALUE,(next_state,),gain))
     def predict_mother(s,a):
-        d=mechanism(model,state,s.tensor,a.tensor,kind=Port.MOTHER,ridge=ridge,momentum=momentum)
+        d = response_read
+        if d is None:
+            d=mechanism(model,state,s.tensor,a.tensor,kind=Port.MOTHER,ridge=ridge,momentum=momentum)
         return PortValue(d['mean'],d)
     def transport(s,a,m):
         d=mechanism(model,state,s.tensor,a.tensor,kind=Port.DECISION,mother=m.tensor,ridge=ridge)
@@ -1019,7 +902,7 @@ def _compose_fixed(model, state, source, action, *, ridge, reward_valid, momentu
 
 
 def compose(model, state, source, action, *, ridge, reward_valid, momentum=None, mother=None,
-            skip_mother=False):
+            skip_mother=False, response_read=None):
     engine=getattr(model,'_epistemic_value_engine',None)
     carries_momentum=getattr(engine,'epistemic_value_schema',0)>=2
     if carries_momentum and momentum is None:
@@ -1029,7 +912,7 @@ def compose(model, state, source, action, *, ridge, reward_valid, momentum=None,
                 getattr(model, 'joint_relation_update_schema', None) == 1)
     path = _compose_fixed(model, state, source, action, ridge=ridge,
         reward_valid=reward_valid, momentum=momentum, mother=mother,
-        skip_value=skip_val, skip_mother=skip_mother)
+        skip_value=skip_val, skip_mother=skip_mother, response_read=response_read)
     if state.program_weights is not None:
         from scripts.ib_local.generative_relations import execute_programs
         path = execute_programs(model, state, path, reward_valid=reward_valid)
@@ -1115,6 +998,11 @@ def _imagine(model, state, source, actions, *, ridge, reward_valid, momentum=Non
     return result
 
 
+def transported_actions(condition, old_source, old_action):
+    """Rebind archived action displacements to a fixed current condition."""
+    return condition + old_action - old_source
+
+
 def infer_role(model, state, *, open_role, condition, action, candidates=None,
                observed=None, ridge=.1):
     """Finite conditional inference on a common mechanism and typed role axes.
@@ -1131,10 +1019,5 @@ def infer_role(model, state, *, open_role, condition, action, candidates=None,
     act = candidates if open_role == Port.ACTION else action.expand_as(candidates)
     distribution = mechanism(model, state, source, act, kind=Port.MOTHER, ridge=ridge)
     scores = log_score(distribution, observed.expand_as(distribution['mean']))
-    return dict(distribution=distribution, log_weights=scores.log_softmax(0), candidates=candidates)
-
-
-def infer_missing_role(model, templates, partial_bindings, target_role, **kwargs):
-    """Unified multi-direction causal masking solver over Stage II `ProgramTemplate`s."""
-    from scripts.ib_local.stage2_generative_templates import infer_missing_role as _solve
-    return _solve(model, templates, partial_bindings, target_role, **kwargs)
+    return dict(distribution=distribution, scores=scores,
+                log_weights=scores.log_softmax(0), candidates=candidates)

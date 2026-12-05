@@ -1,0 +1,806 @@
+{
+  "schema": 1,
+  "date": "2026-11-28",
+  "scope": "actual CPD direct response-factor intervention and later conditional functional transfer",
+  "git_base": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+  "source_files": {
+    "scripts/ib_local/learning_transfer.py": "18f45c86caf03254c13f620b06b3e6ca1a6379e25c5dc5bcd9214ef966e7b119",
+    "scripts/ib_local/generative_runtime_checkpoint.py": "de85b6622ff95e7041fb5c2121126e5b419e02a19a07669dc811403afe128f06",
+    "scripts/ib_local/navigation_causal_program.py": "98ed59f0e2b684a0e269765b643ce7fc426b846cbfec2333a9f9baa2ea9c9420",
+    "scripts/ib_local/language_navigation_v2.py": "5094cce25cdd04fedaa48223c97330c0a4b4fcdcb41aa0b813f81bf63cac9d4e",
+    "scripts/ib_local/world_learning_cycle.py": "0356ca8b7130bc9e45e54ba091cb8594ea69c2827fb7e7fdf7e2ff280c3b3bde",
+    "scripts/ib_local/stage2_generative_templates.py": "a236ff928a58ae4028ced68658905649ed92704367c9e5afb74ba77ad452570e",
+    "information_boltzmann/cgb_cpd_optimizer.py": "1d4ca6d9e2f8b5687c0bc4cc87faa2462d86a2308252b224cbffb23777ab8379",
+    "scripts/ib_local/encoder_subspace_metric.py": "6b879eca484f38671ca822367d14b2c3f8532d92061914e7922cc91599112c22",
+    "scripts/audit_learning_transfer_checkpoint.py": "f0c7d840f239afd0a04198b1f711bf84792cfcd253033b8e62961199f74b1ee9",
+    "scripts/ib_local/navigation_checkpoint.py": "58b5e55ab56e256ba928e209e05277f0554e42b15840256d8d316a2a8e20b44f",
+    "scripts/ib_local/run_navigation_residual_wood.py": "b1d2547e7e60b0d47b72e1323e119e3dad566bbc91756dd54ee38c57128eb7e0",
+    "scripts/ib_local/stage1_prior_and_ledger.py": "1eec52bcd42ba0ca5ed73b91ef6699cc78cb80142857f212dd2557339df018d0",
+    "scripts/run_unified_mengli_life.py": "ef51e1a2df410c8df2be6c4eac572f2dc9718f17047696065d597c7ee91d5441",
+    "scripts/check_generative_learning_formal_contracts.py": "aa947a4b8e36470bb559136c50b0b16923d31d48c4c9ab72ec3d31a20838dc29",
+    "tests/test_learning_transfer.py": "95b4b02fb22098006a0e607b381550956211e74c39a02cff636d4e1b400792a4"
+  },
+  "tests": {
+    "passed": 111,
+    "failures": 0,
+    "errors": 0,
+    "warnings": 7,
+    "junit": "scratch/learning-transfer-final-accepted-tests.xml"
+  },
+  "lean": {
+    "passed": true,
+    "theorem_count": 50,
+    "modules": [
+      {
+        "source": "lean/CGBAxioms/reviews/GenerativeLearningSpectral.lean",
+        "sha256": "965fef070893ce592f2da6d561db9c2621a1661c4419bf41cee5097829495bd3",
+        "theorem_count": 25,
+        "passed": true,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      },
+      {
+        "source": "lean/CGBAxioms/reviews/GenerativeLearningStatistics.lean",
+        "sha256": "0bed466b8e559bbf2d5cab1236919013d8bb66088196bbc3b7f6121d79120c0b",
+        "theorem_count": 18,
+        "passed": true,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      },
+      {
+        "source": "lean/CGBAxioms/reviews/GenerativeLearningResource.lean",
+        "sha256": "363bc83a495a1ad17f459d97554d84f77304ab4978bde63b765e7158c58cb880",
+        "theorem_count": 7,
+        "passed": true,
+        "axioms": [
+          "Classical.choice",
+          "Quot.sound",
+          "propext"
+        ]
+      }
+    ],
+    "manifest": "scratch/cgb-native-learning-transfer-formal-20261128/verification.json",
+    "new_theorems": 0
+  },
+  "native_body": {
+    "schema": 1,
+    "source": "F:\\mengli-v21-samebase-stage123-v2-45min-20261128\\body\\last.pt.gz",
+    "source_sha256": "6d78e698f6ee1b11c0c86efaa94a143d94d883c304ff09ae51862589d18ae033",
+    "source_unchanged": true,
+    "source_cycle": 13273,
+    "corpus": "D:\\information-boltzmann-v1\\data\\cgb_chinese_natural_20261124\\train.bin",
+    "corpus_sha256": "a4039a0a4194b11ee1b67b1d08a622e4cc887c2b8602336eccb85d34523d59bb",
+    "model_parameters": 31575259,
+    "generative_runtime_restore": {
+      "schema": 1,
+      "legacy_defaults": {
+        "stage1_prior_weight": 0.5,
+        "stage1_max_prior_facts": 8
+      },
+      "restored_fields": [
+        "stage1_prior_saturation_schema",
+        "stage1_prior_weight",
+        "stage1_max_prior_facts",
+        "stage2_generative_templates_schema",
+        "stage2_max_templates",
+        "stage2_calm_interval",
+        "stage2_max_candidates",
+        "stage2_max_replay_bytes",
+        "stage2_budget_ms",
+        "stage2_min_dl_gain_nats",
+        "stage3_autocatalytic_schema",
+        "stage3_voi_scale",
+        "stage3_stagnation_threshold",
+        "stage3_min_budget",
+        "stage3_max_budget",
+        "stage3_meta_lr"
+      ]
+    },
+    "source_files": {
+      "scripts/ib_local/learning_transfer.py": "18f45c86caf03254c13f620b06b3e6ca1a6379e25c5dc5bcd9214ef966e7b119",
+      "scripts/ib_local/generative_runtime_checkpoint.py": "de85b6622ff95e7041fb5c2121126e5b419e02a19a07669dc811403afe128f06",
+      "scripts/ib_local/navigation_causal_program.py": "98ed59f0e2b684a0e269765b643ce7fc426b846cbfec2333a9f9baa2ea9c9420",
+      "scripts/ib_local/language_navigation_v2.py": "5094cce25cdd04fedaa48223c97330c0a4b4fcdcb41aa0b813f81bf63cac9d4e",
+      "scripts/ib_local/world_learning_cycle.py": "0356ca8b7130bc9e45e54ba091cb8594ea69c2827fb7e7fdf7e2ff280c3b3bde",
+      "scripts/ib_local/stage2_generative_templates.py": "a236ff928a58ae4028ced68658905649ed92704367c9e5afb74ba77ad452570e",
+      "information_boltzmann/cgb_cpd_optimizer.py": "1d4ca6d9e2f8b5687c0bc4cc87faa2462d86a2308252b224cbffb23777ab8379",
+      "scripts/ib_local/encoder_subspace_metric.py": "6b879eca484f38671ca822367d14b2c3f8532d92061914e7922cc91599112c22"
+    },
+    "validation": "native_execution_and_conditional_transfer_only",
+    "private_attention_override": "read_book",
+    "private_event_session": true,
+    "api_calls": 0,
+    "wall_seconds": 118.4549705000245,
+    "peak_vram_bytes": 2265562112,
+    "events": [
+      {
+        "index": 0,
+        "external_bytes": 192,
+        "short_loss": 0.4056393504142761,
+        "template_ids": [
+          [
+            "tmpl:induced_8aeeb249_v1",
+            1
+          ],
+          [
+            "tmpl:comp_42d83f30_1c59b_v1_v1",
+            1
+          ]
+        ],
+        "audit": {
+          "operation_id": "learning_transfer:20152975:1",
+          "replay_passed": true,
+          "completed": false,
+          "later_events": 0
+        }
+      },
+      {
+        "index": 1,
+        "external_bytes": 190,
+        "short_loss": 0.2768894135951996,
+        "template_ids": [],
+        "audit": {
+          "operation_id": "learning_transfer:20152975:1",
+          "replay_passed": true,
+          "completed": false,
+          "later_events": 1
+        }
+      },
+      {
+        "index": 2,
+        "external_bytes": 189,
+        "short_loss": 0.5715321898460388,
+        "template_ids": [
+          [
+            "tmpl:comp_42d83f30_052ba_v1_v1",
+            1
+          ],
+          [
+            "tmpl:comp_42d83f30_1c59b_v1_v1",
+            1
+          ]
+        ],
+        "audit": {
+          "operation_id": "learning_transfer:20153355:2",
+          "replay_passed": true,
+          "completed": false,
+          "later_events": 0
+        }
+      }
+    ],
+    "transfers": [
+      {
+        "schema": 1,
+        "operation_id": "learning_transfer:20152975:1",
+        "reference_hash": "fref:9e84d8426a09c4138b732ace",
+        "template": [
+          "tmpl:comp_42d83f30_1c59b_v1_v1",
+          1
+        ],
+        "training_event_ids": [
+          "event:1"
+        ],
+        "participants": [
+          "book"
+        ],
+        "clock": 20152975,
+        "intervention": "direct_response_factor_fixed_physical_endpoints",
+        "outcome_weight": 0.1,
+        "gradient_delta_norm": 0.3986254349846543,
+        "parameter_difference_norm": 0.0006581025392030642,
+        "replay_parameter_max_abs": 7.450580596923828e-09,
+        "replay_optimizer_max_abs": 0.000110626220703125,
+        "replay_passed": true,
+        "operator_claim": "paired_native_transaction",
+        "extended_state_sha256": "da14637f7f2e9548609e2163b156940987c1a591d79776ba0623397216e108fb",
+        "raw_gradient_sha256": "0e04becff048cbd14610876e20cd35d71e0aae5480a077c49443465465174cd2",
+        "readout_buffers_sha256": "91bc23649ae232aaa4559d0aeb26afe1e950b4fa904dd2e9230f822ae78efaed",
+        "capture_ms_nested_in_native_optimizer_transaction": 190.67290000384673,
+        "future_rule": "next_N_observed_same_participants_unseen_event_ids",
+        "horizon": 2,
+        "results": [
+          {
+            "event_ids": [
+              "event:2"
+            ],
+            "mse": {
+              "base": 0.2947421655719777,
+              "yes": 0.29442510562008833,
+              "no": 0.2944144341355868
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.00031705995188935354,
+            "gain_no": 0.00032773143639086566,
+            "transfer_gain": -1.0671484501512118e-05,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "event:3"
+            ],
+            "mse": {
+              "base": 0.42713362731198923,
+              "yes": 0.42689575098598753,
+              "no": 0.42687677112623307
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.00023787632600169584,
+            "gain_no": 0.0002568561857561602,
+            "transfer_gain": -1.8979859754464368e-05,
+            "measured": true
+          }
+        ],
+        "retention": [
+          {
+            "event_ids": [
+              "episode:8612"
+            ],
+            "mse": {
+              "base": 3.2971307171739705,
+              "yes": 3.298456785807768,
+              "no": 3.298457842803699
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": -0.0013260686337974725,
+            "gain_no": -0.001327125629728254,
+            "transfer_gain": 1.056995930781568e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8613"
+            ],
+            "mse": {
+              "base": 0.8222044315291006,
+              "yes": 0.8209210500027948,
+              "no": 0.8208501820556862
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.0012833815263058046,
+            "gain_no": 0.0013542494734144483,
+            "transfer_gain": -7.086794710864375e-05,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8619"
+            ],
+            "mse": {
+              "base": 0.14288152263801734,
+              "yes": 0.1424705513937377,
+              "no": 0.1424742513757372
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.0004109712442796343,
+            "gain_no": 0.00040727126228015664,
+            "transfer_gain": 3.6999819994776306e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8621"
+            ],
+            "mse": {
+              "base": 0.20817491170438873,
+              "yes": 0.20775399790892204,
+              "no": 0.207760111500329
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.0004209137954666875,
+            "gain_no": 0.0004148002040597343,
+            "transfer_gain": 6.113591406953223e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8635"
+            ],
+            "mse": {
+              "base": 0.4090491373357401,
+              "yes": 0.40988655651071837,
+              "no": 0.40988801918782825
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": -0.00083741917497826,
+            "gain_no": -0.0008388818520881358,
+            "transfer_gain": 1.4626771098757985e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8723"
+            ],
+            "mse": {
+              "base": 1.4311192542456972,
+              "yes": 1.4226438580581169,
+              "no": 1.4226468867215105
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.008475396187580309,
+            "gain_no": 0.008472367524186675,
+            "transfer_gain": 3.0286633936338347e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8724"
+            ],
+            "mse": {
+              "base": 0.21042881770199226,
+              "yes": 0.20941334384352953,
+              "no": 0.20941808287871402
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.0010154738584627343,
+            "gain_no": 0.0010107348232782365,
+            "transfer_gain": 4.7390351844978085e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8827"
+            ],
+            "mse": {
+              "base": 0.46318624020377225,
+              "yes": 0.4602791757292888,
+              "no": 0.46027209678510106
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.0689087648873486,
+              "yes": 0.06891270380923101,
+              "no": 0.06891259162226515
+            },
+            "gain_yes": 0.0029070644744834673,
+            "gain_no": 0.002914143418671189,
+            "transfer_gain": -7.078944187721703e-06,
+            "measured": true
+          }
+        ],
+        "completed": true,
+        "future_measured_events": 2,
+        "future_mean_transfer_gain": -1.4825672127988243e-05
+      },
+      {
+        "schema": 1,
+        "operation_id": "learning_transfer:20153355:2",
+        "reference_hash": "fref:710c8566c3f537af8c3a6c4d",
+        "template": [
+          "tmpl:comp_42d83f30_052ba_v1_v1",
+          1
+        ],
+        "training_event_ids": [
+          "event:3"
+        ],
+        "participants": [
+          "book"
+        ],
+        "clock": 20153355,
+        "intervention": "direct_response_factor_fixed_physical_endpoints",
+        "outcome_weight": 0.1,
+        "gradient_delta_norm": 0.817192304371158,
+        "parameter_difference_norm": 0.002608818387643409,
+        "replay_parameter_max_abs": 7.450580596923828e-09,
+        "replay_optimizer_max_abs": 3.4332275390625e-05,
+        "replay_passed": true,
+        "operator_claim": "paired_native_transaction",
+        "extended_state_sha256": "5db92f15a68475f537147a9f6f1cb2484bb061a2abf417787816ccb9c0255e6b",
+        "raw_gradient_sha256": "e7d3547aac0f62322cde4457bf4dd4d9fb74fcece6f260553a080344ffb99bb5",
+        "readout_buffers_sha256": "304043b9d9a9ada4942efe22cec4d38f6ea19bb394adc8b28d044043bb311e42",
+        "capture_ms_nested_in_native_optimizer_transaction": 271.10449998872355,
+        "future_rule": "next_N_observed_same_participants_unseen_event_ids",
+        "horizon": 2,
+        "results": [],
+        "retention": [
+          {
+            "event_ids": [
+              "episode:8529"
+            ],
+            "mse": {
+              "base": 0.18780884894250546,
+              "yes": 0.1875739050502157,
+              "no": 0.18756488328749
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": 0.00023494389228975732,
+            "gain_no": 0.00024396565501547118,
+            "transfer_gain": -9.021762725713867e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8576"
+            ],
+            "mse": {
+              "base": 1.7697533007944737,
+              "yes": 1.7710217634423808,
+              "no": 1.771039686177948
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": -0.0012684626479071426,
+            "gain_no": -0.0012863853834743644,
+            "transfer_gain": 1.7922735567221793e-05,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8577"
+            ],
+            "mse": {
+              "base": 0.5528995494451687,
+              "yes": 0.5532045343466651,
+              "no": 0.5531788028092557
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": -0.0003049849014963302,
+            "gain_no": -0.0002792533640869621,
+            "transfer_gain": -2.5731537409368066e-05,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8596"
+            ],
+            "mse": {
+              "base": 0.44357067653845195,
+              "yes": 0.4439584082176283,
+              "no": 0.44394405525677316
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": -0.00038773167917632856,
+            "gain_no": -0.0003733787183212156,
+            "transfer_gain": -1.435296085511295e-05,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8597"
+            ],
+            "mse": {
+              "base": 0.2184882961281157,
+              "yes": 0.21808415116876634,
+              "no": 0.21809643595206119
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": 0.0004041449593493729,
+            "gain_no": 0.00039186017605452594,
+            "transfer_gain": 1.2284783294846946e-05,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8599"
+            ],
+            "mse": {
+              "base": 0.21138234975384823,
+              "yes": 0.2109544535271835,
+              "no": 0.2109563322913021
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": 0.0004278962266647257,
+            "gain_no": 0.00042601746254614103,
+            "transfer_gain": 1.8787641185846748e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8612"
+            ],
+            "mse": {
+              "base": 3.2798676861326324,
+              "yes": 3.2813138670294095,
+              "no": 3.2813119598643903
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": -0.0014461808967771717,
+            "gain_no": -0.001444273731757928,
+            "transfer_gain": -1.9071650192437062e-06,
+            "measured": true
+          },
+          {
+            "event_ids": [
+              "episode:8820"
+            ],
+            "mse": {
+              "base": 0.3085767682063279,
+              "yes": 0.307925786267534,
+              "no": 0.3078838434205984
+            },
+            "encoder_rank": {
+              "base": 128,
+              "yes": 128,
+              "no": 128
+            },
+            "encoder_min_singular": {
+              "base": 0.06892242764680101,
+              "yes": 0.06892435205940227,
+              "no": 0.06892363497068002
+            },
+            "gain_yes": 0.0006509819387939264,
+            "gain_no": 0.0006929247857295207,
+            "transfer_gain": -4.194284693559425e-05,
+            "measured": true
+          }
+        ]
+      }
+    ]
+  },
+  "operation_cost_receipts": [
+    {
+      "cost_id": "predict:44794:20152879:7756",
+      "operation_id": "prediction:44794:20152879:7756",
+      "phase": "pre_world_prediction",
+      "clock": 20152879,
+      "compute_ms": 230.12439999729395
+    },
+    {
+      "cost_id": "encoder_step:20152879:1",
+      "operation_id": "encoder_step:20152879:1",
+      "phase": "optimizer_and_encoder_projection",
+      "clock": 20152975,
+      "compute_ms": 967.3487999825738
+    },
+    {
+      "cost_id": "encoder_step:20152975:2",
+      "operation_id": "encoder_step:20152975:2",
+      "phase": "optimizer_and_encoder_projection",
+      "clock": 20153071,
+      "compute_ms": 892.7395000355318
+    },
+    {
+      "cost_id": "learning_transfer:20152975:1:audit",
+      "operation_id": "learning_transfer:20152975:1",
+      "phase": "private_cpd_learning_transfer_prepare_and_replay",
+      "clock": 20153071,
+      "compute_ms": 1284.9639999913052
+    },
+    {
+      "cost_id": "predict:44794:20153071:7757",
+      "operation_id": "prediction:44794:20153071:7757",
+      "phase": "pre_world_prediction",
+      "clock": 20153071,
+      "compute_ms": 219.62170000188053
+    },
+    {
+      "cost_id": "encoder_step:20153071:3",
+      "operation_id": "encoder_step:20153071:3",
+      "phase": "optimizer_and_encoder_projection",
+      "clock": 20153166,
+      "compute_ms": 477.0809000474401
+    },
+    {
+      "cost_id": "learning_transfer:20152975:1:future:1",
+      "operation_id": "learning_transfer:20152975:1",
+      "phase": "private_frozen_conditional_transfer_evaluation",
+      "clock": 20153166,
+      "compute_ms": 54.901499999687076
+    },
+    {
+      "cost_id": "encoder_step:20153166:4",
+      "operation_id": "encoder_step:20153166:4",
+      "phase": "optimizer_and_encoder_projection",
+      "clock": 20153261,
+      "compute_ms": 454.8140999977477
+    },
+    {
+      "cost_id": "predict:44794:20153261:7758",
+      "operation_id": "prediction:44794:20153261:7758",
+      "phase": "pre_world_prediction",
+      "clock": 20153261,
+      "compute_ms": 222.29549998883158
+    },
+    {
+      "cost_id": "encoder_step:20153261:5",
+      "operation_id": "encoder_step:20153261:5",
+      "phase": "optimizer_and_encoder_projection",
+      "clock": 20153355,
+      "compute_ms": 470.6652000313625
+    },
+    {
+      "cost_id": "learning_transfer:20152975:1:future:2",
+      "operation_id": "learning_transfer:20152975:1",
+      "phase": "private_frozen_conditional_transfer_evaluation",
+      "clock": 20153355,
+      "compute_ms": 58.93790000118315
+    },
+    {
+      "cost_id": "encoder_step:20153355:6",
+      "operation_id": "encoder_step:20153355:6",
+      "phase": "optimizer_and_encoder_projection",
+      "clock": 20153450,
+      "compute_ms": 843.2826999924146
+    },
+    {
+      "cost_id": "learning_transfer:20153355:2:audit",
+      "operation_id": "learning_transfer:20153355:2",
+      "phase": "private_cpd_learning_transfer_prepare_and_replay",
+      "clock": 20153450,
+      "compute_ms": 1276.971900020726
+    }
+  ],
+  "native_optimizer_transactions": 6,
+  "private_cpd_replay_steps": 4,
+  "external_input_bytes": 571,
+  "isolation": {
+    "production_training_started": false,
+    "paid_calls": 0,
+    "source_checkpoint_sha256_unchanged": true
+  },
+  "intervention": {
+    "scope": "direct_current_response_factor_gradient_at_fixed_source_action_response_momentum",
+    "native_delayed_credit_retained": true,
+    "native_clipping_retained": true,
+    "native_cpd_state_and_budgets_retained": true,
+    "same_committed_memory_gram_and_anchor_targets": true,
+    "world_action_counterfactual": false
+  },
+  "claims": {
+    "whole_body_contraction_certified": false,
+    "learning_capability_benchmark": false,
+    "long_run_scaling_rate_measured": false
+  },
+  "recovery_fix": {
+    "engine_to_model_stage_runtime_settings": true,
+    "nondefault_stage1_settings_saved": true,
+    "original_failure_report": "scratch/learning-transfer-real-20261128/report.json"
+  },
+  "completion": {
+    "completed_transfer_cohorts": 1,
+    "partial_transfer_cohorts": 1,
+    "private_partial_cohorts_do_not_modify_source": true
+  }
+}

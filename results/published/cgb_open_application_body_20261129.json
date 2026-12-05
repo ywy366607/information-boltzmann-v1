@@ -1,0 +1,38 @@
+{
+  "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+  "source_cycle": 12795,
+  "parameters": 31575259,
+  "width": 256,
+  "origin": "unknown:6885",
+  "origin_version": 1,
+  "role": "mother",
+  "parent_fact_ids": [
+    "episode:8671"
+  ],
+  "own_fact_count": 0,
+  "menu_counts": {
+    "3": 4,
+    "4": 5
+  },
+  "component_seconds": {
+    "3": [
+      0.48373829999763984,
+      0.01689270000133547,
+      0.016320999999152264
+    ],
+    "4": [
+      0.031225100003211992,
+      0.020711200002551777,
+      0.020789400001376634
+    ]
+  },
+  "parent_prediction_difference": 0.4477195739746094,
+  "context_norm": 1.296272873878479,
+  "parameter_versions_preserved": true,
+  "optimizer_steps_preserved": true,
+  "sqlite_writes": 0,
+  "added_backbone_passes_per_binding": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "scope": "real source prospective binding component; not semantic correctness, training or a scaling result"
+}

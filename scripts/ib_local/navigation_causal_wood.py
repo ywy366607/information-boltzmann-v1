@@ -201,6 +201,9 @@ class CausalWoodEngine(EpisodicWoodEngine):
 
     def step(self,*a,**kw):
         row=super().step(*a,**kw)
+        return self.finish_causal_read(row)
+
+    def finish_causal_read(self, row):
         choice=self._pending_record['choice'];r=self._episodic_decision_read
         row.update(causal_features=r['features'][choice].tolist(),
             causal_read_support=r['support'][choice].tolist(),

@@ -189,7 +189,7 @@ class LatentNavigationBody(nn.Module):
             raise ValueError('one continuous individual per latent table')
         if not 0 < ids.shape[1] <= self.max_chunk:
             raise ValueError(f'observed chunk length {ids.shape[1]} exceeds bounded limit {self.max_chunk}')
-        features, reads = [], []
+        features, pre_features, reads = [], [], []
         # At the existing table injection boundary, use the actual causal state
         # entering this GDN layer. Feed the recall into that SAME layer, so its
         # recurrent state, later predictions and eventual actions can change.
@@ -201,6 +201,7 @@ class LatentNavigationBody(nn.Module):
             # The physical recurrent stack may be wider; both bridge maps learn.
             original = hidden
             projected = self.feature_read(hidden) if hasattr(self, 'feature_read') else hidden
+            pre_features.append(projected[0] if not multi else projected.reshape(-1, projected.shape[-1]))
             raw_endpoint = endpoint_only and len(endpoint_request) > 2 and endpoint_request[2]
             feature = projected if raw_endpoint else condition_hidden(self, projected)
             if not raw_endpoint and hasattr(self, 'expression_budget_to_hidden'):
@@ -234,6 +235,8 @@ class LatentNavigationBody(nn.Module):
         finally:
             handle.remove()
         h = features[0]
+        if not torch.is_grad_enabled() and pre_features:
+            diagnostics['pre_question_hidden'] = pre_features[0]
         if decode and hasattr(self, 'question_to_hidden'):
             from scripts.ib_local.question_language_port import condition_logits
             logits = condition_logits(self, logits)
@@ -243,13 +246,14 @@ class LatentNavigationBody(nn.Module):
 
     def predict_observed_hnet_dec(self, h_enc, z_bar, state, table_logp, inc_bar, field_keys, field_bias, *, decode=True):
         """H-Net §2.4 stage 3 with experience memory read hook, question conditioning & PSB modulation."""
-        features, reads = [], []
+        features, pre_features, reads = [], [], []
 
         def inject(module, args):
             hidden = args[0]
             from scripts.ib_local.question_language_port import condition_hidden
             original = hidden
             projected = self.feature_read(hidden) if hasattr(self, 'feature_read') else hidden
+            pre_features.append(projected[0])
             feature = condition_hidden(self, projected)
             if hasattr(self, 'expression_budget_to_hidden'):
                 from scripts.ib_local.variable_expression import condition_budget
@@ -275,6 +279,8 @@ class LatentNavigationBody(nn.Module):
         finally:
             handle.remove()
         h = features[0]
+        if not torch.is_grad_enabled() and pre_features:
+            diagnostics['pre_question_hidden'] = pre_features[0]
         if decode and hasattr(self, 'question_to_hidden'):
             from scripts.ib_local.question_language_port import condition_logits
             logits = condition_logits(self, logits)

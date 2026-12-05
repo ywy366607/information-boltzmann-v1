@@ -1,8 +1,8 @@
-"""Learned common role coordinates, with bounded per-relation adaptation.
+"""Shared role coordinates learned through real relation predictions.
 
-The neural prior, encoder and these coordinates learn across real episodes.
-An eight-fact local solve only estimates four/five input coefficients per
-output, instead of defining a new unconstrained 128/192-input mechanism.
+Schema 1 reconstructs the historical four/five-coordinate body. Schema 2
+retains all encoded role coordinates with a learned positive diagonal metric.
+Both use the existing finite quadratic revision and common operator draws.
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from torch.nn import functional as F
 
 
 class SharedRelationBasis(nn.Module):
+    schema = 1
     def __init__(self, latent, *, device=None, dtype=None):
         super().__init__()
         kw=dict(device=device,dtype=dtype)
@@ -23,7 +24,8 @@ class SharedRelationBasis(nn.Module):
         nn.init.zeros_(self.gate.weight)
         nn.init.zeros_(self.gate.bias)
 
-    def forward(self, source, action, mother=None):
+    def forward(self, source, action, mother=None, *, modulated=False):
+        del modulated
         if not torch.is_grad_enabled():
             from scripts.ib_local.preview_runtime import _scope, tensor_key
             active = _scope.get()
@@ -111,17 +113,72 @@ class SharedRelationBasis(nn.Module):
                     initial_noise=value.mean(-1).tolist())
 
 
-def configure_shared_relation_basis(engine, *, initialize=False):
+class NativeRelationBasis(SharedRelationBasis):
+    """Diagonal metric on the existing latent role vectors, without a bottleneck.
+
+    This is an explicit finite feature map for the SAME quadratic revision,
+    not the exponential-cosine GP used by the offline kernel benchmark.
+    Positive diagonal weights retain both direction and magnitude. The shared
+    operator draws therefore remain valid across actions and revisions.
+    """
+    schema = 2
+
+    def __init__(self, latent, *, device=None, dtype=None):
+        nn.Module.__init__(self)
+        kw = dict(device=device, dtype=dtype)
+        self.log_relevance = nn.Parameter(torch.zeros(3, latent, **kw))
+        self.log_noise = nn.Parameter(torch.zeros(3, latent, **kw))
+        self.register_buffer('center', torch.zeros(latent, **kw))
+        self.register_buffer('scale', torch.ones(3, **kw))
+
+    def forward(self, source, action, mother=None, *, modulated=False):
+        # A null action remains exactly zero. No normalization discards the
+        # magnitude of an action difference; centering only translates context.
+        vectors = [source - self.center, action - source]
+        if mother is not None:
+            vectors.append(mother - source)
+        relevance = F.softplus(self.log_relevance[:len(vectors)])
+        relevance = relevance + torch.finfo(relevance.dtype).eps
+        precision = (relevance / source.shape[-1]).sqrt()
+        scaled = [v / self.scale[i] * precision[i] for i, v in enumerate(vectors)]
+        if modulated and mother is None:
+            z_s = (vectors[0] / self.scale[0]) * relevance[0].sqrt()
+            scaled.append(torch.tanh(z_s) * scaled[1])
+        return torch.cat(scaled, -1)
+
+    @torch.no_grad()
+    def initialize(self, model):
+        m, enc = model.memory, model.encoder
+        valid = m.occupied & (m.count == 1) & m.mother_valid & (m.mother_stamp == m.last_write)
+        slots = torch.nonzero(valid).flatten()
+        if len(slots) < 2:
+            raise ValueError('native metric initialization requires actual varied historical evidence')
+        s, a, y = enc(m.source[slots]), enc(m.action[slots]), enc(m.mother_next[slots])
+        self.center.copy_(s.mean(0))
+        rms = torch.stack([(s-self.center).square().mean().sqrt(),
+                           (a-s).square().mean().sqrt(), (y-s).square().mean().sqrt()])
+        if not bool(torch.isfinite(rms).all()):
+            raise ValueError('nonfinite native role coordinates')
+        self.scale.copy_(torch.where(rms > 0, rms, torch.ones_like(rms)))
+        return dict(facts=len(slots), role_width=enc.out_features,
+                    feature_widths=[2*enc.out_features, 3*enc.out_features],
+                    role_rms=rms.tolist(), covariance='positive diagonal; action magnitudes retained')
+
+
+def configure_shared_relation_basis(engine, *, initialize=False, schema=1):
     if not hasattr(engine.model,'causal_relations'):
         raise ValueError('requires the inherited complete causal-program body')
-    if engine.model.causal_relations.evidence_budget<8:
-        raise ValueError('shared four/five-coordinate mechanism requires the original eight-fact budget')
+    if schema not in (1, 2):
+        raise ValueError('unknown relation coordinate schema')
     if hasattr(engine.model,'relation_basis'):
+        if getattr(engine.model.relation_basis, 'schema', 1) != schema:
+            raise ValueError('use explicit settled-boundary adoption to change relation coordinates')
         return None
     w=engine.model.encoder.weight
     # Initialization never consumes the continuing individual's sample RNG.
     with torch.random.fork_rng(devices=[w.device] if w.is_cuda else []):
-        module=SharedRelationBasis(w.shape[0],device=w.device,dtype=w.dtype)
+        cls = SharedRelationBasis if schema == 1 else NativeRelationBasis
+        module=cls(w.shape[0],device=w.device,dtype=w.dtype)
     receipt=module.initialize(engine.model) if initialize else None
     engine.model.relation_basis=module
     engine.optimizer.add_param_group(dict(params=list(module.parameters()),
@@ -129,5 +186,5 @@ def configure_shared_relation_basis(engine, *, initialize=False):
     engine.params=[p for p in engine.model.parameters() if p.requires_grad]
     engine.groups=(*engine.groups[:2],[p for n,p in engine.model.named_parameters()
                                      if not n.startswith('body.')])
-    engine.shared_relation_basis_schema=1
+    engine.shared_relation_basis_schema=schema
     return receipt

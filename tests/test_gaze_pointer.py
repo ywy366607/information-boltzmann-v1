@@ -158,7 +158,7 @@ def test_gaze_pointer_end_to_end_book_search_vs_mother_and_roundtrip(tmp_path: P
 def test_unified_response_boundary_all_sources_and_utf8_alignment(tmp_path: Path):
     """Gate 2: ALL sources (chinese_storybook, text, mother, parent, tool, object) get valid boundaries."""
     from scripts.ib_local.navigation_mother_boundary import mother_boundary_feature
-    from scripts.ib_local.unified_world_port import SidecarCorpusStream
+    from scripts.ib_local.world_streams import SidecarCorpusStream
 
     feats = torch.randn(1000, 32)
     # Foreground interactive sources: mother, parent, tool, object
@@ -363,7 +363,7 @@ def test_centered_relative_fingerprints_break_anisotropy_cone_and_match_wood_sca
 
 
 def test_single_object_wood_valuation_reaches_selector_end_to_end(monkeypatch):
-    """Verify the real caller `_select_and_condition_target` evaluates Wood consequence values
+    """Verify the real caller `select_and_condition_target` evaluates Wood consequence values
     even with ONE external candidate (`book` in solo reading), compares `book` against the
     genuinely evaluated null action (`null_causal_value`), and records explicit `prior_status`/`prior_error`.
     """
@@ -371,7 +371,7 @@ def test_single_object_wood_valuation_reaches_selector_end_to_end(monkeypatch):
     from scripts.ib_local import causal_use_value as cuv
     from scripts.ib_local import finite_use_value as fuv
     from scripts.ib_local import learnable_precision_scales as lps
-    from scripts.ib_local.world_learning_cycle import _select_and_condition_target
+    from scripts.ib_local.legacy_world_routing import select_and_condition_target
 
     torch.manual_seed(23)
     d = 32
@@ -409,7 +409,7 @@ def test_single_object_wood_valuation_reaches_selector_end_to_end(monkeypatch):
     monkeypatch.setattr(crp, 'mechanism', fake_mechanism)
     monkeypatch.setattr(fuv, 'expected', fake_finite_expected)
 
-    dec = _select_and_condition_target(eng, b'rabbit', dict(choice=1))
+    dec = select_and_condition_target(eng, b'rabbit', dict(choice=1))
     assert dec is not None
     assert captured_rows['n_rows'] == 3
     assert dec['prior_status'] == 'evaluated'
@@ -426,7 +426,7 @@ def test_single_object_wood_valuation_reaches_selector_end_to_end(monkeypatch):
         raise RuntimeError('simulated valuation error')
 
     monkeypatch.setattr(fuv, 'expected', boom)
-    dec_err = _select_and_condition_target(eng, b'rabbit', dict(choice=1))
+    dec_err = select_and_condition_target(eng, b'rabbit', dict(choice=1))
     assert dec_err['prior_status'] == 'error'
     assert 'RuntimeError: simulated valuation error' in dec_err['prior_error']
     assert dec_err['causal_values'] is None

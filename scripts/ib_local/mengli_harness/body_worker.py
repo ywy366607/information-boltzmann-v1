@@ -76,18 +76,12 @@ class ContinuationBody:
         provider.begin_turn(caregiver=request.get('caregiver', 'mother'),
             text=request.get('text'), plan=request.get('plan'), cycle=cycle,
             response_bytes=engine.response_bytes)
-        updates = 0
-        original_step = engine.optimizer.step
+        from scripts.ib_local.body_weight_update import count_optimizer_updates
 
-        def counted_step(*args, **kwargs):
-            nonlocal updates
-            result = original_step(*args, **kwargs)
-            updates += 1
-            return result
-
-        engine.optimizer.step = counted_step
         try:
-            row = engine.step(runner.torch.randn(64, 32, device=engine.device))
+            with count_optimizer_updates(engine) as count:
+                row = engine.step(runner.torch.randn(64, 32, device=engine.device))
+            updates = count.value
             row['updates'] = updates
             row.update(cycle=cycle, elapsed_seconds=time.perf_counter() - self.started)
             # No acknowledgement until both complete body save and live export.
@@ -115,8 +109,6 @@ class ContinuationBody:
             # in this process. Recovery is from the last complete on-disk commit.
             self.poisoned = True
             raise
-        finally:
-            engine.optimizer.step = original_step
 
 
 class BodyOwner:

@@ -15,12 +15,26 @@ from scripts.ib_local.navigation_relation_wood import RelationWoodEngine, local_
 from scripts.ib_local.navigation_internal_rollout import next_boundary_prediction
 
 
+
+def known_action_context(engine, context):
+    """The same already selected address/content condition for draft and replay."""
+    for name in ('_event_recipient_context', '_event_reference_key'):
+        value = getattr(engine, name, None)
+        if value is not None:
+            raw = value.to(context).reshape(1, -1)
+            context = context + engine.model.encoder(raw) - engine.model.encoder(torch.zeros_like(raw))
+    return context
+
+
 class QuestionContextBody(MomentumBody):
     def predict_observed(self, ids, state, table_logp, *, decode=True):
         logits, next_state, diagnostics, h, read = super().predict_observed(ids, state, table_logp, decode=decode)
         q = getattr(self, '_question_context', None)
         if decode and q is not None and not hasattr(self, 'question_to_hidden'):
             logits = logits + self.question_to_logits(q)[None, None, :]
+        organ = getattr(self, 'finite_operation_read', None)
+        if decode and organ is not None:
+            logits = organ.read(ids, logits)
         return logits, next_state, diagnostics, h, read
 
 
@@ -33,15 +47,12 @@ class QuestionContextEngine(RelationWoodEngine):
         _, h = self.decision.step(self.pending, peek(self.table, self.pending))
         context, receipt = local_relation(self.model, h[None], h[None],
             ridge=self.relation_ridge, scale=self.relation_scale)
+        context = known_action_context(self, context)
         if hasattr(self, '_condition_mother_question'):
             context = self._condition_mother_question(h, context)
         from scripts.ib_local import root_latent_planning
         if root_latent_planning.enabled(self):
             context = root_latent_planning.plan_root_intent(self, h, context)
-        recipients = getattr(self, '_event_recipient_context', None)
-        if recipients is not None:
-            raw = recipients.to(h).reshape(1, -1)
-            context = context + self.model.encoder(raw) - self.model.encoder(torch.zeros_like(raw))
         self._question_turn_context = context[0].detach().clone()
         self._question_turn_receipt = {k: v[0].detach().clone() for k,v in receipt.items()}
         self.decision.start(self.recurrent)
@@ -91,6 +102,9 @@ class QuestionContextEngine(RelationWoodEngine):
         port = getattr(self.model, 'question_to_hidden', None)
         before_port = None if port is None else port.weight.detach().clone()
         result = super().step(directions, age_ablate)
+        return self.finish_question_context(result, before, port, before_port)
+
+    def finish_question_context(self, result, before, port, before_port):
         receipt = self._question_turn_receipt
         self.internal_pending['question_context'] = self._question_turn_context.detach().clone()
         self.internal_pending['question_slots'] = receipt['slots'].detach().clone()

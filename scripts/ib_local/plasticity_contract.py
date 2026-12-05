@@ -54,6 +54,7 @@ def ensure_state(
     if group_budget_mode is not None and group_budget_mode not in ('observe', 'apply'):
         raise ValueError(f'group_budget_mode must be observe or apply, got {group_budget_mode!r}')
     st = getattr(engine, 'plasticity_contract_state', None)
+    initialize_budgets = not isinstance(st, dict) or st.get('schema') != 1 or group_budget_mode is not None
     if not isinstance(st, dict) or st.get('schema') != 1:
         st = dict(
             schema=1,
@@ -80,7 +81,8 @@ def ensure_state(
         st.setdefault('pending_encoder_change', None)
         st.setdefault('last_settled_feedback', None)
         st.setdefault('settled_count', 0)
-    apply_group_budgets(engine)
+    if initialize_budgets:
+        apply_group_budgets(engine)
     if config is not None:
         config['plasticity_contract'] = dict(
             schema=1,
@@ -209,45 +211,7 @@ def _extract_attributed_encoder_signal(engine, row: dict, pending: dict) -> tupl
     return None, 'unattributed', meta
 
 
-def _update_anchors_on_event(engine, row: dict) -> dict | None:
-    """Flag anchors on surprise; revise ONLY after corroborated evidence; register committed episodes."""
-    try:
-        from scripts.ib_local import encoder_subspace_metric as esm
-    except Exception:
-        return None
-    if not esm.enabled(engine):
-        return None
-
-    su = row.get('shared_unknown') or {}
-    uid = str(su.get('identity') or '')
-    rev = su.get('revision') or {}
-    prog = rev.get('progress') or {}
-    anchor_event: dict | None = None
-
-    if bool(prog.get('contradiction_detected', False)):
-        flagged = esm.flag_anchors_for_review(engine, uid)
-        anchor_event = dict(kind='review_flagged', unknown_id=uid, flagged=int(flagged))
-    elif bool(rev.get('committed', False)):
-        mg = row.get('metal_g')
-        if uid and mg is not None and math.isfinite(float(mg)) and float(mg) > 0.0 and esm.has_pending_review(engine, uid):
-            new_ver = esm.revise_anchors_for_unknown(engine, uid, force=False)
-            anchor_event = dict(kind='corroborated_revision', unknown_id=uid, anchor_version=int(new_ver))
-        slot_val = row.get('episode_slot')
-        if slot_val is not None:
-            memory = getattr(getattr(engine, 'model', None), 'memory', None)
-            src_buf = getattr(memory, 'source', None)
-            slot = int(slot_val)
-            if torch.is_tensor(src_buf) and 0 <= slot < int(src_buf.shape[0]):
-                ep_id = rev.get('episode_id')
-                ep_key = (f'episode:{ep_id}' if ep_id is not None else f'slot:{slot}')
-                esm.register_anchor(
-                    engine,
-                    src_buf[slot],
-                    episode_id=ep_key,
-                    unknown_id=uid,
-                    bound_source='engineering_initial_0.25_norm',
-                )
-    return anchor_event
+from scripts.ib_local.encoder_memory_anchors import update_on_event as _update_anchors_on_event
 
 
 def settle_attributed_encoder_feedback(engine, row: dict) -> dict | None:
@@ -324,7 +288,6 @@ def record_step_receipt(engine, row: dict, *, feedback_receipt: dict | None = No
             else 'adamw')
     schema = 3 if kind == 'cgb_cpd' else 2 if kind == 'budgeted' else 1
 
-    groups_tel = _collect_group_telemetry(engine)
     esm_st = getattr(engine, 'encoder_subspace_metric_state', None)
     enc_disp_rms = 0.0
     enc_raw_rms = 0.0
@@ -387,10 +350,24 @@ def record_step_receipt(engine, row: dict, *, feedback_receipt: dict | None = No
         encoder_proposed_disp_rms=enc_raw_rms,
         encoder_g_dot_delta=g_dot_delta,
         group_budgets=current_group_budgets(engine),
-        groups=groups_tel,
+        **({'groups': _collect_group_telemetry(engine)} if st.get('report_groups') else {}),
         pending_encoder_change_id=(None if not isinstance(st.get('pending_encoder_change'), dict)
                                    else st['pending_encoder_change'].get('change_id')),
         feedback_settled=feedback_receipt,
     )
     row['optimizer_plasticity'] = receipt
     return receipt
+
+
+def finish_update(engine, row: dict) -> None:
+    """Maintain real memory bounds; run budget feedback only when it can be applied.
+
+    Explicit report_groups requests retain detailed observation. Ordinary observe
+    mode has no pending budget experiment, optimizer traversal or unused receipts.
+    """
+    st = getattr(engine, 'plasticity_contract_state', None) or {}
+    if st.get('group_budget_mode') == 'apply' or st.get('report_groups'):
+        feedback = settle_attributed_encoder_feedback(engine, row)
+        record_step_receipt(engine, row, feedback_receipt=feedback)
+    else:
+        _update_anchors_on_event(engine, row)

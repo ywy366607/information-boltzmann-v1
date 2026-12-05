@@ -11,11 +11,11 @@ from torch import nn
 from scripts.ib_local import gaze_pointer as gp_mod
 from scripts.ib_local import hnet_chunking as hnet_mod
 from scripts.ib_local import phase_space_boltzmann as psb_mod
-from scripts.ib_local.world_learning_cycle import _complete_self_evolution_beat
+from scripts.ib_local.self_evolution import complete_self_evolution
 
 
 def test_self_evolution_beat_clears_q_skips_fake_memory_refreshes_phase_and_preserves_replay_rng():
-    """Directly exercises `_complete_self_evolution_beat` for both silent & spoken beats (#1, #2, #13, #14)."""
+    """Directly exercises `complete_self_evolution` for both silent & spoken beats (#1, #2, #13, #14)."""
     torch.manual_seed(17)
     d = 16
     d_lat = 8
@@ -135,14 +135,13 @@ def test_self_evolution_beat_clears_q_skips_fake_memory_refreshes_phase_and_pres
     )
     info = dict(self_evolution_beat=True, send_target_id='none', observe_target_id='none', interaction_mode='quiet_self_evolution')
 
-    row = _complete_self_evolution_beat(
+    row = complete_self_evolution(
         engine=eng,
         utterance=b'',
         record=rec,
         probabilities=torch.tensor([0.6, 0.4, 0.0]),
         value_now=0.06,
         witness_pre=1.5,
-        source_time=1000,
         info=info,
         option=None,
     )

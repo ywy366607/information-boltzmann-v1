@@ -24,12 +24,17 @@ def question_context(engine, source, proposal):
     model=engine.model
     def _base():
         context,_=local_relation(model,source,source,ridge=engine.relation_ridge,scale=engine.relation_scale)
+        from scripts.ib_local.navigation_question_context import known_action_context
+        context=known_action_context(engine,context)
         context,_=mother_question_context(engine,source,context)
         packet=retained_receipt(model,source)
         kind='mother' if getattr(engine,'mother_shadow_enabled',False) else 'decision'
         relation,_=relation_from_receipt(engine,source,source,packet,outcome_kind=kind)
         return context+model.question_reactivation(relation)
-    base = read(model, 'pse_question_context_base', tensor_key(source), _base, anchors=(source,))
+    conditions = tuple(value for name in ('_event_recipient_context', '_event_reference_key')
+                       if (value := getattr(engine, name, None)) is not None)
+    key = (tensor_key(source), tuple(tensor_key(v) for v in conditions))
+    base = read(model, 'pse_question_context_base', key, _base, anchors=(source, *conditions))
     return base+model.question_reactivation(typed_filler(model,source,proposal))
 
 

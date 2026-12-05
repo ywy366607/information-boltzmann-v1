@@ -155,18 +155,16 @@ def test_unified_membrane_event_contract_and_roundtrip_across_all_paths(tmp_path
     # Shared storybook page stays strictly on storybook text.
     assert '妈妈：' not in bytes(port.shared_page_bytes).decode('utf-8', 'ignore')
 
-    # 2) Live Mother turn triggered by MengLi speaking -> `is_action_consequence == True` + 2 transitions (`mother` -> `book`)!
+    # 2) A spoken reply contains only the caregiver bytes actually delivered.
     port.set_cycle_hint(101)
     resp_m, _, info_m = port.take('@妈妈 小熊回来了'.encode('utf-8'), 256, 256)
     assert info_m['channel'] == 'dsh_mother'
     assert info_m['speaker_id'] == 'mother'
     assert info_m['addressee_id'] == 'mengli'
     assert info_m['is_action_consequence'] is True
-    trans_m = info_m['source_transitions']
-    assert len(trans_m) == 2
-    assert trans_m[0]['speaker_id'] == 'mother' and trans_m[0]['offset'] == 0
-    assert trans_m[1]['speaker_id'] == 'book' and trans_m[1]['offset'] == info_m['mother_bytes']
-    assert bytes(resp_m[trans_m[1]['mask_start']:trans_m[1]['mask_end']]).decode('utf-8') == '书页：'
+    trans_m, = info_m['source_transitions']
+    assert trans_m['speaker_id'] == 'mother' and trans_m['offset'] == 0
+    assert len(resp_m) == info_m['mother_bytes'] and info_m['book_body_bytes'] == 0
 
     # 3) Live unsolicited human/Dad interrupt -> `is_action_consequence == False` + exact `parent` -> `book` transition!
     port.set_cycle_hint(102)

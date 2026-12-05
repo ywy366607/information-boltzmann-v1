@@ -9,11 +9,10 @@ and after each complete recurrent learning update, on the same GPU thread.
 from __future__ import annotations
 
 import copy
-from contextvars import copy_context
 import hashlib
-import time
 
 import torch
+from scripts.ib_local.revision_rules import Revision, revision_of
 
 
 def enabled(engine):
@@ -88,16 +87,25 @@ def internal_utility(engine, state, source, action, forecast):
     from scripts.ib_local.causal_use_value import calibrated, queries
     from scripts.ib_local.finite_use_value import expected
     path = forecast.get('path', forecast)
+    response_weight = 1.
+    if revision_of(engine) >= Revision.RESPONSE_DISTINCTIONS:
+        from scripts.ib_local.finite_use_value import response_calibration
+        response_weight = response_calibration(engine, state, queries(engine, state))['weight']
+    if response_weight == 0:
+        return 10*calibrated(engine, expected(engine, state, source, action,
+                            path['mother'], queries(engine, state)))+engine.gamma*path['value']
     raws, states = [], []
     for i in range(len(source)):
         raw, _ = boundary(engine, state, source[i:i+1], action[i:i+1],
             path['mother']['mean'][i:i+1], path['decision']['mean'][i:i+1])
         selected, _ = preview_bind(engine.model, raw, overlay=state)
         raws.append(raw); states.append(selected)
-    future, _, _ = read_plans(engine, states, raws, carried=state)
+    future = (read_plans(engine, states, raws, carried=state)[0] if response_weight > 0
+              else source.new_zeros(len(source)))
     local = calibrated(engine, expected(engine, state, source, action,
                                         path['mother'], queries(engine, state)))
-    return 10*local + engine.gamma*future
+    qualified = future if response_weight == 1 else path['value']+response_weight*(future-path['value'])
+    return 10*local + engine.gamma*qualified
 
 
 def _tick(engine, phase, **fields):
@@ -140,101 +148,12 @@ def _poll_inside(engine):
     return receipt
 
 
-class ExternalTask:
-    """Same-thread continuation of the ORIGINAL complete external step.
-
-    The runnable Python stack is transient. Checkpoints commit at completed
-    external transactions; persisted plans, clocks, pending credit and RNG
-    retain the ordinary complete-body restore contract.
-    """
-    def __init__(self, engine, execute):
-        from greenlet import greenlet, getcurrent
-        self.engine, self.parent = engine, getcurrent()
-        self.phase, self.allow_poll = None, False
-        self.offered = False
-        self.advances = 0
-        self.started = time.perf_counter()
-        self.owner_grad = torch.is_grad_enabled()
-        self.worker = greenlet(lambda: self._run(execute), parent=self.parent)
-        self.worker.gr_context = copy_context()
-
-    def yield_at(self, phase, *, allow_poll=False, **data):
-        self.phase, self.allow_poll, self.offered = phase, allow_poll, False
-        receipt = _tick(self.engine, phase, **data)
-        grad = torch.is_grad_enabled()
-        torch.set_grad_enabled(self.owner_grad)
-        try:
-            self.parent.switch(receipt)
-        finally:
-            torch.set_grad_enabled(grad)
-
-    def _run(self, execute):
-        engine = self.engine
-        advance, take = engine._advance, engine.world.take
-        missing = object()
-        own_advance = vars(engine).get('_advance', missing)
-        own_take = vars(engine.world).get('take', missing)
-        def observed_take(*args, **kwargs):
-            result = take(*args, **kwargs)
-            self.yield_at('world_arrived', received_bytes=len(result[0])+len(result[1]),
-                          new_world_evidence=True)
-            return result
-        def completed_advance(*args, **kwargs):
-            result = advance(*args, **kwargs)
-            # All backward/optimizer/recurrent/P capture work has returned.
-            # The next objective has not started. Quiet affects its true input.
-            self.advances += 1
-            self.yield_at('response_updated' if self.advances == 1 else 'continuation_updated',
-                          allow_poll=True, new_world_evidence=False)
-            return result
-        engine.world.take, engine._advance = observed_take, completed_advance
-        try:
-            return execute(engine)
-        finally:
-            for owner, name, original in ((engine, '_advance', own_advance),
-                                          (engine.world, 'take', own_take)):
-                if original is missing:
-                    delattr(owner, name)
-                else:
-                    setattr(owner, name, original)
-
-    def resume(self):
-        e = self.engine
-        if self.allow_poll and not self.offered and not e.autonomous_ready:
-            self.offered = True
-            from scripts.ib_local import phase_coupled_rhythm
-            if phase_coupled_rhythm.allow_mid_poll(e):
-                receipt = _poll_inside(e)
-                event = _tick(e, 'coupled_'+receipt['kind'], after=self.phase,
-                              new_world_evidence=False)
-                e.autonomous_event_clock += 1
-                return dict(autonomous_event=dict(receipt, event=e.autonomous_event_clock,
-                    within_external=True), rhythm_event=event, updates=0,
-                    external_bytes=0, self_bytes=0, internal_ticks=e.joint_internal_ticks)
-        try:
-            result = self.worker.switch()
-        except BaseException:
-            e._rhythm_runtime = None
-            raise
-        if self.worker.dead:
-            e._rhythm_runtime = None
-            e.rhythm_state['external'] += 1
-            _tick(e, 'settled', new_world_evidence=False)
-            result['persistent_rhythm'] = diagnostics(e)
-            result['persistent_rhythm']['transaction_seconds'] = time.perf_counter()-self.started
-            return result
-        e.autonomous_event_clock += 1
-        return dict(autonomous_event=dict(kind='handoff', event=e.autonomous_event_clock,
-            phase=self.phase, new_world_evidence=result['new_world_evidence']),
-            rhythm_event=result, updates=0, external_bytes=0, self_bytes=0,
-            internal_ticks=e.joint_internal_ticks)
-
-
 def dispatch(engine, execute):
     task = engine._rhythm_runtime
     if task is not None:
         return task.resume()
     if engine.persistent_rhythm_interleave and engine.autonomous_ready:
+        from scripts.ib_local.legacy_external_task import ExternalTask
         task = engine._rhythm_runtime = ExternalTask(engine, execute)
         return task.resume()
     row = execute(engine)

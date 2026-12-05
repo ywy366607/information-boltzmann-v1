@@ -29,25 +29,37 @@ class LearnedCouplingBody(MomentumBody):
         return super().objective(*args,**kwargs)
 
 
+from contextlib import contextmanager
+
+
+@contextmanager
+def learned_quiet_prefix(self):
+    settings=dict(dt=self.bfss_dt,frequency=self.bfss_frequency,steps=self.bfss_steps)
+    before=self.recurrent.detach().clone()
+    ps=[p.detach().clone() for p in self.bfss_momenta]
+    self.model._head_phase_gradients=[]
+    with torch.no_grad():
+        self.recurrent,self.bfss_momenta=self.model.head_coupling.quiet(
+            self.model.body.base,before,ps,**settings)
+    quiet_distance=float((self.recurrent-before).norm())
+    self.model._learned_coupling_prefix=(before,ps,settings,self.recurrent.detach())
+    enabled=self.bfss_enabled
+    self.bfss_enabled=False  # Parent still performs all real S/P writes.
+    try:
+        yield quiet_distance
+    finally:
+        self.bfss_enabled=enabled
+        self.model._learned_coupling_prefix=None
+
+
 class LearnedCouplingEngine(CausalProgramEngine):
     def step(self,directions,age_ablate=False):
-        settings=dict(dt=self.bfss_dt,frequency=self.bfss_frequency,steps=self.bfss_steps)
-        before=self.recurrent.detach().clone()
-        ps=[p.detach().clone() for p in self.bfss_momenta]
         weights=[p.detach().clone() for p in self.model.head_coupling.parameters()]
-        self.model._head_phase_gradients=[]
-        with torch.no_grad():
-            self.recurrent,self.bfss_momenta=self.model.head_coupling.quiet(
-                self.model.body.base,before,ps,**settings)
-        quiet_distance=float((self.recurrent-before).norm())
-        self.model._learned_coupling_prefix=(before,ps,settings,self.recurrent.detach())
-        enabled=self.bfss_enabled
-        self.bfss_enabled=False  # Parent still performs all real S/P writes.
-        try:
+        with learned_quiet_prefix(self) as quiet_distance:
             row=super().step(directions,age_ablate)
-        finally:
-            self.bfss_enabled=enabled
-            self.model._learned_coupling_prefix=None
+        return self.finish_learned_coupling(row, weights, quiet_distance)
+
+    def finish_learned_coupling(self, row, weights, quiet_distance):
         changes=[float((p.detach()-old).norm()) for p,old in
                  zip(self.model.head_coupling.parameters(),weights)]
         phases=self.model._head_phase_gradients
@@ -63,23 +75,12 @@ class LearnedCouplingEngine(CausalProgramEngine):
             interaction=self.learned_head_kind)
         return row
 
-    def _advance(self,*args,**kwargs):
-        # The original optimizer step is unchanged; capture the actual gradient
-        # immediately before Adam, after original clipping and delayed actor.
-        optimizer=self.optimizer
-        original=optimizer.step
-        def step(*a,**kw):
-            layers=[]
-            for module in self.model.head_coupling.potentials:
-                norms=[p.grad.detach().norm() for p in module.parameters() if p.grad is not None]
-                layers.append(float(torch.stack(norms).norm()) if norms else 0.)
-            self.model._head_phase_gradients.append(layers)
-            return original(*a,**kw)
-        optimizer.step=step
-        try:
-            return super()._advance(*args,**kwargs)
-        finally:
-            optimizer.step=original
+    def record_head_gradients(self):
+        layers = []
+        for module in self.model.head_coupling.potentials:
+            norms = [p.grad.detach().norm() for p in module.parameters() if p.grad is not None]
+            layers.append(float(torch.stack(norms).norm()) if norms else 0.)
+        self.model._head_phase_gradients.append(layers)
 
 
 def configure_learned_coupling(engine,kind,*,calibrate=False):

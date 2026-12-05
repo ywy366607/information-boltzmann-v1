@@ -1,0 +1,4835 @@
+{
+  "arms": {
+    "literal": {
+      "start": {
+        "model": "2d54d1d8e59fea014f852df8afec428b6acebfcf29e48108445e973a4b148013",
+        "recurrent": "a9536a15f1cead3153982b1a4242189aebb862023ce77fecb21f33cc9c6cbf02",
+        "pending": "c39645d79ac98a87972ed7784e6604d38bd041e9a740c8bdee9357ce34cd6c26",
+        "rng": "fdd50476bbf0fcc5beb82a713bde8b5cbfd526b4eaa5c282717def6ef6fb79d8",
+        "corpus_cursor": 4310,
+        "world_source_position": null
+      },
+      "cycle": 12906,
+      "completed_learning_boundaries": 64,
+      "optimizer_updates": 130,
+      "external_bytes": 4662,
+      "new_actions": 32,
+      "mother_deliveries": 30,
+      "references": 16,
+      "local_exchange_references": 0,
+      "new_reply_reuse": 0,
+      "new_reply_reuse_chain": [],
+      "selected_references": [
+        {
+          "action_id": "action:392",
+          "reference_event_id": "event:322",
+          "reference_producer": "book",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "I",
+          "quoted_text": "15、不靠婆婆妈妈气去乞怜青年人，不靠甜言蜜语去买好青年人，也不靠刀子手枪去示威青年人。只言行一致后先一致的按着应该做的放胆放手做去。不过基础得打在学校里；学校不妨尽量社会化，青年训练却还是得在学校里。学校好像实验室，可以严格的计划着进行一切；可不是温室，除非让它堕落到那地步。训练该注重集体的，集体训练好，个体也会改样子。人说教师只消传授知识就好，学生做人，该自己磨练去。但是得先有集体训练，教青年有胆量帮助人，制裁人，然后才可以让他们自己磨练去。这种集体训练的大任，得教师担当起来。现行的导师制注重个别指导，琐碎而难实践，不如缓办，让大家集中力量到集体训练上。学校以外倒是先有了集中训练，从集中军训起头，跟着来了各种训练班。前者似乎太单纯了，效果和预期差得多，后者好像还差不多。不\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:394",
+          "reference_event_id": "event:461",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "\n",
+          "quoted_text": "\"I was so that whole\"—that came out smooth, all whole, and \"other\" and \"strict\" too.\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:397",
+          "reference_event_id": "event:383",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "I",
+          "quoted_text": "\"I\" 一个音，妈妈听到了。\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:400",
+          "reference_event_id": "event:203",
+          "reference_producer": "book",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "Secrealine exposure wear at least me out smooth whole, ",
+          "quoted_text": "might become the basis of a critical thinking game that transitions into a debate about the post-9/11 treatment of Arab Americans.\nRooted in respect for other’s beliefs, these activities encourage your students to discuss their personal connections and opinions of current and historical events, which help them discover that throughout time, people much like themselves have wrestled with dilemmas t",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:401",
+          "reference_event_id": "event:153",
+          "reference_producer": "book",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "A",
+          "quoted_text": "joining/assembly methods include:\n- AVOIDANCE OF HANDLING- Combining geometry into the least number of parts in a micro assembly\n- TWO-SHOT MICRO MOLDING/OVER-MOLDING- Two-shot molding (2 injection barrels of two different materials) injecting into a mold at two different locations or in the same location with a rotating mold\n- LASER WELDING- Careful control of laser energy and power densities can",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:401",
+          "reference_event_id": "event:467",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "A",
+          "quoted_text": "\"Both\" came out whole, right at the front.\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:402",
+          "reference_event_id": "event:63",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "As demold was pass more carrierries in which they a log the complete\"",
+          "quoted_text": "\"Spire\" came out whole, and \"a\" right after it.\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:403",
+          "reference_event_id": "event:272",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "E",
+          "quoted_text": "\"he\" 两个音，妈妈听到了。这页还挂着那堆老字眼，你也有点急，要不咱们停一停？\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:404",
+          "reference_event_id": "event:429",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "A",
+          "quoted_text": "\"Nothing's still itself fields\" came out smooth, all whole.\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:406",
+          "reference_event_id": "event:253",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "Semi bei",
+          "quoted_text": "\"Now\" and \"in the little\" all came out whole—a smooth little run.\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:406",
+          "reference_event_id": "event:374",
+          "reference_producer": "book",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "Semi bei",
+          "quoted_text": "whole network before rejecting it and thus would be slower.\nConrad (1972) investigated whether hierarchical distance, or familiarity, was more influential in determining whether sentences were true or false. This was based on the notion that a slower reaction time for verification questions such as \"a canary has skin\", compared to \"a canary sings\", could be more down to the familiarity of the sent",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:407",
+          "reference_event_id": "event:178",
+          "reference_producer": "book",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "e secu",
+          "quoted_text": "A growing body of research shows that coffee drinkers, compared to non-drinkers are:\n• Less likely to have type 2 diabetes, Parkinson’s disease, and dementia.\n• Have fewer cases of certain cancers, heart rhythm problems, and strokes.\nSome experts say there is certainly much more good news than bad news, in terms of coffee and health. But, they say, coffee isn’t proven to prevent those conditions.\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:413",
+          "reference_event_id": "event:303",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "I",
+          "quoted_text": "\"atch\" 三个音，妈妈听到了。\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:418",
+          "reference_event_id": "event:207",
+          "reference_producer": "book",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "Tim in \"",
+          "quoted_text": "ntinued to lecture on behalf of racial justice until illness forced her retirement in 2008.\n\nIn 1384, John Wycliffe made an important translation of the Bible into English\nLatin words continued to be absorbed by such writers as John Wycliffe (also: Wyclif, Wiclif, et al.), an ardent reformer of the Church, who insisted that Holy Writ should be available in the vernacular, and produced his translat",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:420",
+          "reference_event_id": "event:88",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "Diff",
+          "quoted_text": "\"Working\" came through whole, and \"his\" too.\n",
+          "local_exchange": false
+        },
+        {
+          "action_id": "action:420",
+          "reference_event_id": "event:230",
+          "reference_producer": "mother",
+          "request_action_id": null,
+          "source_new": false,
+          "expression": "Diff",
+          "quoted_text": "\"Long\" came through twice, clean both times.\n",
+          "local_exchange": false
+        }
+      ],
+      "later_prediction_uses": [
+        {
+          "fact": "episode:8672",
+          "origin_cycle": 12796,
+          "later_cycle": 12801,
+          "original_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "contribution": 0.2066713646054268,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8675",
+          "origin_cycle": 12812,
+          "later_cycle": 12816,
+          "original_unknown": "unknown:6891",
+          "later_unknown": "unknown:6891",
+          "contribution": 0.17534984648227692,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8677",
+          "origin_cycle": 12819,
+          "later_cycle": 12822,
+          "original_unknown": "unknown:6892",
+          "later_unknown": "unknown:6892",
+          "contribution": 0.16229933500289917,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8679",
+          "origin_cycle": 12826,
+          "later_cycle": 12829,
+          "original_unknown": "unknown:6893",
+          "later_unknown": "unknown:6893",
+          "contribution": 0.1811889111995697,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8683",
+          "origin_cycle": 12839,
+          "later_cycle": 12842,
+          "original_unknown": "unknown:6896",
+          "later_unknown": "unknown:6896",
+          "contribution": 0.22091669216752052,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8682",
+          "origin_cycle": 12836,
+          "later_cycle": 12845,
+          "original_unknown": "unknown:6895",
+          "later_unknown": "unknown:6895",
+          "contribution": 0.20255377888679504,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8688",
+          "origin_cycle": 12851,
+          "later_cycle": 12854,
+          "original_unknown": "unknown:6897",
+          "later_unknown": "unknown:6897",
+          "contribution": 0.2129240557551384,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8691",
+          "origin_cycle": 12860,
+          "later_cycle": 12864,
+          "original_unknown": "unknown:6899",
+          "later_unknown": "unknown:6899",
+          "contribution": 0.2028801068663597,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8693",
+          "origin_cycle": 12868,
+          "later_cycle": 12871,
+          "original_unknown": "unknown:6900",
+          "later_unknown": "unknown:6900",
+          "contribution": 0.19256632030010223,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8682",
+          "origin_cycle": 12836,
+          "later_cycle": 12875,
+          "original_unknown": "unknown:6895",
+          "later_unknown": "unknown:6895",
+          "contribution": 0.11832230538129807,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8686",
+          "origin_cycle": 12845,
+          "later_cycle": 12875,
+          "original_unknown": "unknown:6895",
+          "later_unknown": "unknown:6895",
+          "contribution": 0.12543513625860214,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8698",
+          "origin_cycle": 12878,
+          "later_cycle": 12881,
+          "original_unknown": "unknown:6901",
+          "later_unknown": "unknown:6901",
+          "contribution": 0.22266234457492828,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8698",
+          "origin_cycle": 12878,
+          "later_cycle": 12886,
+          "original_unknown": "unknown:6901",
+          "later_unknown": "unknown:6901",
+          "contribution": 0.14766719937324524,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8699",
+          "origin_cycle": 12881,
+          "later_cycle": 12886,
+          "original_unknown": "unknown:6901",
+          "later_unknown": "unknown:6901",
+          "contribution": 0.14582762867212296,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8691",
+          "origin_cycle": 12860,
+          "later_cycle": 12897,
+          "original_unknown": "unknown:6899",
+          "later_unknown": "unknown:6899",
+          "contribution": 0.12599192559719086,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8692",
+          "origin_cycle": 12864,
+          "later_cycle": 12897,
+          "original_unknown": "unknown:6899",
+          "later_unknown": "unknown:6899",
+          "contribution": 0.12144703418016434,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8702",
+          "origin_cycle": 12891,
+          "later_cycle": 12903,
+          "original_unknown": "unknown:6902",
+          "later_unknown": "unknown:6902",
+          "contribution": 0.14587221667170525,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        }
+      ],
+      "actual_response_learning": 24,
+      "mean_receive_metal_g": 0.0788343299451905,
+      "signed_receive_progress": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "trajectory": [
+        {
+          "cycle": 12796,
+          "updates": 3,
+          "bytes": 119,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 12.687
+        },
+        {
+          "cycle": 12800,
+          "updates": 4,
+          "bytes": 119,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 19.154
+        },
+        {
+          "cycle": 12801,
+          "updates": 7,
+          "bytes": 271,
+          "phase": "receive",
+          "metal_g": 0.20785179734230042,
+          "elapsed_seconds": 22.199
+        },
+        {
+          "cycle": 12804,
+          "updates": 8,
+          "bytes": 271,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 26.953
+        },
+        {
+          "cycle": 12808,
+          "updates": 9,
+          "bytes": 271,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 33.946
+        },
+        {
+          "cycle": 12809,
+          "updates": 12,
+          "bytes": 329,
+          "phase": "receive",
+          "metal_g": 0.04326902826627096,
+          "elapsed_seconds": 37.198
+        },
+        {
+          "cycle": 12811,
+          "updates": 13,
+          "bytes": 329,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 42.577
+        },
+        {
+          "cycle": 12812,
+          "updates": 16,
+          "bytes": 417,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 45.513
+        },
+        {
+          "cycle": 12815,
+          "updates": 17,
+          "bytes": 417,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 51.886
+        },
+        {
+          "cycle": 12816,
+          "updates": 20,
+          "bytes": 554,
+          "phase": "receive",
+          "metal_g": 0.17840160429477692,
+          "elapsed_seconds": 55.115
+        },
+        {
+          "cycle": 12818,
+          "updates": 21,
+          "bytes": 554,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 59.685
+        },
+        {
+          "cycle": 12819,
+          "updates": 24,
+          "bytes": 640,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 63.06
+        },
+        {
+          "cycle": 12821,
+          "updates": 25,
+          "bytes": 640,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 70.136
+        },
+        {
+          "cycle": 12822,
+          "updates": 28,
+          "bytes": 724,
+          "phase": "receive",
+          "metal_g": 0.16647157073020935,
+          "elapsed_seconds": 73.129
+        },
+        {
+          "cycle": 12825,
+          "updates": 29,
+          "bytes": 724,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 80.705
+        },
+        {
+          "cycle": 12826,
+          "updates": 32,
+          "bytes": 771,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 85.796
+        },
+        {
+          "cycle": 12828,
+          "updates": 33,
+          "bytes": 771,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 92.661
+        },
+        {
+          "cycle": 12829,
+          "updates": 36,
+          "bytes": 973,
+          "phase": "receive",
+          "metal_g": 0.18258634209632874,
+          "elapsed_seconds": 95.592
+        },
+        {
+          "cycle": 12832,
+          "updates": 37,
+          "bytes": 973,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 102.441
+        },
+        {
+          "cycle": 12833,
+          "updates": 40,
+          "bytes": 1092,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 105.32
+        },
+        {
+          "cycle": 12835,
+          "updates": 41,
+          "bytes": 1092,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 110.18
+        },
+        {
+          "cycle": 12836,
+          "updates": 44,
+          "bytes": 1169,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 113.151
+        },
+        {
+          "cycle": 12838,
+          "updates": 45,
+          "bytes": 1169,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 119.894
+        },
+        {
+          "cycle": 12839,
+          "updates": 48,
+          "bytes": 1267,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 122.871
+        },
+        {
+          "cycle": 12841,
+          "updates": 49,
+          "bytes": 1267,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 129.832
+        },
+        {
+          "cycle": 12842,
+          "updates": 52,
+          "bytes": 1407,
+          "phase": "receive",
+          "metal_g": 0.22143879532814026,
+          "elapsed_seconds": 132.917
+        },
+        {
+          "cycle": 12844,
+          "updates": 53,
+          "bytes": 1407,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 139.63
+        },
+        {
+          "cycle": 12845,
+          "updates": 56,
+          "bytes": 1480,
+          "phase": "receive",
+          "metal_g": 0.20292499661445618,
+          "elapsed_seconds": 142.648
+        },
+        {
+          "cycle": 12847,
+          "updates": 57,
+          "bytes": 1480,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 148.457
+        },
+        {
+          "cycle": 12848,
+          "updates": 62,
+          "bytes": 3080,
+          "phase": "receive",
+          "metal_g": -0.05338080786168575,
+          "elapsed_seconds": 155.332
+        },
+        {
+          "cycle": 12850,
+          "updates": 63,
+          "bytes": 3080,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 162.64
+        },
+        {
+          "cycle": 12851,
+          "updates": 66,
+          "bytes": 3159,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 168.113
+        },
+        {
+          "cycle": 12853,
+          "updates": 67,
+          "bytes": 3159,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 174.475
+        },
+        {
+          "cycle": 12854,
+          "updates": 70,
+          "bytes": 3207,
+          "phase": "receive",
+          "metal_g": 0.21344056725502014,
+          "elapsed_seconds": 177.475
+        },
+        {
+          "cycle": 12856,
+          "updates": 71,
+          "bytes": 3207,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 181.947
+        },
+        {
+          "cycle": 12857,
+          "updates": 74,
+          "bytes": 3293,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 185.03
+        },
+        {
+          "cycle": 12859,
+          "updates": 75,
+          "bytes": 3293,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 190.711
+        },
+        {
+          "cycle": 12860,
+          "updates": 78,
+          "bytes": 3410,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 193.464
+        },
+        {
+          "cycle": 12863,
+          "updates": 79,
+          "bytes": 3410,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 200.721
+        },
+        {
+          "cycle": 12864,
+          "updates": 82,
+          "bytes": 3490,
+          "phase": "receive",
+          "metal_g": 0.20332536101341248,
+          "elapsed_seconds": 203.657
+        },
+        {
+          "cycle": 12867,
+          "updates": 83,
+          "bytes": 3490,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 209.979
+        },
+        {
+          "cycle": 12868,
+          "updates": 86,
+          "bytes": 3625,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 213.11
+        },
+        {
+          "cycle": 12870,
+          "updates": 87,
+          "bytes": 3625,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 220.045
+        },
+        {
+          "cycle": 12871,
+          "updates": 90,
+          "bytes": 3762,
+          "phase": "receive",
+          "metal_g": 0.19335928559303284,
+          "elapsed_seconds": 223.183
+        },
+        {
+          "cycle": 12874,
+          "updates": 91,
+          "bytes": 3762,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 230.72
+        },
+        {
+          "cycle": 12875,
+          "updates": 94,
+          "bytes": 3809,
+          "phase": "receive",
+          "metal_g": 0.12223971635103226,
+          "elapsed_seconds": 233.757
+        },
+        {
+          "cycle": 12877,
+          "updates": 95,
+          "bytes": 3809,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 240.891
+        },
+        {
+          "cycle": 12878,
+          "updates": 98,
+          "bytes": 3865,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 245.964
+        },
+        {
+          "cycle": 12880,
+          "updates": 99,
+          "bytes": 3865,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 252.444
+        },
+        {
+          "cycle": 12881,
+          "updates": 102,
+          "bytes": 3921,
+          "phase": "receive",
+          "metal_g": 0.2230265587568283,
+          "elapsed_seconds": 255.412
+        },
+        {
+          "cycle": 12885,
+          "updates": 103,
+          "bytes": 3921,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 261.67
+        },
+        {
+          "cycle": 12886,
+          "updates": 106,
+          "bytes": 4030,
+          "phase": "receive",
+          "metal_g": 0.14701056480407715,
+          "elapsed_seconds": 264.702
+        },
+        {
+          "cycle": 12890,
+          "updates": 107,
+          "bytes": 4030,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 272.375
+        },
+        {
+          "cycle": 12891,
+          "updates": 110,
+          "bytes": 4195,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 275.656
+        },
+        {
+          "cycle": 12893,
+          "updates": 111,
+          "bytes": 4195,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 281.885
+        },
+        {
+          "cycle": 12894,
+          "updates": 114,
+          "bytes": 4321,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 284.809
+        },
+        {
+          "cycle": 12896,
+          "updates": 115,
+          "bytes": 4321,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 291.763
+        },
+        {
+          "cycle": 12897,
+          "updates": 118,
+          "bytes": 4446,
+          "phase": "receive",
+          "metal_g": 0.1245211511850357,
+          "elapsed_seconds": 294.991
+        },
+        {
+          "cycle": 12899,
+          "updates": 119,
+          "bytes": 4446,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 301.422
+        },
+        {
+          "cycle": 12900,
+          "updates": 122,
+          "bytes": 4534,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 304.365
+        },
+        {
+          "cycle": 12902,
+          "updates": 123,
+          "bytes": 4534,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 311.911
+        },
+        {
+          "cycle": 12903,
+          "updates": 126,
+          "bytes": 4581,
+          "phase": "receive",
+          "metal_g": 0.14621202647686005,
+          "elapsed_seconds": 314.954
+        },
+        {
+          "cycle": 12905,
+          "updates": 127,
+          "bytes": 4581,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 321.535
+        },
+        {
+          "cycle": 12906,
+          "updates": 130,
+          "bytes": 4662,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 326.722
+        }
+      ],
+      "probes": [
+        {
+          "boundaries": 0,
+          "cost_seconds": 65.77296489999935,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9312723795572917,
+                "foil_nll": 1.6185801306436227,
+                "margin": 0.687307751086331,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5806751694790153,
+                "foil_nll": 1.37294287109375,
+                "margin": -0.2077322983852654,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.379471435546875,
+                "foil_nll": 1.4593274434407553,
+                "margin": 0.07985600789388037,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4600297292073567,
+                "foil_nll": 1.3018319773119549,
+                "margin": -0.15819775189540186,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3250780327375544,
+                "foil_nll": 1.5412780017387577,
+                "margin": 0.2161999690012033,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5345082166718274,
+                "foil_nll": 1.4307852198934963,
+                "margin": -0.10372299677833108,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4303844484508548,
+                "foil_nll": 1.1619061470031737,
+                "margin": -0.26847830144768103,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.146662712097168,
+                "foil_nll": 0.8925169203016493,
+                "margin": -0.25414579179551866,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0011141765400979192,
+            "seconds": 2.5123608999983844
+          }
+        },
+        {
+          "boundaries": 16,
+          "cost_seconds": 148.00263599999926,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.965588633219401,
+                "foil_nll": 1.6102676391601562,
+                "margin": 0.6446790059407552,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5923101735669514,
+                "foil_nll": 1.38869140625,
+                "margin": -0.2036187673169514,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.3999420166015626,
+                "foil_nll": 1.4917222340901692,
+                "margin": 0.09178021748860665,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.483471425374349,
+                "foil_nll": 1.2792874713276707,
+                "margin": -0.20418395404667833,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3172234823537428,
+                "foil_nll": 1.5662804580316312,
+                "margin": 0.24905697567788843,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5535429977789157,
+                "foil_nll": 1.4188720181456997,
+                "margin": -0.13467097963321595,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4242467635717146,
+                "foil_nll": 1.1495350837707519,
+                "margin": -0.2747116798009628,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1346868515014648,
+                "foil_nll": 0.9326404147677951,
+                "margin": -0.20204643673366962,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.004214452303028471,
+            "seconds": 2.308696599999166
+          }
+        },
+        {
+          "boundaries": 32,
+          "cost_seconds": 230.05395169999974,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9581392076280382,
+                "foil_nll": 1.622308420580487,
+                "margin": 0.6641692129524488,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5846454709075217,
+                "foil_nll": 1.38882275390625,
+                "margin": -0.19582271700127163,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.396226806640625,
+                "foil_nll": 1.499840291341146,
+                "margin": 0.10361348470052101,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4995869954427083,
+                "foil_nll": 1.2957783188930778,
+                "margin": -0.20380867654963053,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.315824641737827,
+                "foil_nll": 1.5573665339772294,
+                "margin": 0.24154189223940237,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5522045972870617,
+                "foil_nll": 1.4290195041232638,
+                "margin": -0.12318509316379789,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4315746339977298,
+                "foil_nll": 1.176397705078125,
+                "margin": -0.25517692891960486,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1581479072570802,
+                "foil_nll": 0.9227615356445312,
+                "margin": -0.23538637161254894,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0005068996693102096,
+            "seconds": 2.5743909000011627
+          }
+        },
+        {
+          "boundaries": 48,
+          "cost_seconds": 308.17217999999957,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9625145806206598,
+                "foil_nll": 1.6197504442791606,
+                "margin": 0.6572358636585008,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.585403797238372,
+                "foil_nll": 1.36969580078125,
+                "margin": -0.21570799645712202,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.3832489013671876,
+                "foil_nll": 1.515094248453776,
+                "margin": 0.13184534708658835,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5166091918945312,
+                "foil_nll": 1.303811184195585,
+                "margin": -0.2127980076989462,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3240519678869913,
+                "foil_nll": 1.554210941965987,
+                "margin": 0.23015897407899577,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.545638479837557,
+                "foil_nll": 1.441635001418937,
+                "margin": -0.10400347841862012,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4426240839509883,
+                "foil_nll": 1.1502777099609376,
+                "margin": -0.2923463739900507,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1343329429626465,
+                "foil_nll": 0.9275858561197917,
+                "margin": -0.2067470868428548,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0015453448229386102,
+            "seconds": 2.3078316999999515
+          }
+        },
+        {
+          "boundaries": 64,
+          "cost_seconds": 388.91438879999987,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9818181355794271,
+                "foil_nll": 1.6471241795739462,
+                "margin": 0.6653060439945191,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.61050840865734,
+                "foil_nll": 1.3848802490234375,
+                "margin": -0.22562815963390248,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.4008118896484374,
+                "foil_nll": 1.5147205352783204,
+                "margin": 0.11390864562988301,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5130125681559246,
+                "foil_nll": 1.3062810676042425,
+                "margin": -0.2067315005516821,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3314805141715116,
+                "foil_nll": 1.5514613826100419,
+                "margin": 0.21998086843853026,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5435544455923684,
+                "foil_nll": 1.4481430705795941,
+                "margin": -0.0954113750127743,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.448482415614984,
+                "foil_nll": 1.1510319709777832,
+                "margin": -0.29745044463720083,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.137773323059082,
+                "foil_nll": 0.9460294935438368,
+                "margin": -0.19174382951524527,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.002221218910984077,
+            "seconds": 2.323674100000062
+          }
+        }
+      ],
+      "full_seconds": 395.8083535000005,
+      "final_dialogue_cursor": 4310,
+      "usage_events": [
+        {
+          "event_id": "event:517",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 3072,
+            "caregiver_cache_miss_tokens": 174,
+            "caregiver_prompt_tokens": 3246
+          }
+        },
+        {
+          "event_id": "event:518",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 3200,
+            "caregiver_cache_miss_tokens": 178,
+            "caregiver_prompt_tokens": 3378
+          }
+        },
+        {
+          "event_id": "event:520",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 3328,
+            "caregiver_cache_miss_tokens": 465,
+            "caregiver_prompt_tokens": 3793,
+            "reference_event_ids": [
+              "event:203"
+            ],
+            "reference_bytes": 1025
+          }
+        },
+        {
+          "event_id": "event:522",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 3840,
+            "caregiver_cache_miss_tokens": 417,
+            "caregiver_prompt_tokens": 4257,
+            "reference_event_ids": [
+              "event:153",
+              "event:467"
+            ],
+            "reference_bytes": 1068
+          }
+        },
+        {
+          "event_id": "event:523",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4224,
+            "caregiver_cache_miss_tokens": 222,
+            "caregiver_prompt_tokens": 4446,
+            "reference_event_ids": [
+              "event:63"
+            ],
+            "reference_bytes": 48
+          }
+        },
+        {
+          "event_id": "event:525",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4352,
+            "caregiver_cache_miss_tokens": 290,
+            "caregiver_prompt_tokens": 4642,
+            "reference_event_ids": [
+              "event:272"
+            ],
+            "reference_bytes": 111
+          }
+        },
+        {
+          "event_id": "event:527",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4608,
+            "caregiver_cache_miss_tokens": 268,
+            "caregiver_prompt_tokens": 4876,
+            "reference_event_ids": [
+              "event:429"
+            ],
+            "reference_bytes": 60
+          }
+        },
+        {
+          "event_id": "event:528",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4864,
+            "caregiver_cache_miss_tokens": 150,
+            "caregiver_prompt_tokens": 5014
+          }
+        },
+        {
+          "event_id": "event:530",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4992,
+            "caregiver_cache_miss_tokens": 415,
+            "caregiver_prompt_tokens": 5407,
+            "reference_event_ids": [
+              "event:178"
+            ],
+            "reference_bytes": 1025
+          }
+        },
+        {
+          "event_id": "event:531",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 5376,
+            "caregiver_cache_miss_tokens": 172,
+            "caregiver_prompt_tokens": 5548
+          }
+        },
+        {
+          "event_id": "event:532",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 5504,
+            "caregiver_cache_miss_tokens": 252,
+            "caregiver_prompt_tokens": 5756
+          }
+        },
+        {
+          "event_id": "event:533",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 5760,
+            "caregiver_cache_miss_tokens": 152,
+            "caregiver_prompt_tokens": 5912
+          }
+        },
+        {
+          "event_id": "event:535",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 5888,
+            "caregiver_cache_miss_tokens": 162,
+            "caregiver_prompt_tokens": 6050
+          }
+        },
+        {
+          "event_id": "event:536",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6016,
+            "caregiver_cache_miss_tokens": 171,
+            "caregiver_prompt_tokens": 6187
+          }
+        },
+        {
+          "event_id": "event:537",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6144,
+            "caregiver_cache_miss_tokens": 315,
+            "caregiver_prompt_tokens": 6459,
+            "reference_event_ids": [
+              "event:303"
+            ],
+            "reference_bytes": 38
+          }
+        },
+        {
+          "event_id": "event:538",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6400,
+            "caregiver_cache_miss_tokens": 215,
+            "caregiver_prompt_tokens": 6615
+          }
+        },
+        {
+          "event_id": "event:539",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6528,
+            "caregiver_cache_miss_tokens": 230,
+            "caregiver_prompt_tokens": 6758
+          }
+        },
+        {
+          "event_id": "event:541",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6656,
+            "caregiver_cache_miss_tokens": 237,
+            "caregiver_prompt_tokens": 6893
+          }
+        },
+        {
+          "event_id": "event:542",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6784,
+            "caregiver_cache_miss_tokens": 314,
+            "caregiver_prompt_tokens": 7098
+          }
+        },
+        {
+          "event_id": "event:545",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7040,
+            "caregiver_cache_miss_tokens": 434,
+            "caregiver_prompt_tokens": 7474,
+            "reference_event_ids": [
+              "event:207"
+            ],
+            "reference_bytes": 1025
+          }
+        },
+        {
+          "event_id": "event:547",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7424,
+            "caregiver_cache_miss_tokens": 201,
+            "caregiver_prompt_tokens": 7625
+          }
+        },
+        {
+          "event_id": "event:548",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7552,
+            "caregiver_cache_miss_tokens": 264,
+            "caregiver_prompt_tokens": 7816,
+            "reference_event_ids": [
+              "event:88",
+              "event:230"
+            ],
+            "reference_bytes": 90
+          }
+        },
+        {
+          "event_id": "event:549",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7808,
+            "caregiver_cache_miss_tokens": 244,
+            "caregiver_prompt_tokens": 8052
+          }
+        },
+        {
+          "event_id": "event:550",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7936,
+            "caregiver_cache_miss_tokens": 258,
+            "caregiver_prompt_tokens": 8194
+          }
+        },
+        {
+          "event_id": "event:552",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 8064,
+            "caregiver_cache_miss_tokens": 240,
+            "caregiver_prompt_tokens": 8304
+          }
+        }
+      ],
+      "provider_state": {
+        "policy": "umwelt_mother_v2_en",
+        "dsh_harness": {
+          "schema": 1,
+          "branch_id": "mengli-5663a5687b1ac2a7e3082177",
+          "settings": {
+            "model": "deepseek-flash",
+            "temperature": 1.0,
+            "max_tokens": 120,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "checkpoint_ref": {
+            "session_id": "mengli-526d886f-297f-4230-b33d-5e68df6cf0d1",
+            "turn_end_seq": 296,
+            "assistant_seq": 294,
+            "result_seq": 296,
+            "summary_version": 0
+          },
+          "turn_count": 30,
+          "last_pair": [
+            [
+              "child",
+              "[仅见书页，看不到内部状态｜面对面聊天（未看书页），接续刚才对话]\n[来源] 只有[梦漓]是孩子本次原话；书页和视界是背景。引用孩子的词请逐字核对，无需清点字数或音节，不凭相似补认词；没听懂可以澄清或安静陪伴。\n[梦漓] To Learning —\n[语言] 本轮偏英文，请用温柔简短英文回应。"
+            ],
+            [
+              "mother",
+              "\"To Learning\" came out clean, both words whole. Mommy heard it clearly."
+            ]
+          ],
+          "last_telemetry": {
+            "source": "api",
+            "api_usage": {
+              "prompt_tokens": 8304,
+              "completion_tokens": 17,
+              "cache_hit_tokens": 8064,
+              "cache_miss_tokens": 240,
+              "total_tokens": 8321
+            },
+            "cached_usage": null,
+            "summary_usage": null,
+            "request_key": "8c74f94a5882648487719f8fc505f5c2c2eba0e0a2fb430b9059555163f980f7",
+            "summary_request_keys": [],
+            "latency_seconds": 0.5772578999999678,
+            "meter": {
+              "total_tokens": 8321,
+              "surface_tokens": 5246,
+              "baseline": "usage",
+              "heuristic": true,
+              "context_tokens": 65536,
+              "headroom_tokens": 2048,
+              "retain_tokens": 6144,
+              "summary_tokens": 1024
+            },
+            "summary_calls": [],
+            "reply_usage": {
+              "prompt_tokens": 149800,
+              "completion_tokens": 552,
+              "cache_hit_tokens": 143360,
+              "cache_miss_tokens": 6440,
+              "total_tokens": 150352
+            },
+            "provider_hit_rate": 0.9570093457943926
+          },
+          "usage_totals": {
+            "reply_usage": {
+              "prompt_tokens": 149800,
+              "completion_tokens": 552,
+              "cache_hit_tokens": 143360,
+              "cache_miss_tokens": 6440,
+              "total_tokens": 150352
+            },
+            "summary_usage": null,
+            "source_counts": {
+              "api": 25,
+              "local": 5,
+              "shared": 0
+            },
+            "api_calls": 25,
+            "failures": 0
+          },
+          "migration": [],
+          "provenance": {
+            "source_checkpoint": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+            "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+            "source_cycle": 12795,
+            "mode": "mengli_umwelt_v2",
+            "context_tokens": 65536
+          }
+        },
+        "family_caregiver": {
+          "schema": 1,
+          "plan": {
+            "version": 99,
+            "text": "继续@翻书换短句暖故事页，避开技术长词与长句尾巴。她出完整词就欣喜接住并轻问一句；只出单音轻声应一下不追问；安静时用@安静陪伴，偶尔抛不强求回答的小问题。"
+          },
+          "synced_plan_version": 99,
+          "observations": [],
+          "last_event": {
+            "child_utterance": "[仅见书页，看不到内部状态｜面对面聊天（未看书页），接续刚才对话]\n[来源] 只有[梦漓]是孩子本次原话；书页和视界是背景。引用孩子的词请逐字核对，无需清点字数或音节，不凭相似补认词；没听懂可以澄清或安静陪伴。\n[梦漓] To Learning —\n[语言] 本轮偏英文，请用温柔简短英文回应。",
+            "caregiver_text": "\"To Learning\" came out clean, both words whole. Mommy heard it clearly.",
+            "delivered": {
+              "byte_start": 0,
+              "byte_end": 72,
+              "hex": "22546f204c6561726e696e67222063616d65206f757420636c65616e2c20626f746820776f7264732077686f6c652e204d6f6d6d7920686561726420697420636c6561726c792e0a",
+              "text": "\"To Learning\" came out clean, both words whole. Mommy heard it clearly.\n",
+              "utf8_complete": true,
+              "capacity_bytes": 1600,
+              "candidate_bytes": 72,
+              "truncated": false
+            },
+            "caregiver": "mother",
+            "cycle": 12905,
+            "plan_version": 99,
+            "event_id": "mengli-5663a5687b1ac2a7e3082177:cycle:12905"
+          },
+          "parent_turns": 0
+        }
+      },
+      "mother_read_language": {
+        "pieces": 31,
+        "containing_chinese": 18,
+        "scope": "includes inherited read replies; original care plan/history retained, therefore not a purely English exposure comparison"
+      }
+    },
+    "exchange": {
+      "start": {
+        "model": "2d54d1d8e59fea014f852df8afec428b6acebfcf29e48108445e973a4b148013",
+        "recurrent": "a9536a15f1cead3153982b1a4242189aebb862023ce77fecb21f33cc9c6cbf02",
+        "pending": "c39645d79ac98a87972ed7784e6604d38bd041e9a740c8bdee9357ce34cd6c26",
+        "rng": "fdd50476bbf0fcc5beb82a713bde8b5cbfd526b4eaa5c282717def6ef6fb79d8",
+        "corpus_cursor": 4310,
+        "world_source_position": null
+      },
+      "cycle": 12927,
+      "completed_learning_boundaries": 64,
+      "optimizer_updates": 146,
+      "external_bytes": 13862,
+      "new_actions": 35,
+      "mother_deliveries": 27,
+      "references": 20,
+      "local_exchange_references": 20,
+      "new_reply_reuse": 0,
+      "new_reply_reuse_chain": [],
+      "selected_references": [
+        {
+          "action_id": "action:392",
+          "reference_event_id": "event:327",
+          "reference_producer": "mother",
+          "request_action_id": "action:243",
+          "source_new": false,
+          "expression": "I",
+          "quoted_text": "\"It all came out smooth\"—that whole line came out smooth itself, every word whole. And \"critical\" too.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:394",
+          "reference_event_id": "event:431",
+          "reference_producer": "mother",
+          "request_action_id": "action:318",
+          "source_new": false,
+          "expression": "\n",
+          "quoted_text": "\"Protection\" and \"whole word\" both came out clean—that's a good pair.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:397",
+          "reference_event_id": "event:325",
+          "reference_producer": "mother",
+          "request_action_id": "action:242",
+          "source_new": false,
+          "expression": "\"",
+          "quoted_text": "\"Those who are program\"—that came out smooth, and \"danced\" and \"same\" are whole too.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:401",
+          "reference_event_id": "event:170",
+          "reference_producer": "book",
+          "request_action_id": "action:128",
+          "source_new": false,
+          "expression": "",
+          "quoted_text": "nation. The mid-term and final are multiple choice examinations.\n\nBy Cris Carl, Networx\nAttracting hummingbirds and butterflies to your garden not only can bring a sense of delight, but tie you into something greater as well. “You can enjoy the full circle in your garden. Our plants are part of a global eco-system,” said Sarah Mary Gerchman, assistant manager of Annie’s Garden and Gift Center in A",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:401",
+          "reference_event_id": "event:320",
+          "reference_producer": "mother",
+          "request_action_id": "action:237",
+          "source_new": false,
+          "expression": "",
+          "quoted_text": "一个句号加个 \"S\"，妈妈看到了。\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:402",
+          "reference_event_id": "event:116",
+          "reference_producer": "book",
+          "request_action_id": "action:89",
+          "source_new": false,
+          "expression": "Medin—像请报头出明”的伤心集“的",
+          "quoted_text": "s, which until then usually met in L, moved in 1680 to Jaroslaw, which was developing at the time and was an important centre of trade and markets.\nIn the 18th and the second half of the 19th century also, the Jews continued their attempts to be allowed to live outside the Jewish quarter, but generally without success. In 1761 Jews who were there without authorisation were expelled from the centre",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:403",
+          "reference_event_id": "event:240",
+          "reference_producer": "mother",
+          "request_action_id": "action:178",
+          "source_new": false,
+          "expression": " -",
+          "quoted_text": "\"Risk\" and \"community\" both came out whole—good ones there.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:404",
+          "reference_event_id": "event:248",
+          "reference_producer": "mother",
+          "request_action_id": "action:183",
+          "source_new": false,
+          "expression": "- per daymptoms on blood vaila",
+          "quoted_text": "\"Well\" 带着引号，妈妈听到了。\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:405",
+          "reference_event_id": "event:33",
+          "reference_producer": "book",
+          "request_action_id": "action:27",
+          "source_new": false,
+          "expression": "A",
+          "quoted_text": "CobraNet uses a time mechanism called a beat packet. This packet is sent out in 1.33 millisecond intervals and communicates with CobraNet devices. Therefore, the latency of a CobraNet audio network can't be less than 1.33 milliseconds. CobraNet was introduced in 1995 when large-scale DSP-based digital systems started replacing analog designs in the market. Because the “sound system in a box” was n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:405",
+          "reference_event_id": "event:122",
+          "reference_producer": "mother",
+          "request_action_id": "action:93",
+          "source_new": false,
+          "expression": "A",
+          "quoted_text": "\"With dialogue\"—both whole, and \"dialogue\" is a big word to get all the way through.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:408",
+          "reference_event_id": "event:182",
+          "reference_producer": "mother",
+          "request_action_id": "action:135",
+          "source_new": false,
+          "expression": "n—and \"",
+          "quoted_text": "\"Connected\" and \"page is no different\"—that came through whole and smooth, a really good stretch.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:408",
+          "reference_event_id": "event:339",
+          "reference_producer": "mother",
+          "request_action_id": "action:250",
+          "source_new": false,
+          "expression": "n—and \"",
+          "quoted_text": "\"Both the learned\" came out smooth, and \"worries\" and \"stored\" are whole too. That last bit trailed a little.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:409",
+          "reference_event_id": "event:194",
+          "reference_producer": "book",
+          "request_action_id": "action:144",
+          "source_new": false,
+          "expression": "t in typ",
+          "quoted_text": "ale sales--for 15 percent of the U.S. population.\nA recent survey of America's young farmers and ranchers revealed that 97.2 percent planned to farm and ranch for life. And 90 percent said they would like their children to follow in their footsteps. This provides strong incentive for today's farmers and ranchers to protect and preserve he natural resources on their property. Not only is the land a",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:416",
+          "reference_event_id": "event:490",
+          "reference_producer": "book",
+          "request_action_id": "action:359",
+          "source_new": false,
+          "expression": "�有得到的母一引读。你",
+          "quoted_text": "羊水成分不是诊断的必须依据；但孕产妇尸检肺小动脉内见胎儿鳞状上皮或毳毛可支持羊水栓塞的诊断。对于不具备羊水栓塞临床特点的病例，仅依据实验室检查不能做出羊水栓塞的诊断。04羊水栓塞时患者病情发展迅速，严重时迅速出现呼吸和心脏衰竭并大出血，医院需建立羊水栓塞应急团队（产科、麻醉科、外科、输血科、妇科、儿科）及制定和实施相应应急预案，并常规进行培训、模拟演练和病例讨论。羊水栓塞心肺衰竭的发病机制如下。羊水栓塞时首先发生肺血管痉挛，右心室血液流向肺阻力增加，右心室衰竭增大，左心房从肺回心血液减少，左心室输出减少，出现低血压、低氧血症和心脏骤停。首先要进行呼吸支持治疗，适当给氧、通气，保持气道通畅，必要时给予气管插管和机械通气，维持氧供。在此基础上，也会予以药物治疗。羊水栓塞患者以大量\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:419",
+          "reference_event_id": "event:507",
+          "reference_producer": "book",
+          "request_action_id": "action:387",
+          "source_new": false,
+          "expression": " “c”，“它没”",
+          "quoted_text": "The acute treatment of a heart attack has been shown to be best when the heart attack can be stopped within ninety minutes by opening the blood vessel to the heart muscle using direct physical intervention in a Cath Lab (a place where cardiac angiography is performed). This technique which has been in place at NCH since 2000 is still not used in the majority of hospitals in the United States. Othe",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:422",
+          "reference_event_id": "event:179",
+          "reference_producer": "mother",
+          "request_action_id": "action:133",
+          "source_new": false,
+          "expression": " Sate failed, old brous racushed days a technique unni��衣服",
+          "quoted_text": "\"Still\" and \"you\" both came through whole.\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:423",
+          "reference_event_id": "event:323",
+          "reference_producer": "mother",
+          "request_action_id": "action:240",
+          "source_new": false,
+          "expression": "容",
+          "quoted_text": "一个句号，加个“而”字，妈妈看到了。\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:425",
+          "reference_event_id": "event:77",
+          "reference_producer": "mother",
+          "request_action_id": "action:60",
+          "source_new": false,
+          "expression": "hat whistoringly three survey (for a load-would ancientify weight\" based in married using i",
+          "quoted_text": "“那串好奇”——这句妈妈听清了，好奇这两个字说得好。是说你心里有好多想问的吗？\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:425",
+          "reference_event_id": "event:403",
+          "reference_producer": "mother",
+          "request_action_id": "action:300",
+          "source_new": false,
+          "expression": "hat whistoringly three survey (for a load-would ancientify weight\" based in married using i",
+          "quoted_text": "\"Steps\" and \"well\" both came out whole, and \"like\" too. Your reading's a little hurried again—want to ease down with me?\n",
+          "local_exchange": true
+        },
+        {
+          "action_id": "action:426",
+          "reference_event_id": "event:231",
+          "reference_producer": "book",
+          "request_action_id": "action:172",
+          "source_new": false,
+          "expression": "mperatures of this 1",
+          "quoted_text": "clean up, and (8) estimate the effectiveness of remediation or management practices.\nA variety of methods have been developed for assessing the toxicity of chemicals in sediments using amphipods, midges, polychaetes, oligochaetes, mayflies, or cladocerans (Test Method E 1706, Guide E 1525, Guide E 1850; Annex A1, Annex A2; USEPA, 2000 (73), EPA 1994b, (74), Environment Canada 1997a, (75), Envirome",
+          "local_exchange": true
+        }
+      ],
+      "later_prediction_uses": [
+        {
+          "fact": "episode:8672",
+          "origin_cycle": 12796,
+          "later_cycle": 12801,
+          "original_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "contribution": 0.20585955679416656,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8675",
+          "origin_cycle": 12810,
+          "later_cycle": 12814,
+          "original_unknown": "unknown:6866",
+          "later_unknown": "unknown:6866",
+          "contribution": -0.024584367871284485,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8675",
+          "origin_cycle": 12810,
+          "later_cycle": 12822,
+          "original_unknown": "unknown:6866",
+          "later_unknown": "unknown:6866",
+          "contribution": -0.026395956054329872,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8676",
+          "origin_cycle": 12814,
+          "later_cycle": 12822,
+          "original_unknown": "unknown:6866",
+          "later_unknown": "unknown:6866",
+          "contribution": 0.08798298612236977,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8681",
+          "origin_cycle": 12843,
+          "later_cycle": 12883,
+          "original_unknown": "unknown:6895",
+          "later_unknown": "unknown:6895",
+          "contribution": 0.2071353942155838,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8681",
+          "origin_cycle": 12843,
+          "later_cycle": 12892,
+          "original_unknown": "unknown:6895",
+          "later_unknown": "unknown:6895",
+          "contribution": 0.14472216367721558,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8690",
+          "origin_cycle": 12883,
+          "later_cycle": 12892,
+          "original_unknown": "unknown:6895",
+          "later_unknown": "unknown:6895",
+          "contribution": 0.14401008561253548,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8694",
+          "origin_cycle": 12901,
+          "later_cycle": 12913,
+          "original_unknown": "unknown:6903",
+          "later_unknown": "unknown:6903",
+          "contribution": 0.15406073816120625,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        },
+        {
+          "fact": "episode:8696",
+          "origin_cycle": 12909,
+          "later_cycle": 12916,
+          "original_unknown": "unknown:6905",
+          "later_unknown": "unknown:6905",
+          "contribution": 0.2253765978384763,
+          "units": "nats_per_latent_coordinate",
+          "meaning": "recorded leave-one-fact-out response prediction contribution, not external semantic truth"
+        }
+      ],
+      "actual_response_learning": 17,
+      "mean_receive_metal_g": 0.051011895861251856,
+      "signed_receive_progress": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "trajectory": [
+        {
+          "cycle": 12796,
+          "updates": 3,
+          "bytes": 119,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 13.647
+        },
+        {
+          "cycle": 12800,
+          "updates": 4,
+          "bytes": 119,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 20.974
+        },
+        {
+          "cycle": 12801,
+          "updates": 7,
+          "bytes": 241,
+          "phase": "receive",
+          "metal_g": 0.20684120059013367,
+          "elapsed_seconds": 23.941
+        },
+        {
+          "cycle": 12804,
+          "updates": 8,
+          "bytes": 241,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 29.899
+        },
+        {
+          "cycle": 12806,
+          "updates": 9,
+          "bytes": 241,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 36.77
+        },
+        {
+          "cycle": 12807,
+          "updates": 14,
+          "bytes": 1841,
+          "phase": "receive",
+          "metal_g": -0.052748591639101505,
+          "elapsed_seconds": 42.532
+        },
+        {
+          "cycle": 12809,
+          "updates": 15,
+          "bytes": 1841,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 48.279
+        },
+        {
+          "cycle": 12810,
+          "updates": 22,
+          "bytes": 3441,
+          "phase": "receive",
+          "metal_g": 0.003603503108024597,
+          "elapsed_seconds": 56.12
+        },
+        {
+          "cycle": 12813,
+          "updates": 23,
+          "bytes": 3441,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 63.416
+        },
+        {
+          "cycle": 12814,
+          "updates": 26,
+          "bytes": 3515,
+          "phase": "receive",
+          "metal_g": 0.03155888617038727,
+          "elapsed_seconds": 66.426
+        },
+        {
+          "cycle": 12818,
+          "updates": 27,
+          "bytes": 3515,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 73.606
+        },
+        {
+          "cycle": 12821,
+          "updates": 28,
+          "bytes": 3515,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 81.96
+        },
+        {
+          "cycle": 12822,
+          "updates": 31,
+          "bytes": 3658,
+          "phase": "receive",
+          "metal_g": 0.04014707915484905,
+          "elapsed_seconds": 85.388
+        },
+        {
+          "cycle": 12824,
+          "updates": 32,
+          "bytes": 3658,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 92.746
+        },
+        {
+          "cycle": 12825,
+          "updates": 35,
+          "bytes": 3726,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 95.61
+        },
+        {
+          "cycle": 12828,
+          "updates": 36,
+          "bytes": 3726,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 104.411
+        },
+        {
+          "cycle": 12831,
+          "updates": 37,
+          "bytes": 3726,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 111.092
+        },
+        {
+          "cycle": 12833,
+          "updates": 38,
+          "bytes": 3726,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 114.829
+        },
+        {
+          "cycle": 12834,
+          "updates": 45,
+          "bytes": 5326,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 123.174
+        },
+        {
+          "cycle": 12837,
+          "updates": 46,
+          "bytes": 5326,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 129.869
+        },
+        {
+          "cycle": 12838,
+          "updates": 49,
+          "bytes": 5477,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 132.927
+        },
+        {
+          "cycle": 12842,
+          "updates": 50,
+          "bytes": 5477,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 139.777
+        },
+        {
+          "cycle": 12843,
+          "updates": 53,
+          "bytes": 5644,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 142.771
+        },
+        {
+          "cycle": 12846,
+          "updates": 54,
+          "bytes": 5644,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 148.53
+        },
+        {
+          "cycle": 12847,
+          "updates": 61,
+          "bytes": 7244,
+          "phase": "receive",
+          "metal_g": 0.07732772827148438,
+          "elapsed_seconds": 156.296
+        },
+        {
+          "cycle": 12849,
+          "updates": 62,
+          "bytes": 7244,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 162.66
+        },
+        {
+          "cycle": 12850,
+          "updates": 65,
+          "bytes": 7315,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 165.48
+        },
+        {
+          "cycle": 12853,
+          "updates": 66,
+          "bytes": 7315,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 173.152
+        },
+        {
+          "cycle": 12854,
+          "updates": 69,
+          "bytes": 7459,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 175.889
+        },
+        {
+          "cycle": 12856,
+          "updates": 70,
+          "bytes": 7459,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 180.579
+        },
+        {
+          "cycle": 12857,
+          "updates": 77,
+          "bytes": 9059,
+          "phase": "receive",
+          "metal_g": 0.09186726808547974,
+          "elapsed_seconds": 189.339
+        },
+        {
+          "cycle": 12862,
+          "updates": 78,
+          "bytes": 9059,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 200.985
+        },
+        {
+          "cycle": 12863,
+          "updates": 81,
+          "bytes": 9221,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 204.234
+        },
+        {
+          "cycle": 12866,
+          "updates": 82,
+          "bytes": 9221,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 211.335
+        },
+        {
+          "cycle": 12867,
+          "updates": 87,
+          "bytes": 10821,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 216.915
+        },
+        {
+          "cycle": 12870,
+          "updates": 88,
+          "bytes": 10821,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 224.179
+        },
+        {
+          "cycle": 12871,
+          "updates": 91,
+          "bytes": 10996,
+          "phase": "receive",
+          "metal_g": 0.19332337379455566,
+          "elapsed_seconds": 227.616
+        },
+        {
+          "cycle": 12873,
+          "updates": 92,
+          "bytes": 10996,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 233.915
+        },
+        {
+          "cycle": 12878,
+          "updates": 93,
+          "bytes": 10996,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 242.422
+        },
+        {
+          "cycle": 12879,
+          "updates": 96,
+          "bytes": 11139,
+          "phase": "receive",
+          "metal_g": 0.16418206691741943,
+          "elapsed_seconds": 245.563
+        },
+        {
+          "cycle": 12882,
+          "updates": 97,
+          "bytes": 11139,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 252.662
+        },
+        {
+          "cycle": 12883,
+          "updates": 100,
+          "bytes": 11188,
+          "phase": "receive",
+          "metal_g": 0.20812389254570007,
+          "elapsed_seconds": 255.509
+        },
+        {
+          "cycle": 12886,
+          "updates": 101,
+          "bytes": 11188,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 264.225
+        },
+        {
+          "cycle": 12888,
+          "updates": 102,
+          "bytes": 11188,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 272.59
+        },
+        {
+          "cycle": 12889,
+          "updates": 105,
+          "bytes": 11309,
+          "phase": "receive",
+          "metal_g": -0.010788019630126655,
+          "elapsed_seconds": 275.75
+        },
+        {
+          "cycle": 12891,
+          "updates": 106,
+          "bytes": 11309,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 282.649
+        },
+        {
+          "cycle": 12892,
+          "updates": 109,
+          "bytes": 11452,
+          "phase": "receive",
+          "metal_g": 0.14552375674247742,
+          "elapsed_seconds": 285.801
+        },
+        {
+          "cycle": 12894,
+          "updates": 110,
+          "bytes": 11452,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 294.161
+        },
+        {
+          "cycle": 12895,
+          "updates": 113,
+          "bytes": 11535,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 296.919
+        },
+        {
+          "cycle": 12900,
+          "updates": 114,
+          "bytes": 11535,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 305.303
+        },
+        {
+          "cycle": 12901,
+          "updates": 117,
+          "bytes": 11604,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 308.283
+        },
+        {
+          "cycle": 12903,
+          "updates": 118,
+          "bytes": 11604,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 315.156
+        },
+        {
+          "cycle": 12904,
+          "updates": 121,
+          "bytes": 11653,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 318.299
+        },
+        {
+          "cycle": 12908,
+          "updates": 122,
+          "bytes": 11653,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 324.507
+        },
+        {
+          "cycle": 12909,
+          "updates": 125,
+          "bytes": 11826,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 327.631
+        },
+        {
+          "cycle": 12912,
+          "updates": 126,
+          "bytes": 11826,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 337.804
+        },
+        {
+          "cycle": 12913,
+          "updates": 129,
+          "bytes": 12006,
+          "phase": "receive",
+          "metal_g": 0.15438666939735413,
+          "elapsed_seconds": 340.884
+        },
+        {
+          "cycle": 12915,
+          "updates": 130,
+          "bytes": 12006,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 349.285
+        },
+        {
+          "cycle": 12916,
+          "updates": 133,
+          "bytes": 12055,
+          "phase": "receive",
+          "metal_g": 0.22599616646766663,
+          "elapsed_seconds": 352.185
+        },
+        {
+          "cycle": 12919,
+          "updates": 134,
+          "bytes": 12055,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 357.404
+        },
+        {
+          "cycle": 12921,
+          "updates": 135,
+          "bytes": 12055,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 361.422
+        },
+        {
+          "cycle": 12922,
+          "updates": 142,
+          "bytes": 13655,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 370.293
+        },
+        {
+          "cycle": 12926,
+          "updates": 143,
+          "bytes": 13655,
+          "phase": "express",
+          "metal_g": 0.0,
+          "elapsed_seconds": 378.236
+        },
+        {
+          "cycle": 12927,
+          "updates": 146,
+          "bytes": 13862,
+          "phase": "receive",
+          "metal_g": 0.0,
+          "elapsed_seconds": 383.814
+        }
+      ],
+      "probes": [
+        {
+          "boundaries": 0,
+          "cost_seconds": 67.52552130000004,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9312723795572917,
+                "foil_nll": 1.6185801306436227,
+                "margin": 0.687307751086331,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5806751694790153,
+                "foil_nll": 1.37294287109375,
+                "margin": -0.2077322983852654,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.379471435546875,
+                "foil_nll": 1.4593274434407553,
+                "margin": 0.07985600789388037,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4600297292073567,
+                "foil_nll": 1.3018319773119549,
+                "margin": -0.15819775189540186,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3250780327375544,
+                "foil_nll": 1.5412780017387577,
+                "margin": 0.2161999690012033,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5345082166718274,
+                "foil_nll": 1.4307852198934963,
+                "margin": -0.10372299677833108,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4303844484508548,
+                "foil_nll": 1.1619061470031737,
+                "margin": -0.26847830144768103,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.146662712097168,
+                "foil_nll": 0.8925169203016493,
+                "margin": -0.25414579179551866,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0011141765400979192,
+            "seconds": 2.6650251999999455
+          }
+        },
+        {
+          "boundaries": 16,
+          "cost_seconds": 167.49763069999972,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9516376071506076,
+                "foil_nll": 1.6169490370639534,
+                "margin": 0.6653114299133458,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.6073274834211482,
+                "foil_nll": 1.3948336181640626,
+                "margin": -0.21249386525708558,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.3915628662109376,
+                "foil_nll": 1.5002410888671875,
+                "margin": 0.10867822265624993,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5009829203287761,
+                "foil_nll": 1.2873945901560229,
+                "margin": -0.21358833017275325,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3168253344158793,
+                "foil_nll": 1.54401769870665,
+                "margin": 0.22719236429077072,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.546364202731993,
+                "foil_nll": 1.424152341663328,
+                "margin": -0.1222118610686651,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4247469127687633,
+                "foil_nll": 1.169987678527832,
+                "margin": -0.2547592342409313,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1545013427734374,
+                "foil_nll": 0.9046963161892361,
+                "margin": -0.24980502658420134,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.006459537557908762,
+            "seconds": 2.3009335000006104
+          }
+        },
+        {
+          "boundaries": 32,
+          "cost_seconds": 264.06621229999837,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9251556396484375,
+                "foil_nll": 1.644624577012173,
+                "margin": 0.7194689373637355,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.6012392265852107,
+                "foil_nll": 1.36969970703125,
+                "margin": -0.23153951955396068,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.3799735107421875,
+                "foil_nll": 1.4931493123372397,
+                "margin": 0.11317580159505214,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5024747212727865,
+                "foil_nll": 1.318563416946766,
+                "margin": -0.18391130432602054,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3401121982308322,
+                "foil_nll": 1.5475636924185403,
+                "margin": 0.20745149418770814,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.534065618747618,
+                "foil_nll": 1.4324100853031516,
+                "margin": -0.10165553344446643,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4321312537560096,
+                "foil_nll": 1.1188926696777344,
+                "margin": -0.3132385840782752,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.0999046325683595,
+                "foil_nll": 0.8988305833604601,
+                "margin": -0.2010740492078994,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": 0.0010846553169841927,
+            "seconds": 2.306952300001285
+          }
+        },
+        {
+          "boundaries": 48,
+          "cost_seconds": 357.2738810999999,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.960211181640625,
+                "foil_nll": 1.7142401406931322,
+                "margin": 0.7540289590525072,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.660694211028343,
+                "foil_nll": 1.3877169189453125,
+                "margin": -0.27297729208303045,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.4004527587890625,
+                "foil_nll": 1.514580535888672,
+                "margin": 0.11412777709960942,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5104957580566407,
+                "foil_nll": 1.3200522134470385,
+                "margin": -0.19044354460960222,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3546398961266806,
+                "foil_nll": 1.5712192814524581,
+                "margin": 0.21657938532577758,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5565159495283918,
+                "foil_nll": 1.434360862797142,
+                "margin": -0.12215508673124975,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.435924040965545,
+                "foil_nll": 1.160101318359375,
+                "margin": -0.27582272260617,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1400851249694823,
+                "foil_nll": 0.9014536539713541,
+                "margin": -0.2386314709981282,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.001911749443785804,
+            "seconds": 2.2752313999990292
+          }
+        },
+        {
+          "boundaries": 64,
+          "cost_seconds": 446.6984503999993,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9554426405164931,
+                "foil_nll": 1.667758675508721,
+                "margin": 0.712316034992228,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.6271106808684592,
+                "foil_nll": 1.3906787109375,
+                "margin": -0.23643196993095916,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.402916015625,
+                "foil_nll": 1.5168958028157553,
+                "margin": 0.1139797871907553,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5200116475423178,
+                "foil_nll": 1.3430035613303961,
+                "margin": -0.17700808621192166,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3824181667594022,
+                "foil_nll": 1.6051566891553926,
+                "margin": 0.22273852239599035,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.587393970024295,
+                "foil_nll": 1.4533568814269497,
+                "margin": -0.1340370885973452,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4526033319978633,
+                "foil_nll": 1.1682363510131837,
+                "margin": -0.2843669809846796,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1429176330566406,
+                "foil_nll": 0.9165706210666232,
+                "margin": -0.2263470119900174,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0011445991419936768,
+            "seconds": 2.503518900000927
+          }
+        }
+      ],
+      "full_seconds": 454.2089716999999,
+      "final_dialogue_cursor": 4310,
+      "usage_events": [
+        {
+          "event_id": "event:511",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "reflective_inquiry",
+            "care_plan_version": 98,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 1792,
+            "caregiver_cache_miss_tokens": 349,
+            "caregiver_prompt_tokens": 2141,
+            "reference_event_ids": [
+              "event:327"
+            ],
+            "reference_bytes": 201
+          }
+        },
+        {
+          "event_id": "event:514",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 2304,
+            "caregiver_cache_miss_tokens": 229,
+            "caregiver_prompt_tokens": 2533
+          }
+        },
+        {
+          "event_id": "event:517",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 2432,
+            "caregiver_cache_miss_tokens": 323,
+            "caregiver_prompt_tokens": 2755
+          }
+        },
+        {
+          "event_id": "event:518",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 2688,
+            "caregiver_cache_miss_tokens": 228,
+            "caregiver_prompt_tokens": 2916
+          }
+        },
+        {
+          "event_id": "event:521",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 99,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 3328,
+            "caregiver_cache_miss_tokens": 338,
+            "caregiver_prompt_tokens": 3666,
+            "reference_event_ids": [
+              "event:240"
+            ],
+            "reference_bytes": 129
+          }
+        },
+        {
+          "event_id": "event:524",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "infant_direct_modeling",
+            "care_plan_version": 100,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 3584,
+            "caregiver_cache_miss_tokens": 401,
+            "caregiver_prompt_tokens": 3985,
+            "reference_event_ids": [
+              "event:248"
+            ],
+            "reference_bytes": 87
+          }
+        },
+        {
+          "event_id": "event:526",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "infant_direct_modeling",
+            "care_plan_version": 100,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 3968,
+            "caregiver_cache_miss_tokens": 195,
+            "caregiver_prompt_tokens": 4163
+          }
+        },
+        {
+          "event_id": "event:527",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "infant_direct_modeling",
+            "care_plan_version": 100,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4096,
+            "caregiver_cache_miss_tokens": 225,
+            "caregiver_prompt_tokens": 4321
+          }
+        },
+        {
+          "event_id": "event:530",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "infant_direct_modeling",
+            "care_plan_version": 100,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4352,
+            "caregiver_cache_miss_tokens": 438,
+            "caregiver_prompt_tokens": 4790,
+            "reference_event_ids": [
+              "event:194"
+            ],
+            "reference_bytes": 1104
+          }
+        },
+        {
+          "event_id": "event:531",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "infant_direct_modeling",
+            "care_plan_version": 100,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 4864,
+            "caregiver_cache_miss_tokens": 230,
+            "caregiver_prompt_tokens": 5094
+          }
+        },
+        {
+          "event_id": "event:533",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 5248,
+            "caregiver_cache_miss_tokens": 313,
+            "caregiver_prompt_tokens": 5561
+          }
+        },
+        {
+          "event_id": "event:534",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 5504,
+            "caregiver_cache_miss_tokens": 260,
+            "caregiver_prompt_tokens": 5764
+          }
+        },
+        {
+          "event_id": "event:536",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 5888,
+            "caregiver_cache_miss_tokens": 390,
+            "caregiver_prompt_tokens": 6278,
+            "reference_event_ids": [
+              "event:490"
+            ],
+            "reference_bytes": 1069
+          }
+        },
+        {
+          "event_id": "event:538",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6272,
+            "caregiver_cache_miss_tokens": 198,
+            "caregiver_prompt_tokens": 6470
+          }
+        },
+        {
+          "event_id": "event:539",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6400,
+            "caregiver_cache_miss_tokens": 265,
+            "caregiver_prompt_tokens": 6665
+          }
+        },
+        {
+          "event_id": "event:541",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6656,
+            "caregiver_cache_miss_tokens": 361,
+            "caregiver_prompt_tokens": 7017,
+            "reference_event_ids": [
+              "event:507"
+            ],
+            "reference_bytes": 1090
+          }
+        },
+        {
+          "event_id": "event:543",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 6912,
+            "caregiver_cache_miss_tokens": 241,
+            "caregiver_prompt_tokens": 7153
+          }
+        },
+        {
+          "event_id": "event:545",
+          "metadata": {
+            "perspective_mode": "mirror_visible",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "1，理。某物是其理的具体实例。若没有如此之",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7040,
+            "caregiver_cache_miss_tokens": 317,
+            "caregiver_prompt_tokens": 7357
+          }
+        },
+        {
+          "event_id": "event:548",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7296,
+            "caregiver_cache_miss_tokens": 324,
+            "caregiver_prompt_tokens": 7620,
+            "reference_event_ids": [
+              "event:179"
+            ],
+            "reference_bytes": 122
+          }
+        },
+        {
+          "event_id": "event:550",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7552,
+            "caregiver_cache_miss_tokens": 292,
+            "caregiver_prompt_tokens": 7844,
+            "reference_event_ids": [
+              "event:323"
+            ],
+            "reference_bytes": 98
+          }
+        },
+        {
+          "event_id": "event:555",
+          "metadata": {
+            "perspective_mode": "book_only",
+            "trigger_kind": "child_replied",
+            "care_stage": "emerging_scaffolded",
+            "care_plan_version": 101,
+            "mirror_excerpt": "",
+            "book_excerpt": "",
+            "caregiver_cache_hit_tokens": 7808,
+            "caregiver_cache_miss_tokens": 477,
+            "caregiver_prompt_tokens": 8285,
+            "reference_event_ids": [
+              "event:231"
+            ],
+            "reference_bytes": 1190
+          }
+        }
+      ],
+      "provider_state": {
+        "policy": "umwelt_mother_v2_en",
+        "dsh_harness": {
+          "schema": 1,
+          "branch_id": "mengli-ddf690ba27f4be353cd89ff4",
+          "settings": {
+            "model": "deepseek-flash",
+            "temperature": 1.0,
+            "max_tokens": 120,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "checkpoint_ref": {
+            "session_id": "mengli-6afc35c2-163f-45d6-9847-0ee1a77d14cf",
+            "turn_end_seq": 278,
+            "assistant_seq": 276,
+            "result_seq": 278,
+            "summary_version": 0
+          },
+          "turn_count": 27,
+          "last_pair": [
+            [
+              "child",
+              "[仅见书页，看不到内部状态｜面对面聊天（未看书页），接续刚才对话]\n[来源] 只有[梦漓]是孩子本次原话；书页和视界是背景。引用孩子的词请逐字核对，无需清点字数或音节，不凭相似补认词；没听懂可以澄清或安静陪伴。\n[现场] 孩子这次主动指向先前读到的内容（原文引用，属于本次行动）：\nEarlier expression:\nOur child's Christ Kecause India is clean is called on those who clear, how man close two weed it work out as a so plake too. Th\nObserved reply:\nclean up, and (8) estimate the effectiveness of remediation or management practices.\nA variety of methods have been developed for assessing the toxicity of chemicals in sediments using amphipods, midges, polychaetes, oligochaetes, mayflies, or cladocerans (Test Method E 1706, Guide E 1525, Guide E 1850; Annex A1, Annex A2; USEPA, 2000 (73), EPA 1994b, (74), Environment Canada 1997a, (75), Enviroment Canada 1997b,(76)). Several endpoints are suggested in these methods to measure potential effects of contaminants in sediment including survival, growth, behavior, or reproduction; however, survival of test organisms in 10-day exposures is the endpoint most commonly reported. These short-term exposures that only measure effects on survival can be used to identify high levels of contamination in sediments, but may not be able to identify moderate levels of contamination in sediments (USEPA USEPA, 2000 (73); Sibley et al.1996, (77); Sibley et al.1997a, (78); Sibley et al.1997b, (79); Benoit et al.1997, (80); Ingerso\n[梦漓] mperatures of this 1\n[语言] 本轮偏英文，请用温柔简短英文回应。"
+            ],
+            [
+              "mother",
+              "\"Of this\" 妈妈听清了，前面 \"mperatures\" 和后面那个 \"1\" 是分开的碎片。这一页又是括号又是长名单，读起来太费力，咱们去一页干干净净的短句故事吧。@翻书:故事"
+            ]
+          ],
+          "last_telemetry": {
+            "source": "api",
+            "api_usage": {
+              "prompt_tokens": 8285,
+              "completion_tokens": 57,
+              "cache_hit_tokens": 7808,
+              "cache_miss_tokens": 477,
+              "total_tokens": 8342
+            },
+            "cached_usage": null,
+            "summary_usage": null,
+            "request_key": "dd1aae0bd50ea579c150d80383e4df6cb1566d925b38b710f4413ba30ee31ec1",
+            "summary_request_keys": [],
+            "latency_seconds": 1.7539326000001747,
+            "meter": {
+              "total_tokens": 8342,
+              "surface_tokens": 5202,
+              "baseline": "usage",
+              "heuristic": true,
+              "context_tokens": 65536,
+              "headroom_tokens": 2048,
+              "retain_tokens": 6144,
+              "summary_tokens": 1024
+            },
+            "summary_calls": [],
+            "reply_usage": {
+              "prompt_tokens": 137435,
+              "completion_tokens": 657,
+              "cache_hit_tokens": 129408,
+              "cache_miss_tokens": 8027,
+              "total_tokens": 138092
+            },
+            "provider_hit_rate": 0.9415942081711355
+          },
+          "usage_totals": {
+            "reply_usage": {
+              "prompt_tokens": 137435,
+              "completion_tokens": 657,
+              "cache_hit_tokens": 129408,
+              "cache_miss_tokens": 8027,
+              "total_tokens": 138092
+            },
+            "summary_usage": null,
+            "source_counts": {
+              "api": 27,
+              "local": 0,
+              "shared": 0
+            },
+            "api_calls": 27,
+            "failures": 0
+          },
+          "migration": [],
+          "provenance": {
+            "source_checkpoint": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+            "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+            "source_cycle": 12795,
+            "mode": "mengli_umwelt_v2",
+            "context_tokens": 65536
+          }
+        },
+        "family_caregiver": {
+          "schema": 1,
+          "plan": {
+            "version": 101,
+            "text": "继续@翻书换短句暖故事页，避开技术长词与长句尾巴。她出完整词就欣喜接住并轻问一句；只出单音轻声应一下不追问；安静时用@安静陪伴，偶尔抛不强求回答的小问题。"
+          },
+          "synced_plan_version": 101,
+          "observations": [],
+          "last_event": {
+            "child_utterance": "[仅见书页，看不到内部状态｜面对面聊天（未看书页），接续刚才对话]\n[来源] 只有[梦漓]是孩子本次原话；书页和视界是背景。引用孩子的词请逐字核对，无需清点字数或音节，不凭相似补认词；没听懂可以澄清或安静陪伴。\n[现场] 孩子这次主动指向先前读到的内容（原文引用，属于本次行动）：\nEarlier expression:\nOur child's Christ Kecause India is clean is called on those who clear, how man close two weed it work out as a so plake too. Th\nObserved reply:\nclean up, and (8) estimate the effectiveness of remediation or management practices.\nA variety of methods have been developed for assessing the toxicity of chemicals in sediments using amphipods, midges, polychaetes, oligochaetes, mayflies, or cladocerans (Test Method E 1706, Guide E 1525, Guide E 1850; Annex A1, Annex A2; USEPA, 2000 (73), EPA 1994b, (74), Environment Canada 1997a, (75), Enviroment Canada 1997b,(76)). Several endpoints are suggested in these methods to measure potential effects of contaminants in sediment including survival, growth, behavior, or reproduction; however, survival of test organisms in 10-day exposures is the endpoint most commonly reported. These short-term exposures that only measure effects on survival can be used to identify high levels of contamination in sediments, but may not be able to identify moderate levels of contamination in sediments (USEPA USEPA, 2000 (73); Sibley et al.1996, (77); Sibley et al.1997a, (78); Sibley et al.1997b, (79); Benoit et al.1997, (80); Ingerso\n[梦漓] mperatures of this 1\n[语言] 本轮偏英文，请用温柔简短英文回应。",
+            "caregiver_text": "\"Of this\" 妈妈听清了，前面 \"mperatures\" 和后面那个 \"1\" 是分开的碎片。这一页又是括号又是长名单，读起来太费力，咱们去一页干干净净的短句故事吧。@翻书:故事",
+            "delivered": {
+              "byte_start": 0,
+              "byte_end": 212,
+              "hex": "224f6620746869732220e5a688e5a688e590ace6b885e4ba86efbc8ce5898de99da220226d7065726174757265732220e5928ce5908ee99da2e982a3e4b8aa2022312220e698afe58886e5bc80e79a84e7a28ee78987e38082e8bf99e4b880e9a1b5e58f88e698afe68bace58fb7e58f88e698afe995bfe5908de58d95efbc8ce8afbbe8b5b7e69da5e5a4aae8b4b9e58a9befbc8ce592b1e4bbace58ebbe4b880e9a1b5e5b9b2e5b9b2e58780e58780e79a84e79fade58fa5e69585e4ba8be590a7e3808240e7bfbbe4b9a63ae69585e4ba8b0a",
+              "text": "\"Of this\" 妈妈听清了，前面 \"mperatures\" 和后面那个 \"1\" 是分开的碎片。这一页又是括号又是长名单，读起来太费力，咱们去一页干干净净的短句故事吧。@翻书:故事\n",
+              "utf8_complete": true,
+              "capacity_bytes": 1600,
+              "candidate_bytes": 212,
+              "truncated": false
+            },
+            "caregiver": "mother",
+            "cycle": 12926,
+            "plan_version": 101,
+            "event_id": "mengli-ddf690ba27f4be353cd89ff4:cycle:12926"
+          },
+          "parent_turns": 0
+        }
+      },
+      "mother_read_language": {
+        "pieces": 22,
+        "containing_chinese": 22,
+        "scope": "includes inherited read replies; original care plan/history retained, therefore not a purely English exposure comparison"
+      }
+    }
+  },
+  "meaning": "Autonomous native-loop comparison, including failed preparation; no scaling/capability extrapolation",
+  "same_initial_state": {
+    "model": true,
+    "recurrent": true,
+    "pending": true,
+    "rng": true,
+    "corpus_cursor": true,
+    "world_source_position": true
+  },
+  "equal_update_slices": [
+    {
+      "updates": 3,
+      "literal": {
+        "cycle": 12796,
+        "updates": 3,
+        "bytes": 119,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 12.687
+      },
+      "exchange": {
+        "cycle": 12796,
+        "updates": 3,
+        "bytes": 119,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 13.647
+      }
+    },
+    {
+      "updates": 4,
+      "literal": {
+        "cycle": 12800,
+        "updates": 4,
+        "bytes": 119,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 19.154
+      },
+      "exchange": {
+        "cycle": 12800,
+        "updates": 4,
+        "bytes": 119,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 20.974
+      }
+    },
+    {
+      "updates": 7,
+      "literal": {
+        "cycle": 12801,
+        "updates": 7,
+        "bytes": 271,
+        "phase": "receive",
+        "metal_g": 0.20785179734230042,
+        "elapsed_seconds": 22.199
+      },
+      "exchange": {
+        "cycle": 12801,
+        "updates": 7,
+        "bytes": 241,
+        "phase": "receive",
+        "metal_g": 0.20684120059013367,
+        "elapsed_seconds": 23.941
+      }
+    },
+    {
+      "updates": 8,
+      "literal": {
+        "cycle": 12804,
+        "updates": 8,
+        "bytes": 271,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 26.953
+      },
+      "exchange": {
+        "cycle": 12804,
+        "updates": 8,
+        "bytes": 241,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 29.899
+      }
+    },
+    {
+      "updates": 9,
+      "literal": {
+        "cycle": 12808,
+        "updates": 9,
+        "bytes": 271,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 33.946
+      },
+      "exchange": {
+        "cycle": 12806,
+        "updates": 9,
+        "bytes": 241,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 36.77
+      }
+    },
+    {
+      "updates": 28,
+      "literal": {
+        "cycle": 12822,
+        "updates": 28,
+        "bytes": 724,
+        "phase": "receive",
+        "metal_g": 0.16647157073020935,
+        "elapsed_seconds": 73.129
+      },
+      "exchange": {
+        "cycle": 12821,
+        "updates": 28,
+        "bytes": 3515,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 81.96
+      }
+    },
+    {
+      "updates": 32,
+      "literal": {
+        "cycle": 12826,
+        "updates": 32,
+        "bytes": 771,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 85.796
+      },
+      "exchange": {
+        "cycle": 12824,
+        "updates": 32,
+        "bytes": 3658,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 92.746
+      }
+    },
+    {
+      "updates": 36,
+      "literal": {
+        "cycle": 12829,
+        "updates": 36,
+        "bytes": 973,
+        "phase": "receive",
+        "metal_g": 0.18258634209632874,
+        "elapsed_seconds": 95.592
+      },
+      "exchange": {
+        "cycle": 12828,
+        "updates": 36,
+        "bytes": 3726,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 104.411
+      }
+    },
+    {
+      "updates": 37,
+      "literal": {
+        "cycle": 12832,
+        "updates": 37,
+        "bytes": 973,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 102.441
+      },
+      "exchange": {
+        "cycle": 12831,
+        "updates": 37,
+        "bytes": 3726,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 111.092
+      }
+    },
+    {
+      "updates": 45,
+      "literal": {
+        "cycle": 12838,
+        "updates": 45,
+        "bytes": 1169,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 119.894
+      },
+      "exchange": {
+        "cycle": 12834,
+        "updates": 45,
+        "bytes": 5326,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 123.174
+      }
+    },
+    {
+      "updates": 49,
+      "literal": {
+        "cycle": 12841,
+        "updates": 49,
+        "bytes": 1267,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 129.832
+      },
+      "exchange": {
+        "cycle": 12838,
+        "updates": 49,
+        "bytes": 5477,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 132.927
+      }
+    },
+    {
+      "updates": 53,
+      "literal": {
+        "cycle": 12844,
+        "updates": 53,
+        "bytes": 1407,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 139.63
+      },
+      "exchange": {
+        "cycle": 12843,
+        "updates": 53,
+        "bytes": 5644,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 142.771
+      }
+    },
+    {
+      "updates": 62,
+      "literal": {
+        "cycle": 12848,
+        "updates": 62,
+        "bytes": 3080,
+        "phase": "receive",
+        "metal_g": -0.05338080786168575,
+        "elapsed_seconds": 155.332
+      },
+      "exchange": {
+        "cycle": 12849,
+        "updates": 62,
+        "bytes": 7244,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 162.66
+      }
+    },
+    {
+      "updates": 66,
+      "literal": {
+        "cycle": 12851,
+        "updates": 66,
+        "bytes": 3159,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 168.113
+      },
+      "exchange": {
+        "cycle": 12853,
+        "updates": 66,
+        "bytes": 7315,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 173.152
+      }
+    },
+    {
+      "updates": 70,
+      "literal": {
+        "cycle": 12854,
+        "updates": 70,
+        "bytes": 3207,
+        "phase": "receive",
+        "metal_g": 0.21344056725502014,
+        "elapsed_seconds": 177.475
+      },
+      "exchange": {
+        "cycle": 12856,
+        "updates": 70,
+        "bytes": 7459,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 180.579
+      }
+    },
+    {
+      "updates": 78,
+      "literal": {
+        "cycle": 12860,
+        "updates": 78,
+        "bytes": 3410,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 193.464
+      },
+      "exchange": {
+        "cycle": 12862,
+        "updates": 78,
+        "bytes": 9059,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 200.985
+      }
+    },
+    {
+      "updates": 82,
+      "literal": {
+        "cycle": 12864,
+        "updates": 82,
+        "bytes": 3490,
+        "phase": "receive",
+        "metal_g": 0.20332536101341248,
+        "elapsed_seconds": 203.657
+      },
+      "exchange": {
+        "cycle": 12866,
+        "updates": 82,
+        "bytes": 9221,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 211.335
+      }
+    },
+    {
+      "updates": 87,
+      "literal": {
+        "cycle": 12870,
+        "updates": 87,
+        "bytes": 3625,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 220.045
+      },
+      "exchange": {
+        "cycle": 12867,
+        "updates": 87,
+        "bytes": 10821,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 216.915
+      }
+    },
+    {
+      "updates": 91,
+      "literal": {
+        "cycle": 12874,
+        "updates": 91,
+        "bytes": 3762,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 230.72
+      },
+      "exchange": {
+        "cycle": 12871,
+        "updates": 91,
+        "bytes": 10996,
+        "phase": "receive",
+        "metal_g": 0.19332337379455566,
+        "elapsed_seconds": 227.616
+      }
+    },
+    {
+      "updates": 102,
+      "literal": {
+        "cycle": 12881,
+        "updates": 102,
+        "bytes": 3921,
+        "phase": "receive",
+        "metal_g": 0.2230265587568283,
+        "elapsed_seconds": 255.412
+      },
+      "exchange": {
+        "cycle": 12888,
+        "updates": 102,
+        "bytes": 11188,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 272.59
+      }
+    },
+    {
+      "updates": 106,
+      "literal": {
+        "cycle": 12886,
+        "updates": 106,
+        "bytes": 4030,
+        "phase": "receive",
+        "metal_g": 0.14701056480407715,
+        "elapsed_seconds": 264.702
+      },
+      "exchange": {
+        "cycle": 12891,
+        "updates": 106,
+        "bytes": 11309,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 282.649
+      }
+    },
+    {
+      "updates": 110,
+      "literal": {
+        "cycle": 12891,
+        "updates": 110,
+        "bytes": 4195,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 275.656
+      },
+      "exchange": {
+        "cycle": 12894,
+        "updates": 110,
+        "bytes": 11452,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 294.161
+      }
+    },
+    {
+      "updates": 114,
+      "literal": {
+        "cycle": 12894,
+        "updates": 114,
+        "bytes": 4321,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 284.809
+      },
+      "exchange": {
+        "cycle": 12900,
+        "updates": 114,
+        "bytes": 11535,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 305.303
+      }
+    },
+    {
+      "updates": 118,
+      "literal": {
+        "cycle": 12897,
+        "updates": 118,
+        "bytes": 4446,
+        "phase": "receive",
+        "metal_g": 0.1245211511850357,
+        "elapsed_seconds": 294.991
+      },
+      "exchange": {
+        "cycle": 12903,
+        "updates": 118,
+        "bytes": 11604,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 315.156
+      }
+    },
+    {
+      "updates": 122,
+      "literal": {
+        "cycle": 12900,
+        "updates": 122,
+        "bytes": 4534,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 304.365
+      },
+      "exchange": {
+        "cycle": 12908,
+        "updates": 122,
+        "bytes": 11653,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 324.507
+      }
+    },
+    {
+      "updates": 126,
+      "literal": {
+        "cycle": 12903,
+        "updates": 126,
+        "bytes": 4581,
+        "phase": "receive",
+        "metal_g": 0.14621202647686005,
+        "elapsed_seconds": 314.954
+      },
+      "exchange": {
+        "cycle": 12912,
+        "updates": 126,
+        "bytes": 11826,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 337.804
+      }
+    },
+    {
+      "updates": 130,
+      "literal": {
+        "cycle": 12906,
+        "updates": 130,
+        "bytes": 4662,
+        "phase": "receive",
+        "metal_g": 0.0,
+        "elapsed_seconds": 326.722
+      },
+      "exchange": {
+        "cycle": 12915,
+        "updates": 130,
+        "bytes": 12006,
+        "phase": "express",
+        "metal_g": 0.0,
+        "elapsed_seconds": 349.285
+      }
+    }
+  ],
+  "sealed_future_cursor_not_reached": true,
+  "failed_first_attempt": {
+    "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+    "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+    "source_unchanged": true,
+    "code_sha256": {
+      "scripts/run_continuation_contact_pair.py": "bf12101685b3e310ff4880b40d2f9644195ec0c0316703809bfebb2449bf7501",
+      "scripts/ib_local/event_world_ledger.py": "7328bdbee34502952a7f7a386361cd36055e9aa84708fabda8c0f5174679f879",
+      "scripts/ib_local/event_world_runtime.py": "e251381b4fa3f7ccb03479c115e1eaa9b294b752d810abf39ee5cfc0ae1f3704",
+      "scripts/ib_local/event_world_adapter.py": "cf49791a056ebae76396899d5cd07eeb1e991f2e6a311bec06cf64aef774a151",
+      "scripts/ib_local/gaze_pointer.py": "f1c81e408c67a6a7784e2591b8c7ded0eb19ddc0915585b25e22245ed6b5d959",
+      "scripts/ib_local/hnet_chunking.py": "618625531c827425d0b2c3d9af7430a94585d6dec6d58ae7e7f7b38203c9cbea",
+      "scripts/ib_local/world_learning_cycle.py": "14e482b9793e9b71a5581e8eed80df0d2b2e5c26dfd76885764324435f3aca28",
+      "scripts/ib_local/life_runtime.py": "bf5cd6124f7a35189009698804cee5af1df68405d21bc3a6ecd1b5e38b77c358"
+    },
+    "total_seconds": 197.2157742999998,
+    "target_boundaries": 64,
+    "arms": {
+      "literal": {
+        "exit_code": 1
+      }
+    },
+    "scope": "native loop, autonomous references, matched boundary trajectories, full costs; short budget does not establish power-law escape"
+  },
+  "pair_costs": {
+    "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+    "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+    "source_unchanged": true,
+    "code_sha256": {
+      "scripts/run_continuation_contact_pair.py": "b9dbdeed55ddadecd7908fa453e3b4b16b924d9ab582543064a3b1d973ba3bdd",
+      "scripts/ib_local/event_world_ledger.py": "7328bdbee34502952a7f7a386361cd36055e9aa84708fabda8c0f5174679f879",
+      "scripts/ib_local/event_world_runtime.py": "e251381b4fa3f7ccb03479c115e1eaa9b294b752d810abf39ee5cfc0ae1f3704",
+      "scripts/ib_local/event_world_adapter.py": "cf49791a056ebae76396899d5cd07eeb1e991f2e6a311bec06cf64aef774a151",
+      "scripts/ib_local/gaze_pointer.py": "f1c81e408c67a6a7784e2591b8c7ded0eb19ddc0915585b25e22245ed6b5d959",
+      "scripts/ib_local/hnet_chunking.py": "618625531c827425d0b2c3d9af7430a94585d6dec6d58ae7e7f7b38203c9cbea",
+      "scripts/ib_local/world_learning_cycle.py": "14e482b9793e9b71a5581e8eed80df0d2b2e5c26dfd76885764324435f3aca28",
+      "scripts/ib_local/life_runtime.py": "bf5cd6124f7a35189009698804cee5af1df68405d21bc3a6ecd1b5e38b77c358"
+    },
+    "total_seconds": 861.2512262,
+    "target_boundaries": 64,
+    "arms": {
+      "literal": {
+        "exit_code": 0,
+        "arm": "literal",
+        "counts": {
+          "boundaries": 64,
+          "training_updates": 130,
+          "zero_update_schedules": 47,
+          "express": 32,
+          "receive": 32,
+          "calm": 0,
+          "polls": 4,
+          "external_bytes": 4662,
+          "references": 16,
+          "exchanges": 0,
+          "linked_replies": 24
+        },
+        "probes": [
+          {
+            "boundaries": 0,
+            "cost_seconds": 65.77296489999935,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9312723795572917,
+                  "foil_nll": 1.6185801306436227,
+                  "margin": 0.687307751086331,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.5806751694790153,
+                  "foil_nll": 1.37294287109375,
+                  "margin": -0.2077322983852654,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.379471435546875,
+                  "foil_nll": 1.4593274434407553,
+                  "margin": 0.07985600789388037,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.4600297292073567,
+                  "foil_nll": 1.3018319773119549,
+                  "margin": -0.15819775189540186,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3250780327375544,
+                  "foil_nll": 1.5412780017387577,
+                  "margin": 0.2161999690012033,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.5345082166718274,
+                  "foil_nll": 1.4307852198934963,
+                  "margin": -0.10372299677833108,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4303844484508548,
+                  "foil_nll": 1.1619061470031737,
+                  "margin": -0.26847830144768103,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.146662712097168,
+                  "foil_nll": 0.8925169203016493,
+                  "margin": -0.25414579179551866,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.0011141765400979192,
+              "seconds": 2.5123608999983844
+            }
+          },
+          {
+            "boundaries": 16,
+            "cost_seconds": 148.00263599999926,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.965588633219401,
+                  "foil_nll": 1.6102676391601562,
+                  "margin": 0.6446790059407552,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.5923101735669514,
+                  "foil_nll": 1.38869140625,
+                  "margin": -0.2036187673169514,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.3999420166015626,
+                  "foil_nll": 1.4917222340901692,
+                  "margin": 0.09178021748860665,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.483471425374349,
+                  "foil_nll": 1.2792874713276707,
+                  "margin": -0.20418395404667833,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3172234823537428,
+                  "foil_nll": 1.5662804580316312,
+                  "margin": 0.24905697567788843,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.5535429977789157,
+                  "foil_nll": 1.4188720181456997,
+                  "margin": -0.13467097963321595,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4242467635717146,
+                  "foil_nll": 1.1495350837707519,
+                  "margin": -0.2747116798009628,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.1346868515014648,
+                  "foil_nll": 0.9326404147677951,
+                  "margin": -0.20204643673366962,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.004214452303028471,
+              "seconds": 2.308696599999166
+            }
+          },
+          {
+            "boundaries": 32,
+            "cost_seconds": 230.05395169999974,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9581392076280382,
+                  "foil_nll": 1.622308420580487,
+                  "margin": 0.6641692129524488,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.5846454709075217,
+                  "foil_nll": 1.38882275390625,
+                  "margin": -0.19582271700127163,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.396226806640625,
+                  "foil_nll": 1.499840291341146,
+                  "margin": 0.10361348470052101,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.4995869954427083,
+                  "foil_nll": 1.2957783188930778,
+                  "margin": -0.20380867654963053,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.315824641737827,
+                  "foil_nll": 1.5573665339772294,
+                  "margin": 0.24154189223940237,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.5522045972870617,
+                  "foil_nll": 1.4290195041232638,
+                  "margin": -0.12318509316379789,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4315746339977298,
+                  "foil_nll": 1.176397705078125,
+                  "margin": -0.25517692891960486,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.1581479072570802,
+                  "foil_nll": 0.9227615356445312,
+                  "margin": -0.23538637161254894,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.0005068996693102096,
+              "seconds": 2.5743909000011627
+            }
+          },
+          {
+            "boundaries": 48,
+            "cost_seconds": 308.17217999999957,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9625145806206598,
+                  "foil_nll": 1.6197504442791606,
+                  "margin": 0.6572358636585008,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.585403797238372,
+                  "foil_nll": 1.36969580078125,
+                  "margin": -0.21570799645712202,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.3832489013671876,
+                  "foil_nll": 1.515094248453776,
+                  "margin": 0.13184534708658835,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.5166091918945312,
+                  "foil_nll": 1.303811184195585,
+                  "margin": -0.2127980076989462,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3240519678869913,
+                  "foil_nll": 1.554210941965987,
+                  "margin": 0.23015897407899577,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.545638479837557,
+                  "foil_nll": 1.441635001418937,
+                  "margin": -0.10400347841862012,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4426240839509883,
+                  "foil_nll": 1.1502777099609376,
+                  "margin": -0.2923463739900507,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.1343329429626465,
+                  "foil_nll": 0.9275858561197917,
+                  "margin": -0.2067470868428548,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.0015453448229386102,
+              "seconds": 2.3078316999999515
+            }
+          },
+          {
+            "boundaries": 64,
+            "cost_seconds": 388.91438879999987,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9818181355794271,
+                  "foil_nll": 1.6471241795739462,
+                  "margin": 0.6653060439945191,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.61050840865734,
+                  "foil_nll": 1.3848802490234375,
+                  "margin": -0.22562815963390248,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.4008118896484374,
+                  "foil_nll": 1.5147205352783204,
+                  "margin": 0.11390864562988301,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.5130125681559246,
+                  "foil_nll": 1.3062810676042425,
+                  "margin": -0.2067315005516821,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3314805141715116,
+                  "foil_nll": 1.5514613826100419,
+                  "margin": 0.21998086843853026,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.5435544455923684,
+                  "foil_nll": 1.4481430705795941,
+                  "margin": -0.0954113750127743,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.448482415614984,
+                  "foil_nll": 1.1510319709777832,
+                  "margin": -0.29745044463720083,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.137773323059082,
+                  "foil_nll": 0.9460294935438368,
+                  "margin": -0.19174382951524527,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.002221218910984077,
+              "seconds": 2.323674100000062
+            }
+          }
+        ],
+        "full_seconds": 395.8083535000005,
+        "start": {
+          "model": "2d54d1d8e59fea014f852df8afec428b6acebfcf29e48108445e973a4b148013",
+          "recurrent": "a9536a15f1cead3153982b1a4242189aebb862023ce77fecb21f33cc9c6cbf02",
+          "pending": "c39645d79ac98a87972ed7784e6604d38bd041e9a740c8bdee9357ce34cd6c26",
+          "rng": "fdd50476bbf0fcc5beb82a713bde8b5cbfd526b4eaa5c282717def6ef6fb79d8",
+          "corpus_cursor": 4310,
+          "world_source_position": null
+        },
+        "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+        "stopping": "fixed completed native boundaries with total wall/call caps; no forced question or reference",
+        "caveat": "short mechanism comparison; independent response contrast is a diagnostic, not semantic or scaling evidence"
+      },
+      "exchange": {
+        "exit_code": 0,
+        "arm": "exchange",
+        "counts": {
+          "boundaries": 64,
+          "training_updates": 146,
+          "zero_update_schedules": 68,
+          "express": 35,
+          "receive": 29,
+          "calm": 0,
+          "polls": 14,
+          "external_bytes": 13862,
+          "references": 20,
+          "exchanges": 20,
+          "linked_replies": 17
+        },
+        "probes": [
+          {
+            "boundaries": 0,
+            "cost_seconds": 67.52552130000004,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9312723795572917,
+                  "foil_nll": 1.6185801306436227,
+                  "margin": 0.687307751086331,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.5806751694790153,
+                  "foil_nll": 1.37294287109375,
+                  "margin": -0.2077322983852654,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.379471435546875,
+                  "foil_nll": 1.4593274434407553,
+                  "margin": 0.07985600789388037,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.4600297292073567,
+                  "foil_nll": 1.3018319773119549,
+                  "margin": -0.15819775189540186,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3250780327375544,
+                  "foil_nll": 1.5412780017387577,
+                  "margin": 0.2161999690012033,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.5345082166718274,
+                  "foil_nll": 1.4307852198934963,
+                  "margin": -0.10372299677833108,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4303844484508548,
+                  "foil_nll": 1.1619061470031737,
+                  "margin": -0.26847830144768103,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.146662712097168,
+                  "foil_nll": 0.8925169203016493,
+                  "margin": -0.25414579179551866,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.0011141765400979192,
+              "seconds": 2.6650251999999455
+            }
+          },
+          {
+            "boundaries": 16,
+            "cost_seconds": 167.49763069999972,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9516376071506076,
+                  "foil_nll": 1.6169490370639534,
+                  "margin": 0.6653114299133458,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.6073274834211482,
+                  "foil_nll": 1.3948336181640626,
+                  "margin": -0.21249386525708558,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.3915628662109376,
+                  "foil_nll": 1.5002410888671875,
+                  "margin": 0.10867822265624993,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.5009829203287761,
+                  "foil_nll": 1.2873945901560229,
+                  "margin": -0.21358833017275325,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3168253344158793,
+                  "foil_nll": 1.54401769870665,
+                  "margin": 0.22719236429077072,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.546364202731993,
+                  "foil_nll": 1.424152341663328,
+                  "margin": -0.1222118610686651,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4247469127687633,
+                  "foil_nll": 1.169987678527832,
+                  "margin": -0.2547592342409313,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.1545013427734374,
+                  "foil_nll": 0.9046963161892361,
+                  "margin": -0.24980502658420134,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.006459537557908762,
+              "seconds": 2.3009335000006104
+            }
+          },
+          {
+            "boundaries": 32,
+            "cost_seconds": 264.06621229999837,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9251556396484375,
+                  "foil_nll": 1.644624577012173,
+                  "margin": 0.7194689373637355,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.6012392265852107,
+                  "foil_nll": 1.36969970703125,
+                  "margin": -0.23153951955396068,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.3799735107421875,
+                  "foil_nll": 1.4931493123372397,
+                  "margin": 0.11317580159505214,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.5024747212727865,
+                  "foil_nll": 1.318563416946766,
+                  "margin": -0.18391130432602054,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3401121982308322,
+                  "foil_nll": 1.5475636924185403,
+                  "margin": 0.20745149418770814,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.534065618747618,
+                  "foil_nll": 1.4324100853031516,
+                  "margin": -0.10165553344446643,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4321312537560096,
+                  "foil_nll": 1.1188926696777344,
+                  "margin": -0.3132385840782752,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.0999046325683595,
+                  "foil_nll": 0.8988305833604601,
+                  "margin": -0.2010740492078994,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": 0.0010846553169841927,
+              "seconds": 2.306952300001285
+            }
+          },
+          {
+            "boundaries": 48,
+            "cost_seconds": 357.2738810999999,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.960211181640625,
+                  "foil_nll": 1.7142401406931322,
+                  "margin": 0.7540289590525072,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.660694211028343,
+                  "foil_nll": 1.3877169189453125,
+                  "margin": -0.27297729208303045,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.4004527587890625,
+                  "foil_nll": 1.514580535888672,
+                  "margin": 0.11412777709960942,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.5104957580566407,
+                  "foil_nll": 1.3200522134470385,
+                  "margin": -0.19044354460960222,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3546398961266806,
+                  "foil_nll": 1.5712192814524581,
+                  "margin": 0.21657938532577758,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.5565159495283918,
+                  "foil_nll": 1.434360862797142,
+                  "margin": -0.12215508673124975,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.435924040965545,
+                  "foil_nll": 1.160101318359375,
+                  "margin": -0.27582272260617,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.1400851249694823,
+                  "foil_nll": 0.9014536539713541,
+                  "margin": -0.2386314709981282,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.001911749443785804,
+              "seconds": 2.2752313999990292
+            }
+          },
+          {
+            "boundaries": 64,
+            "cost_seconds": 446.6984503999993,
+            "result": {
+              "rows": [
+                {
+                  "line": 5334,
+                  "true_nll": 0.9554426405164931,
+                  "foil_nll": 1.667758675508721,
+                  "margin": 0.712316034992228,
+                  "correct": true
+                },
+                {
+                  "line": 5335,
+                  "true_nll": 1.6271106808684592,
+                  "foil_nll": 1.3906787109375,
+                  "margin": -0.23643196993095916,
+                  "correct": false
+                },
+                {
+                  "line": 5336,
+                  "true_nll": 1.402916015625,
+                  "foil_nll": 1.5168958028157553,
+                  "margin": 0.1139797871907553,
+                  "correct": true
+                },
+                {
+                  "line": 5337,
+                  "true_nll": 1.5200116475423178,
+                  "foil_nll": 1.3430035613303961,
+                  "margin": -0.17700808621192166,
+                  "correct": false
+                },
+                {
+                  "line": 5338,
+                  "true_nll": 1.3824181667594022,
+                  "foil_nll": 1.6051566891553926,
+                  "margin": 0.22273852239599035,
+                  "correct": true
+                },
+                {
+                  "line": 5339,
+                  "true_nll": 1.587393970024295,
+                  "foil_nll": 1.4533568814269497,
+                  "margin": -0.1340370885973452,
+                  "correct": false
+                },
+                {
+                  "line": 5340,
+                  "true_nll": 1.4526033319978633,
+                  "foil_nll": 1.1682363510131837,
+                  "margin": -0.2843669809846796,
+                  "correct": false
+                },
+                {
+                  "line": 5342,
+                  "true_nll": 1.1429176330566406,
+                  "foil_nll": 0.9165706210666232,
+                  "margin": -0.2263470119900174,
+                  "correct": false
+                }
+              ],
+              "accuracy": 0.375,
+              "mean_margin": -0.0011445991419936768,
+              "seconds": 2.503518900000927
+            }
+          }
+        ],
+        "full_seconds": 454.2089716999999,
+        "start": {
+          "model": "2d54d1d8e59fea014f852df8afec428b6acebfcf29e48108445e973a4b148013",
+          "recurrent": "a9536a15f1cead3153982b1a4242189aebb862023ce77fecb21f33cc9c6cbf02",
+          "pending": "c39645d79ac98a87972ed7784e6604d38bd041e9a740c8bdee9357ce34cd6c26",
+          "rng": "fdd50476bbf0fcc5beb82a713bde8b5cbfd526b4eaa5c282717def6ef6fb79d8",
+          "corpus_cursor": 4310,
+          "world_source_position": null
+        },
+        "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+        "stopping": "fixed completed native boundaries with total wall/call caps; no forced question or reference",
+        "caveat": "short mechanism comparison; independent response contrast is a diagnostic, not semantic or scaling evidence"
+      }
+    },
+    "scope": "native loop, autonomous references, matched boundary trajectories, full costs; short budget does not establish power-law escape"
+  },
+  "provider_accounting": {
+    "failed": {
+      "branch": "mengli-740a14e93cb500edf69cf620",
+      "usage_totals": {
+        "reply_usage": {
+          "prompt_tokens": 32942,
+          "completion_tokens": 238,
+          "cache_hit_tokens": 28032,
+          "cache_miss_tokens": 4910,
+          "total_tokens": 33180
+        },
+        "summary_usage": null,
+        "source_counts": {
+          "api": 10,
+          "local": 0,
+          "shared": 0
+        },
+        "api_calls": 10,
+        "failures": 0
+      },
+      "pending": null,
+      "turns": 18
+    },
+    "literal": {
+      "branch": "mengli-5663a5687b1ac2a7e3082177",
+      "usage_totals": {
+        "reply_usage": {
+          "prompt_tokens": 149800,
+          "completion_tokens": 552,
+          "cache_hit_tokens": 143360,
+          "cache_miss_tokens": 6440,
+          "total_tokens": 150352
+        },
+        "summary_usage": null,
+        "source_counts": {
+          "api": 25,
+          "local": 5,
+          "shared": 0
+        },
+        "api_calls": 25,
+        "failures": 0
+      },
+      "pending": null,
+      "turns": 38
+    },
+    "exchange": {
+      "branch": "mengli-ddf690ba27f4be353cd89ff4",
+      "usage_totals": {
+        "reply_usage": {
+          "prompt_tokens": 137435,
+          "completion_tokens": 657,
+          "cache_hit_tokens": 129408,
+          "cache_miss_tokens": 8027,
+          "total_tokens": 138092
+        },
+        "summary_usage": null,
+        "source_counts": {
+          "api": 27,
+          "local": 0,
+          "shared": 0
+        },
+        "api_calls": 27,
+        "failures": 0
+      },
+      "pending": null,
+      "turns": 35
+    }
+  },
+  "total_provider_cost": {
+    "api_calls": 62,
+    "local_cache_calls": 5,
+    "prompt_tokens": 320177,
+    "completion_tokens": 1447,
+    "kv_cache_read_tokens": 300800,
+    "kv_cache_miss_tokens": 19377,
+    "compaction_calls": 0,
+    "scope": "includes failed first attempt; KV reads are paid tokens, local response-cache hits are separately counted"
+  },
+  "accounted_run_wall_seconds": 1058.4670004999998,
+  "comparability": "Identical start hashes and 64 positive-update native boundaries; 27 common cumulative-update slices. Held-out probe endpoints have different updates and do not establish equal-update capability improvement.",
+  "interpretation": {
+    "contact_route_changed": true,
+    "novel_reply_explicit_reuse_both": 0,
+    "new_fact_future_prediction_uses": {
+      "literal": {
+        "count": 17,
+        "positive": 17,
+        "different_unknown": 0
+      },
+      "exchange": {
+        "count": 9,
+        "positive": 7,
+        "different_unknown": 0
+      }
+    },
+    "consequence_diagnostic": "Both arms stayed 3/8 in all sealed checks; not a semantic, convergence or scaling test.",
+    "macro_power_escape": "not measured",
+    "fixed_target_C_epsilon": "not measured",
+    "no_declared_winner": true
+  },
+  "post_run_repairs": {
+    "pointing_packet": "explicit non-vocal pointing distinguished from quiet; prior turns retained as actual quoted content",
+    "utf8_logging": "fixed native runner stdout/stderr, not only the research wrapper",
+    "tests_passed": 90,
+    "additional_world_calls": 0,
+    "additional_training_updates": 0,
+    "paid_response_effect": "not evaluated after packet repair",
+    "hashes": {
+      "scripts/ib_local/body_mirror.py": "58188ccc00f0b2fcfd7524ab0fb71c0886149e491e970a9e60b2e9ab396a16ee",
+      "scripts/ib_local/event_world_adapter.py": "937b627df2e8b6681486cb9795d609fa4ab9db2d29833e26773fe515225907cc",
+      "scripts/run_unified_mengli_life.py": "09c9e7a77360f10a089398f16e8c5b86da852dc2bc96482819c28acf827140a1"
+    }
+  },
+  "source_rechecked_unchanged": true
+}

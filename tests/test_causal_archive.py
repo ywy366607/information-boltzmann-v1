@@ -266,6 +266,8 @@ def test_failed_body_save_keeps_old_archive_binding_and_snapshot(tmp_path, monke
     try:
         old = a.checkpoint(tmp_path/'saved')
         config = dict(causal_archive=old)
+        from types import SimpleNamespace
+        e.world = SimpleNamespace(checkpoint_state_dict=dict)
         def failed(*args, **kwargs):
             raise OSError('injected checkpoint failure')
         monkeypatch.setattr(mother_checkpoint.navigation_checkpoint, 'save', failed)

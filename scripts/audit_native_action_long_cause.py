@@ -15,7 +15,7 @@ import torch
 from scripts.ib_local.language_navigation_kanli_v4c import GAMMA
 from scripts.ib_local.navigation_gain_units import td_gain_target, wood_choice_logits
 from scripts.ib_local.text_navigation import stable_suffix
-from scripts.ib_local.world_learning_cycle import settle_sources
+from scripts.ib_local.world_observation import settle_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -160,6 +160,8 @@ def main():
     result['source_code_sha256'] = {p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in (
         'scripts/ib_local/natural_text_world.py','scripts/ib_local/text_navigation.py',
         'scripts/ib_local/world_learning_cycle.py','scripts/ib_local/navigation_gain_units.py',
+        'scripts/ib_local/world_observation.py', 'scripts/ib_local/self_evolution.py',
+        'scripts/ib_local/navigation_settlement.py', 'scripts/ib_local/legacy_world_routing.py',
         'scripts/ib_local/navigation_internal_rollout.py','scripts/ib_local/navigation_joint_cycle.py',
         'scripts/ib_local/language_navigation_kanli_v4p.py')}
     output = ROOT / 'results/published/cgb_native_action_long_cause_2401_20261117.json'

@@ -128,7 +128,8 @@ class BudgetedAdamW(torch.optim.AdamW):
                         tiled(prior, size).mean((2, 3, 4, 5)) if matrix else prior.mean()).sqrt()
                     state['budget_count'] = 0
                 observer_count = int(state.get('budget_count', 0)) + 1
-                can_fuse = (group.get('budget_fused', True) and p.is_cuda and p.dtype == torch.float32
+                pairwise = 'budget_pairwise_excess' in state
+                can_fuse = (not pairwise and group.get('budget_fused', True) and p.is_cuda and p.dtype == torch.float32
                             and p.is_contiguous() and g.is_contiguous() and
                             (matrix or p.numel() <= 4096) and (allocation or cooling))
                 if can_fuse:
@@ -143,6 +144,10 @@ class BudgetedAdamW(torch.optim.AdamW):
                     state['step'].add_(1)
                     continue
                 m, v = state['exp_avg'], state['exp_avg_sq']
+                if pairwise:
+                    cross = tiled(m * g, size).mean((2, 3, 4, 5)) if matrix else (m * g).mean()
+                    state['budget_pairwise_excess'].mul_(beta1 * beta1).add_(
+                        cross, alpha=2 * beta1 * (1 - beta1))
                 m.lerp_(g, 1 - beta1)
                 v.mul_(beta2).addcmul_(g, g, value=1 - beta2)
                 direction = (m / (1 - beta1 ** count)) / (
@@ -159,6 +164,13 @@ class BudgetedAdamW(torch.optim.AdamW):
                                         state['budget_prior_rms']) / (1 - beta1 ** observer_count)
                     gate = coherence_gate(recent_rms_upper.square(), energy, noise_weight(
                         beta1, observer_count), wiener=wiener) if cooling else torch.ones_like(energy)
+                    if pairwise:
+                        # Exact squared EMA weights, valid when observation amplitudes change.
+                        # S - N contains only cross-observation directional products.
+                        excess = state['budget_pairwise_excess']
+                        gate = torch.where(signal > 0,
+                            excess / signal.clamp_min(torch.finfo(p.dtype).tiny),
+                            torch.zeros_like(signal)).clamp(0, 1) if cooling else torch.ones_like(signal)
                     if matrix:
                         cells = tiled(direction, size)
                         power = cells.square().mean((3, 5))
@@ -210,3 +222,31 @@ def attach_budgeted_adamw(optimizer: torch.optim.AdamW, *, allocation=True,
         group.update(settings)
     optimizer._host_steps = {}
     return optimizer
+
+
+@torch.no_grad()
+def use_pairwise_coherence(optimizer, parameters) -> None:
+    """Adopt CPD's exact self-energy observer for selected BudgetedAdamW tensors.
+
+    Existing momentum is one unverified aggregate, initialized with N0=||m0||^2.
+    Subsequent S-N follows the actual cross-observation products. Parameter values,
+    Adam moments, rates and clocks are retained. The excess S-N is persisted directly per tile to avoid subtractive cancellation.
+    Other optimizer types retain their own coherence rule.
+    """
+    if not isinstance(optimizer, BudgetedAdamW):
+        return
+    selected = {id(p) for p in parameters}
+    for group in optimizer.param_groups:
+        size = group.get('tile_size', 64)
+        for p in group['params']:
+            if id(p) not in selected:
+                continue
+            state = optimizer.state[p]
+            if not state:
+                state.update(step=torch.tensor(0.), exp_avg=torch.zeros_like(p),
+                             exp_avg_sq=torch.zeros_like(p))
+            if 'budget_pairwise_excess' not in state:
+                prior = state['exp_avg'].square()
+                matrix = p.ndim == 2 and p.shape[0] % size == 0 and p.shape[1] % size == 0
+                energy = tiled(prior, size).mean((2, 3, 4, 5)) if matrix else prior.mean()
+                state['budget_pairwise_excess'] = torch.zeros_like(energy)

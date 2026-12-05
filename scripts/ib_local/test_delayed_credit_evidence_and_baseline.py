@@ -195,8 +195,8 @@ class TestDelayedCreditEvidenceAndBaseline(unittest.TestCase):
         )
         msg_book = format_caregiver_turn(snap_short, perspective_mode='book_only', trigger_kind='child_spoke')
         msg_mir = format_caregiver_turn(snap_short, perspective_mode='mirror_visible', trigger_kind='child_spoke')
-        self.assertIn('留出澄清空间', msg_book)
-        self.assertIn('把谈什么交还给她', msg_mir)
+        self.assertIn('留出空间', msg_book)
+        self.assertIn('把节奏和选择留给她', msg_mir)
 
         snap_silent = BodyMirrorSnapshot(
             utterance_text='',
@@ -216,8 +216,8 @@ class TestDelayedCreditEvidenceAndBaseline(unittest.TestCase):
             **common,
         )
         msg_long = format_caregiver_turn(snap_long, perspective_mode='book_only', trigger_kind='child_spoke')
-        self.assertNotIn('留出澄清空间', msg_long)
-        self.assertNotIn('把谈什么交还给她', msg_long)
+        self.assertNotIn('留出空间', msg_long)
+        self.assertNotIn('把节奏和选择留给她', msg_long)
 
 
 if __name__ == '__main__':

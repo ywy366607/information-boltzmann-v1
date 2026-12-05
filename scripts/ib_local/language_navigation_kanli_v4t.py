@@ -63,6 +63,9 @@ class TypedWoodEngine(RepresentativeWitnessEngine):
 
     def step(self,directions,age_ablate=False):
         out = super().step(directions,age_ablate)
+        return self.finish_match_prediction(out)
+
+    def finish_match_prediction(self, out):
         choice = self._pending_record['choice']
         p = self._forecast['used'][choice,2]
         raw = self._forecast['raw'][choice,2]

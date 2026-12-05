@@ -1,0 +1,94 @@
+{
+  "scope": "last three simplifications; fixed virtual clock; step_body wall time (wait sleep, startup, checkpoints and evaluation excluded)",
+  "source": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+  "cycle": 12653,
+  "warmup": 4,
+  "measured_calls": 24,
+  "raw_directory": "scratch\\whole-en-1sx0mqkc",
+  "summary": {
+    "before": {
+      "seconds": 72.16572530008852,
+      "external_bytes": 6400,
+      "bytes_per_second": 88.68475960557066,
+      "updates": 25,
+      "self_bytes": 62,
+      "receive_seconds": 59.436555300082546,
+      "mse": [
+        0.453071653842926,
+        0.4764905571937561,
+        0.61794513463974,
+        0.3221193552017212
+      ],
+      "nll": [
+        1.468975305557251,
+        0.0,
+        1.5351214408874512,
+        1.6106219291687012,
+        1.4035776853561401
+      ],
+      "hash_count": 4,
+      "linked": [
+        [
+          "action:297",
+          "action:300"
+        ],
+        [
+          "action:300",
+          "action:301",
+          "action:304"
+        ],
+        [
+          "action:304",
+          "action:306"
+        ],
+        [
+          "action:306",
+          "action:307",
+          "action:308"
+        ]
+      ]
+    },
+    "current": {
+      "seconds": 73.50567180011421,
+      "external_bytes": 6400,
+      "bytes_per_second": 87.06811111669964,
+      "updates": 25,
+      "self_bytes": 62,
+      "receive_seconds": 61.18802879995201,
+      "mse": [
+        0.453076034784317,
+        0.4748572111129761,
+        0.6165540218353271,
+        0.31694579124450684
+      ],
+      "nll": [
+        1.4689658880233765,
+        0.0,
+        1.5351192951202393,
+        1.6106339693069458,
+        1.403576135635376
+      ],
+      "hash_count": 4,
+      "linked": [
+        [
+          "action:297",
+          "action:300"
+        ],
+        [
+          "action:300",
+          "action:301",
+          "action:304"
+        ],
+        [
+          "action:304",
+          "action:306"
+        ],
+        [
+          "action:306",
+          "action:307",
+          "action:308"
+        ]
+      ]
+    }
+  }
+}

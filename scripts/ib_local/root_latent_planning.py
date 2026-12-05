@@ -153,7 +153,13 @@ def plan_root_intent(engine, h: torch.Tensor, context: torch.Tensor) -> torch.Te
         packs = [lap.packet(engine, state, pre, proposal, candidates[j:j+1], 1) for j in range(k)]
         estimated, novelty = lap.predict(engine, packs)
         width = pre.shape[-1]
-        hat_actions = pre + estimated[:, width:2 * width]
+        raw_hat_actions = pre + estimated[:, width:2 * width]
+        hat_actions = raw_hat_actions
+        if (getattr(engine.world, 'event_world_v21', None) is not None
+                and getattr(engine, '_event_receive_batch', None) is None):
+            hat_actions = model.gaze_pointer.recipient_action(
+                raw_hat_actions, engine._event_recipient_keys,
+                getattr(engine, '_event_reference_key', None))
         source = pre.expand_as(hat_actions)
         momentum = p_vec.expand(k, -1)
         forecast = imagine(
@@ -197,7 +203,7 @@ def plan_root_intent(engine, h: torch.Tensor, context: torch.Tensor) -> torch.Te
         st['latent_single_count'] = int(st['latent_single_count']) + 1
         steer_scale = float(st['intent_steer_scale'])
         if steer_scale > 0.0 and hasattr(model, 'question_reactivation'):
-            win_action = hat_actions[selected_idx:selected_idx + 1]
+            win_action = raw_hat_actions[selected_idx:selected_idx + 1]
             z_delta = model.encoder(win_action) - model.encoder(pre)
             steer = steer_scale * model.question_reactivation(z_delta)
             out_context = context + steer

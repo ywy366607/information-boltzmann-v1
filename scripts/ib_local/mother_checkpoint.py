@@ -8,7 +8,6 @@ import shutil
 from pathlib import Path
 
 from scripts.ib_local import navigation_checkpoint
-from scripts.ib_local import run_navigation_residual_wood as legacy
 
 
 class ChunkedWriter:
@@ -75,39 +74,36 @@ def save(engine, output, cycle, config, *, streamed_hash=True):
     require_checkpoint_space(output, archive_bytes)
     if archive is not None:
         config['causal_archive'] = archive.checkpoint(output)
-    original_open = legacy.gzip.open
     written = {}
 
     def bounded_open(filename, mode='rb', *args, **kwargs):
         if mode=='wb' and config.get('checkpoint_compression_level') is not None:
             kwargs['compresslevel']=config['checkpoint_compression_level']
         if mode != 'wb':
-            return original_open(filename, mode, *args, **kwargs)
+            return gzip.open(filename, mode, *args, **kwargs)
         compression = config.get('checkpoint_compressor', {})
         if not streamed_hash and compression.get('backend', 'gzip') == 'gzip':
-            return _WriterContext(original_open(filename, mode, *args, **kwargs))
+            return _WriterContext(gzip.open(filename, mode, *args, **kwargs))
         stream = _HashedWriterContext(filename, *args, compression=compression, **kwargs)
         if streamed_hash:
             written[Path(filename).resolve()] = stream
         return stream
 
     try:
-        legacy.gzip.open = bounded_open
-        navigation_checkpoint.save(engine, output, cycle, config)
+        export_world = getattr(engine.world, 'checkpoint_state_dict', None)
+        world = (export_world or engine.world.state_dict)()
+        navigation_checkpoint.save(engine, output, cycle, config, open_stream=bounded_open, world_state=world)
     except BaseException:
         if previous_archive is None:
             config.pop('causal_archive', None)
         else:
             config['causal_archive'] = previous_archive
         raise
-    finally:
-        legacy.gzip.open = original_open
     if config.get('body_growth') is not None or config.get('native_body') is not None:
         # A hash-bound sidecar lets restore read configuration and caregiver
         # state without loading the entire 0.8GB body twice. The body checkpoint
         # remains authoritative; a missing/stale sidecar uses the old path.
         from scripts.ib_local.run_causal_water_reply import sha256_file
-        world=engine.world.checkpoint_state_dict()
         streamed = written.get((Path(output)/'last.tmp.gz').resolve())
         digest = streamed.digest if streamed is not None else sha256_file(Path(output)/'last.pt.gz')
         mother_world_preview = {}

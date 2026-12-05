@@ -84,19 +84,20 @@ question separate from the existing gradient estimate controlling read dose.
     return dict(records=accepted, stale=stale)
 
 
-def select_read_slots(memory, scores):
+def select_read_slots(memory, scores, *, topk=None):
     """Select using the same logits subsequently used by the live read.
 
 Return original similarity scores: read_logits adds preference exactly once
 and creates the current participation receipt. The top-k boundary is discrete.
 """
+    count = memory.topk if topk is None else topk
     preference = bounded_preference(memory)
     if not bool(preference.any()):
-        return scores.topk(memory.topk, dim=-1)
+        return scores.topk(count, dim=-1)
     from scripts.ib_local.learnable_precision_scales import effective_temperature
     rank = (scores / effective_temperature(memory) + preference).masked_fill(
         ~memory.occupied, -torch.inf)
-    slots = rank.topk(memory.topk, dim=-1).indices
+    slots = rank.topk(count, dim=-1).indices
     return scores.gather(-1, slots), slots
 
 

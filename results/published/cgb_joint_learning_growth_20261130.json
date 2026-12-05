@@ -1,0 +1,337 @@
+{
+  "date": "2026-11-30",
+  "kind": "same_individual_single_continuous_growth",
+  "source": {
+    "path": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_memory_expansion_12940_20261130\\last.pt.gz",
+    "sha256": "06b769ae391cc0e68307c3ed06516a3213466a15227d64863994ac11be4d8bf5",
+    "cycle": 12940
+  },
+  "output": {
+    "checkpoint": "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\continuation_fast\\life\\body\\last.pt.gz",
+    "sha256": "65d6141e860476f2548f15a6537b52fbb9b0cf842936c647f73522f40c736a36",
+    "cycle": 13073
+  },
+  "stopping": "scheduled caregiver cap of 32 reached at 63 completed learning boundaries, below target64; no further growth run",
+  "counts": {
+    "boundaries": 63,
+    "training_updates": 125,
+    "zero_update_schedules": 70,
+    "express": 32,
+    "receive": 31,
+    "calm": 0,
+    "polls": 1,
+    "external_bytes": 2864,
+    "references": 13,
+    "exchanges": 13,
+    "linked_replies": 27
+  },
+  "timing": {
+    "life": {
+      "full_wall_seconds": 543.714731299995,
+      "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+      "life_seconds": 511.19,
+      "save_seconds": 7.609,
+      "peak_vram_gib": 2.3422,
+      "run_external_bytes": 2864,
+      "bytes_per_second": 5.6,
+      "run_calm_pieces": 0,
+      "run_executive_spikes": 63,
+      "mean_calm_seconds": null,
+      "mean_exec_seconds": 3.8372
+    },
+    "worker_full_seconds": 543.7229570999989,
+    "failed_initial_loading": "loading_attempt.json; no world event/update; its launch was stopped and replaced by single-inflation disk spool; preparation cost not hidden"
+  },
+  "shared_learning": {
+    "schema": 7,
+    "updates_with_report": 63,
+    "query_predictions": 73,
+    "queries_with_strictly_earlier_support": 27,
+    "support_histogram": {
+      "0": 46,
+      "5": 2,
+      "6": 2,
+      "1": 15,
+      "2": 4,
+      "3": 2,
+      "4": 2
+    },
+    "beneficial_compressions": 56,
+    "applications": [
+      {
+        "identity": "unknown:6908",
+        "application": {
+          "origin": "unknown:6898",
+          "version": 5
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6911",
+        "application": {
+          "origin": "unknown:6908",
+          "version": 3,
+          "goal": "episode:7498"
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6913",
+        "application": {
+          "origin": "unknown:6912",
+          "version": 1
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6914",
+        "application": {
+          "origin": "unknown:6913",
+          "version": 1
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6917",
+        "application": {
+          "origin": "unknown:6916",
+          "version": 1
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6919",
+        "application": {
+          "origin": "unknown:6915",
+          "version": 1
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6920",
+        "application": {
+          "origin": "unknown:6919",
+          "version": 1
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6921",
+        "application": {
+          "origin": "unknown:6920",
+          "version": 1,
+          "goal": "episode:8715"
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6922",
+        "application": {
+          "origin": "unknown:6921",
+          "version": 1
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6924",
+        "application": {
+          "origin": "unknown:6923",
+          "version": 2,
+          "goal": "episode:8715"
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6925",
+        "application": {
+          "origin": "unknown:6924",
+          "version": 1
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6926",
+        "application": {
+          "origin": "unknown:6925",
+          "version": 1,
+          "goal": "episode:8716"
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6928",
+        "application": {
+          "origin": "unknown:6914",
+          "version": 1,
+          "goal": "episode:8720"
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6929",
+        "application": {
+          "origin": "unknown:6928",
+          "version": 2
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6930",
+        "application": {
+          "origin": "unknown:6929",
+          "version": 1,
+          "goal": "episode:5637"
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6931",
+        "application": {
+          "origin": "unknown:6927",
+          "version": 2
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6932",
+        "application": {
+          "origin": "unknown:6931",
+          "version": 1,
+          "goal": "episode:8699"
+        },
+        "issued": true,
+        "received": true,
+        "verified": true
+      },
+      {
+        "identity": "unknown:6934",
+        "application": {
+          "origin": "unknown:6933",
+          "version": 1,
+          "goal": "episode:8723"
+        },
+        "issued": true,
+        "received": false,
+        "verified": false
+      }
+    ],
+    "later_fact_uses": [
+      {
+        "fact": "episode:8702",
+        "origin": "unknown:6909",
+        "later": "unknown:6909",
+        "benefit": 0.1887940615415573
+      },
+      {
+        "fact": "episode:8725",
+        "origin": "unknown:6923",
+        "later": "unknown:6923",
+        "benefit": 0.22095946595072746
+      },
+      {
+        "fact": "episode:8731",
+        "origin": "unknown:6927",
+        "later": "unknown:6927",
+        "benefit": 0.19601384550333023
+      },
+      {
+        "fact": "episode:8734",
+        "origin": "unknown:6928",
+        "later": "unknown:6928",
+        "benefit": 0.13897531107068062
+      },
+      {
+        "fact": "episode:8740",
+        "origin": "unknown:6930",
+        "later": "unknown:6930",
+        "benefit": 0.14351488556712866
+      }
+    ],
+    "cross_unknown_later_uses": [],
+    "conditional_lookahead_weights": {
+      "None": 1,
+      "0.0": 62
+    }
+  },
+  "sealed_response_diagnostic": [
+    {
+      "boundaries": 0,
+      "accuracy": 0.375,
+      "mean_margin": -0.004133564754304736
+    },
+    {
+      "boundaries": 16,
+      "accuracy": 0.375,
+      "mean_margin": -0.004794921561553964
+    },
+    {
+      "boundaries": 32,
+      "accuracy": 0.375,
+      "mean_margin": -0.0050153901806351125
+    },
+    {
+      "boundaries": 48,
+      "accuracy": 0.375,
+      "mean_margin": -0.0035849275842305406
+    }
+  ],
+  "incremental_provider_usage": {
+    "reply_usage": {
+      "prompt_tokens": 383596,
+      "completion_tokens": 614,
+      "cache_hit_tokens": 375424,
+      "cache_miss_tokens": 8172,
+      "total_tokens": 384210
+    },
+    "summary_usage": null,
+    "source_counts": {
+      "api": 32,
+      "local": 0,
+      "shared": 0
+    },
+    "api_calls": 32,
+    "failures": 0
+  },
+  "cache_hit_fraction": 0.9786963367709778,
+  "reading": {
+    "calm_pieces": 0,
+    "source_cursor_before": 4310,
+    "source_cursor_after": 4310,
+    "description": "real response learning; no new calm book piece or dialogue corpus advancement"
+  },
+  "interpretation": "actual earlier-support learning and shared compression occurred; sealed contrast stayed3/8; empirical extra lookahead weight0; task-level independent relearning cost and power-law escape not established by this window",
+  "post_run_native_adoption": "cgb_native_learning_adoption_13073_20261130.json",
+  "post_run_source_changes": "issued geometry transport developed only after completed growth; original run manifest hashes remain historical"
+}

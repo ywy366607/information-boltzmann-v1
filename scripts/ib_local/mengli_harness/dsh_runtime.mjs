@@ -45,7 +45,8 @@ function settingsOf(settings = {}) {
     profile &&
     resolved.model === DEFAULT_SETTINGS.model &&
     [0.7, 1.0, 1.3].includes(resolved.temperature) &&
-    [120, 180, 240].includes(resolved.max_tokens) &&
+    Number.isSafeInteger(resolved.max_tokens) && resolved.max_tokens > 0 &&
+    resolved.max_tokens + (resolved.retain_tokens ?? 0) + resolved.headroom_tokens < resolved.context_tokens &&
     resolved.headroom_tokens === profile.headroom_tokens &&
     profile.retain_tokens.includes(resolved.retain_tokens) &&
     profile.summary_tokens.includes(resolved.summary_tokens)
@@ -248,27 +249,27 @@ class DshRuntime {
       requireValue(typeof checkpoint_ref.session_id === 'string', 'INVALID_CHECKPOINT', 'Missing session identity');
       config = readJson(this.configFile(checkpoint_ref.session_id));
       requireValue(config, 'UNKNOWN_SESSION', 'Session does not belong to this harness data root', 404);
-      const windowResizeOnly = (
+      const budgetResize = (
         config.owner_branch !== branch_id &&
         resolved.model === config.settings.model &&
         resolved.temperature === config.settings.temperature &&
-        resolved.max_tokens === config.settings.max_tokens &&
-        (resolved.context_tokens !== config.settings.context_tokens || resolved.retain_tokens !== config.settings.retain_tokens)
+        (resolved.context_tokens !== config.settings.context_tokens || resolved.retain_tokens !== config.settings.retain_tokens ||
+          resolved.max_tokens !== config.settings.max_tokens)
       );
-      requireValue(same(config.settings, resolved) || windowResizeOnly, 'SETTINGS_MISMATCH', 'Restore settings differ from the stored session');
+      requireValue(same(config.settings, resolved) || budgetResize, 'SETTINGS_MISMATCH', 'Restore settings differ from the stored session');
       const events = await this.events(checkpoint_ref.session_id);
       const prefix = validateRef(checkpoint_ref, events);
       const anotherBranch = config.owner_branch !== branch_id;
       const hasTail = events.slice(prefix.length).some(event => event.type !== 'session/end-seed');
       const oldContextTokens = config.settings.context_tokens;
       let resizedCompacted = false;
-      if (hasTail || anotherBranch || windowResizeOnly) {
+      if (hasTail || anotherBranch) {
         config = { ...config, owner_branch: branch_id, settings: resolved };
         agent = await this.createSession(config, prefix, checkpoint_ref.session_id);
         // When downsizing the context window (e.g. 512K -> 64K for economical KV-cache cycling),
         // compact the inherited prefix ONCE under the old window ceiling so Mother's full memory
         // is distilled without losing continuity or triggering CONTEXT_BUDGET.
-        if (windowResizeOnly && resolved.context_tokens < oldContextTokens) {
+        if (budgetResize && resolved.context_tokens < oldContextTokens) {
           const measured = this.ctx.tokenMeter.measure(agent.session).totalTokens;
           const targetThreshold = Math.floor(resolved.context_tokens * 0.8);
           if (measured + resolved.max_tokens + resolved.headroom_tokens > targetThreshold) {
@@ -330,8 +331,16 @@ class DshRuntime {
     }
     return seed;
   }
-  prepare(request) { return this.run(() => this._prepare(request)); }
-  async _prepare({ branch_id, checkpoint_ref, step_id, transcript }) {
+  prepare(request, speak = null) { return this.run(() => this._prepare(request, speak)); }
+  cancelSpeech({ branch_id, step_id }) {
+    const turn = this.activeSpeech;
+    if (!turn || turn.branch !== branch_id || turn.step !== step_id) return { cancelled: false };
+    if (turn.agent.status !== 'running') return { cancelled: false };
+    turn.interrupted = true;
+    turn.agent.cancel({ kind: 'user', reason: 'The listener took the floor' });
+    return { cancelled: true };
+  }
+  async _prepare({ branch_id, checkpoint_ref, step_id, transcript }, speak) {
     requireValue(typeof step_id === 'string' && step_id.length > 0 && typeof transcript === 'string', 'INVALID_REQUEST', 'prepare requires step_id and transcript strings');
     const state = this.state(branch_id);
     requireValue(same(state.checkpoint_ref, checkpoint_ref), 'CHECKPOINT_MISMATCH', 'Prepare must use the current committed checkpoint');
@@ -356,6 +365,10 @@ class DshRuntime {
     this.save(state);
     this.calls.length = 0;
     const callStart = 0;
+    if (speak) {
+      this.activeSpeech = { branch: branch_id, step: step_id, agent };
+      this.adapter.speechObservers.set(agent.session.id, speak);
+    }
     try {
       agent.followup({ id: randomUUID(), role: 'user', content: text(transcript), source: { kind: 'mengli-child' } });
       await agent.whenIdle();
@@ -364,14 +377,19 @@ class DshRuntime {
       const fresh = events.slice(baseEvents.length);
       const end = fresh.findLast(event => event.type === 'turn/end');
       const assistant = fresh.findLast(event => event.type === 'assistant/message');
-      requireValue(end?.data.reason.kind === 'completed' && assistant && !assistant.data.interrupted,
-        end?.data.reason.kind === 'max-tokens' ? 'MAX_TOKENS' : end?.data.reason.error?.code ?? 'GENERATION_FAILED',
+      const endKind = end?.data.reason?.kind;
+      const speechEnd = speak ? (this.activeSpeech.interrupted ? 'interrupted' :
+        ({ completed: 'finished', 'max-tokens': 'budget' })[endKind]) : null;
+      requireValue((endKind === 'completed' && assistant && !assistant.data.interrupted) ||
+        (speak && (speechEnd === 'interrupted' || (speechEnd === 'budget' && assistant))),
+        endKind === 'max-tokens' ? 'MAX_TOKENS' : end?.data.reason?.error?.code ?? 'GENERATION_FAILED',
         'Caregiver turn did not finish normally', 502);
-      const raw = assistant.data.message.content.filter(block => block.type === 'text').map(block => block.text).join('');
-      requireValue(raw.trim().length > 0, 'EMPTY_REPLY', 'Caregiver returned no usable text', 502);
+      const raw = assistant?.data.message.content.filter(block => block.type === 'text').map(block => block.text).join('') ?? '';
+      requireValue(raw.trim().length > 0 || speechEnd === 'interrupted', 'EMPTY_REPLY', 'Caregiver returned no usable text', 502);
       const telemetry = this.telemetry(agent, callStart);
       const response = { step_id, receipt_id: `${branch_id}:${step_id}`, raw, delivered: raw.trim(),
         source: telemetry.source, usage: telemetry.api_usage, result_ref: refFor(state.session_id, events), telemetry };
+      if (speechEnd) response.speech_end = speechEnd;
       Object.assign(pending, { status: 'prepared', raw, delivered: response.delivered, result_ref: response.result_ref, usage: response.usage, response });
       this.account(state);
       response.usage_totals = state.usage_totals;
@@ -383,6 +401,11 @@ class DshRuntime {
       this.account(state);
       this.save(state);
       throw error;
+    } finally {
+      if (speak) {
+        this.adapter.speechObservers.delete(agent.session.id);
+        this.activeSpeech = null;
+      }
     }
   }
   commit(request) { return this.run(() => this._commit(request)); }

@@ -32,6 +32,24 @@ export function publicUsage(usage) {
   };
 }
 
+async function* completionFrames(body) {
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let pending = '';
+  for await (const bytes of body) {
+    pending += decoder.decode(bytes, { stream: true });
+    let newline;
+    while ((newline = pending.indexOf('\n')) >= 0) {
+      const line = pending.slice(0, newline).trimEnd();
+      pending = pending.slice(newline + 1);
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data === '[DONE]') return;
+      if (data) yield JSON.parse(data);
+    }
+  }
+  decoder.decode();
+}
+
 // A single cache at the actual transport boundary. No session state is shared.
 export class DeepSeekChatAdapter extends LlmAdapter {
   constructor({ cachePath, tokenMeter, fetchImpl = globalThis.fetch, onCall = () => {} }) {
@@ -42,6 +60,7 @@ export class DeepSeekChatAdapter extends LlmAdapter {
     this.localKeys = new Set();
     this.sessionContextWindows = new Map();
     this.sessionTemperatures = new Map();
+    this.speechObservers = new Map();
     this.defaultContextWindow = 8192;
     this.db = new DatabaseSync(cachePath);
     this.db.exec('CREATE TABLE IF NOT EXISTS chat_wire_v1 (key TEXT PRIMARY KEY, response TEXT NOT NULL, created INTEGER NOT NULL)');
@@ -86,6 +105,7 @@ export class DeepSeekChatAdapter extends LlmAdapter {
     });
     if (options.system) messages.unshift({ role: 'system', content: options.system });
     const isConversation = !options.purpose || options.purpose === 'conversation';
+    const speak = isConversation ? this.speechObservers.get(options.sessionId) : null;
     const enableThinking = isConversation && process.env.MENGLI_MOTHER_THINKING === '1';
     const baseMaxTokens = options.maxTokens ?? (options.purpose === 'compaction' ? 1536 : options.purpose === 'reflection' ? 600 : 120);
     const maxTokens = enableThinking ? Math.max(baseMaxTokens, 1024) : baseMaxTokens;
@@ -100,13 +120,14 @@ export class DeepSeekChatAdapter extends LlmAdapter {
     const body = {
       model: options.model, messages,
       temperature: options.temperature ?? (isConversation ? this.sessionTemperatures.get(options.sessionId) ?? 1.0 : 1.0),
-      max_tokens: maxTokens, stream: false,
+      max_tokens: maxTokens, stream: Boolean(speak),
+      ...(speak ? { stream_options: { include_usage: true } } : {}),
       thinking: { type: enableThinking ? 'enabled' : 'disabled' },
     };
     const url = 'https://api.deepseek.com/chat/completions';
     const key = createHash('sha256').update(JSON.stringify({ namespace: 'mengli-chat-wire-v1', transport: url, body })).digest('hex');
     const row = this.db.prepare('SELECT response FROM chat_wire_v1 WHERE key=?').get(key);
-    let response, source;
+    let response, source, streamed = false;
     const started = performance.now();
     const report = (usage, failed = false) => this.onCall({
       session_id: options.sessionId, purpose: options.purpose ?? 'conversation', source,
@@ -135,14 +156,45 @@ export class DeepSeekChatAdapter extends LlmAdapter {
         report(null, true);
         throw new LlmError(`DeepSeek HTTP ${res.status}`, 'PROVIDER_HTTP', { status: res.status });
       }
-      try { response = await res.json(); } catch {
-        report(null, true);
-        throw new LlmError('DeepSeek returned invalid JSON', 'PROVIDER_RESPONSE');
+      if (speak) {
+        let raw = '', finish, wireUsage, startedBlock = false;
+        const deltas = [];
+        try {
+          for await (const frame of completionFrames(res.body)) {
+            options.signal?.throwIfAborted();
+            const choice = frame.choices?.[0];
+            if (choice?.delta?.tool_calls?.length) throw new Error('Unsupported streamed tool call');
+            const delta = choice?.delta?.content;
+            if (typeof delta === 'string' && delta) {
+              if (!startedBlock) {
+                yield { type: 'block-start', index: 0, blockType: 'text' };
+                startedBlock = true;
+              }
+              raw += delta;
+              deltas.push(delta);
+              yield { type: 'text-delta', index: 0, text: delta };
+              speak(delta);
+            }
+            if (choice?.finish_reason != null) finish = choice.finish_reason;
+            if (frame.usage) wireUsage = frame.usage;
+          }
+        } catch (error) {
+          report(normalizeUsage(wireUsage), !options.signal?.aborted);
+          if (options.signal?.aborted) throw error;
+          throw new LlmError('DeepSeek speech stream ended unexpectedly', 'PROVIDER_STREAM');
+        }
+        response = { choices: [{ message: { content: raw }, finish_reason: finish }], usage: wireUsage, deltas };
+        streamed = startedBlock;
+      } else {
+        try { response = await res.json(); } catch {
+          report(null, true);
+          throw new LlmError('DeepSeek returned invalid JSON', 'PROVIDER_RESPONSE');
+        }
       }
     }
     const usage = normalizeUsage(response.usage);
     const choice = response.choices?.[0];
-    if (choice?.finish_reason !== 'stop') {
+    if (choice?.finish_reason !== 'stop' && !(speak && choice?.finish_reason === 'length')) {
       report(usage, true);
       throw new LlmError('DeepSeek reply did not finish normally', choice?.finish_reason === 'length' ? 'MAX_TOKENS' : 'PROVIDER_FINISH');
     }
@@ -150,7 +202,7 @@ export class DeepSeekChatAdapter extends LlmAdapter {
       report(usage, true);
       throw new LlmError('DeepSeek returned no usable text reply', 'EMPTY_REPLY');
     }
-    if (!row) {
+    if (!row && (!speak || choice.finish_reason === 'stop')) {
       // Concurrent processes return the first durable real sample, never overwrite it.
       this.db.prepare('INSERT OR IGNORE INTO chat_wire_v1 VALUES(?,?,?)').run(key, JSON.stringify(response), Date.now());
       response = JSON.parse(this.db.prepare('SELECT response FROM chat_wire_v1 WHERE key=?').get(key).response);
@@ -160,11 +212,18 @@ export class DeepSeekChatAdapter extends LlmAdapter {
     if (this.localKeys.size > 2048) this.localKeys.delete(this.localKeys.values().next().value);
     report(usage);
     const raw = response.choices[0].message.content;
-    yield { type: 'block-start', index: 0, blockType: 'text' };
-    yield { type: 'text-delta', index: 0, text: raw };
+    if (!streamed) {
+      yield { type: 'block-start', index: 0, blockType: 'text' };
+      for (const delta of response.deltas ?? [raw]) {
+        options.signal?.throwIfAborted();
+        yield { type: 'text-delta', index: 0, text: delta };
+        speak?.(delta);
+      }
+    }
     yield { type: 'block-end', index: 0, block: { type: 'text', text: raw } };
     if (usage && source === 'api') yield { type: 'usage', usage };
-    yield { type: 'finish', reason: { kind: 'stop' }, replayState: { response: { source, cache_key: key } } };
+    yield { type: 'finish', reason: { kind: choice.finish_reason === 'length' ? 'max-tokens' : 'stop' },
+      replayState: { response: { source, cache_key: key } } };
   }
 
   close() { this.db.close(); }

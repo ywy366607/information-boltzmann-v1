@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\continuation_contact_pair_20261129\\literal\\runtime",
+      "bytes": 241763072,
+      "files": 6
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\continuation_contact_pair_utf8_20261129\\literal\\runtime",
+      "bytes": 241763072,
+      "files": 6
+    },
+    {
+      "path": "D:\\information-boltzmann-v1\\scratch\\continuation_contact_pair_utf8_20261129\\exchange\\runtime",
+      "bytes": 241763072,
+      "files": 6
+    }
+  ],
+  "bytes_removed": 725289216,
+  "retained": "Both complete learned body checkpoints, causal archives, all metrics/outbox/logs, failed attempt evidence and original source"
+}

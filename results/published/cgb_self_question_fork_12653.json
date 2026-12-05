@@ -1,0 +1,559 @@
+{
+  "preview-a": {
+    "source": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "cycle": 12653,
+    "arm": "preview",
+    "origin": "action:353",
+    "roles": {
+      "subject": "continuing_body",
+      "receiver": "mother",
+      "identity": 4729,
+      "generation": 35,
+      "version": 102,
+      "open": [
+        "mother"
+      ],
+      "bound": [
+        "action",
+        "condition"
+      ],
+      "unknown_identity": "unknown:6864",
+      "anchor_identity": "episode:8584",
+      "anchor_slot": 2717,
+      "anchor_stamp": 20058348,
+      "unknown_version": 1,
+      "binding_signature": "e375ee4d5dcf5ffe0746d2533543713f0e80c0f4b5a0c33c1a56225927aab6f5",
+      "resumed_unknown": true
+    },
+    "pre_question": {
+      "candidate_count": 5,
+      "selected": 3,
+      "selection_value": [
+        0.20957809686660767,
+        0.26729923486709595,
+        0.14843524992465973,
+        1.0607739686965942,
+        0.9981154799461365
+      ],
+      "question_probabilities": [
+        0.11258606612682343,
+        0.1292903572320938,
+        0.08799444139003754,
+        0.3463676869869232,
+        0.3237614631652832
+      ],
+      "runtime": "actual typed question; superseded mother-only menu elided"
+    },
+    "route": [
+      "mother",
+      "book"
+    ],
+    "utterance": "I",
+    "rows": [],
+    "conditional_next": [
+      {
+        "role": "mother",
+        "identity": "unknown:6864",
+        "question_probabilities": [
+          0.1305607408285141,
+          0.1193181574344635,
+          0.10148373991250992,
+          0.1554153859615326,
+          0.4932219684123993
+        ],
+        "preferred_program": 503,
+        "proposal_probability": [
+          0.25021231174468994,
+          0.2500777542591095,
+          0.2498924285173416,
+          0.24981752038002014
+        ]
+      },
+      {
+        "role": "mother",
+        "identity": "unknown:6864",
+        "question_probabilities": [
+          0.18027028441429138,
+          0.15165798366069794,
+          0.12128713726997375,
+          0.5467845797538757
+        ],
+        "preferred_program": 3047,
+        "proposal_probability": [
+          0.24251040816307068,
+          0.25245338678359985,
+          0.2526211440563202,
+          0.2524150609970093
+        ]
+      }
+    ]
+  },
+  "actual-b": {
+    "source": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "cycle": 12653,
+    "arm": "actual",
+    "origin": "action:353",
+    "roles": {
+      "subject": "continuing_body",
+      "receiver": "mother",
+      "identity": 4729,
+      "generation": 35,
+      "version": 102,
+      "open": [
+        "mother"
+      ],
+      "bound": [
+        "action",
+        "condition"
+      ],
+      "unknown_identity": "unknown:6864",
+      "anchor_identity": "episode:8584",
+      "anchor_slot": 2717,
+      "anchor_stamp": 20058348,
+      "unknown_version": 1,
+      "binding_signature": "e375ee4d5dcf5ffe0746d2533543713f0e80c0f4b5a0c33c1a56225927aab6f5",
+      "resumed_unknown": true
+    },
+    "pre_question": {
+      "candidate_count": 5,
+      "selected": 3,
+      "selection_value": [
+        0.20957809686660767,
+        0.26729923486709595,
+        0.14843524992465973,
+        1.0607739686965942,
+        0.9981154799461365
+      ],
+      "question_probabilities": [
+        0.11258606612682343,
+        0.1292903572320938,
+        0.08799444139003754,
+        0.3463676869869232,
+        0.3237614631652832
+      ],
+      "runtime": "actual typed question; superseded mother-only menu elided"
+    },
+    "route": [
+      "mother",
+      "book"
+    ],
+    "utterance": "I",
+    "rows": [
+      {
+        "i": 0,
+        "phase": "receive",
+        "kind": null,
+        "consumed": [
+          "event:486"
+        ],
+        "objects": [
+          "mother"
+        ],
+        "unknown": "unknown:6864",
+        "role": "mother",
+        "anchor": "episode:8584",
+        "revision": 8631,
+        "recipients": null,
+        "send": null,
+        "speech": "",
+        "choice": "generate",
+        "probabilities": null
+      },
+      {
+        "i": 1,
+        "phase": null,
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": null,
+        "role": null,
+        "anchor": null,
+        "revision": null,
+        "recipients": null,
+        "send": null,
+        "speech": null,
+        "choice": null,
+        "probabilities": null
+      },
+      {
+        "i": 2,
+        "phase": "express",
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": "unknown:6866",
+        "role": "condition",
+        "anchor": "episode:8608",
+        "revision": null,
+        "recipients": [
+          "mother"
+        ],
+        "send": "action:354",
+        "speech": "鼠本币号兰课——赢谢",
+        "choice": "generate",
+        "probabilities": [
+          0.18079115450382233,
+          0.20289656519889832,
+          0.1261732429265976,
+          0.16726607084274292,
+          0.32287299633026123
+        ]
+      }
+    ],
+    "incoming": "\"I\" 一个音，妈妈听到了。这页你已经细细读了好久了，想不想让妈妈帮你翻过去？\n"
+  },
+  "other-b": {
+    "source": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "cycle": 12653,
+    "arm": "other",
+    "origin": "action:353",
+    "roles": {
+      "subject": "continuing_body",
+      "receiver": "mother",
+      "identity": 4729,
+      "generation": 35,
+      "version": 102,
+      "open": [
+        "mother"
+      ],
+      "bound": [
+        "action",
+        "condition"
+      ],
+      "unknown_identity": "unknown:6864",
+      "anchor_identity": "episode:8584",
+      "anchor_slot": 2717,
+      "anchor_stamp": 20058348,
+      "unknown_version": 1,
+      "binding_signature": "e375ee4d5dcf5ffe0746d2533543713f0e80c0f4b5a0c33c1a56225927aab6f5",
+      "resumed_unknown": true
+    },
+    "pre_question": {
+      "candidate_count": 5,
+      "selected": 3,
+      "selection_value": [
+        0.20957809686660767,
+        0.26729923486709595,
+        0.14843524992465973,
+        1.0607739686965942,
+        0.9981154799461365
+      ],
+      "question_probabilities": [
+        0.11258606612682343,
+        0.1292903572320938,
+        0.08799444139003754,
+        0.3463676869869232,
+        0.3237614631652832
+      ],
+      "runtime": "actual typed question; superseded mother-only menu elided"
+    },
+    "route": [
+      "mother",
+      "book"
+    ],
+    "utterance": "I",
+    "rows": [
+      {
+        "i": 0,
+        "phase": "receive",
+        "kind": null,
+        "consumed": [
+          "event:486"
+        ],
+        "objects": [
+          "mother"
+        ],
+        "unknown": "unknown:6864",
+        "role": "mother",
+        "anchor": "episode:8584",
+        "revision": 8631,
+        "recipients": null,
+        "send": null,
+        "speech": "",
+        "choice": "generate",
+        "probabilities": null
+      },
+      {
+        "i": 1,
+        "phase": null,
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": null,
+        "role": null,
+        "anchor": null,
+        "revision": null,
+        "recipients": null,
+        "send": null,
+        "speech": null,
+        "choice": null,
+        "probabilities": null
+      },
+      {
+        "i": 2,
+        "phase": "express",
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": "unknown:6866",
+        "role": "mother",
+        "anchor": "episode:8608",
+        "revision": null,
+        "recipients": [
+          "mother"
+        ],
+        "send": "action:354",
+        "speech": "鼠本币号兰课——赢谢",
+        "choice": "generate",
+        "probabilities": [
+          0.18786568939685822,
+          0.22086308896541595,
+          0.11398463696241379,
+          0.1696210354566574,
+          0.3076655864715576
+        ]
+      }
+    ],
+    "incoming": "\"I\" 一个音，妈妈听到了。这页读得太久了，你也有点急，想不想换个地方歇一歇？\n"
+  },
+  "actual-c": {
+    "source": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "cycle": 12653,
+    "arm": "actual",
+    "origin": "action:353",
+    "roles": {
+      "subject": "continuing_body",
+      "receiver": "mother",
+      "identity": 4729,
+      "generation": 35,
+      "version": 102,
+      "open": [
+        "mother"
+      ],
+      "bound": [
+        "action",
+        "condition"
+      ],
+      "unknown_identity": "unknown:6864",
+      "anchor_identity": "episode:8584",
+      "anchor_slot": 2717,
+      "anchor_stamp": 20058348,
+      "unknown_version": 1,
+      "binding_signature": "e375ee4d5dcf5ffe0746d2533543713f0e80c0f4b5a0c33c1a56225927aab6f5",
+      "resumed_unknown": true
+    },
+    "pre_question": {
+      "candidate_count": 5,
+      "selected": 3,
+      "selection_value": [
+        0.20957809686660767,
+        0.26729923486709595,
+        0.14843524992465973,
+        1.0607739686965942,
+        0.9981154799461365
+      ],
+      "question_probabilities": [
+        0.11258606612682343,
+        0.1292903572320938,
+        0.08799444139003754,
+        0.3463676869869232,
+        0.3237614631652832
+      ],
+      "runtime": "actual typed question; superseded mother-only menu elided"
+    },
+    "route": [
+      "mother",
+      "book"
+    ],
+    "utterance": "I",
+    "rows": [
+      {
+        "i": 0,
+        "phase": "receive",
+        "kind": null,
+        "consumed": [
+          "event:486"
+        ],
+        "objects": [
+          "mother"
+        ],
+        "unknown": "unknown:6864",
+        "role": "mother",
+        "signature": "e375ee4d5dcf5ffe0746d2533543713f0e80c0f4b5a0c33c1a56225927aab6f5",
+        "selected": null,
+        "anchor": "episode:8584",
+        "revision": 8631,
+        "recipients": null,
+        "send": null,
+        "speech": "",
+        "choice": "generate",
+        "probabilities": null
+      },
+      {
+        "i": 1,
+        "phase": null,
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": null,
+        "role": null,
+        "signature": null,
+        "selected": null,
+        "anchor": null,
+        "revision": null,
+        "recipients": null,
+        "send": null,
+        "speech": null,
+        "choice": null,
+        "probabilities": null
+      },
+      {
+        "i": 2,
+        "phase": "express",
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": "unknown:6866",
+        "role": "condition",
+        "signature": "75477ae4ad3f882ea742b2e2e13a1ec5507c921fea62211c0333dc48ceca9b45",
+        "selected": 2,
+        "anchor": "episode:8608",
+        "revision": null,
+        "recipients": [
+          "mother"
+        ],
+        "send": "action:354",
+        "speech": "鼠本币号兰课——赢谢",
+        "choice": "generate",
+        "probabilities": [
+          0.17879706621170044,
+          0.20129023492336273,
+          0.12608401477336884,
+          0.1685912013053894,
+          0.32523754239082336
+        ]
+      }
+    ],
+    "incoming": "\"I\" 一个音，妈妈听到了。这页你已经细细读了好久了，想不想让妈妈帮你翻过去？\n"
+  },
+  "other-c": {
+    "source": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "cycle": 12653,
+    "arm": "other",
+    "origin": "action:353",
+    "roles": {
+      "subject": "continuing_body",
+      "receiver": "mother",
+      "identity": 4729,
+      "generation": 35,
+      "version": 102,
+      "open": [
+        "mother"
+      ],
+      "bound": [
+        "action",
+        "condition"
+      ],
+      "unknown_identity": "unknown:6864",
+      "anchor_identity": "episode:8584",
+      "anchor_slot": 2717,
+      "anchor_stamp": 20058348,
+      "unknown_version": 1,
+      "binding_signature": "e375ee4d5dcf5ffe0746d2533543713f0e80c0f4b5a0c33c1a56225927aab6f5",
+      "resumed_unknown": true
+    },
+    "pre_question": {
+      "candidate_count": 5,
+      "selected": 3,
+      "selection_value": [
+        0.20957809686660767,
+        0.26729923486709595,
+        0.14843524992465973,
+        1.0607739686965942,
+        0.9981154799461365
+      ],
+      "question_probabilities": [
+        0.11258606612682343,
+        0.1292903572320938,
+        0.08799444139003754,
+        0.3463676869869232,
+        0.3237614631652832
+      ],
+      "runtime": "actual typed question; superseded mother-only menu elided"
+    },
+    "route": [
+      "mother",
+      "book"
+    ],
+    "utterance": "I",
+    "rows": [
+      {
+        "i": 0,
+        "phase": "receive",
+        "kind": null,
+        "consumed": [
+          "event:486"
+        ],
+        "objects": [
+          "mother"
+        ],
+        "unknown": "unknown:6864",
+        "role": "mother",
+        "signature": "e375ee4d5dcf5ffe0746d2533543713f0e80c0f4b5a0c33c1a56225927aab6f5",
+        "selected": null,
+        "anchor": "episode:8584",
+        "revision": 8631,
+        "recipients": null,
+        "send": null,
+        "speech": "",
+        "choice": "generate",
+        "probabilities": null
+      },
+      {
+        "i": 1,
+        "phase": null,
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": null,
+        "role": null,
+        "signature": null,
+        "selected": null,
+        "anchor": null,
+        "revision": null,
+        "recipients": null,
+        "send": null,
+        "speech": null,
+        "choice": null,
+        "probabilities": null
+      },
+      {
+        "i": 2,
+        "phase": "express",
+        "kind": null,
+        "consumed": [],
+        "objects": [],
+        "unknown": "unknown:6866",
+        "role": "condition",
+        "signature": "64906b25823585a241221b71ca050ace1780cb6f6566a51f1c84362d125c09e2",
+        "selected": 2,
+        "anchor": "episode:8608",
+        "revision": null,
+        "recipients": [
+          "mother"
+        ],
+        "send": "action:354",
+        "speech": "鼠本币号兰课——赢谢",
+        "choice": "generate",
+        "probabilities": [
+          0.18402662873268127,
+          0.216735377907753,
+          0.11633665859699249,
+          0.17341159284114838,
+          0.30948975682258606
+        ]
+      }
+    ],
+    "incoming": "\"I\" 一个音，妈妈听到了。这页读得太久了，你也有点急，想不想换个地方歇一歇？\n"
+  }
+}

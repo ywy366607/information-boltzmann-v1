@@ -44,7 +44,16 @@ episodes; no new example or optimizer step is manufactured.
                          m.wood_option[picked]))
     labels = torch.cat((target[3:4], m.wood_target[picked, 3].detach()))
     z, a = engine.model.encoder(source), engine.model.encoder(action)
-    raw = prediction(engine.model, z, a-z, options)[..., 3]
+    x = torch.cat((z, a-z, F.one_hot(options, 3).to(z)), -1)
+    res3 = engine.model.kanli.outcome(x)[..., 3]
+    c_base = engine.model._causal_use_value_evidence.bases()[options[:1], 3].detach()
+    if count > 0 and hasattr(m, 'wood_baseline'):
+        base3 = torch.cat((c_base, m.wood_baseline[picked, 3].detach()))
+    elif count > 0:
+        base3 = torch.cat((c_base, engine.model._causal_use_value_evidence.bases()[options[1:], 3].detach()))
+    else:
+        base3 = c_base
+    raw = base3 + res3
     loss = engine.outcome_weight * F.mse_loss(raw, labels)
     return loss, dict(schema=1, replay_samples=count, replay_slots=picked.tolist(),
         target_units='10*finite_U_nats_per_latent_coordinate',

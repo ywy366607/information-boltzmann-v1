@@ -18,6 +18,9 @@ class CurrentWitnessEngine(SharedContextWoodEngine):
     def step(self, directions, age_ablate=False):
         self._witness_readings = []
         out = super().step(directions, age_ablate)
+        return self.finish_witness(out)
+
+    def finish_witness(self, out):
         if len(self._witness_readings) != 2:
             raise RuntimeError('unexpected witness scoring cadence')
         (old_before, cur_before), (old_after, cur_after) = self._witness_readings

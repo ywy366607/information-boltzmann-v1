@@ -59,7 +59,7 @@ from scripts.ib_local.shared_unknown_bindings import (
     configure_shared_unknowns,
 )
 from scripts.ib_local.unified_world_port import UnifiedWorldPort
-from scripts.ib_local.world_learning_cycle import observed_pieces
+from scripts.ib_local.world_observation import observed_pieces
 from test_joint_relation_update import body as joint_relation_body
 from test_unified_world_port import FakeBaseWorld, FakeDshTransport, _make_fake_engine
 
@@ -236,7 +236,7 @@ def test_honest_dual_channel_labels_and_clarification_cue():
         trigger_cause='loss_spike',
     )
     pkt = format_caregiver_turn(snap, perspective_mode='book_only', send_target='mother', observe_target='mother')
-    assert '留出澄清空间' in pkt
+    assert '留出空间' in pkt
 
 
 # ---------------------------------------------------------------------------

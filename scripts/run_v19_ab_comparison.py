@@ -95,6 +95,7 @@ def main() -> int:
 
     common = [
         str(PYTHON), '-u', 'scripts/run_unified_mengli_life.py',
+        '--legacy-world',
         '--source', str(SOURCE_CKPT),
         '--budget-seconds', str(args.budget_seconds),
         '--eval-every-seconds', str(args.eval_every_seconds),

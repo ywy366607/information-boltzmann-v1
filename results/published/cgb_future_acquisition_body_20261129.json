@@ -1,0 +1,75 @@
+{
+  "kind": "actual_body_future_acquisition_component_not_capability_or_training",
+  "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+  "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "source_cycle": 12795,
+  "parameters": 31575259,
+  "load_seconds": 64.45491279999987,
+  "historical_unknown": "unknown:999",
+  "retained_fact_ids": [
+    "episode:104",
+    "episode:1321",
+    "episode:1523",
+    "episode:203",
+    "episode:263",
+    "episode:267",
+    "episode:283",
+    "episode:929"
+  ],
+  "compatible_completed_gain_facts": 3861,
+  "variants": {
+    "2": {
+      "values": [
+        -0.05697806924581528,
+        -0.05673135817050934
+      ],
+      "component_median_seconds": 0.05055249999713851,
+      "samples_seconds": [
+        0.05824720000236994,
+        0.04904280000118888,
+        0.05055249999713851
+      ]
+    },
+    "3": {
+      "values": [
+        0.24577966332435608,
+        0.22631226480007172
+      ],
+      "component_median_seconds": 0.17304430000149296,
+      "samples_seconds": [
+        0.1733189999977185,
+        0.17304430000149296,
+        0.1646136999988812
+      ]
+    }
+  },
+  "local_raw_use": [
+    -0.00569780683144927,
+    -0.005673135630786419
+  ],
+  "native_future_in_original_gain_units": [
+    0.37844717502593994,
+    0.3538045287132263
+  ],
+  "no_old_query_current": [
+    0.0,
+    0.0
+  ],
+  "no_old_query_future": [
+    0.37844717502593994,
+    0.3538045287132263
+  ],
+  "gamma": 0.8,
+  "model_unchanged": true,
+  "optimizer_unchanged": true,
+  "pending_and_table_unchanged": true,
+  "archive_unchanged": true,
+  "source_unchanged": true,
+  "optimizer_updates": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "note": "Historical support and original action displacements; no new chronology, functional accuracy or scaling result. Timing is TWO acquisition alternatives with existing response quadrature, not full-cycle throughput.",
+  "current_use_unchanged_decomposition_max_error": 7.450580596923828e-09,
+  "predicted_preference_reversed": true,
+  "preference_scope": "Two retained historical action alternatives; reversal describes internal model predictions, not a measured improvement in the next real world outcome."
+}

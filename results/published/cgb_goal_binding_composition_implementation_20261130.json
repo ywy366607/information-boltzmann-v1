@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-30",
+  "schema": 6,
+  "operation": "recalled conditional law A + other individually observed goal B + real current source -> concrete inverse action -> original expression/world/actual-outcome revision and delayed credit",
+  "old_contracts": "saved shared revision schemas 1-5 and issued pending states retain their semantics; original selection head and budgets used",
+  "learning": "desired goal is operand only; actual response drives original inverse likelihood, finite U, shared replay and delayed eligibility; no desired answer paid as evidence",
+  "math": {
+    "declarations": [
+      "inverse_reuse_bound",
+      "retained_goal_error",
+      "inverse_reuses_discrete_law",
+      "shared_family_excess_bound",
+      "known_operands_keep_law_scope",
+      "composed_known_law_semantics",
+      "reusable_law_invoice",
+      "reanchored_calls_no_error_product",
+      "shared_inverse_family_risk",
+      "adaptive_inverse_family_escape",
+      "original_evolve_inverse_family_escape"
+    ],
+    "compiled": true,
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "main": "original_evolve_inverse_family_escape",
+    "role": "uniform shared calibration/margin plus real conditional evidence -> family risk; actual original events invoice -> stretched exponential cost envelope",
+    "premises": [
+      "uniform law calibration covers the task family, not merely isolated prior contexts",
+      "feasible concrete candidate coverage and accurate actual realization/external readout",
+      "history-adapted real separating evidence and correct score-error charges",
+      "full cost polynomial, including world/teacher, failed work, verification and unfinished work",
+      "fixed infinite-task uncovered/decoder terms continue to use original growing-closure theorem"
+    ]
+  },
+  "verification": {
+    "pytest_passed": 111,
+    "pytest_seconds": 245.05,
+    "scope": "numerical production contracts including actual consequence commit and exact model/optimizer/pending restore; not a capability-training run"
+  },
+  "actual_body_report": "results\\published\\cgb_goal_binding_composition_body_20261130.json",
+  "costs": {
+    "menu_medians_seconds": {
+      "5": 0.02675170000293292,
+      "6": 0.031502500001806766
+    },
+    "interpretation": "alternating warmed component menus; actual serving/world work separately payable; no whole-body throughput or C_epsilon claim"
+  },
+  "new_networks": 0,
+  "new_parameter_groups": 0,
+  "new_rewards": 0,
+  "live_growth_updates": 0,
+  "paid_calls": 0,
+  "protected_original": {
+    "path": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+    "sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff"
+  },
+  "code_sha256": {
+    "scripts/ib_local/shared_unknown_bindings.py": "9720899268c12c22ecce17dcc174f2ba14133eb30198b64dc45796d7122a2e00",
+    "scripts/ib_local/finite_use_value.py": "dc36a87e47eae133510a0f172011a0d607a253fdb1e8f2765515eec2b6136e00",
+    "scripts/ib_local/navigation_causal_program.py": "5de0cafe40fe2c93bb04c2fe39c384c87bd67aed44b8e584fa92acd0caa2f53f",
+    "scripts/ib_local/run_causal_water_reply.py": "c057435e8887d1325ef04e8034bfaad0c0ef09069e162d41a6d13122bca76ec8",
+    "scripts/ib_local/run_mother_continuation.py": "0ddc0cb3d402d1e94bdd1a5c5278cd2185fd9d63462daebd4be6525dd322b9ec",
+    "scripts/run_unified_mengli_life.py": "0dbdd4b6ea91bd9821aa288e5c3fc8fa637de3e4925861df2b1c2172f632b8a9",
+    "scripts/check_goal_binding_composition_body.py": "95b041336a2d4b3b0e46bd028daa6347228022f1b0ded5647d594d773ad24354",
+    "tests/test_goal_binding_composition.py": "d4dc00734140148d3d24405a59fcf1edb9defb717e9408cff79829a3e4a51a30",
+    "tests/test_native_relation_checkpoint.py": "7d65b046092c6adea68b7606614239039e1efb5c1e61aa2f64b235044bb67f6b",
+    "lean/CGBAxioms/reviews/GoalBindingComposition.lean": "af7d1713bf5c0f4c1c3fa4148f6172fb37784962f163cf707526391f9bd0bbf5"
+  }
+}

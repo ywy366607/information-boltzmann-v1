@@ -34,6 +34,7 @@ from scripts.ib_local.language_action import peek
 from scripts.ib_local.navigation_settlement import complete_action_labels, settlement_code
 from scripts.ib_local.navigation_value_scale import critic_output
 from scripts.ib_local.language_navigation_kanli_v4 import GENERATE, REUSE, SILENCE, KanLiEngine
+from scripts.ib_local.body_weight_update import step_optimizer
 
 INTERO = 3
 SCALE = 100.  # progress in centi-nats for the critic
@@ -250,7 +251,7 @@ class ImaginingEngine(KanLiEngine):
             self.optimizer.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(critic.parameters(), 1.)
-            self.optimizer.step()
+            step_optimizer(self)
             error = (float(record['values'][record['choice']])-target)**2
             self.critic_error = error if self.critic_error is None else .98*self.critic_error+.02*error
             self.critic_count += 1

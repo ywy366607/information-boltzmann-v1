@@ -115,6 +115,9 @@ def finish_labels(engine, row):
     payload = b''.join(data[k].tobytes() for k,_,_,_ in archive.layouts)
     with archive.db:
         archive.db.execute('UPDATE episodes SET payload=? WHERE id=?',(payload,eid))
+    # This real event has acquired a new paid label/port. A prior decoded
+    # view must not survive the commit while a cold restore sees the update.
+    getattr(archive, '_episode_payload_cache', {}).pop(eid, None)
 
 
 def valid_cold_fact(model, evidence):
@@ -152,6 +155,9 @@ def complete_boundary(engine, pending, target):
     payload = b''.join(data[k].tobytes() for k,_,_,_ in archive.layouts)
     with archive.db:
         archive.db.execute('UPDATE episodes SET payload=? WHERE id=?',(payload,eid))
+    # This real event has acquired a new paid label/port. A prior decoded
+    # view must not survive the commit while a cold restore sees the update.
+    getattr(archive, '_episode_payload_cache', {}).pop(eid, None)
     # archive.prepare() may have paged this cold event into another hot slot
     # before the boundary. Update that exact cache identity as well, so the
     # ordinary sync cannot overwrite the newly completed port with stale data.

@@ -51,11 +51,16 @@ class FamilyCaregiver:
     def __getattr__(self, name):
         return getattr(self.automatic, name)
 
+    def migrate_policy(self, policy, *, reset_history: bool = False):
+        if reset_history:
+            self.synced_plan_version = None
+        return self.automatic.migrate_policy(policy, reset_history=reset_history)
+
     @property
     def last_telemetry(self):
         return self._telemetry if self._telemetry is not None else self.automatic.last_telemetry
 
-    def begin_turn(self, *, caregiver, text=None, plan=None, cycle, response_bytes):
+    def begin_turn(self, *, caregiver, text=None, plan=None, cycle, response_bytes, opening_id=None):
         if self._turn is not None:
             raise RuntimeError('previous family turn has not committed')
         if caregiver not in ('mother', 'parent'):
@@ -72,7 +77,7 @@ class FamilyCaregiver:
                 if plan['version'] == self.plan['version'] and plan != self.plan:
                     raise ValueError('same plan version has different text')
             self.plan = copy.deepcopy(plan)
-        self._turn = dict(caregiver=caregiver, caregiver_text=text, cycle=cycle,
+        self._turn = dict(caregiver=caregiver, caregiver_text=text, cycle=cycle, opening_id=opening_id,
                           response_bytes=response_bytes,
                           plan_version=None if self.plan is None else self.plan['version'])
         self._telemetry = None
@@ -101,13 +106,13 @@ class FamilyCaregiver:
         if changed:
             self.synced_plan_version = self.plan['version']
 
-    def reply(self, transcript):
+    def reply(self, transcript, *, on_speech=None):
         caregiver = 'mother' if self._turn is None else self._turn['caregiver']
         if self._reply is not None:
             raise RuntimeError('family input already delivered; do not retry a partial step')
         if caregiver == 'mother':
             self._sync_context()
-            reply = self.automatic.reply(transcript)
+            reply = self.automatic.reply(transcript, on_speech=on_speech)
             raw = self.automatic.pending['raw']
         else:
             raw = self._turn['caregiver_text']
@@ -131,6 +136,10 @@ class FamilyCaregiver:
             event = dict(self._reply, caregiver=caregiver, cycle=self._turn['cycle'],
                          plan_version=self._turn['plan_version'],
                          event_id=f'{self.branch_id}:cycle:{self._turn["cycle"]}')
+            if self._turn.get('opening_id') is not None:
+                event['event_id'] = f"{self.branch_id}:{self._turn['opening_id']}"
+                event['initiator'] = 'mother'
+                event['child_utterance'] = ''
             if caregiver == 'parent':
                 self.observations.append(copy.deepcopy(event))
                 # Like automatic.commit_turn(), this external append follows

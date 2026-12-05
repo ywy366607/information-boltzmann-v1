@@ -231,20 +231,6 @@ def evaluate_evidence_admission(model, state, evidence, *, contract: dict | None
         or bool(c.get('is_opening_turn', False))
         or (chain_ver >= 2 and len(old_facts) == 0)
     )
-    if is_opening:
-        return dict(
-            admitted=True,
-            placement='open_new_concern',
-            revision_effect='initial_binding',
-            reason='clean_new_concern_opening' if chain_ver >= 2 else 'opening_turn_pending',
-            participant_id=contract_pid or ev_pid,
-            participant_matched=True,
-            open_role=open_role.value,
-            rule_version=chain_ver,
-            score=1.0,
-            cos_src=1.0, cos_rel_premise=1.0, cos_rel_support=1.0, rel_sim=1.0, rho2=1.0,
-        )
-
     if (
         chain_ver >= 2
         and contract_pid not in (None, '', 'open')
@@ -264,6 +250,20 @@ def evaluate_evidence_admission(model, state, evidence, *, contract: dict | None
             rule_version=chain_ver,
             score=0.0,
             cos_src=0.0, cos_rel_premise=0.0, cos_rel_support=0.0, rel_sim=0.0, rho2=0.0,
+        )
+
+    if is_opening:
+        return dict(
+            admitted=True,
+            placement='open_new_concern',
+            revision_effect='initial_binding',
+            reason='clean_new_concern_opening' if chain_ver >= 2 else 'opening_turn_pending',
+            participant_id=contract_pid or ev_pid,
+            participant_matched=True,
+            open_role=open_role.value,
+            rule_version=chain_ver,
+            score=1.0,
+            cos_src=1.0, cos_rel_premise=1.0, cos_rel_support=1.0, rel_sim=1.0, rho2=1.0,
         )
 
     if not isinstance(premises, dict) or premises.get('source') is None or premises.get('action') is None:
@@ -686,9 +686,3 @@ def record_concern_transition(
         bfss_state_change=float(bfss_state_change),
         self_bytes=int(self_bytes),
     )
-
-
-def recall_for_disambiguation(engine, archive, **kwargs):
-    """Stage III Water channel: retrieve in-scope conflicting episodes and log replay cost."""
-    from scripts.ib_local import stage3_autocatalytic_loop as _st3
-    return _st3.recall_for_disambiguation(engine, archive, **kwargs)

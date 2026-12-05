@@ -125,6 +125,7 @@ def test_finite_use_begin_reuses_exact_expected_across_cloned_inputs(tmp_path, m
         with torch.no_grad():
             d = mechanism(e.model, state, source, actions, ridge=e.relation_ridge)
             vals = fuv.expected(e, state, source, actions, d, facts)
+            d['finite_expected'] = vals
         calls = [0]
         orig_expected = fuv.expected
         def counting_expected(*a, **kw):
@@ -135,13 +136,132 @@ def test_finite_use_begin_reuses_exact_expected_across_cloned_inputs(tmp_path, m
         fuv.begin(e, dict(choice=1), d, facts)
         assert calls[0] == 0
         assert e.causal_use_pending['finite']['expected'] == float(vals[1])
-        # Mutating source invalidates the cache and falls back cleanly.
-        e._finite_use_last_expected = None
-        with torch.no_grad():
-            orig_expected(e, state, source, actions, d, facts)
+        # A newly conditioned prediction has no carried utility.
+        d = {k:v for k,v in d.items() if k != 'finite_expected'}
         e._internal_source = e._internal_source + 0.25
         e.causal_use_pending = {}
         fuv.begin(e, dict(choice=1), d, facts)
         assert calls[0] == 1
     finally:
         archive.close()
+
+
+def test_shared_revision_trains_the_same_U_without_committing_or_new_backbone(tmp_path, monkeypatch):
+    from test_joint_relation_update import body
+    from scripts.ib_local.finite_use_value import configure_revision_learning, revision_training_loss
+    from scripts.ib_local.shared_unknown_bindings import _with_constraints, _row
+    from scripts.ib_local.relation_evidence import mechanism_evidence
+    from scripts.ib_local.causal_relation_program import Port
+    torch.manual_seed(230129)
+    engine, archive = body(tmp_path, revision=4)
+    configure(engine, 'C2')
+    engine.autonomous_event_clock = 0
+    try:
+        row = engine.step(torch.randn(8, 4))
+        state = _with_constraints(archive, engine._program_question_state,
+                                  _row(archive, row['shared_unknown']['identity']))
+        engine._program_question_state = state
+        facts = [f for f in mechanism_evidence(engine.model, state, Port.MOTHER)
+                 if f.observed and not f.encoded][:engine.replay_batch]
+        assert facts
+        config = {}
+        configure_revision_learning(engine, config)
+        assert config['shared_revision_learning']['schema'] == 1
+        model_before = copy.deepcopy(engine.model.state_dict())
+        changes = archive.db.total_changes
+        state_before = engine._program_question_state
+        # Existing recorded numerical body's response, not a teacher oracle.
+        fact = facts[-1]
+        incoming_source, incoming_action = fact.source[0], fact.action[0]
+        target = fact.outcome[0]
+        original = __import__('scripts.ib_local.causal_relation_program', fromlist=['mechanism']).mechanism
+        exclusions = []
+        def checked(model, candidate, source, action, **kwargs):
+            exclusions.append(kwargs.get('exclude_fact'))
+            return original(model, candidate, source, action, **kwargs)
+        monkeypatch.setattr('scripts.ib_local.causal_relation_program.mechanism', checked)
+        monkeypatch.setattr(engine.model, 'predict_observed', lambda *a, **k: pytest.fail('extra full-body pass'))
+        loss, report = revision_training_loss(engine, incoming_source, incoming_action, target, facts)
+        assert torch.isfinite(loss) and loss.requires_grad
+        assert report['queries'] == len(facts)
+        assert exclusions == [f.fact_id for f in facts]
+        engine.optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        assert engine.model.encoder.weight.grad is not None
+        assert engine.model.long_predictor[0].weight.grad is not None
+        assert any(p.grad is not None for p in engine.model.relation_basis.parameters())
+        assert archive.db.total_changes == changes
+        assert engine._program_question_state is state_before
+        from test_joint_world_cycle import assert_same_saved_values
+        assert_same_saved_values(engine.model.state_dict(), model_before)
+    finally:
+        archive.close()
+
+
+def test_shared_revision_absent_response_keeps_real_replay_without_fake_innovation(tmp_path):
+    from test_joint_relation_update import body
+    from scripts.ib_local.finite_use_value import configure_revision_learning, revision_training_loss
+    from scripts.ib_local.shared_unknown_bindings import _with_constraints, _row
+    from scripts.ib_local.relation_evidence import mechanism_evidence
+    from scripts.ib_local.causal_relation_program import Port
+    engine, archive = body(tmp_path, revision=4)
+    configure(engine, 'C2')
+    engine.autonomous_event_clock = 0
+    try:
+        row = engine.step(torch.randn(8, 4))
+        state = _with_constraints(archive, engine._program_question_state,
+                                  _row(archive, row['shared_unknown']['identity']))
+        engine._program_question_state = state
+        facts = [f for f in mechanism_evidence(engine.model, state, Port.MOTHER)
+                 if f.observed and not f.encoded][:engine.replay_batch]
+        assert facts
+        configure_revision_learning(engine)
+        loss, report = revision_training_loss(engine, facts[0].source[0], facts[0].action[0], None, facts)
+        assert torch.isfinite(loss)
+        assert not report['innovation_used']
+        empty, diagnostic = revision_training_loss(engine, facts[0].source[0], facts[0].action[0], None, ())
+        assert float(empty) == 0 and diagnostic['queries'] == 0
+    finally:
+        archive.close()
+
+
+def test_shared_revision_runs_inside_original_update_and_verifies_original_U(tmp_path):
+    from test_joint_relation_update import body
+    from scripts.ib_local.finite_use_value import configure_revision_learning
+    torch.manual_seed(230130)
+    engine, archive = body(tmp_path, revision=4)
+    configure(engine, 'C2')
+    engine.autonomous_event_clock = 0
+    config = {}
+    try:
+        configure_revision_learning(engine, config)
+        original_settlement = engine.settlement_kind
+        params = [id(p) for group in engine.optimizer.param_groups for p in group['params']]
+        found = False
+        for i in range(3):
+            engine.autonomous_event_clock = i
+            row = engine.step(torch.randn(8, 4))
+            assert row['causal_use']['finite_U']['verified']
+            assert 'shared_revision_learning' in row
+            report = row['shared_revision_learning']
+            found |= report['queries'] > 0
+            assert report['queries'] <= engine.replay_batch
+        assert found
+        assert params == [id(p) for group in engine.optimizer.param_groups for p in group['params']]
+        assert engine.settlement_kind == original_settlement
+    finally:
+        archive.close()
+
+
+def test_shared_revision_continuation_flag_is_saved_and_old_configs_keep_their_objective():
+    from types import SimpleNamespace
+    from scripts.ib_local.finite_use_value import configure_revision_learning
+    engine = SimpleNamespace(model=SimpleNamespace(joint_relation_update_revision=4), causal_use_arm='C2')
+    config = {}
+    configure_revision_learning(engine, config)
+    assert engine.shared_revision_learning_schema == 1
+    assert config['shared_revision_learning']['schema'] == 1
+    old = SimpleNamespace(model=engine.model, causal_use_arm='C2')
+    assert not hasattr(old, 'shared_revision_learning_schema')
+    with pytest.raises(ValueError, match='canonical'):
+        configure_revision_learning(SimpleNamespace(model=engine.model, causal_use_arm='A'), {})

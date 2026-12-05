@@ -2544,3 +2544,163 @@ _First-hit probabilities in the actual body--world chain No best-stimulus oracle
 - [`CGB.Medium.actualRecover_mono`](../../lean/CGBAxioms/CGBAxioms/WorldRecovery.lean#L220) [semantics / universal / reviewed]
 - [`CGB.Medium.actualRecover_zero_without_intake`](../../lean/CGBAxioms/CGBAxioms/WorldRecovery.lean#L226) [semantics / universal / reviewed]：No possible material intake implies zero actual recovery, without assuming that a favourable stimulus can be summoned from some other world state.
 
+
+## NativeRelationGeometry review（5，2026-11-28）
+
+[实现与前提映射](CGB_NATIVE_RELATION_XIUDE_20261128.md)。以下声明针对已有潜坐标的实际正对角读法；编码充分性、证据覆盖与跨期学习成本沿用原可辨识和谱条件。
+
+- `CGB.NativeRelationGeometry.diagonal_read_injective`：[Lean](../../lean/CGBAxioms/reviews/NativeRelationGeometry.lean)，`NativeRelationBasis.forward` 的坐标合同。
+- `CGB.NativeRelationGeometry.role_read_injective`：[Lean](../../lean/CGBAxioms/reviews/NativeRelationGeometry.lean)，`NativeRelationBasis.forward` 的坐标合同。
+- `CGB.NativeRelationGeometry.same_context_action_difference`：[Lean](../../lean/CGBAxioms/reviews/NativeRelationGeometry.lean)，`NativeRelationBasis.forward` 的坐标合同。
+- `CGB.NativeRelationGeometry.null_action_exact_zero`：[Lean](../../lean/CGBAxioms/reviews/NativeRelationGeometry.lean)，`NativeRelationBasis.forward` 的坐标合同。
+- `CGB.NativeRelationGeometry.action_magnitude_preserved`：[Lean](../../lean/CGBAxioms/reviews/NativeRelationGeometry.lean)，`NativeRelationBasis.forward` 的坐标合同。
+
+
+## 2026-11-29 生成接触的费用、续用与外部可辨性
+
+[证明文件](../../lean/CGBAxioms/reviews/GenerativeAccessCost.lean)，[动力学、前提与身体映射](CGB_GENERATIVE_ACCESS_DYNAMICS_20261129.md#12-共同条件的再生成同时封住展开成本与继承误差)。以下是明确前提下的研究合同，不是当前身体已满足全成本/语义前提的证明。
+
+- `unfolded_exponential_lower`：真实递归展开的工作下界。
+- `incremental_paid_polynomial`：实际局部费用上界到累计多项式。
+- `resource_envelope`：完整费用与固定外部风险到资源包络。
+- `merged_boundary_has_no_decoder`：未来响应不同的历史不能被充分条件合并；`EventReference` 因此保留真实原表达及已读回应。
+- `continuation_separation` / `continuation_half_gap`：外部响应条件重构误差对真实分离度的扣减；当前潜距离不实例化该外部度量。
+- `renewing_boundary_error`：真实纠正与付费新误差递推的几何上界；运行时尚未标定该递推。
+- `resource_envelope_with_boundary_error`：总风险包含继承条件误差，不只包含未知尾部。
+
+## 2026-11-29 原选择的有限后继回报
+
+[证明](../../lean/CGBAxioms/reviews/GenerativeAccessCost.lean)，[身体映射与边界](CGB_GENERATIVE_ACCESS_DYNAMICS_20261129.md#14-从首回应结算接到后来实际收益原选择也参与下一次条件的学习)。
+
+- `finite_return_reordering`：有限窗口权重下的收益/资格和重排；对应 `gaze_pointer.settle_trajectory_credit` 的合并梯度。
+- `frozen_baseline_cancellation`：条件分数均值为0时，冻结基线在期望中抵消；不把裁剪在线更新提升为无偏梯度。
+- `incremental_return_payment`：累计支付差分望远镜恒等式；对应 `paid_advantage` 只支付新增系数，基线只扣一次。
+
+原8条成本/边界合同与新增3条均编译，未新增公理。当前原生有限U仍是局部可观测量，固定外部功能的完整 `C_epsilon` 与谱/费用前提保留为战略验收。
+
+
+## 2026-11-29 整身共同动力学的具体耦合展开
+
+[全身方程与映射](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#6-展开全身状态同一转移的坐标而非新增器官)，[证明](../../lean/CGBAxioms/reviews/JointLearningDynamics.lean)。Claude的事件接口/二叉充分性实例保留；本轮新增14条声明对任意有限坐标、行动及条件化观测，服务现役整体动力学而非另造二叉能力环境。
+
+- `workspace_coupled_difference` / `workspace_interval_preserved`：现役工作态混合的门变化交叉项与有界性。
+- `shared_write_changes_other_readout` / `shared_write_loss_difference` / `shared_write_improves` / `nonlinear_transfer_improves`：实际共享位移对其他读出及损失的作用、余项与改善条件。
+- `dot_affine_write` / `ridge_append_normal_equation` / `ridge_append_changes_query`：现役残差后验一笔实际证据的正规方程和任意查询迁移，适用固定旧支持与当前坐标；非二叉、非预置XOR。
+- `effective_update_coupling` / `evidence_access_changes_update`：证据分布与实际更新映射的有限变化及共同项。
+- `joint_feedback_expansion`：策略、世界/注视通道及后继读出变化的七项精确展开。
+- `two_stage_error_envelope` / `weighted_joint_error_bound`：实际时序逐阶段组合、噪声运输到整圈相关误差约束。
+
+资源缩放继续调用 `GenerativeAccessCost` 的既有包络；整圈列界q、共享消误、外部分离、实例残差与全成本须由实际身体/世界实例化。本轮不把形式证明、数学充分条件或局部闭式解直接计作31M身体已突破幂律。
+
+
+## 2026-11-29 同一修订的共享内化
+
+[共同动力学第12节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#12-将共同动力学接回实际学习2026-11-29)与[JointLearningDynamics.lean](../../lean/CGBAxioms/reviews/JointLearningDynamics.lean)增加3条已编译声明：`shared_compression_nonnegative`、`shared_compression_zero_iff`、`executed_shared_compression_decreases`。正精度二次训练项的零点和实际增益(0,2)下的修正需求下降，映射`finite_use_value.revision_training_loss`。实际增益为执行条件，不能由优化器名称代替，也不单独推出全身外部风险收缩。原整圈14声明与费用定理继续承担其余前提。记录见`results/published/cgb_shared_revision_implementation_20261129.json`。
+
+
+## 2026-11-29 共享回应创新与下一处境
+
+[第13节身体映射](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#13-共享认识同时生成后续处境2026-11-29)、[JointLearningDynamics.lean](../../lean/CGBAxioms/reviews/JointLearningDynamics.lean)新增四项：`response_innovation_zero`、`response_innovation_distinguishes`、`response_innovation_joint_change`适用于完整加法向量空间，约束原F在相对行动条件下运输回应区别和移动锚点的共同作用；`revised_base_changes_query`要求查询和全部支持一起重中心化。源码`causal_relation_program.shared_response_transition`、`mechanism`、`_bound_evidence_design`；原`compose`/实际延迟训练/后续地址共用。学习收益与外部完整费用仍依整圈合同验证。
+
+
+## 2026-11-29 原数学身体的共享覆盖与完整费用突破构造
+
+[JointLearningEscape.lean](../../lean/CGBAxioms/reviews/JointLearningEscape.lean)、[第14节方程/实际映射](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#14-在原数学身体中推导快于幂律并接回联合取证2026-11-29)。`correction_energy`展开原共享纠错，`excitation_minus_distortion`由方向覆盖/实际余项导出下降；`original_evolve_gap`直接实例到原Flow/Transition/evolve事件段；`original_evolve_paid_escape`同时保留固定外部风险、原Flow费用增量与未完成工作，得到伸展指数资源包络。`uniform_shared_frame`是非二叉、无真误差先知的有限共享方向充分构造；其操作可达性/费用不被当免费。`polynomial_resource_beats_any_power`检验正速率指数与任意多项式的渐近比较；`variable_gap_product/coverage_clock_lower/variable_clock_resource`保留共享未知成长时的有效时钟。不能据latent=128宣称真实独立未知=128，或据softmax正概率宣称uniform gamma。身体对应原联合条件选择、同U修订、共享F后续转移与冻结后继资格；具体前提见14.6表。
+
+
+## 2026-11-29 当前修订与后继学习条件共同决定取证
+
+[第15节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#15-把后续学习条件的用途纳入同一取证决策2026-11-29)、[JointLearningEscape.lean](../../lean/CGBAxioms/reviews/JointLearningEscape.lean)新增`acquisition_difference`、`no_old_queries_keeps_future`、`downstream_use_can_change_choice`、`chosen_use_vs_feasible_frame`、`forecast_choice_preserves_gap`。原finite-U及原期后继收益按10/原gamma尺度组合，后继用途可覆盖当前劣势；预测误差与实际选择短差分别收费，真实可行参考覆盖不能用内部Q替代。身体对应`finite_use_value.expected(return_future=True)`、原潜端口compose/continuation与联合条件选择；配置3，旧目标和待结语义兼容。
+
+## 2026-11-29 增长共享规律与固定无限任务的原事件突破构造
+
+[JointLearningGenerativeClosure.lean](../../lean/CGBAxioms/reviews/JointLearningGenerativeClosure.lean)、[共同动力学第16节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#16-不断增长的共享生成规律从实际辨别推到无限任务的完整成本2026-11-29)。25项编译且全部打印标准公理依赖：
+
+- `shared_semantics`、`local_rebindings_count`、`append_preserves_old/append_uses_retained/append_correct`：任意有限元数的非线性共享、精确N^r局部绑定和使用已存父结果生成新条件。
+- `evidence_selects_law/evidence_selects_semantics`、`wrong_choice_requires_calibration`：真实评分间隔、语义等价与连续校准误差的离散辨别。
+- `paid_discrimination/log_confidence_budget/precision_from_polynomial_contact/polynomial_contact_identifies`：实际可辨信息率、候选数量和付费精度推出可靠性，不预设目标风险收缩。
+- `failure_has_first/first_failure_requires_bad_evidence/growing_scope_error`：正确旧前提下的首次错误与全继承风险；`infinite_task_risk/decoded_growing_risk`固定可数无限任务及真实身体读出误差。
+- `independent_growth_bound/stage_work_polynomial/full_work_polynomial/actual_event_invoice`逐项计算独立规律增长、搜索/取证/世界/失败/复核/维护和未完工费用。
+- `growing_world_paid_escape/original_evolve_generative_escape`将上列条件接回原Flow的实际知识、外部读出与费用增量，导出期望全成本的伸展指数包络。世界/候选/读出条件和生产实现义务明确列在16.7；不宣称现役源12795已满足所有前提。
+
+
+## 2026-11-29 开放绑定构造的身体入口
+
+[第17节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#17-原生关系的开放应用已接入身体与同u学习2026-11-29)将`JointLearningGenerativeClosure`的条件生成、具体离散绑定与继承检验接口接回原生关系族：`shared_unknown_bindings._application_proposals/_inherit_parent/select`、原`typed_filler`/表达/世界、`causal_use_value.queries`及原共享修订目标。父事实只读，真实回应单独提交，持存和原信用闭合；主定理的真实候选覆盖、分离/校准、语义保真与全成本条件继续独立列明，不将代码接口或数值通过当作这些条件的证明。验证见`cgb_open_relation_applications_20261129.json`。
+
+## 2026-11-29 自适应取证的几何与条件证据桥
+
+[AdaptiveEvidenceGeometry.lean](../../lean/CGBAxioms/reviews/AdaptiveEvidenceGeometry.lean)、[共同动力学第18节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#18-从grh工程吸收证明方法自适应证据方向覆盖与付费深度2026-11-29)。20项标准公理编译声明：`innovation_det/innovation_logdet/logdet_telescope`连接原创新分母；`repeated_direction`证明log-det增长不能单独代替覆盖；`determinant_and_size_cover/data_coverage_excludes_ridge`补上大小控制与去除ridge的真实数据覆盖；`weighted_cauchy/conditional_small_ball`在条件二阶/四阶矩下给出PZ型概率；`half_logratio_overlap/overlap_from_real_separation/adaptive_exponential_bound/adaptive_error_from_exp/adaptive_sample_invoice/misspecified_adaptive_increment`将真实条件响应分离及评分偏差接到非iid有限通道取证费用；`primal_dual_det`约束便宜对偶计算；`quadratic_depth_balance/best_quadratic_depth/paid_depth_stationarity`区分净收益与单位付费收益的深度平衡。GRH完整重放与完整测度论自归一化定理均未冒记为本轮已证。
+
+
+## 2026-11-29 真实条件区别与有费用的额外前瞻
+
+`AdaptiveEvidenceGeometry.lean`新增10项编译声明（全文件30项）：`paired_task_energy/reversed_task_requires_error/paired_common_mode/conditional_score_shift`约束固定真实响应下的条件区别与共同模态；`paid_depth_dominance/paid_depth_rate`保留完整费用与真实双侧误差前提；`qualified_horizon_work`计入校准自身工作；`unqualified_keeps_opportunity/qualified_recovers_expansion/no_extra_change_keeps_value`固定原机会价值与额外修正的0/1边界。身体配置5对应`finite_use_value`的同范围区别学习/条件校准和`causal_use_value/persistent_rhythm`的同式估值。经验I_Q不替代这些外部误差/分离前提，当前额外展开仅0/1；105项联合检查与实际31M只读梯度/费用见共同动力学第20节及`cgb_conditional_response_implementation_20261129.json`。
+
+
+## 2026-11-30 共享规律的逆向目标组合与原身体完整费用
+
+[GoalBindingComposition.lean](../../lean/CGBAxioms/reviews/GoalBindingComposition.lean)11项编译：`inverse_reuse_bound/retained_goal_error`支付规律校准、选择、目标编码与实际实现误差；`inverse_reuses_discrete_law/shared_family_excess_bound/shared_inverse_family_risk`明确同一真实统一校准事件覆盖新绑定族时，无需按组合数重复支付同一规律的识别风险；`known_operands_keep_law_scope/composed_known_law_semantics`接回原Term/eval；`reusable_law_invoice/reanchored_calls_no_error_product`计入逐次应用工作及真实重锚条件；`adaptive_inverse_family_escape/original_evolve_inverse_family_escape`由真实非iid条件证据与完整路径费用接回原events/evolve的伸展指数包络。均仅标准公理，不据单点准确推定全族校准。身体配置6对应`_goal_composition_proposals`、原具体逆向选择/真实执行/实际回应修订；111项联合检查及实际31M组件见共同动力学第21节。
+
+
+## 2026-11-30 由已学条件生成取证覆盖
+
+[DecisionEvidenceCover.lean](../../lean/CGBAxioms/reviews/DecisionEvidenceCover.lean)：`posterior_ambiguity_drop/gibbs_loss_le_ambiguity`连接真实条件实收与固定功能上的决策歧义；`generated_anchor_gap`从原有限逆菜单构造探测并扣除锚点、校准和实现误差；`inverse_probes_cover/attained_cover_removal`给出部分覆盖的 `ακ/m` 收缩；`consumed_revision_changes_inverse/covered_clock_with_residual`接回原消费、修订、费用与原资源时钟。现役前提与13073的实际候选限制见[共同动力学第31节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#31-已学条件生成取证覆盖从一次实收到全成本缩放)。
+
+[SelectiveInheritance.lean](../../lean/CGBAxioms/reviews/SelectiveInheritance.lean) 的 `correction_veto_is_local`、`correction_expires_after_revision` 与 `corrected_family_saves_iff` 分别对应配置 9 的子项局部拒斥、父版本失效和同任务完整费用裁决。真实实收保留原经历身份，后续绑定原位读取修正，后续收益以实际少做的工作计。作用域为何可用、何时需要独立复核见[共同动力学第32节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#32-一条已验证的回应怎样改变同类后续行动2026-12-01)。
+
+同一文件的 `shared_probe_pays_iff` 与 `shared_probe_ignores_same_decisions` 从原生单步信息价值推出多后用的一笔取证判据。要求后续决策可分别执行、共享同一个真实回应律、未读本身不提供辨别且具有共同的实收率、价值与费用同量纲。若一些绑定在每种回应下都保持同一决策，它们对这笔取证的边际价值为零。该定理还未写入行为定价，当前身体仍按原本动作单位执行。
+
+同一文件的 `validated_read_uses_issued_scope` 约束配置 10 的发出和实收：共同修正的读取范围是发出前冻结的受作用集合与实收独立复核的交集。配置 10 已把分项决策信息值接进原选择，体内使用原后继用途单位。物理实读率、模型与实际行动误差的界、完整成本判据继续由外界实际接触确定。执行映射见[共同动力学第34节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#34-发出前辨认一次取证可以改变的后继决定2026-12-01)。
+
+[LawConsolidation.lean](../../lean/CGBAxioms/reviews/LawConsolidation.lean) 的 `across_receipts_conditional_contrast` 给出两次真实回应与两份发出前预测的对比恒等式。行、列的共同评分偏移消去，门控仅取条件配对差。`across_receipts_strict_paired_use` 将留一后用为正、正确配对胜过互换同时接到跨拍写入。配置 19 在 `slow_response_read.issue/settle` 识别独立实收、父关系版本与证据，沿 `finite_use_value` 的原优化步提交，继续使用原开放支撑和选择重检。数学结论针对配对判据，外部行动正确与完整费用由真实后续运行裁决。
+
+## 2026-11-30 共享条件修订算子的严格先后支持学习
+
+[CausalOperatorLearning.lean](../../lean/CGBAxioms/reviews/CausalOperatorLearning.lean)9项标准公理编译声明：`prefix_no_self/earlier_data_determines_prefix/future_data_cannot_change_operator`证明当前参数下原岭算子的严格前缀与未来原始支持不变性；`normal_step_identity/normal_step_solution/joint_readout_change`保留支持几何、残差、查询和共享base的精确共同变化；`readout_credit_decomposition`明确同一学习中的支持贡献；`adaptation_descent`保留实际执行方向/曲率条件；`bounded_operator_invoice`支付共享编码与全部局部求解。有限代数恒等式不冒充完整神经微分或外部统一校准。身体配置7对应`finite_use_value.causal_replay_distributions/revision_training_loss/response_calibration`，共享参数沿原吸收操作更新；实际支持梯度相对detach控制与同U/恢复/费用见[共同动力学第22节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#22-学习怎样用早期经历读懂后来经历共享修订算子的先后支持梯度2026-11-30)及`cgb_causal_operator_learning_implementation_20261130.json`。跨绑定复用与缩放接回既有`GoalBindingComposition.original_evolve_inverse_family_escape`，其真实覆盖、实现、信息率及完整成本前提继续明确。
+
+
+### 2026-11-30 配置7的完整身体接续实例
+
+第20–22节的既有数学/学习作用已保存为同一个体12940的完整配置7身体；[第23节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#23-整圈学习规则进入完整接续身体2026-11-30)记录实际迁移、完整世界单一恢复依据、实际执行设置保留、计划派生缓存失效及二次完整恢复。此项为原定理到现役接续体的实例化/持存交付，不增加新的缩放定理。76项相关检查及9项入口复验、全部SQL记录保持、四份完整体SHA和未启动的4/7成长清单见`cgb_shared_learning_ready_body_20261130.json`。
+
+### 外部独立取证的必要性与共享结果的成本（2026-12-03）
+
+[IndependentContactCost.lean](../../lean/CGBAxioms/reviews/IndependentContactCost.lean) 的 `correctness_requires_contact` 比较完整交互历程相同、外部正确结果不同的两个世界，给出等正确性所需的辨别接触。`paid_independent_lower` 在逐笔独立计费时给出总成本下界。`paired_world_error_lower` 允许错误，在等概率成对世界中把该外部错误率下界关联到未接触率。`apply_shared_result` 明确共享结论能够覆盖不同实例的前提，即由已验证的同域结论和当次可见操作数重建外部答案。`paid_reuse_saves_iff` 把复用、修复开销与免去的独立接触放到同一预算内。五条定理已编译并打印公理依赖。运行案例和对外部缩放的解释见[共同动力学第 48–49 节](CGB_JOINT_LEARNING_DYNAMICS_20261129.md#48-后用结果实际改变了下一次表达2026-12-03)。
+
+### 原生边界预测器的跨处境更新（2026-12-03）
+
+[BoundaryEffectTransfer.lean](../../lean/CGBAxioms/reviews/BoundaryEffectTransfer.lean) 中的 `damped_transfer_le_half` 从行动内积和后果映射的两项柯西界推出，虚拟迁移引起的预测改变量至多为先前预测残差范数的一半。`squared_error_change` 给出后来真实后果对这笔迁移的平方误差判据。两项已编译。配置 `boundary_intervention.schema=2` 在 [原生后继预测器](../../scripts/ib_local/boundary_intervention.py) 中计算这笔变化，将误差差分反传到现有处境门控。两个范数界约束虚拟改变量。真实迁移效果由后来处境的外部结果裁决。
+
+同文件的 `issued_prefix_baseline_zero` 证明，在已经抵达的收件人前缀上，「停止的预期用途减空前缀预期用途」对该步归一化分类分布的平均分数梯度为零。配置 `boundary_intervention.schema=3` 在 [收件人预演](../../scripts/ib_local/event_world_runtime.py) 冻结该步原始用途单位的估值，在 [延迟信用](../../scripts/ib_local/gaze_pointer.py) 首次结算实际反馈时扣除这部分已预期的收益。生产只在真实反馈可用时结算，并沿用优势裁剪与有界资格迹，因此定理对应完整分类分布的定点恒等式。它未把依赖注意或对象回应的观测缺失转成可识别的反事实。原生后继预测器使用实际接触集合与实收事件，响应学习通过同一行动效应列与处境门控参与下一次估值。
+
+
+### 2026-12-04 表达头的跨经历一致性递推
+
+[ClosedLoopViability.pairwise_coherence_recurrence](../../lean/CGBAxioms/reviews/ClosedLoopViability.lean#L55) 给出任意梯度幅度下 `D+ = beta^2 D + 2 beta (1-beta) m g` 的精确恒等式。逐坐标取块均值后对应 BudgetedAdamW 表达头的 `budget_pairwise_excess`。迁移取 `D0=0`，保留原动量、二阶矩与步钟。表达回执逐条进入一次，旧重叠梯度汇聚池被移除。此声明核验门的计算递推，具体交流收益由真实回应及后续行为承担。
+
+
+
+### 分块后果学习与旧经历重激活
+
+[WindowedContactCredit.lean](../../lean/CGBAxioms/reviews/WindowedContactCredit.lean) 的 `frozen_boundary`、`live_condition` 和 `missed_credit` 在任意赋范实向量空间上给出单个方向内的链式法则：冻结状态的块保留当前参数的直接导数，沿状态的导数项为零；把旧证据用当前权重接入图之后补回后一项。 `reactivated_age_independent` 的等式以相同、可回查的证据和当前编码计算为前提。 `replay_chunks` 给出任意有限块在当前权重下的递归导数。 `carried_sensitivity_bound` 在每步标量增益绝对值不超过 `rho` 时给出 `rho ^ n` 上界。 `two_response_risk` 将两次事实预测的平方风险分解成均值误差与行动区别误差。
+
+代码对应 `world_observation.bounded_objective` 的状态截断、`shared_contact.forecast` 对选中事件条件的重算反传、`shared_contact.observed_context` 的真实听取和发话血缘、`run_shared_contact_replay.shared_parent_pairs` 对共同已读事件的两份实收后果训练。长期经历可达性、误差增益、实际对话行为以及完整成本由相应运行检验。
+
+
+### 多轮对话的可达性与监督覆盖
+
+[MengLiDialogueReachability.lean](../../lean/CGBAxioms/reviews/MengLiDialogueReachability.lean) 的 `live_mass_lower` 用每个现行状态通向下一可继续状态的合格概率质量下界，推出有限多轮的乘积下界。模型参数、环世界和当前关切都可以随轮次改变。 `reaches_by_sft` 用同一个真实发声条件下的字节链总 NLL 和实际选稿、收件地址、结束、对方回应及选听的正条件概率，给出有限长度的充分条件。 `sufficient_text_budget` 给出所需语言损失阈值。 `prefix_loss_bound`、`partner_block`、`alias_limit` 分别说明实际前缀覆盖、交互可达和关键历史区别各有独立作用。 `enters_loss_budget` 给出原优化器若能让有关条件损失持续下降时的有限步进入条件。
+
+现役入口依次对应 `variable_expression.film` 的字节及交接采样，`navigation_joint_cycle` 的草稿选择，`gaze_pointer` 的选址、送出和选听，`event_world_runtime.transport_take` 的真实发布和引用，`event_world_ledger.consume_span` 的已听区间，以及 `shared_contact.observed_context` 的条件接续。合格条件按问题可要求同一未解关切继续存在，或用回应证据更新关切后形成可检查的下一行动。源码提供这些字段及学习路径。已学得的语义成功率、真实在线优化器的下降量和相关状态的实际覆盖需要独立证据。
+
+`archived_mother_chain` 用 15723 存档中继承的三次实收交流给出运输和引用结构见证。行动与回信依次为 `1004/2167`、`1026/2183`、`1097/2374`，首次完整听取的账本序号为 `3825`、`3846`、`4295`。后两次行动各带上一轮回信和原请求的完整字节，原存档中的内容已经逐字节核对。第一轮是公开发声，后两轮直接指向妈妈。该见证覆盖实送、实收、引用和再次实收。语义合格条件与 SFT 学习条件分别由定理处理。十二条声明均已编译并检查公理。
+
+
+### 异步回信与后用信用的累计结算
+
+[AsynchronousContactCredit.lean](../../lean/CGBAxioms/reviews/AsynchronousContactCredit.lean) 把同一行动、同一计分版本、可去重的证据集合记为 (S)。累计应得信用是 (V(S))，每次只送达新增证据所引起的差额。 `telescopes`、`replay_zero`、`same_evidence_same_total` 证明完整差额、重复证据零支付和同一最终集合的总支付一致。顺序结论需要证据身份、时序权重、评价器和目标版本固定，作用于结算标量。优化器随时变参数的实际路径另行验证。基线与裁剪可纳入累计目标，`first_and_later` 在已有部分付款的情况下仍可对账。 `joint_deletion_interaction` 给出联合删证据与单条删证据之和之间的交互项。`frozen_eligibility_credit` 给出固定资格迹下的总梯度系数。十条声明已编译并检查公理。
+
+[EventPerspective.lean](../../lean/CGBAxioms/reviews/EventPerspective.lean) 的 unselected_gap 证明所选证据序列不变时可跳过中间经历。recall_issued_prediction 与 unrelated_event 界定发出时预测和后来实收的同身份匹配。successive_revision 给出连续补差。前提是所选证据对该查询充分，实际验证依赖可恢复的身份和实收后果。四条声明通过编译及公理检查。
+
+现役的 `gaze_pointer.settle_trajectory_credit` 已有累计回报、已付优势和首次前缀扣除，`relation_retention_use.finish_fresh` 已能对同一后来实收目标冻结全量与各删减预测，`expression_feedback.settle_later_use` 已能回查原行动并使用联合删减。新定理的运行时接口是把同一计分版本的早期付款和后用补差标在同一行动上，保留回信与证据的唯一身份。预测 MSE 和独立核验后的行动用途使用各自的单位。联合作用只支持联合估值，进一步分辨对象或表达的独立作用需要同前缀备选的证据。

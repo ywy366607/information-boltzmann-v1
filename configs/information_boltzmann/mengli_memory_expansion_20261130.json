@@ -1,0 +1,10 @@
+{
+  "workspace_baseline": 8,
+  "kind": "native_diagonal",
+  "workspace_candidates": 64,
+  "schema": 2,
+  "memory_topk": 8,
+  "evidence_budget": 32,
+  "workspace_admission": "positive_read_credit",
+  "workspace_slots": 32
+}

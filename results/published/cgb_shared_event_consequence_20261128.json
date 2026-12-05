@@ -1,0 +1,86 @@
+{
+  "scope": "production shared event consequence implementation and numerical acceptance",
+  "source_cycle": 12653,
+  "new_neural_parameters": 0,
+  "retired_stage1234_restored": false,
+  "validation": {
+    "tests": 126,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "additional_final_check": "zero replay budget yields no retained transition prefix; 1 passed",
+  "lean": {
+    "file": "lean/CGBAxioms/reviews/SharedEventConsequence.lean",
+    "declarations": 4,
+    "compiled": true,
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "real_body": {
+    "source": "E:\\mengli-v21-live-20261127-r2\\body\\last.pt.gz",
+    "source_sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "source_cycle": 12653,
+    "parameters": 31575259,
+    "target_fact": "episode:8552",
+    "target_excluded": true,
+    "loss": 0.11575128138065338,
+    "gradients": {
+      "encoder.weight": 3.053175210952759,
+      "long_predictor.0.weight": 0.3056626319885254,
+      "long_predictor.0.bias": 0.0336788073182106,
+      "long_predictor.2.weight": 0.20531415939331055,
+      "long_predictor.2.bias": 0.07432910054922104,
+      "relation_basis.log_noise": 0.02970883809030056,
+      "relation_basis.condition.weight": 0.020866714417934418,
+      "relation_basis.condition.bias": 0.0037787591572850943,
+      "relation_basis.action.weight": 0.01148699875921011,
+      "relation_basis.gate.weight": 0.00037194875767454505,
+      "relation_basis.gate.bias": 7.076027395669371e-05
+    },
+    "parameter_changes": {
+      "encoder.weight": 0.0039022639393806458,
+      "long_predictor.0.weight": 0.01146064791828394,
+      "long_predictor.0.bias": 0.0006024891044944525,
+      "long_predictor.2.weight": 0.0038919509388506413,
+      "long_predictor.2.bias": 0.0005804937100037932,
+      "relation_basis.log_noise": 0.004521770402789116,
+      "relation_basis.condition.weight": 0.0010542479576542974,
+      "relation_basis.condition.bias": 0.0,
+      "relation_basis.action.weight": 0.0005456818616949022,
+      "relation_basis.gate.weight": 0.0002493099309504032,
+      "relation_basis.gate.bias": 4.946165790897794e-05,
+      "relation_basis.mother.weight": 0.0
+    },
+    "pending_count": 8,
+    "pending_exact": true,
+    "recurrent_pending_clock_exact": true,
+    "source_unchanged": true,
+    "load_seconds": 83.11902139999438,
+    "numerical_update_seconds": 0.6373194999760017,
+    "private_optimizer_updates": 1,
+    "world_steps": 0,
+    "paid_calls": 0,
+    "official_optimizer_updates": 0,
+    "meaning": "production predictor gradient and executed inherited optimizer on recorded real evidence; not a capability experiment"
+  },
+  "current_code_sha256": {
+    "scripts/ib_local/gaze_pointer.py": "03a9514b5cbbcb94835169939cf986c29f5f81ea9019be05056d59e8e9405245",
+    "scripts/ib_local/event_world_runtime.py": "fd0f8d40c31f209a984127dbdbaf89138f554f7f2eb0eb2fdbba375876df88f8",
+    "scripts/ib_local/navigation_internal_rollout.py": "ef4c05be5bbe90e948903a115949aa914786fc3ac93929eebf406b61b94812aa",
+    "scripts/ib_local/navigation_causal_program.py": "f0c51720273ed0414c03c83f5225e112ee2b70417deb90c7371c08377b05a74f",
+    "scripts/ib_local/navigation_generative_cycle.py": "523145c59b963452720f09e1d744cad4cf6bca847bc460624caccadf4a006c78",
+    "scripts/ib_local/world_learning_cycle.py": "242de4963bcdc9af0b08e30e9babbaf8b5bbda5c06371b4c9a4d9d08d772f601",
+    "tests/test_shared_event_consequence.py": "7df3dfdb00a672599708b39f8d0ad416d0b84058678faa5314f8e2cd04c54377",
+    "lean/CGBAxioms/reviews/SharedEventConsequence.lean": "aede8e1848e0c1d3f00c2f5a7012583567b74d5a673e598e9d93974670af3653",
+    "scripts/check_shared_event_consequence_body.py": "556a278ad7336c66f6981a3376d1fcb00e5a6de388a366919c17e245c9cbf4f3"
+  },
+  "official_training_started": false,
+  "paid_calls": 0,
+  "world_steps": 0,
+  "whole_life_throughput_measured": false,
+  "native_read_auto_adopted": false
+}

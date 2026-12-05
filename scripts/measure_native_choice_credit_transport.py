@@ -234,6 +234,8 @@ end CGB.NativeChoiceCreditActual2401
         arrays=dict(path=str(output),sha256=sha(output)),
         source_files={x:sha(ROOT/x) for x in ('scripts/ib_local/autonomous_cycle.py',
             'scripts/ib_local/navigation_generative_cycle.py','scripts/ib_local/world_learning_cycle.py',
+            'scripts/ib_local/world_observation.py', 'scripts/ib_local/self_evolution.py',
+            'scripts/ib_local/navigation_settlement.py',
             'scripts/ib_local/language_navigation_v2.py')})
     args.output.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
     print(json.dumps({g:{k:dict(first_preview=v['previews'][0],first_boundary=v['boundaries'][0],

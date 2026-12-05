@@ -1,0 +1,46 @@
+{
+  "kind": "real_body_numerical_joint_known_condition_use_not_capability",
+  "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+  "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "source_cycle": 12795,
+  "parameters": 31575259,
+  "stored_unknown": "unknown:999",
+  "support_ids": [
+    "episode:104",
+    "episode:1321",
+    "episode:1523",
+    "episode:203",
+    "episode:263",
+    "episode:267",
+    "episode:283",
+    "episode:929"
+  ],
+  "recipients": [
+    "book",
+    "mother"
+  ],
+  "load_seconds": 68.42683100000067,
+  "two_conditional_batches_seconds": 0.7720680000020366,
+  "unique_actions_per_batch": [
+    3,
+    2
+  ],
+  "first_marginal": [
+    0.00021633505821228027,
+    -2.905726432800293e-07
+  ],
+  "under_known_condition_marginal": [
+    0.00021643191576004028,
+    0.0001920759677886963
+  ],
+  "repeated_joint_set_cache_hit": true,
+  "model_unchanged": true,
+  "optimizer_unchanged": true,
+  "pending_and_table_unchanged": true,
+  "archive_unchanged": true,
+  "source_unchanged": true,
+  "optimizer_updates": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "note": "Historical support and existing recipient keys. Numerical known condition from existing source feature, not a new world event or proof of semantic information gain. Two cold conditional batches; not full-cycle throughput or a scaling experiment."
+}

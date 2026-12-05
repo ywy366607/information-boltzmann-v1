@@ -20,7 +20,8 @@ import torch.nn.functional as F
 
 from scripts.ib_local.ngram_fast_table import MASK64, _mix
 from scripts.ib_local.retrieved_table_credit import RetrievedCreditTable
-from scripts.ib_local.train_gdn_fast_table import TableGDN, FLOOR, LEXICAL
+from scripts.ib_local.table_gdn import TableGDN, FLOOR, LEXICAL
+from scripts.ib_local.body_weight_update import step_optimizer
 
 ACTION_BYTES = (48, 49)  # An explicit two-command environment alphabet, not semantic labels.
 
@@ -213,7 +214,7 @@ class ActionTrainer:
         norms = torch.stack([torch.nn.utils.clip_grad_norm_(g,1.,foreach=True) for g in self.groups])
         if not torch.isfinite(norms).all() or not torch.isfinite(loss):
             raise FloatingPointError('nonfinite update')
-        self.optimizer.step()
+        step_optimizer(self)
         with torch.no_grad():
             self.state.copy_(state.detach())
         return float(loss.detach()), policy.detach().exp().cpu().numpy()[0], float(norms.norm())

@@ -118,6 +118,9 @@ class SharedContextWoodEngine(ResidualWoodEngine):
                       moves=int(self.world.moves), witness_count=len(self.w_ids),
                       feeling=self.intero_raw.tolist())
         result = super().step(directions, age_ablate)
+        return self.finish_shared_context(result, before)
+
+    def finish_shared_context(self, result, before):
         choice = self._pending_record['choice']
         target = self.model.memory.wood_target.new_tensor(result['wood_target'])
         old_base = self.audit_unpooled.bases()[choice].clone()

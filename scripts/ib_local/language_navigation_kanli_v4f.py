@@ -43,6 +43,7 @@ import torch.nn.functional as F
 
 from scripts.ib_local.language_navigation_kanli_v4b import INTERO, SCALE
 from scripts.ib_local.language_navigation_kanli_v4e import EqualEngine
+from scripts.ib_local.body_weight_update import step_optimizer
 
 SEEDS = 32
 
@@ -131,7 +132,7 @@ class WaterEngine(EqualEngine):
         self.optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(heads.critic.parameters(), 1.)
-        self.optimizer.step()
+        step_optimizer(self)
         return float(loss.detach())
 
     def _film(self, seeds):

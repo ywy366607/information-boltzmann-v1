@@ -1,4 +1,6 @@
 """Independent actual-operator trajectories under versioned read masks."""
+from types import SimpleNamespace
+
 import pytest
 import torch
 
@@ -80,12 +82,19 @@ def test_batch_measurement_keeps_original_live_gradient_and_read_credit(reuse_ac
 
 
 def test_runtime_settings_restore_private_width_and_original_factual_source():
+    from scripts.ib_local.continuation_config import configure_replay_runtime
     from scripts.ib_local.native_replay_batch import configure
     e = body()
     config = {}
     configure(e, config, batch_size=8, reuse_actual=True)
     other = body()
-    configure(other, config)
+    other.native_replay_batch_size = 4
+    configure_replay_runtime(other, config, SimpleNamespace())
+    assert other.native_replay_batch_size == 8 and other.native_replay_reuse_actual
+    override = SimpleNamespace(native_replay_batch_size=2)
+    configure_replay_runtime(other, config, override)
+    assert other.native_replay_batch_size == 2 and config['native_replay_runtime']['batch_size'] == 2
+    configure_replay_runtime(other, config, override, strict=True)
     assert other.native_replay_batch_size == 8 and other.native_replay_reuse_actual
     assert for_model(other.model) is None
 

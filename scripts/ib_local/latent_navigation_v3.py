@@ -9,9 +9,19 @@ from __future__ import annotations
 
 import torch
 from torch import nn
+from typing import NamedTuple
+
 import torch.nn.functional as F
 
 from scripts.ib_local.latent_navigation_v2 import LatentNavigationV2, TransitionMemory, TransitionRead
+
+
+class FactProjection(NamedTuple):
+    keys: torch.Tensor
+    action: torch.Tensor
+    successor: torch.Tensor
+    source: torch.Tensor
+    velocity: torch.Tensor | None
 
 
 class ExperienceMemory(TransitionMemory):
@@ -100,52 +110,55 @@ class ExperienceMemory(TransitionMemory):
     def read(self, features, encoder, *, null_logit=None):
         return self.read_encoded(encoder(features), encoder, null_logit=null_logit)
 
-    def read_encoded(self, latent, encoder, *, null_logit=None, eligible=None):
+    def project_facts(self, encoder, *, with_velocity):
+        source = encoder(self.source)
+        successor = encoder(self.long_successor)
+        return FactProjection(F.normalize(source, dim=-1), encoder(self.action), successor, source,
+                              F.normalize(successor - source, dim=-1) if with_velocity else None)
+
+    def read_projection(self, encoder):
+        cached = getattr(self, '_decode_projection_cache', None) if not torch.is_grad_enabled() else None
+        if cached is not None:
+            return cached
+        from scripts.ib_local.preview_runtime import encoder_read, tensor_key
+        pb = getattr(self, '_phase_boltzmann', None)
+        velocity = pb is not None and pb.enable_momentum_read
+        return encoder_read(encoder, 'preview_memory_projection',
+            (id(self), velocity, *(tensor_key(t) for t in (self.source, self.action, self.long_successor))),
+            lambda: self.project_facts(encoder, with_velocity=velocity), anchors=(self,))
+
+    def read_encoded(self, latent, encoder, *, null_logit=None, eligible=None, topk=None):
         """Same finite read, accepting an already encoded (possibly predicted) state.
 
         Does not commit an observation or touch the memory clock. The caller
         owns the distinction between imagined and actually observed states.
         """
+        count = self.topk if topk is None else topk
+        if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= self.capacity:
+            raise ValueError('read count must fit the finite memory capacity')
         q = F.normalize(latent, dim=-1)
-        # A draft has fixed parameters and facts. Only its query evolves.
-        # The decoder owns/refreshes these projections at every start; never
-        # use them in differentiable training or general memory reads.
-        cached = getattr(self, '_decode_projection_cache', None) if not torch.is_grad_enabled() else None
-        if cached is None:
-            from scripts.ib_local.preview_runtime import encoder_read, tensor_key
-            def _proj():
-                enc_src = encoder(self.source)
-                enc_long = encoder(self.long_successor)
-                return (F.normalize(enc_src, dim=-1),
-                        encoder(self.action), enc_long, enc_src,
-                        F.normalize(enc_long - enc_src, dim=-1))
-            cached = encoder_read(encoder, 'preview_memory_projection',
-                (id(self), *(tensor_key(t) for t in (self.source, self.action, self.long_successor))),
-                _proj, anchors=(self,))
-        keys = cached[0]
+        projection = self.read_projection(encoder)
+        keys = projection.keys
         if latent.ndim != 2 or latent.shape[-1] != keys.shape[-1]:
             raise ValueError('expected [queries, latent_width] encoded states')
         occupied = self.occupied if eligible is None else self.occupied & eligible
         raw_scores = q @ keys.T
         pb = getattr(self, '_phase_boltzmann', None)
         if pb is not None and pb.enable_momentum_read:
-            vel_keys = (cached[4] if len(cached) >= 5 else
-                        cached[3] if len(cached) == 4 else
-                        F.normalize(cached[2] - encoder(self.source), dim=-1))
-            raw_scores = raw_scores + pb.memory_velocity_bonus(vel_keys)
+            raw_scores = raw_scores + pb.memory_velocity_bonus(projection.velocity)
         scores = raw_scores.masked_fill(~occupied, -1e4)
         from scripts.ib_local.experience_consolidation import consolidates_reads
         replay_slots = getattr(self, '_replay_read_slots', None)
         if replay_slots is not None:
-            if replay_slots.shape != (len(scores), self.topk):
+            if replay_slots.shape != (len(scores), count):
                 raise ValueError('recorded read route must match the replayed query positions')
             slots = replay_slots
             selected = scores.gather(-1, slots)
         elif consolidates_reads(self):
             from scripts.ib_local.experience_consolidation import select_read_slots
-            selected, slots = select_read_slots(self, scores)
+            selected, slots = select_read_slots(self, scores, topk=count)
         else:
-            selected, slots = scores.topk(self.topk, dim=-1)
+            selected, slots = scores.topk(count, dim=-1)
         valid = occupied[slots]
         excluded = getattr(self, '_retention_excluded', None)
         if excluded is not None:
@@ -169,7 +182,7 @@ class ExperienceMemory(TransitionMemory):
             weights = combined.softmax(-1)[...,:-1] * valid
         # The injected value recalls the experienced action-state; predictors
         # can use the observed successor independently through long_value.
-        actions, successors = cached[1], cached[2]
+        actions, successors = projection.action, projection.successor
         action = (weights[..., None] * actions[slots]).sum(-2)
         successor = (weights[..., None] * successors[slots]).sum(-2)
         return TransitionRead(action, successor, slots, weights)

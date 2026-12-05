@@ -12,21 +12,21 @@ from scripts.ib_local.event_journal import EventJournal, complete_jsonl, executi
 
 
 def run(args, loaded, evaluation, root):
+    from scripts.ib_local.body_weight_update import count_optimizer_updates
+    with count_optimizer_updates(loaded.engine) as updates:
+        return _run(args, loaded, evaluation, root, updates)
+
+
+def _run(args, loaded, evaluation, root, updates):
     from scripts.ib_local.mother_checkpoint import save
     from scripts.ib_local.life_card import export_live
     from scripts.ib_local.continuation_schedule import validation_due
     from scripts.ib_local.native_navigation_body import record_birth_event
-    from scripts.ib_local.run_causal_water_reply import sha256_file
+    from scripts.ib_local.life_card import sha256_file
     from scripts.ib_local.variable_expression import release_fallback_cache
 
     engine, config = loaded.engine, loaded.config
-    cycle, completed, updates = loaded.cycle, 0, [0]
-    original_step = engine.optimizer.step
-    def counted_step(*a, **kw):
-        result = original_step(*a, **kw)
-        updates[0] += 1
-        return result
-    engine.optimizer.step = counted_step
+    cycle, completed = loaded.cycle, 0
     anchor_sha = loaded.checkpoint_sha or sha256_file(args.output/'last.pt.gz')
     # A new mixed clock does not reinterpret the old external-only journal.
     old_path = args.output/'events.pending.jsonl'
@@ -74,14 +74,17 @@ def run(args, loaded, evaluation, root):
             in_transaction = getattr(engine, '_rhythm_runtime', None) is not None
             if not in_transaction and recovering is None and args.stop_file is not None and args.stop_file.exists():
                 break
+            if recovering is None and not in_transaction and getattr(engine,'pending_relation_read_spec',None) is not None:
+                from scripts.ib_local.relation_read_adoption import apply_requested
+                apply_requested(engine,config)
             before = rng_digest()
-            before_updates = updates[0]
+            before_updates = updates.value
             fallback_before = getattr(engine, '_batched_replay_fallbacks', 0)
             event_start = time.perf_counter()
             with event_storage(engine):
                 row = dispatch(engine)
             elapsed = time.perf_counter()-event_start
-            row['updates'] = updates[0]-before_updates
+            row['updates'] = updates.value-before_updates
             external = row['autonomous_event']['kind'] == 'external'
             if external:
                 row['updates'] += pending_updates

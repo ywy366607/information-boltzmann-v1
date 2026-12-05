@@ -132,6 +132,15 @@ def test_premise_admission_admits_counterexample_and_cross_domain_rejects_unrela
         base_ev = next(e for e in state.constraints if e.kind == Port.MOTHER)
         counter_outcome = -10.0 * base_ev.outcome - 5.0
         ev_counter = Evidence(s_p, a_p, counter_outcome, Port.MOTHER, True, slot=901, stamp=901, fact_id='episode:9001')
+        from dataclasses import replace
+        from scripts.ib_local.question_evidence_chain import build_admission_contract
+        opening = replace(state, constraints=())
+        contract = build_admission_contract(opening, participant_id='mother', is_opening_turn=True)
+        unrelated = replace(ev_counter, participant_id='book')
+        wrong_participant = evaluate_evidence_admission(engine.model, opening, unrelated, contract=contract)
+        assert not wrong_participant['admitted'] and wrong_participant['placement'] == 'transfer_only'
+        assert evaluate_evidence_admission(engine.model, opening, replace(unrelated, participant_id='mother'),
+                                           contract=contract)['admitted']
         adm_counter = evaluate_evidence_admission(engine.model, state, ev_counter)
         assert adm_counter['admitted'] is True
         assert adm_counter['reason'] == 'premise_source_aligned'
@@ -179,6 +188,26 @@ def test_premise_admission_admits_counterexample_and_cross_domain_rejects_unrela
         d_mock = mechanism(engine.model, state, far_s, far_a, ridge=engine.relation_ridge)
         exp_val = finite_expected(engine, state, far_s, far_a, d_mock, facts)
         assert float(exp_val[0].item()) == pytest.approx(0.0, abs=1e-7)
+    finally:
+        archive.close()
+
+
+def test_discovery_publishes_only_after_finite_use_verified(tmp_path, monkeypatch):
+    from scripts.ib_local import shared_unknown_bindings
+
+    engine, archive = _c2_chain_body(tmp_path)
+    seen = []
+
+    def publish(owner, receipt):
+        assert not hasattr(owner, '_finite_use_commit_pending')
+        assert not getattr(owner, '_deferred_causal_use_optimizer_step', False)
+        assert owner.causal_use_last['finite_U']['verified']
+        seen.append(receipt['observed_episode'])
+
+    monkeypatch.setattr(shared_unknown_bindings, 'publish_discovery', publish)
+    try:
+        row = engine.step(torch.randn(engine.model.encoder.out_features, 4))
+        assert seen == [row['shared_unknown']['revision']['observed_episode']]
     finally:
         archive.close()
 

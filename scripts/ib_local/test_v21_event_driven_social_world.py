@@ -20,14 +20,11 @@ from scripts.ib_local.event_world_ledger import (
 from scripts.ib_local.mengli_harness.family_provider import FamilyCaregiver
 from scripts.ib_local.mengli_harness.mengli_world_client import DshMother
 from scripts.ib_local.unified_world_port import UnifiedWorldPort
-from scripts.ib_local.world_learning_cycle import (
-    event_world_step,
-    observed_pieces,
-    observed_pieces_from_spans,
-    settle_sources_by_event,
-)
+from scripts.ib_local.world_observation import observed_pieces, observed_pieces_from_spans, settle_sources_by_event
+from scripts.ib_local.event_world_runtime import step as event_world_step
 from test_unified_world_port import FakeBaseWorld
 from scripts.ib_local.test_v20_dialogue_and_admission import _ToolLoopTransport, _v20_body
+from scripts.ib_local.event_participation import active_expression, carry_expressions, event_participation
 
 
 def _make_v21_port(
@@ -47,6 +44,328 @@ def _make_v21_port(
         port.presence_roster['parent'] = dict(kind='parent', label='爸爸', description='爸爸实时陪伴与对话')
     adapter = port.attach_event_world_v21()
     return port, adapter, base, transport
+
+
+def test_growth_world_revisits_and_moves_through_adjacent_places(tmp_path):
+    _, adapter, _, _ = _make_v21_port(tmp_path)
+    old = adapter.commit_external_message(producer_id='book', text='Page from the old world.')
+    adapter.enter_growth_world()
+    assert not adapter.store.is_event_visible_to(old, 'mengli', 0)
+    opening = adapter.replenish_ambient_book(now=1)
+    assert b'kitchen table' in opening.payload_bytes
+    assert adapter.replenish_ambient_book(now=1) is None
+    book = AttentionPlan(selected_object_ids=('book',))
+    fragment = adapter.consume(book, budget_bytes=32, now=1)
+    assert fragment.consumed_bytes <= 32
+    partial = adapter.store.observed_references('mengli', 256, 1)[0]
+
+    def send(key, text='', ref=None):
+        return adapter.dispatch(ActionPlan(
+            operation='point' if ref else 'speak', intended_recipients=('book',),
+            audience_scope='directed_public', payload_bytes=text.encode(),
+            references=(ref,) if ref else (),
+        ), idempotency_key=key, now=1)
+
+    assert send('partial', ref=partial)['produced_event_ids'] == []
+    assert adapter.growth.opened == 0
+    adapter.consume(book, now=1)
+    original = adapter.store.observed_references('mengli', 1600, 1)[0]
+    assert send('shortcut', 'go to the garden')['produced_event_ids']
+    assert adapter.growth.place == adapter.growth.opened == 0
+    adapter.consume(book, now=1)
+    send('one', ref=original)
+    assert adapter.growth.revision == 1
+    send('look-again', ref=original)
+    assert adapter.growth.opened == 0
+    adapter.consume(book, now=1)
+    door = send('look-at-door', 'door')
+    assert adapter.growth.opened == 0
+    assert send('look-at-door', 'door')['duplicate']
+    adapter.consume(book, now=1)
+    invitation = next(r for r in adapter.store.observed_references('mengli', 1600, 1)
+                      if r.event_id == door['produced_event_ids'][0])
+    send('go', ref=invitation)
+    assert adapter.growth.place == adapter.growth.opened == 1 and adapter.growth.water == 'cup'
+    adapter.consume(book, now=1)
+    act = send('pour', 'pour the water onto the towel')
+    assert adapter.growth.water == 'towel'
+    assert b'towel is wet' in adapter.store.events[act['produced_event_ids'][0]].payload_bytes
+    assert adapter.growth.opened == 1
+
+    _, restored, _, _ = _make_v21_port(tmp_path / 'restored')
+    restored.load_state_dict(adapter.state_dict())
+    assert restored.growth.state_dict() == adapter.growth.state_dict()
+    assert restored.store.scene_scope == adapter.store.scene_scope
+    arrival = restored.consume(book, now=1)
+    assert b'towel is wet' in bytes(arrival.payload)
+    assert restored.growth.seen_revision == restored.growth.revision
+    restored.dispatch(ActionPlan(operation='speak', intended_recipients=('book',),
+                                 payload_bytes=b'fill the cup'), idempotency_key='refill', now=1)
+    assert restored.growth.water == 'cup' and restored.growth.wet_towel
+
+
+def test_growth_caregiver_can_demonstrate_and_respond_to_a_request(tmp_path):
+    _, adapter, _, transport = _make_v21_port(tmp_path, scripted_replies=[
+        'Watch the cup.\n@act: pour water into bowl', 'Let us do it again.\n@act: pour water into cup',
+        '@act: bring milk', '@act: pour milk into bowl', '@act: go to the sink',
+    ])
+    adapter.enter_growth_world()
+    adapter.open_growth_conversation()
+    assert not transport.calls
+    adapter.consume(AttentionPlan(selected_object_ids=('book',)))
+    adapter.open_growth_conversation()
+    adapter.open_growth_conversation()
+    spoken = adapter.consume(AttentionPlan(selected_object_ids=('mother',)))
+    assert b'Watch the cup.' in bytes(spoken.payload) and b'@act' not in bytes(spoken.payload)
+    book = AttentionPlan(selected_object_ids=('book',))
+    result = adapter.consume(book)
+    assert b'Mom pours water from the cup into the bowl.' in bytes(result.payload)
+    event = adapter.store.events[result.spans[0].event_id]
+    actor = adapter.store.actions[event.metadata['growth_action_id']]
+    assert actor.actor_id == 'mother' and event.reply_to_action_ids == (actor.action_id,)
+    assert adapter.growth.water == 'bowl'
+    origin = next(r for r in adapter.store.observed_references('mengli', 1600, adapter.store.clocks.world_time)
+                  if r.event_id == event.event_id)
+
+    def ask(key, text, refs=()):
+        return adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('mother',),
+                                           payload_bytes=text, references=refs), idempotency_key=key)
+
+    request = ask('again', b'Again?', (origin,))
+    returned = adapter.consume(book)
+    assert b'Mom pours water from the bowl into the cup.' in bytes(returned.payload)
+    assert returned.spans[0].reply_to_action_ids == (request['action_id'],)
+    assert ask('again', b'Again?', (origin,))['duplicate']
+    ask('milk', b'Milk?')
+    assert adapter.growth.milk == 'bottle'
+    ask('try-milk', b'The bowl?')
+    assert (adapter.growth.water, adapter.growth.milk) == ('cup', 'bowl')
+    ask('walk', b'The sink?')
+    assert adapter.growth.place == 1
+    assert b'Mom goes to the sink.' in bytes(adapter.consume(book).payload)
+
+
+def test_resuming_language_world_preserves_read_history_without_running_the_kitchen(tmp_path):
+    from scripts.run_unified_mengli_life import _restore_unified_state_if_present
+
+    port, adapter, _, _ = _make_v21_port(
+        tmp_path, scripted_replies=['Watch the cup.\n@offer: pour water into bowl'])
+    adapter.enter_growth_world()
+    book = AttentionPlan(selected_object_ids=('book',))
+    read = adapter.consume(book)
+    original = read.spans[0].event_id
+    adapter.open_growth_conversation()
+    unseen, = adapter.store.unread_events_for('mengli', 'book', adapter.store.clocks.world_time)
+    checkpoint = port.state_dict()
+
+    ordinary, _, base, transport = _make_v21_port(tmp_path, scripted_replies=['We can talk about that.'])
+    base.retained = checkpoint
+    assert _restore_unified_state_if_present(ordinary, base, skip_dsh_session=True)
+    resumed = ordinary.event_world_v21
+    assert resumed.growth is None and resumed.store.scene_scope is None
+    assert 'growth_world' not in resumed.state_dict()
+    assert resumed.store.shared_passage is None
+    assert unseen.event_id in resumed.store.events
+    assert resumed.consume(AttentionPlan(selected_object_ids=(), revisit_event_ids=(unseen.event_id,))).empty
+    page = resumed.consume(book)
+    assert b'Balloons rise' in bytes(page.payload)
+    assert not any(span.event_id == unseen.event_id for span in page.spans)
+    reference = next(ref for ref in resumed.store.observed_references(
+        'mengli', 1600, resumed.store.clocks.world_time) if ref.event_id == original)
+    resumed.dispatch(ActionPlan(operation='point', intended_recipients=('mother',), references=(reference,)),
+                     idempotency_key='point-at-past-kitchen')
+    reply = resumed.consume(AttentionPlan(selected_object_ids=('mother',)))
+    assert b'We can talk about that.' in bytes(reply.payload)
+    assert b'kitchen table' in reference.content_bytes()
+    packet, = [request['transcript'] for kind, request in transport.calls if kind == 'prepare']
+    assert '[现场]' not in packet
+
+    experiment, _, experiment_base, _ = _make_v21_port(tmp_path)
+    experiment_base.retained = checkpoint
+    assert _restore_unified_state_if_present(experiment, experiment_base, resume_growth_world=True)
+    assert experiment.event_world_v21.growth.state_dict() == adapter.growth.state_dict()
+    assert experiment.event_world_v21.store.scene_scope == 'growth_home'
+
+
+def test_growth_familiar_point_changes_world_then_caregiver_gives_it_back(tmp_path):
+    _, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['@act: pour water into bowl'])
+    adapter.enter_growth_world()
+    book = AttentionPlan(selected_object_ids=('book',))
+    adapter.consume(book)
+    adapter.open_growth_conversation()
+    shown = adapter.consume(book)
+    origin = shown.spans[0].event_id
+    ref = next(ref for ref in adapter.store.observed_references('mengli', 1600, adapter.store.clocks.world_time)
+               if ref.event_id == origin)
+    assert any(cue.get('shared_with') == 'mother' and cue['reference']['event_id'] == origin
+               for cue in adapter.outgoing_cues()[1])
+    point = ActionPlan(operation='point', intended_recipients=('mother',), references=(ref,))
+    provider_turns = adapter.api_calls_used
+    first = adapter.dispatch(point, idempotency_key='familiar-point')
+    assert adapter.dispatch(point, idempotency_key='familiar-point')['duplicate']
+    assert adapter.api_calls_used == provider_turns
+    assert adapter.growth.water == 'cup'
+    result_id, = first['produced_event_ids']
+    assert adapter.growth.gesture_demonstration == result_id
+    assert not adapter.growth.gesture_witnessed
+
+    _, restored, _, _ = _make_v21_port(
+        tmp_path, scripted_replies=['@act: pour water into bowl'])
+    restored.load_state_dict(adapter.state_dict())
+    outcome = restored.store.events[result_id]
+    act = restored.store.actions[outcome.metadata['growth_action_id']]
+    assert act.actor_id == 'mother' and origin in act.parent_context_event_ids
+    assert outcome.reply_to_action_ids == (first['action_id'],)
+    observed = restored.consume(book)
+    assert b'Mom pours water from the bowl into the cup.' in bytes(observed.payload)
+    assert restored.growth.gesture_witnessed
+
+    provider_turns = restored.api_calls_used
+    next_point = restored.dispatch(point, idempotency_key='new-point')
+    assert restored.api_calls_used == provider_turns + 1
+    assert restored.growth.water == 'bowl'
+    assert all(not restored.store.events[eid].metadata.get('growth_gesture_demonstration')
+               for eid in next_point['produced_event_ids'])
+
+
+def test_growth_stale_mother_act_keeps_physical_state(tmp_path):
+    port, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['Watch.\n@act: pour water into bowl'])
+    adapter.enter_growth_world()
+    adapter.consume(AttentionPlan(selected_object_ids=('book',)))
+    # A change while the provider is preparing leaves its intent anchored to
+    # the original physical situation, even if its textual directive is valid.
+    original = port.caregiver.reply
+
+    def reply(turn):
+        result = original(turn)
+        adapter.growth.contact('go to the sink', operation='speak')
+        return result
+
+    adapter.port.caregiver.reply = reply
+    adapter.open_growth_conversation()
+    assert adapter.growth.place == 1 and adapter.growth.water == 'cup'
+    assert not any(a.actor_id == 'mother' and a.operation == 'world_act'
+                   for a in adapter.store.actions.values())
+
+
+def test_growth_caregiver_opens_a_new_place_after_its_first_view(tmp_path):
+    _, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['The cup.', 'The towel is dry.'])
+    adapter.enter_growth_world()
+    book = AttentionPlan(selected_object_ids=('book',))
+    adapter.consume(book)
+    adapter.open_growth_conversation()
+    assert adapter.growth.welcomed_places == {0}
+
+    def walk(place):
+        adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('book',),
+                                    payload_bytes=f'go to the {place}'.encode()),
+                         idempotency_key=f'go-{place}')
+
+    walk('sink')
+    adapter.open_growth_conversation()
+    assert adapter.growth.welcomed_places == {0}
+    assert b'The towel is dry.' in bytes(adapter.consume(book).payload)
+    adapter.open_growth_conversation()
+    adapter.open_growth_conversation()
+    assert adapter.growth.welcomed_places == {0, 1}
+    walk('table')
+    adapter.consume(book)
+    adapter.open_growth_conversation()
+    assert adapter.port.mother_proactive_turns == 2
+
+
+def test_growth_towel_can_come_to_child_and_receive_water_after_a_point(tmp_path):
+    _, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=[
+        '@act: bring towel', '@offer: pour water into towel', '@act: pour water into towel',
+    ])
+    adapter.enter_growth_world()
+    book = AttentionPlan(selected_object_ids=('book',))
+    adapter.consume(book)
+    old_situation = adapter.growth.situation()[:-1]
+    assert adapter.growth.matches_situation(old_situation)
+    adapter.open_growth_conversation()
+    show = adapter.consume(book)
+    assert b'Mom brings the towel over.' in bytes(show.payload)
+    assert b'The towel is dry.' in bytes(show.payload)
+    assert adapter.growth.place == 0 and adapter.growth.towel_at == 'table'
+    assert adapter.growth.water == 'cup'
+    assert not adapter.growth.matches_situation(old_situation)
+    adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('mother',), payload_bytes=b'Look.'),
+                     idempotency_key='look-at-table')
+    assert b'Mom is ready to pour water into towel.' in bytes(adapter.consume(book).payload)
+    assert any(cue.get('shared_with') == 'mother' and cue['reference']['event_id'] == show.spans[0].event_id
+               for cue in adapter.outgoing_cues()[1])
+    ref = next(ref for ref in adapter.store.observed_references('mengli', 1600, adapter.store.clocks.world_time)
+               if ref.event_id == show.spans[0].event_id)
+    point = adapter.dispatch(ActionPlan(operation='point', intended_recipients=('mother',), references=(ref,)),
+                             idempotency_key='point-at-towel')
+    observed = adapter.consume(book)
+    assert b'The towel is wet where the water soaked in.' in bytes(observed.payload)
+    assert observed.spans[0].reply_to_action_ids == (point['action_id'],)
+    assert adapter.growth.place == 0 and adapter.growth.water == 'towel'
+
+
+def test_growth_interrupted_speech_never_executes_the_trailing_act(tmp_path, monkeypatch):
+    port, adapter, _, transport = _make_v21_port(
+        tmp_path, scripted_replies=['Watch.\n@act: pour water into bowl'])
+    port.caregiver.automatic.set_policy('umwelt_mother_v3_en')
+
+    def stream(request, on_speech):
+        result = transport('prepare', request)
+        on_speech(result['delivered'])
+        return {**result, 'speech_end': 'interrupted'}
+
+    monkeypatch.setattr(port.caregiver.automatic, '_stream', stream)
+    adapter.stream_mother = True
+    adapter.enter_growth_world()
+    adapter.consume(AttentionPlan(selected_object_ids=('book',)))
+    adapter.open_growth_conversation()
+    adapter.finish_mother_speech(interrupt=False)
+    assert adapter.growth.water == 'cup'
+    assert not any(a.operation == 'world_act' for a in adapter.store.actions.values())
+    spoken = adapter.consume(AttentionPlan(selected_object_ids=('mother',)))
+    assert b'Watch.' in bytes(spoken.payload) and b'@act' not in bytes(spoken.payload)
+
+
+def test_growth_mother_offer_waits_for_a_real_point_then_commits_once(tmp_path):
+    _, adapter, _, transport = _make_v21_port(
+        tmp_path, scripted_replies=['Shall I pour it for you?\n@offer: pour water into bowl',
+                                   '@offer: pour water into bowl'])
+    adapter.enter_growth_world()
+    book = AttentionPlan(selected_object_ids=('book',))
+    adapter.consume(book)
+    adapter.open_growth_conversation()
+    offered = adapter.consume(book)
+    assert b'Mom is ready to pour water into bowl.' in bytes(offered.payload)
+    assert adapter.growth.water == 'cup'
+    ref = next(ref for ref in adapter.store.observed_references('mengli', 1600, adapter.store.clocks.world_time)
+               if ref.event_id == offered.spans[0].event_id)
+    adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('mother',), payload_bytes=b'Look.'),
+                     idempotency_key='while-offer-stands')
+    assert [ev.event_id for ev in adapter.store.events.values() if ev.metadata.get('growth_offer')] == [ref.event_id]
+    point = ActionPlan(operation='point', intended_recipients=('mother',), references=(ref,))
+    provider_turns = adapter.api_calls_used
+    accepted = adapter.dispatch(point, idempotency_key='accept-offer')
+    assert adapter.api_calls_used == provider_turns
+    assert adapter.growth.water == 'bowl'
+    witnessed = adapter.consume(book)
+    outcome = adapter.store.events[witnessed.spans[0].event_id]
+    assert b'Mom pours water from the cup into the bowl.' in bytes(witnessed.payload)
+    assert outcome.reply_to_action_ids == (accepted['action_id'],)
+    act = adapter.store.actions[outcome.metadata['growth_action_id']]
+    assert act.parent_context_event_ids == (ref.event_id,)
+    assert adapter.growth.gesture_witnessed
+    previous = adapter.state_dict()
+    previous['growth_world'].pop('gesture_demonstration')
+    previous['growth_world'].pop('gesture_witnessed')
+    _, restored, _, _ = _make_v21_port(tmp_path)
+    restored.load_state_dict(previous)
+    assert restored.growth.gesture_demonstration == outcome.event_id
+    assert restored.growth.gesture_witnessed
+    assert adapter.dispatch(point, idempotency_key='accept-offer')['duplicate']
+    adapter.dispatch(ActionPlan(operation='point', intended_recipients=('book',), references=(ref,)),
+                     idempotency_key='old-offer-as-history')
+    assert [a.action_id for a in adapter.store.actions.values() if a.operation == 'world_act'] == [act.action_id]
 
 
 def test_poll_visible_cues_consume_zero_api_and_book_cursor_invariant(tmp_path: Path):
@@ -315,7 +634,7 @@ def test_audience_scope_private_public_directed(tmp_path: Path):
     )
     assert len(pub_res['produced_event_ids']) == 1
     assert len(transport.prepared_packets) == 1
-    assert '孩子刚才出声自言自语' in transport.prepared_packets[-1]
+    assert '这句话在房间里说出' in transport.prepared_packets[-1]
 
     # 3. Directed multi-recipient speech delivers to both Mother and Parent cleanly.
     dir_res = adapter.dispatch(
@@ -371,11 +690,6 @@ def test_native_receive_expression_receive_preserves_body_loop(tmp_path, monkeyp
         engine.world = port
         port.attach_engine(engine)
         gp = gp_mod.configure(engine)
-        from dataclasses import replace
-        from scripts.ib_local import stage2_generative_templates as st2
-        st2.configure(engine)
-        seed = st2._default_seed_templates()[0]
-        st2.save_template(archive, replace(seed, template_id='native:prequential', metadata={}), clock=0)
         directions = torch.randn(engine.model.encoder.out_features, 4)
         ev = adapter.commit_external_message(producer_id='mother', text='Look at the red balloon.', available_at=1.)
         # Deterministic routing for an interface test; expression remains the real body.
@@ -387,7 +701,7 @@ def test_native_receive_expression_receive_preserves_body_loop(tmp_path, monkeyp
             return dict(intended_recipients=('mother',), decision_id='send-fixture', policy_version=0)
         monkeypatch.setattr(gp, 'select_attention_sequence', attention)
         monkeypatch.setattr(gp, 'select_action_recipients', recipients)
-        first = event_world_step(engine, adapter, directions, now=2.)
+        first = event_world_step(engine, directions, now=2.)
         assert first['external_bytes'] == len(ev.payload_bytes)
         assert first['self_bytes'] == 0
         assert first['event_world']['phase'] == 'receive'
@@ -405,7 +719,7 @@ def test_native_receive_expression_receive_preserves_body_loop(tmp_path, monkeyp
             calls.append(True)
             return original()
         monkeypatch.setattr(engine, '_utter', checked_utter)
-        second = event_world_step(engine, adapter, directions, now=3.)
+        second = event_world_step(engine, directions, now=3.)
         assert calls == [True]
         assert second['external_bytes'] == 0
         assert second['event_world']['phase'] == 'express'
@@ -414,17 +728,50 @@ def test_native_receive_expression_receive_preserves_body_loop(tmp_path, monkeyp
         monkeypatch.setattr(engine, '_utter', lambda: pytest.fail('received response must not regenerate the old expression'))
         adapter.commit_external_message(producer_id='mother', text='Yes, the red one.', available_at=4.,
                                         reply_to_action_ids=(act.action_id,))
-        third = event_world_step(engine, adapter, directions, now=5.)
+        third = event_world_step(engine, directions, now=5.)
         assert third['self_bytes'] == 0 and third['external_bytes'] > 0
         assert 'causal_use' in third and 'shared_unknown' in third
         assert engine._mother_boundary_target is not None
         assert third['mother_boundary']['stored']
         assert engine.prev['g'] == third['metal_g']
-        assert engine._event_pending_expression is None
-        # The REAL receive/express/receive loop scores the original pre-world
-        # distributions after learning has advanced, without paid API calls.
-        assert archive.db.execute('SELECT COUNT(*) FROM generative_prediction_outcomes').fetchone()[0] >= 1
-        assert archive.db.execute('SELECT COUNT(*) FROM generative_prediction_scores').fetchone()[0] >= 1
+        assert active_expression(engine) is None
+    finally:
+        archive.close()
+
+
+def test_selected_book_owns_question_before_issue_and_at_actual_reply(tmp_path, monkeypatch):
+    port, adapter, _, transport = _make_v21_port(tmp_path)
+    engine, archive = _v20_body(tmp_path/'body')
+    try:
+        engine.world = port
+        port.attach_engine(engine)
+        gp = gp_mod.configure(engine)
+        event_participation(engine)['phase'] = 'express'
+        engine._current_target_participant = 'mother'
+        engine.mode = 'generate'
+        gp.ensure_object(engine, 'book', b'Book')
+        monkeypatch.setattr(gp, 'select_action_recipients', lambda *a, **k: dict(
+            intended_recipients=('book',), decision_id='send-book', policy_version=0))
+        original = engine._utter
+
+        def checked_utter():
+            assert engine._current_target_participant == 'book'
+            return original()
+
+        monkeypatch.setattr(engine, '_utter', checked_utter)
+        directions = torch.randn(engine.model.encoder.out_features, 4)
+        issued = event_world_step(engine, directions, now=1.)
+        pending = active_expression(engine)
+        assert issued['shared_unknown']['participant_id'] == pending['causal_use']['participant_id'] == 'book'
+        assert pending['causal_use']['finite']['state'].binding_premises['participant_id'] == 'book'
+        monkeypatch.setattr(gp, 'select_attention_sequence', lambda *a, **k: dict(
+            selected_object_ids=('book',), decision_id='read-book',
+            stopped_by_policy=True, stopped_by_budget=False))
+        received = event_world_step(engine, directions, now=2.)
+        assert received['world']['speaker_id'] == 'book'
+        assert received['shared_unknown']['identity'] == issued['shared_unknown']['identity']
+        assert received['causal_use']['finite_U']['verified']
+        assert not transport.calls
     finally:
         archive.close()
 
@@ -533,6 +880,28 @@ def test_utf8_budget_never_slices_initial_character():
     assert truncate_utf8_safe(text, 3) == '妈'.encode('utf-8')
 
 
+def test_shared_reading_packet_uses_the_last_public_consumed_passage(tmp_path):
+    port, adapter, _, _ = _make_v21_port(tmp_path)
+    port.shared_page_bytes.extend(b'A queued but unread page.')
+    def excerpt():
+        _, snapshot, _, _ = adapter._build_mother_packet_for_action(
+            utt_text='again', audience_scope='directed_public')
+        return snapshot.book_excerpt
+
+    assert not excerpt()
+    page = adapter.commit_external_message(
+        producer_id='book', text='Dorothy met Toto. An unread ending.', audience_scope='book_page')
+    adapter.consume(AttentionPlan(selected_object_ids=('book',)), budget_bytes=len(b'Dorothy met Toto.'))
+    assert excerpt() == 'Dorothy met Toto.'
+    private = adapter.commit_external_message(
+        producer_id='book', text='Private note.', audience_scope='directed_private', addressee_ids=('mengli',))
+    _, _, consumption = adapter.store.consume_span('mengli', private.event_id, 128)
+    assert consumption is not None
+    assert excerpt() == 'Dorothy met Toto.'
+    adapter.consume(AttentionPlan(selected_object_ids=(), revisit_event_ids=(page.event_id,)), budget_bytes=7)
+    assert excerpt() == 'Dorothy'
+
+
 def test_mother_packet_preserves_malformed_speech_without_fusing_words(tmp_path):
     from scripts.ib_local.body_mirror import classify_utterance
     port, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['请再说说。'])
@@ -576,23 +945,23 @@ def test_full_checkpoint_preserves_pending_expression_and_next_receive(tmp_path,
         port.attach_engine(engine)
         route(gp_mod.configure(engine), engine)
         adapter.commit_external_message(producer_id='mother', text='An incoming sentence.', available_at=1.)
-        event_world_step(engine, adapter, torch.randn(8, 4), now=2.)
-        event_world_step(engine, adapter, torch.randn(8, 4), now=3.)
-        pending_id = engine._event_pending_expression['action_id']
+        event_world_step(engine, torch.randn(8, 4), now=2.)
+        event_world_step(engine, torch.randn(8, 4), now=3.)
+        pending_id = active_expression(engine)['action_id']
         # A second utterance can be emitted while the first reply is unread.
         first_id = pending_id
         adapter.commit_external_message(producer_id='mother', text='First delayed answer.', available_at=4., reply_to_action_ids=(first_id,))
-        engine._event_phase = 'express'
-        event_world_step(engine, adapter, torch.randn(8, 4), now=3.5)
-        from scripts.ib_local.event_world_runtime import pending_expressions
+        event_participation(engine)['phase'] = 'express'
+        event_world_step(engine, torch.randn(8, 4), now=3.5)
+        from scripts.ib_local.event_participation import pending_expressions
         assert len(pending_expressions(engine)) == 2
-        pending_id = engine._event_pending_expression['action_id']
+        pending_id = active_expression(engine)['action_id']
         adapter.commit_external_message(producer_id='mother', text='A later actual observation.',
                                         available_at=4., reply_to_action_ids=(pending_id,))
         save(engine, tmp_path / 'saved', 2, dict(shared_unknowns={'schema': 1}))
         with gzip.open(tmp_path / 'saved/last.pt.gz', 'rb') as stream:
             state = torch.load(stream, map_location='cpu', weights_only=False)
-        expected = event_world_step(engine, adapter, torch.randn(8, 4), now=5.)
+        expected = event_world_step(engine, torch.randn(8, 4), now=5.)
         expected_model = copy.deepcopy(engine.model.state_dict())
         expected_optimizer = copy.deepcopy(engine.optimizer.state_dict())
         expected_prev = copy.deepcopy(engine.prev)
@@ -609,9 +978,9 @@ def test_full_checkpoint_preserves_pending_expression_and_next_receive(tmp_path,
             manifest=state['config']['causal_archive'], relation_capacity=archive.budgets['relations'])
         configure_shared_unknowns(other)
         configure_joint_relation_update(other, revision=4)
-        assert other._event_pending_expression['action_id'] == pending_id
+        assert active_expression(other)['action_id'] == pending_id
         assert {p['action_id'] for p in pending_expressions(other)} == {first_id, pending_id}
-        actual = event_world_step(other, other_adapter, torch.randn(8, 4), now=5.)
+        actual = event_world_step(other, torch.randn(8, 4), now=5.)
         for key in ('metal_g', 'external_bytes', 'utterance_hex', 'shared_unknown', 'causal_use'):
             assert actual[key] == expected[key], key
         assert_same_saved_values(expected_model, other.model.state_dict())
@@ -675,14 +1044,14 @@ def test_unrelated_input_preserves_pending_expression_credit(tmp_path,monkeypatc
         engine.world=port;port.attach_engine(engine);gp=gp_mod.configure(engine)
         monkeypatch.setattr(gp,'select_attention_sequence',lambda *a,**k:dict(selected_object_ids=('book',),decision_id='book-read',stopped_by_policy=True,stopped_by_budget=False))
         monkeypatch.setattr(gp,'select_action_recipients',lambda *a,**k:dict(intended_recipients=(),decision_id='self',policy_version=0))
-        engine._event_phase='express'
-        event_world_step(engine,adapter,torch.randn(8,4),now=1.)
-        pending=engine._event_pending_expression
+        event_participation(engine)['phase']='express'
+        event_world_step(engine, torch.randn(8,4),now=1.)
+        pending=active_expression(engine)
         from scripts.ib_local.event_world_ledger import ProviderJob
         adapter.store.jobs['delayed-test'] = ProviderJob(job_id='delayed-test', action_id=pending['action_id'], producer_id='mother', status='in_flight')
-        row=event_world_step(engine,adapter,torch.randn(8,4),now=2.)
+        row=event_world_step(engine, torch.randn(8,4),now=2.)
         assert row['event_world']['phase']=='receive'
-        assert engine._event_pending_expression is pending
+        assert active_expression(engine) is pending
         assert engine.prev is None
     finally:archive.close()
 
@@ -710,14 +1079,14 @@ def test_finished_private_expression_does_not_wait_forever_on_readable_book(tmp_
         port,adapter,_,_=_make_v21_port(tmp_path/'port')
         engine.world=port;port.attach_engine(engine);gp=gp_mod.configure(engine)
         monkeypatch.setattr(gp,'select_attention_sequence',lambda *a,**k:dict(selected_object_ids=('book',),decision_id='read',stopped_by_policy=True,stopped_by_budget=False))
-        engine._event_phase='receive'
+        event_participation(engine)['phase']='receive'
         from scripts.ib_local import autonomous_cycle
         autonomous_cycle.configure(engine)
         engine.autonomous_ready=False
-        engine._event_pending_expression=dict(action_id='private-completed',previous=None)
-        event_world_step(engine,adapter,torch.randn(8,4),now=1.)
-        assert engine._event_pending_expression is None
-        assert engine._event_phase=='express'
+        carry_expressions(event_participation(engine), [dict(action_id='private-completed',previous=None)])
+        event_world_step(engine, torch.randn(8,4),now=1.)
+        assert active_expression(engine) is None
+        assert event_participation(engine)['phase']=='express'
         assert engine._current_target_participant=='book'
         assert engine.autonomous_ready is False
     finally:archive.close()
@@ -750,24 +1119,88 @@ def test_interleaved_book_read_then_linked_reply_keeps_finite_use_contract(tmp_p
         monkeypatch.setattr(gp,'select_attention_sequence',lambda *a,**k:dict(selected_object_ids=tuple(selected),decision_id=adapter.store.next_id('test-read'),stopped_by_policy=True,stopped_by_budget=False))
         monkeypatch.setattr(gp,'select_action_recipients',lambda *a,**k:dict(intended_recipients=('mother',),decision_id=adapter.store.next_id('test-send'),policy_version=0))
         for iteration in range(4):
-            engine._event_phase='express'
-            event_world_step(engine,adapter,torch.randn(8,4))
-            pending=engine._event_pending_expression
+            event_participation(engine)['phase']='express'
+            event_world_step(engine, torch.randn(8,4))
+            pending=active_expression(engine)
             original_question=pending['causal_use']['finite']['state'].binding.identity
             original_state=pending['causal_use']['finite']['state']
             adapter.commit_external_message(producer_id='mother',text='This is the actual delayed reply.',reply_to_action_ids=(pending['action_id'],))
             selected[:]=['book']
-            event_world_step(engine,adapter,torch.randn(8,4))
+            event_world_step(engine, torch.randn(8,4))
             # A genuine intervening program update changes the local bank version.
             bank=engine.model.causal_relations
             bank.observe_program(bank.state(original_state.index), torch.zeros(len(bank.state(original_state.index).program_weights)))
             selected[:]=['mother']
-            engine._event_phase='receive'
-            result=event_world_step(engine,adapter,torch.randn(8,4))
+            event_participation(engine)['phase']='receive'
+            result=event_world_step(engine, torch.randn(8,4))
             assert result.get('evidence_available')
             assert result['shared_unknown']['identity']==original_question
             assert result['causal_use']['finite_U']['verified']
     finally:archive.close()
+
+
+def test_linked_reply_after_ambient_span_uses_its_isolated_endpoint(tmp_path, monkeypatch):
+    from scripts.ib_local import event_world_runtime as runtime, slow_response_read as slow
+    from scripts.ib_local.identified_event_credit import configure
+    from scripts.ib_local.world_observation import read_isolated_reply
+
+    engine, archive = _v20_body(tmp_path/'body')
+    configure(engine, 'identified')
+    try:
+        port, adapter, _, _ = _make_v21_port(tmp_path/'port', scripted_replies=['A real reply.']*8)
+        engine.world = port
+        port.attach_engine(engine)
+        gp = gp_mod.configure(engine)
+        gp.ensure_object(engine, 'mother', b'Mother')
+        monkeypatch.setattr(gp, 'select_action_recipients', lambda *a, **k: dict(
+            intended_recipients=('mother',), decision_id=adapter.store.next_id('test-send'), policy_version=0))
+        event_participation(engine)['phase'] = 'express'
+        directions = torch.randn(8, 4)
+        event_world_step(engine, directions)
+        pending = active_expression(engine)
+        pending['causal_use']['slow_response_read'] = {'participant': 'mother'}
+        engine.shared_revision_learning_schema = 19
+
+        ambient = adapter.commit_external_message(producer_id='book', text=' unrelated page tail')
+        reply = adapter.commit_external_message(producer_id='mother', text='This is the linked answer.',
+                                                reply_to_action_ids=(pending['action_id'],))
+        raw_parts = [x.envelope_prefix.encode('utf-8') + x.payload_bytes for x in (ambient, reply)]
+        prefix, answer = raw_parts
+        spans = (
+            MembraneSpan(ambient.event_id,'book',0,len(prefix),0, consumption_id='ambient'),
+            MembraneSpan(reply.event_id,'mother',len(prefix),len(prefix+answer),0,
+                         consumption_id='answer', reply_to_action_ids=(pending['action_id'],)),
+        )
+        batch = MembraneBatch(np.frombuffer(prefix+answer,dtype=np.uint8).copy(), spans,
+                              consumed_bytes=len(prefix+answer), empty=False)
+        plan = AttentionPlan(('book','mother'))
+        monkeypatch.setattr(runtime, 'select_input', lambda *a, **k: (batch, plan, {}))
+        expected = read_isolated_reply(engine, np.frombuffer(answer, dtype=np.uint8))
+        seen = {}
+        def record_credit(engine, receipt):
+            seen['credit'] = receipt
+            return []
+        monkeypatch.setattr(adapter, 'deliver_credit', record_credit)
+        def verify_reply(engine, receipt, target, *, event, finite, member_version):
+            assert finite.get('verified')
+            seen['target'] = target.detach().clone()
+            return dict(event=event)
+        monkeypatch.setattr(slow, 'settle', verify_reply)
+        row = event_world_step(engine, directions)
+        assert row['event_world']['event_ids'] == [ambient.event_id, reply.event_id]
+        assert row['event_world']['consumption_ids'] == ['ambient', 'answer']
+        assert seen['credit'].feedback_event_ids == (reply.event_id,)
+        assert seen['credit'].consumption_ids == ('answer',)
+        assert row['external_bytes'] == len(prefix+answer)
+        assert row['world']['linked_reply_event_id'] == reply.event_id
+        assert row['slow_response_validation']['event'] == reply.event_id
+        torch.testing.assert_close(seen['target'], expected)
+        from scripts.ib_local.shared_unknown_bindings import _evidence
+        observed = _evidence(archive, row['causal_use']['finite_U']['observed_episode'])[0]
+        torch.testing.assert_close(observed.outcome.flatten(), expected)
+        assert '_event_slow_reply' not in vars(engine) and '_event_batch_endpoint' not in vars(engine)
+    finally:
+        archive.close()
 
 
 def test_read_decision_uses_available_content_and_empty_poll_does_not_accumulate_credit(tmp_path, monkeypatch):
@@ -787,12 +1220,12 @@ def test_read_decision_uses_available_content_and_empty_poll_does_not_accumulate
         assert seen[-1]==['book']
         assert not transport.calls
         monkeypatch.setattr(adapter,'visible_cues',lambda **kw:[])
-        engine._event_phase='receive'
+        event_participation(engine)['phase']='receive'
         ledger_before=len(gp._pending_ledger)
         seq_before=adapter.store.clocks.body_seq
         for _ in range(100):
-            engine._event_phase='receive'
-            row=event_world_step(engine,adapter,torch.randn(8,4),now=2.)
+            event_participation(engine)['phase']='receive'
+            row=event_world_step(engine, torch.randn(8,4),now=2.)
             assert row['kind']=='event_wait' and row['updates']==0
         assert len(gp._pending_ledger)==ledger_before
         assert adapter.store.clocks.body_seq==seq_before
@@ -864,10 +1297,88 @@ def test_unread_attention_never_starves_into_stop_livelock(tmp_path):
         archive.close()
 
 
+def test_later_contact_teaches_its_own_prediction_after_turning_to_a_book(tmp_path, monkeypatch):
+    from scripts.ib_local import boundary_intervention as boundary
+    from scripts.ib_local.event_participation import pending_expressions
+    from scripts.ib_local.event_world_runtime import carry_expressions as carry_issued
+
+    port, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['@安静陪伴'])
+    port.register_tool('length', lambda text: str(len(text)), description='Returns the length of its input.')
+    engine, archive = _v20_body(tmp_path / 'body')
+    try:
+        engine.world = port
+        port.attach_engine(engine)
+        gp = gp_mod.configure(engine)
+        boundary.configure(engine, {}, recipients=True)
+        directions = torch.randn(engine.model.encoder.out_features, 4)
+        ids = ('tool:length', 'mother')
+        for oid in ids:
+            gp.ensure_object(engine, oid, oid.encode())
+        monkeypatch.setattr(gp, 'select_action_recipients', lambda *a, **kw: dict(
+            intended_recipients=(), decision_id='preparation-only', policy_version=0))
+        selected = ('tool:length',)
+        monkeypatch.setattr(gp, 'select_attention_sequence', lambda *a, **kw: dict(
+            selected_object_ids=selected, decision_id=adapter.store.next_id('listen'),
+            stopped_by_policy=True, stopped_by_budget=False))
+
+        participation = event_participation(engine)
+        participation['phase'] = 'express'
+        event_world_step(engine, directions, now=1)
+        pending = active_expression(engine)
+        # Fix the issued content in this interface test; a sampled silence
+        # would otherwise exercise only the private branch.
+        receipt = adapter.dispatch(ActionPlan(operation='speak', intended_recipients=ids,
+                                              payload_bytes=b'Count these letters.'),
+                                   idempotency_key='send-once', now=1)
+        action_id = receipt['action_id']
+        pending['action_id'] = action_id
+        carry_issued(engine, [pending], pending)
+        neutral = pending['action'].detach().clone()
+        with torch.no_grad():
+            gp.target_to_action.weight.copy_(torch.eye(gp.d_model) * .1)
+            by_recipient = {oid: gp.recipient_action(neutral, gp.recipient_keys((oid,))).detach()
+                            for oid in ids}
+        assert not torch.equal(by_recipient[ids[0]], by_recipient[ids[1]])
+        pending['recipient_condition'] = dict(
+            source=pending['source'].detach().clone(), neutral=neutral, action=neutral,
+            by_recipient=by_recipient)
+        late = adapter.commit_external_message(producer_id='mother', text='Now I can answer.',
+                                               available_at=4., reply_to_action_ids=(action_id,))
+        early, = adapter.store.unread_events_for('mengli', 'tool:length', now=2.)
+        fitted = {}
+        actual_fit = boundary.fit_recipient
+
+        def observe_fit(model, receipt, **kwargs):
+            fitted[receipt['event_id']] = receipt['action'].detach().clone()
+            return actual_fit(model, receipt, **kwargs)
+
+        monkeypatch.setattr(boundary, 'fit_recipient', observe_fit)
+        tool_read = event_world_step(engine, directions, now=2)
+        assert tool_read['recipient_prediction_events'] == [early.event_id]
+        assert active_expression(engine)['settled']
+        torch.testing.assert_close(fitted[early.event_id], by_recipient['tool:length'])
+        assert participation['phase'] == 'express'
+
+        selected = ('book',)
+        participation['phase'] = 'receive'
+        ordinary_read = event_world_step(engine, directions, now=3)
+        assert ordinary_read['external_bytes'] > 0
+        assert 'recipient_prediction_events' not in ordinary_read
+        assert any(p['action_id'] == action_id for p in pending_expressions(engine))
+
+        selected = ('mother',)
+        participation['phase'] = 'receive'
+        mother_read = event_world_step(engine, directions, now=5)
+        assert mother_read['recipient_prediction_events'] == [late.event_id]
+        torch.testing.assert_close(fitted[late.event_id], by_recipient['mother'])
+        assert 'response_condition_learning' not in mother_read
+        assert not pending_expressions(engine)
+    finally:
+        archive.close()
+
+
 def test_502_unconfirmed_job_preserved_and_settlement_idempotent(tmp_path):
     from scripts.ib_local import event_world_runtime as ewr
-    from scripts.ib_local import stage1_prior_and_ledger as st1
-    from scripts.ib_local import stage3_autocatalytic_loop as st3
     from scripts.ib_local.event_world_ledger import ProviderJob
 
     engine, archive = _v20_body(tmp_path / 'body')
@@ -876,7 +1387,6 @@ def test_502_unconfirmed_job_preserved_and_settlement_idempotent(tmp_path):
         engine.world = port
         port.attach_engine(engine)
         gp_mod.configure(engine)
-        st3.configure(engine)
 
         # 1. Carried pending expression with a `needs_reconciliation` job (HTTP 502) MUST NOT be dropped!
         act_rec = ActionPlan(operation='speak', intended_recipients=('mother',), audience_scope='directed_public', payload_bytes=b'hello')
@@ -892,21 +1402,280 @@ def test_502_unconfirmed_job_preserved_and_settlement_idempotent(tmp_path):
         )
         pending_502 = dict(action_id='action:502', previous=None, executed_templates=(), handover_receipt={})
         ewr.carry_expressions(engine, [pending_502], pending_502)
-        engine._event_phase = 'receive'
-        event_world_step(engine, adapter, torch.randn(8, 4), now=2.0)
+        event_participation(engine)['phase'] = 'receive'
+        event_world_step(engine, torch.randn(8, 4), now=2.0)
         assert any(p['action_id'] == 'action:502' for p in ewr.pending_expressions(engine))
 
-        # 2. Idempotent settlement guard prevents double use_ledger & VOI updates on identical settlement_id.
-        st1.record_use_ledger(
-            archive,
-            use_id='use:settle:dup1', created_clock=10, source_event_ids=('ev:1',),
-            action_id='action:502', reply_to_action_id='action:502', unknown_id='unknown:1',
-            relation_id=1, relation_version=1, program_id=None, program_version=None,
-            premise_hash='p', coord_ver='c', used_at_decision='dec:502', policy_version=1,
-            retrieved=True, altered_decision=False, prediction_before_norm=0.0, prediction_after_norm=0.1,
-            observed_target_ids=(), settlement_id='settlement:dup1', measurement_status='settled_pos',
-        )
-        assert st1.has_use_ledger_settlement(archive, 'settlement:dup1') is True
     finally:
         archive.close()
 
+
+@pytest.mark.parametrize('route', ('ambient', 'selected', 'navigate', 'mediated'))
+def test_book_routes_share_bytes_masks_and_version(tmp_path, route):
+    port, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['Together. @翻书:balloon'])
+    raw = '  阿月： Hi!  \n'.encode()
+    mask = (2, len('  阿月：'.encode()))
+    def fetch(*_):
+        return raw[:5], raw[5:], {'envelope_mask_spans': (mask,), 'source': 'same-book'}
+    port.take_ambient = port.books.navigate = fetch
+    port.ambient_book_in_calm = True
+    before = adapter.store.book_page_version
+    if route == 'ambient':
+        adapter.replenish_ambient_book()
+    elif route == 'selected':
+        adapter.consume(AttentionPlan(('book',)), budget_bytes=128)
+    else:
+        target = 'mother' if route == 'mediated' else 'book'
+        receipt = adapter.dispatch(ActionPlan(operation='speak', intended_recipients=(target,),
+            payload_bytes=b'balloon'), idempotency_key='one')
+        results = [adapter.store.events[e] for e in receipt['produced_event_ids']]
+        assert [e.producer_id for e in results] == (['book', 'mother'] if target == 'mother' else ['book'])
+        assert all(e.reply_to_action_ids == (receipt['action_id'],) for e in results)
+    page, = [e for e in adapter.store.events.values() if e.producer_id == 'book']
+    assert page.payload_bytes == raw and page.payload_mask_spans == (mask,)
+    assert page.source_version == before + 1 and page.metadata['source'] == 'same-book'
+    data, span, _ = adapter.store.consume_span('mengli', page.event_id, 128, revisit=route == 'selected')
+    assert data == page.envelope_prefix.encode() + raw
+    start, end = span.mask_spans[-1]
+    assert data[start:end] == raw[slice(*mask)]
+
+
+def test_deferred_compound_reply_survives_restore_and_arrives_once(tmp_path):
+    _, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['Together. @翻书:balloon'])
+    action = ActionPlan(operation='speak', intended_recipients=('mother',), payload_bytes=b'Hi')
+    sent = adapter.dispatch(action, idempotency_key='compound', now=2, latency_s=1)
+    assert sent['produced_event_ids'] == []
+    _, other, _, _ = _make_v21_port(tmp_path)
+    other.load_state_dict(adapter.state_dict())
+    job, = other.store.jobs.values()
+    assert job.provider_request_id == 'compound'
+    page, speech = job.result_event_ids
+    assert [other.store.events[e].producer_id for e in (page, speech)] == ['book', 'mother']
+    assert other.poll_arrivals(now=2.9) == []
+    assert other.poll_arrivals(now=3) == [page, speech]
+    assert other.poll_arrivals(now=4) == []
+    assert other.dispatch(action, idempotency_key='compound')['duplicate']
+    from dataclasses import replace
+    with pytest.raises(ValueError, match='different action'):
+        other.dispatch(replace(action, payload_bytes=b'changed'), idempotency_key='compound')
+
+
+def test_revisit_cannot_reveal_an_unread_suffix(tmp_path):
+    _, adapter, _, _ = _make_v21_port(tmp_path)
+    page = adapter.commit_external_message(producer_id='book', text='front secret')
+    read = adapter.store.consume_span
+    assert read('mengli', page.event_id, 128, revisit=True)[1] is None
+    assert read('mengli', page.event_id, 5)[0] == b'front'
+    assert read('mengli', page.event_id, 128, revisit=True)[0] == b'front'
+    assert adapter.store.cursors['mengli', page.event_id] == 5
+
+
+def test_care_team_uses_heard_spans_and_real_followup(tmp_path, monkeypatch):
+    from scripts.ib_local.event_observation import batch_observation
+
+    speech = 'The gate stayed shut with the latch down. ' + '然后我们继续读下一页。' * 55
+    port, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=[speech])
+    port.caregiver.automatic.set_policy('umwelt_mother_v3_en')
+    action = ActionPlan(operation='speak', intended_recipients=('mother',), payload_bytes=b'The gate?')
+    sent = adapter.dispatch(action, idempotency_key='gate', now=1)
+    aid = sent['action_id']
+    eid, = sent['produced_event_ids']
+    assert adapter.store.events[eid].payload_bytes == (speech + '\n').encode()
+
+    def express_trace(action_id, text, cycle):
+        port.record_learning_trace(dict(world=dict(action_id=action_id, child_text=text),
+                                        event_world=dict(phase='express')), cycle=cycle)
+
+    express_trace(aid, 'The gate?', 1)
+    plan = AttentionPlan(selected_object_ids=('mother',))
+    first = adapter.consume(plan, budget_bytes=61, now=2)
+    port.record_learning_trace(dict(world=batch_observation(adapter, first),
+                                    event_world=dict(phase='receive'), external_bytes=first.consumed_bytes), cycle=2)
+    packet, _, _, _ = adapter._build_mother_packet_for_action(
+        utt_text='Lift it?', audience_scope='directed_public', parent_events=(eid,))
+    assert '余下的还没听取' in packet
+
+    followup = ActionPlan(operation='speak', payload_bytes=b'Lift it?', parent_context_event_ids=(eid,))
+    sent = adapter.dispatch(followup, idempotency_key='lift', now=3)
+    express_trace(sent['action_id'], 'Lift it?', 3)
+    rest = adapter.consume(plan, budget_bytes=2048, now=4)
+    observed = b''.join(bytes.fromhex(p['payload_hex']) for batch in (first, rest)
+                        for p in batch_observation(adapter, batch)['received_messages'])
+    assert observed == (speech + '\n').encode()
+
+    calls = []
+    def reflect(dossier):
+        calls.append(dossier)
+        return {'raw': '{"update_plan":true,"new_care_plan":"Return to the gate when she points to it."}'}
+
+    monkeypatch.setattr(port.caregiver.automatic, 'reflect', reflect)
+    port.turns_since_reflection = 1
+    port.maybe_reflect_and_adapt(reflect_every_turns=1, cycle=3)
+    assert f'#2 实际听取 mother {eid}' in calls[0]
+    assert f'｜回应 {aid}' in calls[0]
+    assert f'「Lift it?」｜先前接触 {eid}' in calls[0]
+    assert speech not in calls[0]
+    assert port.care_plan_tracker.current_plan()['text'] == 'Return to the gate when she points to it.'
+
+    port.turns_since_reflection = 2
+    state = port.state_dict()
+    port.turns_since_reflection = port.reflections_done = 0
+    port.load_state_dict(state)
+    assert (port.turns_since_reflection, port.reflections_done) == (2, 1)
+
+
+def test_live_mother_can_be_heard_and_interrupted_before_the_provider_finishes(tmp_path, monkeypatch):
+    from threading import Event
+    from scripts.ib_local.event_observation import batch_observation
+
+    port, adapter, _, transport = _make_v21_port(
+        tmp_path, scripted_replies=['大雨下了一夜。', '河水漫过了桥。', '我们可以一起等水退下去。'])
+    first_audible, interrupted = Event(), Event()
+    provider = port.caregiver.automatic
+    provider.set_policy('umwelt_mother_v3_en')
+
+    def fake_stream(request, on_speech):
+        response = transport('prepare', request)
+        on_speech(response['delivered'])
+        if first_audible.is_set():
+            return {**response, 'speech_end': 'finished'}
+        first_audible.set()
+        assert interrupted.wait(5)
+        return {**response, 'speech_end': 'interrupted'}
+
+    monkeypatch.setattr(provider, '_stream', fake_stream)
+    monkeypatch.setattr(provider, 'interrupt_speech', interrupted.set)
+    adapter.stream_mother = True
+    first = adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('mother',),
+                                        payload_bytes=b'The bridge?'), idempotency_key='first', now=1)
+    assert first['produced_event_ids'] == [] and first_audible.wait(5)
+    eid, = adapter.poll_arrivals(now=2)
+    assert adapter.store.events[eid].metadata['speech_end'] == 'speaking'
+    assert adapter.mother_speaking and not interrupted.is_set()
+    ambient = adapter.dispatch(ActionPlan(operation='speak', audience_scope='public_aloud',
+                                          payload_bytes=b'That page has a map.'),
+                               idempotency_key='aside', now=2)
+    assert ambient['delivery_receipts']['mother'] == 'delivered'
+    assert adapter.api_calls_used == 1 and not interrupted.is_set()
+    packet, _, _, trigger = adapter._build_mother_packet_for_action(
+        utt_text='That page has a map.', audience_scope='public_aloud')
+    assert '你最近一段话已到达房间，梦漓还没有听取' in packet
+    assert trigger == 'child_spoke'
+    plan = AttentionPlan(selected_object_ids=('mother',))
+    heard = batch_observation(adapter, adapter.consume(plan, budget_bytes=256, now=2))
+    assert heard['mother_reply'] == '大雨下了一夜。'
+    packet, _, _, trigger = adapter._build_mother_packet_for_action(
+        utt_text='Did the river rise?', audience_scope='public_aloud', parent_events=(eid,))
+    assert '梦漓还没有听取' not in packet
+    assert '已到达的部分，她已经听取' in packet
+    assert '梦漓在你还在讲的时候开口了' in packet
+    assert trigger == 'child_replied'
+
+    second = adapter.dispatch(ActionPlan(operation='speak', audience_scope='public_aloud',
+                                         payload_bytes=b'Did the river rise?', parent_context_event_ids=(eid,)),
+                              idempotency_key='second', now=3)
+    followup, = adapter.finish_mother_speech()
+    assert interrupted.is_set()
+    assert adapter.store.events[eid].metadata['speech_end'] == 'interrupted'
+    assert adapter.store.events[eid].payload_bytes.decode() == '大雨下了一夜。'
+    followup_ev = adapter.store.events[followup]
+    assert followup_ev.metadata['speech_end'] == 'finished'
+    assert followup_ev.reply_to_action_ids == (second['action_id'],)
+    assert followup_ev.in_reply_to_event_ids == (eid,)
+    assert not adapter.mother_speaking
+    assert adapter.state_dict()['store']['events'][eid]['metadata']['speech_end'] == 'interrupted'
+    packet, _, _, _ = adapter._build_mother_packet_for_action(
+        utt_text='The rain?', audience_scope='public_aloud', parent_events=(eid,))
+    assert '梦漓还没有听取' in packet and '末尾是「大雨下了一夜。」' in packet
+    another_aside = adapter.dispatch(ActionPlan(operation='speak', audience_scope='public_aloud',
+                                               payload_bytes=b'Today is Tuesday.', parent_context_event_ids=(eid,)),
+                                   idempotency_key='aside-after-generation', now=4)
+    assert another_aside['delivery_receipts']['mother'] == 'delivered'
+    assert adapter.api_calls_used == 2 and not adapter.mother_speaking
+    addressed = adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('mother',),
+                                           payload_bytes=b'Mom, can we wait?'),
+                                 idempotency_key='explicit-while-unread', now=4)
+    newest, = adapter.finish_mother_speech()
+    assert adapter.store.events[newest].reply_to_action_ids == (addressed['action_id'],)
+    assert adapter.store.cursors.get(('mengli', followup), 0) == 0
+    adapter.consume(plan, budget_bytes=256, now=4)
+    packet, _, _, _ = adapter._build_mother_packet_for_action(
+        utt_text='Water over the bridge.', audience_scope='public_aloud', parent_events=(newest,))
+    assert '你最近一段话她已经听完' in packet
+
+
+def test_external_result_local_failure_is_reconciled_once(tmp_path, monkeypatch):
+    port, adapter, _, transport = _make_v21_port(tmp_path, scripted_replies=['Hello.'])
+    def fail():
+        raise RuntimeError('local commit failed')
+    monkeypatch.setattr(port.caregiver, 'commit_turn', fail)
+    action = ActionPlan(operation='speak', intended_recipients=('mother',), payload_bytes=b'hi')
+    with pytest.raises(RuntimeError, match='local commit failed'):
+        adapter.dispatch(action, idempotency_key='one-call')
+    job, = adapter.store.jobs.values()
+    assert job.status == 'needs_reconciliation' and job.result_event_ids == ()
+    calls = len(transport.calls)
+    assert adapter.dispatch(action, idempotency_key='one-call')['duplicate']
+    assert len(transport.calls) == calls
+
+
+def test_action_credit_requires_actual_new_delivery(tmp_path):
+    from types import SimpleNamespace
+    port, adapter, _, _ = _make_v21_port(tmp_path)
+    port.register_object('reader', lambda _: 'here')
+    sent = adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('reader',),
+        decision_id='sender', payload_bytes=b'hello'), idempotency_key='send')
+    eid, = sent['produced_event_ids']
+    engine = SimpleNamespace(model=None)
+    def recipients(key, reads):
+        receipt = CreditReceipt(key, 'native', 1, (eid,), tuple(reads), ('attention',),
+                                0.1, 'measured_external', 'nats')
+        return [r['decision_id'] for r in adapter.deliver_credit(engine, receipt)]
+    assert recipients('offered', []) == ['attention']
+    _, _, fresh = adapter.store.consume_span('mengli', eid, 32)
+    assert recipients('read', [fresh.consumption_id]) == ['attention', 'sender']
+    _, _, repeat = adapter.store.consume_span('mengli', eid, 32, revisit=True)
+    assert recipients('reread', [repeat.consumption_id]) == ['attention']
+
+
+def test_unread_queue_survives_retention_pressure_and_restore():
+    from scripts.ib_local.event_world_ledger import EventWorldStore, WorldEvent
+    store = EventWorldStore(max_events=64)
+    for i in range(66):
+        store.commit_event(WorldEvent(str(i), 'mother', payload_bytes=b'message'))
+    restored = EventWorldStore()
+    restored.load_state_dict(store.state_dict())
+    assert len(restored.unread_events_for('mengli', 'mother', 0)) == 66
+    for i in range(4):
+        assert restored.consume_span('mengli', str(i), 32)[0] == b'message'
+    restored.commit_event(WorldEvent('66', 'mother', payload_bytes=b'next'))
+    assert len(restored.events) == 64
+    assert len(restored.unread_events_for('mengli', 'mother', 0)) == 63
+
+
+def test_reply_context_is_derived_from_consumed_parent_not_the_room_flag(tmp_path):
+    port, adapter, _, _ = _make_v21_port(tmp_path)
+    port.awaiting_reply_from = 'mother'
+    ev = adapter.commit_external_message(producer_id='mother', text='Which one?')
+    def trigger(parents):
+        return adapter._build_mother_packet_for_action(
+            utt_text='This one.', audience_scope='directed_public', parent_events=parents)[3]
+    assert trigger(()) == 'child_spoke'
+    assert trigger((ev.event_id,)) == 'child_spoke'
+    adapter.store.consume_span('mengli', ev.event_id, 99)
+    port.awaiting_reply_from = None
+    assert trigger((ev.event_id,)) == 'child_replied'
+
+
+def test_legacy_compound_job_recovers_only_provider_events(tmp_path):
+    _, adapter, _, _ = _make_v21_port(tmp_path, scripted_replies=['Read here. @翻书:balloon'])
+    adapter.dispatch(ActionPlan(operation='speak', intended_recipients=('mother', 'book'),
+        payload_bytes=b'balloon'), idempotency_key='shared', latency_s=1, now=2)
+    state = adapter.state_dict()
+    job, = state['store']['jobs'].values()
+    page, reply = job.pop('result_event_ids')
+    job['result_event_id'] = reply
+    _, restored, _, _ = _make_v21_port(tmp_path)
+    restored.load_state_dict(state)
+    assert restored.poll_arrivals(now=3) == [page, reply]
+    assert restored.poll_arrivals(now=4) == []

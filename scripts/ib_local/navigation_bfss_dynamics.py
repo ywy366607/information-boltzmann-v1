@@ -42,6 +42,12 @@ class MomentumBody(InternalRolloutBody):
         finally:
             for handle in handles:
                 handle.remove()
+        if result[3].get('hnet_core_empty'):
+            for i, item in enumerate(captured):
+                if item is None:
+                    momentum = self._momentum_current[i]
+                    zero = momentum.new_zeros(())
+                    captured[i] = (momentum, zero, zero, zero)
         if any(item is None for item in captured):
             raise RuntimeError('S/P event capture missed a layer')
         # One host transfer per window, rather than 3 synchronizations per layer.
@@ -69,7 +75,7 @@ class MomentumEngine(InternalRolloutEngine):
         self.model._momentum_captured = None
         return result
 
-    def step(self, directions, age_ablate=False):
+    def _prepare_bfss_step(self):
         self._bfss_event_errors = []
         self._bfss_corrections = []
         # The control suppresses quiet motion only; it still follows the real
@@ -83,8 +89,14 @@ class MomentumEngine(InternalRolloutEngine):
                 dt=self.bfss_dt, frequency=self.bfss_frequency,
                 coupling=self.bfss_coupling, steps=self.bfss_steps)
             self.model._momentum_current = self.bfss_momenta
-        distance = float((self.recurrent-before).norm())
+        return float((self.recurrent-before).norm())
+
+    def step(self, directions, age_ablate=False):
+        distance = self._prepare_bfss_step()
         result = super().step(directions, age_ablate)
+        return self.finish_bfss(result, distance)
+
+    def finish_bfss(self, result, distance):
         result['bfss_dynamics'] = dict(enabled=self.bfss_enabled,
             internal_steps=self.bfss_steps if self.bfss_enabled else 0,
             state_change=distance, momentum_norms=[float(p.norm()) for p in self.bfss_momenta],

@@ -39,6 +39,17 @@ def test_encoded_context_reproduces_body_posterior_scores_and_finite_U(tmp_path)
             reordered = replace(reordered, facts=tuple(sorted(reordered.facts,key=lambda f:f.phase_identity)))
             torch.testing.assert_close(ev.expected(engine.model, reordered, s, a,
                 ridge=engine.relation_ridge), result)
+            # A parent's observation predicts, without becoming the child's own query.
+            parent = q[0]
+            child = replace(state, constraints=(), extra=(), inherited=(parent,))
+            assert queries(engine, child) == []
+            for exclude in ('', parent.fact_id):
+                raw = mechanism(engine.model, child, src, act, ridge=engine.relation_ridge,
+                                exclude_fact=exclude)
+                encoded = ev.response(engine.model, ev.from_body(engine, child, ()), s, a,
+                                      ridge=engine.relation_ridge, exclude=exclude)
+                torch.testing.assert_close(encoded['mean'], raw['mean'])
+                assert len(raw['x']) == (0 if exclude else 1)
     finally:
         archive.close()
 

@@ -1,0 +1,2103 @@
+{
+  "source_cycle": 12795,
+  "same_initial_state": {
+    "model": true,
+    "recurrent": true,
+    "pending": true,
+    "rng": true,
+    "corpus_cursor": true,
+    "world_source_position": true
+  },
+  "source_preserved": true,
+  "code_frozen": true,
+  "total_wall_seconds": 978.2259854000004,
+  "arm_order": [
+    "source",
+    "shared"
+  ],
+  "arms": {
+    "source": {
+      "final_cycle": 12915,
+      "counts": {
+        "boundaries": 64,
+        "training_updates": 154,
+        "zero_update_schedules": 56,
+        "express": 32,
+        "receive": 32,
+        "calm": 0,
+        "polls": 44,
+        "external_bytes": 19617,
+        "references": 22,
+        "exchanges": 22,
+        "linked_replies": 22
+      },
+      "full_wall_seconds": 473.48241340000095,
+      "schema": 0,
+      "distinct_applications": 0,
+      "application_rows": 0,
+      "received_applications": 0,
+      "max_observed_generation_depth": 0,
+      "chains": [],
+      "application_transfer_mean": null,
+      "application_transfers": [],
+      "received_mean_metal_g": 0.06359846832007558,
+      "new_fact_later_uses": [
+        {
+          "fact": "episode:8672",
+          "origin_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "benefit": 0.20527232438325882
+        },
+        {
+          "fact": "episode:8679",
+          "origin_unknown": "unknown:6885",
+          "later_unknown": "unknown:6885",
+          "benefit": 0.1366984136402607
+        },
+        {
+          "fact": "episode:8684",
+          "origin_unknown": "unknown:6897",
+          "later_unknown": "unknown:6897",
+          "benefit": 0.17091991007328033
+        },
+        {
+          "fact": "episode:8684",
+          "origin_unknown": "unknown:6897",
+          "later_unknown": "unknown:6897",
+          "benefit": 0.1411197893321514
+        },
+        {
+          "fact": "episode:8685",
+          "origin_unknown": "unknown:6897",
+          "later_unknown": "unknown:6897",
+          "benefit": 0.11670593544840813
+        },
+        {
+          "fact": "episode:8687",
+          "origin_unknown": "unknown:6887",
+          "later_unknown": "unknown:6887",
+          "benefit": 0.16606029868125916
+        },
+        {
+          "fact": "episode:8687",
+          "origin_unknown": "unknown:6887",
+          "later_unknown": "unknown:6887",
+          "benefit": 0.09927388280630112
+        },
+        {
+          "fact": "episode:8688",
+          "origin_unknown": "unknown:6887",
+          "later_unknown": "unknown:6887",
+          "benefit": 0.1467658206820488
+        },
+        {
+          "fact": "episode:8690",
+          "origin_unknown": "unknown:6899",
+          "later_unknown": "unknown:6899",
+          "benefit": 0.21782240271568298
+        },
+        {
+          "fact": "episode:8690",
+          "origin_unknown": "unknown:6899",
+          "later_unknown": "unknown:6899",
+          "benefit": 0.10731929540634155
+        },
+        {
+          "fact": "episode:8691",
+          "origin_unknown": "unknown:6899",
+          "later_unknown": "unknown:6899",
+          "benefit": 0.10377994179725647
+        },
+        {
+          "fact": "episode:8672",
+          "origin_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "benefit": 0.0788593590259552
+        },
+        {
+          "fact": "episode:8673",
+          "origin_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "benefit": 0.08249428868293762
+        },
+        {
+          "fact": "episode:8672",
+          "origin_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "benefit": 0.10287033021450043
+        },
+        {
+          "fact": "episode:8673",
+          "origin_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "benefit": 0.10704419016838074
+        },
+        {
+          "fact": "episode:8693",
+          "origin_unknown": "unknown:6889",
+          "later_unknown": "unknown:6889",
+          "benefit": 0.047830283641815186
+        },
+        {
+          "fact": "episode:8687",
+          "origin_unknown": "unknown:6887",
+          "later_unknown": "unknown:6887",
+          "benefit": 0.06265509128570557
+        },
+        {
+          "fact": "episode:8688",
+          "origin_unknown": "unknown:6887",
+          "later_unknown": "unknown:6887",
+          "benefit": 0.11431430280208588
+        },
+        {
+          "fact": "episode:8689",
+          "origin_unknown": "unknown:6887",
+          "later_unknown": "unknown:6887",
+          "benefit": 0.10961747169494629
+        },
+        {
+          "fact": "episode:8684",
+          "origin_unknown": "unknown:6897",
+          "later_unknown": "unknown:6897",
+          "benefit": 0.0788647010922432
+        },
+        {
+          "fact": "episode:8685",
+          "origin_unknown": "unknown:6897",
+          "later_unknown": "unknown:6897",
+          "benefit": 0.06881727278232574
+        },
+        {
+          "fact": "episode:8686",
+          "origin_unknown": "unknown:6897",
+          "later_unknown": "unknown:6897",
+          "benefit": 0.07074582576751709
+        },
+        {
+          "fact": "episode:8702",
+          "origin_unknown": "unknown:6896",
+          "later_unknown": "unknown:6896",
+          "benefit": 0.07230767607688904
+        }
+      ],
+      "cross_unknown_new_fact_uses": [],
+      "probes": [
+        {
+          "boundaries": 0,
+          "cost_seconds": 68.60173090000171,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9312723795572917,
+                "foil_nll": 1.6185801306436227,
+                "margin": 0.687307751086331,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5806751694790153,
+                "foil_nll": 1.37294287109375,
+                "margin": -0.2077322983852654,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.379471435546875,
+                "foil_nll": 1.4593274434407553,
+                "margin": 0.07985600789388037,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4600297292073567,
+                "foil_nll": 1.3018319773119549,
+                "margin": -0.15819775189540186,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3250780327375544,
+                "foil_nll": 1.5412780017387577,
+                "margin": 0.2161999690012033,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5345082166718274,
+                "foil_nll": 1.4307852198934963,
+                "margin": -0.10372299677833108,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4303844484508548,
+                "foil_nll": 1.1619061470031737,
+                "margin": -0.26847830144768103,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.146662712097168,
+                "foil_nll": 0.8925169203016493,
+                "margin": -0.25414579179551866,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0011141765400979192,
+            "seconds": 2.6830629000032786
+          }
+        },
+        {
+          "boundaries": 16,
+          "cost_seconds": 180.78781799999706,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9236833360460069,
+                "foil_nll": 1.6200132148210393,
+                "margin": 0.6963298787750324,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5861291220021803,
+                "foil_nll": 1.3708228759765626,
+                "margin": -0.21530624602561765,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.384715087890625,
+                "foil_nll": 1.4995044708251952,
+                "margin": 0.1147893829345703,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4853050231933593,
+                "foil_nll": 1.309473614360011,
+                "margin": -0.17583140883334836,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3587249046148255,
+                "foil_nll": 1.5660184534584605,
+                "margin": 0.20729354884363493,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5486492994354992,
+                "foil_nll": 1.4250976040831997,
+                "margin": -0.12355169535229948,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4250861273871527,
+                "foil_nll": 1.1703756332397461,
+                "margin": -0.25471049414740654,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1483503341674806,
+                "foil_nll": 0.8886641608344183,
+                "margin": -0.2596861733330622,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0013341508923120776,
+            "seconds": 2.6590154000004986
+          }
+        },
+        {
+          "boundaries": 32,
+          "cost_seconds": 270.3317515999952,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9338761223687067,
+                "foil_nll": 1.6334267549736554,
+                "margin": 0.6995506326049488,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.583637326262718,
+                "foil_nll": 1.38710400390625,
+                "margin": -0.1965333223564678,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.4033917236328124,
+                "foil_nll": 1.4786094665527343,
+                "margin": 0.07521774291992189,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4752457936604817,
+                "foil_nll": 1.3385969649913698,
+                "margin": -0.13664882866911188,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3561958490416062,
+                "foil_nll": 1.554277745688834,
+                "margin": 0.19808189664722775,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5584420925233422,
+                "foil_nll": 1.4294681386051016,
+                "margin": -0.12897395391824062,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4305492955395298,
+                "foil_nll": 1.1580829620361328,
+                "margin": -0.272466333503397,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1414212226867675,
+                "foil_nll": 0.9087541368272569,
+                "margin": -0.23266708585951057,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": 0.0006950934831713163,
+            "seconds": 2.52835519999644
+          }
+        },
+        {
+          "boundaries": 48,
+          "cost_seconds": 362.50876250000147,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.8957447475857205,
+                "foil_nll": 1.6332707959552144,
+                "margin": 0.7375260483694939,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5885848999023438,
+                "foil_nll": 1.364207763671875,
+                "margin": -0.22437713623046873,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.378306640625,
+                "foil_nll": 1.4651798248291015,
+                "margin": 0.0868731842041015,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.460650126139323,
+                "foil_nll": 1.332298190094704,
+                "margin": -0.12835193604461903,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3419882308605104,
+                "foil_nll": 1.5322187470226754,
+                "margin": 0.1902305161621649,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5226116645626906,
+                "foil_nll": 1.4238006070128872,
+                "margin": -0.09881105754980335,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4290150699452457,
+                "foil_nll": 1.1754159927368164,
+                "margin": -0.25359907720842934,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1613609313964843,
+                "foil_nll": 0.8700380113389757,
+                "margin": -0.2913229200575086,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": 0.0022709527056164053,
+            "seconds": 2.4341841000059503
+          }
+        },
+        {
+          "boundaries": 64,
+          "cost_seconds": 465.52294229999825,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9941821628146701,
+                "foil_nll": 1.726608631222747,
+                "margin": 0.732426468408077,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.6826029932776163,
+                "foil_nll": 1.387402587890625,
+                "margin": -0.2952004053869912,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.405986083984375,
+                "foil_nll": 1.4975484212239583,
+                "margin": 0.09156233723958329,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4983797709147135,
+                "foil_nll": 1.3372206577034884,
+                "margin": -0.1611591132112251,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3609384935955668,
+                "foil_nll": 1.5810930205554496,
+                "margin": 0.2201545269598828,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5656742002905868,
+                "foil_nll": 1.4324434720552885,
+                "margin": -0.13323072823529825,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4452153393346021,
+                "foil_nll": 1.1690258026123046,
+                "margin": -0.2761895367222975,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1469596862792968,
+                "foil_nll": 0.9362408955891927,
+                "margin": -0.21071879069010413,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.004044405204796639,
+            "seconds": 2.573617199996079
+          }
+        }
+      ],
+      "provider_policy": "umwelt_mother_v2_en",
+      "provider_settings": {
+        "model": "deepseek-flash",
+        "temperature": 1.0,
+        "max_tokens": 120,
+        "context_tokens": 65536,
+        "headroom_tokens": 2048,
+        "retain_tokens": 6144,
+        "summary_tokens": 1024
+      },
+      "provider_usage_totals": {
+        "reply_usage": {
+          "prompt_tokens": 90111,
+          "completion_tokens": 407,
+          "cache_hit_tokens": 82688,
+          "cache_miss_tokens": 7423,
+          "total_tokens": 90518
+        },
+        "summary_usage": null,
+        "source_counts": {
+          "api": 20,
+          "local": 0,
+          "shared": 0
+        },
+        "api_calls": 20,
+        "failures": 0
+      },
+      "provider_turns": 20,
+      "notes": "provider totals and new API scheduling counts have distinct semantics; local/shared reply cache is counted separately",
+      "utterance_tail": [
+        {
+          "cycle": 12892,
+          "raw_hex": "69742e",
+          "text": "it."
+        },
+        {
+          "cycle": 12895,
+          "raw_hex": "6f72207370616365206f6e2061742074686520736869702c206275742074686f756768207468652063686169722e",
+          "text": "or space on at the ship, but though the chair."
+        },
+        {
+          "cycle": 12898,
+          "raw_hex": "536c657274696c697a6573206f6e20626f6e64696e672061",
+          "text": "Slertilizes on bonding a"
+        },
+        {
+          "cycle": 12901,
+          "raw_hex": "5468652063726f7373",
+          "text": "The cross"
+        },
+        {
+          "cycle": 12904,
+          "raw_hex": "68206974206973207468652069732069732074686520666163742c2061",
+          "text": "h it is the is is the fact, a"
+        },
+        {
+          "cycle": 12907,
+          "raw_hex": "0a",
+          "text": "\n"
+        },
+        {
+          "cycle": 12910,
+          "raw_hex": "657220706572",
+          "text": "er per"
+        },
+        {
+          "cycle": 12914,
+          "raw_hex": "6c6c",
+          "text": "ll"
+        }
+      ],
+      "sample_event_keys": [
+        "addressee_id",
+        "care_plan_version",
+        "care_stage",
+        "channel",
+        "cycle",
+        "external_bytes",
+        "is_action_consequence",
+        "kind",
+        "life_seconds",
+        "metal_g",
+        "mother_bytes",
+        "perspective_mode",
+        "response_nll",
+        "source_transitions",
+        "speaker_id",
+        "step_seconds",
+        "sub_events"
+      ],
+      "actual_dialogue_cursor": 4310,
+      "checkpoint": "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\source\\life\\body\\last.pt.gz",
+      "checkpoint_sha256": "0de9d398701839048c6a02613791082b8ef7cb9339986fa0dcf5c2963e044507",
+      "saved_config_hash": "bf50071d85ce80122a9272363153a27765f1f856b545f03f7968020ee1d91bda",
+      "checkpoint_sha256_rechecked": true,
+      "max_completed_application_depth": 0,
+      "completed_application_count": 0,
+      "billed_api_calls": 20
+    },
+    "shared": {
+      "final_cycle": 12940,
+      "counts": {
+        "boundaries": 64,
+        "training_updates": 138,
+        "zero_update_schedules": 81,
+        "express": 34,
+        "receive": 30,
+        "calm": 0,
+        "polls": 28,
+        "external_bytes": 10575,
+        "references": 15,
+        "exchanges": 15,
+        "linked_replies": 23
+      },
+      "full_wall_seconds": 494.9841765000019,
+      "schema": 4,
+      "distinct_applications": 8,
+      "application_rows": 17,
+      "received_applications": 7,
+      "max_observed_generation_depth": 3,
+      "chains": [
+        {
+          "child": "unknown:6890",
+          "links": 1,
+          "known_ancestry": [
+            "unknown:6890"
+          ],
+          "parent_at_boundary": "unknown:6862"
+        },
+        {
+          "child": "unknown:6891",
+          "links": 2,
+          "known_ancestry": [
+            "unknown:6891",
+            "unknown:6890"
+          ],
+          "parent_at_boundary": "unknown:6862"
+        },
+        {
+          "child": "unknown:6892",
+          "links": 3,
+          "known_ancestry": [
+            "unknown:6892",
+            "unknown:6891",
+            "unknown:6890"
+          ],
+          "parent_at_boundary": "unknown:6862"
+        },
+        {
+          "child": "unknown:6897",
+          "links": 2,
+          "known_ancestry": [
+            "unknown:6897",
+            "unknown:6890"
+          ],
+          "parent_at_boundary": "unknown:6862"
+        },
+        {
+          "child": "unknown:6900",
+          "links": 1,
+          "known_ancestry": [
+            "unknown:6900"
+          ],
+          "parent_at_boundary": "unknown:6899"
+        },
+        {
+          "child": "unknown:6906",
+          "links": 1,
+          "known_ancestry": [
+            "unknown:6906"
+          ],
+          "parent_at_boundary": "unknown:6904"
+        },
+        {
+          "child": "unknown:6907",
+          "links": 1,
+          "known_ancestry": [
+            "unknown:6907"
+          ],
+          "parent_at_boundary": "unknown:6905"
+        },
+        {
+          "child": "unknown:6908",
+          "links": 1,
+          "known_ancestry": [
+            "unknown:6908"
+          ],
+          "parent_at_boundary": "unknown:6898"
+        }
+      ],
+      "application_transfer_mean": 0.13586521695057552,
+      "application_transfers": [
+        {
+          "unknown": "unknown:6890",
+          "parent": "unknown:6862",
+          "metal_g": 0.06463257223367691,
+          "verified": true,
+          "committed": true,
+          "facts": [
+            "episode:8624",
+            "episode:8652"
+          ],
+          "evidence_before": 0,
+          "revision": {
+            "identity": "unknown:6890",
+            "committed": true,
+            "version_before": 0,
+            "version_after": 1,
+            "support": 1,
+            "observed_episode": 8673,
+            "meaning": "observed mechanism constraint, not equality to an inverse-query answer",
+            "evidence_admitted": true,
+            "participation_recorded": true,
+            "admission": {
+              "admitted": true,
+              "placement": "open_new_concern",
+              "revision_effect": "initial_binding",
+              "reason": "clean_new_concern_opening",
+              "participant_id": "mother",
+              "participant_matched": true,
+              "open_role": "action",
+              "rule_version": 2,
+              "score": 1.0,
+              "cos_src": 1.0,
+              "cos_rel_premise": 1.0,
+              "cos_rel_support": 1.0,
+              "rel_sim": 1.0,
+              "rho2": 1.0
+            },
+            "placement": "open_new_concern",
+            "revision_effect": "initial_binding",
+            "participant_id": "mother",
+            "transfer_prior_relation": 4757,
+            "progress": {
+              "admitted": true,
+              "revision_effect": "initial_binding",
+              "consequence_shift": 0.2412826269865036,
+              "uncertainty_before": 0.1789543628692627,
+              "uncertainty_after": 0.15049347281455994,
+              "uncertainty_delta": -0.02846089005470276,
+              "posterior_kl": 0.0,
+              "entropy_before": -0.0,
+              "entropy_after": -0.0,
+              "entropy_delta": 0.0,
+              "supported_delta": 0.0,
+              "weakened_delta": 0.0,
+              "top_candidate_changed": false,
+              "surprise_z2": 0.2198476940393448,
+              "contradiction_detected": false,
+              "contradiction_pressure": 0.0,
+              "consecutive_stagnant": 0,
+              "admitted_count": 1,
+              "rejected_count": 0,
+              "verified_count": 0
+            },
+            "retention_use": {
+              "trace": {
+                "scope": "unknown:6890",
+                "revision": 0,
+                "old_ids": [],
+                "retained": [
+                  "episode:8673"
+                ],
+                "released": [],
+                "consumed": [],
+                "benefits": {}
+              },
+              "scope": "unknown:6890",
+              "revision": 1,
+              "moments": [
+                [
+                  "episode:8673",
+                  0.0,
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            "dependent_relations": 1,
+            "propagation": "new unknown version; dependents re-execute on next use; pending snapshots unchanged"
+          }
+        },
+        {
+          "unknown": "unknown:6891",
+          "parent": "unknown:6890",
+          "metal_g": 0.22363902628421783,
+          "verified": true,
+          "committed": true,
+          "facts": [
+            "episode:8673"
+          ],
+          "evidence_before": 0,
+          "revision": {
+            "identity": "unknown:6891",
+            "committed": true,
+            "version_before": 0,
+            "version_after": 1,
+            "support": 1,
+            "observed_episode": 8674,
+            "meaning": "observed mechanism constraint, not equality to an inverse-query answer",
+            "evidence_admitted": true,
+            "participation_recorded": true,
+            "admission": {
+              "admitted": true,
+              "placement": "open_new_concern",
+              "revision_effect": "initial_binding",
+              "reason": "clean_new_concern_opening",
+              "participant_id": "mother",
+              "participant_matched": true,
+              "open_role": "action",
+              "rule_version": 2,
+              "score": 1.0,
+              "cos_src": 1.0,
+              "cos_rel_premise": 1.0,
+              "cos_rel_support": 1.0,
+              "rel_sim": 1.0,
+              "rho2": 1.0
+            },
+            "placement": "open_new_concern",
+            "revision_effect": "initial_binding",
+            "participant_id": "mother",
+            "transfer_prior_relation": 4757,
+            "progress": {
+              "admitted": true,
+              "revision_effect": "initial_binding",
+              "consequence_shift": 0.2793806493282318,
+              "uncertainty_before": 0.14519718289375305,
+              "uncertainty_after": 0.11943753808736801,
+              "uncertainty_delta": -0.02575964480638504,
+              "posterior_kl": 0.0,
+              "entropy_before": -0.0,
+              "entropy_after": -0.0,
+              "entropy_delta": 0.0,
+              "supported_delta": 0.0,
+              "weakened_delta": 0.0,
+              "top_candidate_changed": false,
+              "surprise_z2": 0.20224511623382568,
+              "contradiction_detected": false,
+              "contradiction_pressure": 0.0,
+              "consecutive_stagnant": 0,
+              "admitted_count": 1,
+              "rejected_count": 0,
+              "verified_count": 0
+            },
+            "retention_use": {
+              "trace": {
+                "scope": "unknown:6891",
+                "revision": 0,
+                "old_ids": [],
+                "retained": [
+                  "episode:8674"
+                ],
+                "released": [],
+                "consumed": [],
+                "benefits": {}
+              },
+              "scope": "unknown:6891",
+              "revision": 1,
+              "moments": [
+                [
+                  "episode:8674",
+                  0.0,
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            "dependent_relations": 1,
+            "propagation": "new unknown version; dependents re-execute on next use; pending snapshots unchanged"
+          }
+        },
+        {
+          "unknown": "unknown:6900",
+          "parent": "unknown:6899",
+          "metal_g": 0.1972109079360962,
+          "verified": true,
+          "committed": true,
+          "facts": [
+            "episode:8686"
+          ],
+          "evidence_before": 0,
+          "revision": {
+            "identity": "unknown:6900",
+            "committed": true,
+            "version_before": 0,
+            "version_after": 1,
+            "support": 1,
+            "observed_episode": 8687,
+            "meaning": "observed mechanism constraint, not equality to an inverse-query answer",
+            "evidence_admitted": true,
+            "participation_recorded": true,
+            "admission": {
+              "admitted": true,
+              "placement": "open_new_concern",
+              "revision_effect": "initial_binding",
+              "reason": "clean_new_concern_opening",
+              "participant_id": "mother",
+              "participant_matched": true,
+              "open_role": "mother",
+              "rule_version": 2,
+              "score": 1.0,
+              "cos_src": 1.0,
+              "cos_rel_premise": 1.0,
+              "cos_rel_support": 1.0,
+              "rel_sim": 1.0,
+              "rho2": 1.0
+            },
+            "placement": "open_new_concern",
+            "revision_effect": "initial_binding",
+            "participant_id": "mother",
+            "transfer_prior_relation": 4765,
+            "progress": {
+              "admitted": true,
+              "revision_effect": "initial_binding",
+              "consequence_shift": 0.2640986144542694,
+              "uncertainty_before": 0.14378933608531952,
+              "uncertainty_after": 0.11715614795684814,
+              "uncertainty_delta": -0.026633188128471375,
+              "posterior_kl": 0.020100921392440796,
+              "entropy_before": 0.6931471824645996,
+              "entropy_after": 0.6730462312698364,
+              "entropy_delta": -0.020100951194763184,
+              "supported_delta": 0.09991461038589478,
+              "weakened_delta": -0.09991461038589478,
+              "top_candidate_changed": false,
+              "surprise_z2": 0.21361903846263885,
+              "contradiction_detected": false,
+              "contradiction_pressure": 0.0,
+              "consecutive_stagnant": 0,
+              "admitted_count": 1,
+              "rejected_count": 0,
+              "verified_count": 0
+            },
+            "retention_use": {
+              "trace": {
+                "scope": "unknown:6900",
+                "revision": 0,
+                "old_ids": [],
+                "retained": [
+                  "episode:8687"
+                ],
+                "released": [],
+                "consumed": [],
+                "benefits": {}
+              },
+              "scope": "unknown:6900",
+              "revision": 1,
+              "moments": [
+                [
+                  "episode:8687",
+                  0.0,
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            "dependent_relations": 1,
+            "propagation": "new unknown version; dependents re-execute on next use; pending snapshots unchanged"
+          }
+        },
+        {
+          "unknown": "unknown:6906",
+          "parent": "unknown:6904",
+          "metal_g": 0.20297542214393616,
+          "verified": true,
+          "committed": true,
+          "facts": [
+            "episode:8695"
+          ],
+          "evidence_before": 0,
+          "revision": {
+            "identity": "unknown:6906",
+            "committed": true,
+            "version_before": 0,
+            "version_after": 1,
+            "support": 1,
+            "observed_episode": 8697,
+            "meaning": "observed mechanism constraint, not equality to an inverse-query answer",
+            "evidence_admitted": true,
+            "participation_recorded": true,
+            "admission": {
+              "admitted": true,
+              "placement": "open_new_concern",
+              "revision_effect": "initial_binding",
+              "reason": "clean_new_concern_opening",
+              "participant_id": "mother",
+              "participant_matched": true,
+              "open_role": "mother",
+              "rule_version": 2,
+              "score": 1.0,
+              "cos_src": 1.0,
+              "cos_rel_premise": 1.0,
+              "cos_rel_support": 1.0,
+              "rel_sim": 1.0,
+              "rho2": 1.0
+            },
+            "placement": "open_new_concern",
+            "revision_effect": "initial_binding",
+            "participant_id": "mother",
+            "transfer_prior_relation": 4765,
+            "progress": {
+              "admitted": true,
+              "revision_effect": "initial_binding",
+              "consequence_shift": 0.29813283681869507,
+              "uncertainty_before": 0.1518038660287857,
+              "uncertainty_after": 0.12611311674118042,
+              "uncertainty_delta": -0.025690749287605286,
+              "posterior_kl": 0.012716703116893768,
+              "entropy_before": 0.6931471824645996,
+              "entropy_after": 0.6804304122924805,
+              "entropy_delta": -0.01271677017211914,
+              "supported_delta": 0.0795699954032898,
+              "weakened_delta": -0.07957008481025696,
+              "top_candidate_changed": false,
+              "surprise_z2": 0.2952480912208557,
+              "contradiction_detected": false,
+              "contradiction_pressure": 0.0,
+              "consecutive_stagnant": 0,
+              "admitted_count": 1,
+              "rejected_count": 0,
+              "verified_count": 0
+            },
+            "retention_use": {
+              "trace": {
+                "scope": "unknown:6906",
+                "revision": 0,
+                "old_ids": [],
+                "retained": [
+                  "episode:8697"
+                ],
+                "released": [],
+                "consumed": [],
+                "benefits": {}
+              },
+              "scope": "unknown:6906",
+              "revision": 1,
+              "moments": [
+                [
+                  "episode:8697",
+                  0.0,
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            "dependent_relations": 1,
+            "propagation": "new unknown version; dependents re-execute on next use; pending snapshots unchanged"
+          }
+        },
+        {
+          "unknown": "unknown:6907",
+          "parent": "unknown:6905",
+          "metal_g": 0.1850377768278122,
+          "verified": true,
+          "committed": true,
+          "facts": [
+            "episode:8696"
+          ],
+          "evidence_before": 0,
+          "revision": {
+            "identity": "unknown:6907",
+            "committed": true,
+            "version_before": 0,
+            "version_after": 1,
+            "support": 1,
+            "observed_episode": 8698,
+            "meaning": "observed mechanism constraint, not equality to an inverse-query answer",
+            "evidence_admitted": true,
+            "participation_recorded": true,
+            "admission": {
+              "admitted": true,
+              "placement": "open_new_concern",
+              "revision_effect": "initial_binding",
+              "reason": "clean_new_concern_opening",
+              "participant_id": "mother",
+              "participant_matched": true,
+              "open_role": "condition",
+              "rule_version": 2,
+              "score": 1.0,
+              "cos_src": 1.0,
+              "cos_rel_premise": 1.0,
+              "cos_rel_support": 1.0,
+              "rel_sim": 1.0,
+              "rho2": 1.0
+            },
+            "placement": "open_new_concern",
+            "revision_effect": "initial_binding",
+            "participant_id": "mother",
+            "transfer_prior_relation": 4765,
+            "progress": {
+              "admitted": true,
+              "revision_effect": "initial_binding",
+              "consequence_shift": 0.3202255964279175,
+              "uncertainty_before": 0.14341692626476288,
+              "uncertainty_after": 0.12200625985860825,
+              "uncertainty_delta": -0.021410666406154633,
+              "posterior_kl": 0.0,
+              "entropy_before": -0.0,
+              "entropy_after": -0.0,
+              "entropy_delta": 0.0,
+              "supported_delta": 0.0,
+              "weakened_delta": 0.0,
+              "top_candidate_changed": false,
+              "surprise_z2": 0.33627554774284363,
+              "contradiction_detected": false,
+              "contradiction_pressure": 0.0,
+              "consecutive_stagnant": 0,
+              "admitted_count": 1,
+              "rejected_count": 0,
+              "verified_count": 0
+            },
+            "retention_use": {
+              "trace": {
+                "scope": "unknown:6907",
+                "revision": 0,
+                "old_ids": [],
+                "retained": [
+                  "episode:8698"
+                ],
+                "released": [],
+                "consumed": [],
+                "benefits": {}
+              },
+              "scope": "unknown:6907",
+              "revision": 1,
+              "moments": [
+                [
+                  "episode:8698",
+                  0.0,
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            "dependent_relations": 1,
+            "propagation": "new unknown version; dependents re-execute on next use; pending snapshots unchanged"
+          }
+        },
+        {
+          "unknown": "unknown:6908",
+          "parent": "unknown:6898",
+          "metal_g": 0.03423968553543091,
+          "verified": true,
+          "committed": true,
+          "facts": [
+            "episode:8684",
+            "episode:8685",
+            "episode:8688",
+            "episode:8689",
+            "episode:8690"
+          ],
+          "evidence_before": 0,
+          "revision": {
+            "identity": "unknown:6908",
+            "committed": true,
+            "version_before": 0,
+            "version_after": 1,
+            "support": 1,
+            "observed_episode": 8699,
+            "meaning": "observed mechanism constraint, not equality to an inverse-query answer",
+            "evidence_admitted": true,
+            "participation_recorded": true,
+            "admission": {
+              "admitted": true,
+              "placement": "open_new_concern",
+              "revision_effect": "initial_binding",
+              "reason": "clean_new_concern_opening",
+              "participant_id": "mother",
+              "participant_matched": true,
+              "open_role": "action",
+              "rule_version": 2,
+              "score": 1.0,
+              "cos_src": 1.0,
+              "cos_rel_premise": 1.0,
+              "cos_rel_support": 1.0,
+              "rel_sim": 1.0,
+              "rho2": 1.0
+            },
+            "placement": "open_new_concern",
+            "revision_effect": "initial_binding",
+            "participant_id": "mother",
+            "transfer_prior_relation": 4765,
+            "progress": {
+              "admitted": true,
+              "revision_effect": "initial_binding",
+              "consequence_shift": 0.2325890213251114,
+              "uncertainty_before": 0.07645772397518158,
+              "uncertainty_after": 0.07525427639484406,
+              "uncertainty_delta": -0.0012034475803375244,
+              "posterior_kl": 0.0,
+              "entropy_before": -0.0,
+              "entropy_after": -0.0,
+              "entropy_delta": 0.0,
+              "supported_delta": 0.0,
+              "weakened_delta": 0.0,
+              "top_candidate_changed": false,
+              "surprise_z2": 0.7905020713806152,
+              "contradiction_detected": false,
+              "contradiction_pressure": 0.0,
+              "consecutive_stagnant": 0,
+              "admitted_count": 1,
+              "rejected_count": 0,
+              "verified_count": 0
+            },
+            "retention_use": {
+              "trace": {
+                "scope": "unknown:6908",
+                "revision": 0,
+                "old_ids": [],
+                "retained": [
+                  "episode:8699"
+                ],
+                "released": [],
+                "consumed": [],
+                "benefits": {}
+              },
+              "scope": "unknown:6908",
+              "revision": 1,
+              "moments": [
+                [
+                  "episode:8699",
+                  0.0,
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            "dependent_relations": 1,
+            "propagation": "new unknown version; dependents re-execute on next use; pending snapshots unchanged"
+          }
+        },
+        {
+          "unknown": "unknown:6908",
+          "parent": "unknown:6898",
+          "metal_g": 0.043321127692858376,
+          "verified": true,
+          "committed": true,
+          "facts": [
+            "episode:8684",
+            "episode:8685",
+            "episode:8688",
+            "episode:8689",
+            "episode:8690"
+          ],
+          "evidence_before": 1,
+          "revision": {
+            "identity": "unknown:6908",
+            "committed": true,
+            "version_before": 1,
+            "version_after": 2,
+            "support": 2,
+            "observed_episode": 8701,
+            "meaning": "observed mechanism constraint, not equality to an inverse-query answer",
+            "evidence_admitted": true,
+            "participation_recorded": true,
+            "admission": {
+              "admitted": true,
+              "placement": "admitted_direct",
+              "revision_effect": "supplement",
+              "reason": "premise_source_aligned",
+              "participant_id": "mother",
+              "participant_matched": true,
+              "open_role": "action",
+              "rule_version": 2,
+              "score": 0.9999773502349854,
+              "cos_src": 0.9725791811943054,
+              "cos_src_centered": null,
+              "cos_act": 0.41928064823150635,
+              "cos_rel_premise": 0.9999773502349854,
+              "cos_rel_support": 0.9996622800827026,
+              "rel_sim": 0.9999773502349854,
+              "rho2": 0.012497872200518994,
+              "src_threshold": 0.7,
+              "rel_threshold": 0.45,
+              "rho2_threshold": 0.05
+            },
+            "placement": "admitted_direct",
+            "revision_effect": "supplement",
+            "participant_id": "mother",
+            "transfer_prior_relation": 4765,
+            "progress": {
+              "admitted": true,
+              "revision_effect": "supplement",
+              "consequence_shift": 0.13809558749198914,
+              "uncertainty_before": 0.07334911823272705,
+              "uncertainty_after": 0.06805781275033951,
+              "uncertainty_delta": -0.005291305482387543,
+              "posterior_kl": 1.0213116183876991e-06,
+              "entropy_before": 0.6931312084197998,
+              "entropy_after": 0.6931226253509521,
+              "entropy_delta": -8.58306884765625e-06,
+              "supported_delta": 0.0006741881370544434,
+              "weakened_delta": -0.0006740987300872803,
+              "top_candidate_changed": false,
+              "surprise_z2": 0.3776865005493164,
+              "contradiction_detected": false,
+              "contradiction_pressure": 0.0,
+              "consecutive_stagnant": 0,
+              "admitted_count": 2,
+              "rejected_count": 0,
+              "verified_count": 1
+            },
+            "retention_use": {
+              "trace": {
+                "scope": "unknown:6908",
+                "revision": 1,
+                "old_ids": [
+                  "episode:8699"
+                ],
+                "retained": [
+                  "episode:8699",
+                  "episode:8701"
+                ],
+                "released": [],
+                "consumed": [
+                  [
+                    "episode:8699",
+                    0.0,
+                    0.0,
+                    0
+                  ]
+                ],
+                "benefits": {
+                  "episode:8699": 0.20344862341880798
+                }
+              },
+              "scope": "unknown:6908",
+              "revision": 2,
+              "moments": [
+                [
+                  "episode:8699",
+                  0.020344862341880793,
+                  4.139134237100798e-05,
+                  1
+                ],
+                [
+                  "episode:8701",
+                  0.0,
+                  0.0,
+                  0
+                ]
+              ]
+            },
+            "dependent_relations": 1,
+            "propagation": "new unknown version; dependents re-execute on next use; pending snapshots unchanged"
+          }
+        }
+      ],
+      "received_mean_metal_g": 0.05457249013914002,
+      "new_fact_later_uses": [
+        {
+          "fact": "episode:8684",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.19575700163841248
+        },
+        {
+          "fact": "episode:8684",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.07049933075904846
+        },
+        {
+          "fact": "episode:8685",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.0792158804833889
+        },
+        {
+          "fact": "episode:8684",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.06678134202957153
+        },
+        {
+          "fact": "episode:8685",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.075733482837677
+        },
+        {
+          "fact": "episode:8688",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.061587437987327576
+        },
+        {
+          "fact": "episode:8684",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.03944200277328491
+        },
+        {
+          "fact": "episode:8685",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.06275543570518494
+        },
+        {
+          "fact": "episode:8688",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.03150328993797302
+        },
+        {
+          "fact": "episode:8689",
+          "origin_unknown": "unknown:6898",
+          "later_unknown": "unknown:6898",
+          "benefit": 0.06556764245033264
+        },
+        {
+          "fact": "episode:8693",
+          "origin_unknown": "unknown:6884",
+          "later_unknown": "unknown:6884",
+          "benefit": 0.028368622064590454
+        },
+        {
+          "fact": "episode:8699",
+          "origin_unknown": "unknown:6908",
+          "later_unknown": "unknown:6908",
+          "benefit": 0.0640622228384018
+        }
+      ],
+      "cross_unknown_new_fact_uses": [],
+      "probes": [
+        {
+          "boundaries": 0,
+          "cost_seconds": 70.62968610000098,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9312723795572917,
+                "foil_nll": 1.6185801306436227,
+                "margin": 0.687307751086331,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5806751694790153,
+                "foil_nll": 1.37294287109375,
+                "margin": -0.2077322983852654,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.379471435546875,
+                "foil_nll": 1.4593274434407553,
+                "margin": 0.07985600789388037,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4600297292073567,
+                "foil_nll": 1.3018319773119549,
+                "margin": -0.15819775189540186,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3250780327375544,
+                "foil_nll": 1.5412780017387577,
+                "margin": 0.2161999690012033,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5345082166718274,
+                "foil_nll": 1.4307852198934963,
+                "margin": -0.10372299677833108,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4303844484508548,
+                "foil_nll": 1.1619061470031737,
+                "margin": -0.26847830144768103,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.146662712097168,
+                "foil_nll": 0.8925169203016493,
+                "margin": -0.25414579179551866,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0011141765400979192,
+            "seconds": 2.5457355000035022
+          }
+        },
+        {
+          "boundaries": 16,
+          "cost_seconds": 177.26086200000282,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.954412333170573,
+                "foil_nll": 1.5935819758925327,
+                "margin": 0.6391696427219598,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.582819561625636,
+                "foil_nll": 1.369280517578125,
+                "margin": -0.2135390440475109,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.3776622314453124,
+                "foil_nll": 1.4811715443929037,
+                "margin": 0.10350931294759125,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.4817554473876953,
+                "foil_nll": 1.3108220654864644,
+                "margin": -0.17093338190123086,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3269105068472928,
+                "foil_nll": 1.5286799174983328,
+                "margin": 0.20176941065103993,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.513991100032155,
+                "foil_nll": 1.422284639798678,
+                "margin": -0.09170646023347717,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.430843255458734,
+                "foil_nll": 1.1484464645385741,
+                "margin": -0.2823967909201599,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.132383441925049,
+                "foil_nll": 0.9326706780327692,
+                "margin": -0.19971276389227977,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0017300093342584588,
+            "seconds": 2.592795099997602
+          }
+        },
+        {
+          "boundaries": 32,
+          "cost_seconds": 278.81261640000594,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9763541327582466,
+                "foil_nll": 1.6049939532612645,
+                "margin": 0.6286398205030179,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.5930773712867914,
+                "foil_nll": 1.39013720703125,
+                "margin": -0.2029401642555413,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.397602783203125,
+                "foil_nll": 1.5175198872884115,
+                "margin": 0.11991710408528644,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5090070088704428,
+                "foil_nll": 1.301909513251726,
+                "margin": -0.20709749561871682,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3367839192235194,
+                "foil_nll": 1.5677920085627859,
+                "margin": 0.23100808933926653,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5659510914872332,
+                "foil_nll": 1.438848642202524,
+                "margin": -0.12710244928470926,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4411793244190705,
+                "foil_nll": 1.1612366676330566,
+                "margin": -0.27994265678601393,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1445867538452148,
+                "foil_nll": 0.9482346428765192,
+                "margin": -0.19635211096869565,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.004233732873263257,
+            "seconds": 2.422726500000863
+          }
+        },
+        {
+          "boundaries": 48,
+          "cost_seconds": 381.8451363999993,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.9664482964409722,
+                "foil_nll": 1.6357758987781614,
+                "margin": 0.6693276023371892,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.6250044356944948,
+                "foil_nll": 1.3854423828125,
+                "margin": -0.23956205288199484,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.3934072265625,
+                "foil_nll": 1.5186911265055338,
+                "margin": 0.1252838999430339,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5281707763671875,
+                "foil_nll": 1.341115995895031,
+                "margin": -0.1870547804721565,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.3607924705327943,
+                "foil_nll": 1.5692322893840511,
+                "margin": 0.20843981885125684,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.550272499642721,
+                "foil_nll": 1.438075921474359,
+                "margin": -0.11219657816836204,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.441456330128205,
+                "foil_nll": 1.1655277252197265,
+                "margin": -0.2759286049084786,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1512041091918945,
+                "foil_nll": 0.9406363593207465,
+                "margin": -0.210567749871148,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.0027823056463325,
+            "seconds": 2.4662290000051144
+          }
+        },
+        {
+          "boundaries": 64,
+          "cost_seconds": 487.02672530000564,
+          "result": {
+            "rows": [
+              {
+                "line": 5334,
+                "true_nll": 0.946270751953125,
+                "foil_nll": 1.6290109323900799,
+                "margin": 0.6827401804369548,
+                "correct": true
+              },
+              {
+                "line": 5335,
+                "true_nll": 1.6216345498728197,
+                "foil_nll": 1.37756396484375,
+                "margin": -0.24407058502906964,
+                "correct": false
+              },
+              {
+                "line": 5336,
+                "true_nll": 1.382423095703125,
+                "foil_nll": 1.5176717122395833,
+                "margin": 0.13524861653645837,
+                "correct": true
+              },
+              {
+                "line": 5337,
+                "true_nll": 1.5248217264811197,
+                "foil_nll": 1.3029984762502271,
+                "margin": -0.22182325023089255,
+                "correct": false
+              },
+              {
+                "line": 5338,
+                "true_nll": 1.330680669740189,
+                "foil_nll": 1.5747513189548399,
+                "margin": 0.24407064921465094,
+                "correct": true
+              },
+              {
+                "line": 5339,
+                "true_nll": 1.5541265534191597,
+                "foil_nll": 1.4227219280014691,
+                "margin": -0.1314046254176906,
+                "correct": false
+              },
+              {
+                "line": 5340,
+                "true_nll": 1.4256184895833333,
+                "foil_nll": 1.145209503173828,
+                "margin": -0.2804089864095052,
+                "correct": false
+              },
+              {
+                "line": 5342,
+                "true_nll": 1.1335734367370605,
+                "foil_nll": 0.9161526150173611,
+                "margin": -0.21742082171969934,
+                "correct": false
+              }
+            ],
+            "accuracy": 0.375,
+            "mean_margin": -0.004133602827349148,
+            "seconds": 2.4254774000000907
+          }
+        }
+      ],
+      "provider_policy": "umwelt_mother_v2_en",
+      "provider_settings": {
+        "model": "deepseek-flash",
+        "temperature": 1.0,
+        "max_tokens": 120,
+        "context_tokens": 65536,
+        "headroom_tokens": 2048,
+        "retain_tokens": 6144,
+        "summary_tokens": 1024
+      },
+      "provider_usage_totals": {
+        "reply_usage": {
+          "prompt_tokens": 151108,
+          "completion_tokens": 614,
+          "cache_hit_tokens": 142848,
+          "cache_miss_tokens": 8260,
+          "total_tokens": 151722
+        },
+        "summary_usage": null,
+        "source_counts": {
+          "api": 28,
+          "local": 0,
+          "shared": 0
+        },
+        "api_calls": 28,
+        "failures": 0
+      },
+      "provider_turns": 28,
+      "notes": "provider totals and new API scheduling counts have distinct semantics; local/shared reply cache is counted separately",
+      "utterance_tail": [
+        {
+          "cycle": 12905,
+          "raw_hex": "466f72206d652074686520636f6e74696e75652074687265616420636c61737320746f206f7468657220646974696f6e616c2070726f74656374206c6174656c792073686f72742073696e696e676c7920746f6461792062",
+          "text": "For me the continue thread class to other ditional protect lately short siningly today b"
+        },
+        {
+          "cycle": 12910,
+          "raw_hex": "4c6f6f6b20696e207468697320726967",
+          "text": "Look in this rig"
+        },
+        {
+          "cycle": 12915,
+          "raw_hex": "41",
+          "text": "A"
+        },
+        {
+          "cycle": 12919,
+          "raw_hex": "e982a3e4bda0e683b3",
+          "text": "那你想"
+        },
+        {
+          "cycle": 12923,
+          "raw_hex": "22",
+          "text": "\""
+        },
+        {
+          "cycle": 12927,
+          "raw_hex": "49",
+          "text": "I"
+        },
+        {
+          "cycle": 12933,
+          "raw_hex": "686f77206c696e6573e2809d20736169642061",
+          "text": "how lines” said a"
+        },
+        {
+          "cycle": 12940,
+          "raw_hex": "486520626f7468206f66206120737065207069646c61746520636c617373696669656427",
+          "text": "He both of a spe pidlate classified'"
+        }
+      ],
+      "sample_event_keys": [
+        "addressee_id",
+        "care_plan_version",
+        "care_stage",
+        "channel",
+        "cycle",
+        "external_bytes",
+        "is_action_consequence",
+        "kind",
+        "life_seconds",
+        "metal_g",
+        "mother_bytes",
+        "perspective_mode",
+        "response_nll",
+        "source_transitions",
+        "speaker_id",
+        "step_seconds",
+        "sub_events"
+      ],
+      "actual_dialogue_cursor": 4310,
+      "checkpoint": "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz",
+      "checkpoint_sha256": "88ca23ffd1eab408f25d0162336839381d235c844c3f4fc49d582549d0c5ef67",
+      "saved_config_hash": "63780cc3c80c1ed08a0f2f336bffa10c08706dee11e5388d9a211691be545c8e",
+      "checkpoint_sha256_rechecked": true,
+      "max_completed_application_depth": 2,
+      "completed_application_count": 6,
+      "billed_api_calls": 28
+    }
+  },
+  "evaluation": "fixed untouched natural-dialogue response contrast; not semantic correctness or C_epsilon",
+  "design_limitations": [
+    "one paired trajectory with adaptive teacher responses, not repeated randomized trials",
+    "raw optimizer updates and observed bytes may differ despite matched completed boundaries",
+    "source-first order can warm shared API/prefix caches; report cache counts and wait costs separately"
+  ],
+  "common_completed_boundaries": 64,
+  "matched_update_slices": [
+    {
+      "updates": 3,
+      "source": {
+        "boundary": 1,
+        "bytes": 119,
+        "elapsed": 81.57539169999654
+      },
+      "shared": {
+        "boundary": 1,
+        "bytes": 119,
+        "elapsed": 81.75501670000085
+      }
+    },
+    {
+      "updates": 4,
+      "source": {
+        "boundary": 2,
+        "bytes": 119,
+        "elapsed": 89.41960809999728
+      },
+      "shared": {
+        "boundary": 2,
+        "bytes": 119,
+        "elapsed": 90.21260980000079
+      }
+    },
+    {
+      "updates": 7,
+      "source": {
+        "boundary": 3,
+        "bytes": 300,
+        "elapsed": 92.84500480000133
+      },
+      "shared": {
+        "boundary": 3,
+        "bytes": 254,
+        "elapsed": 93.28898520000075
+      }
+    },
+    {
+      "updates": 8,
+      "source": {
+        "boundary": 4,
+        "bytes": 300,
+        "elapsed": 98.73497060000227
+      },
+      "shared": {
+        "boundary": 4,
+        "bytes": 254,
+        "elapsed": 99.7722689000002
+      }
+    },
+    {
+      "updates": 9,
+      "source": {
+        "boundary": 5,
+        "bytes": 300,
+        "elapsed": 105.12082869999722
+      },
+      "shared": {
+        "boundary": 5,
+        "bytes": 254,
+        "elapsed": 105.30091340000217
+      }
+    },
+    {
+      "updates": 22,
+      "source": {
+        "boundary": 8,
+        "bytes": 3500,
+        "elapsed": 127.40033389999735
+      },
+      "shared": {
+        "boundary": 10,
+        "bytes": 2048,
+        "elapsed": 133.03089040000486
+      }
+    },
+    {
+      "updates": 23,
+      "source": {
+        "boundary": 9,
+        "bytes": 3500,
+        "elapsed": 135.35627229999955
+      },
+      "shared": {
+        "boundary": 11,
+        "bytes": 2048,
+        "elapsed": 139.1314382000055
+      }
+    },
+    {
+      "updates": 40,
+      "source": {
+        "boundary": 16,
+        "bytes": 5278,
+        "elapsed": 180.78718549999758
+      },
+      "shared": {
+        "boundary": 16,
+        "bytes": 5216,
+        "elapsed": 177.26031930000318
+      }
+    },
+    {
+      "updates": 41,
+      "source": {
+        "boundary": 17,
+        "bytes": 5278,
+        "elapsed": 189.94572279999556
+      },
+      "shared": {
+        "boundary": 17,
+        "bytes": 5216,
+        "elapsed": 188.4502113999988
+      }
+    },
+    {
+      "updates": 54,
+      "source": {
+        "boundary": 22,
+        "bytes": 7022,
+        "elapsed": 216.11278489999677
+      },
+      "shared": {
+        "boundary": 22,
+        "bytes": 6950,
+        "elapsed": 219.39557140000397
+      }
+    },
+    {
+      "updates": 55,
+      "source": {
+        "boundary": 23,
+        "bytes": 7022,
+        "elapsed": 221.81621379999706
+      },
+      "shared": {
+        "boundary": 23,
+        "bytes": 6950,
+        "elapsed": 229.52361750000273
+      }
+    },
+    {
+      "updates": 96,
+      "source": {
+        "boundary": 42,
+        "bytes": 10191,
+        "elapsed": 327.4873554000005
+      },
+      "shared": {
+        "boundary": 44,
+        "bytes": 8059,
+        "elapsed": 353.11527200000273
+      }
+    },
+    {
+      "updates": 97,
+      "source": {
+        "boundary": 43,
+        "bytes": 10191,
+        "elapsed": 333.5225494999977
+      },
+      "shared": {
+        "boundary": 45,
+        "bytes": 8059,
+        "elapsed": 361.556113000006
+      }
+    },
+    {
+      "updates": 128,
+      "source": {
+        "boundary": 56,
+        "bytes": 14762,
+        "elapsed": 408.2740551999959
+      },
+      "shared": {
+        "boundary": 58,
+        "bytes": 10400,
+        "elapsed": 441.0989346999995
+      }
+    },
+    {
+      "updates": 129,
+      "source": {
+        "boundary": 57,
+        "bytes": 14762,
+        "elapsed": 413.5211943999966
+      },
+      "shared": {
+        "boundary": 59,
+        "bytes": 10400,
+        "elapsed": 449.8053272000034
+      }
+    },
+    {
+      "updates": 137,
+      "source": {
+        "boundary": 59,
+        "bytes": 16362,
+        "elapsed": 430.25093319999723
+      },
+      "shared": {
+        "boundary": 63,
+        "bytes": 10575,
+        "elapsed": 478.06599230000575
+      }
+    }
+  ],
+  "sealed_reserve_unseen": true,
+  "all_complete_checkpoint_hashes_rechecked": true,
+  "max_completed_depth_explanation": "All applications along the counted chain have actual verified/committed responses; generated but unanswered depth is separate."
+}

@@ -30,8 +30,8 @@ def validate_spec(spec):
         raise ValueError('native byte body needs divisible head dimensions')
     if not 0 <= spec['byte_table_layer'] < spec['experience_layer'] < b['layers']:
         raise ValueError('experience must receive deeper content than byte lookup')
-    if spec['latent_dim'] < 8 or spec['memory_topk'] < 8:
-        raise ValueError('complete typed relation graph needs eight evidence slots')
+    if spec['latent_dim'] < 1 or spec['memory_topk'] < 1:
+        raise ValueError('positive representation dimension and read budget required')
     if spec['memory_capacity'] < spec['memory_topk']:
         raise ValueError('evidence budget exceeds memory')
     if spec['response_bytes'] + 32 > spec['long_horizon'] or spec['holdout_bytes'] > spec['long_horizon']:
@@ -59,8 +59,12 @@ def component_config(spec, manifest):
         question_context=one(), shadow_preview=one(samples=2, mode='real', candidate_kind='centered'),
         mother_boundary=one(), persistent_question=one(), bound_question_shadow=one(),
         joint_question_update=one(), align_question_boundary=one(), mother_shadow=one(),
-        question_parent_carry=one(), causal_program=one(),
-        joint_world_cycle=one(proposal_budget=spec['proposal_budget']),
+        question_parent_carry=one(), causal_program=one(
+            evidence_budget=spec.get('relation_evidence_budget', spec['memory_topk']),
+            capacity=spec.get('relation_capacity', min(spec['memory_capacity'], spec['memory_topk']**2))),
+        joint_world_cycle=one(proposal_budget=spec['proposal_budget'],
+                              binding_budget=spec.get('binding_budget', spec['memory_topk']),
+                              successor_budget=spec.get('successor_budget', max(2, spec['proposal_budget']))),
         generative_relations=one(), shared_relation_basis=one(features=[4, 5]),
         joint_relation_update=one(implementation_revision=4), content_question=one(),
         variable_expression=one(cap=128), shared_unknowns=one(),
@@ -77,11 +81,11 @@ def construct_engine(config, world, *, device='cpu', restoring=False,
                      response_bytes=None, holdout_bytes=None):
     """Construct the same shapes/group order at birth and restoration."""
     from scripts.ib_local.gated_deltanet import GatedDeltaNetLM
-    from scripts.ib_local.train_gdn_fast_table import TableGDN
+    from scripts.ib_local.table_gdn import TableGDN
     from scripts.ib_local.language_navigation_kanli_v4m import WoodObservationBody
     from scripts.ib_local.language_navigation_kanli_v4b import attach_imagination
     from scripts.ib_local.retrieved_table_credit import RetrievedCreditTable
-    from scripts.ib_local.run_causal_water_reply import WaterReplyEngine
+    from scripts.ib_local.causal_water_body import WaterReplyEngine
     spec = config['native_body']
     validate_spec(spec)
     base = TableGDN(GatedDeltaNetLM(**spec['backbone']), True,
@@ -148,7 +152,7 @@ def initialize_native(engine, spec):
 
 def create(config, world, *, device='cpu', table_storage=None, causal_storage=None, table=None):
     """Assemble, initialize and bind the complete native graph once."""
-    from scripts.ib_local.run_causal_water_reply import configure_components
+    from scripts.ib_local.causal_water_body import configure_components
     from scripts.ib_local.navigation_settlement import configure_settlement, configure_reward_memory
     from scripts.ib_local.navigation_read_credit import configure_read_credit
     from scripts.ib_local.navigation_gain_units import configure_gain_units

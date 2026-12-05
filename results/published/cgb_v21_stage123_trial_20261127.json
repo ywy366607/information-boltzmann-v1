@@ -1,0 +1,1396 @@
+{
+  "schema": 1,
+  "source": {
+    "path": "E:\\mengli-v21-live-20261127-r2\\body\\last.pt.gz",
+    "sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "cycle": 12653
+  },
+  "output": {
+    "checkpoint": "E:\\mengli-v21-stage123-trial-20261127\\body\\last.pt.gz",
+    "sha256": "0ecdc208b85b8dbe76206b43973103d44d42fb5f54c646a832682118c2ea130a",
+    "cycle": 12814
+  },
+  "provenance": {
+    "git_head": "971b848c09e87a1f72bda6e3b5457ce3ce9b26c3",
+    "source_sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "mother_notes": "D:\\information-boltzmann-v1\\data\\harness\\mother_notes.md",
+    "esm_seeded_anchors": 16,
+    "plasticity_group_budget_mode": "observe"
+  },
+  "config": {
+    "schema": 1,
+    "branch_id": "mengli-v21-stage123-trial-20261127",
+    "mirror_version": "v2_evidence_compact",
+    "mother_enabled": true,
+    "mother_harness_url": "http://127.0.0.1:8902",
+    "mother_cooldown": 2,
+    "mother_max_gap": 6,
+    "mirror_ratio": 0.25,
+    "chinese_corpus": "D:\\information-boltzmann-v1\\data\\cgb_chinese_gentle_prose_20261126\\train.bin",
+    "chinese_mix_ratio": 0.18,
+    "dialogue_demo_corpus": "D:\\information-boltzmann-v1\\data\\cgb_bilingual_dialogue_20261124\\dialogues.jsonl",
+    "dialogue_demo_ratio": 0.3,
+    "context_baseline_schema": 1,
+    "question_chain_v2": true,
+    "stage1_prior_saturation": true,
+    "stage1_prior_weight": 0.5,
+    "stage2_generative_templates": true,
+    "stage2_calm_interval": 4,
+    "stage3_autocatalytic_loop": true,
+    "stage3_voi_scale": 1.0,
+    "stage3_stagnation_threshold": 4,
+    "optimizer_policy_kind": "cgb_cpd",
+    "encoder_subspace_metric": true,
+    "encoder_subspace_metric_anchors": 16,
+    "plasticity_group_budget_mode": "observe",
+    "mother_notes": "D:\\information-boltzmann-v1\\data\\harness\\mother_notes.md",
+    "git_head": "971b848c09e87a1f72bda6e3b5457ce3ce9b26c3",
+    "restored_prior_port_state": true,
+    "event_world_v21": true
+  },
+  "encoder_subspace_metric": {
+    "schema": 1,
+    "damping": 0.25,
+    "drift_budget": 0.0001,
+    "post_step": true,
+    "support_restricted": true,
+    "anchor_capacity": 16,
+    "anchor_version": 4,
+    "anchor_review_flags": 152,
+    "anchor_revisions": 4,
+    "seeded_anchor_count": 16,
+    "anchor_bound_source": "engineering_initial_0.25_norm",
+    "applications": 148,
+    "pass_throughs": 45,
+    "trust_region_clamps": 103,
+    "refreshes": 43,
+    "last_vector_count": 20338,
+    "last_trace": 2790.480712890625,
+    "last_protected_dims": 28.581113815307617,
+    "last_lambda": 172.38594340091913,
+    "last_raw_step_norm": 0.0023432367015630007,
+    "last_proj_step_norm": 0.0019474659347906709,
+    "last_raw_drift": 0.0004598838491093953,
+    "last_proj_drift": 0.00010000000000317742,
+    "last_drift_reduction": 0.21744620994374134,
+    "last_anchor_scale": 1.0,
+    "last_infeasible_anchors": 0,
+    "last_g_dot_delta": -0.00029503271798603237,
+    "anchor_count": 16,
+    "anchors_pending_review": 1
+  },
+  "plasticity_contract": {
+    "schema": 1,
+    "group_budget_mode": "observe",
+    "settled_count": 727,
+    "group_budgets": {
+      "backbone": 1.0,
+      "encoder": 1.0,
+      "language_ports": 1.0,
+      "causal_inquiry": 1.0,
+      "other": 1.0
+    },
+    "last_settled_feedback": {
+      "change_id": 1177,
+      "settled": true,
+      "applied": false,
+      "mode": "observe",
+      "source": "self_cons_fixed_gain",
+      "feedback": -0.0006,
+      "old_rho": 1.0,
+      "new_rho": 1.0,
+      "anchor_version": 4,
+      "unknown_id": "unknown:6857",
+      "unknown_id_matched": true,
+      "attribution_meta": {
+        "pending_unknown_id": "unknown:6857",
+        "current_unknown_id": "unknown:6857",
+        "unknown_id_matched": true,
+        "self_cons_fixed_gain": -3e-05,
+        "self_cons_norm_g": 0.0,
+        "fresh_mse_delta": null
+      }
+    }
+  },
+  "timing": {
+    "life_seconds": 607.917,
+    "save_seconds": 8.046,
+    "peak_vram_gib": 2.2405,
+    "run_external_bytes": 15438,
+    "bytes_per_second": 25.39,
+    "run_calm_pieces": 0,
+    "run_executive_spikes": 85,
+    "mean_calm_seconds": null,
+    "mean_exec_seconds": 3.7108
+  },
+  "unified_port": {
+    "ambient_reads": 14723,
+    "sidecar_reads": 4406,
+    "spike_turns": 5849,
+    "mother_turns": 2507,
+    "mother_responsive_turns": 2030,
+    "mother_proactive_turns": 156,
+    "book_navigation_turns": 721,
+    "explicit_addressed_turns": 0,
+    "mirror_visible_turns": 1504,
+    "book_only_turns": 960,
+    "parent_turns": 0,
+    "tool_turns": 0,
+    "ambient_fallback_turns": 1724,
+    "self_evolution_turns": 1926,
+    "inner_monologue_turns": 1552,
+    "mother_quiet_turns": 11,
+    "mother_book_turns": 12,
+    "mother_present": true,
+    "active_floor": "mother",
+    "last_book_source": "text",
+    "active_interlocutor": "mother",
+    "awaiting_reply_from": "mother",
+    "turns_since_name_call": 2188,
+    "care_stage": "infant_direct_modeling",
+    "care_plan_version": 100,
+    "stage_transitions": [
+      {
+        "turn": 4,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 2
+      },
+      {
+        "turn": 11,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 3
+      },
+      {
+        "turn": 25,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 4
+      },
+      {
+        "turn": 30,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 5
+      },
+      {
+        "turn": 41,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 6
+      },
+      {
+        "turn": 41,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 7
+      },
+      {
+        "turn": 48,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 8
+      },
+      {
+        "turn": 73,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 9
+      },
+      {
+        "turn": 81,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 10
+      },
+      {
+        "turn": 91,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 11
+      },
+      {
+        "turn": 98,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 12
+      },
+      {
+        "turn": 104,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 13
+      },
+      {
+        "turn": 110,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 14
+      },
+      {
+        "turn": 139,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 15
+      },
+      {
+        "turn": 145,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 16
+      },
+      {
+        "turn": 155,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 17
+      },
+      {
+        "turn": 217,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 18
+      },
+      {
+        "turn": 224,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 19
+      },
+      {
+        "turn": 252,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 20
+      },
+      {
+        "turn": 262,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 21
+      },
+      {
+        "turn": 266,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 22
+      },
+      {
+        "turn": 278,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 23
+      },
+      {
+        "turn": 310,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 24
+      },
+      {
+        "turn": 313,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 25
+      },
+      {
+        "turn": 339,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 26
+      },
+      {
+        "turn": 384,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 27
+      },
+      {
+        "turn": 389,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 28
+      },
+      {
+        "turn": 390,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 29
+      },
+      {
+        "turn": 415,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 30
+      },
+      {
+        "turn": 431,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 31
+      },
+      {
+        "turn": 447,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 32
+      },
+      {
+        "turn": 463,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 33
+      },
+      {
+        "turn": 526,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 34
+      },
+      {
+        "turn": 622,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 35
+      },
+      {
+        "turn": 638,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 36
+      },
+      {
+        "turn": 654,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 37
+      },
+      {
+        "turn": 686,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 38
+      },
+      {
+        "turn": 702,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 39
+      },
+      {
+        "turn": 750,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 40
+      },
+      {
+        "turn": 766,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 41
+      },
+      {
+        "turn": 862,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 42
+      },
+      {
+        "turn": 869,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 43
+      },
+      {
+        "turn": 878,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 44
+      },
+      {
+        "turn": 886,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 45
+      },
+      {
+        "turn": 916,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 46
+      },
+      {
+        "turn": 942,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 47
+      },
+      {
+        "turn": 958,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 48
+      },
+      {
+        "turn": 974,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 49
+      },
+      {
+        "turn": 975,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 50
+      },
+      {
+        "turn": 990,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 51
+      },
+      {
+        "turn": 1183,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 52
+      },
+      {
+        "turn": 1198,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 53
+      },
+      {
+        "turn": 1255,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 54
+      },
+      {
+        "turn": 1271,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 55
+      },
+      {
+        "turn": 1287,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 56
+      },
+      {
+        "turn": 1303,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 57
+      },
+      {
+        "turn": 1319,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 58
+      },
+      {
+        "turn": 1342,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 59
+      },
+      {
+        "turn": 1367,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 60
+      },
+      {
+        "turn": 1372,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 61
+      },
+      {
+        "turn": 1430,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 62
+      },
+      {
+        "turn": 1446,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 63
+      },
+      {
+        "turn": 1516,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 64
+      },
+      {
+        "turn": 1611,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 65
+      },
+      {
+        "turn": 1627,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 66
+      },
+      {
+        "turn": 1633,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 67
+      },
+      {
+        "turn": 1667,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 68
+      },
+      {
+        "turn": 1880,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 69
+      },
+      {
+        "turn": 1891,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 70
+      },
+      {
+        "turn": 1904,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 71
+      },
+      {
+        "turn": 1914,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 72
+      },
+      {
+        "turn": 1927,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 73
+      },
+      {
+        "turn": 1939,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 74
+      },
+      {
+        "turn": 1943,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 75
+      },
+      {
+        "turn": 1949,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 76
+      },
+      {
+        "turn": 1978,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 77
+      },
+      {
+        "turn": 2029,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 78
+      },
+      {
+        "turn": 2041,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 79
+      },
+      {
+        "turn": 2048,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 80
+      },
+      {
+        "turn": 2054,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 81
+      },
+      {
+        "turn": 2079,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 82
+      },
+      {
+        "turn": 2087,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 83
+      },
+      {
+        "turn": 2095,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 84
+      },
+      {
+        "turn": 2107,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 85
+      },
+      {
+        "turn": 2116,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 86
+      },
+      {
+        "turn": 2124,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 87
+      },
+      {
+        "turn": 2136,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 88
+      },
+      {
+        "turn": 2153,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 89
+      },
+      {
+        "turn": 2170,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 90
+      },
+      {
+        "turn": 2176,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 91
+      },
+      {
+        "turn": 2182,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 92
+      },
+      {
+        "turn": 2190,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 93
+      },
+      {
+        "turn": 2221,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 94
+      },
+      {
+        "turn": 2241,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 95
+      },
+      {
+        "turn": 2304,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 96
+      },
+      {
+        "turn": 2308,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 97
+      },
+      {
+        "turn": 2332,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 98
+      },
+      {
+        "turn": 2483,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 99
+      },
+      {
+        "turn": 2504,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 100
+      }
+    ],
+    "gaze_pointer": {
+      "schema": 2,
+      "centered_target_v1": true,
+      "d_model": 256,
+      "d_gaze": 64,
+      "param_count": 115010,
+      "step_count": 4824,
+      "boundary_steps": 3834,
+      "target_to_action_norm": 16.126751,
+      "raw_fp_max_cos": 0.85988,
+      "rel_fp_max_cos": -0.56423,
+      "delta_unit_sep": 0.73171,
+      "baseline_g": 0.011505,
+      "mean_entropy": 1.0307,
+      "known_objects": [
+        "book",
+        "mother"
+      ],
+      "target_counts": {
+        "book": 1935,
+        "mother": 2409,
+        "none": 359
+      },
+      "target_g_ema": {
+        "book": 0.012326,
+        "mother": 0.044312,
+        "none": 0.0
+      },
+      "interaction_mode_counts": {
+        "quiet_reading": 250,
+        "co_reading_talk": 215,
+        "face_to_face_chat": 530,
+        "read_aloud_to_mother": 455,
+        "book_search": 371,
+        "call_book_and_pause": 250,
+        "self_talk_observing_mother": 395,
+        "quiet_self_evolution": 147,
+        "call_mother_and_pause": 109,
+        "read_aloud_solo": 316,
+        "look_at_mother": 62,
+        "inner_monologue": 212
+      },
+      "other_world_model": {},
+      "last_decision": {
+        "decision_id": "dec_in:9120",
+        "kind": "in",
+        "selected_object_ids": [
+          "book"
+        ],
+        "stopped_by_policy": false,
+        "stopped_by_budget": true,
+        "path_logp": -1.3873353004455566,
+        "step_probs": [
+          {
+            "probs": {
+              "0": 0.2497
+            },
+            "stop_prob": 0.7503
+          }
+        ],
+        "sampled": true,
+        "policy_version": 526
+      }
+    },
+    "summary_version": 5,
+    "provider_hit_rate": 0.995472403959133,
+    "usage_totals": {
+      "reply_usage": {
+        "prompt_tokens": 222319083,
+        "completion_tokens": 95803,
+        "cache_hit_tokens": 221312512,
+        "cache_miss_tokens": 1006571,
+        "total_tokens": 222414886
+      },
+      "summary_usage": {
+        "prompt_tokens": 161208,
+        "completion_tokens": 1653,
+        "cache_hit_tokens": 159744,
+        "cache_miss_tokens": 1464,
+        "total_tokens": 162861
+      },
+      "source_counts": {
+        "api": 2411,
+        "local": 9,
+        "shared": 7
+      },
+      "api_calls": 2411,
+      "failures": 0
+    }
+  },
+  "hnet": {
+    "schema": 1,
+    "enc_layers": 4,
+    "dec_layers": 4,
+    "target_ratio": 4.0,
+    "ratio_loss_weight": 0.25,
+    "min_seq_len": 1,
+    "router_scale": 6.0,
+    "router_thresh": 0.050557319074869156,
+    "calibrated": true,
+    "calls": 80807,
+    "last_boundary_rate": 0.23999999463558197,
+    "last_compression_ratio": 4.1666669845581055,
+    "mean_boundary_rate_ema": 0.2768321633338928,
+    "effective_compression_ema": 3.612297024872359,
+    "last_ratio_loss": 0.9838905334472656,
+    "residual_weight_rms": 0.040453553199768066,
+    "wiener_mean_gate": null
+  },
+  "flux_trajectory": [
+    {
+      "life_seconds": 0.0,
+      "run_external_bytes": 0,
+      "cycle": 12653,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.551934295333922,
+      "fresh_8192_nll": 1.5907859839498997,
+      "classic_8192_nll": 1.5130826067179441,
+      "chinese_8192_nll": null,
+      "paired_chunk": {
+        "chunk_bytes": 640,
+        "combined_16384_nll": 1.5516373589634895,
+        "fresh_8192_nll": 1.5901272296905518,
+        "classic_8192_nll": 1.5131474882364273,
+        "chinese_8192_nll": null,
+        "delta_en_vs_128": -0.00029693637043237686,
+        "delta_cn_vs_128": null
+      },
+      "fresh_64_facts_score": -0.37585258041508496,
+      "fresh_64_facts_mse": 0.1475476089399308,
+      "mother_turns": 2472,
+      "provider_hit_rate": 0.995525445223202,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.05624071881175041,
+        "kappa_lang": 0.10045910626649857,
+        "kappa_mem": 0.042400021106004715,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 1.010310411453247,
+        "mem_inv_temp_scale": 1.0043387413024902,
+        "act_inv_temp_scale": 1.0040925741195679,
+        "live_z_kin": -0.10210683941841125,
+        "kinetic_ema": 0.1887873262166977,
+        "kinetic_count": 22466,
+        "entropy_ema": 1.4327627420425415,
+        "last_entropy": 1.791093111038208,
+        "last_free_energy": -1.7722281217575073,
+        "last_centered_free_energy": null,
+        "last_kl_to_uniform": null,
+        "last_kinetic_energy": 0.1729276478290558,
+        "last_pressure": 0.9956909418106079,
+        "last_thermostat_scale": 1.0615620613098145,
+        "thermostat_steps": 15640,
+        "momentum_dir_norm": 1.0,
+        "energy_ledger": {
+          "source": null,
+          "log_e_kin_before": null,
+          "log_e_kin_after": null,
+          "log_e_ema_before": null,
+          "log_e_ema_after": null,
+          "delta_log_e_body": 0.0,
+          "delta_log_e_thermostat": 0.0,
+          "delta_log_e_ema": 0.0,
+          "delta_log_e_total": 0.0,
+          "u_before": null,
+          "u_after": null,
+          "delta_u": 0.0
+        },
+        "wiener_mean_gate": null,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": null,
+      "recent_self_cons_g": null,
+      "recent_mother_nll": null
+    },
+    {
+      "life_seconds": 156.19,
+      "run_external_bytes": 852,
+      "cycle": 12696,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.5534586971625686,
+      "fresh_8192_nll": 1.5949501805007458,
+      "classic_8192_nll": 1.5119672138243914,
+      "chinese_8192_nll": null,
+      "paired_chunk": null,
+      "fresh_64_facts_score": -0.3724655096884817,
+      "fresh_64_facts_mse": 0.14672330603934824,
+      "mother_turns": 2483,
+      "provider_hit_rate": 0.9955184642876767,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.056234441697597504,
+        "kappa_lang": 0.11076830327510834,
+        "kappa_mem": 0.04230714961886406,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 1.0086225271224976,
+        "mem_inv_temp_scale": 1.0032845735549927,
+        "act_inv_temp_scale": 1.0031051635742188,
+        "live_z_kin": -0.07750905305147171,
+        "kinetic_ema": 0.14533883333206177,
+        "kinetic_count": 22489,
+        "entropy_ema": 1.4327627420425415,
+        "last_entropy": 1.791093111038208,
+        "last_free_energy": -1.7722281217575073,
+        "last_centered_free_energy": null,
+        "last_kl_to_uniform": null,
+        "last_kinetic_energy": 0.13600274920463562,
+        "last_pressure": 0.9956909418106079,
+        "last_thermostat_scale": 1.0615620613098145,
+        "thermostat_steps": 15640,
+        "momentum_dir_norm": 1.0,
+        "energy_ledger": {
+          "source": "boundary_refresh",
+          "log_e_kin_before": -1.951857247900758,
+          "log_e_kin_after": -1.9950801782750907,
+          "log_e_ema_before": -1.9174153480573215,
+          "log_e_ema_after": -1.928687480982451,
+          "delta_log_e_body": -0.04322293037433256,
+          "delta_log_e_thermostat": 0.0,
+          "delta_log_e_ema": -0.011272132925129519,
+          "delta_log_e_total": -0.04322293037433256,
+          "u_before": -0.034441899843436596,
+          "u_after": -0.06639269729263964,
+          "delta_u": -0.03195079744920304
+        },
+        "wiener_mean_gate": null,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": 2.207,
+      "recent_self_cons_g": 0.0,
+      "recent_mother_nll": 0.8904
+    },
+    {
+      "life_seconds": 305.46,
+      "run_external_bytes": 1752,
+      "cycle": 12746,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.5463983612135053,
+      "fresh_8192_nll": 1.58308014459908,
+      "classic_8192_nll": 1.5097165778279305,
+      "chinese_8192_nll": null,
+      "paired_chunk": {
+        "chunk_bytes": 640,
+        "combined_16384_nll": 1.5460179513320327,
+        "fresh_8192_nll": 1.5822800416499376,
+        "classic_8192_nll": 1.5097558610141277,
+        "chinese_8192_nll": null,
+        "delta_en_vs_128": -0.0003804098814725876,
+        "delta_cn_vs_128": null
+      },
+      "fresh_64_facts_score": -0.37354764371411875,
+      "fresh_64_facts_mse": 0.147091802675277,
+      "mother_turns": 2494,
+      "provider_hit_rate": 0.9955116505107721,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.05623721331357956,
+        "kappa_lang": 0.10525326430797577,
+        "kappa_mem": 0.04219292849302292,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 0.9980906248092651,
+        "mem_inv_temp_scale": 0.9992341995239258,
+        "act_inv_temp_scale": 0.999273955821991,
+        "live_z_kin": 0.018157830461859703,
+        "kinetic_ema": 0.14425361156463623,
+        "kinetic_count": 22511,
+        "entropy_ema": 1.4327627420425415,
+        "last_entropy": 1.791093111038208,
+        "last_free_energy": -1.7722281217575073,
+        "last_centered_free_energy": null,
+        "last_kl_to_uniform": null,
+        "last_kinetic_energy": 0.14649446308612823,
+        "last_pressure": 0.9956909418106079,
+        "last_thermostat_scale": 1.0615620613098145,
+        "thermostat_steps": 15640,
+        "momentum_dir_norm": 1.0,
+        "energy_ledger": {
+          "source": "boundary_refresh",
+          "log_e_kin_before": -1.8460859926905486,
+          "log_e_kin_after": -1.920767607324679,
+          "log_e_ema_before": -1.93892743320993,
+          "log_e_ema_after": -1.9361823370571802,
+          "delta_log_e_body": -0.07468161463413048,
+          "delta_log_e_thermostat": 0.0,
+          "delta_log_e_ema": 0.0027450961527497597,
+          "delta_log_e_total": -0.07468161463413048,
+          "u_before": 0.09284144051938137,
+          "u_after": 0.015414729732501131,
+          "delta_u": -0.07742671078688024
+        },
+        "wiener_mean_gate": null,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": 1.9333,
+      "recent_self_cons_g": -0.0,
+      "recent_mother_nll": 0.8399
+    },
+    {
+      "life_seconds": 450.9,
+      "run_external_bytes": 3971,
+      "cycle": 12785,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.5497078094631433,
+      "fresh_8192_nll": 1.5925927814096212,
+      "classic_8192_nll": 1.5068228375166655,
+      "chinese_8192_nll": null,
+      "paired_chunk": null,
+      "fresh_64_facts_score": -0.37130316818365827,
+      "fresh_64_facts_mse": 0.14640642795711756,
+      "mother_turns": 2504,
+      "provider_hit_rate": 0.9954742732156389,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.056251052767038345,
+        "kappa_lang": 0.11002380400896072,
+        "kappa_mem": 0.04221062734723091,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 1.0122246742248535,
+        "mem_inv_temp_scale": 1.0046725273132324,
+        "act_inv_temp_scale": 1.004427194595337,
+        "live_z_kin": -0.1104358658194542,
+        "kinetic_ema": 0.16068902611732483,
+        "kinetic_count": 22533,
+        "entropy_ema": 1.4327627420425415,
+        "last_entropy": 1.791093111038208,
+        "last_free_energy": -1.7722281217575073,
+        "last_centered_free_energy": null,
+        "last_kl_to_uniform": null,
+        "last_kinetic_energy": 0.14612352848052979,
+        "last_pressure": 0.9956909418106079,
+        "last_thermostat_scale": 1.0615620613098145,
+        "thermostat_steps": 15640,
+        "momentum_dir_norm": 1.0,
+        "energy_ledger": {
+          "source": "boundary_refresh",
+          "log_e_kin_before": -1.8848837246344774,
+          "log_e_kin_after": -1.9233029693469919,
+          "log_e_ema_before": -1.8124148290612352,
+          "log_e_ema_after": -1.8282842965708694,
+          "delta_log_e_body": -0.038419244712514455,
+          "delta_log_e_thermostat": 0.0,
+          "delta_log_e_ema": -0.01586946750963425,
+          "delta_log_e_total": -0.038419244712514455,
+          "u_before": -0.07246889557324221,
+          "u_after": -0.09501867277612241,
+          "delta_u": -0.022549777202880206
+        },
+        "wiener_mean_gate": null,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": 2.1748,
+      "recent_self_cons_g": -0.0,
+      "recent_mother_nll": 0.7549
+    },
+    {
+      "life_seconds": 607.92,
+      "run_external_bytes": 15438,
+      "cycle": 12814,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.5511584375053644,
+      "fresh_8192_nll": 1.5896691624075174,
+      "classic_8192_nll": 1.5126477126032114,
+      "chinese_8192_nll": null,
+      "paired_chunk": {
+        "chunk_bytes": 640,
+        "combined_16384_nll": 1.550896761007607,
+        "fresh_8192_nll": 1.5889906417578459,
+        "classic_8192_nll": 1.512802880257368,
+        "chinese_8192_nll": null,
+        "delta_en_vs_128": -0.00026167649775743484,
+        "delta_cn_vs_128": null
+      },
+      "fresh_64_facts_score": -0.3711963841342367,
+      "fresh_64_facts_mse": 0.14630830520763993,
+      "mother_turns": 2507,
+      "provider_hit_rate": 0.995472403959133,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.05625470355153084,
+        "kappa_lang": 0.1056024357676506,
+        "kappa_mem": 0.04229142889380455,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 0.9827471971511841,
+        "mem_inv_temp_scale": 0.9930546283721924,
+        "act_inv_temp_scale": 0.9934296607971191,
+        "live_z_kin": 0.16480039060115814,
+        "kinetic_ema": 0.2697702944278717,
+        "kinetic_count": 22551,
+        "entropy_ema": 1.4327627420425415,
+        "last_entropy": 1.791093111038208,
+        "last_free_energy": -1.7722281217575073,
+        "last_centered_free_energy": null,
+        "last_kl_to_uniform": null,
+        "last_kinetic_energy": 0.31016600131988525,
+        "last_pressure": 0.9956909418106079,
+        "last_thermostat_scale": 1.0615620613098145,
+        "thermostat_steps": 15640,
+        "momentum_dir_norm": 1.0,
+        "energy_ledger": {
+          "source": "boundary_refresh",
+          "log_e_kin_before": -1.2818468754720853,
+          "log_e_kin_after": -1.1706476355676674,
+          "log_e_ema_before": -1.3369647671607587,
+          "log_e_ema_after": -1.3101844434611598,
+          "delta_log_e_body": 0.11119923990441793,
+          "delta_log_e_thermostat": 0.0,
+          "delta_log_e_ema": 0.02678032369959893,
+          "delta_log_e_total": 0.11119923990441793,
+          "u_before": 0.055117891688673426,
+          "u_after": 0.13953680789349243,
+          "delta_u": 0.084418916204819
+        },
+        "wiener_mean_gate": null,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": 2.0739,
+      "recent_self_cons_g": -0.0,
+      "recent_mother_nll": 0.7334
+    }
+  ],
+  "scaling_order_metrics": {
+    "trajectory": {
+      "point_count": 5,
+      "status": "computed",
+      "resource_range": [
+        12653.0,
+        28091.0
+      ],
+      "loss_range": [
+        1.551934295333922,
+        1.5511584375053644
+      ],
+      "alpha": 0.00010782689330601444,
+      "alpha_r2": 0.00040045638687824997,
+      "relative_decay_rates": [
+        -1.1528864524823164e-06,
+        5.049904278440233e-06,
+        -9.6444376845314e-07,
+        -8.163124768730928e-08
+      ],
+      "last_relative_decay_rate": -8.163124768730928e-08,
+      "curvatures": [
+        -1.0997741718509834e-08,
+        5.986682901058005e-09,
+        -1.9946071620360513e-10
+      ],
+      "mean_curvature_y_ddot": -1.7368398445518114e-09,
+      "capabilities": [
+        3.9932431491456404,
+        3.9917187473169937,
+        3.998779083266057,
+        3.995469635016419,
+        3.994019006974198
+      ],
+      "latest_capability_x": 3.994019006974198,
+      "velocities": [
+        -1.7892040242331688e-06,
+        7.844817721181446e-06,
+        -1.4914142630185132e-06,
+        -1.2650458203724332e-07
+      ],
+      "latest_velocity_x_dot": -1.2650458203724332e-07,
+      "autocatalytic_dx_dot_dx": 0.00034436082471616763,
+      "autocatalytic_r2": 0.020914988037271754,
+      "regime": "autocatalytic_accelerating"
+    },
+    "operator_structure": {
+      "spectral_gap": {
+        "shared": {
+          "samples": 0,
+          "dim": 0,
+          "trace": 0.0,
+          "lambda_max": 0.0,
+          "lambda_min_nonzero": 0.0,
+          "eff_rank": 0.0
+        },
+        "isolated_mean_lambda_min": 0.5040289698990819,
+        "isolated_mean_eff_rank": 1.0214782732116154,
+        "spectral_gap_ratio": null
+      },
+      "support_frontier": {
+        "probe_count": 16,
+        "coverage_mu": 0.0,
+        "support_count": 0,
+        "frontier_count": 16,
+        "support_mean_nll_proxy": null,
+        "frontier_mean_nll_proxy": 0.41741709318012,
+        "overall_mean_nll_proxy": 0.41741709318012,
+        "mean_log_score_gain": 0.0
+      },
+      "propagation_and_survival": {
+        "reproduction_number_R": 51.0,
+        "reproduction_source": "use_ledger_fanout",
+        "per_step_error_y": 0.4375,
+        "serial_chains": {
+          "4": {
+            "m": 4,
+            "my": 1.75,
+            "survival_exp_neg_my": 0.17377394345044514
+          },
+          "8": {
+            "m": 8,
+            "my": 3.5,
+            "survival_exp_neg_my": 0.0301973834223185
+          },
+          "16": {
+            "m": 16,
+            "my": 7.0,
+            "survival_exp_neg_my": 0.0009118819655545162
+          }
+        }
+      },
+      "transfer_and_operator": {
+        "induced_template_count": 0,
+        "active_template_count": 2,
+        "mean_transfer_alignment": 0.0,
+        "positive_transfer_rate": 0.0,
+        "proposal_hit_rate_pn": 0.44565217391304346,
+        "amortized_discovery_cost_cn": 1.1,
+        "stagnation_regime": "topic_or_template_switch",
+        "p50_wait": 11.0,
+        "p90_wait": 11.0,
+        "unresolved_rate": 1.0,
+        "voi_max": 0.0,
+        "voi_mean": 0.0,
+        "optimizer_coherence_k": 0.1328616613904765,
+        "optimizer_has_cpd_state": true
+      }
+    }
+  },
+  "dialogue_samples": [],
+  "evaluation": {
+    "checkpoint": "E:\\mengli-v21-stage123-trial-20261127\\body\\last.pt.gz",
+    "cycle": 12814,
+    "load_seconds": 76.19,
+    "fresh_8192_nll": {
+      "mean_nll": 1.5896691624075174,
+      "segment_nll": [
+        1.67352844029665,
+        1.6534954756498337,
+        1.5388746559619904,
+        1.4927780777215958
+      ],
+      "chunk_size": 128
+    },
+    "classic_8192_nll": {
+      "mean_nll": 1.5126477126032114,
+      "segment_nll": [
+        1.2956800684332848,
+        1.720653936266899,
+        1.4575590044260025,
+        1.5766978412866592
+      ],
+      "chunk_size": 128
+    },
+    "combined_16384_mean_nll": 1.5511584375053644,
+    "fresh_64_facts": {
+      "mean_score": -0.3711963841342367,
+      "mean_mse": 0.14630830520763993
+    },
+    "scale_diagnostics": {
+      "relation_ridge": 6.904889106750488,
+      "relation_ridge_gate": null,
+      "relation_ridge_lr": 0.0003,
+      "memory_temperature": 0.20950990915298462,
+      "memory_temperature_gate": null,
+      "memory_temperature_lr": 0.0003
+    },
+    "optimizer_mean_gate": 0.1328616613904765,
+    "optimizer_alive_frac": 0.6203668564199873,
+    "alif_restored": {
+      "v": 0.0,
+      "a": 2.0597571260068652,
+      "executive_spikes": 6910,
+      "calm_pieces": 15640,
+      "total_external_bytes": 16499957,
+      "total_learned_bytes": 16499957,
+      "pending_spike": false
+    }
+  },
+  "restore_exact": true
+}

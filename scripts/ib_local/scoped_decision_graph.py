@@ -6,7 +6,7 @@ import torch
 from torch.nn import functional as F
 
 from scripts.ib_local.language_navigation_turns_v3 import DecisionGraphV3
-from scripts.ib_local.train_gdn_fast_table import FLOOR
+from scripts.ib_local.table_gdn import FLOOR
 
 
 def configure_fused_step(engine, config):
@@ -31,13 +31,8 @@ class ScopedDecisionGraph(DecisionGraphV3):
             from scripts.ib_local.gdn_decode_step import make_bundle
             self.step_bundles = [(layer, make_bundle(layer)) for layer in model.base.layers]
             self.step_bundles = [(layer, bundle) for layer, bundle in self.step_bundles if bundle is not None]
-        memory = model.memory
         field = getattr(model.body, 'coevolution', None)
         with torch.no_grad():
-            if optimize and hasattr(memory, 'action'):
-                shape = (memory.capacity, model.encoder.out_features)
-                n_fact = 4 if hasattr(model, 'phase_boltzmann') else 3
-                self.fact_cache = tuple(w.new_empty(shape) for _ in range(n_fact))
             if optimize and field is not None:
                 self.field_cache = tuple(w.new_empty(field.slots, field.rank) for _ in range(2))
             self._refresh_projections()
@@ -91,14 +86,15 @@ class ScopedDecisionGraph(DecisionGraphV3):
         if self.step_bundles:
             from scripts.ib_local.gdn_decode_step import refresh_many
             refresh_many(self.step_bundles)
-        if self.fact_cache is not None:
-            enc_src = encoder(memory.source)
-            enc_long = encoder(memory.long_successor)
-            self.fact_cache[0].copy_(F.normalize(enc_src, dim=-1))
-            self.fact_cache[1].copy_(encoder(memory.action))
-            self.fact_cache[2].copy_(enc_long)
-            if len(self.fact_cache) >= 4:
-                self.fact_cache[3].copy_(F.normalize(enc_long - enc_src, dim=-1))
+        if self.optimize and hasattr(memory, 'project_facts'):
+            projection = memory.project_facts(encoder, with_velocity=hasattr(self.model, 'phase_boltzmann'))
+            if self.fact_cache is None:
+                self.fact_cache = projection
+            else:
+                # Captured graphs keep the original tensor addresses.
+                for buf, value in zip(self.fact_cache, projection):
+                    if buf is not None:
+                        buf.copy_(value)
         if self.field_cache is not None:
             encoded = encoder(field.anchors)
             self.field_cache[0].copy_(F.normalize(field.key(encoded[0]), dim=-1))

@@ -123,6 +123,9 @@ class FilmEngine(EqualEngine):
             if slot is not None:
                 with table_branch(self.table) as branch:
                     films[REUSE] = self._film(reuse_words, branch)[3]
+        if getattr(self, '_event_contact_cues', None) is not None:
+            from scripts.ib_local.event_world_runtime import prepare_draft_contact
+            prepare_draft_contact(self, habit)
         values, inputs = self._value(h[None], films)
         available = habit[0] > -1e3
         offset = self._choice_offset(values, available)
@@ -133,19 +136,27 @@ class FilmEngine(EqualEngine):
         self._pending_record = record
         if self.mode == 'silence':
             return b'', record
-        from scripts.ib_local.finite_choice_contract import choose
+        from scripts.ib_local.finite_choice_contract import choose, is_forced
         choice = choose(logits.softmax(-1), stage='actor')
         record['choice'] = choice
+        from scripts.ib_local.boundary_intervention import enabled as boundary_intervention_enabled
+        if boundary_intervention_enabled(self):
+            record['randomized_actor'] = not is_forced('actor')
         if choice == SILENCE:
             return b'', record
         self.decision.start(self.recurrent)
         if choice == GENERATE:
             record['byte_logp'] = list(draft_logp)
-            return self._speak_bytes(np.frombuffer(draft, np.uint8), record, False), record
+            from scripts.ib_local.variable_expression import issued_proposal, proposal_context
+            with proposal_context(self.model, issued_proposal(self, record)):
+                return self._speak_bytes(np.frombuffer(draft, np.uint8), record, False), record
         record['reused_slot'] = slot
         return self._speak_bytes(reuse_words, record, False), record
 
     def step(self, directions, age_ablate=False):
         result = super().step(directions, age_ablate)
+        return self.finish_films(result)
+
+    def finish_films(self, result):
         result['films'] = self._pending_record['films']
         return result

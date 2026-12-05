@@ -21,6 +21,8 @@ from scripts.ib_local.navigation_persistent_question import PersistentQuestionEn
 from scripts.ib_local.navigation_internal_rollout import InternalRolloutEngine, continuation
 from scripts.ib_local.navigation_momentum_wood import decision_momentum_read
 from scripts.ib_local.navigation_direct_read import gain_forecast, gain_state
+from scripts.ib_local.world_learning_cycle import receive_relation_step
+from scripts.ib_local.revision_rules import Revision, revision_of
 
 
 def frozen_forecast(distribution, encoder_weight):
@@ -117,23 +119,29 @@ class CausalProgramEngine(PersistentQuestionEngine):
         values, inputs = super()._value(h, films)
         from scripts.ib_local.competing_action_teachers import decision_scope
         from scripts.ib_local.preview_runtime import preview_scope
-        with preview_scope(self.model), decision_scope(self, h, self._internal_action):
+        with preview_scope(self.model), decision_scope(self, self._internal_source.reshape(1, -1), self._internal_action):
             return self._relation_value(h, films, values, inputs)
 
     def _relation_value(self, h, films, values, inputs):
         state = self._program_question_state
         actions = self._internal_action
-        source = h.expand_as(actions)
+        source = self._internal_source.reshape(1, -1).expand_as(actions)
         momentum = self._momentum_decision_read[None].expand(len(actions), -1)
         from scripts.ib_local import phase_coupled_rhythm
+        slow_validation = None
         if phase_coupled_rhythm.enabled(self) and not phase_coupled_rhythm.is_theta_open(self):
             planned = phase_coupled_rhythm.gamma_relation_plan(self, state, source, actions, momentum)
+        elif revision_of(self) >= Revision.VALIDATED_READ:
+            from scripts.ib_local.slow_response_read import plan
+            planned, slow_validation = plan(self, state, source, actions, momentum,
+                                            self.reward_label_valid(wood=True))
         else:
             planned = imagine(self.model, state, source, actions,
                 ridge=self.relation_ridge, reward_valid=self.reward_label_valid(wood=True),
                 momentum=momentum)
         path = planned['path']
-        if getattr(self.model,'joint_relation_update_revision',1)>=3:
+        slow_read = planned.get('slow_response_read', {})
+        if getattr(self.model,'joint_relation_update_revision',1)>=3 and not slow_read.get('response_fits_skipped'):
             from scripts.ib_local.generative_relations import dataset
             from scripts.ib_local.relation_evidence import mechanism_evidence,fact_reference
             ox,oy,_,refs=dataset(self.model,state.organization)
@@ -143,32 +151,22 @@ class CausalProgramEngine(PersistentQuestionEngine):
             bound_n=int(actual.get('bound_evidence', len(actual_refs)))
             ax=actual['x'][:bound_n]
             ay=actual['y'][:bound_n]
-            eff_fmask=actual.get('ref_feature_mask', actual.get('feature_mask', None))
-            if eff_fmask is not None and local_evs:
-                from scripts.ib_local.causal_relation_program import _bound_evidence_design
-                legacy_flag = getattr(self.model, 'joint_relation_update_schema', None) != 1
-                ox_cmp, oy_cmp = _bound_evidence_design(
-                    self.model, local_evs, Port.MOTHER, False, legacy_flag, feature_mask=eff_fmask,
-                )
-            else:
-                ox_cmp, oy_cmp = ox, oy
-            equal=(refs==actual_refs and ox_cmp.shape==ax.shape and oy_cmp.shape==ay.shape and
-                   torch.allclose(ox_cmp,ax,atol=1e-6,rtol=1e-6) and
-                   torch.allclose(oy_cmp,ay,atol=1e-6,rtol=1e-6))
-            if not equal:raise RuntimeError('prediction and organization used different evidence')
+            equal=(refs==actual_refs and ox.shape==ax.shape and oy.shape==ay.shape and
+                   torch.allclose(ox,ax,atol=1e-6,rtol=1e-6) and
+                   torch.allclose(oy,ay,atol=1e-6,rtol=1e-6))
+            if not equal:raise RuntimeError('prediction and organization used different direct evidence')
             self._evidence_contract_before=dict(same_facts=True,same_design=True,same_residual=True,
-                episode_ids=refs,items=len(refs),feature_mask=eff_fmask)
-        blind, blind_packet = continuation(self.model, self.model.encoder(source),
-                                           reward_valid=self.reward_label_valid(wood=True))
+                episode_ids=refs,items=len(refs))
+        blind, blind_support = self._internal_packet['blind'], self._internal_packet['blind_support']
         immediate = self._gain_forecast['mean']
         baseline = immediate + self.gamma*blind.cpu().numpy()
         delta = self.gamma*(path['value']-blind).cpu().numpy()
-        eligible = (path['continuation']['support'] & blind_packet['support']).cpu().numpy() & (delta != 0)
+        eligible = (path['continuation']['support'] & blind_support).cpu().numpy() & (delta != 0)
         self._internal_forecast = gain_forecast(self.internal_gain_state, baseline, delta, eligible)
         self._internal_offset = values.new_tensor(self._internal_forecast['offset'])
         self._internal_next_latent = path['decision']['mean'].detach().clone()
         self._internal_packet.update(next_latent=self._internal_next_latent,
-            future=path['value'].cpu().tolist(), blind=blind.cpu().tolist(),
+            future=path['value'].cpu().tolist(),
             support=path['continuation']['support'].cpu().tolist(),
             slots=path['continuation']['slots'].cpu().tolist(),
             weights=path['continuation']['weights'].cpu().tolist())
@@ -207,7 +205,11 @@ class CausalProgramEngine(PersistentQuestionEngine):
                 path['mother'].get('bound_evidence',0)), device=h.device))
         from scripts.ib_local.causal_use_value import active, utility
         if active(self):
-            values = 10*utility(self, state, source, actions, planned)
+            future_utility = utility(self, state, source, actions, planned, carry_expected=True)
+            values = 10*future_utility
+            if slow_validation is not None:
+                slow_validation['full_values'] = future_utility
+                planned['slow_response_validation'] = slow_validation
         if getattr(self, 'native_amortization', {}).get('correction') == 'decision_budget':
             from scripts.ib_local.latent_action_planner import flush_teachers
             values = flush_teachers(self, decision_values=values)
@@ -252,30 +254,46 @@ class CausalProgramEngine(PersistentQuestionEngine):
         m = self.model.memory
         replay = real_evidence(self.model, state, Port.MOTHER)[:self.replay_batch]
         replay_losses = []
-        if getattr(self.model,'joint_relation_update_revision',1)>=3:
+        revision_learning = None
+        if revision_of(self) >= Revision.TRAINING:
             from scripts.ib_local.relation_evidence import mechanism_evidence
-            old=[e for e in mechanism_evidence(self.model,state,Port.MOTHER)
-                 if e.observed and not e.encoded][:self.replay_batch]
-            for evidence in old:
-                d=mechanism(self.model,state,evidence.source,evidence.action,
-                    ridge=self.relation_ridge,exclude_fact=evidence.fact_id)
-                replay_losses.append(-predictive_score(self.model,d,self.model.encoder(evidence.outcome)).mean())
-        elif hasattr(self.model,'relation_basis') and state.binding is not None:
-            # Cold facts may have no hot slot. Fact identity, rather than a
-            # stale/absent hot index, excludes their own outcome from fitting.
-            old = [e for e in state.constraints if e.kind==Port.MOTHER and e.observed
-                   and not e.encoded][:self.replay_batch]
-            for evidence in old:
-                d = mechanism(self.model,state,evidence.source,evidence.action,
-                    ridge=self.relation_ridge,exclude_fact=evidence.fact_id)
-                replay_losses.append(-predictive_score(self.model,d,self.model.encoder(evidence.outcome)).mean())
+            from scripts.ib_local.finite_use_value import revision_training_loss
+            if revision_of(self) >= Revision.OPEN_APPLICATIONS:
+                from scripts.ib_local.causal_use_value import queries
+                old = queries(self, state)[:self.replay_batch]
+            else:
+                old = [e for e in mechanism_evidence(self.model,state,Port.MOTHER)
+                       if e.observed and not e.encoded][:self.replay_batch]
+            revision_loss, revision_learning = revision_training_loss(self, source, action, target, old)
+            if old:
+                replay_losses.append(revision_loss)
         else:
-            for slot in replay.tolist():
-                d = mechanism(self.model, state, m.source[slot:slot+1], m.action[slot:slot+1],
-                              ridge=self.relation_ridge, exclude=slot)
-                replay_losses.append(-predictive_score(self.model,d,self.model.encoder(m.mother_next[slot:slot+1])).mean())
-        if replay_losses:
-            program_loss = program_loss + torch.stack(replay_losses).mean()
+            if getattr(self.model,'joint_relation_update_revision',1)>=3:
+                from scripts.ib_local.relation_evidence import mechanism_evidence
+                old=[e for e in mechanism_evidence(self.model,state,Port.MOTHER)
+                     if e.observed and not e.encoded][:self.replay_batch]
+                for evidence in old:
+                    d=mechanism(self.model,state,evidence.source,evidence.action,
+                        ridge=self.relation_ridge,exclude_fact=evidence.fact_id)
+                    replay_losses.append(-predictive_score(self.model,d,self.model.encoder(evidence.outcome)).mean())
+            elif hasattr(self.model,'relation_basis') and state.binding is not None:
+                # Cold facts may have no hot slot. Fact identity, rather than a
+                # stale/absent hot index, excludes their own outcome from fitting.
+                old = [e for e in state.constraints if e.kind==Port.MOTHER and e.observed
+                       and not e.encoded][:self.replay_batch]
+                for evidence in old:
+                    d = mechanism(self.model,state,evidence.source,evidence.action,
+                        ridge=self.relation_ridge,exclude_fact=evidence.fact_id)
+                    replay_losses.append(-predictive_score(self.model,d,self.model.encoder(evidence.outcome)).mean())
+            else:
+                for slot in replay.tolist():
+                    d = mechanism(self.model, state, m.source[slot:slot+1], m.action[slot:slot+1],
+                                  ridge=self.relation_ridge, exclude=slot)
+                    replay_losses.append(-predictive_score(self.model,d,self.model.encoder(m.mother_next[slot:slot+1])).mean())
+            if replay_losses:
+                program_loss = program_loss + torch.stack(replay_losses).mean()
+        if revision_learning is not None and replay_losses:
+            program_loss = program_loss + replay_losses[0]
         # Only the following ACTUAL decision boundary completes ambient
         # transport; it is not interchangeable with the mother's ending.
         pending = self.internal_pending
@@ -323,18 +341,16 @@ class CausalProgramEngine(PersistentQuestionEngine):
         if getattr(self,'epistemic_value_schema',0) in (4,5,6):
             self.successor_learning_last=successor_learning
         return loss+program_loss, dict(diag, causal_program_samples=examples,
-            causal_program_replay=len(replay_losses), causal_program_loss=float(program_loss.detach()),
+            causal_program_replay=(revision_learning['queries'] if revision_learning is not None else len(replay_losses)),
+            causal_program_loss=float(program_loss.detach()),
             momentum_current_credit_samples=momentum_credit['current'],
             momentum_delayed_credit_samples=momentum_credit['delayed'],
-            causal_program_delayed_fact=delayed_fact,successor_learning=successor_learning)
+            causal_program_delayed_fact=delayed_fact,successor_learning=successor_learning,
+            **({'shared_revision_learning': revision_learning} if revision_learning is not None else {}))
 
-    def step(self, directions, age_ablate=False):
-        archive = getattr(self.model, '_causal_archive', None)
-        if archive is not None:
-            archive.prepare()
-        previous = self.internal_pending
-        old_question_weight = self.model.question_reactivation.weight.detach().clone()
-        row = super().step(directions, age_ablate)
+    step = receive_relation_step
+
+    def _commit_observed_relation(self, row, archive, previous, old_question_weight):
         from scripts.ib_local.identified_event_credit import finish_labels
         finish_labels(self, row)
         state = self._program_question_state
@@ -414,7 +430,9 @@ class CausalProgramEngine(PersistentQuestionEngine):
             question_weight_step=float((self.model.question_reactivation.weight.detach()-old_question_weight).norm()),
             execution=['bound condition/action', 'mother response', 'evidence U',
                        'ambient transport', 'next choice'],
-            hypothesis_kind='conditional posterior operator draws; real predictive score recorded')
+            hypothesis_kind=('validated slow response' if self._program_forecasts.get(
+                'slow_response_read', {}).get('response_fits_skipped') else
+                'conditional posterior operator draws; real predictive score recorded'))
         context = self.__dict__.pop('_counterfactual_response_context', None)
         if context is not None and observed is not None:
             row['causal_program']['counterfactual_response_shadow'] = counterfactual_response_shadow(
@@ -447,22 +465,32 @@ class CausalProgramEngine(PersistentQuestionEngine):
                 continuation_uses_coordinated_boundary=True)
             if getattr(self.model,'joint_relation_update_revision',1)>=3:
                 row['joint_relation_update']['evidence_contract']=self._evidence_contract_before
-        return row
 
 
-def configure_causal_program(engine):
+def configure_causal_program(engine, *, evidence_budget=None, capacity=None):
     if type(engine) not in (PersistentQuestionEngine, CausalProgramEngine):
         raise TypeError('requires the continuing joint water/momentum/mother body')
     if not (getattr(engine, 'mother_shadow_enabled', False) and
             getattr(engine, 'joint_question_update', False)):
         raise ValueError('shared program requires actual mother evidence and joint updates')
     model, m = engine.model, engine.model.memory
+    # Missing fields reconstruct historical shapes only. New configurations
+    # persist each resource independently, rather than deriving them per event.
+    evidence_budget = m.topk if evidence_budget is None else evidence_budget
+    capacity = min(m.capacity, m.topk*m.topk) if capacity is None else capacity
+    if (isinstance(evidence_budget, bool) or not isinstance(evidence_budget, int)
+            or not 1 <= evidence_budget <= m.capacity or isinstance(capacity, bool)
+            or not isinstance(capacity, int) or capacity < 1):
+        raise ValueError('positive relation capacity and finite evidence budget required')
     model.causal_relation_ridge = engine.relation_ridge
     if not hasattr(model, 'causal_relations'):
         w = model.encoder.weight
         model.causal_relations = RelationBank(m.width, model.encoder.out_features,
-            capacity=min(m.capacity, m.topk*m.topk), evidence_budget=m.topk,
+            capacity=capacity, evidence_budget=evidence_budget,
             hypotheses=engine.shadow_samples, device=w.device, dtype=w.dtype)
+    elif (model.causal_relations.evidence_budget != evidence_budget
+          or model.causal_relations.capacity != capacity):
+        raise ValueError('saved relation resources require an explicit boundary migration')
     engine.__class__ = CausalProgramEngine
     engine.causal_program_schema = 1
 

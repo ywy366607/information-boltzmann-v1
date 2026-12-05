@@ -536,6 +536,14 @@ def build_learning_trace(
 
     # Stage 4: Response & Revision (actual reply + retention feedback + causal commit)
     reply_txt = str(world.get('mother_reply') or world.get('text_reply') or '').strip()[:140]
+    received = [
+        dict(event_id=p['event_id'], speaker_id=p['speaker_id'],
+             text=str(p.get('text') or '')[:320], source=p.get('source'),
+             reply_to_action_ids=p.get('reply_to_action_ids') or [],
+             exposure_kind=p.get('exposure_kind'))
+        for p in (world.get('received_messages') or [])
+        if p.get('event_id') and p.get('speaker_id') in ('mother', 'book')
+    ]
     metal_g = row.get('metal_g')
     metal_g_f = round(float(metal_g), 4) if isinstance(metal_g, (int, float)) and math.isfinite(metal_g) else None
     resp_nll = row.get('response_nll')
@@ -605,6 +613,7 @@ def build_learning_trace(
         ),
         response_revision=dict(
             reply_text=reply_txt,
+            received=received,
             metal_g=metal_g_f,
             response_nll=resp_nll_f,
             slot_feedback=dict(pos=len(pos_obs), neg=len(neg_obs), best=best_fb, worst=worst_fb),
@@ -689,6 +698,46 @@ def format_trace_for_reflection(trace: dict) -> str:
     return f'  #{cyc} [{persp}|{tgt}|{form}] 梦漓「{utt[:36]}」→ 回「{rep}」｜{extras}'
 
 
+CARE_REFLECTION_FORMAT = (
+    '只返回一个JSON对象，内容写给下一轮的妈妈，不是说给梦漓的台词：\n'
+    '{"mengli_model":"根据#轮次写近期兴趣、表达习惯和已经接得住的内容；区分观察、推测和反例",'
+    '"progress_note":"根据#轮次说明妈妈提供了什么、梦漓实际接触了什么、后来怎样回应；没有接续资料时直说",'
+    '"update_plan":true或false,'
+    '"new_care_plan":"仅在值得调整时填写。写一个可继续的共同话题、眼下适用的材料或说法，以及看到什么反应时继续、换解释或留白"}'
+)
+
+
+def format_care_team_evidence(traces) -> list[str]:
+    """A chronological account from the actual action and exposure records."""
+    lines = [
+        '- 育儿观察组记录：听取和表达分开；事件连接只表明经历了哪些输入。',
+        '  根据主动指向、找书和再次提及判断兴趣。区分只是听到、跟说、改述、纠正和过后主动用到。',
+        '  对照妈妈提供的材料、解释和留白，找出哪里接得上、何时宜继续。ΔG和NLL仅供背景。',
+    ]
+    for trace in traces:
+        situation = trace.get('situation') or {}
+        choice = trace.get('expression_choice') or {}
+        activity = situation.get('activity')
+        if activity == 'express':
+            text = choice.get('utterance_text') or '（未发声）'
+            contexts = ', '.join(situation.get('parent_context_event_ids') or ())
+            refs = ', '.join(situation.get('reference_event_ids') or ())
+            links = (f'｜先前接触 {contexts}' if contexts else '') + (f'｜主动指向 {refs}' if refs else '')
+            lines.append(
+                f'  #{trace["cycle"]} 表达 {situation.get("action_id") or ""} '
+                f'→{situation.get("send_target")}「{text}」{links}'
+            )
+        elif activity == 'receive':
+            for part in (trace.get('response_revision') or {}).get('received', ()):
+                parents = ', '.join(part.get('reply_to_action_ids') or ())
+                link = f'｜回应 {parents}' if parents else ''
+                lines.append(
+                    f'  #{trace["cycle"]} 实际听取 {part["speaker_id"]} {part["event_id"]}'
+                    f'（{part.get("exposure_kind") or ""}）「{part["text"]}」{link}'
+                )
+    return lines
+
+
 def format_caregiver_turn(
     snapshot: BodyMirrorSnapshot,
     *,
@@ -704,6 +753,7 @@ def format_caregiver_turn(
     prev_trace: dict | None = None,
     current_gaze: dict | None = None,
     turn_number: int = 0,
+    pointed_content: str | None = None,
 ) -> str:
     """Format an economical, factual tail-only ``user/message`` packet for DSH Mother.
 
@@ -717,8 +767,10 @@ def format_caregiver_turn(
 
     # 1) Compact single-line situation + perspective header (strictly honest perspective boundary).
     vis_tag = '可见视界' if perspective_mode == 'mirror_visible' else '仅见书页，看不到内部状态'
-    if send_target == 'mother' and observe_target == 'mother' and not include_book_excerpt:
-        sit_txt = '面对面聊天（未看书页），接续刚才对话' if trigger_kind == 'child_replied' else '面对面聊天（未看书页），直接看着你开口'
+    if pointed_content:
+        sit_txt = '主动指向已读内容' + ('，并向你开口' if snapshot.utterance_text else '，未发声')
+    elif send_target == 'mother' and observe_target == 'mother' and not include_book_excerpt:
+        sit_txt = '面对面聊天，她听过你说的话后开口' if trigger_kind == 'child_replied' else '面对面聊天（未看书页），直接看着你开口'
     elif send_target == 'none' and observe_target == 'mother':
         sit_txt = '安静抬头看你未开口' if snapshot.utterance_kind == 'silent' else '自语，同时留意着你'
     elif send_target == 'mother' and observe_target == 'book':
@@ -726,10 +778,15 @@ def format_caregiver_turn(
     else:
         sit_txt = {
             'child_spoke': '共读中向你开口',
-            'child_replied': '共读中回应你上轮的话',
+            'child_replied': '共读中，她听过你说的话后开口',
             'mother_proactive': '安静读书停顿',
         }[trigger_kind]
-    lines = [f'[{vis_tag}｜{sit_txt}]', '[来源] 只有[梦漓]是孩子本次原话；书页和视界是背景。引用孩子的词请逐字核对，无需清点字数或音节，不凭相似补认词；没听懂可以澄清或安静陪伴。']
+    lines = [
+        f'[{vis_tag}｜{sit_txt}]',
+        '[来源] [梦漓]是本次原话。不要点评拼写或复读碎片。顺着你们眼前的话题，用自然口语回应、示范或继续讲故事；也可以留白。',
+    ]
+    if pointed_content:
+        lines.append('[动作] [指向]是本轮主动指出的真实旧内容；其中先前表达与回应保留原有来源，[梦漓]保留本次原话。')
     if '\ufffd' in snapshot.utterance_text:
         lines.append('[提示] �标记无法解码的位置，请保留间隔，不拼接两侧补词。')
 
@@ -758,8 +815,13 @@ def format_caregiver_turn(
     if extra_note:
         lines.append(f'[现场] {extra_note.strip()}')
 
-    # 4) Actual utterance (honest literal form; never overclaim comprehension).
-    if snapshot.utterance_kind == 'silent':
+    if pointed_content:
+        lines.append('[指向] ' + pointed_content)
+
+    # 4) Actual utterance is distinct from a non-vocal pointing action.
+    if pointed_content and snapshot.utterance_kind == 'silent':
+        lines.append('[梦漓] （未发声，指向上面的内容）')
+    elif snapshot.utterance_kind == 'silent':
         lines.append('[梦漓] （安静未开口）')
     elif snapshot.utterance_kind == 'babble':
         shown = snapshot.utterance_text or '零散字符'
@@ -772,7 +834,7 @@ def format_caregiver_turn(
         en_chars = sum(1 for ch in snapshot.utterance_text if 'a' <= ch.lower() <= 'z')
         cjk_chars = sum(len(m) for m in _CJK_RUN_RE.findall(snapshot.utterance_text))
         if en_chars >= 6 and en_chars > cjk_chars * 3:
-            lines.append('[语言] 本轮偏英文，请用温柔简短英文回应。')
+            lines.append('[语言] Reply in clear, natural English (avoid praising spelling or repeating stock phrases).')
 
     # 6) Economical directives & anti-repetition cue (only emit when actually needed!).
     cue_items = []
@@ -780,7 +842,8 @@ def format_caregiver_turn(
         d_txt = '可用@翻书:词（决定不发声时才单独输出@安静陪伴，说话时勿带该前缀）' + (' 或 @对爸爸' if has_parent else '') + '；纯口语无括号动作'
         cue_items.append(d_txt)
     if (
-        snapshot.utterance_kind in ('babble', 'fragments')
+        not pointed_content
+        and snapshot.utterance_kind in ('babble', 'fragments')
         and len((snapshot.utterance_text or '').strip()) <= 6
     ):
         if perspective_mode == 'book_only':
@@ -788,7 +851,8 @@ def format_caregiver_turn(
         else:
             cue_items.append('可见卡顿但把节奏和选择留给她，按当下判断温和安抚、自然示范一句或轻问她想看哪处')
     elif (
-        snapshot.utterance_kind == 'silent'
+        not pointed_content
+        and snapshot.utterance_kind == 'silent'
         and perspective_mode == 'mirror_visible'
         and snapshot.stumble_excerpt
     ):
@@ -975,6 +1039,7 @@ def build_five_element_reflection_dossier(
     teaching_expectations: Iterable[dict] = (),
     diet_policy: dict | None = None,
     enable_agent_tools: bool = False,
+    use_care_team_evidence: bool = False,
 ) -> str:
     """Build an evidence-anchored, compact reflection dossier for Mother (zero semantic overclaiming)."""
     obs = _extract_five_element_observables(engine)
@@ -993,7 +1058,9 @@ def build_five_element_reflection_dossier(
 
     lines = [
         f'[阶段性复盘 · 第 {cycle} 轮 / 妈妈累计 {mother_turns} 轮 / 镜映 {MIRROR_VERSION}]',
-        '请严格依据下面最近十余轮的真实交互证据链更新「梦漓模型」：每条判断须标出近期轮次号(#轮次)；旧画像中近16轮缺乏新证据的说法请直接删去，如实记录破碎或未接住的反例。',
+        ('结合实际接触和后续反应更新「梦漓模型」。每条新判断标出#轮次；过去的兴趣与习惯'
+         '可以保留为待复核的线索。评估妈妈的材料和回应给了什么机会。' if use_care_team_evidence else
+         '请严格依据下面最近十余轮的真实交互证据链更新「梦漓模型」：每条判断须标出近期轮次号(#轮次)；旧画像中近16轮缺乏新证据的说法请直接删去，如实记录破碎或未接住的反例。'),
         f'- 阶段/在场：{care_stage}(v{plan_version})｜{", ".join(presence_labels) if presence_labels else "书页, 妈妈"}',
         f'- 字面形态计数（仅按字数与UTF-8完整度，不代表成句或理解）：{form_counts}',
         (
@@ -1023,14 +1090,17 @@ def build_five_element_reflection_dossier(
             ge_s = f'(ΔG={ge:+.4f})' if isinstance(ge, (int, float)) else ''
             parts.append(f'{tid}:{cnt}{ge_s}')
         lines.append(f'- 对象指向(熵={gp_diag.get("mean_entropy")})：' + '，'.join(parts))
-    if traces:
+    if use_care_team_evidence:
+        lines.extend(format_care_team_evidence(traces))
+    elif traces:
         lines.append('- 最近真实轨迹证据链（原话/回应/回报/经历槽/承接）：')
         for tr in traces:
             lines.append(format_trace_for_reflection(tr))
     if stumbles:
         lines.append('- 近期卡顿：' + ' / '.join(f'「{s[:42]}」' for s in stumbles))
     if prior_mengli_model:
-        lines.append(f'- 上期画像（缺乏本期轮次证据的旧结论应淘汰）：{prior_mengli_model[:360]}')
+        status = '待复核的旧线索' if use_care_team_evidence else '缺乏本期轮次证据的旧结论应淘汰'
+        lines.append(f'- 上期画像（{status}）：{prior_mengli_model[:360]}')
     if isinstance(diet_policy, dict) and diet_policy:
         lines.append(
             f'- 当前环世界食谱与可见性：英{int(round(100 * float(diet_policy.get("english_weight", 0.5))))}% / '
@@ -1052,13 +1122,13 @@ def build_five_element_reflection_dossier(
     if enable_agent_tools:
         from scripts.ib_local.mother_agent_tools import TOOL_PROTOCOL_PROMPT
         lines.append(TOOL_PROTOCOL_PROMPT)
-    lines.append(
+    lines.append(CARE_REFLECTION_FORMAT if use_care_team_evidence else (
         '严格只返回JSON：\n'
         '{"mengli_model":"2-3句中文，每条判断带#轮次依据，含正例与反例，淘汰无近期证据的旧印象",'
         '"progress_note":"2句中文记录本阶段真实变化、未接住处，以及妈妈自己是否提供了丰富自然的好视角而非机械复读",'
         '"update_plan":true或false,'
         '"new_care_plan":"仅update_plan为true时填，140字内中文计划，保留纯口语要求与独立思考的好视角引导"}'
-    )
+    ))
     return '\n'.join(lines)
 
 

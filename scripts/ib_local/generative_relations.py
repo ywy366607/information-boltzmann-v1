@@ -26,6 +26,7 @@ from __future__ import annotations
 # ——心智NOUS解放阵线
 
 from dataclasses import replace
+import json
 import math
 
 import torch
@@ -34,6 +35,7 @@ from torch.nn import functional as F
 from scripts.ib_local.causal_relation_program import (
     RelationBank, Port, real_evidence, roles, log_score, posterior, revise,
     release_choice, relation_features)
+from scripts.ib_local.revision_rules import Revision, inherited_model_revision, revision_of
 
 
 PROGRAMS = (('mother_response', 'ambient_transport', 'existing_continuation'),
@@ -137,9 +139,10 @@ def partition_evidence(x, y, order, ridge, *, noise_prior=None):
 
 
 def dataset(model, state):
+    from scripts.ib_local.causal_relation_program import _modulated_basis_active
     from scripts.ib_local.preview_runtime import read
-    return read(model, 'dataset', id(state), lambda: _dataset(model, state),
-                anchors=(state,))
+    return read(model, 'dataset', (id(state), _modulated_basis_active(model)),
+                lambda: _dataset(model, state), anchors=(state,))
 
 
 def _dataset(model, state):
@@ -156,6 +159,11 @@ def _dataset(model, state):
             raw=m.source[:0];s=enc(raw);a=s;target=s
         prior=model.long_predictor(torch.cat((s,a),-1))
         prior=prior+model.mother_from_boundary(prior)
+        if revision_of(model) >= Revision.GENERATIVE_DISCOVERY or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY:
+            arch = getattr(model, '_causal_archive', None)
+            if arch is not None and len(s):
+                from scripts.ib_local.relation_discovery import predict_discovered
+                prior = prior + predict_discovered(model, arch, s, a)
         return relation_features(model,s,a),target-prior,raw,[fact_reference(e) for e in facts]
     slots = real_evidence(model, state, Port.MOTHER)
     s, a = enc(m.source[slots]), enc(m.action[slots])
@@ -174,6 +182,11 @@ def _dataset(model, state):
         references.append((e.slot, e.stamp) if e.observed else None)
     prior = model.long_predictor(torch.cat((s, a), -1))
     prior = prior + model.mother_from_boundary(prior)
+    if revision_of(model) >= Revision.GENERATIVE_DISCOVERY or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY:
+        arch = getattr(model, '_causal_archive', None)
+        if arch is not None and len(s):
+            from scripts.ib_local.relation_discovery import predict_discovered
+            prior = prior + predict_discovered(model, arch, s, a)
     x = (relation_features(model,s,a) if getattr(model,'joint_relation_update_schema',None)==1
          else F.normalize(roles(s, a).flatten(1), dim=-1))
     return x, target-prior, raw, references
@@ -209,7 +222,10 @@ def _organization_geometry(model, state, x, raw, ridge):
         logdet = factor[0].diagonal(dim1=-2, dim2=-1).abs().log().sum(-1)
         return vh, order, mask, gram, factor, logdet
 
-    return read(model, 'organization_geometry', (identity, ridge), compute, anchors=anchors)
+    from scripts.ib_local.causal_relation_program import _modulated_basis_active
+    return read(model, 'organization_geometry',
+                (identity, ridge, _modulated_basis_active(model)),
+                compute, anchors=anchors)
 
 
 def organization_scores(model, state, x, y, raw, ridge, noise):
@@ -230,7 +246,7 @@ def organization_scores(model, state, x, y, raw, ridge, noise):
     return scores[0], scores[1:1+k]+scores[1+k:], vh, order
 
 
-def leave_one_out_scores(x, y, indices, ridge, *, noise_prior=None):
+def leave_one_out_scores(x, y, indices, ridge, *, noise_prior=None, heldout=None):
     """Batched original posterior/log_score for selected held-out facts.
 
     Each row has its OWN n-1 training set and target. No observation is
@@ -243,7 +259,8 @@ def leave_one_out_scores(x, y, indices, ridge, *, noise_prior=None):
     index = torch.as_tensor(indices, device=x.device, dtype=torch.long)
     train = torch.tensor([[j for j in range(n) if j != i] for i in indices],
                          device=x.device, dtype=torch.long)
-    xx, yy, q = x[train], y[train], x[index, None]
+    query, target = (x[index], y[index]) if heldout is None else heldout
+    xx, yy, q = x[train], y[train], query[:, None]
     gram = xx@xx.transpose(-1, -2)
     kernel = gram+ridge*torch.eye(n-1, device=x.device, dtype=x.dtype)
     factor = torch.linalg.lu_factor(kernel)
@@ -262,7 +279,51 @@ def leave_one_out_scores(x, y, indices, ridge, *, noise_prior=None):
             raise ValueError('one positive shared prior scale per observed output required')
         noise = (noise_prior+.5*residual.detach().clamp_min(0))/alpha
     distribution = dict(mean=mean, scale2=(1+leverage)*noise, df=2*alpha)
-    return log_score(distribution, y[index])
+    return log_score(distribution, target)
+
+
+def _fast_loo_scores(x, y, ridge, noise_prior=None):
+    """Exact leave-one-out Student-t log_score per row in float64."""
+    n, dx = x.shape
+    if n < 2:
+        return x.new_empty(0, dtype=torch.float64)
+    xd, yd = x.double(), y.double()
+    r = float(ridge.detach()) if torch.is_tensor(ridge) else float(ridge)
+    eps = torch.finfo(torch.float64).eps
+    if n > dx and dx > 0:
+        eye = torch.eye(dx, device=xd.device, dtype=torch.float64)
+        a_inv = torch.linalg.inv(xd.T @ xd + r * eye)
+        beta_hat = a_inv @ (xd.T @ yd)
+        res = yd - xd @ beta_hat
+        h = ((xd @ a_inv) * xd).sum(-1).clamp(0.0, 1.0 - eps)
+        one_minus_h = (1.0 - h).clamp_min(eps)
+        loo_mean = yd - res / one_minus_h[:, None]
+        rss_full = (yd * res).sum(0).clamp_min(0)
+        rss_loo = (rss_full[None, :] - res.square() / one_minus_h[:, None]).clamp_min(0)
+        leverage_loo = (h / one_minus_h).clamp_min(0)
+    else:
+        eye = torch.eye(n, device=xd.device, dtype=torch.float64)
+        kinv = torch.linalg.inv(xd @ xd.T + r * eye)
+        diag = kinv.diagonal().clamp_min(eps)
+        coeff = kinv @ yd
+        loo_mean = yd - coeff / diag[:, None]
+        rss_full = r * (yd * coeff).sum(0)
+        rss_loo = (rss_full[None, :] - r * coeff.square() / diag[:, None]).clamp_min(0)
+        leverage_loo = (1.0 / (r * diag) - 1.0).clamp_min(0)
+    alpha_loo = 1.0 + (n - 1) / 2.0
+    if noise_prior is None:
+        noise = (1.0 + 0.5 * rss_loo).clamp_min(eps) / alpha_loo
+    else:
+        noise = (noise_prior.detach().double()[None, :] + 0.5 * rss_loo) / alpha_loo
+    variance = ((1.0 + leverage_loo[:, None]) * noise).clamp_min(eps)
+    df = torch.as_tensor(2.0 * alpha_loo, device=yd.device, dtype=torch.float64)
+    error = (yd - loo_mean).square() / variance
+    return (
+        torch.lgamma((df + 1.0) / 2.0)
+        - torch.lgamma(df / 2.0)
+        - 0.5 * torch.log(df * math.pi * variance)
+        - (df + 1.0) / 2.0 * torch.log1p(error / df)
+    ).mean(-1)
 
 
 def _heldout_scores(model, x, y, indices, ridge, noise):
@@ -315,6 +376,10 @@ def organize(model, state, evidence, *, selection_state=None):
             raise RuntimeError('revision requires exactly one identified incoming fact')
         new_index = matches[0]
     ridge = model.causal_relation_ridge
+    if inherited_model_revision(model) >= Revision.LAW_CONSOLIDATION:
+        from scripts.ib_local.learnable_precision_scales import effective_ridge
+        r_val = effective_ridge(model, ridge)
+        ridge = float(r_val.detach()) if torch.is_tensor(r_val) else float(r_val)
     noise = (model.relation_basis.noise(mother=True) if
              getattr(model,'joint_relation_update_schema',None)==1 else None)
     def evidence_score(xx,yy):
@@ -373,6 +438,58 @@ def organize(model, state, evidence, *, selection_state=None):
     if not bool(live.any()):
         return replace(state, revision_plan={'operation': 'retain'})
     from scripts.ib_local.preview_runtime import read, tensor_key
+    if inherited_model_revision(model) >= Revision.LAW_CONSOLIDATION:
+        if not evidence.observed:
+            return replace(state, revision_plan={'operation': 'retain'})
+        cur_fam = int(bank.family[state.index]) if hasattr(bank, 'family') else state.identity
+        cur_fam = cur_fam or state.identity
+        cand_indices = [
+            j for j in torch.nonzero(live).flatten().tolist()
+            if ((int(bank.family[j]) if hasattr(bank, 'family') else int(bank.identity[j]))
+                or int(bank.identity[j])) != cur_fam
+        ]
+        if not cand_indices:
+            return replace(state, revision_plan={'operation': 'retain'})
+        self_loo_i = _fast_loo_scores(x, y, ridge, noise)
+        sum_i = float(self_loo_i.sum())
+        best = None
+        for j in cand_indices:
+            other = read(model, 'neighbour_state', j, lambda j=j: bank.state(j), anchors=(bank,))
+            ox, oy, _, orefs = dataset(model, other)
+            if len(ox) < 4:
+                continue
+            indices = [k for k, ref in enumerate(orefs) if ref not in refs]
+            if len(indices) < 2:
+                continue
+            pred_ij = posterior(x, y, ox[indices], ridge, noise_prior=noise)['mean']
+            if not bool((oy[indices] - pred_ij).square().mean() < oy[indices].square().mean()):
+                continue
+            pred_ji = posterior(ox, oy, x, ridge, noise_prior=noise)['mean']
+            if not bool((y - pred_ji).square().mean() < y.square().mean()):
+                continue
+            self_loo_j = _fast_loo_scores(ox, oy, ridge, noise)
+            pooled_x, pooled_y = torch.cat((x, ox[indices])), torch.cat((y, oy[indices]))
+            mdl_gain = float(_fast_loo_scores(pooled_x, pooled_y, ridge, noise).sum()) - (
+                sum_i + float(self_loo_j[indices].sum()))
+            if mdl_gain <= 0.0:
+                continue
+            other_ev = read(model, 'organize_other_evidence',
+                (tensor_key(ox), tensor_key(oy), tuple(indices), ridge, None if noise is None else tensor_key(noise)),
+                lambda ox=ox, oy=oy, indices=indices: evidence_score(ox[indices], oy[indices]),
+                anchors=(ox, oy, noise))
+            nig_gain = float(evidence_score(pooled_x, pooled_y) - base - other_ev)
+            if nig_gain <= math.log(2):
+                continue
+            cand = (mdl_gain, nig_gain, -j, j, other)
+            if best is None or cand > best:
+                best = cand
+        if best is None:
+            return replace(state, revision_plan={'operation': 'retain'})
+        mdl_gain, nig_gain, _, best_j, best_other = best
+        return replace(state, revision_plan=dict(
+            operation='share', consolidation_schema=12,
+            other_identity=best_other.identity, other_generation=best_other.generation,
+            other_index=best_j, log_evidence_gain=nig_gain, mdl_loo_gain=mdl_gain))
     bank_keys = read(model, 'preview_relation_keys',
         (tensor_key(bank.condition), tuple(tensor_key(p) for p in model.encoder.parameters())),
         lambda: F.normalize(model.encoder(bank.condition), dim=-1), anchors=(bank,))
@@ -602,6 +719,8 @@ class GenerativeBank(RelationBank):
                 self.scope_valid[j,free_scope]=True
                 self.family[i] = state.identity
                 self.reorganizations[i, 0] += 1
+                if archive is not None and hasattr(archive, '_law_family_cache'):
+                    archive._law_family_cache.clear()
             else:
                 # Every candidate is causally pinned. Keep all evidence in the
                 # current relation until a child can be materialized safely.
@@ -627,14 +746,45 @@ class GenerativeBank(RelationBank):
         elif plan.get('operation') == 'share':
             j = plan['other_index']
             if int(self.identity[j]) == plan['other_identity'] and int(self.generation[j]) == plan['other_generation']:
-                if canonical:install_episode_ids(self,model,j,identities)
-                else:self._install_refs(j, refs)
-                self.family[j] = self.family[i] = min(int(self.family[i]), int(self.family[j]))
-                self.version[j] += 1
-                self.reorganizations[i, 1] += 1
-                if getattr(model,'joint_relation_update_revision',1)>=2:
-                    from scripts.ib_local.joint_relation_update import share_variables
-                    share_variables(model,state.identity,plan['other_identity'])
+                if plan.get('consolidation_schema') == 12:
+                    fam_i = int(self.family[i]) or state.identity
+                    fam_j = int(self.family[j]) or plan['other_identity']
+                    fam = min(fam_i, fam_j)
+                    live_mask = (self.identity > 0) & ((self.family == fam_i) | (self.family == fam_j))
+                    self.family[live_mask] = fam
+                    self.version[j] += 1
+                    self.reorganizations[i, 1] += 1
+                    archive = getattr(model, '_causal_archive', None)
+                    if archive is not None:
+                        archive.sync()
+                        with archive.db:
+                            rows = archive.db.execute(
+                                "SELECT relation_id, payload FROM relation_program "
+                                "WHERE json_extract(payload, '$.family') IN (?, ?)",
+                                (fam_i, fam_j),
+                            ).fetchall()
+                            for rid_row, raw_p in rows:
+                                pdata = json.loads(raw_p)
+                                if pdata.get('family') != fam:
+                                    pdata['family'] = fam
+                                    archive.db.execute(
+                                        "UPDATE relation_program SET payload=? WHERE relation_id=?",
+                                        (json.dumps(pdata), rid_row),
+                                    )
+                        if hasattr(archive, '_law_family_cache'):
+                            archive._law_family_cache.clear()
+                    if getattr(model, 'joint_relation_update_revision', 1) >= 2:
+                        from scripts.ib_local.joint_relation_update import share_variables
+                        share_variables(model, state.identity, plan['other_identity'])
+                else:
+                    if canonical:install_episode_ids(self,model,j,identities)
+                    else:self._install_refs(j, refs)
+                    self.family[j] = self.family[i] = min(int(self.family[i]), int(self.family[j]))
+                    self.version[j] += 1
+                    self.reorganizations[i, 1] += 1
+                    if getattr(model,'joint_relation_update_revision',1)>=2:
+                        from scripts.ib_local.joint_relation_update import share_variables
+                        share_variables(model,state.identity,plan['other_identity'])
         if canonical:
             from scripts.ib_local.relation_retention_use import commit as commit_use, filtered
             use=getattr(updated,'retention_use',None)
@@ -664,17 +814,3 @@ def replace_bank(model):
     for i in torch.nonzero(bank.identity > 0).flatten().tolist():
         bank.state(i)
     return bank
-
-
-def active_templates(model, *, source=None):
-    """Return active Stage II `ProgramTemplate` objects when Stage II is enabled, else `()`."""
-    from scripts.ib_local import stage2_generative_templates as st2
-    if not st2.enabled(model):
-        return ()
-    archive = getattr(model, '_causal_archive', None)
-    if archive is None:
-        return ()
-    templates = st2.list_templates(archive, active_only=True)
-    if source is not None:
-        templates = [t for t in templates if bool(t.applicable(source).all())]
-    return tuple(templates)

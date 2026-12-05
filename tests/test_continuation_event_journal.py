@@ -38,7 +38,8 @@ def install(tmp_path, monkeypatch, *, fail_at=None, stop_at=None, cycles=5):
                 response_nll=float(model.weight.detach().sum()), world={'source':'text'})
         e.step = step
         return SimpleNamespace(engine=e, config=dict(world_source='text'), cycle=0,
-            life_card=None,life_branch=None,source='fixture',source_sha='initial')
+            life_card=None, life_branch=None, source='fixture', source_sha='initial',
+            validation_schedule=None)
     monkeypatch.setattr(runner,'prepare_continuation',prepare)
     monkeypatch.setattr(runner,'continuation_parser',lambda:SimpleNamespace(parse_args=lambda:args))
     monkeypatch.setattr(runner,'save',lambda e,out,cycle,config:saves.append(cycle) or f'checkpoint-{cycle}')

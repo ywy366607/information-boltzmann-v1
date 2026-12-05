@@ -37,6 +37,7 @@ from scripts.ib_local.language_navigation_v2 import FLOOR
 from scripts.ib_local.navigation_settlement import SETTLEMENT_CODES, settlement_code
 from scripts.ib_local.navigation_live_witness import frozen_table_logp
 from scripts.ib_local.navigation_value_scale import normalized_critic_loss
+from scripts.ib_local.body_weight_update import step_optimizer
 
 GAMMA = .8
 WITNESS = 32
@@ -148,6 +149,7 @@ class WitnessEngine(ImaginingEngine):
         v_now = float((probs3*torch.tensor(record['values'])).sum())
         own = len(utterance)
         response, heldout, info = self.world.take(utterance, self.response_bytes, self.holdout_bytes)
+        self._wood_match = info['match'] > 0
         last_action = utterance[-1] if own else start_pending
         joint = (getattr(self, 'settlement_kind', 'witness') == 'continuation_joint'
                  or getattr(self, 'audit_joint_score', False))
@@ -362,7 +364,7 @@ class WitnessEngine(ImaginingEngine):
             grad_norm = torch.nn.utils.clip_grad_norm_(critic.parameters(), 1.)
             if getattr(self, 'value_normalization', 'none') == 'popart':
                 out['value_gradient_norm'] = float(grad_norm)
-            self.optimizer.step()
+            step_optimizer(self)
             error = (prev['value']-target)**2
             self.critic_error = error if self.critic_error is None else .98*self.critic_error+.02*error
             self.critic_count += 1

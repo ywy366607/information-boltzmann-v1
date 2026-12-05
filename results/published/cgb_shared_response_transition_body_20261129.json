@@ -1,0 +1,75 @@
+{
+  "kind": "real_body_numerical_shared_response_transition_not_capability",
+  "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+  "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "source_cycle": 12795,
+  "parameters": 31575259,
+  "stored_unknown": "unknown:999",
+  "heldout_fact": "episode:929",
+  "load_seconds": 65.42801129999862,
+  "note": "Existing historical support/query split; no new chronological learning or semantic accuracy claim. Timing is ONE conditional component, not full-body throughput.",
+  "variants": {
+    "issued_legacy": {
+      "component_forward_backward_median_seconds": 0.01159870000265073,
+      "samples_seconds": [
+        0.01159870000265073,
+        0.011856799999804934,
+        0.01235149999774876,
+        0.011048899999877904,
+        0.010934600002656225
+      ],
+      "loss": 0.22787868976593018,
+      "gradient_norms": {
+        "log_relation_ridge": 0.038840726017951965,
+        "encoder.weight": 3.064901828765869,
+        "relation_basis.log_noise": 0.0212857685983181,
+        "relation_basis.condition.weight": 0.008886734955012798,
+        "relation_basis.condition.bias": 0.0021914734970778227,
+        "relation_basis.action.weight": 0.003535813419148326,
+        "relation_basis.gate.weight": 6.984992796787992e-05,
+        "relation_basis.gate.bias": 2.4671304345247336e-05,
+        "relation_basis.mother.weight": 0.003530482528731227
+      },
+      "supported_facts": 7,
+      "base_mean_norm": 2.603724956512451
+    },
+    "shared_innovation": {
+      "component_forward_backward_median_seconds": 0.015117399998416658,
+      "samples_seconds": [
+        0.014705100002174731,
+        0.015117399998416658,
+        0.01591329999791924,
+        0.01587889999791514,
+        0.01484820000041509
+      ],
+      "loss": 0.21663084626197815,
+      "gradient_norms": {
+        "log_relation_ridge": 0.017168814316391945,
+        "encoder.weight": 4.223756313323975,
+        "long_predictor.0.weight": 0.2227632701396942,
+        "long_predictor.0.bias": 0.019192639738321304,
+        "long_predictor.2.weight": 0.285408616065979,
+        "long_predictor.2.bias": 0.06422259658575058,
+        "mother_from_boundary.weight": 0.07177267968654633,
+        "relation_basis.log_noise": 0.021304894238710403,
+        "relation_basis.condition.weight": 0.0026093365158885717,
+        "relation_basis.condition.bias": 0.00064847432076931,
+        "relation_basis.action.weight": 0.0018719271756708622,
+        "relation_basis.gate.weight": 3.3278796763624996e-05,
+        "relation_basis.gate.bias": 1.3398303053691052e-05,
+        "relation_basis.mother.weight": 0.0003006666956935078
+      },
+      "supported_facts": 7,
+      "base_mean_norm": 2.8820199966430664
+    }
+  },
+  "composed_planning_reads_same_operator": true,
+  "model_unchanged": true,
+  "optimizer_unchanged": true,
+  "archive_unchanged": true,
+  "pending_and_table_unchanged": true,
+  "source_unchanged": true,
+  "optimizer_updates": 0,
+  "world_calls": 0,
+  "paid_calls": 0
+}

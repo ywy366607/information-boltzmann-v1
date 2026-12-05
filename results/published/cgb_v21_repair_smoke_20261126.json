@@ -1,0 +1,719 @@
+{
+  "schema": 1,
+  "source": {
+    "path": "D:\\mengli-umwelt-v18-gentle-bilingual-diet-20261126\\body\\last.pt.gz",
+    "sha256": "5b2075100e3aea8a844533d4234173513106b8e2a1ec9c1755e09b503e64c1b6",
+    "cycle": 8742
+  },
+  "output": {
+    "checkpoint": "D:\\mengli-v21-codex-repair-final-20261126\\body\\last.pt.gz",
+    "sha256": "a798b2006b98f581cfa02d884369b39655ca0a4c455a941831f6d5498a5d58e6",
+    "cycle": 8770
+  },
+  "provenance": {
+    "git_head": "971b848c09e87a1f72bda6e3b5457ce3ce9b26c3",
+    "source_sha256": "5b2075100e3aea8a844533d4234173513106b8e2a1ec9c1755e09b503e64c1b6",
+    "mother_notes": "D:\\information-boltzmann-v1\\data\\harness\\mother_notes.md",
+    "esm_seeded_anchors": 0,
+    "plasticity_group_budget_mode": "observe"
+  },
+  "config": {
+    "schema": 1,
+    "branch_id": "mengli-040334f9c7d72d84fbe16be9",
+    "mirror_version": "v2_evidence_compact",
+    "mother_enabled": false,
+    "mother_harness_url": null,
+    "mother_cooldown": 3,
+    "mother_max_gap": 8,
+    "mirror_ratio": 0.7,
+    "chinese_corpus": null,
+    "chinese_mix_ratio": 0.0,
+    "dialogue_demo_corpus": null,
+    "dialogue_demo_ratio": 0.0,
+    "context_baseline_schema": 1,
+    "question_chain_v2": true,
+    "optimizer_policy_kind": "budgeted",
+    "encoder_subspace_metric": false,
+    "encoder_subspace_metric_anchors": 0,
+    "plasticity_group_budget_mode": "observe",
+    "mother_notes": "D:\\information-boltzmann-v1\\data\\harness\\mother_notes.md",
+    "git_head": "971b848c09e87a1f72bda6e3b5457ce3ce9b26c3",
+    "restored_prior_port_state": true,
+    "event_world_v21": true
+  },
+  "encoder_subspace_metric": null,
+  "plasticity_contract": {
+    "schema": 1,
+    "group_budget_mode": "observe",
+    "settled_count": 0,
+    "group_budgets": {
+      "backbone": 1.0,
+      "encoder": 1.0,
+      "language_ports": 1.0,
+      "causal_inquiry": 1.0,
+      "other": 1.0
+    },
+    "last_settled_feedback": null
+  },
+  "timing": {
+    "life_seconds": 37.651,
+    "save_seconds": 2.499,
+    "peak_vram_gib": 2.1398,
+    "run_external_bytes": 7434,
+    "bytes_per_second": 197.44,
+    "run_calm_pieces": 3,
+    "run_executive_spikes": 5,
+    "mean_calm_seconds": 1.0126,
+    "mean_exec_seconds": 1.2342
+  },
+  "unified_port": {
+    "ambient_reads": 14133,
+    "sidecar_reads": 4335,
+    "spike_turns": 5484,
+    "mother_turns": 1975,
+    "mother_responsive_turns": 1819,
+    "mother_proactive_turns": 145,
+    "book_navigation_turns": 715,
+    "explicit_addressed_turns": 0,
+    "mirror_visible_turns": 1382,
+    "book_only_turns": 593,
+    "parent_turns": 0,
+    "tool_turns": 0,
+    "ambient_fallback_turns": 1695,
+    "self_evolution_turns": 1812,
+    "inner_monologue_turns": 1468,
+    "mother_quiet_turns": 11,
+    "mother_book_turns": 8,
+    "mother_present": true,
+    "active_floor": "book",
+    "last_book_source": "text",
+    "active_interlocutor": "mother",
+    "awaiting_reply_from": null,
+    "turns_since_name_call": 1966,
+    "care_stage": "emerging_scaffolded",
+    "care_plan_version": 76,
+    "stage_transitions": [
+      {
+        "turn": 4,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 2
+      },
+      {
+        "turn": 11,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 3
+      },
+      {
+        "turn": 25,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 4
+      },
+      {
+        "turn": 30,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 5
+      },
+      {
+        "turn": 41,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 6
+      },
+      {
+        "turn": 41,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 7
+      },
+      {
+        "turn": 48,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 8
+      },
+      {
+        "turn": 73,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 9
+      },
+      {
+        "turn": 81,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 10
+      },
+      {
+        "turn": 91,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 11
+      },
+      {
+        "turn": 98,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 12
+      },
+      {
+        "turn": 104,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 13
+      },
+      {
+        "turn": 110,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 14
+      },
+      {
+        "turn": 139,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 15
+      },
+      {
+        "turn": 145,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 16
+      },
+      {
+        "turn": 155,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 17
+      },
+      {
+        "turn": 217,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 18
+      },
+      {
+        "turn": 224,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 19
+      },
+      {
+        "turn": 252,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 20
+      },
+      {
+        "turn": 262,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 21
+      },
+      {
+        "turn": 266,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 22
+      },
+      {
+        "turn": 278,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 23
+      },
+      {
+        "turn": 310,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 24
+      },
+      {
+        "turn": 313,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 25
+      },
+      {
+        "turn": 339,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 26
+      },
+      {
+        "turn": 384,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 27
+      },
+      {
+        "turn": 389,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 28
+      },
+      {
+        "turn": 390,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 29
+      },
+      {
+        "turn": 415,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 30
+      },
+      {
+        "turn": 431,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 31
+      },
+      {
+        "turn": 447,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 32
+      },
+      {
+        "turn": 463,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 33
+      },
+      {
+        "turn": 526,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 34
+      },
+      {
+        "turn": 622,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 35
+      },
+      {
+        "turn": 638,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 36
+      },
+      {
+        "turn": 654,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 37
+      },
+      {
+        "turn": 686,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 38
+      },
+      {
+        "turn": 702,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 39
+      },
+      {
+        "turn": 750,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 40
+      },
+      {
+        "turn": 766,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 41
+      },
+      {
+        "turn": 862,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 42
+      },
+      {
+        "turn": 869,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 43
+      },
+      {
+        "turn": 878,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 44
+      },
+      {
+        "turn": 886,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 45
+      },
+      {
+        "turn": 916,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 46
+      },
+      {
+        "turn": 942,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 47
+      },
+      {
+        "turn": 958,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 48
+      },
+      {
+        "turn": 974,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 49
+      },
+      {
+        "turn": 975,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 50
+      },
+      {
+        "turn": 990,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 51
+      },
+      {
+        "turn": 1183,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 52
+      },
+      {
+        "turn": 1198,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 53
+      },
+      {
+        "turn": 1255,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 54
+      },
+      {
+        "turn": 1271,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 55
+      },
+      {
+        "turn": 1287,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 56
+      },
+      {
+        "turn": 1303,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 57
+      },
+      {
+        "turn": 1319,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 58
+      },
+      {
+        "turn": 1342,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 59
+      },
+      {
+        "turn": 1367,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 60
+      },
+      {
+        "turn": 1372,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 61
+      },
+      {
+        "turn": 1430,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 62
+      },
+      {
+        "turn": 1446,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 63
+      },
+      {
+        "turn": 1516,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 64
+      },
+      {
+        "turn": 1611,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 65
+      },
+      {
+        "turn": 1627,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 66
+      },
+      {
+        "turn": 1633,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 67
+      },
+      {
+        "turn": 1667,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 68
+      },
+      {
+        "turn": 1880,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 69
+      },
+      {
+        "turn": 1891,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 70
+      },
+      {
+        "turn": 1904,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 71
+      },
+      {
+        "turn": 1914,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 72
+      },
+      {
+        "turn": 1927,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 73
+      },
+      {
+        "turn": 1939,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 74
+      },
+      {
+        "turn": 1943,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 75
+      },
+      {
+        "turn": 1949,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 76
+      }
+    ],
+    "gaze_pointer": {
+      "schema": 2,
+      "centered_target_v1": true,
+      "d_model": 256,
+      "d_gaze": 64,
+      "param_count": 115010,
+      "step_count": 3892,
+      "boundary_steps": 3651,
+      "target_to_action_norm": 17.25588,
+      "raw_fp_max_cos": 0.48231,
+      "rel_fp_max_cos": -0.93419,
+      "delta_unit_sep": 0.84557,
+      "baseline_g": 0.013763,
+      "mean_entropy": 0.9511,
+      "known_objects": [
+        "book",
+        "mother"
+      ],
+      "target_counts": {
+        "book": 1667,
+        "mother": 1866,
+        "none": 359
+      },
+      "target_g_ema": {
+        "book": 0.007051,
+        "mother": 0.017675,
+        "none": 0.0
+      },
+      "interaction_mode_counts": {
+        "quiet_reading": 241,
+        "co_reading_talk": 213,
+        "face_to_face_chat": 486,
+        "read_aloud_to_mother": 404,
+        "book_search": 364,
+        "call_book_and_pause": 250,
+        "self_talk_observing_mother": 341,
+        "quiet_self_evolution": 147,
+        "call_mother_and_pause": 109,
+        "read_aloud_solo": 303,
+        "look_at_mother": 59,
+        "inner_monologue": 212
+      },
+      "other_world_model": {},
+      "last_decision": {
+        "decision_id": "dec_in:19",
+        "kind": "in",
+        "selected_object_ids": [
+          "book"
+        ],
+        "stopped_by_policy": false,
+        "stopped_by_budget": false,
+        "path_logp": -0.8450169563293457,
+        "step_probs": [
+          {
+            "probs": {
+              "0": 0.4296
+            },
+            "stop_prob": 0.5704
+          }
+        ],
+        "sampled": true,
+        "policy_version": 4
+      }
+    },
+    "summary_version": null,
+    "provider_hit_rate": null,
+    "usage_totals": null
+  },
+  "hnet": {
+    "schema": 1,
+    "enc_layers": 4,
+    "dec_layers": 4,
+    "target_ratio": 4.0,
+    "ratio_loss_weight": 0.25,
+    "min_seq_len": 1,
+    "router_scale": 6.0,
+    "router_thresh": 0.03246527537703514,
+    "calibrated": true,
+    "calls": 73003,
+    "last_boundary_rate": 0.392857164144516,
+    "last_compression_ratio": 2.545454502105713,
+    "mean_boundary_rate_ema": 0.2657390236854553,
+    "effective_compression_ema": 3.7630905168962316,
+    "last_ratio_loss": 1.2295066118240356,
+    "residual_weight_rms": 0.03923454508185387,
+    "wiener_mean_gate": 0.0757519924081862
+  },
+  "flux_trajectory": [],
+  "dialogue_samples": [],
+  "evaluation": {
+    "checkpoint": "D:\\mengli-v21-codex-repair-final-20261126\\body\\last.pt.gz",
+    "cycle": 8770,
+    "load_seconds": 11.43,
+    "fresh_8192_nll": {
+      "mean_nll": 1.5844762437045574,
+      "segment_nll": [
+        1.678219422698021,
+        1.6845885887742043,
+        1.50570959597826,
+        1.4693873673677444
+      ],
+      "chunk_size": 128
+    },
+    "classic_8192_nll": {
+      "mean_nll": 1.5121231991797686,
+      "segment_nll": [
+        1.3229077383875847,
+        1.7029494419693947,
+        1.4646792188286781,
+        1.5579563975334167
+      ],
+      "chunk_size": 128
+    },
+    "combined_16384_mean_nll": 1.548299721442163,
+    "fresh_64_facts": {
+      "mean_score": -0.362193645327352,
+      "mean_mse": 0.1491906741866842
+    },
+    "scale_diagnostics": {
+      "relation_ridge": 3.535439968109131,
+      "relation_ridge_gate": 0.9364928007125854,
+      "relation_ridge_lr": 0.0003,
+      "memory_temperature": 0.20588243007659912,
+      "memory_temperature_gate": 0.0,
+      "memory_temperature_lr": 0.0003
+    },
+    "optimizer_mean_gate": 0.17383841012789641,
+    "optimizer_alive_frac": 0.4570524984187223,
+    "alif_restored": {
+      "v": 0.0,
+      "a": 2.0814958070427525,
+      "executive_spikes": 5850,
+      "calm_pieces": 15053,
+      "total_external_bytes": 15164874,
+      "total_learned_bytes": 15164874,
+      "pending_spike": false
+    }
+  },
+  "restore_exact": true
+}

@@ -1,0 +1,322 @@
+{
+  "source_sha": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+  "cycle": 12653,
+  "train": {
+    "routes": {
+      "public": 53,
+      "book": 43,
+      "book+mother": 100,
+      "mother": 34,
+      "wait": 7
+    },
+    "counts": {
+      "book": {
+        "sent": 143,
+        "attended": 45,
+        "eligible": 43,
+        "read": 0,
+        "positive": 0,
+        "violations": 0
+      },
+      "mother": {
+        "sent": 187,
+        "attended": 192,
+        "eligible": 187,
+        "read": 187,
+        "positive": 22,
+        "violations": 0
+      }
+    },
+    "brier": {
+      "book/all/blind": 0.002255926070511795,
+      "book/all/dispatch": 0.0022556917366817,
+      "book/all/pointer": 0.0022551204106470418,
+      "book/all/linked": 0.0005637801026617604,
+      "mother/all/blind": 0.0906776069221672,
+      "mother/all/dispatch": 0.08844959415106685,
+      "mother/all/pointer": 0.08844959415106685,
+      "mother/all/linked": 0.08719619624468641,
+      "mother/eligible/blind": 0.11187855807816946,
+      "mother/eligible/dispatch": 0.11209921825563017,
+      "mother/eligible/pointer": 0.11209921825563017,
+      "mother/eligible/linked": 0.11051068721920149,
+      "book/eligible/blind": 0.0028336610540243812,
+      "book/eligible/dispatch": 0.007189218628967495,
+      "book/eligible/pointer": 0.012429384588915092,
+      "book/eligible/linked": 0.003107346147228773
+    },
+    "patterns": {
+      "book/public/away/not_read": 53,
+      "mother/public/look/read": 53,
+      "book/book/look/not_read": 43,
+      "mother/book/away/not_read": 43,
+      "book/book+mother/away/not_read": 100,
+      "mother/book+mother/look/read": 100,
+      "book/mother/away/not_read": 34,
+      "mother/mother/look/read": 34,
+      "book/wait/look/not_read": 2,
+      "mother/wait/away/not_read": 2,
+      "book/wait/away/not_read": 5,
+      "mother/wait/look/not_read": 5
+    },
+    "page_horizon": {
+      "found": 106,
+      "right_censored": 38,
+      "missing_span_censored": 0,
+      "visits_min_median_mean_max": [
+        6,
+        14.0,
+        14.443396226415095,
+        21
+      ],
+      "exposure_pairs": 1727,
+      "brier": {
+        "flat": 0.05802075353915228,
+        "age": 0.05017211179796383,
+        "order": 0.023533664456545752
+      }
+    }
+  },
+  "branches": {
+    "mengli-v21-samebase-ctrl-45min-20261127": {
+      "routes": {
+        "mother": 31,
+        "book+mother": 47,
+        "public": 48,
+        "book": 25,
+        "wait": 10
+      },
+      "counts": {
+        "book": {
+          "sent": 72,
+          "attended": 29,
+          "eligible": 25,
+          "read": 0,
+          "positive": 0,
+          "violations": 0
+        },
+        "mother": {
+          "sent": 126,
+          "attended": 132,
+          "eligible": 125,
+          "read": 125,
+          "positive": 57,
+          "violations": 0
+        }
+      },
+      "brier": {
+        "book/all/blind": 1.0408583794982448e-17,
+        "book/all/dispatch": 1.930229018126318e-12,
+        "book/all/pointer": 8.096581913103949e-07,
+        "book/all/linked": 2.0241454782759873e-07,
+        "mother/all/blind": 0.24311807421798629,
+        "mother/all/dispatch": 0.2099583369543037,
+        "mother/all/pointer": 0.2086139061466346,
+        "mother/all/linked": 0.208613909108277,
+        "mother/eligible/blind": 0.2803679398774695,
+        "mother/eligible/dispatch": 0.2686369624541259,
+        "mother/eligible/pointer": 0.2686947111168654,
+        "mother/eligible/linked": 0.2686947149314609,
+        "book/eligible/blind": 4.7368291374561475e-18,
+        "book/eligible/dispatch": 3.2945098471989958e-12,
+        "book/eligible/pointer": 5.214198752038941e-06,
+        "book/eligible/linked": 1.3035496880097353e-06
+      },
+      "patterns": {
+        "book/mother/away/not_read": 31,
+        "mother/mother/look/read": 31,
+        "book/book+mother/away/not_read": 47,
+        "mother/book+mother/look/read": 47,
+        "book/public/away/not_read": 47,
+        "mother/public/look/read": 47,
+        "book/book/look/not_read": 25,
+        "mother/book/away/not_read": 25,
+        "book/wait/away/not_read": 7,
+        "mother/wait/look/not_read": 7,
+        "book/wait/look/not_read": 3,
+        "mother/wait/away/not_read": 3,
+        "book/public/look/not_read": 1,
+        "mother/public/away/not_read": 1
+      },
+      "page_horizon": {
+        "found": 54,
+        "right_censored": 18,
+        "missing_span_censored": 0,
+        "visits_min_median_mean_max": [
+          12,
+          17.0,
+          17.925925925925927,
+          29
+        ],
+        "exposure_pairs": 1098,
+        "brier": {
+          "flat": 0.04687244289241799,
+          "age": 0.04651486204083455,
+          "order": 0.028592837212913523
+        }
+      }
+    },
+    "mengli-v21-samebase-stage123-v2-45min-20261128": {
+      "routes": {
+        "mother": 64,
+        "book+mother": 28,
+        "wait": 5,
+        "public": 33,
+        "book": 19
+      },
+      "counts": {
+        "book": {
+          "sent": 47,
+          "attended": 22,
+          "eligible": 20,
+          "read": 0,
+          "positive": 0,
+          "violations": 0
+        },
+        "mother": {
+          "sent": 125,
+          "attended": 127,
+          "eligible": 123,
+          "read": 122,
+          "positive": 50,
+          "violations": 0
+        }
+      },
+      "brier": {
+        "book/all/blind": 1.1314222628563375e-17,
+        "book/all/dispatch": 2.0810390228420627e-12,
+        "book/all/pointer": 8.43763226501978e-07,
+        "book/all/linked": 2.109408066254945e-07,
+        "mother/all/blind": 0.2254768881326503,
+        "mother/all/dispatch": 0.21129972857211088,
+        "mother/all/pointer": 0.20980293323966626,
+        "mother/all/linked": 0.20974643952594516,
+        "mother/eligible/blind": 0.25537522222635817,
+        "mother/eligible/dispatch": 0.25314624563340554,
+        "mother/eligible/pointer": 0.2541515207537421,
+        "mother/eligible/linked": 0.254083085279397,
+        "book/eligible/blind": 9.787145473695843e-20,
+        "book/eligible/dispatch": 2.241547916598388e-12,
+        "book/eligible/pointer": 6.286036037439736e-06,
+        "book/eligible/linked": 1.571509009359934e-06
+      },
+      "patterns": {
+        "book/mother/away/not_read": 63,
+        "mother/mother/look/read": 62,
+        "book/book+mother/away/not_read": 27,
+        "mother/book+mother/look/read": 27,
+        "book/wait/away/not_read": 4,
+        "mother/wait/look/not_read": 4,
+        "book/public/away/not_read": 33,
+        "mother/public/look/read": 33,
+        "book/book/look/not_read": 19,
+        "mother/book/away/not_read": 19,
+        "book/book+mother/look/not_read": 1,
+        "mother/book+mother/away/not_read": 1,
+        "book/wait/look/not_read": 1,
+        "mother/wait/away/not_read": 1,
+        "mother/mother/look/not_read": 1,
+        "book/mother/look/not_read": 1,
+        "mother/mother/away/not_read": 1
+      },
+      "page_horizon": {
+        "found": 37,
+        "right_censored": 10,
+        "missing_span_censored": 0,
+        "visits_min_median_mean_max": [
+          2,
+          21.0,
+          21.0,
+          34
+        ],
+        "exposure_pairs": 814,
+        "brier": {
+          "flat": 0.043598153396349204,
+          "age": 0.060644559689029355,
+          "order": 0.035814409795341694
+        }
+      }
+    },
+    "mengli-v21-samebase-stage123-45min-20261127": {
+      "routes": {
+        "mother": 62,
+        "book+mother": 45,
+        "public": 37,
+        "book": 16,
+        "wait": 7
+      },
+      "counts": {
+        "book": {
+          "sent": 61,
+          "attended": 16,
+          "eligible": 14,
+          "read": 0,
+          "positive": 0,
+          "violations": 0
+        },
+        "mother": {
+          "sent": 144,
+          "attended": 151,
+          "eligible": 144,
+          "read": 86,
+          "positive": 64,
+          "violations": 0
+        }
+      },
+      "brier": {
+        "book/all/blind": 1.003104700890506e-17,
+        "book/all/dispatch": 1.8604796999348365e-12,
+        "book/all/pointer": 6.837507838833187e-07,
+        "book/all/linked": 1.7093769597082967e-07,
+        "mother/all/blind": 0.20973163130736955,
+        "mother/all/dispatch": 0.17390324048278502,
+        "mother/all/pointer": 0.17390324048278502,
+        "mother/all/linked": 0.17612463709140386,
+        "mother/eligible/blind": 0.20855981563193993,
+        "mother/eligible/dispatch": 0.20167945250434094,
+        "mother/eligible/pointer": 0.20167945250434094,
+        "mother/eligible/linked": 0.20425565551572533,
+        "book/eligible/blind": 4.567596727732543e-18,
+        "book/eligible/dispatch": 5.258598763879118e-12,
+        "book/eligible/pointer": 8.156170064893872e-06,
+        "book/eligible/linked": 2.039042516223468e-06
+      },
+      "patterns": {
+        "book/mother/away/not_read": 62,
+        "mother/mother/look/read": 28,
+        "book/book+mother/away/not_read": 45,
+        "mother/book+mother/look/read": 34,
+        "book/public/away/not_read": 37,
+        "mother/public/look/read": 24,
+        "book/book/look/not_read": 14,
+        "mother/book/away/not_read": 14,
+        "book/wait/away/not_read": 5,
+        "mother/wait/look/not_read": 5,
+        "book/wait/look/not_read": 2,
+        "mother/wait/away/not_read": 2,
+        "mother/mother/look/not_read": 34,
+        "mother/public/look/not_read": 13,
+        "mother/book+mother/look/not_read": 11,
+        "book/book/away/not_read": 2,
+        "mother/book/look/not_read": 2
+      },
+      "page_horizon": {
+        "found": 24,
+        "right_censored": 37,
+        "missing_span_censored": 0,
+        "visits_min_median_mean_max": [
+          9,
+          26.0,
+          22.0,
+          30
+        ],
+        "exposure_pairs": 709,
+        "brier": {
+          "flat": 0.03327941337416744,
+          "age": 0.04243598912452273,
+          "order": 0.033003385157166734
+        }
+      }
+    }
+  }
+}

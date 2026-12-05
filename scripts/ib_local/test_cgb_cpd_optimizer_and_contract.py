@@ -385,8 +385,10 @@ def test_cgb_cpd_checkpoint_migrates_and_restores_identically(tmp_path):
 
         assert isinstance(other.optimizer, ClosedLoopPlasticityAdamW)
         actual = other.step(torch.randn(other.model.encoder.out_features, 4))
-        for k in ('choice', 'utterance_hex', 'metal_g', 'shared_unknown', 'optimizer_plasticity'):
+        for k in ('choice', 'utterance_hex', 'metal_g', 'shared_unknown'):
             assert actual[k] == expected[k], k
+        # Observe-only budget experiments no longer run in the native update.
+        assert 'optimizer_plasticity' not in actual and 'optimizer_plasticity' not in expected
         assert_same_saved_values(expected_model, other.model.state_dict())
         assert_same_saved_values(expected_opt, other.optimizer.state_dict())
     finally:

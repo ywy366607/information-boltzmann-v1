@@ -1,0 +1,62 @@
+{
+  "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+  "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "source_cycle": 12795,
+  "code_sha256": {
+    "event_world_ledger.py": "433dd1ff9395612c740602fe7cfa6dae2d9ec10631b001a00dc3fdb66672d1f9",
+    "event_world_adapter.py": "cf49791a056ebae76396899d5cd07eeb1e991f2e6a311bec06cf64aef774a151",
+    "event_world_runtime.py": "3e069df2221f3e06af9b7ed55faa68e92037598dbc508802f80380f571a567d1",
+    "gaze_pointer.py": "ee9f02dd153d03c2be82cebdac64e12bee2727018fdd4dd921e6ed893372ceb5",
+    "gaze_sensory.py": "b2b6e9d7c70eb037794405518fc56ed838ae215b2fdf3505149e912ca16cf4fd",
+    "hnet_chunking.py": "618625531c827425d0b2c3d9af7430a94585d6dec6d58ae7e7f7b38203c9cbea",
+    "navigation_internal_rollout.py": "cf37e71f34fcee685157783427a1f0e880be255649dfd8a8cef3313a96717ac7",
+    "navigation_question_context.py": "1579edda6367670749296864e369e57063c473dbba7af0c36cb6c914f5446095",
+    "world_learning_cycle.py": "14e482b9793e9b71a5581e8eed80df0d2b2e5c26dfd76885764324435f3aca28"
+  },
+  "parameters": 31575259,
+  "observed_exchange_candidates": 496,
+  "checked_request_action_ids": [
+    "action:1",
+    "action:381"
+  ],
+  "observed_reference_candidates": 501,
+  "checked_event_ids": [
+    "event:1",
+    "event:502"
+  ],
+  "checked_reference_bytes": [
+    128,
+    1067
+  ],
+  "semantic_read_seconds": [
+    0.23289670000031037,
+    0.1697130999991714
+  ],
+  "load_seconds": 64.02463799999987,
+  "preparation_seconds": 0.6493356999999378,
+  "real_policy_selection": {
+    "recipient_ids": [
+      "book"
+    ],
+    "reference_event_ids": [],
+    "reference_bytes": 0,
+    "decision_id": "dec_out:9227"
+  },
+  "restored_event_surface_only": true,
+  "providers_restored": false,
+  "content_key_distance": 1.1208560466766357,
+  "literal_reply_key_distance": 1.3592268228530884,
+  "transport_prose_key_distance": 3.1148277912507183e-07,
+  "conditioned_action_distance": 1.1292413473129272,
+  "boundary_forecast_distance": 0.007951362058520317,
+  "semantic_read_model_recurrent_pending_table_exact": true,
+  "semantic_read_changed_model_fields": [],
+  "original_pending_recurrent_clock_exact": true,
+  "source_unchanged": true,
+  "optimizer_updates": 0,
+  "world_steps": 0,
+  "paid_calls": 0,
+  "meaning": "production content/address conditions and original causal state; no dialogue or scaling capability claim",
+  "superseded_by": "cgb_continuation_endpoint_body_20261129.json",
+  "acceptance_scope": "Historical read-only diagnostic; first-time-step feature or experimental read layer. Not accepted as whole-reference content evidence."
+}

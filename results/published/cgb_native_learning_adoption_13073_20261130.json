@@ -1,0 +1,142 @@
+{
+  "source": "D:\\information-boltzmann-v1\\scratch\\joint_learning_growth_20261130\\continuation_fast\\life\\body\\last.pt.gz",
+  "source_sha256": "65d6141e860476f2548f15a6537b52fbb9b0cf842936c647f73522f40c736a36",
+  "output": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_native_learning_13073_20261130\\last.pt.gz",
+  "output_sha256": "b934de48736f5f97f938d469623c87eace322c5ad80b8eed0058a6dde59aaa6b",
+  "cycle": 13073,
+  "migration": {
+    "status": "applied",
+    "geometry_changed": true,
+    "receipt": {
+      "schema": 2,
+      "kind": "native_diagonal",
+      "initialization": {
+        "facts": 3367,
+        "role_width": 128,
+        "feature_widths": [
+          256,
+          384
+        ],
+        "role_rms": [
+          0.33105018734931946,
+          0.712454617023468,
+          0.42204606533050537
+        ],
+        "covariance": "positive diagonal; action magnitudes retained"
+      },
+      "evidence_budget": 32,
+      "relation_capacity": 64,
+      "proposal_budget": 4,
+      "binding_budget": 8,
+      "successor_budget": 4,
+      "memory_topk": 8,
+      "parameters": 768,
+      "workspace": {
+        "old_slots": 32,
+        "slots": 32,
+        "candidates": 64,
+        "baseline": 8,
+        "new_parameters": 0,
+        "recurrent_extra_bytes": 0
+      },
+      "issued_geometries": 8
+    }
+  },
+  "pending_actions": 8,
+  "issued_score_comparisons": [
+    {
+      "action_id": "action:393",
+      "queries": 1,
+      "max_abs_error": 0.0
+    },
+    {
+      "action_id": "action:395",
+      "queries": 1,
+      "max_abs_error": 0.0
+    },
+    {
+      "action_id": "action:402",
+      "queries": 1,
+      "max_abs_error": 0.0
+    },
+    {
+      "action_id": "action:457",
+      "queries": 1,
+      "max_abs_error": 0.0
+    }
+  ],
+  "shared_parameters_unchanged": true,
+  "retained_optimizer_moments_unchanged": true,
+  "recurrent_world_rng_unchanged": true,
+  "causal_archive_rows_preserved": {
+    "episodes": {
+      "rows": 8748,
+      "zero_padded_support_records": 0
+    },
+    "evidence": {
+      "rows": 37294,
+      "zero_padded_support_records": 0
+    },
+    "meta": {
+      "rows": 4,
+      "zero_padded_support_records": 0
+    },
+    "relation_program": {
+      "rows": 4771,
+      "zero_padded_support_records": 64
+    },
+    "relation_retention": {
+      "rows": 1701,
+      "zero_padded_support_records": 0
+    },
+    "relation_variables": {
+      "rows": 12752,
+      "zero_padded_support_records": 0
+    },
+    "relations": {
+      "rows": 4771,
+      "zero_padded_support_records": 0
+    },
+    "sqlite_sequence": {
+      "rows": 2,
+      "zero_padded_support_records": 0
+    },
+    "unknown_bindings": {
+      "rows": 6934,
+      "zero_padded_support_records": 0
+    },
+    "unknown_evidence": {
+      "rows": 52871,
+      "zero_padded_support_records": 0
+    },
+    "unknown_participation": {
+      "rows": 1300,
+      "zero_padded_support_records": 0
+    },
+    "unknown_progress": {
+      "rows": 480,
+      "zero_padded_support_records": 0
+    },
+    "unknown_retention": {
+      "rows": 3699,
+      "zero_padded_support_records": 0
+    },
+    "unknown_turns": {
+      "rows": 7238,
+      "zero_padded_support_records": 0
+    }
+  },
+  "exact_full_restore": true,
+  "source_preserved": true,
+  "world_events": 0,
+  "optimizer_updates": 0,
+  "paid_calls": 0,
+  "seconds": 88.33212069999718,
+  "optimizer_serialized_verification": {
+    "preserved_parameter_slots": 580,
+    "retired_old_read_coordinates": 6,
+    "retained_state_exact": true,
+    "group_hyperparameters_exact": true,
+    "new_native_relevance_has_no_fabricated_moments": true
+  }
+}

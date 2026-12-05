@@ -1,0 +1,79 @@
+{
+  "date": "2026-11-29",
+  "kind": "Verified mathematical bridges; no new exploration reward or runtime statistics layer",
+  "lean": {
+    "exit_code": 0,
+    "theorem_count": 20,
+    "declarations": [
+      "rank_one_det",
+      "innovation_det",
+      "innovation_logdet",
+      "primal_dual_det",
+      "logdet_telescope",
+      "repeated_direction",
+      "determinant_and_size_cover",
+      "data_coverage_excludes_ridge",
+      "expected_direction_energy",
+      "weighted_cauchy",
+      "conditional_small_ball",
+      "quadratic_depth_balance",
+      "best_quadratic_depth",
+      "paid_depth_stationarity",
+      "adaptive_exponential_bound",
+      "adaptive_error_from_exp",
+      "half_logratio_overlap",
+      "overlap_from_real_separation",
+      "misspecified_adaptive_increment",
+      "adaptive_sample_invoice"
+    ],
+    "stdout": "'CGB.AdaptiveEvidenceGeometry.innovation_det' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.innovation_logdet' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.primal_dual_det' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.logdet_telescope' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.repeated_direction' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.determinant_and_size_cover' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.data_coverage_excludes_ridge' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.expected_direction_energy' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.best_quadratic_depth' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.paid_depth_stationarity' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.adaptive_exponential_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.adaptive_error_from_exp' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.weighted_cauchy' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.conditional_small_ball' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.half_logratio_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.overlap_from_real_separation' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.adaptive_sample_invoice' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.rank_one_det' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.quadratic_depth_balance' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.AdaptiveEvidenceGeometry.misspecified_adaptive_increment' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+    "standard_axioms_only": true,
+    "full_self_normalized_measure_theory_proved": false
+  },
+  "local_grh": {
+    "independent_full_replay": false,
+    "scope": "RH and GRH for Dirichlet L-functions per local final statements",
+    "relevant_tools": [
+      "same-covolume upper/lower bounds",
+      "few-translates coverage",
+      "product-formula positivity",
+      "theta seesaw identity",
+      "one-sided analytic criterion",
+      "joint scale/error balance"
+    ],
+    "not_found_as_named_tools": [
+      "self-normalized martingales",
+      "Paley-Zygmund"
+    ],
+    "files": {
+      "README.md": "64013d96486fb6b91793cfb522f9ab0b221ed8c81e96690a4f4c41ca5b8a7851",
+      "grh-compact/README.md": "e320685858acc707ed8c577ac151707f1202295e55c3f3d625f0f4d0fca5c635",
+      "grh-compact/GUIDE.md": "24fbc4f552ab9077ec681e427282c0ab88379e52ce32707f6ba385f7de69fec7",
+      "grh-compact/src/Statements.lean": "79ef7ca776e42abe1f46caee13ea09bd19f1e2d0b1620d8d5d200258f33b47bf",
+      "grh-compact/src/Main.lean": "e831c518e29e2f1bc06965cda6fed7a8ea77740915c64fdbb96639126ff1c013",
+      "grh-compact/src/New/Main.lean": "b6b285737cc0c306f380442eae279fd3127693c1074e7978d80f8ffd14f4078e",
+      "grh-compact/src/New/Heights/OneDeterminant.lean": "f639f87dd549954a36f7723b31c108b4dae9e0106dbd0b7969f0c14c78b386b7",
+      "grh-compact/src/New/Endgame/ShortAndEnough.lean": "eb7eaf3c1a7a7d91978d4c85e4be3e44526250f69aabf5507b8b0281eff7d6d3",
+      "grh-compact/src/New/Endgame/LongForms.lean": "4e40251f0b3ffa1dc4d2f90cbb212d9dc0ed5f6fdf8a0d21d49f157cce04005c",
+      "grh-compact/src/New/Endgame/OneSidedCriterion.lean": "a36c9c112b0455f6e4d16a3b2c115cd33e2860b9bba5543082b91c0364ccb502",
+      "grh-compact/src/New/Seesaw/SeesawTheorem.lean": "5574c72f6384ca8bb542d21f0df79152d1b2320e9ac89693b224a97642b2d97b",
+      "grh-compact/Challenge.lean": "b729a3ccbc3290cf9d9356d8dd8009ad19b5bad10bb50d5a4711ff3d5133b055"
+    }
+  },
+  "primary_sources": [
+    {
+      "title": "Online Least Squares Estimation with Self-Normalized Processes",
+      "url": "https://arxiv.org/pdf/1102.2670",
+      "scope": "Theorem 3 and Corollary 1; conditional sub-Gaussian martingale differences"
+    },
+    {
+      "title": "Learning Without Mixing",
+      "url": "https://proceedings.mlr.press/v75/simchowitz18a/simchowitz18a.pdf",
+      "scope": "Theorem 2.4; block conditional small-ball and upper Gram control"
+    }
+  ],
+  "implementation_decision": "Do not change frozen growth arms; derive task-relevant coverage, true evidence calibration and full paid cost before changing selection",
+  "proof_sha256": "77040c6ea8f72d1164673873574a37ff665ae7d9df14f9be3892a046a2e6df0c",
+  "document_sha256": "58cc12a85283ad833355fbdad06ab55ff84fe581c19c815fec4229889c4cf7ff",
+  "index_sha256": "acda442a12ff6064d694bf187983b71f4b106c6707897cb773089a3ff015187e"
+}

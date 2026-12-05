@@ -1,0 +1,59 @@
+{
+  "source": "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz",
+  "source_sha256": "88ca23ffd1eab408f25d0162336839381d235c844c3f4fc49d582549d0c5ef67",
+  "queries": 2,
+  "parameters": 31575259,
+  "new_world_calls": 0,
+  "optimizer_steps": 0,
+  "unknown": "unknown:6891",
+  "query_identities": [
+    "episode:8674",
+    "episode:8673"
+  ],
+  "schema4_component_seconds": 0.7143556999944849,
+  "conditional_calibration_seconds": 0.014527100000123028,
+  "schema5_component_seconds_after_calibration": 0.10855260000244016,
+  "calibration": {
+    "weight": 0.0,
+    "information": -0.2434651255607605,
+    "queries": 2
+  },
+  "current_U_exact": true,
+  "old_future": [
+    0.5436554551124573,
+    0.5436554551124573
+  ],
+  "qualified_future": [
+    0.5436554551124573,
+    0.5436554551124573
+  ],
+  "shared_training": {
+    "queries": 2,
+    "innovation_used": false,
+    "compressed": 2,
+    "predictive_loss": 0.010655650869011879,
+    "shared_compression_loss": 0.0011533654760569334,
+    "conditional_response_loss": 0.006219041999429464,
+    "scope": "same actual revision; identity-held-out old real queries and original shared prior"
+  },
+  "gradient_parameters": 13,
+  "conditional_gradient_norms": {
+    "encoder.weight": 0.11462512612342834,
+    "long_predictor.0.weight": 0.022559374570846558,
+    "long_predictor.0.bias": 0.0017453660257160664,
+    "long_predictor.2.weight": 0.027668941766023636,
+    "long_predictor.2.bias": 0.009348037652671337,
+    "mother_from_boundary.weight": 0.030651943758130074
+  },
+  "model_unchanged": true,
+  "optimizer_unchanged": true,
+  "sql_unchanged": true,
+  "source_unchanged": true,
+  "scope": "actual source read-only latent component/gradient check; no growth, external accuracy or scaling claim; timings are one cold component sample",
+  "code_sha256": {
+    "scripts/ib_local/finite_use_value.py": "142a7e6e675044e54f2f327be35f522000fade82ec27ffde0589768bc6b7671f",
+    "scripts/ib_local/causal_use_value.py": "2ada4dcf8ea104ba23eb80114ffd4a14807240a71876e84a5da20173b52fe737",
+    "scripts/ib_local/persistent_rhythm.py": "4c99122a5d3be6cdff43b7e039f6f45a33bd2062f9238480311e8c37adeb1dbf"
+  },
+  "timing_design": "schema4 first, then schema5; one sequential component sample with possible warmup/cache effects; not a throughput or cost-scaling estimate"
+}

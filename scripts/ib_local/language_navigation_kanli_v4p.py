@@ -14,6 +14,7 @@ from scripts.ib_local.language_navigation_kanli_v4l import LiveTargetEngine
 from scripts.ib_local.language_navigation_kanli_v4m import WoodCalibratedEngine
 from scripts.ib_local.navigation_settlement import settlement_code
 from scripts.ib_local.navigation_value_scale import critic_output
+from scripts.ib_local.body_weight_update import step_optimizer
 
 
 class ActionEvidence(nn.Module):
@@ -188,18 +189,11 @@ class ResidualWoodEngine(WoodCalibratedEngine):
             m.wood_option[slot] = -1
 
     def step(self, directions, age_ablate=False):
-        original_take = self.world.take
-        def observed_take(*args, **kwargs):
-            response, heldout, info = original_take(*args, **kwargs)
-            self._wood_match = info['match'] > 0
-            return response, heldout, info
-        self.world.take = observed_take
-        try:
-            # Reuse the same complete water/fire/body/critic transition, without
-            # the superseded v4m scalar calibration and absolute-output update.
-            result = LiveTargetEngine.step(self, directions, age_ablate)
-        finally:
-            self.world.take = original_take
+        # Keep the live target update, skipping v4m's superseded calibration.
+        result = LiveTargetEngine.step(self, directions, age_ablate)
+        return self.settle_residual_gain(result)
+
+    def settle_residual_gain(self, result):
         choice = self._pending_record['choice']
         target = torch.cat((self.model._wood_nll/3., self.model._wood_nll.new_tensor(
             [float(self._wood_match), 10*result['metal_g']])))
@@ -236,7 +230,7 @@ class ResidualWoodEngine(WoodCalibratedEngine):
             # after its actual support has been committed and verified.
             self._deferred_causal_use_optimizer_step = True
         else:
-            self.optimizer.step()
+            step_optimizer(self)
         self.model.wood_evidence.observe(choice, target, base, raw)
         if hasattr(self, 'wood_settlement_versions'):
             slot = result['episode_slot']

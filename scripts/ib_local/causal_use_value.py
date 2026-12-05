@@ -15,6 +15,7 @@ import torch
 from torch.nn import functional as F
 
 from scripts.ib_local.causal_relation_program import Port, is_response_port, mechanism, posterior, log_score
+from scripts.ib_local.revision_rules import Revision, revision_of
 
 
 KINDS = {'B': 'coefficient_information_v1', 'C': 'targeted_use_v1',
@@ -94,9 +95,20 @@ def queries(engine, state):
     """Same bounded actual scope; identity ordering is presentation invariant."""
     from scripts.ib_local.relation_evidence import mechanism_evidence
     facts = [e for e in mechanism_evidence(engine.model, state, Port.MOTHER)
-             if is_response_port(e.kind) and e.observed and not e.encoded and e.fact_id]
+             if e.observed and not e.encoded and e.fact_id]
     unique = {e.fact_id: e for e in facts}
-    return [unique[k] for k in sorted(unique)[:engine.model.memory.topk]]
+    ordered = [unique[k] for k in sorted(unique)]
+    has_app = bool((getattr(state, 'binding_premises', None) or {}).get('application'))
+    has_law = (revision_of(engine) >= Revision.LAW_CONSOLIDATION
+               and getattr(state, 'inheritance', None) is not None
+               and state.inheritance[1] >= 0.)
+    if revision_of(engine) >= Revision.OPEN_APPLICATIONS and (has_app or has_law):
+        # Assess actual transfer on OLD parent/family queries, not on a fabricated
+        # achieved goal. They remain read-only and never become child history.
+        parent = {e.fact_id: e for e in state.inherited
+                  if e.observed and not e.encoded and e.fact_id and e.fact_id not in unique}
+        ordered.extend(parent[k] for k in sorted(parent))
+    return ordered[:engine.model.memory.topk]
 
 
 @torch.no_grad()
@@ -126,22 +138,99 @@ def calibrated(engine, value):
 
 
 @torch.no_grad()
-def utility(engine, state, source, actions, forecast):
+def utility(engine, state, source, actions, forecast, *, carry_expected=False):
     """Wood units (10 * raw use), shared by binding, drafts and final choice."""
     old = forecast.get('expected_after_value', forecast.get('value'))
     if not active(engine):
         return old
     path = forecast.get('path', forecast)
+    schema = revision_of(engine)
+    if schema >= Revision.VALIDATED_READ:
+        read = forecast.get('slow_response_read')
+        if carry_expected:
+            engine.three_tier_gate_last = read
+        if read is not None and read['response_fits_skipped']:
+            if carry_expected:
+                path['mother']['finite_expected'] = actions.new_zeros(len(actions))
+            values = engine.gamma * path['value']
+            engine.epistemic_value_last = dict(schema=getattr(engine, 'epistemic_value_schema', 0),
+                three_tier=read, state='verified slow response before relation fit', horizon=0,
+                contextual_total=values.tolist(), gamma=engine.gamma)
+            return values
+    gate = None
+    if Revision.THREE_TIER <= schema < Revision.VALIDATED_READ and 'mother' in path and 'value' in path:
+        from scripts.ib_local.three_tier_gate import decide_tier
+        mother_dist = path['mother']
+        res_rms = None
+        if 'mean' in mother_dist and 'base' in mother_dist:
+            res_rms = float((mother_dist['mean'].detach() - mother_dist['base'].detach()).square().mean().sqrt().item())
+        gate = decide_tier(engine, state, path['value'], residual_rms=res_rms, record_stats=carry_expected)
+        engine.three_tier_gate_last = gate
+        if gate['skip_external_probe']:
+            # Tier 0 (direct_slow) or Tier 1 (memory_recall): bypass expensive
+            # hypothetical multi-branch external probe rollout and probe acquisition.
+            if carry_expected:
+                path['mother']['finite_expected'] = actions.new_zeros(len(actions))
+            tier_label = ('three_tier_direct_slow: bypassed memory rollout and external probe'
+                          if gate['skip_memory'] else
+                          'three_tier_memory_recall: resolved from Water fast posterior, skipped external probe')
+            engine.epistemic_value_last = dict(
+                schema=getattr(engine, 'epistemic_value_schema', 0),
+                three_tier=gate,
+                local_expected=[0.0] * len(actions),
+                old_future=path['value'].tolist(),
+                contextual_future=path['value'].tolist(),
+                contextual_total=(engine.gamma * path['value']).tolist(),
+                response_weight=0.0,
+                horizon=0,
+                state=tier_label,
+                gamma=engine.gamma,
+            )
+            return engine.gamma * path['value']
     if engine.causal_use_arm == 'C2':
         from scripts.ib_local.finite_use_value import expected
-        raw = calibrated(engine, expected(engine, state, source, actions,
-            path['mother'], queries(engine, state)))
+        values = expected(engine, state, source, actions, path['mother'], queries(engine, state))
+        if carry_expected:
+            path['mother']['finite_expected'] = values.detach()
+        raw = calibrated(engine, values)
     else:
         values = evaluate(engine, state, source, actions, path.get('mother'))
         raw = values['coefficient'] if engine.causal_use_arm == 'B' else calibrated(engine, values['targeted'])
     # continuation() reads only compatible reward versions. Existing old
     # labels remain in memory and cannot masquerade as the new use score.
+    response_weight = 1.
+    q_facts = None
+    if schema >= Revision.RESPONSE_DISTINCTIONS:
+        from scripts.ib_local.finite_use_value import response_calibration
+        q_facts = queries(engine, state)
+        response_weight = response_calibration(engine, state, q_facts)['weight']
     future = path['value']
+    acquisition = 0.
+    if schema >= Revision.SELECTIVE_INHERITANCE and (
+            getattr(state, 'inheritance', None) is not None or schema >= Revision.ACTIVE_SECOND_CONTACT):
+        from scripts.ib_local.selective_inheritance import (
+            _single_witness_calibration_weight, evaluate as inheritance_value,
+        )
+        if schema >= Revision.ACTIVE_SECOND_CONTACT and response_weight == 0.:
+            if q_facts is None:
+                q_facts = queries(engine, state)
+            fam_weight = _single_witness_calibration_weight(engine, state, q_facts)
+        else:
+            fam_weight = response_weight
+        value = inheritance_value(engine, state, source, actions, path, carry_family=carry_expected,
+                                  family_weight=fam_weight)
+        if value is not None:
+            acquisition = engine.gamma * value
+    if response_weight == 0:
+        # No additional hypothetical continuation: the original habit, direct
+        # response training and actual U remain available to learn the missing distinction.
+        engine.epistemic_value_last = dict(
+            schema=getattr(engine, 'epistemic_value_schema', 0),
+            local_expected=(10*raw).tolist(), old_future=path['value'].tolist(),
+            contextual_future=future.tolist(),
+            contextual_total=(10*raw+engine.gamma*future).tolist(), response_weight=0., horizon=0,
+            state='no held-out conditional response distinction; actual U unchanged', gamma=engine.gamma)
+        return 10*raw+engine.gamma*future+acquisition
     if getattr(engine, 'epistemic_value_schema', 0) in (1,2,3,4,5,6):
         if 'epistemic_after_value' in forecast:
             future = forecast['epistemic_after_value']
@@ -163,7 +252,15 @@ def utility(engine, state, source, actions, forecast):
             engine.epistemic_value_last['successor_distribution']=copy.deepcopy(engine.successor_distribution_last)
         if engine.epistemic_value_schema>=5:
             engine.epistemic_value_last['successor_routes']=copy.deepcopy(forecast.get('successor_routes',[]))
-    return 10*raw + engine.gamma*future
+    qualified_future = (future if response_weight == 1 else
+                        path['value']+response_weight*(future-path['value']))
+    if schema >= Revision.RESPONSE_DISTINCTIONS:
+        engine.epistemic_value_last = dict(getattr(engine, 'epistemic_value_last', {}),
+            **({'three_tier': gate} if gate is not None else {}),
+            response_weight=response_weight, horizon=1, native_future=path['value'].tolist(),
+            unqualified_future=future.tolist(), contextual_future=qualified_future.tolist(),
+            contextual_total=(10*raw+engine.gamma*qualified_future).tolist())
+    return 10*raw + engine.gamma*qualified_future + acquisition
 
 
 def freeze(distribution):
@@ -181,21 +278,15 @@ def begin(engine, record):
     ridge = effective_ridge(model, engine.relation_ridge)
     d = engine._program_forecasts['path']['mother']
     selected = record['choice']
-    xnew = d['query'][selected:selected+1].detach().clone()
-    base = d['base'][selected:selected+1].detach().clone()
-    coefficient, _ = information(d['x'], xnew[:0], xnew, ridge)
-    entries = []
-    for fact in queries(engine, state):
-        q = mechanism(model, state, fact.source, fact.action,
-                      exclude_fact=fact.fact_id, ridge=ridge)
-        _, info = information(q['x'], q['query'], xnew, ridge)
-        entries.append(dict(identity=fact.fact_id, stamp=fact.stamp,
-            x=q['x'].detach().clone(), y=q['y'].detach().clone(),
-            query=q['query'].detach().clone(), base=q['base'].detach().clone(),
-            target=model.encoder(fact.outcome).detach().clone(), before=freeze(q),
-            information=float(info[0, 0])))
-    encoder = model.encoder.weight.detach().clone()
-    bias = model.encoder.bias
+    xnew = d['query'][selected:selected+1]
+    slow_read = engine._program_forecasts.get('slow_response_read') or {}
+    if slow_read.get('response_fits_skipped'):
+        # The response carries an empty fit. Its no-support information is analytic.
+        coefficient = .5 * torch.log1p(d['leverage'][selected:selected+1])
+    else:
+        coefficient, _ = information(d['x'], xnew[:0], xnew, ridge)
+    facts = queries(engine, state)
+    encoder = model.encoder.weight.detach()
     roles = engine._program_question_roles
     participant_id = str(getattr(engine, '_current_target_participant', None) or roles.get('participant_id') or 'mother')
     engine.causal_use_pending = dict(schema=1, arm=engine.causal_use_arm,
@@ -205,10 +296,22 @@ def begin(engine, record):
         participant_id=participant_id,
         relation=[state.identity, state.generation, state.version], choice=selected,
         coordinate_hash=hashlib.sha256(encoder.cpu().numpy().tobytes()).hexdigest(),
-        encoder=encoder, encoder_bias=None if bias is None else bias.detach().clone(),
-        incoming_x=xnew, incoming_base=base, coefficient=float(coefficient[0]),
-        noise=model.relation_basis.noise(mother=True).detach().clone(),
-        ridge=float(ridge), queries=entries)
+        coefficient=float(coefficient[0]))
+    if engine.causal_use_arm != 'C2':
+        entries = []
+        for fact in facts:
+            q = mechanism(model, state, fact.source, fact.action,
+                          exclude_fact=fact.fact_id, ridge=ridge)
+            _, info = information(q['x'], q['query'], xnew, ridge)
+            entries.append(dict(identity=fact.fact_id, stamp=fact.stamp,
+                x=q['x'].detach().clone(), y=q['y'].detach().clone(),
+                query=q['query'].detach().clone(), base=q['base'].detach().clone(),
+                target=model.encoder(fact.outcome).detach().clone(), before=freeze(q),
+                information=float(info[0, 0])))
+        bias = model.encoder.bias
+        engine.causal_use_pending.update(encoder=encoder.clone(), encoder_bias=None if bias is None else bias.detach().clone(),
+            incoming_x=xnew.clone(), incoming_base=d['base'][selected:selected+1].detach().clone(),
+            noise=model.relation_basis.noise(mother=True).detach().clone(), ridge=float(ridge), queries=entries)
     if active(engine):
         s = model.encoder(engine._internal_source.reshape(1, -1))
         a = model.encoder(engine._internal_action[selected:selected+1])
@@ -218,28 +321,17 @@ def begin(engine, record):
         engine.causal_use_pending.update(gain_base=baseline, gain_raw=raw)
     if engine.causal_use_arm == 'C2':
         from scripts.ib_local.finite_use_value import begin as begin_finite
-        begin_finite(engine, record, d, queries(engine, state))
+        begin_finite(engine, record, d, facts)
+        if revision_of(engine) >= Revision.VALIDATED_READ:
+            from scripts.ib_local.slow_response_read import issue
+            slow_read = issue(engine, record, engine._program_forecasts)
+            if slow_read is not None and slow_read['participant'] == participant_id:
+                engine.causal_use_pending['slow_response_read'] = slow_read
     if getattr(engine, 'native_amortization', {}).get('planner') == 'action_batch':
         from scripts.ib_local.latent_action_planner import capture_world
         capture_world(engine, record)
     from scripts.ib_local.causal_use_transport import begin as begin_transport
     begin_transport(engine)
-    from scripts.ib_local import stage2_generative_templates as st2
-    archive = getattr(model, '_causal_archive', None)
-    if archive is not None and st2.enabled(model):
-        import time
-        from scripts.ib_local import generative_contract_runtime as rt
-        started = time.perf_counter()
-        decision_id = f'{int(engine.autonomous_event_clock)}:{int(model.memory.clock)}:{int(engine.causal_use_clock)}'
-        snapshot = st2.freeze_program_predictions(model, archive,
-            st2.list_templates(archive, active_only=True), engine._internal_source.reshape(1, -1),
-            engine._internal_action[selected:selected+1], decision_id=decision_id,
-            clock=int(model.memory.clock), participant_id=participant_id)
-        engine.causal_use_pending['formal_prediction'] = snapshot
-        if snapshot is not None:
-            rt.record_cost(archive, cost_id=f'predict:{decision_id}', operation_id=snapshot['snapshot_id'],
-                phase='pre_world_prediction', clock=int(model.memory.clock),
-                compute_ms=1000. * (time.perf_counter() - started))
 
 
 @torch.no_grad()

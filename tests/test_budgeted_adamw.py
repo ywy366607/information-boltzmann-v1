@@ -153,7 +153,8 @@ def test_navigation_restore_recovers_optimizer_execution_not_only_its_tensors():
     def engine():
         model = torch.nn.Linear(64,64)
         return SimpleNamespace(model=model, optimizer=torch.optim.AdamW(model.parameters()),
-                               world=World(), table=Table(), recurrent=torch.ones(2), prev=None)
+                               world=World(), table=Table(), recurrent=torch.ones(2), prev=None,
+                               params=list(model.parameters()))
     a = engine()
     attach_budgeted_adamw(a.optimizer)
     for _ in range(3):
@@ -217,3 +218,42 @@ def test_wiener_fused_matches_cpu_reference_on_actual_and_scalar_shapes(shape):
         torch.testing.assert_close(p, q, rtol=2e-6, atol=2e-7)
         for key in ('exp_avg', 'exp_avg_sq', 'budget_energy', 'budget_phase', 'budget_gate'):
             torch.testing.assert_close(a.state[p][key], b.state[q][key], rtol=2e-5, atol=2e-6)
+
+
+def test_pairwise_coherence_tracks_actual_amplitudes_and_survives_restore():
+    from information_boltzmann.budgeted_adamw import use_pairwise_coherence
+    p = torch.nn.Parameter(torch.zeros(64, 64, dtype=torch.float64))
+    opt = BudgetedAdamW([p], cooling=True, allocation=False, fused=False, weight_decay=0.)
+    use_pairwise_coherence(opt, [p])
+    m = torch.zeros_like(p)
+    n = torch.zeros(1, 1, dtype=p.dtype)
+    for amplitude in (100., 0.1, -0.2, 0., 0.1):
+        p.grad = torch.full_like(p, amplitude)
+        m = .9 * m + .1 * p.grad
+        n = .81 * n + .01 * p.grad.square().mean()
+        opt.step()
+        expected = ((m.square().mean() - n) / m.square().mean()).clamp(0, 1)
+        torch.testing.assert_close(opt.state[p]['budget_gate'], expected)
+    q = torch.nn.Parameter(p.detach().clone())
+    restored = BudgetedAdamW([q], cooling=True, allocation=False, fused=False, weight_decay=0.)
+    restored.load_state_dict(copy.deepcopy(opt.state_dict()))
+    p.grad = torch.full_like(p, .03)
+    q.grad = p.grad.clone()
+    opt.step(); restored.step()
+    torch.testing.assert_close(p, q)
+
+
+def test_pairwise_migration_preserves_moments_and_needs_directional_support():
+    from information_boltzmann.budgeted_adamw import use_pairwise_coherence
+    for amplitude, opens in ((.01, True), (-.01, False)):
+        p = torch.nn.Parameter(torch.zeros(64, 64, dtype=torch.float64))
+        opt = BudgetedAdamW([p], cooling=True, allocation=False, fused=False, weight_decay=0.)
+        opt.state[p].update(step=torch.tensor(100.), exp_avg=torch.ones_like(p),
+                            exp_avg_sq=torch.ones_like(p))
+        use_pairwise_coherence(opt, [p])
+        torch.testing.assert_close(opt.state[p]['exp_avg'], torch.ones_like(p))
+        assert opt.state[p]['step'].item() == 100
+        p.grad = torch.full_like(p, amplitude)
+        opt.step()
+        assert bool(opt.state[p]['budget_gate'].item() > 0) == opens
+        assert bool(torch.count_nonzero(p).item()) == opens

@@ -1,0 +1,40 @@
+{
+  "kind": "whole_body_equation_and_lean_derivation_not_capability",
+  "new_declarations": [
+    "workspace_coupled_difference",
+    "workspace_interval_preserved",
+    "shared_write_changes_other_readout",
+    "shared_write_loss_difference",
+    "shared_write_improves",
+    "effective_update_coupling",
+    "joint_feedback_expansion",
+    "evidence_access_changes_update",
+    "nonlinear_transfer_improves",
+    "weighted_joint_error_bound",
+    "dot_affine_write",
+    "ridge_append_normal_equation",
+    "ridge_append_changes_query",
+    "two_stage_error_envelope"
+  ],
+  "checks": [
+    {
+      "file": "reviews/JointLearningDynamics.lean",
+      "exit_code": 0,
+      "elapsed_seconds": 10.551637199998368,
+      "output": "'CGB.JointLearningDynamics.workspace_coupled_difference' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.workspace_interval_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_write_changes_other_readout' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningDynamics.shared_write_loss_difference' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_write_improves' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.effective_update_coupling' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.joint_feedback_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.evidence_access_changes_update' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.weighted_joint_error_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.nonlinear_transfer_improves' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.dot_affine_write' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.ridge_append_normal_equation' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.ridge_append_changes_query' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.two_stage_error_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+      "sha256": "48d423528e9687fe23669b1cb1ebcc59b54bdda4c3d186cc9a8c365ae208ebe1"
+    },
+    {
+      "file": "reviews/GenerativeAccessCost.lean",
+      "exit_code": 0,
+      "elapsed_seconds": 10.394294699999591,
+      "output": "'CGB.GenerativeAccessCost.unfolded_exponential_lower' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.incremental_paid_polynomial' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.resource_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.merged_boundary_has_no_decoder' does not depend on any axioms\n'CGB.GenerativeAccessCost.continuation_separation' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.continuation_half_gap' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.renewing_boundary_error' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.resource_envelope_with_boundary_error' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.GenerativeAccessCost.finite_return_reordering' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.frozen_baseline_cancellation' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.GenerativeAccessCost.incremental_return_payment' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+      "sha256": "96443c1c63b72b3b2fc8707e85dbf326f01c5ba4c40f1b5fd19383f734ea344d"
+    }
+  ],
+  "production_code_changed_this_turn": false,
+  "training_runs": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "method": "Exact finite-coordinate coupling identities and conditional whole-cycle envelopes; all actual-world/target/cost assumptions remain explicit in joint document."
+}

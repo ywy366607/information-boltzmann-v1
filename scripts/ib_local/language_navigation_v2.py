@@ -16,7 +16,8 @@ import torch.nn.functional as F
 
 from scripts.ib_local.language_action import peek
 from scripts.ib_local.latent_navigation_v2 import TransitionRead
-from scripts.ib_local.train_gdn_fast_table import FLOOR, LEXICAL
+from scripts.ib_local.table_gdn import FLOOR, LEXICAL
+from scripts.ib_local.body_weight_update import step_optimizer
 
 
 class DecisionGraph:
@@ -115,11 +116,23 @@ class DialogueEngine:
     def _advance(self, loss, features, diagnostics, next_state, actor=None, advantage=0.):
         self.optimizer.zero_grad(set_to_none=True)
         loss.backward()
+        observed = diagnostics.pop('_observation_gradients', None)
+        if observed is not None:
+            for p, grad in zip(self.params, observed, strict=True):
+                if grad is not None:
+                    if p.grad is None:
+                        p.grad = grad
+                    else:
+                        p.grad.add_(grad)
         if actor is not None:
             for p, grad in zip(self.params, actor):
                 if grad is not None:
                     if p.grad is None: p.grad = -advantage*grad
                     else: p.grad.add_(grad, alpha=-advantage)
+        contacts = diagnostics.pop('_shared_contact_targets', ())
+        if contacts:
+            from scripts.ib_local import shared_contact
+            diagnostics['shared_contact_learning'] = shared_contact.add_gradients(self, contacts)
         norms = torch.stack([torch.nn.utils.clip_grad_norm_(group, 1., foreach=True).to(loss.device)
                              for group in self.groups])
         if not torch.isfinite(loss) or not torch.isfinite(norms).all():
@@ -136,8 +149,10 @@ class DialogueEngine:
                 diagnostics['read_credit']['retention_feedback'] = diagnostics['retention_feedback']
         receipt = TransitionRead(None, None, diagnostics['read_slots'], diagnostics['read_weights'])
         self.model.commit_observed(features, receipt)
-        self.optimizer.step()
+        step_optimizer(self, before=getattr(self, 'record_head_gradients', None))
         self.recurrent = next_state.detach()
+        if contacts:
+            self.world.event_world_v21.store.applied_credit_keys.update(item[0] for item in contacts)
         return float(norms.norm())
 
     @torch.no_grad()

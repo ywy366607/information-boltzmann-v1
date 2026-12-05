@@ -1,0 +1,70 @@
+{
+  "source": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+  "source_sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "source_cycle": 12795,
+  "code_sha256": {
+    "event_world_ledger.py": "7328bdbee34502952a7f7a386361cd36055e9aa84708fabda8c0f5174679f879",
+    "event_world_adapter.py": "cf49791a056ebae76396899d5cd07eeb1e991f2e6a311bec06cf64aef774a151",
+    "event_world_runtime.py": "e251381b4fa3f7ccb03479c115e1eaa9b294b752d810abf39ee5cfc0ae1f3704",
+    "gaze_pointer.py": "f1c81e408c67a6a7784e2591b8c7ded0eb19ddc0915585b25e22245ed6b5d959",
+    "gaze_sensory.py": "b2b6e9d7c70eb037794405518fc56ed838ae215b2fdf3505149e912ca16cf4fd",
+    "hnet_chunking.py": "618625531c827425d0b2c3d9af7430a94585d6dec6d58ae7e7f7b38203c9cbea",
+    "navigation_internal_rollout.py": "cf37e71f34fcee685157783427a1f0e880be255649dfd8a8cef3313a96717ac7",
+    "navigation_question_context.py": "1579edda6367670749296864e369e57063c473dbba7af0c36cb6c914f5446095",
+    "world_learning_cycle.py": "14e482b9793e9b71a5581e8eed80df0d2b2e5c26dfd76885764324435f3aca28"
+  },
+  "parameters": 31575259,
+  "observed_exchange_candidates": 496,
+  "checked_request_action_ids": [
+    "action:1",
+    "action:381"
+  ],
+  "observed_reference_candidates": 501,
+  "checked_event_ids": [
+    "event:1",
+    "event:502"
+  ],
+  "checked_reference_bytes": [
+    128,
+    1067
+  ],
+  "semantic_read_seconds": [
+    0.2363037000004624,
+    0.17455930000051012
+  ],
+  "load_seconds": 64.0324571000001,
+  "preparation_seconds": 0.705536999999822,
+  "real_policy_selection": {
+    "recipient_ids": [
+      "book"
+    ],
+    "reference_event_ids": [],
+    "reference_bytes": 0,
+    "decision_id": "dec_out:9227"
+  },
+  "restored_event_surface_only": true,
+  "providers_restored": false,
+  "terminal_feature": "last temporal feature of native [T,d] or [1,T,d]",
+  "content_key_distance": 0.8048025369644165,
+  "content_contrast_resolved": true,
+  "literal_reply_key_distance": 0.8036608099937439,
+  "transport_prose_key_distance": 0.8048025369644165,
+  "conditioned_action_distance": 0.8070071935653687,
+  "boundary_forecast_distance": 0.005552668124437332,
+  "semantic_read_model_recurrent_pending_table_exact": true,
+  "semantic_read_changed_model_fields": [],
+  "original_pending_recurrent_clock_exact": true,
+  "source_unchanged": true,
+  "optimizer_updates": 0,
+  "world_steps": 0,
+  "paid_calls": 0,
+  "meaning": "production content/address conditions and original causal state; no dialogue or scaling capability claim",
+  "production_code_frozen": true,
+  "verification": {
+    "pytest_passed": 113,
+    "pytest_seconds": 62.43,
+    "new_neural_parameters": 0,
+    "full_disk_restore_next_learning_exact": true,
+    "formal_declarations": 8
+  }
+}

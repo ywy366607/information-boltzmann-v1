@@ -1,0 +1,2243 @@
+{
+  "schema": 1,
+  "source": {
+    "path": "D:\\mengli-umwelt-v18-gentle-bilingual-diet-20261126\\body\\last.pt.gz",
+    "sha256": "5b2075100e3aea8a844533d4234173513106b8e2a1ec9c1755e09b503e64c1b6",
+    "cycle": 8742
+  },
+  "output": {
+    "checkpoint": "D:\\mengli-v19b-cgb-cpd-20261126\\body\\last.pt.gz",
+    "sha256": "c983aecd687324a391b1a05068c6bc56b96cf0df5f6140b4c2e31d0c80251578",
+    "cycle": 8784
+  },
+  "provenance": {
+    "git_head": "971b848c09e87a1f72bda6e3b5457ce3ce9b26c3",
+    "source_sha256": "5b2075100e3aea8a844533d4234173513106b8e2a1ec9c1755e09b503e64c1b6",
+    "mother_notes": "D:\\mengli-v19-shared-notes\\mother_notes_v19b.md",
+    "esm_seeded_anchors": 16,
+    "plasticity_group_budget_mode": "observe"
+  },
+  "config": {
+    "schema": 1,
+    "branch_id": "mengli-v19b-cgb-cpd-20261126",
+    "mirror_version": "v2_evidence_compact",
+    "mother_enabled": true,
+    "mother_harness_url": "http://127.0.0.1:8902",
+    "mother_cooldown": 2,
+    "mother_max_gap": 6,
+    "mirror_ratio": 0.25,
+    "chinese_corpus": "D:\\information-boltzmann-v1\\data\\cgb_chinese_gentle_prose_20261126\\train.bin",
+    "chinese_mix_ratio": 0.18,
+    "dialogue_demo_corpus": "D:\\information-boltzmann-v1\\data\\cgb_bilingual_dialogue_20261124\\dialogues.jsonl",
+    "dialogue_demo_ratio": 0.3,
+    "context_baseline_schema": 1,
+    "question_chain_v2": true,
+    "optimizer_policy_kind": "cgb_cpd",
+    "encoder_subspace_metric": true,
+    "encoder_subspace_metric_anchors": 16,
+    "plasticity_group_budget_mode": "observe",
+    "mother_notes": "D:\\mengli-v19-shared-notes\\mother_notes_v19b.md",
+    "git_head": "971b848c09e87a1f72bda6e3b5457ce3ce9b26c3",
+    "restored_prior_port_state": true
+  },
+  "encoder_subspace_metric": {
+    "schema": 1,
+    "damping": 0.25,
+    "drift_budget": 0.0001,
+    "post_step": true,
+    "support_restricted": true,
+    "anchor_capacity": 16,
+    "anchor_version": 0,
+    "anchor_review_flags": 28,
+    "anchor_revisions": 0,
+    "seeded_anchor_count": 16,
+    "anchor_bound_source": "engineering_initial_0.25_norm",
+    "applications": 346,
+    "pass_throughs": 131,
+    "trust_region_clamps": 215,
+    "refreshes": 42,
+    "last_vector_count": 20357,
+    "last_trace": 2713.466796875,
+    "last_protected_dims": 162.6760711669922,
+    "last_lambda": null,
+    "last_raw_step_norm": 0.0007703133742325008,
+    "last_proj_step_norm": 0.0007703133742325008,
+    "last_raw_drift": 5.224505015924017e-05,
+    "last_proj_drift": 5.224505015924017e-05,
+    "last_drift_reduction": 1.0,
+    "last_anchor_scale": 1.0,
+    "last_infeasible_anchors": 0,
+    "last_g_dot_delta": -0.00010632496559992433,
+    "anchor_count": 16,
+    "anchors_pending_review": 1
+  },
+  "plasticity_contract": {
+    "schema": 1,
+    "group_budget_mode": "observe",
+    "settled_count": 26,
+    "group_budgets": {
+      "backbone": 1.0,
+      "encoder": 1.0,
+      "language_ports": 1.0,
+      "causal_inquiry": 1.0,
+      "other": 1.0
+    },
+    "last_settled_feedback": {
+      "change_id": 58,
+      "settled": true,
+      "applied": false,
+      "mode": "observe",
+      "source": "finite_U_fresh_mse_delta",
+      "feedback": 0.05305,
+      "old_rho": 1.0,
+      "new_rho": 1.0,
+      "anchor_version": 0,
+      "unknown_id": "unknown:6452",
+      "unknown_id_matched": true,
+      "attribution_meta": {
+        "pending_unknown_id": "unknown:6452",
+        "current_unknown_id": "unknown:6452",
+        "unknown_id_matched": true,
+        "self_cons_fixed_gain": null,
+        "self_cons_norm_g": null,
+        "fresh_mse_delta": 0.01061
+      },
+      "anchor_event": {
+        "kind": "review_flagged",
+        "unknown_id": "unknown:6452",
+        "flagged": 0
+      }
+    }
+  },
+  "timing": {
+    "life_seconds": 1800.447,
+    "save_seconds": 5.343,
+    "peak_vram_gib": 2.3522,
+    "run_external_bytes": 339520,
+    "bytes_per_second": 188.58,
+    "run_calm_pieces": 187,
+    "run_executive_spikes": 42,
+    "mean_calm_seconds": 2.2383,
+    "mean_exec_seconds": 32.7466
+  },
+  "unified_port": {
+    "ambient_reads": 14320,
+    "sidecar_reads": 4357,
+    "spike_turns": 5545,
+    "mother_turns": 2010,
+    "mother_responsive_turns": 1854,
+    "mother_proactive_turns": 145,
+    "book_navigation_turns": 715,
+    "explicit_addressed_turns": 0,
+    "mirror_visible_turns": 1391,
+    "book_only_turns": 619,
+    "parent_turns": 0,
+    "tool_turns": 0,
+    "ambient_fallback_turns": 1702,
+    "self_evolution_turns": 1831,
+    "inner_monologue_turns": 1476,
+    "mother_quiet_turns": 11,
+    "mother_book_turns": 8,
+    "mother_present": true,
+    "active_floor": "book",
+    "last_book_source": "text",
+    "active_interlocutor": "mother",
+    "awaiting_reply_from": null,
+    "turns_since_name_call": 2001,
+    "care_stage": "infant_direct_modeling",
+    "care_plan_version": 77,
+    "stage_transitions": [
+      {
+        "turn": 4,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 2
+      },
+      {
+        "turn": 11,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 3
+      },
+      {
+        "turn": 25,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 4
+      },
+      {
+        "turn": 30,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 5
+      },
+      {
+        "turn": 41,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 6
+      },
+      {
+        "turn": 41,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 7
+      },
+      {
+        "turn": 48,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 8
+      },
+      {
+        "turn": 73,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 9
+      },
+      {
+        "turn": 81,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 10
+      },
+      {
+        "turn": 91,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 11
+      },
+      {
+        "turn": 98,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 12
+      },
+      {
+        "turn": 104,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 13
+      },
+      {
+        "turn": 110,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 14
+      },
+      {
+        "turn": 139,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 15
+      },
+      {
+        "turn": 145,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 16
+      },
+      {
+        "turn": 155,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 17
+      },
+      {
+        "turn": 217,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 18
+      },
+      {
+        "turn": 224,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 19
+      },
+      {
+        "turn": 252,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 20
+      },
+      {
+        "turn": 262,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 21
+      },
+      {
+        "turn": 266,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 22
+      },
+      {
+        "turn": 278,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 23
+      },
+      {
+        "turn": 310,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 24
+      },
+      {
+        "turn": 313,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 25
+      },
+      {
+        "turn": 339,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 26
+      },
+      {
+        "turn": 384,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 27
+      },
+      {
+        "turn": 389,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 28
+      },
+      {
+        "turn": 390,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 29
+      },
+      {
+        "turn": 415,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 30
+      },
+      {
+        "turn": 431,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 31
+      },
+      {
+        "turn": 447,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 32
+      },
+      {
+        "turn": 463,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 33
+      },
+      {
+        "turn": 526,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 34
+      },
+      {
+        "turn": 622,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 35
+      },
+      {
+        "turn": 638,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 36
+      },
+      {
+        "turn": 654,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 37
+      },
+      {
+        "turn": 686,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 38
+      },
+      {
+        "turn": 702,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 39
+      },
+      {
+        "turn": 750,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 40
+      },
+      {
+        "turn": 766,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 41
+      },
+      {
+        "turn": 862,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 42
+      },
+      {
+        "turn": 869,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 43
+      },
+      {
+        "turn": 878,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 44
+      },
+      {
+        "turn": 886,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 45
+      },
+      {
+        "turn": 916,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 46
+      },
+      {
+        "turn": 942,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 47
+      },
+      {
+        "turn": 958,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 48
+      },
+      {
+        "turn": 974,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 49
+      },
+      {
+        "turn": 975,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 50
+      },
+      {
+        "turn": 990,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 51
+      },
+      {
+        "turn": 1183,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 52
+      },
+      {
+        "turn": 1198,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 53
+      },
+      {
+        "turn": 1255,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 54
+      },
+      {
+        "turn": 1271,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 55
+      },
+      {
+        "turn": 1287,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 56
+      },
+      {
+        "turn": 1303,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 57
+      },
+      {
+        "turn": 1319,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 58
+      },
+      {
+        "turn": 1342,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 59
+      },
+      {
+        "turn": 1367,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 60
+      },
+      {
+        "turn": 1372,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "reflective_inquiry",
+        "version": 61
+      },
+      {
+        "turn": 1430,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 62
+      },
+      {
+        "turn": 1446,
+        "kind": "mother_autonomous_reflection",
+        "stage": "reflective_inquiry",
+        "version": 63
+      },
+      {
+        "turn": 1516,
+        "kind": "developmental_transition",
+        "from_stage": "reflective_inquiry",
+        "to_stage": "emerging_scaffolded",
+        "version": 64
+      },
+      {
+        "turn": 1611,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 65
+      },
+      {
+        "turn": 1627,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 66
+      },
+      {
+        "turn": 1633,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 67
+      },
+      {
+        "turn": 1667,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 68
+      },
+      {
+        "turn": 1880,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 69
+      },
+      {
+        "turn": 1891,
+        "kind": "mother_autonomous_reflection",
+        "stage": "infant_direct_modeling",
+        "version": 70
+      },
+      {
+        "turn": 1904,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 71
+      },
+      {
+        "turn": 1914,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 72
+      },
+      {
+        "turn": 1927,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 73
+      },
+      {
+        "turn": 1939,
+        "kind": "mother_autonomous_reflection",
+        "stage": "emerging_scaffolded",
+        "version": 74
+      },
+      {
+        "turn": 1943,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 75
+      },
+      {
+        "turn": 1949,
+        "kind": "developmental_transition",
+        "from_stage": "infant_direct_modeling",
+        "to_stage": "emerging_scaffolded",
+        "version": 76
+      },
+      {
+        "turn": 1978,
+        "kind": "developmental_transition",
+        "from_stage": "emerging_scaffolded",
+        "to_stage": "infant_direct_modeling",
+        "version": 77
+      }
+    ],
+    "gaze_pointer": {
+      "schema": 2,
+      "centered_target_v1": true,
+      "d_model": 256,
+      "d_gaze": 64,
+      "param_count": 115010,
+      "step_count": 3930,
+      "boundary_steps": 3693,
+      "target_to_action_norm": 17.2859,
+      "raw_fp_max_cos": 0.49347,
+      "rel_fp_max_cos": -0.94461,
+      "delta_unit_sep": 0.84584,
+      "baseline_g": -0.007983,
+      "mean_entropy": 0.7593,
+      "known_objects": [
+        "book",
+        "mother"
+      ],
+      "target_counts": {
+        "book": 1670,
+        "mother": 1901,
+        "none": 359
+      },
+      "target_g_ema": {
+        "book": -0.065184,
+        "mother": 0.001742,
+        "none": 0.0
+      },
+      "interaction_mode_counts": {
+        "quiet_reading": 242,
+        "co_reading_talk": 213,
+        "face_to_face_chat": 502,
+        "read_aloud_to_mother": 412,
+        "book_search": 364,
+        "call_book_and_pause": 250,
+        "self_talk_observing_mother": 352,
+        "quiet_self_evolution": 147,
+        "call_mother_and_pause": 109,
+        "read_aloud_solo": 309,
+        "look_at_mother": 59,
+        "inner_monologue": 212
+      },
+      "other_world_model": {},
+      "last_decision": {
+        "target_id": "mother",
+        "send_target": "none",
+        "observe_target": "mother",
+        "interaction_mode": "self_talk_observing_mother",
+        "probs": {
+          "book": 0.0026,
+          "mother": 0.9382,
+          "none": 0.0592
+        },
+        "send_probs": {
+          "book": 0.3643,
+          "mother": 0.3178,
+          "none": 0.3179
+        },
+        "observe_probs": {
+          "book": 0.0026,
+          "mother": 0.9382,
+          "none": 0.0592
+        },
+        "habit_logits": {
+          "book": -2.9631,
+          "mother": 2.9378,
+          "none": 0.1738
+        },
+        "send_habit_logits": {
+          "book": 0.0598,
+          "mother": -0.078,
+          "none": -0.0773
+        },
+        "causal_values": {
+          "book": 0.47547,
+          "mother": 0.47657
+        },
+        "observe_causal_values": {
+          "book": 0.47711,
+          "mother": 0.47481
+        },
+        "null_causal_value": 0.47611,
+        "observe_causal_prior": {
+          "book": 0.0011,
+          "mother": -0.0012,
+          "none": 0.0001
+        },
+        "entropy": 0.6695,
+        "num_candidates": 2,
+        "sampled": true,
+        "dual_channel": true,
+        "prior_status": "evaluated"
+      }
+    },
+    "summary_version": 3,
+    "provider_hit_rate": 0.9961733087448501,
+    "usage_totals": {
+      "reply_usage": {
+        "prompt_tokens": 204733789,
+        "completion_tokens": 81264,
+        "cache_hit_tokens": 203950336,
+        "cache_miss_tokens": 783453,
+        "total_tokens": 204815053
+      },
+      "summary_usage": {
+        "prompt_tokens": 77808,
+        "completion_tokens": 824,
+        "cache_hit_tokens": 77056,
+        "cache_miss_tokens": 752,
+        "total_tokens": 78632
+      },
+      "source_counts": {
+        "api": 1896,
+        "local": 9,
+        "shared": 4
+      },
+      "api_calls": 1896,
+      "failures": 0
+    }
+  },
+  "hnet": {
+    "schema": 1,
+    "enc_layers": 4,
+    "dec_layers": 4,
+    "target_ratio": 4.0,
+    "ratio_loss_weight": 0.25,
+    "min_seq_len": 1,
+    "router_scale": 6.0,
+    "router_thresh": 0.03520859032869339,
+    "calibrated": true,
+    "calls": 73694,
+    "last_boundary_rate": 0.25,
+    "last_compression_ratio": 4.0,
+    "mean_boundary_rate_ema": 0.2650846242904663,
+    "effective_compression_ema": 3.772380245276884,
+    "last_ratio_loss": 1.0,
+    "residual_weight_rms": 0.03963863477110863,
+    "wiener_mean_gate": null
+  },
+  "flux_trajectory": [
+    {
+      "life_seconds": 0.0,
+      "run_external_bytes": 0,
+      "cycle": 8742,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.5684174122288823,
+      "fresh_8192_nll": 1.5987911503762007,
+      "classic_8192_nll": 1.538043674081564,
+      "chinese_8192_nll": 2.041563982143998,
+      "paired_chunk": {
+        "chunk_bytes": 640,
+        "combined_16384_nll": 1.5683164782822132,
+        "fresh_8192_nll": 1.598304284736514,
+        "classic_8192_nll": 1.5383286718279123,
+        "chinese_8192_nll": 2.041842693462968,
+        "delta_en_vs_128": -0.00010093394666910172,
+        "delta_cn_vs_128": 0.00027871131896972656
+      },
+      "fresh_64_facts_score": -0.36145057081012055,
+      "fresh_64_facts_mse": 0.1496988782309927,
+      "mother_turns": 1975,
+      "provider_hit_rate": 0.9962202252593028,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.07340684533119202,
+        "kappa_lang": -0.04123857617378235,
+        "kappa_mem": 0.04474606364965439,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 1.005793809890747,
+        "mem_inv_temp_scale": 0.9937511682510376,
+        "act_inv_temp_scale": 0.9944120645523071,
+        "live_z_kin": 0.14008943736553192,
+        "kinetic_ema": 0.23927007615566254,
+        "kinetic_count": 20896,
+        "entropy_ema": 1.454314947128296,
+        "last_entropy": 1.3768911361694336,
+        "last_free_energy": 1.1445704698562622,
+        "last_centered_free_energy": null,
+        "last_kl_to_uniform": null,
+        "last_kinetic_energy": 0.26938652992248535,
+        "last_pressure": -0.5197227597236633,
+        "last_thermostat_scale": 0.9593572616577148,
+        "thermostat_steps": 15050,
+        "momentum_dir_norm": 0.9999999403953552,
+        "energy_ledger": {
+          "source": null,
+          "log_e_kin_before": null,
+          "log_e_kin_after": null,
+          "log_e_ema_before": null,
+          "log_e_ema_after": null,
+          "delta_log_e_body": 0.0,
+          "delta_log_e_thermostat": 0.0,
+          "delta_log_e_ema": 0.0,
+          "delta_log_e_total": 0.0,
+          "u_before": null,
+          "u_after": null,
+          "delta_u": 0.0
+        },
+        "wiener_mean_gate": null,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": null,
+      "recent_self_cons_g": null,
+      "recent_mother_nll": null
+    },
+    {
+      "life_seconds": 1800.44,
+      "run_external_bytes": 339520,
+      "cycle": 8784,
+      "chunk_bytes": 128,
+      "combined_16384_nll": 1.562599434517324,
+      "fresh_8192_nll": 1.5970616973936558,
+      "classic_8192_nll": 1.5281371716409922,
+      "chinese_8192_nll": 2.0376447085291147,
+      "paired_chunk": null,
+      "fresh_64_facts_score": -0.33501005804282613,
+      "fresh_64_facts_mse": 0.14069229178130627,
+      "mother_turns": 2010,
+      "provider_hit_rate": 0.9961733087448501,
+      "phase_boltzmann": {
+        "schema": 1,
+        "alpha_p": 0.07342452555894852,
+        "kappa_lang": -0.02871498093008995,
+        "kappa_mem": 0.04453210160136223,
+        "kappa_act": 0.04000000283122063,
+        "lang_inv_temp_scale": 0.9957166910171509,
+        "mem_inv_temp_scale": 1.0066791772842407,
+        "act_inv_temp_scale": 1.0059974193572998,
+        "live_z_kin": -0.14948657155036926,
+        "kinetic_ema": 0.276340126991272,
+        "kinetic_count": 21125,
+        "entropy_ema": 1.4074786901474,
+        "last_entropy": 1.3844256401062012,
+        "last_free_energy": -0.4647708833217621,
+        "last_centered_free_energy": -15.745489772806225,
+        "last_kl_to_uniform": 4.160751804373361,
+        "last_kinetic_energy": 0.24279403686523438,
+        "last_pressure": -0.24766060709953308,
+        "last_thermostat_scale": 0.9852502346038818,
+        "thermostat_steps": 15237,
+        "momentum_dir_norm": 1.0,
+        "energy_ledger": {
+          "source": "thermostat",
+          "log_e_kin_before": -1.211641839293393,
+          "log_e_kin_pre_thermostat": -1.385822531715126,
+          "log_e_kin_after": -1.4155417718062033,
+          "log_e_ema_before": -1.2649265389078481,
+          "log_e_ema_after": -1.286122827802905,
+          "delta_log_e_body": -0.17418069242173306,
+          "delta_log_e_thermostat": -0.02971927213968415,
+          "delta_log_e_ema": -0.02119628889505698,
+          "delta_log_e_total": -0.20389993251281036,
+          "u_before": 0.053284699614455144,
+          "u_after": -0.12941894400329823,
+          "delta_u": -0.18270364361775338
+        },
+        "wiener_mean_gate": null,
+        "enable_momentum_read": true,
+        "enable_kinetic_temp": true,
+        "enable_thermostat": true
+      },
+      "other_world_model": {},
+      "recent_self_speech_nll": 2.5856,
+      "recent_self_cons_g": null,
+      "recent_mother_nll": 1.1607
+    }
+  ],
+  "dialogue_samples": [
+    {
+      "cycle": 8747,
+      "life_seconds": 131.52,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 70,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 70,
+          "mask_end": 79
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "等",
+      "reply_text": "等——一个字，妈妈听见了。是在等妈妈吗？",
+      "metal_g": -0.01610959693789482,
+      "cache_hit_tokens": 27776,
+      "cache_miss_tokens": 296,
+      "turn_hit_rate": 0.9894556853804503,
+      "provider_hit_rate": 0.9962175565892255,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8748,
+      "life_seconds": 152.03,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 105,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 105,
+          "mask_end": 114
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "威夷、意大利Etna，智利、秘鲁、印尼、菲律宾",
+      "child_text": "ng 21.20's a",
+      "reply_text": "ng 和 a——两个小音，妈妈都听到了。这页是一串地名，火山在的地方。",
+      "metal_g": 0.04739347379654646,
+      "cache_hit_tokens": 28032,
+      "cache_miss_tokens": 172,
+      "turn_hit_rate": 0.993901574244788,
+      "provider_hit_rate": 0.9962172360931045,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8750,
+      "life_seconds": 220.6,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 42,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 42,
+          "mask_end": 51
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "y",
+      "reply_text": "y 这个音，妈妈收到了。",
+      "metal_g": -0.004681602586060762,
+      "cache_hit_tokens": 28032,
+      "cache_miss_tokens": 251,
+      "turn_hit_rate": 0.9911254110242902,
+      "provider_hit_rate": 0.9962165295876617,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8751,
+      "life_seconds": 247.1,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 60,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 60,
+          "mask_end": 69
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "s",
+      "reply_text": "s 这个音，妈妈听到了，细细的一点。",
+      "metal_g": -0.002706833300180733,
+      "cache_hit_tokens": 28160,
+      "cache_miss_tokens": 188,
+      "turn_hit_rate": 0.9933681388457739,
+      "provider_hit_rate": 0.9962161335119974,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8752,
+      "life_seconds": 293.27,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 48,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 48,
+          "mask_end": 57
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "s",
+      "reply_text": "s 又出现了，妈妈都听着呢。",
+      "metal_g": 0.009904805570840836,
+      "cache_hit_tokens": 28288,
+      "cache_miss_tokens": 134,
+      "turn_hit_rate": 0.9952853423404405,
+      "provider_hit_rate": 0.9962160037634463,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8755,
+      "life_seconds": 417.33,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 108,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 108,
+          "mask_end": 117
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "usual triple 'S.S.S.' and bard, and the name 'ΧΝΟΥΒΙC', ar",
+      "child_text": "a",
+      "reply_text": "a 这个音，妈妈接着了。这页有好多奇怪的字母和符号，你是看到哪个了？",
+      "metal_g": -0.003923514392226934,
+      "cache_hit_tokens": 28416,
+      "cache_miss_tokens": 174,
+      "turn_hit_rate": 0.9939139559286464,
+      "provider_hit_rate": 0.9962156810156891,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8756,
+      "life_seconds": 463.98,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 69,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 69,
+          "mask_end": 78
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "nd do",
+      "reply_text": "\"nd do\"—两个音，像是 \"and do\" 少了前面一点。",
+      "metal_g": -0.006409701192751527,
+      "cache_hit_tokens": 28416,
+      "cache_miss_tokens": 249,
+      "turn_hit_rate": 0.9913134484563056,
+      "provider_hit_rate": 0.996214992015174,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8758,
+      "life_seconds": 549.71,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 54,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 54,
+          "mask_end": 63
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "u",
+      "reply_text": "u 这个音，妈妈听到了，轻轻的。",
+      "metal_g": 0.006628233939409256,
+      "cache_hit_tokens": 28544,
+      "cache_miss_tokens": 201,
+      "turn_hit_rate": 0.9930074795616629,
+      "provider_hit_rate": 0.9962145400102674,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8759,
+      "life_seconds": 590.43,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 61,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 61,
+          "mask_end": 70
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "罠",
+      "reply_text": "这个字妈妈看着眼生，认不太出来呢。",
+      "metal_g": 0.017914104741066694,
+      "cache_hit_tokens": 28672,
+      "cache_miss_tokens": 140,
+      "turn_hit_rate": 0.9951409135082604,
+      "provider_hit_rate": 0.9962143883828372,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8760,
+      "life_seconds": 636.77,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 88,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 88,
+          "mask_end": 97
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "靖仍称会稽以南“南至交州，历经东瓯、闽越",
+      "child_text": "罻于",
+      "reply_text": "这两个字妈妈不认得，像是古文里的地名。你想说什么呢？",
+      "metal_g": 0.006717498879879713,
+      "cache_hit_tokens": 28800,
+      "cache_miss_tokens": 188,
+      "turn_hit_rate": 0.9935145577480337,
+      "provider_hit_rate": 0.996214004813207,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8761,
+      "life_seconds": 695.23,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 73,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 73,
+          "mask_end": 82
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "[咿呀声]",
+      "reply_text": "“从”这个字妈妈听见了，后面那串就没接住。",
+      "metal_g": -0.0010146768763661385,
+      "cache_hit_tokens": 28928,
+      "cache_miss_tokens": 149,
+      "turn_hit_rate": 0.9948756749320768,
+      "provider_hit_rate": 0.9962138141177594,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8762,
+      "life_seconds": 738.93,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 42,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 42,
+          "mask_end": 51
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "b",
+      "reply_text": "b 这个音，妈妈听到了。",
+      "metal_g": 0.008003226947039366,
+      "cache_hit_tokens": 28928,
+      "cache_miss_tokens": 228,
+      "turn_hit_rate": 0.9921799972561394,
+      "provider_hit_rate": 0.9962132378694989,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8763,
+      "life_seconds": 774.68,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 108,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 108,
+          "mask_end": 117
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": "he definitive adva",
+      "reply_text": "\"The\"—that trustworthy little word, right at the front. And \"adva\" is reaching toward \"advance.\"",
+      "metal_g": -0.008715368807315826,
+      "cache_hit_tokens": 29056,
+      "cache_miss_tokens": 158,
+      "turn_hit_rate": 0.9945916341480112,
+      "provider_hit_rate": 0.9961964849426688,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8764,
+      "life_seconds": 808.34,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 68,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 68,
+          "mask_end": 77
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "he earned income tax credit, food stamps and Medicaid. These gov",
+      "child_text": "3-28 2",
+      "reply_text": "这次数字挺多呢，3、28、2，妈妈都看到了。",
+      "metal_g": -0.00010587833821773529,
+      "cache_hit_tokens": 29184,
+      "cache_miss_tokens": 175,
+      "turn_hit_rate": 0.9940393065158895,
+      "provider_hit_rate": 0.9961961747496323,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8765,
+      "life_seconds": 876.92,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 54,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 54,
+          "mask_end": 63
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "o",
+      "reply_text": "o 这个音，妈妈听到了，圆圆的。",
+      "metal_g": 0.02205561799928546,
+      "cache_hit_tokens": 29312,
+      "cache_miss_tokens": 138,
+      "turn_hit_rate": 0.995314091680815,
+      "provider_hit_rate": 0.9961960475350596,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8766,
+      "life_seconds": 918.35,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 50,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 50,
+          "mask_end": 59
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "7",
+      "reply_text": "7——一个数字，妈妈看到了。",
+      "metal_g": -0.003908518236130476,
+      "cache_hit_tokens": 29312,
+      "cache_miss_tokens": 212,
+      "turn_hit_rate": 0.9928194011651538,
+      "provider_hit_rate": 0.9961955593999254,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8767,
+      "life_seconds": 971.28,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 45,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 45,
+          "mask_end": 54
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": "Feb",
+      "reply_text": "\"Feb\"—像是二月的缩写呢。",
+      "metal_g": -0.012306788936257362,
+      "cache_hit_tokens": 29440,
+      "cache_miss_tokens": 150,
+      "turn_hit_rate": 0.994930719837783,
+      "provider_hit_rate": 0.9961953761698422,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8768,
+      "life_seconds": 1015.56,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 66,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 66,
+          "mask_end": 75
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "m. 5. Send them in to Thompson & Morgan for assessment Mid-morni",
+      "child_text": "r",
+      "reply_text": "r 这个音，妈妈听到了。你想说哪一块呢？",
+      "metal_g": -0.01082693412899971,
+      "cache_hit_tokens": 29568,
+      "cache_miss_tokens": 181,
+      "turn_hit_rate": 0.9939157618743487,
+      "provider_hit_rate": 0.9961950442089914,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8769,
+      "life_seconds": 1035.26,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 42,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 42,
+          "mask_end": 51
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "a",
+      "reply_text": "a 这个音，妈妈接着了。",
+      "metal_g": -0.03335404023528099,
+      "cache_hit_tokens": 29568,
+      "cache_miss_tokens": 252,
+      "turn_hit_rate": 0.9915492957746479,
+      "provider_hit_rate": 0.9961943661725049,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8770,
+      "life_seconds": 1068.24,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 35,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 35,
+          "mask_end": 44
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "I",
+      "reply_text": "I——妈妈听见了。",
+      "metal_g": -0.007833515293896198,
+      "cache_hit_tokens": 29696,
+      "cache_miss_tokens": 196,
+      "turn_hit_rate": 0.9934430616887462,
+      "provider_hit_rate": 0.9961939637151825,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8771,
+      "life_seconds": 1167.96,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 55,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 55,
+          "mask_end": 64
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "o sa",
+      "reply_text": "\"o sa\"—两个小音，妈妈都听到了。",
+      "metal_g": 0.034833341371268034,
+      "cache_hit_tokens": 29696,
+      "cache_miss_tokens": 232,
+      "turn_hit_rate": 0.9922480620155039,
+      "provider_hit_rate": 0.9961933859031773,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8773,
+      "life_seconds": 1266.69,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 64,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 64,
+          "mask_end": 73
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "慢性淋巴结炎怎么才能好得快 找出病因才好针",
+      "child_text": "#l ‘5,” Gree i",
+      "reply_text": "\"Green\"—there's a whole color word, clear as can be.",
+      "metal_g": 0.031503694131970406,
+      "cache_hit_tokens": 29824,
+      "cache_miss_tokens": 252,
+      "turn_hit_rate": 0.9916212262268919,
+      "provider_hit_rate": 0.9961927131741548,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8774,
+      "life_seconds": 1312.51,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 45,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 45,
+          "mask_end": 54
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "li",
+      "reply_text": "\"li\" 两个音，妈妈听到了。",
+      "metal_g": 0.008024546317756176,
+      "cache_hit_tokens": 29952,
+      "cache_miss_tokens": 214,
+      "turn_hit_rate": 0.9929059205728303,
+      "provider_hit_rate": 0.99619222819325,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8775,
+      "life_seconds": 1390.9,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 45,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 45,
+          "mask_end": 54
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "es",
+      "reply_text": "\"es\" 两个音，妈妈听到了。",
+      "metal_g": -0.002957175951451063,
+      "cache_hit_tokens": 30080,
+      "cache_miss_tokens": 152,
+      "turn_hit_rate": 0.9949722148716592,
+      "provider_hit_rate": 0.9961920478076579,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8776,
+      "life_seconds": 1435.97,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 72,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 72,
+          "mask_end": 81
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "ca",
+      "reply_text": "\"ca\" 两个音，妈妈听到了，像是哪个词刚起头。",
+      "metal_g": 0.004624438472092152,
+      "cache_hit_tokens": 30080,
+      "cache_miss_tokens": 218,
+      "turn_hit_rate": 0.9928048055977292,
+      "provider_hit_rate": 0.9961915459665189,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8777,
+      "life_seconds": 1480.47,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 87,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 87,
+          "mask_end": 96
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "morphic rock that were scraped by Pleistocene glaciers that depo",
+      "child_text": "ny",
+      "reply_text": "\"ny\" 两个音，妈妈接着了。这页说石头被冰河刮过的痕迹。",
+      "metal_g": -0.002636884106323123,
+      "cache_hit_tokens": 30208,
+      "cache_miss_tokens": 262,
+      "turn_hit_rate": 0.9914013784049885,
+      "provider_hit_rate": 0.996190832350645,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8778,
+      "life_seconds": 1528.32,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 55,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 55,
+          "mask_end": 64
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "、为",
+      "reply_text": "“为”——一个字，妈妈听见了。",
+      "metal_g": -0.007397942245006561,
+      "cache_hit_tokens": 30336,
+      "cache_miss_tokens": 219,
+      "turn_hit_rate": 0.9928325969563083,
+      "provider_hit_rate": 0.9961903307363664,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8779,
+      "life_seconds": 1574.76,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 89,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 89,
+          "mask_end": 98
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": "feadusded b",
+      "reply_text": "Just a small run of sounds there, with \"b\" at the end like an unfinished start.",
+      "metal_g": -0.013458291068673134,
+      "cache_hit_tokens": 30464,
+      "cache_miss_tokens": 145,
+      "turn_hit_rate": 0.9952628311934398,
+      "provider_hit_rate": 0.9961901919731577,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8781,
+      "life_seconds": 1664.54,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 42,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 42,
+          "mask_end": 51
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "i",
+      "reply_text": "i 这个音，妈妈听到了。",
+      "metal_g": -0.011352891568094492,
+      "cache_hit_tokens": 30464,
+      "cache_miss_tokens": 222,
+      "turn_hit_rate": 0.9927654304894741,
+      "provider_hit_rate": 0.9961746034979724,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8782,
+      "life_seconds": 1711.77,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 104,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 104,
+          "mask_end": 113
+        }
+      ],
+      "perspective_mode": "mirror_visible",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "之于外；家庭琐屑便往往触他之怒。他待我渐渐",
+      "child_text": "news, ti",
+      "reply_text": "\"News\"—a whole word, clean and round. This page is old, quiet writing about home and temper.",
+      "metal_g": -0.04314933158457279,
+      "cache_hit_tokens": 30592,
+      "cache_miss_tokens": 257,
+      "turn_hit_rate": 0.9916690978637881,
+      "provider_hit_rate": 0.9961739244092854,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8783,
+      "life_seconds": 1756.87,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 45,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 45,
+          "mask_end": 54
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "babble",
+      "mirror_excerpt": "",
+      "child_text": "l I",
+      "reply_text": "\"l\" 和 \"I\"，妈妈都听到了。",
+      "metal_g": 0.00048028258606791496,
+      "cache_hit_tokens": 30720,
+      "cache_miss_tokens": 227,
+      "turn_hit_rate": 0.9926648786635215,
+      "provider_hit_rate": 0.9961733939112364,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    },
+    {
+      "cycle": 8784,
+      "life_seconds": 1793.93,
+      "channel": "dsh_mother",
+      "speaker": "mother",
+      "speaker_id": "mother",
+      "addressee_id": "mengli",
+      "is_action_consequence": true,
+      "source_transitions": [
+        {
+          "offset": 0,
+          "speaker_id": "mother",
+          "addressee_id": "mengli",
+          "mask_start": 0,
+          "mask_end": 9
+        },
+        {
+          "offset": 84,
+          "speaker_id": "book",
+          "addressee_id": "mengli",
+          "mask_start": 84,
+          "mask_end": 93
+        }
+      ],
+      "perspective_mode": "book_only",
+      "care_stage": "infant_direct_modeling",
+      "care_plan_version": 77,
+      "utterance_kind": "fragments",
+      "mirror_excerpt": "",
+      "child_text": ": pri",
+      "reply_text": "\"pri\"—三个音，妈妈听到了，像 \"print\" 或 \"prize\" 的开头。",
+      "metal_g": 0.0451581422239542,
+      "cache_hit_tokens": 30848,
+      "cache_miss_tokens": 136,
+      "turn_hit_rate": 0.9956106377485153,
+      "provider_hit_rate": 0.9961733087448501,
+      "caregiver_source": "api",
+      "summary_version": 3,
+      "stage_changed": false
+    }
+  ],
+  "evaluation": {
+    "checkpoint": "D:\\mengli-v19b-cgb-cpd-20261126\\body\\last.pt.gz",
+    "cycle": 8784,
+    "load_seconds": 23.488,
+    "fresh_8192_nll": {
+      "mean_nll": 1.5970616973936558,
+      "segment_nll": [
+        1.6985618993639946,
+        1.6872202083468437,
+        1.5214589014649391,
+        1.4810057803988457
+      ],
+      "chunk_size": 128
+    },
+    "classic_8192_nll": {
+      "mean_nll": 1.5281371716409922,
+      "segment_nll": [
+        1.333458311855793,
+        1.736146941781044,
+        1.4611087962985039,
+        1.5818346366286278
+      ],
+      "chunk_size": 128
+    },
+    "combined_16384_mean_nll": 1.562599434517324,
+    "fresh_64_facts": {
+      "mean_score": -0.33501005804282613,
+      "mean_mse": 0.14069229178130627
+    },
+    "scale_diagnostics": {
+      "relation_ridge": 3.960644245147705,
+      "relation_ridge_gate": null,
+      "relation_ridge_lr": 0.0003,
+      "memory_temperature": 0.20607136189937592,
+      "memory_temperature_gate": null,
+      "memory_temperature_lr": 0.0003
+    },
+    "optimizer_mean_gate": 0.1819734204669146,
+    "optimizer_alive_frac": 0.8383301707779887,
+    "alif_restored": {
+      "v": 2.7155911922454834,
+      "a": 1.413275427493204,
+      "executive_spikes": 5887,
+      "calm_pieces": 15237,
+      "total_external_bytes": 15496960,
+      "total_learned_bytes": 15496960,
+      "pending_spike": false
+    }
+  },
+  "restore_exact": true
+}

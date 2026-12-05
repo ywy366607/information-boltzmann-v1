@@ -27,6 +27,14 @@ _ROLE_TAG_INDEX = {
 }
 
 
+def frozen_program_forecasts(distributions, choice=None):
+    """Preserve each structure's full issued law, including joint covariance."""
+    return [{k: ((v if choice is None or not v.ndim else v[choice:choice+1]).detach().clone()
+                  if torch.is_tensor(v) else v)
+             for k, v in p.items() if k in ('mean', 'scale2', 'scale_matrix', 'df')}
+            for p in distributions]
+
+
 def binding_feature(model, source, action, target, role, internal=False):
     """Shared role/filler representation for every finite binding choice."""
     z, a = model.encoder(source), model.encoder(action)
@@ -51,18 +59,19 @@ def _question_choices(engine, state, h, *, utility=None, **candidate_options):
         from scripts.ib_local.native_amortized_decision import capture_actual
         capture_actual(engine, state, h.reshape(1, -1))
     model, m = engine.model, engine.model.memory
+    budget = engine.binding_proposal_budget
     slots = real_evidence(model, state, Port.MOTHER)
     # Targets and alternatives come only from real supported experience.
-    actions = torch.cat((h[None], h[None]+m.action[slots]-m.source[slots]))[:m.topk]
-    conditions = torch.cat((h[None], m.source[slots]))[:m.topk]
+    actions = torch.cat((h[None], h[None]+m.action[slots]-m.source[slots]))[:budget]
+    conditions = torch.cat((h[None], m.source[slots]))[:budget]
     canonical=getattr(model,'joint_relation_update_revision',1)>=3
     facts=None
     if canonical:
         from scripts.ib_local.relation_evidence import mechanism_evidence
         facts=mechanism_evidence(model,state,Port.MOTHER)
         if facts:
-            actions=torch.cat((h[None],torch.cat([h[None]+e.action-e.source for e in facts])))[:m.topk]
-            conditions=torch.cat((h[None],torch.cat([e.source for e in facts])))[:m.topk]
+            actions=torch.cat((h[None],torch.cat([h[None]+e.action-e.source for e in facts])))[:budget]
+            conditions=torch.cat((h[None],torch.cat([e.source for e in facts])))[:budget]
         else:actions=conditions=h[None]
     raw_target=None
     if (any(not e.encoded for e in facts) if canonical else bool(len(slots))):
@@ -120,6 +129,8 @@ def _question_choices(engine, state, h, *, utility=None, **candidate_options):
             utilities.append(use_utility(engine, qs, s, a, prediction)[0])
         else:
             utilities.append(utility(qs, s, a)[0])
+    if proposals is not None and revision_of(engine) >= Revision.OPERATOR_GEOMETRY:
+        utilities = [u + p.get('probe_value', 0.) for u, p in zip(utilities, proposals)]
     prior = wood_choice_logits(engine, torch.stack(utilities))
     logits = model.binding_choice(features).flatten()+prior
     progress_features = None
@@ -133,7 +144,13 @@ def _question_choices(engine, state, h, *, utility=None, **candidate_options):
                 target_slot=target_slot, target_stamp=target_stamp)
 
 
+from scripts.ib_local.event_world_runtime import _DECISION_FIELDS, reply_field
+from scripts.ib_local.body_weight_update import step_optimizer
+from scripts.ib_local.revision_rules import Revision, revision_of
+
+
 class GenerativeCycleMixin:
+    locals().update({name: reply_field(name) for name in _DECISION_FIELDS})
     def _choice_offset(self, values, available):
         inherited = super()._choice_offset(values, available)
         from scripts.ib_local.causal_use_value import active
@@ -145,7 +162,7 @@ class GenerativeCycleMixin:
         bank = self.model.causal_relations
         pending = self.internal_pending
         bank._protected_identities = set()
-        from scripts.ib_local.event_world_runtime import pending_expressions
+        from scripts.ib_local.event_participation import pending_expressions
         for event_pending in pending_expressions(self):
             if event_pending.get('causal_use'):
                 bank._protected_identities.add(event_pending['causal_use']['finite']['state'].identity)
@@ -361,8 +378,7 @@ class GenerativeCycleMixin:
         else:
             result = super()._value(h, films)
         paths = self._program_forecasts['path']['program_predictions']
-        self._generated_program_forecasts = [dict(mean=p['mean'].detach().clone(),
-            scale2=p['scale2'].detach().clone(), df=p['df']) for p in paths]
+        self._generated_program_forecasts = frozen_program_forecasts(paths)
         return result
 
     def _outcome_loss(self, source, action, long):
@@ -371,15 +387,23 @@ class GenerativeCycleMixin:
         if target is None:
             return loss, diag
         role = Port(self._generative_query['role'])
-        if role != Port.MOTHER:
+        # Participant selection has its own receiver credit. Only these two
+        # roles can be reconstructed from the numeric source/action candidates.
+        if role in (Port.ACTION, Port.CONDITION):
             state, m = self._program_question_state, self.model.memory
-            slots = real_evidence(self.model, state, Port.MOTHER)[:m.topk-1]
+            slots = real_evidence(self.model, state, Port.MOTHER)[:self.binding_proposal_budget-1]
             actual = action if role == Port.ACTION else source
             others = m.action[slots] if role == Port.ACTION else m.source[slots]
             if getattr(self.model,'joint_relation_update_revision',1)>=3:
                 from scripts.ib_local.relation_evidence import mechanism_evidence
-                facts=mechanism_evidence(self.model,state,Port.MOTHER)[:m.topk-1]
-                others=(torch.cat([e.action if role==Port.ACTION else e.source for e in facts])
+                facts=mechanism_evidence(self.model,state,Port.MOTHER)
+                if revision_of(self) >= Revision.OPEN_APPLICATIONS:
+                    identities = {e.fact_id for e in facts}
+                    facts = (*facts, *(e for e in state.inherited if e.fact_id not in identities))
+                facts=facts[:self.binding_proposal_budget-1]
+                others=(torch.cat([(source[None]+e.action-e.source if role==Port.ACTION else e.source)
+                                   if revision_of(self) >= Revision.OPEN_APPLICATIONS else
+                                   (e.action if role==Port.ACTION else e.source) for e in facts])
                         if facts else actual.new_empty((0,actual.numel())))
             candidates = torch.cat((actual[None], others))
             inferred = infer_role(self.model, state, open_role=role,
@@ -391,7 +415,11 @@ class GenerativeCycleMixin:
 
     def step(self, directions, age_ablate=False):
         previous = self.internal_pending
-        row = super().step(directions, age_ablate)
+        from scripts.ib_local.navigation_joint_cycle import joint_observation_step
+        row = joint_observation_step(self, directions, age_ablate)
+        return self.finish_generative_cycle(row, previous)
+
+    def finish_generative_cycle(self, row, previous):
         program_update = False
         if previous and 'generated_program_forecasts' in previous and self._internal_label is not None:
             receipt = previous['causal_program']
@@ -399,9 +427,8 @@ class GenerativeCycleMixin:
             scores = torch.stack([log_score(p,target).mean() for p in previous['generated_program_forecasts']])
             program_update = self.model.causal_relations.observe_program(receipt['state'], scores)
         selected = self._pending_record['choice']
-        self.internal_pending['generated_program_forecasts'] = [
-            dict(mean=p['mean'][selected:selected+1], scale2=p['scale2'][selected:selected+1],df=p['df'])
-            for p in self._generated_program_forecasts]
+        self.internal_pending['generated_program_forecasts'] = frozen_program_forecasts(
+            self._generated_program_forecasts, selected)
         state = self.model.causal_relations.state(self._program_question_state.index)
         row['generative_relation'] = dict(schema=1, query_role=self._generative_query['role'],
             query_probabilities=self._generative_query['alternatives'],
@@ -419,7 +446,7 @@ class GenerativeCycleMixin:
         if archive is not None:
             archive.sync()
         if getattr(self,'shared_unknown_schema',None) is not None:
-            from scripts.ib_local.shared_unknown_bindings import commit
+            from scripts.ib_local.shared_unknown_bindings import commit, publish_discovery
             from scripts.ib_local.question_evidence_chain import record_concern_transition
             revision = commit(self, row)
             ext_channel = str((row.get('world') or {}).get('channel') or row.get('interaction_mode') or 'external')
@@ -447,15 +474,15 @@ class GenerativeCycleMixin:
                 finish_transport(self, row)
                 if not getattr(self, '_deferred_causal_use_optimizer_step', False):
                     raise RuntimeError('finite U transaction lost its value learning update')
-                self.optimizer.step()
+                step_optimizer(self)
                 del self._deferred_causal_use_optimizer_step
+            publish_discovery(self, revision)
         from scripts.ib_local import phase_coupled_rhythm
         if phase_coupled_rhythm.enabled(self):
             phase_coupled_rhythm.end_cycle(self, row)
         if hasattr(self, 'plasticity_contract_state') or int(getattr(self.optimizer, 'cpd_schema', 0) or 0) >= 3:
-            from scripts.ib_local.plasticity_contract import record_step_receipt, settle_attributed_encoder_feedback
-            fb = settle_attributed_encoder_feedback(self, row)
-            record_step_receipt(self, row, feedback_receipt=fb)
+            from scripts.ib_local.plasticity_contract import finish_update
+            finish_update(self, row)
         return row
 
 

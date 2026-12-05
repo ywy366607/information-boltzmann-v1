@@ -1,0 +1,83 @@
+{
+  "kind": "original_evolve_conditional_power_escape_and_joint_acquisition_implementation",
+  "strategic_result": "Shared excitation minus actual whole-body distortion derives risk decay; fixed external risk and original paid event cost give stretched-exponential envelope; cumulative effective excitation handles growing independent burden.",
+  "proof": {
+    "file": "D:\\information-boltzmann-v1\\lean\\CGBAxioms\\reviews\\JointLearningEscape.lean",
+    "command": "lake env lean reviews/JointLearningEscape.lean",
+    "exit_code": 0,
+    "theorem_names": [
+      "energy_nonnegative",
+      "correction_energy",
+      "correction_decreases",
+      "disturbance_energy",
+      "excitation_minus_distortion",
+      "coordinate_frame_coverage",
+      "evolve_cost_monotone",
+      "events_cost_monotone",
+      "iterated_gap",
+      "original_evolve_gap",
+      "paid_escape",
+      "uniform_shared_frame",
+      "shared_external_error",
+      "external_projection",
+      "incremental_full_cost_escape",
+      "original_evolve_paid_escape",
+      "invisible_direction_unchanged",
+      "polynomial_resource_beats_any_power",
+      "variable_gap_product",
+      "coverage_clock_lower",
+      "variable_clock_resource"
+    ],
+    "output": "'CGB.JointLearningEscape.correction_energy' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.excitation_minus_distortion' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.coordinate_frame_coverage' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.original_evolve_gap' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.original_evolve_paid_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.events_cost_monotone' depends on axioms: [propext, Quot.sound]\n'CGB.JointLearningEscape.paid_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.shared_external_error' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.external_projection' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.incremental_full_cost_escape' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.invisible_direction_unchanged' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.polynomial_resource_beats_any_power' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.variable_gap_product' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.coverage_clock_lower' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningEscape.variable_clock_resource' depends on axioms: [propext, Classical.choice, Quot.sound]",
+    "main": "CGB.JointLearningEscape.original_evolve_paid_escape",
+    "assumptions": [
+      "declared shared functional error projection and fixed external risk",
+      "error-independent coverage of all relevant shared directions",
+      "actual original event write decomposes into shared correction plus fully transported remainder",
+      "signed remainder energy smaller than excitation gain",
+      "branch seed preserves knowledge/condition/world/pending/observations/cost",
+      "C equals expected paid original Flow.cost increment",
+      "incremental complete work and current unfinished work satisfy physical polynomial bound"
+    ],
+    "warning": "No unconditional theorem for source neural checkpoint or arbitrary language worlds; no free discovery/access or hidden noise residual is inferred."
+  },
+  "implementation": {
+    "activation": "shared_revision_learning.schema=2",
+    "mechanism": "original finite-U marginal over current selected recipient/reference prefix",
+    "conditional_action_budget": "original joint_proposal_budget per original selection step; all affordable policy candidates remain selectable",
+    "proposal_condition": "already observed keys only; selected actual content uses original order-sensitive re-read",
+    "policy_credit": "actual behavior offsets frozen before original score eligibility; original later-return update and disk/json dedup",
+    "data_budget": "no extra external bytes, body rollout or world request",
+    "new_neural_parameters": 0,
+    "new_optimizers": 0,
+    "new_rewards": 0
+  },
+  "checks": {
+    "exit_code": 0,
+    "output": "..................................................................       [100%]\n66 passed in 81.52s (0:01:21)",
+    "files": [
+      "test_joint_acquisition",
+      "test_shared_event_consequence",
+      "test_generative_access",
+      "test_gaze_pointer",
+      "test_native_relation_checkpoint",
+      "test_shared_response_transition",
+      "test_finite_use_value"
+    ]
+  },
+  "real_component_result": "cgb_joint_acquisition_body_20261129.json",
+  "real_component_sha256": "feaa3477222855bcdb5001b662a185d7267305714639b9143d86776d7c0d8220",
+  "source_sha256": {
+    "lean/CGBAxioms/reviews/JointLearningEscape.lean": "77debb0db6487619813f8781ac34f1016b0849702c63a3fcd3748bcaa91f343b",
+    "lean/CGBAxioms/reviews/JointLearningDynamics.lean": "b0ed5c8c432583d5f6fdf16e8b30ace3da5cae0ff7f62a115b34f0f7a8259010",
+    "lean/CGBAxioms/reviews/GenerativeAccessCost.lean": "96443c1c63b72b3b2fc8707e85dbf326f01c5ba4c40f1b5fd19383f734ea344d",
+    "scripts/ib_local/event_world_runtime.py": "beb2f962b23d0d64ebe400f4d5f3504f78409010c410631cb5decbf72e934f58",
+    "scripts/ib_local/gaze_pointer.py": "3adfc8454bc8d73c451df8f7d3e6e0e335fa7bbecc8930034b3942609fbaa493",
+    "scripts/ib_local/finite_use_value.py": "a348704f68ecf35b8d6dbe89e7b76c0ed42ed2f6ac14c954eb246eb4ccd5a782",
+    "tests/test_joint_acquisition.py": "14249b5b4e7d5443104a87e367d7f99914e9576b52e02174fd060d440924bdcf"
+  },
+  "training_runs": 0,
+  "world_calls": 0,
+  "paid_calls": 0,
+  "source_checkpoint_changed": false
+}

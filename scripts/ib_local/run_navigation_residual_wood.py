@@ -28,8 +28,32 @@ _DERIVED = {'model', 'optimizer', 'decision', 'world', 'table', 'params', 'group
     '_wood_source', '_wood_action', '_wood_predictions', 'draft_diagnostics'}
 
 
+def actor_parameter_names(engine):
+    named = {id(p): name for name, p in engine.model.named_parameters()}
+    return tuple(named[id(p)] for p in engine.params)
+
+
+def restore_actor_parameters(engine, state):
+    names = state.get('actor_parameter_names')
+    named = dict(engine.model.named_parameters())
+    if names is None:
+        if (state.get('config', {}).get('shared_relation_basis') or {}).get('schema') != 2:
+            return
+        # Legacy native adoption minted the covectors using model.parameters()
+        # at the save boundary. state_dict kept that registration order.
+        names = tuple(n for n in state['model'] if n in named and named[n].requires_grad)
+        if hasattr(engine, 'head_mask'):
+            engine.head_mask = [not n.startswith('body.') for n in names]
+    if len(set(names)) != len(names) or any(n not in named or not named[n].requires_grad for n in names):
+        raise ValueError('unrestorable actor parameter identities')
+    engine.params = [named[n] for n in names]
+
+
 def snapshot(engine):
+    from scripts.ib_local.gaze_checkpoint import capture_body_gaze
     return copy.deepcopy(dict(model=engine.model.state_dict(), optimizer=engine.optimizer.state_dict(),
+        actor_parameter_names=actor_parameter_names(engine),
+        gaze_dynamic_state=capture_body_gaze(engine),
         engine={k:v for k,v in vars(engine).items() if k not in _DERIVED},
         table=engine.table.state_dict(), world=engine.world.state_dict(),
         torch_rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state_all(),
@@ -58,18 +82,21 @@ def restore(engine, state, *, take_table_ownership=False, table_storage=None):
         engine.table = type(engine.table).from_state_dict(state['table'])
     for k,v in copy.deepcopy(state['engine']).items():
         setattr(engine, k, v)
+    restore_actor_parameters(engine, state)
     try:
         from scripts.ib_local.plasticity_contract import apply_group_budgets
         if hasattr(engine, 'plasticity_contract_state'):
             apply_group_budgets(engine)
     except Exception:
         pass
+    from scripts.ib_local.gaze_checkpoint import restore_body_gaze
+    restore_body_gaze(engine, state)
     torch.set_rng_state(state['torch_rng'])
     torch.cuda.set_rng_state_all(state['cuda_rng'])
     np.random.set_state(state['numpy_rng']); random.setstate(state['python_rng'])
 
 
-def save_checkpoint(engine, output, cycle, config):
+def save_checkpoint(engine, output, cycle, config, *, open_stream=gzip.open, carry=(), world_state=None):
     target = output/'last.pt.gz'
     tmp = output/'last.tmp.gz'
     # Training is paused here. Serialize tensor-backed views without making
@@ -79,16 +106,21 @@ def save_checkpoint(engine, output, cycle, config):
         ('rows','count','tag','err','epoch','last_write')}, history=int(table.history),
         events=table.events, config={k:getattr(table,k) for k in
         ('orders','heads','slots_log2','gain_floor','err_floor','prior_weight')})
-    world_state = getattr(engine.world, 'checkpoint_state_dict', engine.world.state_dict)()
+    if world_state is None:
+        world_state = getattr(engine.world, 'checkpoint_state_dict', None)
+        world_state = (world_state or engine.world.state_dict)()
     for k,v in world_state.items():
         if isinstance(v,np.ndarray):
             world_state[k] = torch.from_numpy(v)
+    from scripts.ib_local.gaze_checkpoint import capture_body_gaze
     state = dict(model=engine.model.state_dict(), optimizer=engine.optimizer.state_dict(),
-        engine={k:v for k,v in vars(engine).items() if k not in _DERIVED},
+        actor_parameter_names=actor_parameter_names(engine),
+        gaze_dynamic_state=capture_body_gaze(engine),
+        engine={k:v for k,v in vars(engine).items() if k not in _DERIVED or k in carry},
         table=table_state, world=world_state,
         torch_rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state_all(),
         numpy_rng=np.random.get_state(), python_rng=random.getstate(),cycle=cycle,config=config)
-    with gzip.open(tmp, 'wb', compresslevel=1) as stream:
+    with open_stream(tmp, 'wb', compresslevel=1) as stream:
         torch.save(state, stream)
     from scripts.ib_local.checkpoint_commit import publish_checkpoint
     publish_checkpoint(tmp, target)

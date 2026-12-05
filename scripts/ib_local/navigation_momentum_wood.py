@@ -94,27 +94,25 @@ class MomentumWoodEngine(MomentumEngine):
         values, inputs = super()._value(h, films)
         self._momentum_without_offset = self._internal_offset.detach().clone()
         actions = self._internal_action
-        source = h.expand_as(actions)
         p_read, eligibility = decision_momentum_read(self.model, self.bfss_momenta, h, capture=True)
         self._momentum_decision_read = p_read[0].detach().clone()
         self._momentum_decision_eligibility = eligibility
         delta_z = self.model.momentum_to_boundary(p_read).expand(len(actions), -1)
         original = self._internal_next_latent
         latent = original + delta_z
-        current = self.model.encoder(source)
         reward_valid = self.reward_label_valid(wood=True)
         future, packet = continuation(self.model, latent, reward_valid=reward_valid)
-        blind, blind_packet = continuation(self.model, current, reward_valid=reward_valid)
+        blind, blind_support = self._internal_packet['blind'], self._internal_packet['blind_support']
         wrong, _ = continuation(self.model, latent, reward_valid=reward_valid, shuffle=True)
         immediate = self._gain_forecast['mean']
         baseline = immediate + self.gamma*blind.cpu().numpy()
         delta = self.gamma*(future-blind).cpu().numpy()
-        eligible = (packet['support'] & blind_packet['support']).cpu().numpy() & (delta != 0)
+        eligible = (packet['support'] & blind_support).cpu().numpy() & (delta != 0)
         forecast = gain_forecast(self.internal_gain_state, baseline, delta, eligible)
         self._internal_forecast = forecast
         self._internal_next_latent = latent.detach().clone()
         self._internal_packet.update(next_latent=latent.detach().clone(),
-            future=future.cpu().tolist(), blind=blind.cpu().tolist(),
+            future=future.cpu().tolist(),
             shuffled=wrong.cpu().tolist(), support=packet['support'].cpu().tolist(),
             slots=packet['slots'].cpu().tolist(), weights=packet['weights'].cpu().tolist())
         self._internal_offset = values.new_tensor(forecast['offset'])
@@ -143,6 +141,9 @@ class MomentumWoodEngine(MomentumEngine):
     def step(self, directions, age_ablate=False):
         before = self.model.momentum_to_boundary.weight.detach().clone()
         result = super().step(directions, age_ablate)
+        return self.finish_momentum_read(result, before)
+
+    def finish_momentum_read(self, result, before):
         self.internal_pending['momentum_read'] = self._momentum_decision_read.detach().clone()
         self.internal_pending['momentum_read_eligibility'] = self._momentum_decision_eligibility
         logits = self._internal_delivered_offset.new_tensor(self._pending_record['choice_logits'])

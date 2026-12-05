@@ -5,7 +5,7 @@ import pytest
 
 from scripts.ib_local.bounded_reading_option import stop_reason, finish
 from scripts.ib_local.navigation_gain_units import td_gain_target
-from scripts.ib_local.world_learning_cycle import observed_pieces, StreamPiece
+from scripts.ib_local.world_observation import observed_pieces, StreamPiece
 
 
 def test_actual_question_identity_version_stops_extended_action(monkeypatch):

@@ -264,6 +264,8 @@ class RetrievedCreditTable(ByteNgramFastTable):
         obj=cls(**state['config'])
         for k,v in state['arrays'].items():
             if getattr(obj,k).shape != v.shape: raise ValueError(k)
+            if hasattr(v, 'detach'):
+                v = v.detach().cpu().numpy()
             getattr(obj,k)[:] = v
         obj.history=np.uint64(state['history']); obj.events=state['events']
         return obj

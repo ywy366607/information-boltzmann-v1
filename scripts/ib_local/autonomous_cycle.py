@@ -118,7 +118,7 @@ def _dispatch(engine):
     if engine.autonomous_event_clock >= 2**63-1:
         raise OverflowError('autonomous event clock exhausted')
     if engine.autonomous_ready:
-        from scripts.ib_local.world_learning_cycle import _SelfEvolutionCompleted
+        from scripts.ib_local.self_evolution import SelfEvolutionCompleted
         adaptive = getattr(engine.model.body.base, '_adaptive_quiet', None)
         before_theta = adaptive.theta.detach().clone() if adaptive is not None else None
         try:
@@ -128,7 +128,7 @@ def _dispatch(engine):
                 row = event_step(engine, directions)
             else:
                 row = engine.step(directions)
-        except _SelfEvolutionCompleted as done:
+        except SelfEvolutionCompleted as done:
             row = done.row
         if adaptive is not None:
             row['adaptive_dynamics'] = adaptive.diagnostics()

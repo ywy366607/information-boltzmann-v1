@@ -1,0 +1,111 @@
+{
+  "date": "2026-11-29",
+  "schema": 5,
+  "whole_body_operation": "real bounded conditional distinctions -> original shared E/F/M -> calibrated incremental continuation -> original actor, real U and delayed credit",
+  "acquisition": "10*calibrated_U + gamma*(native_future + conditional_weight*(post_U_future-native_future))",
+  "conditional_weight": "bounded empirical held-out response pairing; not a high-probability or external semantic certificate",
+  "learning": "original replay likelihood plus beneficial posterior compression plus conditional pairing nats per original latent dimension; targets and comparison scales frozen for this term",
+  "extra_horizon": [
+    0,
+    1
+  ],
+  "new_networks": 0,
+  "new_parameter_groups": 0,
+  "new_rewards": 0,
+  "live_growth_updates": 0,
+  "paid_calls": 0,
+  "verification": {
+    "pytest": {
+      "passed": 105,
+      "seconds": 198.8,
+      "files": [
+        "test_conditional_response_learning",
+        "test_finite_use_value",
+        "test_open_relation_applications",
+        "test_native_relation_checkpoint",
+        "test_shared_response_transition",
+        "test_joint_acquisition",
+        "test_shared_unknown_bindings",
+        "test_generative_cycle",
+        "test_generative_access",
+        "test_identified_event_credit",
+        "test_persistent_rhythm",
+        "test_root_latent_planning"
+      ]
+    },
+    "lean": {
+      "exit_code": 0,
+      "declarations": [
+        "innovation_det",
+        "innovation_logdet",
+        "primal_dual_det",
+        "logdet_telescope",
+        "repeated_direction",
+        "determinant_and_size_cover",
+        "data_coverage_excludes_ridge",
+        "expected_direction_energy",
+        "best_quadratic_depth",
+        "paid_depth_stationarity",
+        "adaptive_exponential_bound",
+        "adaptive_error_from_exp",
+        "weighted_cauchy",
+        "conditional_small_ball",
+        "half_logratio_overlap",
+        "overlap_from_real_separation",
+        "adaptive_sample_invoice",
+        "rank_one_det",
+        "quadratic_depth_balance",
+        "misspecified_adaptive_increment",
+        "paired_task_energy",
+        "reversed_task_requires_error",
+        "paired_common_mode",
+        "conditional_score_shift",
+        "paid_depth_dominance",
+        "paid_depth_rate",
+        "qualified_horizon_work",
+        "unqualified_keeps_opportunity",
+        "qualified_recovers_expansion",
+        "no_extra_change_keeps_value"
+      ],
+      "new_declarations": [
+        "paired_task_energy",
+        "reversed_task_requires_error",
+        "paired_common_mode",
+        "conditional_score_shift",
+        "paid_depth_dominance",
+        "paid_depth_rate",
+        "qualified_horizon_work",
+        "unqualified_keeps_opportunity",
+        "qualified_recovers_expansion",
+        "no_extra_change_keeps_value"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    }
+  },
+  "actual_body_report": "results/published/cgb_conditional_response_body_20261129.json",
+  "protected_original": {
+    "path": "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz",
+    "sha256": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff"
+  },
+  "cost": "pay calibration and necessary batched native prior; skip only extra unqualified branches; full cost vector dominance and robust priced-rate comparison remain conditional on actual invoices and error bounds",
+  "scope": "verified implementation, invariants, actual-body gradients and cold component costs; no claim of external C_epsilon reduction, optimal multi-depth pricing or changed scaling yet",
+  "code_sha256": {
+    "scripts/ib_local/finite_use_value.py": "142a7e6e675044e54f2f327be35f522000fade82ec27ffde0589768bc6b7671f",
+    "scripts/ib_local/causal_use_value.py": "2ada4dcf8ea104ba23eb80114ffd4a14807240a71876e84a5da20173b52fe737",
+    "scripts/ib_local/persistent_rhythm.py": "4c99122a5d3be6cdff43b7e039f6f45a33bd2062f9238480311e8c37adeb1dbf",
+    "scripts/ib_local/navigation_causal_program.py": "cb5c58e58ebeb1db14b628f4e2de9e5cf7867df9c1273df0a51c64fa42e84c17",
+    "scripts/ib_local/run_causal_water_reply.py": "78ba773387305bd24ace8f907e8c0abb162521033678e317a4231a7f12268af6",
+    "scripts/ib_local/run_mother_continuation.py": "05bc926d9819e73d4415644fdd16d5baae49b8219d9ec58603ffd7df05ebf522",
+    "scripts/run_unified_mengli_life.py": "064a408f3060c907ed9160a893182661d6471dd3da3d867422436db3f528bf15",
+    "scripts/check_conditional_response_body.py": "98675a20b443d288d4755d38fb7694f38e555c9eeb4fec419c9c6e34644f9156",
+    "tests/test_conditional_response_learning.py": "48b047084018ed4c976a7cc387a13c1e89b827bd60a914b1659102bba821dd26",
+    "tests/test_native_relation_checkpoint.py": "db3ff8c036a4d825caebc16049794e4a3854c8b064e6aa0c1f2b83b14c4b4ce4",
+    "tests/test_open_relation_applications.py": "ff1859e643c85608dc651a10500900ab825bbec7f1a4434da88e59d92d04ce04",
+    "lean/CGBAxioms/reviews/AdaptiveEvidenceGeometry.lean": "0c68cb2d9ff2771ffeec8f81f79950fbf17e112c5ed9bd55b176feca62acbc1e"
+  },
+  "timing_interpretation": "sequential single component measurements include warmup/cache effects; calibration is separately paid; no whole-body speedup inferred"
+}

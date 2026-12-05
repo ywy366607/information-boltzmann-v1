@@ -36,16 +36,52 @@ def next_boundary_encoded(model, source, action):
     return model.long_predictor(torch.cat((source, action), -1))
 
 
-def continuation(model, latent, *, reward_valid, shuffle=False):
-    """Predict the next choice's gain from action-conditioned retained episodes.
+def transition_prefix(previous, arrived, source, budget):
+    """Carry only actually connected observed transitions, within replay budget.
 
-    Historical action displacements are transported to the predicted source.
-    This is a learned-model approximation, not a restored full GDN state.
-    Only compatible, unmerged observed transitions can supply candidates.
-    No new randomness, table write, event clock or external call is used.
+    Arrival supplies the old transition's real endpoint. Exact raw-state
+    equality establishes connection to the next action; adjacent cache slots,
+    semantic similarity and imagined endpoints never establish this link.
     """
-    m, enc = model.memory, model.encoder
-    from scripts.ib_local.preview_runtime import _scope, encoder_read, read, tensor_key
+    if int(budget) <= 0 or previous is None or arrived is None or not torch.equal(arrived[2], source):
+        return ()
+    prefix = tuple(previous.get('transition_prefix', ()))
+    if prefix and not torch.equal(prefix[-1][2], arrived[0]):
+        prefix = ()
+    chain = prefix + (arrived,)
+    return tuple(tuple(v.detach().clone() for v in item) for item in chain[-int(budget):])
+
+
+def composed_boundary_prediction(model, source, action, prefix):
+    """Train the same transition that is recursively used in native planning.
+
+    Later observed actions are represented by their changes from their actual
+    source, then transported onto predicted states as in continuation(). The
+    final outcome is exclusively a label, never a rollout input.
+    """
+    if not prefix:
+        return next_boundary_prediction(model, source, action)
+    previous_end = None
+    for s, _, end in prefix:
+        if previous_end is not None and not torch.equal(previous_end, s):
+            raise ValueError('observed composition has a broken transition boundary')
+        previous_end = end
+    if not torch.equal(previous_end, source.reshape(-1)):
+        raise ValueError('composition does not end at the actual action source')
+    raw_sources = torch.stack([s for s, _, _ in prefix] + [source.reshape(-1)])
+    raw_actions = torch.stack([a for _, a, _ in prefix] + [action.reshape(-1)])
+    z = model.encoder(raw_sources)
+    changes = model.encoder(raw_actions) - z
+    predicted = z[:1]
+    for change in changes:
+        predicted = next_boundary_encoded(model, predicted, predicted + change[None])
+    return predicted
+
+
+def continuation_evidence_mask(model, reward_valid):
+    """One original compatibility rule, shared by readout and bounded lookahead."""
+    m = model.memory
+    from scripts.ib_local.preview_runtime import _scope, read, tensor_key
     active = None if torch.is_grad_enabled() else _scope.get()
     in_preview = active is not None and active[0] is model
     if in_preview:
@@ -60,19 +96,29 @@ def continuation(model, latent, *, reward_valid, shuffle=False):
         eligible = (m.occupied & reward_valid & m.internal_valid & (m.count == 1) &
                     (m.internal_stamp == m.last_write) & (m.wood_option >= 0) &
                     (m.wood_target_count == m.count))
+    return eligible
+
+
+def continuation(model, latent, *, reward_valid, shuffle=False):
+    """Predict the next choice's gain from action-conditioned retained episodes.
+
+    Historical action displacements are transported to the predicted source.
+    This is a learned-model approximation, not a restored full GDN state.
+    Only compatible, unmerged observed transitions can supply candidates.
+    No new randomness, table write, event clock or external call is used.
+    """
+    m, enc = model.memory, model.encoder
+    from scripts.ib_local.preview_runtime import _scope, read, tensor_key
+    active = None if torch.is_grad_enabled() else _scope.get()
+    in_preview = active is not None and active[0] is model
+    eligible = continuation_evidence_mask(model, reward_valid)
     read_out = m.read_encoded(latent, enc, eligible=eligible)
     slots = read_out.slots
     valid = eligible[slots]
     options = m.wood_option[slots].clamp(0, 2)
     if in_preview:
-        proj = encoder_read(enc, 'preview_memory_projection',
-            (id(m), *(tensor_key(t) for t in (m.source, m.action, m.long_successor))),
-            lambda: (F.normalize(enc(m.source), dim=-1), enc(m.action), enc(m.long_successor), enc(m.source)),
-            anchors=(m,))
-        if len(proj) >= 4:
-            src, act = proj[3][slots], proj[1][slots]
-        else:
-            src, act = enc(m.source[slots]), proj[1][slots]
+        proj = m.read_projection(enc)
+        src, act = proj.source[slots], proj.action[slots]
     else:
         src, act = enc(m.source[slots]), enc(m.action[slots])
     delta = act-src
@@ -160,7 +206,20 @@ class InternalRolloutEngine(DirectReadGainEngine):
         while len(actions) < 3:
             actions.append(h.reshape(-1))
         actions = torch.stack(actions)
-        source = h.expand_as(actions)
+        self._internal_raw_action = actions.detach().clone()
+        if (getattr(self.world, 'event_world_v21', None) is not None
+                and getattr(self, '_event_receive_batch', None) is None):
+            # Recipient selection precedes drafting in v21. Forecast the very
+            # same addressed actions that will be sent and learned on arrival.
+            gp = self.model.gaze_pointer
+            actions = gp.recipient_action(actions, self._event_recipient_keys,
+                                          getattr(self, '_event_reference_key', None))
+        # A transition's endpoint is the next pre-question boundary captured
+        # by _capture_boundary(). Use that SAME phase as its source. Question
+        # conditioning and speech belong to the action, not a second state
+        # coordinate silently substituted after the forecast.
+        boundary = getattr(self, '_internal_boundary', h.reshape(-1))
+        source = boundary.reshape(1, -1).expand_as(actions)
         latent = next_boundary_prediction(self.model, source, actions)
         current = self.model.encoder(source)
         reward_valid = self.reward_label_valid(wood=True)
@@ -178,12 +237,12 @@ class InternalRolloutEngine(DirectReadGainEngine):
         self._internal_forecast = forecast
         self._internal_next_latent = latent.detach().clone()
         self._internal_action = actions.detach().clone()
-        self._internal_source = h.reshape(-1).detach().clone()
+        self._internal_source = source[0].detach().clone()
         self._internal_encoder_weight = self.model.encoder.weight.detach().clone()
         self._internal_stay_latent = current[0].detach().clone()
         self._internal_packet = dict(
             next_latent=latent.detach().clone(), future=future.cpu().tolist(),
-            blind=blind.cpu().tolist(), shuffled=wrong.cpu().tolist(),
+            blind=blind, blind_support=blind_packet['support'], shuffled=wrong.cpu().tolist(),
             support=packet['support'].cpu().tolist(),
             slots=packet['slots'].cpu().tolist(), weights=packet['weights'].cpu().tolist())
         self._internal_offset = values.new_tensor(forecast['offset'])
@@ -201,6 +260,10 @@ class InternalRolloutEngine(DirectReadGainEngine):
 
     def _outcome_loss(self, source, action, long):
         loss, diag = super()._outcome_loss(source, action, long)
+        from scripts.ib_local import boundary_intervention
+        if boundary_intervention.enabled(self):
+            observed_loss, assignment = boundary_intervention.loss(self)
+            return loss + observed_loss, dict(diag, internal_transition_samples=0, **assignment)
         m = self.model.memory
         valid = (m.occupied & m.internal_valid & (m.count == 1) & (m.internal_stamp == m.last_write))
         # The newest pair is appended below using its exact decision-time
@@ -222,13 +285,25 @@ class InternalRolloutEngine(DirectReadGainEngine):
             src, act, nxt = (torch.cat((v[None], old)) for v, old in ((s,src),(a,act),(n,nxt)))
         if len(src):
             predicted = next_boundary_prediction(self.model, src, act)
+            prefix = (() if self.internal_pending is None else
+                      self.internal_pending.get('transition_prefix', ()))
+            if prefix and (self._internal_label is None or not torch.equal(prefix[-1][2], src[0])):
+                # A linked delayed reply can name a different actual event
+                # than the latest local boundary. Never splice their paths.
+                prefix = ()
+            if self._internal_label is not None and prefix:
+                # Replace this target's one-step forecast, rather than add a
+                # second reward/loss payment or increase the replay count.
+                composed = composed_boundary_prediction(self.model, src[:1], act[:1], prefix)
+                predicted = torch.cat((composed, predicted[1:]))
             transition_loss = F.mse_loss(predicted, self.model.encoder(nxt))
         else:
             transition_loss = loss*0
         # The outer inherited update already multiplies outcome_loss by .1.
         return loss+transition_loss, dict(diag,
             internal_transition_loss=float(transition_loss.detach()),
-            internal_transition_samples=len(src))
+            internal_transition_samples=len(src),
+            internal_composition_steps=(len(prefix)+1 if len(src) and self._internal_label is not None and prefix else 1 if len(src) else 0))
 
     def _store_label(self, result, choice, target):
         super()._store_label(result, choice, target)
@@ -238,6 +313,9 @@ class InternalRolloutEngine(DirectReadGainEngine):
     def step(self, directions, age_ablate=False):
         previous = self.internal_pending
         row = super().step(directions, age_ablate)
+        return self.settle_internal_rollout(row, previous)
+
+    def settle_internal_rollout(self, row, previous):
         choice = self._pending_record['choice']
         actual = float(row['wood_target'][3])
         settled = None
@@ -251,9 +329,19 @@ class InternalRolloutEngine(DirectReadGainEngine):
                 eligible=bool(forecast['eligible'][option]))
             observe_gain(self.internal_gain_state, previous['choice'], target, previous['forecast'])
         slot = row['episode_slot']
+        from scripts.ib_local.identified_event_credit import current
+        actual_event = current(self)
+        if actual_event is not None:
+            actual_source = actual_event.source.reshape(-1).detach().clone()
+            actual_action = actual_event.action.reshape(-1).detach().clone()
+        elif int(self.model.memory.count[slot]) == 1:
+            actual_source = self.model.memory.source[slot].detach().clone()
+            actual_action = self.model.memory.action[slot].detach().clone()
+        else:
+            actual_source, actual_action = self._internal_source, self._internal_action[choice]
         self.internal_pending = dict(
             slot=slot, stamp=int(self.model.memory.last_write[slot]),
-            source=self._internal_source, action=self._internal_action[choice],
+            source=actual_source, action=actual_action,
             next_latent=self._internal_next_latent[choice],
             stay_latent=self._internal_stay_latent,
             other_action_latents=self._internal_next_latent[
@@ -261,9 +349,12 @@ class InternalRolloutEngine(DirectReadGainEngine):
             encoder_weight=self._internal_encoder_weight,
             choice=choice, gain=actual, forecast=self._internal_forecast,
             settlement=self.settlement_kind)
+        self.internal_pending['transition_prefix'] = transition_prefix(
+            previous, self._internal_label, actual_source, self.replay_batch)
         row['internal_rollout'] = dict(
             mode=self.internal_mode, depth=2, predicted_future=self._internal_packet['future'],
-            baseline_future=self._internal_packet['blind'],
+            baseline_future=(self._internal_packet['blind'].tolist() if torch.is_tensor(self._internal_packet['blind'])
+                             else self._internal_packet['blind']),
             shuffled_future=self._internal_packet['shuffled'],
             support=self._internal_packet['support'],
             slots=self._internal_packet['slots'], weights=self._internal_packet['weights'],

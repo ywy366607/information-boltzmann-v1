@@ -473,7 +473,7 @@ def test_yoneda_bidirectional_mother_proactive_and_dynamic_objects(tmp_path: Pat
     _, _, ans = port.take('看到'.encode('utf-8'), 256, 256)
     assert ans['channel'] == 'dsh_mother'
     assert ans['trigger_kind'] == 'child_replied'
-    assert '回应你上轮的话' in transport.prepared_packets[-1]
+    assert '听过你说的话后开口' in transport.prepared_packets[-1]
 
     # 8. Solo reading when Mother leaves scene -> active speech navigates book instead.
     port.leave_scene('mother')
@@ -536,7 +536,7 @@ def test_five_element_mirror_and_autonomous_mother_reflection(tmp_path: Path):
 
 def test_lossless_parent_tool_credit_and_turn_taking_physics(tmp_path: Path):
     """Verify lossless credit symmetry (`observed_pieces`) for Dad/Tools + immediate interrupt & Parent floor."""
-    from scripts.ib_local.world_learning_cycle import observed_pieces
+    from scripts.ib_local.world_observation import observed_pieces
 
     transport = FakeDshTransport()
     caregiver = FamilyCaregiver(DshMother(branch_id='test-physics', transport=transport))
@@ -655,7 +655,7 @@ def test_utf8_tail_alignment_bilingual_page_reset_and_strict_coherent(tmp_path: 
     3. `classify_utterance` does not mark short 4-char garbled CJK or bracket markup as `coherent`.
     """
     from scripts.ib_local.body_mirror import classify_utterance
-    from scripts.ib_local.unified_world_port import SidecarCorpusStream
+    from scripts.ib_local.world_streams import SidecarCorpusStream
 
     cn_file = tmp_path / 'cn_tail.txt'
     # Pure 3-byte Chinese chars; 640+640 = 1280 bytes is NOT divisible by 3 (1280 % 3 == 2 -> would slice char!).
@@ -748,7 +748,7 @@ def test_loss_masked_identity_card_separates_identical_hello_without_table_echo(
     assert unmasked_p > 3.0 * after_p
 
     # Verify theatrical stage directions are cleanly stripped before delivery.
-    from scripts.ib_local.unified_world_port import _strip_stage_directions
+    from scripts.ib_local.world_dialogue import _strip_stage_directions
     assert _strip_stage_directions('（轻声笑）ed di，你像在敲小鼓点呢。') == 'ed di，你像在敲小鼓点呢。'
     assert _strip_stage_directions('*smiles warmly* Look at that little boat!') == 'Look at that little boat!'
     assert _strip_stage_directions('慢一点没关系（摸摸头），咱们一起看。') == '慢一点没关系，咱们一起看。'
@@ -864,3 +864,109 @@ def test_honest_form_classifier_shared_learning_trace_and_economical_mirror():
 
 
 
+
+
+def test_sidecar_restore_uses_content_and_retains_actual_exposures(tmp_path):
+    from scripts.ib_local.world_streams import SidecarCorpusStream
+    raw = ('巴' * 800).encode()
+    path, moved = tmp_path / 'old', tmp_path / 'moved'
+    path.write_bytes(raw)
+    moved.write_bytes(raw)
+    source = SidecarCorpusStream(path)
+    front, tail, _ = source.take_ambient(2, 2)
+    assert bytes(front) + bytes(tail) == raw[:3] + b'\n'
+    assert source.cursor == 3 and source.seen.sum() == 3
+    restored = SidecarCorpusStream(moved)
+    restored.restore_position(source.state_dict(), 0)
+    a = source.take_ambient(len(raw), len(raw) + 3)
+    b = restored.take_ambient(len(raw), len(raw) + 3)
+    assert bytes(a[0]) == bytes(b[0]) and bytes(a[1]) == bytes(b[1])
+    assert b[2]['response_previously_seen_bytes'] == 3
+    assert b[2]['holdout_previously_seen_bytes'] == len(raw) + 3
+    path.write_bytes(b'A' * len(raw))
+    new = SidecarCorpusStream(path)
+    new.restore_position(source.state_dict(), 999)
+    assert new.cursor == 0 and not new.seen.any()
+
+
+def test_sectioned_edition_never_splices_or_pads_chapters(tmp_path):
+    import hashlib
+    from scripts.ib_local.world_streams import PrivateReading, SidecarCorpusStream
+
+    first = 'Look at the café.\nI see it.\n'.encode()
+    second = b'I see the ducks.\n' * 160
+    path = tmp_path / 'reading.bin'
+    path.write_bytes(first + second)
+    path.with_suffix('.sections.json').write_text(json.dumps(dict(
+        sha256=hashlib.sha256(first + second).hexdigest(),
+        sections=[dict(id='first', title='Look', start=0, end=len(first)),
+                  dict(id='second', title='See', start=len(first), end=len(first + second))])), encoding='utf-8')
+    book = SidecarCorpusStream(path)
+    parent = PrivateReading(book, reunion_pending=True)
+    assert parent.current()[0] == first
+    assert book.cursor == 0
+    _, _, lookup = book.take(b'ducks', 2, 200)
+    assert lookup['book_section'] == 'second' and book.cursor == 0
+    response, remainder, info = book.take_ambient(2, 1600)
+    assert response.tobytes() + remainder.tobytes() == first
+    assert info['book_section'] == 'first' and book.cursor == len(first)
+    parent.advance()
+    assert parent.current()[1]['start'] == len(first)
+    restored = SidecarCorpusStream(path)
+    restored.restore_position(book.state_dict(), 0)
+    _, _, pointed = restored.take(b'', 2, 1600, section_hint='first')
+    assert pointed['book_section'] == 'first' and restored.cursor == len(first)
+    assert restored.take_ambient(2, 1600)[2]['book_section'] == 'second'
+
+    from scripts.ib_local.event_world_ledger import ActionPlan
+    port = UnifiedWorldPort(FakeBaseWorld('A shared page. ' * 400), english_corpus=path)
+    adapter = port.attach_event_world_v21()
+    _, _, info = adapter._address_book('I\n[Quote] ducks', 2, 200,
+        action=ActionPlan(operation='speak', intended_recipients=('book',)), expression='I')
+    assert info['book_section'] == 'first' and info['retrieval_query'] == 'I'
+
+
+def test_replacing_ambient_edition_keeps_old_quotes_and_linked_replies():
+    from scripts.ib_local.event_world_ledger import WorldEvent, EventReference
+
+    port = UnifiedWorldPort(FakeBaseWorld('A shared page. ' * 400))
+    adapter = port.attach_event_world_v21()
+    store = adapter.store
+    old = store.commit_event(WorldEvent('page-old', 'book', payload_bytes=b'An old page.',
+                                        causal_link_kind='ambient_page'))
+    old_reply = store.commit_event(WorldEvent('book-reply', 'book', payload_bytes=b'A reply.',
+                                               causal_link_kind='book_page', reply_to_action_ids=('action:1',)))
+    store.cursors[('mengli', old.event_id)] = 2
+    adapter.adopt_reading_edition('new')
+    assert [e.event_id for e in store.unread_events_for('mengli', 'book', 0.)] == [old_reply.event_id]
+    quote = EventReference(old.event_id, 0, 2, b'An'.hex())
+    assert store.validate_reference(quote, 'mengli', 0.) == b'An'
+
+
+@pytest.mark.parametrize('prequeued', [False, True, 'search_reply'])
+def test_book_preceding_mother_preserves_budget_for_unread_reply(prequeued):
+    from scripts.ib_local.event_world_ledger import AttentionPlan, WorldEvent
+
+    mother_text = ('Look at the cup and the bowl on the table. ' * 7).encode('utf-8')
+    assert 290 <= len(mother_text) <= 320
+    for budget in (1600, 480):
+        port = UnifiedWorldPort(FakeBaseWorld('A shared page in the book. ' * 120))
+        adapter = port.attach_event_world_v21()
+        adapter.commit_external_message(
+            producer_id='mother',
+            text=mother_text.decode('utf-8'),
+            envelope_prefix='妈妈：' if budget == 480 else '',
+            reply_to_action_ids=('action:1094',),
+            causal_link_kind='reply',
+        )
+        if prequeued == 'search_reply':
+            adapter.commit_external_message(producer_id='book', text='Search result. ' * 200,
+                reply_to_action_ids=('action:book',), causal_link_kind='book_search')
+        elif prequeued:
+            adapter.replenish_ambient_book(budget_bytes=budget, now=1.0)
+        plan = AttentionPlan(('book', 'mother'), 'dec:test', False, False)
+        batch = adapter.consume(plan, budget_bytes=budget, now=1.0)
+        producers = [span.producer_id for span in batch.spans]
+        assert producers == ['book', 'mother']
+        assert batch.consumed_bytes <= budget
+        assert not adapter.store.unread_events_for('mengli', 'mother', 1.0)

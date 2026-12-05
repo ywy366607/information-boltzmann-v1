@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 
+from scripts.ib_local.life_evaluation import evaluate_facts as evaluate
 from scripts.run_native_relation_mode_use import ROOT, sha, write
 
 
@@ -29,22 +30,6 @@ def fixed_queries(engine):
         for fact in facts:
             result.append((state, fact))
     return result
-
-
-def evaluate(engine, material):
-    import torch
-    from scripts.ib_local.causal_relation_program import mechanism, log_score
-    scores = []
-    with torch.no_grad():
-        for state, fact in material:
-            d = mechanism(engine.model, state, fact.source, fact.action,
-                          exclude_fact=fact.fact_id, ridge=engine.relation_ridge)
-            target = engine.model.encoder(fact.outcome)
-            scores.append(dict(relation=state.identity, query=fact.fact_id,
-                score=float(log_score(d, target).mean()),
-                mse=float((target-d['mean']).square().mean())))
-    return dict(queries=scores, mean_score=sum(r['score'] for r in scores)/max(len(scores), 1),
-                mean_mse=sum(r['mse'] for r in scores)/max(len(scores), 1))
 
 
 def worker(args):
@@ -239,6 +224,8 @@ def main():
         budget=dict(external_bytes_per_cycle=960, full_optimizer_updates=True),
         sources={str(f.relative_to(ROOT)): sha(f) for f in [Path(__file__).resolve(),
             ROOT/'scripts/ib_local/causal_use_value.py', ROOT/'scripts/ib_local/world_learning_cycle.py',
+            ROOT/'scripts/ib_local/world_observation.py', ROOT/'scripts/ib_local/self_evolution.py',
+            ROOT/'scripts/ib_local/navigation_settlement.py', ROOT/'scripts/ib_local/legacy_world_routing.py',
             ROOT/'scripts/ib_local/causal_use_transport.py',
             ROOT/'scripts/ib_local/finite_use_value.py',
             ROOT/'scripts/ib_local/language_navigation_kanli_v4p.py',

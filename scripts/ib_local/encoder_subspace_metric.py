@@ -37,6 +37,11 @@ def enabled(engine) -> bool:
     return getattr(engine, 'encoder_subspace_metric_schema', None) in (1, 2)
 
 
+from scripts.ib_local.encoder_memory_anchors import (
+    flag_anchors_for_review, has_pending_review, register_anchor, revise_anchors_for_unknown, seed_initial_anchors, solve_cumulative_anchor_scale,
+)
+
+
 def configure(engine, config=None, *, damping: float = DEFAULT_DAMPING,
               drift_budget: float | None = None, post_step: bool = True,
               support_restricted: bool = True, anchor_capacity: int = 16,
@@ -89,9 +94,6 @@ def configure(engine, config=None, *, damping: float = DEFAULT_DAMPING,
         last_anchor_scale=1.0,
         last_infeasible_anchors=0,
         last_g_dot_delta=0.0,
-        **({k: existing[k] for k in ('formal_transaction_count', 'anchor_reference',
-             'anchor_reference_hash', 'anchor_reference_key', 'executed_step_certificates')
-            if k in existing} if isinstance(existing, dict) else {}),
     )
     engine._encoder_metric_cache = None
     from scripts.ib_local import run_navigation_residual_wood as legacy
@@ -139,35 +141,42 @@ def memory_gram_matrix(memory) -> tuple[torch.Tensor | None, int]:
 
 
 @torch.no_grad()
-def _ensure_eigensystem(engine):
-    """Build or reuse cached 256×256 eigendecomposition C̄ = Q diag(μ) Qᵀ keyed by memory episodes."""
+def _memory_metric(engine):
     st = engine.encoder_subspace_metric_state
     memory = engine.model.memory
-    episodes = int(getattr(memory, 'episodes', 0))
-    occupied_count = int(memory.occupied.sum()) if hasattr(memory, 'occupied') else 0
-    anchor_ver = int(st.get('anchor_version', 0))
-    key = (episodes, occupied_count, anchor_ver)
+    from scripts.ib_local.preview_runtime import tensor_key
+    inputs = {name: value for name in (
+        'occupied', 'source', 'action', 'successor', 'long_successor',
+        'internal_valid', 'internal_next',
+    ) if torch.is_tensor(value := getattr(memory, name, None))}
+    # A delayed internal endpoint can change without allocating an episode.
+    # Anchor revisions, in contrast, do not change this memory-only Gram.
+    key = tuple((name, tensor_key(value)) for name, value in inputs.items())
     cache = getattr(engine, '_encoder_metric_cache', None)
     if cache is not None and cache['key'] == key:
         return cache
 
     c_mean, n_vecs = memory_gram_matrix(memory)
-    if c_mean is None or n_vecs == 0:
-        cache = dict(key=key, evals=None, evecs=None, c_mean=None, n_vecs=0)
-        engine._encoder_metric_cache = cache
-        return cache
+    cache = dict(key=key, inputs=inputs, evals=None, evecs=None, c_mean=c_mean, n_vecs=n_vecs)
+    engine._encoder_metric_cache = cache
+    if c_mean is not None:
+        st['refreshes'] += 1
+        st['last_vector_count'] = n_vecs
+        st['last_trace'] = st['last_protected_dims'] = None
+    return cache
 
-    evals64, evecs64 = torch.linalg.eigh(c_mean.double())
+
+@torch.no_grad()
+def _with_spectrum(cache, st):
+    if cache['c_mean'] is None or cache['evals'] is not None:
+        return cache
+    evals64, evecs64 = torch.linalg.eigh(cache['c_mean'].double())
     evals = evals64.clamp_min(0.0).float()
-    evecs = evecs64.float()
-    st['refreshes'] = int(st['refreshes']) + 1
-    st['last_vector_count'] = n_vecs
+    cache.update(evals=evals, evecs=evecs64.float())
     st['last_trace'] = float(evals.sum())
     lam_ref = float(st['damping'])
     st['last_protected_dims'] = float((evals / (lam_ref + evals)).sum())
 
-    cache = dict(key=key, evals=evals, evecs=evecs, c_mean=c_mean, n_vecs=n_vecs)
-    engine._encoder_metric_cache = cache
     return cache
 
 
@@ -198,7 +207,7 @@ def _solve_trust_region_lambda(evals: torch.Tensor, coeff_sq: torch.Tensor, budg
 @torch.no_grad()
 def project_matrix(engine, mat: torch.Tensor, *, use_trust_region: bool = True) -> torch.Tensor:
     """Project a [out_dim, in_dim] matrix (step D₀ or gradient g_E) through P_t = (I + C̄/λ_t)⁻¹."""
-    cache = _ensure_eigensystem(engine)
+    cache = _with_spectrum(_memory_metric(engine), engine.encoder_subspace_metric_state)
     evals, evecs = cache['evals'], cache['evecs']
     if evals is None:
         return mat
@@ -263,8 +272,7 @@ def project_matrix_restricted(
     st = engine.encoder_subspace_metric_state
     c_mean = c_mean_override
     if c_mean is None:
-        cache = _ensure_eigensystem(engine)
-        c_mean = cache['c_mean']
+        c_mean = _memory_metric(engine)['c_mean']
 
     orig_dtype = mat.dtype
     m_masked = torch.where(mask, mat.float(), torch.zeros_like(mat, dtype=torch.float32))
@@ -352,210 +360,6 @@ def project_matrix_restricted(
 
 
 @torch.no_grad()
-def seed_initial_anchors(engine, *, max_anchors: int | None = None) -> int:
-    """Deterministically seed anchors from occupied valid training slots in `model.memory`."""
-    if not enabled(engine):
-        return 0
-    memory = getattr(getattr(engine, 'model', None), 'memory', None)
-    if memory is None:
-        return 0
-    occ = getattr(memory, 'occupied', None)
-    source_buf = getattr(memory, 'source', None)
-    if not torch.is_tensor(occ) or not torch.is_tensor(source_buf) or not bool(occ.any()):
-        return 0
-
-    eligible = occ.bool()
-    count_buf = getattr(memory, 'count', None)
-    mother_valid = getattr(memory, 'mother_valid', None)
-    if torch.is_tensor(count_buf) and torch.is_tensor(mother_valid):
-        strict_valid = eligible & (count_buf == 1) & mother_valid.bool()
-        if bool(strict_valid.any()):
-            eligible = strict_valid
-
-    slot_ids = torch.nonzero(eligible, as_tuple=False).flatten().tolist()
-    if not slot_ids:
-        return 0
-
-    last_write = getattr(memory, 'last_write', None)
-    if torch.is_tensor(last_write):
-        lw_cpu = last_write.detach().cpu()
-        slot_ids.sort(key=lambda s: (int(lw_cpu[s]), int(s)))
-    else:
-        slot_ids.sort()
-
-    st = engine.encoder_subspace_metric_state
-    cap = max(1, int(max_anchors if max_anchors is not None else st.get('anchor_capacity', 16)))
-    if len(slot_ids) <= cap:
-        chosen = slot_ids
-    elif cap == 1:
-        chosen = [slot_ids[-1]]
-    else:
-        n = len(slot_ids)
-        chosen = [slot_ids[(i * (n - 1)) // (cap - 1)] for i in range(cap)]
-
-    for s in chosen:
-        register_anchor(
-            engine,
-            source_buf[int(s)],
-            bound=None,
-            episode_id=f'memory_slot:{int(s)}',
-            unknown_id='',
-            bound_source='engineering_initial_0.25_norm',
-        )
-    st['seeded_anchor_count'] = len(chosen)
-    return len(chosen)
-
-
-@torch.no_grad()
-def register_anchor(
-    engine,
-    x_vec: torch.Tensor,
-    *,
-    bound: float | None = None,
-    episode_id: str = '',
-    unknown_id: str = '',
-    bound_source: str | None = None,
-) -> dict:
-    """Record a versioned fixed-input encoder readout anchor `(x, z0=E x, bound)`."""
-    if not enabled(engine):
-        raise ValueError('encoder_subspace_metric must be configured before registering anchors')
-    st = engine.encoder_subspace_metric_state
-    anchors = st.setdefault('anchors', [])
-    ep_str = str(episode_id)
-    uid_str = str(unknown_id)
-    if ep_str:
-        for existing in anchors:
-            if existing.get('episode_id') == ep_str:
-                if uid_str and not existing.get('unknown_id'):
-                    existing['unknown_id'] = uid_str
-                return existing
-
-    w = engine.model.encoder.weight.detach().float()
-    xv = x_vec.detach().float().reshape(-1).to(w.device)
-    z0 = (w @ xv)
-    b = float(bound) if bound is not None else max(1e-3, 0.25 * float(z0.norm().clamp_min(0.1).item()))
-    cap = max(1, int(st.get('anchor_capacity', 16)))
-    src_label = str(bound_source or ('explicit' if bound is not None else 'engineering_initial_0.25_norm'))
-    entry = dict(
-        x=xv.cpu().tolist(),
-        z0=z0.cpu().tolist(),
-        bound=b,
-        bound_source=src_label,
-        version=int(st.get('anchor_version', 0)),
-        episode_id=ep_str,
-        unknown_id=uid_str,
-        pending_review=False,
-        review_events=0,
-    )
-    anchors.append(entry)
-    if len(anchors) > cap:
-        del anchors[: len(anchors) - cap]
-    return entry
-
-
-@torch.no_grad()
-def flag_anchors_for_review(engine, unknown_id: str) -> int:
-    """Flag anchors for `unknown_id` for corroborated review WITHOUT resetting `z0`."""
-    if not enabled(engine):
-        return 0
-    st = engine.encoder_subspace_metric_state
-    st['anchor_review_flags'] = int(st.get('anchor_review_flags', 0)) + 1
-    uid_str = str(unknown_id or '')
-    if not uid_str:
-        return 0
-    flagged = 0
-    for entry in st.get('anchors') or []:
-        if entry.get('unknown_id') == uid_str:
-            entry['pending_review'] = True
-            entry['review_events'] = int(entry.get('review_events', 0)) + 1
-            flagged += 1
-    return flagged
-
-
-def has_pending_review(engine, unknown_id: str) -> bool:
-    if not enabled(engine):
-        return False
-    uid_str = str(unknown_id or '')
-    for entry in engine.encoder_subspace_metric_state.get('anchors') or []:
-        if entry.get('pending_review') and (not uid_str or entry.get('unknown_id') == uid_str):
-            return True
-    return False
-
-
-@torch.no_grad()
-def revise_anchors_for_unknown(engine, unknown_id: str, *, force: bool = False) -> int:
-    """Re-center `z0` for `unknown_id` only after corroborated evidence (or `force=True`)."""
-    if not enabled(engine):
-        return 0
-    st = engine.encoder_subspace_metric_state
-    anchors = st.get('anchors')
-    cur_ver = int(st.get('anchor_version', 0))
-    if not anchors:
-        return cur_ver
-    uid_str = str(unknown_id or '')
-    targets = [
-        entry for entry in anchors
-        if (not uid_str or entry.get('unknown_id') == uid_str)
-        and (force or bool(entry.get('pending_review', False)))
-    ]
-    if not targets:
-        return cur_ver
-    w = engine.model.encoder.weight.detach().float()
-    new_ver = cur_ver + 1
-    st['anchor_version'] = new_ver
-    st['anchor_revisions'] = int(st.get('anchor_revisions', 0)) + 1
-    for entry in targets:
-        xv = w.new_tensor(entry['x'])
-        entry['z0'] = (w @ xv).cpu().tolist()
-        entry['version'] = new_ver
-        entry['pending_review'] = False
-    engine._encoder_metric_cache = None
-    return new_ver
-
-
-@torch.no_grad()
-def solve_cumulative_anchor_scale(
-    engine,
-    e_before: torch.Tensor,
-    d_prop: torch.Tensor,
-) -> tuple[float, int]:
-    """Compute max `a in [0, 1]` satisfying cumulative bounds `||r + a*v|| <= b` on fixed anchors."""
-    st = getattr(engine, 'encoder_subspace_metric_state', None)
-    anchors = st.get('anchors', []) if isinstance(st, dict) else []
-    if not anchors:
-        return 1.0, 0
-    eb = e_before.detach().float()
-    dp = d_prop.detach().float()
-    a_max = 1.0
-    infeasible = 0
-    for entry in anchors:
-        xv = eb.new_tensor(entry['x'])
-        z0 = eb.new_tensor(entry['z0'])
-        b = float(entry['bound'])
-        r = eb @ xv - z0
-        v = dp @ xv
-        r2 = float((r * r).sum().item())
-        v2 = float((v * v).sum().item())
-        rv = float((r * v).sum().item())
-        b2 = b * b
-        if r2 <= b2 + 1e-12:
-            if v2 <= 1e-18:
-                continue
-            disc = max(0.0, rv * rv - v2 * (r2 - b2))
-            a_hi = (-rv + math.sqrt(disc)) / v2
-            a_max = min(a_max, max(0.0, min(1.0, a_hi)))
-        else:
-            # Already outside b: never widen b; allow inward recovery only.
-            if v2 <= 1e-18 or rv >= 0.0:
-                infeasible += 1
-                a_max = 0.0
-            else:
-                a_in = min(1.0, -rv / v2)
-                a_max = min(a_max, max(0.0, a_in))
-    return max(0.0, min(1.0, a_max)), infeasible
-
-
-@torch.no_grad()
 def project_gradient(engine, grad: torch.Tensor) -> torch.Tensor:
     """Fixed-damping gradient projection (legacy pre-Adam entry point)."""
     return project_matrix(engine, grad, use_trust_region=False)
@@ -578,42 +382,7 @@ def apply_to_step(engine):
         return
     before = weight.detach().clone()
     g_pre = None if weight.grad is None else weight.grad.detach().clone()
-    # Freeze the anchor identity BEFORE the optimizer transaction. Revision or
-    # eviction creates a new segment; reports never manufacture this identity.
-    from scripts.ib_local.compositional_contracts import build_functional_reference
-    from scripts.ib_local.generative_contract_runtime import content_hash
-    anchors_before = [dict(a) for a in st.get('anchors', ())]
-    anchor_key = content_hash(anchors_before)
-    clock_before = int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0)
-    archive = getattr(engine.model, '_causal_archive', None)
-    if st.get('anchor_reference_key') != anchor_key:
-        clk = int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0)
-        ref = build_functional_reference(target_signature='fixed_encoder_anchor_readouts',
-            target_ports=('encoder',), target_dim=len(anchors_before) * int(weight.shape[0]),
-            target_metric='squared_anchor_preservation_error', participant_scope='body',
-            coordinate_version=f'anchor:{anchor_key}', belief_snapshot_key=f'anchors:{anchor_key}',
-            evaluation_event_ids=tuple(str(a.get('episode_id', '')) for a in anchors_before),
-            resource_clock_interval=(clk, clk), frozen_pre_outcome=True)
-        st['anchor_reference'] = ref.to_record()
-        st['anchor_reference_hash'] = ref.reference_hash
-        st['anchor_reference_key'] = anchor_key
-        if archive is not None:
-            from scripts.ib_local.generative_contract_runtime import register_functional_reference
-            register_functional_reference(archive, ref, clock=clk)
-    st['formal_transaction_count'] = int(st.get('formal_transaction_count', 0)) + 1
-    transaction_id = f'encoder_step:{clock_before}:{st["formal_transaction_count"]}'
-    transaction_started = time.perf_counter()
-    def record_transaction_cost(phase='optimizer_and_encoder_projection'):
-        if archive is not None:
-            from scripts.ib_local.generative_contract_runtime import record_cost
-            record_cost(archive, cost_id=transaction_id, operation_id=transaction_id, phase=phase,
-                clock=int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0),
-                compute_ms=1000. * (time.perf_counter() - transaction_started))
-    try:
-        yield
-    except BaseException:
-        record_transaction_cost('failed_optimizer_transaction')
-        raise
+    yield
     with torch.no_grad():
         d0 = weight.detach() - before
         if float(d0.abs().max().item()) == 0.0:
@@ -622,7 +391,6 @@ def apply_to_step(engine):
             st['last_anchor_scale'] = 1.0
             st['last_infeasible_anchors'] = 0
             st['last_g_dot_delta'] = 0.0
-            record_transaction_cost()
             return
         allowed_mask = d0 != 0
         if bool(st.get('support_restricted', True)):
@@ -637,55 +405,6 @@ def apply_to_step(engine):
         st['last_proj_step_norm'] = float(d_final.norm().item())
         g_ref = g_pre if g_pre is not None else weight.grad
         st['last_g_dot_delta'] = (0.0 if g_ref is None else float((g_ref.float() * d_final.float()).sum().item()))
-
-        # Record lightweight ExecutedStepCertificate on fixed functional anchors (exact CPD+ESM step).
-        anchors = anchors_before
-        if anchors:
-            from scripts.ib_local.compositional_contracts import compute_executed_step_certificate
-            xs_anc = torch.stack([before.new_tensor(a['x']).double() for a in anchors], dim=1)  # [in_dim, K]
-            z0_anc = torch.stack([before.new_tensor(a['z0']).double() for a in anchors], dim=1)  # [out_dim, K]
-            e_before = (before.double() @ xs_anc) - z0_anc
-            e_after = ((before + d_final).double() @ xs_anc) - z0_anc
-            ae_actual = -((weight.detach() - before).double() @ xs_anc)
-            esm_proj_res_sq = float(((d_final - d0).double() @ xs_anc).square().sum().item())
-            cpd_gate_m = 1.0
-            opt_obj = getattr(engine, 'optimizer', None)
-            if opt_obj is not None and isinstance(getattr(opt_obj, 'state', None), dict):
-                w_st = opt_obj.state.get(weight)
-                if isinstance(w_st, dict) and 'cpd_gate' in w_st and torch.is_tensor(w_st['cpd_gate']):
-                    cpd_gate_m = float(w_st['cpd_gate'].detach().float().mean().item())
-            clk_now = int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0)
-            cert = compute_executed_step_certificate(
-                e_before,
-                e_after,
-                ae_actual,
-                eta=1.0,
-                step_id=f'esm_step:{int(st["applications"])}',
-                clock=clk_now,
-                operator_source='actual_cpd_esm_encoder_anchors',
-                cpd_gate_mean=cpd_gate_m,
-                esm_drift_reduction=float(st.get('last_drift_reduction', 1.0)),
-                esm_anchor_scale=float(a_star),
-                coordinate_version=f'anchor:{anchor_key}',
-                functional_reference_hash=st['anchor_reference_hash'],
-                reference_registered_pre_step=True,
-            )
-            cert_rec = cert.to_record()
-            cert_rec['esm_projection_residual_norm_sq'] = esm_proj_res_sq
-            st['last_executed_step_certificate'] = cert_rec
-            ring = st.setdefault('executed_step_certificates', [])
-            ring.append(cert_rec)
-            if len(ring) > 16:
-                del ring[:-16]
-            record_transaction_cost()
-            if archive is not None and clock_before < clk_now and cert.error_norm_sq_before > 1e-18:
-                from scripts.ib_local.generative_contract_runtime import record_burden
-                record_burden(archive, receipt_id=transaction_id,
-                    reference_hash=st['anchor_reference_hash'], start_clock=clock_before, end_clock=clk_now,
-                    burden_before=cert.error_norm_sq_before, burden_after=cert.error_norm_sq_after_actual,
-                    cost_ids=(transaction_id,), metric='squared_anchor_preservation_error')
-        else:
-            record_transaction_cost()
 
 
 @contextmanager
@@ -709,6 +428,9 @@ def diagnostics(engine) -> dict | None:
     if not enabled(engine):
         return None
     st = engine.encoder_subspace_metric_state
+    cache = getattr(engine, '_encoder_metric_cache', None)
+    if cache is not None and st.get('last_protected_dims') is None:
+        _with_spectrum(cache, st)
     anchors = st.get('anchors') or []
     out = dict(st)
     out['anchor_count'] = len(anchors)

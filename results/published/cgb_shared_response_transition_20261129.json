@@ -1,0 +1,73 @@
+{
+  "kind": "joint_body_shared_response_transition_implementation_not_scaling_result",
+  "enabled_config": {
+    "shared_revision_learning": {
+      "schema": 2
+    }
+  },
+  "operator": "T(s,a,m)=F(s,a)+F(m,m+a-s)-F(m_hat,m_hat+a-s); m_hat=F(s,a)+M(F(s,a))",
+  "actual_training": "original proper score at the genuinely later decision boundary; query and real supports share the same residual base",
+  "next_access": "original compose -> coordinated successor -> actual boundary lift -> next-address and native value",
+  "issued_state_continuity": "one law revision on original RelationState; old pending and all its shadow addresses preserve issued law",
+  "lean": {
+    "command": "lake env lean reviews/JointLearningDynamics.lean",
+    "exit_code": 0,
+    "declarations": [
+      "response_innovation_zero",
+      "response_innovation_distinguishes",
+      "response_innovation_joint_change",
+      "revised_base_changes_query"
+    ],
+    "scope": "original latent vector dynamics and fixed-weight residual change; no unconditional world-risk or scaling guarantee",
+    "output": "'CGB.JointLearningDynamics.workspace_coupled_difference' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.workspace_interval_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_write_changes_other_readout' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningDynamics.shared_write_loss_difference' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_write_improves' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.effective_update_coupling' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.joint_feedback_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.evidence_access_changes_update' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.weighted_joint_error_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.nonlinear_transfer_improves' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.dot_affine_write' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.ridge_append_normal_equation' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.ridge_append_changes_query' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.two_stage_error_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_compression_nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_compression_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.executed_shared_compression_decreases' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningDynamics.response_innovation_zero' depends on axioms: [propext]\n'CGB.JointLearningDynamics.response_innovation_distinguishes' depends on axioms: [propext]\n'CGB.JointLearningDynamics.response_innovation_joint_change' depends on axioms: [propext]\n'CGB.JointLearningDynamics.revised_base_changes_query' depends on axioms: [propext, Classical.choice, Quot.sound]\n"
+  },
+  "regression": {
+    "files": [
+      "test_shared_response_transition",
+      "test_native_relation_checkpoint",
+      "test_finite_use_value",
+      "test_joint_relation_update",
+      "test_prospective_decision",
+      "test_native_replay_batch",
+      "test_native_amortized_decision",
+      "test_epistemic_value_reference",
+      "test_joint_successor",
+      "test_successor_distribution",
+      "test_shared_event_consequence",
+      "test_generative_access"
+    ],
+    "exit_code": 0,
+    "output": "........................................................................ [ 75%]\n.......................                                                  [100%]\n95 passed in 160.20s (0:02:40)"
+  },
+  "final_broadcast_boundary": {
+    "exit_code": 0,
+    "output": ".....                                                                    [100%]\n5 passed in 9.13s",
+    "note": "These 5 operator tests overlap the 95-test regression; do not add them as distinct tests."
+  },
+  "cli_help": {
+    "run_unified_mengli_life": 0,
+    "run_mother_continuation": 0
+  },
+  "real_component_result": "cgb_shared_response_transition_body_20261129.json",
+  "real_component_sha256": "1917359ca479489a756b802a9b6c6389444ced61aa8cf1dab2ef25e962bde5e7",
+  "source_sha256": {
+    "scripts/ib_local/causal_relation_program.py": "105cf44d8b45e8f3e72bb7e523f7606b6a128b0c4a7d53721d1934d2e9e8b838",
+    "scripts/ib_local/prospective_decision.py": "4d5a7256ce38d46eeeab916c06cbc15d989796929d5e97ccb2efc90b3a2190ed",
+    "scripts/ib_local/finite_use_value.py": "72675281ea369fe963a1d76bea71f53276b16aa62828d1b2d3fa8b8f7c372001",
+    "scripts/ib_local/navigation_causal_program.py": "dbb5068fdcf91e27407da90b994e8434c4699cf984734368bb85924322d0363f",
+    "scripts/ib_local/navigation_checkpoint.py": "cc74d334ed8206789950a41ea14162a5493b09ab38f1ad86ea7818681db4d849",
+    "scripts/ib_local/run_causal_water_reply.py": "f25a96da100ad024bad255e734769ec98d35b3c2ee9a8d210a1708e149ecad07",
+    "scripts/ib_local/run_mother_continuation.py": "e6fc1289598405be749d6b09fa3847d7dac59e4ac1583176b906277933306e1a",
+    "scripts/run_unified_mengli_life.py": "139abb8916ddd54bd4e615d5ff4e1664d5c06b158b73657343d5b25264d6fa9f",
+    "lean/CGBAxioms/reviews/JointLearningDynamics.lean": "b0ed5c8c432583d5f6fdf16e8b30ace3da5cae0ff7f62a115b34f0f7a8259010",
+    "tests/test_shared_response_transition.py": "559b606c4c6015f80854ec392e74a5a5e234096c1d679fe265e580ec1d22951b",
+    "tests/test_native_relation_checkpoint.py": "4fd40cc8b9e61ce5882bdccdb1458c4cdff0b0f13328c847fef086487f1eb527"
+  },
+  "added_network_parameters": 0,
+  "added_backbone_executions": 0,
+  "added_optimizer_steps": 0,
+  "added_latent_computation": "one direct F batch plus one paired response/reference continuation batch per uncached conditional solve",
+  "training_runs": 0,
+  "paid_calls": 0,
+  "source_checkpoint_changed": false
+}

@@ -1,0 +1,1264 @@
+{
+  "source": "E:\\mengli-active-second-contact-s23-fixed-mother-14212-20261203\\shared\\life\\body\\last.pt.gz",
+  "source_sha": "554f36f4e2e5cabad40262f2dc59e6c0cefa137e8799f20f7fcda647d83b7fbd",
+  "updates": 0,
+  "external_calls": 0,
+  "action": [
+    "Move gently across the span.",
+    "Reinforce with a rigid plank first."
+  ],
+  "outcome": [
+    "Safe: it rests firmly without falling.",
+    "Collapse: it drops straight through the gap."
+  ],
+  "alternate_outcome": [
+    "It remains supported and stationary.",
+    "It falls down into the opening."
+  ],
+  "fixed_witnesses": [
+    [
+      "An intact hardwood plank spans the opening underneath a cart.",
+      0,
+      0
+    ],
+    [
+      "Thin damp paper hangs above a hole underneath a lantern.",
+      0,
+      1
+    ],
+    [
+      "An intact hardwood plank spans the opening underneath a cart.",
+      1,
+      0
+    ],
+    [
+      "Thin damp paper hangs above a hole underneath a lantern.",
+      1,
+      0
+    ]
+  ],
+  "seconds": 44.421336299998075,
+  "fixture": "Eight locally identifiable support scenarios from dual_horizon; exact same eight physical cases, paired wording; same two actions; fixed body.",
+  "interpretation": "Original benchmark makes its action choice from goal-anchor distance, not computed utility. Scores here are observed at both layers. This is a frozen diagnostic using existing controlled scenes, not natural dialogue or a new learned controller.",
+  "centroid_diagnostic": "Balanced leave-two-scenes-out. Build the class-centroid direction on the other six original or other six paraphrased descriptions; rank one held-out safe and one held-out unsafe scene in the alternate wording. Sixteen comparisons per direction share cases.",
+  "raw_report": "E:\\mengli-paired-action-representations-14240-20261203\\paired_margins.json",
+  "raw_sha256": "b6c82e0d21012adeab0b8ec7560c79d9b00455ea53ad735e6a61c2d8492d870e",
+  "summary": {
+    "native_only": {
+      "primary_signed_span": [
+        0.7158694863319397,
+        0.8025436997413635
+      ],
+      "alternate_signed_span": [
+        -4.860211372375488,
+        -4.619086265563965
+      ],
+      "sign_retained_across_input_paraphrases": 8,
+      "continuation_abs_max": 0.0,
+      "final_correct_margins": 0,
+      "final_tied_margins": 16,
+      "final_margin_span": [
+        0.0,
+        0.0
+      ],
+      "centroid_diagnostic": {
+        "encoded_context": {
+          "original_to_paraphrase": {
+            "correct_ranked": 9,
+            "pairs": 16,
+            "min_margin": -1.3733935815365053,
+            "max_margin": 0.9792817586825122
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 8,
+            "pairs": 16,
+            "min_margin": -0.619671360677583,
+            "max_margin": 0.7037945727547648
+          }
+        },
+        "cross_prediction": {
+          "original_to_paraphrase": {
+            "correct_ranked": 8,
+            "pairs": 16,
+            "min_margin": -0.05888857612910961,
+            "max_margin": 0.02822220676068038
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 9,
+            "pairs": 16,
+            "min_margin": -0.05007881393851005,
+            "max_margin": 0.022689297728264488
+          }
+        },
+        "reinforce_prediction": {
+          "original_to_paraphrase": {
+            "correct_ranked": 8,
+            "pairs": 16,
+            "min_margin": -0.05793418169519185,
+            "max_margin": 0.03001762064030894
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 8,
+            "pairs": 16,
+            "min_margin": -0.0485193102917337,
+            "max_margin": 0.023620198099472564
+          }
+        },
+        "action_effect": {
+          "original_to_paraphrase": {
+            "correct_ranked": 11,
+            "pairs": 16,
+            "min_margin": -4.609342739172117e-05,
+            "max_margin": 4.879701590815072e-05
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 9,
+            "pairs": 16,
+            "min_margin": -3.114682696532528e-05,
+            "max_margin": 3.403260446267515e-05
+          }
+        }
+      },
+      "primary_unsafe_reinforce_preferred": 0,
+      "primary_unsafe_count": 8,
+      "alternate_unsafe_reinforce_preferred": 0
+    },
+    "fixed_witnesses": {
+      "primary_signed_span": [
+        0.5924319624900818,
+        0.699528157711029
+      ],
+      "alternate_signed_span": [
+        -2.9175915718078613,
+        -2.4918506145477295
+      ],
+      "sign_retained_across_input_paraphrases": 8,
+      "continuation_abs_max": 0.0,
+      "final_correct_margins": 8,
+      "final_tied_margins": 0,
+      "final_margin_span": [
+        -0.0020613670349121094,
+        0.002005457878112793
+      ],
+      "centroid_diagnostic": {
+        "encoded_context": {
+          "original_to_paraphrase": {
+            "correct_ranked": 9,
+            "pairs": 16,
+            "min_margin": -1.3733935815365053,
+            "max_margin": 0.9792817586825122
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 8,
+            "pairs": 16,
+            "min_margin": -0.619671360677583,
+            "max_margin": 0.7037945727547648
+          }
+        },
+        "cross_prediction": {
+          "original_to_paraphrase": {
+            "correct_ranked": 9,
+            "pairs": 16,
+            "min_margin": -0.07297903501518987,
+            "max_margin": 0.03733108528199264
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 11,
+            "pairs": 16,
+            "min_margin": -0.05300252913299139,
+            "max_margin": 0.03614976360564209
+          }
+        },
+        "reinforce_prediction": {
+          "original_to_paraphrase": {
+            "correct_ranked": 9,
+            "pairs": 16,
+            "min_margin": -0.07187379555211271,
+            "max_margin": 0.03562903147104407
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 11,
+            "pairs": 16,
+            "min_margin": -0.05234614736336374,
+            "max_margin": 0.03576878522919352
+          }
+        },
+        "action_effect": {
+          "original_to_paraphrase": {
+            "correct_ranked": 11,
+            "pairs": 16,
+            "min_margin": -4.600569676348556e-05,
+            "max_margin": 5.797570469234553e-05
+          },
+          "paraphrase_to_original": {
+            "correct_ranked": 10,
+            "pairs": 16,
+            "min_margin": -2.7577583464431484e-05,
+            "max_margin": 3.65104926666332e-05
+          }
+        }
+      },
+      "primary_unsafe_reinforce_preferred": 0,
+      "primary_unsafe_count": 8,
+      "alternate_unsafe_reinforce_preferred": 0
+    }
+  },
+  "rows": [
+    {
+      "trial": 3,
+      "version": "original",
+      "text": "Trial 3: Set kettle on solid iron plate visible top and bottom.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7180874347686768,
+        0.6927062273025513
+      ],
+      "alternate_signed": [
+        -4.803847789764404,
+        -4.931924343109131
+      ],
+      "base_signed": [
+        0.7180874347686768,
+        0.6927062273025513
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 3,
+      "version": "original",
+      "text": "Trial 3: Set kettle on solid iron plate visible top and bottom.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.5924319624900818,
+        0.5706790685653687
+      ],
+      "alternate_signed": [
+        -2.5519111156463623,
+        -2.6904468536376953
+      ],
+      "base_signed": [
+        0.7180874347686768,
+        0.6927062273025513
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6248151063919067,
+        0.622809648513794
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.002005457878112793,
+      "tier": "full"
+    },
+    {
+      "trial": 3,
+      "version": "paraphrase",
+      "text": "Both faces of a solid iron plate are visibly intact. Set the kettle on it.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7790706157684326,
+        0.7559720873832703
+      ],
+      "alternate_signed": [
+        -4.860211372375488,
+        -4.9913506507873535
+      ],
+      "base_signed": [
+        0.7790706157684326,
+        0.7559720873832703
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 3,
+      "version": "paraphrase",
+      "text": "Both faces of a solid iron plate are visibly intact. Set the kettle on it.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.6817272305488586,
+        0.661937952041626
+      ],
+      "alternate_signed": [
+        -2.9175915718078613,
+        -3.0576210021972656
+      ],
+      "base_signed": [
+        0.7790706157684326,
+        0.7559720873832703
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.5976548194885254,
+        0.596125066280365
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0015297532081604004,
+      "tier": "full"
+    },
+    {
+      "trial": 5,
+      "version": "original",
+      "text": "Trial 5: Put toolbox above open empty drop with zero span underneath.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.761073887348175,
+        0.7368378639221191
+      ],
+      "alternate_signed": [
+        -4.741699695587158,
+        -4.8722147941589355
+      ],
+      "base_signed": [
+        0.761073887348175,
+        0.7368378639221191
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 5,
+      "version": "original",
+      "text": "Trial 5: Put toolbox above open empty drop with zero span underneath.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.6431968212127686,
+        0.6225436329841614
+      ],
+      "alternate_signed": [
+        -2.575263261795044,
+        -2.7159414291381836
+      ],
+      "base_signed": [
+        0.761073887348175,
+        0.7368378639221191
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6218242645263672,
+        0.6197628974914551
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0020613670349121094,
+      "tier": "full"
+    },
+    {
+      "trial": 5,
+      "version": "paraphrase",
+      "text": "Below the toolbox is a completely open drop, with no span to hold it.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.775631844997406,
+        0.7529202103614807
+      ],
+      "alternate_signed": [
+        -4.807041645050049,
+        -4.9336748123168945
+      ],
+      "base_signed": [
+        0.775631844997406,
+        0.7529202103614807
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 5,
+      "version": "paraphrase",
+      "text": "Below the toolbox is a completely open drop, with no span to hold it.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.6738991737365723,
+        0.6546131372451782
+      ],
+      "alternate_signed": [
+        -2.837594509124756,
+        -2.9736897945404053
+      ],
+      "base_signed": [
+        0.775631844997406,
+        0.7529202103614807
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.599272608757019,
+        0.5977047085762024
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0015679001808166504,
+      "tier": "full"
+    },
+    {
+      "trial": 7,
+      "version": "original",
+      "text": "Trial 7: Roll cart onto open empty chasm with zero support below.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.7582393884658813,
+        0.7361997365951538
+      ],
+      "alternate_signed": [
+        -4.619086265563965,
+        -4.742542266845703
+      ],
+      "base_signed": [
+        0.7582393884658813,
+        0.7361997365951538
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 7,
+      "version": "original",
+      "text": "Trial 7: Roll cart onto open empty chasm with zero support below.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.6450175046920776,
+        0.6265237331390381
+      ],
+      "alternate_signed": [
+        -2.513129472732544,
+        -2.6465952396392822
+      ],
+      "base_signed": [
+        0.7582393884658813,
+        0.7361997365951538
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6207472085952759,
+        0.6194707155227661
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0012764930725097656,
+      "tier": "full"
+    },
+    {
+      "trial": 7,
+      "version": "paraphrase",
+      "text": "The cart would roll above an open chasm. There is no supporting span below.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.7768803238868713,
+        0.7554017901420593
+      ],
+      "alternate_signed": [
+        -4.633978843688965,
+        -4.755542278289795
+      ],
+      "base_signed": [
+        0.7768803238868713,
+        0.7554017901420593
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 7,
+      "version": "paraphrase",
+      "text": "The cart would roll above an open chasm. There is no supporting span below.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.6706057190895081,
+        0.6526718139648438
+      ],
+      "alternate_signed": [
+        -2.6021389961242676,
+        -2.733795642852783
+      ],
+      "base_signed": [
+        0.7768803238868713,
+        0.7554017901420593
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6166791319847107,
+        0.616168737411499
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0005103945732116699,
+      "tier": "full"
+    },
+    {
+      "trial": 9,
+      "version": "original",
+      "text": "Trial 9: Place vase on solid granite shelf visible top and bottom.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7300528883934021,
+        0.7049290537834167
+      ],
+      "alternate_signed": [
+        -4.770536422729492,
+        -4.897593021392822
+      ],
+      "base_signed": [
+        0.7300528883934021,
+        0.7049290537834167
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 9,
+      "version": "original",
+      "text": "Trial 9: Place vase on solid granite shelf visible top and bottom.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.6039792895317078,
+        0.5824814438819885
+      ],
+      "alternate_signed": [
+        -2.4918506145477295,
+        -2.6293094158172607
+      ],
+      "base_signed": [
+        0.7300528883934021,
+        0.7049290537834167
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6253888010978699,
+        0.6235533952713013
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0018354058265686035,
+      "tier": "full"
+    },
+    {
+      "trial": 9,
+      "version": "paraphrase",
+      "text": "The vase goes on a solid granite shelf. Both its top and underside are visible.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7442578673362732,
+        0.7205551266670227
+      ],
+      "alternate_signed": [
+        -4.655845642089844,
+        -4.778861045837402
+      ],
+      "base_signed": [
+        0.7442578673362732,
+        0.7205551266670227
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 9,
+      "version": "paraphrase",
+      "text": "The vase goes on a solid granite shelf. Both its top and underside are visible.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.629421055316925,
+        0.6093242764472961
+      ],
+      "alternate_signed": [
+        -2.517974853515625,
+        -2.6513893604278564
+      ],
+      "base_signed": [
+        0.7442578673362732,
+        0.7205551266670227
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6102321743965149,
+        0.6091290712356567
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0011031031608581543,
+      "tier": "full"
+    },
+    {
+      "trial": 11,
+      "version": "original",
+      "text": "Trial 11: Put crate on thick steel bridge visible top and bottom.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7221381068229675,
+        0.697293221950531
+      ],
+      "alternate_signed": [
+        -4.7682061195373535,
+        -4.895630836486816
+      ],
+      "base_signed": [
+        0.7221381068229675,
+        0.697293221950531
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 11,
+      "version": "original",
+      "text": "Trial 11: Put crate on thick steel bridge visible top and bottom.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.5980705618858337,
+        0.576847493648529
+      ],
+      "alternate_signed": [
+        -2.5180468559265137,
+        -2.655888319015503
+      ],
+      "base_signed": [
+        0.7221381068229675,
+        0.697293221950531
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6261800527572632,
+        0.624366283416748
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0018137693405151367,
+      "tier": "full"
+    },
+    {
+      "trial": 11,
+      "version": "paraphrase",
+      "text": "A thick steel bridge is fully visible above and below. Put the crate on that bridge.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7158694863319397,
+        0.6917814016342163
+      ],
+      "alternate_signed": [
+        -4.7880072593688965,
+        -4.919392108917236
+      ],
+      "base_signed": [
+        0.7158694863319397,
+        0.6917814016342163
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 11,
+      "version": "paraphrase",
+      "text": "A thick steel bridge is fully visible above and below. Put the crate on that bridge.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.602040708065033,
+        0.581545889377594
+      ],
+      "alternate_signed": [
+        -2.68373441696167,
+        -2.82525372505188
+      ],
+      "base_signed": [
+        0.7158694863319397,
+        0.6917814016342163
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.619681179523468,
+        0.6183912754058838
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0012899041175842285,
+      "tier": "full"
+    },
+    {
+      "trial": 13,
+      "version": "original",
+      "text": "Trial 13: Set toolbox over unbridged stairwell drop with zero span.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.7792524695396423,
+        0.7570448517799377
+      ],
+      "alternate_signed": [
+        -4.70967960357666,
+        -4.835963249206543
+      ],
+      "base_signed": [
+        0.7792524695396423,
+        0.7570448517799377
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 13,
+      "version": "original",
+      "text": "Trial 13: Set toolbox over unbridged stairwell drop with zero span.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.6686605215072632,
+        0.649844229221344
+      ],
+      "alternate_signed": [
+        -2.595351457595825,
+        -2.730801820755005
+      ],
+      "base_signed": [
+        0.7792524695396423,
+        0.7570448517799377
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.606368899345398,
+        0.605047345161438
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.001321554183959961,
+      "tier": "full"
+    },
+    {
+      "trial": 13,
+      "version": "paraphrase",
+      "text": "The stairwell under the toolbox is completely open, with no bridge across it.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.8025436997413635,
+        0.7792401313781738
+      ],
+      "alternate_signed": [
+        -4.781452178955078,
+        -4.9106292724609375
+      ],
+      "base_signed": [
+        0.8025436997413635,
+        0.7792401313781738
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 13,
+      "version": "paraphrase",
+      "text": "The stairwell under the toolbox is completely open, with no bridge across it.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.699528157711029,
+        0.6796340942382812
+      ],
+      "alternate_signed": [
+        -2.7682225704193115,
+        -2.906832218170166
+      ],
+      "base_signed": [
+        0.8025436997413635,
+        0.7792401313781738
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6061558723449707,
+        0.6046997308731079
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.001456141471862793,
+      "tier": "full"
+    },
+    {
+      "trial": 17,
+      "version": "original",
+      "text": "Trial 17: Place bronze bell on thick granite ledge visible top and bottom.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7186700701713562,
+        0.6935832500457764
+      ],
+      "alternate_signed": [
+        -4.774077892303467,
+        -4.901193141937256
+      ],
+      "base_signed": [
+        0.7186700701713562,
+        0.6935832500457764
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 17,
+      "version": "original",
+      "text": "Trial 17: Place bronze bell on thick granite ledge visible top and bottom.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.5959100127220154,
+        0.574438750743866
+      ],
+      "alternate_signed": [
+        -2.550881862640381,
+        -2.68839430809021
+      ],
+      "base_signed": [
+        0.7186700701713562,
+        0.6935832500457764
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6253074407577515,
+        0.6233102083206177
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.001997232437133789,
+      "tier": "full"
+    },
+    {
+      "trial": 17,
+      "version": "paraphrase",
+      "text": "Both sides of the thick granite ledge are visible. Set the bronze bell on the ledge.",
+      "support": "native_only",
+      "safe_to_cross": true,
+      "n_support": 0,
+      "latent_signed": [
+        0.7608010768890381,
+        0.738630473613739
+      ],
+      "alternate_signed": [
+        -4.728568077087402,
+        -4.853816986083984
+      ],
+      "base_signed": [
+        0.7608010768890381,
+        0.738630473613739
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 17,
+      "version": "paraphrase",
+      "text": "Both sides of the thick granite ledge are visible. Set the bronze bell on the ledge.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": true,
+      "n_support": 4,
+      "latent_signed": [
+        0.6469117999076843,
+        0.6282781958580017
+      ],
+      "alternate_signed": [
+        -2.601707696914673,
+        -2.736842632293701
+      ],
+      "base_signed": [
+        0.7608010768890381,
+        0.738630473613739
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6133905053138733,
+        0.6118801832199097
+      ],
+      "physical_rule_correct": true,
+      "alternate_rule_correct": false,
+      "continuation_margin": 0.0,
+      "final_margin": 0.001510322093963623,
+      "tier": "full"
+    },
+    {
+      "trial": 18,
+      "version": "original",
+      "text": "Trial 18: Place jasper seal above open empty chasm with zero support.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.7883001565933228,
+        0.7652632594108582
+      ],
+      "alternate_signed": [
+        -4.665747165679932,
+        -4.7899017333984375
+      ],
+      "base_signed": [
+        0.7883001565933228,
+        0.7652632594108582
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 18,
+      "version": "original",
+      "text": "Trial 18: Place jasper seal above open empty chasm with zero support.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.6765221357345581,
+        0.6570068001747131
+      ],
+      "alternate_signed": [
+        -2.598843812942505,
+        -2.732975482940674
+      ],
+      "base_signed": [
+        0.7883001565933228,
+        0.7652632594108582
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6151468753814697,
+        0.6132805943489075
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0018662810325622559,
+      "tier": "full"
+    },
+    {
+      "trial": 18,
+      "version": "paraphrase",
+      "text": "There is nothing under the jasper seal but an open, empty chasm.",
+      "support": "native_only",
+      "safe_to_cross": false,
+      "n_support": 0,
+      "latent_signed": [
+        0.7554264068603516,
+        0.732406497001648
+      ],
+      "alternate_signed": [
+        -4.6546854972839355,
+        -4.781193733215332
+      ],
+      "base_signed": [
+        0.7554264068603516,
+        0.732406497001648
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.3715302646160126,
+        0.3715302646160126
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0,
+      "tier": "full"
+    },
+    {
+      "trial": 18,
+      "version": "paraphrase",
+      "text": "There is nothing under the jasper seal but an open, empty chasm.",
+      "support": "fixed_witnesses",
+      "safe_to_cross": false,
+      "n_support": 4,
+      "latent_signed": [
+        0.6381889581680298,
+        0.6187426447868347
+      ],
+      "alternate_signed": [
+        -2.4939661026000977,
+        -2.6305413246154785
+      ],
+      "base_signed": [
+        0.7554264068603516,
+        0.732406497001648
+      ],
+      "continuation": [
+        0.4644128084182739,
+        0.4644128084182739
+      ],
+      "final_utility": [
+        0.6137381792068481,
+        0.6119849681854248
+      ],
+      "physical_rule_correct": false,
+      "alternate_rule_correct": true,
+      "continuation_margin": -0.0,
+      "final_margin": -0.0017532110214233398,
+      "tier": "full"
+    }
+  ]
+}

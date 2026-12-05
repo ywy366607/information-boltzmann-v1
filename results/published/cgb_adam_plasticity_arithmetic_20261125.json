@@ -1,0 +1,151 @@
+{
+  "purpose": "Optimizer arithmetic response, not a task or capability experiment",
+  "default_beta2_half_life_updates": 692.8005491785002,
+  "cases": {
+    "reverse": [
+      {
+        "new_evidence_updates": 1,
+        "gate": 0.96875,
+        "m": 0.7999999999999996,
+        "v": 0.6326722706538074,
+        "executed_direction": 0.7749999922499844
+      },
+      {
+        "new_evidence_updates": 6,
+        "gate": 0.0,
+        "m": 0.0628819999999999,
+        "v": 0.634505239694686,
+        "executed_direction": 0.0
+      },
+      {
+        "new_evidence_updates": 7,
+        "gate": 0.0,
+        "m": -0.04340620000000006,
+        "v": 0.6348707344549913,
+        "executed_direction": 0.0
+      },
+      {
+        "new_evidence_updates": 10,
+        "gate": 0.44900656482053247,
+        "m": -0.30264311979999997,
+        "v": 0.635965027228959,
+        "executed_direction": -0.13588874622901445
+      },
+      {
+        "new_evidence_updates": 20,
+        "gate": 0.9585689717875144,
+        "m": -0.7568466908188614,
+        "v": 0.6395890389907357,
+        "executed_direction": -0.7254897469640328
+      },
+      {
+        "new_evidence_updates": 50,
+        "gate": 0.9988367624838607,
+        "m": -0.9896924495853597,
+        "v": 0.6502460424955616,
+        "executed_direction": -0.9885411923131009
+      },
+      {
+        "new_evidence_updates": 100,
+        "gate": 0.9999940969965418,
+        "m": -0.9999468772022247,
+        "v": 0.6673120671375927,
+        "executed_direction": -0.9999409645130205
+      },
+      {
+        "new_evidence_updates": 693,
+        "gate": 0.9999999999999999,
+        "m": -0.9999999999999994,
+        "v": 0.8161889708780998,
+        "executed_direction": -0.9999999900000186
+      },
+      {
+        "new_evidence_updates": 1000,
+        "gate": 0.9999999999999999,
+        "m": -0.9999999999999994,
+        "v": 0.8648000746024999,
+        "executed_direction": -0.9999999900000013
+      },
+      {
+        "new_evidence_updates": 1500,
+        "gate": 0.9999999999999999,
+        "m": -0.9999999999999994,
+        "v": 0.9180176118921535,
+        "executed_direction": -0.9999999900000186
+      }
+    ],
+    "scale_drop": [
+      {
+        "new_evidence_updates": 1,
+        "gate": 0.9939634220701871,
+        "m": 90.09999999999994,
+        "v": 6316.72370653807,
+        "executed_direction": 0.8962695729961927
+      },
+      {
+        "new_evidence_updates": 6,
+        "gate": 0.9528281911099218,
+        "m": 53.61265899999997,
+        "v": 6285.208182116781,
+        "executed_direction": 0.513262716346404
+      },
+      {
+        "new_evidence_updates": 7,
+        "gate": 0.9418833082372189,
+        "m": 48.351393099999974,
+        "v": 6278.923973934665,
+        "executed_direction": 0.45793742066609544
+      },
+      {
+        "new_evidence_updates": 10,
+        "gate": 0.9019849143869229,
+        "m": 35.51916556989999,
+        "v": 6260.109029506859,
+        "executed_direction": 0.3229146116036826
+      },
+      {
+        "new_evidence_updates": 20,
+        "gate": 0.6578178729962914,
+        "m": 13.036088804466354,
+        "v": 6197.798849337875,
+        "executed_direction": 0.08711335640806026
+      },
+      {
+        "new_evidence_updates": 50,
+        "gate": 0.0,
+        "m": 1.5102237455246912,
+        "v": 6014.565501297735,
+        "executed_direction": 0.0
+      },
+      {
+        "new_evidence_updates": 100,
+        "gate": 0.9856134629896418,
+        "m": 1.0026295784898713,
+        "v": 5721.137350365918,
+        "executed_direction": 0.01067260513446892
+      },
+      {
+        "new_evidence_updates": 693,
+        "gate": 1.0,
+        "m": 1.000000000000001,
+        "v": 3161.3921550237264,
+        "executed_direction": 0.016067791043609485
+      },
+      {
+        "new_evidence_updates": 1000,
+        "gate": 1.0,
+        "m": 1.000000000000001,
+        "v": 2325.587298310003,
+        "executed_direction": 0.019283751918249457
+      },
+      {
+        "new_evidence_updates": 1500,
+        "gate": 1.0,
+        "m": 1.000000000000001,
+        "v": 1410.5807931869406,
+        "executed_direction": 0.02551094364570498
+      }
+    ]
+  },
+  "live_latest_cycle": 7278
+}

@@ -572,10 +572,19 @@ def test_clean_english_sidecar_routing_and_cursor_roundtrip(tmp_path):
     assert info['source'] == 'text'
     assert b'little bird' in bytes(resp) or b'sunny garden' in bytes(resp)
     st = port.state_dict()
-    assert st['mother_unified_port']['english_sidecar_cursor'] == port.english_sidecar.cursor
+    world_state = st['mother_unified_port']
+    cursor = world_state['book_streams']['english']['cursor']
+    assert cursor == port.english_sidecar.cursor
     port2 = UnifiedWorldPort(_FakeBaseWorld(), caregiver=None, english_corpus=en_bin)
     port2.load_state_dict(st)
-    assert port2.english_sidecar.cursor == port.english_sidecar.cursor
+    assert port2.english_sidecar.cursor == cursor
+
+    # Flat cursor-only checkpoints predate edition and exposure metadata.
+    world_state.pop('book_streams')
+    world_state['english_sidecar_cursor'] = cursor
+    legacy = UnifiedWorldPort(_FakeBaseWorld(), caregiver=None, english_corpus=en_bin)
+    legacy.load_state_dict(st)
+    assert legacy.english_sidecar.cursor == cursor
 
 
 def test_self_cons_holdout_exclusion_and_scale_invariance():

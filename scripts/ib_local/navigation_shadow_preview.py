@@ -144,6 +144,9 @@ class ShadowPreviewEngine(QuestionContextEngine):
     def step(self, directions, age_ablate=False):
         previous = self.internal_pending
         row = super().step(directions, age_ablate)
+        return self.settle_shadow_prediction(row, previous)
+
+    def settle_shadow_prediction(self, row, previous):
         outcome_score = None
         if (previous is not None and 'shadow_candidates' in previous and self._internal_label is not None
                 and previous.get('shadow_outcome_kind', 'decision') == 'decision'):

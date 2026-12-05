@@ -1,0 +1,50 @@
+{
+  "source": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_memory_expansion_12940_20261130\\last.pt.gz",
+  "source_sha256": "06b769ae391cc0e68307c3ed06516a3213466a15227d64863994ac11be4d8bf5",
+  "scope": "same restored 31M weights, physical anchor, old work cells, read identities, byte and table row; zero-padded capacity layouts; warm eight, alternate AB/BA ten repetitions; no growth/whole-life speed claim",
+  "slots": {
+    "old": 8,
+    "expanded": 32
+  },
+  "samples": {
+    "8": [
+      0.0028109000049880706,
+      0.0028498000028776005,
+      0.002831700003298465,
+      0.0030218000028980896,
+      0.002853799996955786,
+      0.0029454000032274053,
+      0.0029481000019586645,
+      0.0028898000018671155,
+      0.0029121999978087842,
+      0.0028904999999213032
+    ],
+    "32": [
+      0.004611099997418933,
+      0.004604900001140777,
+      0.004672700000810437,
+      0.004644100001314655,
+      0.004772100000991486,
+      0.00470340000174474,
+      0.004647599998861551,
+      0.0046681000021635555,
+      0.004832600003283005,
+      0.004634099997929297
+    ]
+  },
+  "median_seconds": {
+    "8": 0.0028901500008942094,
+    "32": 0.004657850000512553
+  },
+  "fused_step": true,
+  "handover_capture": false,
+  "world_events": 0,
+  "optimizer_updates": 0,
+  "paid_calls": 0,
+  "code_sha256": {
+    "scripts/benchmark_expanded_memory_decode.py": "824430d1bd592ff44fa93a253e558e6304d9f5593c65819972c62e54f6e9f13f",
+    "scripts/ib_local/relation_read_adoption.py": "88d3cdc15297487e5937d19442c2ca8b89ff4211d66814c422d92debbcb3ea25",
+    "scripts/ib_local/past_present_coevolution.py": "54bac6b83ee409f6be25e57a2c1200c68f858e9574d4cf3b580babcb8263cbc2",
+    "scripts/ib_local/coev_decode_fused.py": "8ab9a42a8946cb05832842f7e6f1bdb31eed6f49da3b69ce253425ea573688f0"
+  }
+}

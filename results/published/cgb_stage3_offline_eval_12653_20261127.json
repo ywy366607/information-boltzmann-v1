@@ -1,0 +1,137 @@
+{
+  "cycle": 12653,
+  "source": "E:\\mengli-v21-live-20261127-r2\\body\\last.pt.gz",
+  "stage2_induction": {
+    "ran": true,
+    "groups_considered": 15,
+    "candidates_evaluated": 24,
+    "induced": 12,
+    "split_count": 0,
+    "rejected_negative_transfer": 12,
+    "rejected_dl": 0,
+    "replay_bytes": 172032,
+    "elapsed_ms": 811.4193999790587,
+    "stopped_budget": true,
+    "active_templates": 14
+  },
+  "stage3_step": {
+    "ran": true,
+    "stagnation": {
+      "consecutive_stagnant": 0,
+      "total_windows": 1,
+      "total_discoveries": 1,
+      "current_wait": 0,
+      "wait_times": [
+        1
+      ],
+      "regime": "local_refine",
+      "switches": 0,
+      "last_clock": 12653,
+      "last_positive_clock": 12653,
+      "voi_multiplier": 1.0,
+      "p50_wait": 1.0,
+      "p90_wait": 1.0,
+      "unresolved_rate": 0.0
+    },
+    "proposal_count": 14,
+    "voi_cues": {
+      "mother": {
+        "voi": 0.014364012517035007,
+        "raw_voi": 0.014364012517035007,
+        "disagreement": 0.40032076835632324,
+        "noise_var": 0.09906000643968582
+      },
+      "book": {
+        "voi": 0.014364298433065414,
+        "raw_voi": 0.014364298433065414,
+        "disagreement": 0.4003249704837799,
+        "noise_var": 0.09905998408794403
+      }
+    },
+    "stop_context": {
+      "open_concern_pressure": 1.0,
+      "byte_coverage": 0.0,
+      "cue_known_ratio": 0.0,
+      "expected_marginal_voi": 0.014363310571334572,
+      "stop_logit_bias": -1.2114906484570676
+    },
+    "recall": {
+      "recalled_episode_ids": [
+        8612,
+        8610,
+        8396,
+        8459
+      ],
+      "scores": [
+        1.3544510453939438,
+        1.0087900161743164,
+        0.8841856047511101,
+        0.6926765963435173
+      ],
+      "in_scope_count": 74,
+      "out_of_scope_filtered": 0,
+      "replay_bytes": 227328,
+      "compute_ms": 1191.3247000193223
+    },
+    "plasticity": {
+      "applied": false,
+      "reason": "no_budget_capable_optimizer",
+      "per_group_budgets": {},
+      "telemetry": {
+        "has_cpd_state": false,
+        "active_param_count": 0,
+        "mean_coherence_k": 0.0,
+        "mean_residual_energy": 0.0,
+        "oscillating_fraction": 0.0,
+        "group_coherence": {}
+      }
+    }
+  },
+  "gaze_in_selected": [
+    "mother",
+    "book"
+  ],
+  "gaze_out_selected": [
+    "book",
+    "mother"
+  ],
+  "water_recall": {
+    "recalled_episode_ids": [
+      8612,
+      8610,
+      8396,
+      8459
+    ],
+    "scores": [
+      1.3544510453939438,
+      1.0087900161743164,
+      0.8841856047511101,
+      0.6926765963435173
+    ],
+    "in_scope_count": 74,
+    "out_of_scope_filtered": 0,
+    "replay_bytes": 227328,
+    "compute_ms": 1133.5289999842644
+  },
+  "stagnation_escalation_trace": [
+    {
+      "step": 1,
+      "regime": "local_refine",
+      "consecutive": 1,
+      "voi_mult": 1.0
+    },
+    {
+      "step": 2,
+      "regime": "local_refine",
+      "consecutive": 2,
+      "voi_mult": 1.0
+    },
+    {
+      "step": 3,
+      "regime": "disambiguate_experiment",
+      "consecutive": 3,
+      "voi_mult": 1.75
+    }
+  ],
+  "checkpoint_roundtrip_ok": true
+}

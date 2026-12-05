@@ -232,7 +232,7 @@ class CausalArchive:
             return
         if table == 'episodes':
             protected = [v['id'] for v in self.hot.values()]
-            from scripts.ib_local.event_world_runtime import pending_expressions
+            from scripts.ib_local.event_participation import pending_expressions
             for pending in pending_expressions(self.engine):
                 finite = (pending.get('causal_use') or {}).get('finite') or {}
                 for fact in finite.get('facts', ()):
@@ -532,8 +532,10 @@ class CausalArchive:
                 for v in value:
                     visit(v)
 
-        for name in ('prev', 'internal_pending', '_retained_question_receipt', '_event_pending_expression', '_event_deferred_expressions'):
+        from scripts.ib_local.event_participation import pending_expressions
+        for name in ('prev', 'internal_pending', '_retained_question_receipt'):
             visit(getattr(self.engine, name, None))
+        visit(pending_expressions(self.engine))
         return episodes, relations
 
     @torch.no_grad()
@@ -576,6 +578,26 @@ class CausalArchive:
         payloads = {eid: payload for _, eid, payload in edges}
         # All referenced rows are fetched before any workset writes.
         decoded = {eid: self._unpack(payloads[eid]) for eid in missing}
+        program = None
+        if hasattr(bank, 'program_owner'):
+            from scripts.ib_local.generative_relations import EXTRA_FIELDS
+            metadata = self.db.execute('SELECT payload FROM relation_program WHERE relation_id=?', (rid,)).fetchone()
+            if metadata is not None:
+                program = {}
+                evidence_fields = {'program_scores', 'program_score_valid', 'scope_axes',
+                                   'scope_bounds', 'scope_signs', 'scope_valid', 'support_episode_ids'}
+                for name, value in json.loads(metadata[0]).items():
+                    field = getattr(bank, name)[index]
+                    old = torch.as_tensor(value, device=field.device, dtype=field.dtype)
+                    if old.shape == field.shape:
+                        program[name] = old
+                    elif (name in evidence_fields and old.ndim == field.ndim and old.ndim > 0
+                          and old.shape[0] <= field.shape[0] and old.shape[1:] == field.shape[1:]):
+                        padded = torch.zeros_like(field)
+                        padded[:len(old)].copy_(old)
+                        program[name] = padded
+                    else:
+                        raise ValueError(f'cold relation field exceeds the declared live shape: {name}')
         for eid, slot in zip(missing, victims):
             fields = decoded[eid]
             next_version = max(int(m.read_credit_version[slot]), int(fields['read_credit_version']))+1
@@ -593,12 +615,9 @@ class CausalArchive:
                                                     device=bank.condition.device, dtype=bank.condition.dtype))
         bank.identity[index], bank.generation[index], bank.version[index] = rid, row[0], row[1]
         if hasattr(bank, 'program_owner'):
-            from scripts.ib_local.generative_relations import EXTRA_FIELDS
-            metadata = self.db.execute('SELECT payload FROM relation_program WHERE relation_id=?', (rid,)).fetchone()
-            if metadata is not None:
-                for name, value in json.loads(metadata[0]).items():
-                    field = getattr(bank, name)
-                    field[index].copy_(torch.as_tensor(value, device=field.device, dtype=field.dtype))
+            if program is not None:
+                for name, value in program.items():
+                    getattr(bank, name)[index].copy_(value)
             else:
                 for name in EXTRA_FIELDS:
                     getattr(bank, name)[index].zero_()

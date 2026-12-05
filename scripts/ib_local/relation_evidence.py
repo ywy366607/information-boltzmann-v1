@@ -11,6 +11,10 @@ def evidence_key(evidence):
 
 def excludes_evidence(model,evidence,*,exclude=-1,exclude_fact=''):
     """Stable identity wins; a bare cache address needs its current event tag."""
+    if isinstance(exclude_fact, frozenset):
+        if evidence.fact_id in exclude_fact:
+            return True
+        exclude_fact = ''
     if getattr(model,'joint_relation_update_revision',1)<4:
         return ((exclude>=0 and evidence.slot==exclude) or
                 bool(exclude_fact and evidence.fact_id==exclude_fact))

@@ -1,0 +1,86 @@
+{
+  "source": "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz",
+  "source_sha256": "88ca23ffd1eab408f25d0162336839381d235c844c3f4fc49d582549d0c5ef67",
+  "parameters": 31575259,
+  "parent": "unknown:6890",
+  "goal": "episode:8674",
+  "goal_kind": "previously observed raw response operand",
+  "menu_sizes": {
+    "5": 5,
+    "6": 6
+  },
+  "application": {
+    "origin": "unknown:6890",
+    "version": 1,
+    "goal": "episode:8674"
+  },
+  "inherited_actual_facts": [
+    "episode:8673"
+  ],
+  "own_actual_facts": 0,
+  "concrete_action_index": 1,
+  "concrete_action_candidates": 2,
+  "learning_queries": [
+    "episode:8673"
+  ],
+  "replay_learning": {
+    "queries": 1,
+    "innovation_used": false,
+    "compressed": 0,
+    "predictive_loss": 0.23334473371505737,
+    "shared_compression_loss": -0.0,
+    "conditional_response_loss": -0.0,
+    "scope": "same actual revision; identity-held-out old real queries and original shared prior"
+  },
+  "gradient_parameters": [
+    "log_relation_ridge",
+    "encoder.weight",
+    "long_predictor.0.weight",
+    "long_predictor.0.bias",
+    "long_predictor.2.weight",
+    "long_predictor.2.bias",
+    "mother_from_boundary.weight",
+    "relation_basis.log_noise",
+    "relation_basis.condition.weight",
+    "relation_basis.condition.bias",
+    "relation_basis.action.weight",
+    "relation_basis.gate.weight",
+    "relation_basis.gate.bias"
+  ],
+  "seconds": {
+    "5": {
+      "samples": [
+        0.028307499997026753,
+        0.025843899995379616,
+        0.026961700001265854,
+        0.02675170000293292,
+        0.025868299999274313
+      ],
+      "median": 0.02675170000293292
+    },
+    "6": {
+      "samples": [
+        0.031502500001806766,
+        0.03066959999705432,
+        0.031058500004292,
+        0.03160270000080345,
+        0.03229490000376245
+      ],
+      "median": 0.031502500001806766
+    }
+  },
+  "component_protocol": "one warmup, alternating 5/6 order, fresh immutable preview per menu; not whole-life throughput",
+  "model_unchanged": true,
+  "optimizer_unchanged": true,
+  "sql_unchanged": true,
+  "source_unchanged": true,
+  "optimizer_steps": 0,
+  "world_calls": 0,
+  "scope": "actual-body application/inference/replay/gradient check; explicit real operands; not autonomous selection or C_epsilon result",
+  "full_verification_seconds": 76.41190419999475,
+  "code_sha256": {
+    "scripts/ib_local/shared_unknown_bindings.py": "9720899268c12c22ecce17dcc174f2ba14133eb30198b64dc45796d7122a2e00",
+    "scripts/ib_local/finite_use_value.py": "dc36a87e47eae133510a0f172011a0d607a253fdb1e8f2765515eec2b6136e00",
+    "scripts/ib_local/navigation_generative_cycle.py": "6ed88fdab5aa2594fd555b9e0bbd91b1408805241e6a570b765f04ea273220e8"
+  }
+}

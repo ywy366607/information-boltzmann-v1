@@ -1,0 +1,107 @@
+{
+  "scope": "native core ownership consolidation; no capability or throughput claim",
+  "backup": "D:\\mengli-rollback-archive\\core-cleanup-20261128-153906",
+  "backup_hashes_verified": true,
+  "tests": {
+    "unique": 119,
+    "passed": 119,
+    "records": [
+      "scratch/core-cleanup-tests.xml",
+      "scratch/core-cleanup-routing.xml",
+      "scratch/core-cleanup-numerics.xml",
+      "scratch/core-cleanup-ownership.xml",
+      "scratch/core-cleanup-new-invariants.xml"
+    ]
+  },
+  "restore": {
+    "source": "E:\\mengli-v21-live-20261127-r2\\body\\last.pt.gz",
+    "source_sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "source_unchanged": true,
+    "source_cycle": 12653,
+    "restored_cycle": 12653,
+    "model_parameters": 31575259,
+    "optimizer": "BudgetedAdamW",
+    "checks": {
+      "model_and_memory": true,
+      "optimizer": true,
+      "carried_state": true,
+      "byte_table": true,
+      "local_rng": true,
+      "gaze_dynamic": true,
+      "encoder_protection": true
+    },
+    "restore_exact": true,
+    "retired_modules_loaded": [],
+    "optimizer_updates": 0,
+    "world_steps": 0,
+    "paid_api_calls": 0,
+    "wall_seconds": 186.71828989998903,
+    "before": {
+      "model_and_memory": "3c9ce0d0866dec9906fe26803faf728a5d171e37be18e78078b82330ac43d60e",
+      "optimizer": "30e745c86890094d7f0302509de4d8a4d7fd01a4489bc022acbc6fc479732da9",
+      "carried_state": "bca294d7dd933a10e26607dfb5c65efe02c8cbd289dcb2775711007d90b75896",
+      "byte_table": "041ac724f9c1aec751e15a617250d9d40264b40b5239ea35420212c3499977a3",
+      "local_rng": "4c09cf864c83a53b12530fd7c57f229b10c07839190e2585c5e8dcad21a1066a",
+      "gaze_dynamic": "a77aa8dad4f5e96592dd05b8130a08e6cf7456a37201cdf2b778e34b63bbf6d7",
+      "encoder_protection": "28a6f61256100b54dba112137d298719ad8910e231e515a665cc3d76fdca9911"
+    },
+    "after": {
+      "model_and_memory": "3c9ce0d0866dec9906fe26803faf728a5d171e37be18e78078b82330ac43d60e",
+      "optimizer": "30e745c86890094d7f0302509de4d8a4d7fd01a4489bc022acbc6fc479732da9",
+      "carried_state": "bca294d7dd933a10e26607dfb5c65efe02c8cbd289dcb2775711007d90b75896",
+      "byte_table": "041ac724f9c1aec751e15a617250d9d40264b40b5239ea35420212c3499977a3",
+      "local_rng": "4c09cf864c83a53b12530fd7c57f229b10c07839190e2585c5e8dcad21a1066a",
+      "gaze_dynamic": "a77aa8dad4f5e96592dd05b8130a08e6cf7456a37201cdf2b778e34b63bbf6d7",
+      "encoder_protection": "28a6f61256100b54dba112137d298719ad8910e231e515a665cc3d76fdca9911"
+    },
+    "private_checkpoint": "D:\\information-boltzmann-v1\\scratch\\core-cleanup-restore-accepted\\saved\\last.pt.gz"
+  },
+  "code_sha256": {
+    "scripts\\ib_local\\encoder_subspace_metric.py": "da63faf2fd99b83ed0f24315d493c3fe5b14d54f9693f54d6e8ffb7a1a46c901",
+    "scripts\\ib_local\\encoder_memory_anchors.py": "43b439f1182ee2630323f9e37005b73d00f854c4059ae2074f6245c6fde3f08e",
+    "scripts\\ib_local\\gaze_pointer.py": "f94b10f26bd607edc29e4ef35768b53099e26db9146dd9654b2759c98030a4bd",
+    "scripts\\ib_local\\gaze_legacy.py": "245cefe6e06397a4ddc09f84bd58ffb0a72e87ef6c13ac3f48cf8583490ef623",
+    "scripts\\ib_local\\gaze_checkpoint.py": "1802b391457a40115271739534489a649bc8114097d5f5972b587f615fc885cd",
+    "scripts\\ib_local\\gaze_sensory.py": "74ede6e159cc6ad7ec2d0297f11787b613a9dd3f6a23de4b5cdfdb19d46e4da8",
+    "scripts\\ib_local\\unified_world_port.py": "3ba0c730b9e842ad6633b6a00878e52b162d584141178fa931c593ec760dbd3d",
+    "scripts\\ib_local\\world_streams.py": "0d6bcf0accd33b967dbb58e9cefc99ab7bdf2b0ceeba59484b8da1e0fbd76ed0",
+    "scripts\\ib_local\\legacy_world_routing.py": "40bb2d9e26cf570bc87c7bf125cba57d104e7a21cda7eb78b81af2da081eda16",
+    "scripts\\ib_local\\world_learning_cycle.py": "d095bf3afb23d6cccd7c4d2218ed06db64399e6dddd50f0a5c6204da380a65f5",
+    "scripts\\ib_local\\persistent_rhythm.py": "93bb9077ea1cc2ff074f584fc0fed0095ef8a6e098233409b65337c27f1b7c4e",
+    "scripts\\ib_local\\legacy_external_task.py": "12e3e9e9ca90a3a31633087c55a45382b81ef7db0e71df63bb38bd8b60197c0c",
+    "scripts\\ib_local\\run_mother_continuation.py": "6e4dd9a2ce8003b01a758e0757fb9ffe00d690cf2b3473b2b43be7a5e9818cd7",
+    "scripts\\ib_local\\continuation_migrations.py": "49c3e24eef78e8e73d69b8f8b26e109c7e8d6203fe92032ae464d9dd65071297",
+    "scripts\\ib_local\\plasticity_contract.py": "987500e42100e24cfce7bbc72127aef61ce5ca3963e0daee7c6010b134727b01",
+    "scripts\\ib_local\\run_navigation_residual_wood.py": "249cbbad533b40e7ee89e1815375c674390f99e087fd27e3b06ba3add79cace1",
+    "scripts\\ib_local\\retrieved_table_credit.py": "9cf9c5db873632e9d416b8c21db49da84d0cf609b62c189d64a57157c56597f0"
+  },
+  "principal_file_lines": {
+    "encoder_subspace_metric": {
+      "before": 633,
+      "after": 438
+    },
+    "gaze_pointer": {
+      "before": 1952,
+      "after": 1042
+    },
+    "unified_world_port": {
+      "before": 2745,
+      "after": 1514
+    },
+    "run_mother_continuation": {
+      "before": 1118,
+      "after": 905
+    },
+    "persistent_rhythm": {
+      "before": 255,
+      "after": 164
+    }
+  },
+  "dashboard_binding": "E:\\mengli-v21-live-20261127-r2\\body",
+  "temporary_cleanup": {
+    "status": "automatic_approval_rejected",
+    "reason": "blocked by policy",
+    "retained": "scratch/core-cleanup-restore",
+    "scope": "failed zero-update validation copies; source and accepted checkpoint unchanged"
+  }
+}

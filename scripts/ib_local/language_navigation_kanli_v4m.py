@@ -12,6 +12,7 @@ import torch
 import torch.nn.functional as F
 
 from scripts.ib_local.language_navigation_kanli_v4l import LiveSigregBody, LiveTargetEngine
+from scripts.ib_local.body_weight_update import step_optimizer
 
 
 class WoodObservationBody(LiveSigregBody):
@@ -148,17 +149,8 @@ class WoodCalibratedEngine(LiveTargetEngine):
                           wood_replay_samples=0 if self._wood_replay is None else len(self._wood_replay[0]))
 
     def step(self, directions, age_ablate=False):
-        original_take = self.world.take
-        def observed_take(*args, **kwargs):
-            response, heldout, info = original_take(*args, **kwargs)
-            self._wood_match = info['match'] > 0
-            return response, heldout, info
-        self.world.take = observed_take
         confidence_used = self.wood_confidence
-        try:
-            result = super().step(directions, age_ablate)
-        finally:
-            self.world.take = original_take
+        result = super().step(directions, age_ablate)
         choice = self._pending_record['choice']
         prediction = self._wood_predictions[choice].astype(np.float64)
         target = np.array([float(self.model._wood_nll[0])/3., float(self.model._wood_nll[1])/3.,
@@ -195,7 +187,7 @@ class WoodCalibratedEngine(LiveTargetEngine):
         g_loss.backward()
         torch.nn.utils.clip_grad_norm_(list(self.model.encoder.parameters())+
                                       list(self.model.kanli.outcome.parameters()), 1.)
-        self.optimizer.step()
+        step_optimizer(self)
         # Attach the same observed label to the same bounded episode slot.
         # Merge only when every contributing episode already had a label;
         # otherwise the averaged source/action and target would be misaligned.

@@ -178,6 +178,9 @@ class EpisodicWoodEngine(WaterReplyEngine):
 
     def step(self, directions, age_ablate=False):
         row = super().step(directions, age_ablate)
+        return self.finish_episodic_read(row)
+
+    def finish_episodic_read(self, row):
         choice, forecast = self._pending_record['choice'], self._forecast
         target = forecast['raw'].new_tensor(row['wood_target'])
         read = self._episodic_decision_read

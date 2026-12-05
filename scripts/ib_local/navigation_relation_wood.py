@@ -112,25 +112,24 @@ class RelationWoodEngine(MomentumWoodEngine):
         relation_delta, packet_r = local_relation(self.model, source, actions,
             ridge=self.relation_ridge, scale=self.relation_scale)
         latent = self._internal_next_latent + relation_delta
-        current = self.model.encoder(source)
         valid = self.reward_label_valid(wood=True)
         future, packet = continuation(self.model, latent, reward_valid=valid)
-        blind, blind_packet = continuation(self.model, current, reward_valid=valid)
+        blind, blind_support = self._internal_packet['blind'], self._internal_packet['blind_support']
         wrong, _ = continuation(self.model, latent, reward_valid=valid, shuffle=True)
         baseline = self._gain_forecast['mean'] + self.gamma*blind.cpu().numpy()
         delta = self.gamma*(future-blind).cpu().numpy()
-        eligible = (packet['support'] & blind_packet['support']).cpu().numpy() & (delta != 0)
+        eligible = (packet['support'] & blind_support).cpu().numpy() & (delta != 0)
         self._internal_forecast = gain_forecast(self.internal_gain_state, baseline, delta, eligible)
         self._internal_next_latent = latent.detach().clone()
         self._internal_packet.update(next_latent=latent.detach().clone(), future=future.cpu().tolist(),
-            blind=blind.cpu().tolist(), shuffled=wrong.cpu().tolist(),
+            shuffled=wrong.cpu().tolist(),
             support=packet['support'].cpu().tolist(), slots=packet['slots'].cpu().tolist(),
             weights=packet['weights'].cpu().tolist())
         self._internal_offset = values.new_tensor(self._internal_forecast['offset'])
         # For the P ablation, hold the new relation fixed and remove only P.
         without_p, without_packet = continuation(self.model, latent-p_delta, reward_valid=valid)
         without_delta = self.gamma*(without_p-blind).cpu().numpy()
-        without_eligible = (without_packet['support'] & blind_packet['support']).cpu().numpy() & (without_delta != 0)
+        without_eligible = (without_packet['support'] & blind_support).cpu().numpy() & (without_delta != 0)
         old = gain_forecast(self.internal_gain_state, baseline, without_delta, without_eligible)
         self._momentum_without_offset = values.new_tensor(old['offset'])
         self._relation_prediction_delta = float(relation_delta.norm())
@@ -168,6 +167,9 @@ class RelationWoodEngine(MomentumWoodEngine):
 
     def step(self, directions, age_ablate=False):
         result = super().step(directions, age_ablate)
+        return self.finish_relation_read(result)
+
+    def finish_relation_read(self, result):
         receipt = self._relation_decision_receipt
         choice = self._pending_record['choice']
         self.internal_pending['relation_slots'] = receipt['slots'][choice].detach().clone()

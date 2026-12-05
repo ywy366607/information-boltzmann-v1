@@ -214,6 +214,21 @@ function apply(ctx) {
   ctx.slots.inject('conversation.view', () => ctx.slots.register({
     name: 'conversation.view', id: 'umwelt-trajectory', order: 1, label: () => '界膜轨迹',
   }, UmweltTrajectoryView));
+  function BodyCtView() {
+    const [url, setUrl] = React.useState(null);
+    React.useEffect(() => {
+      const page = URL.createObjectURL(new Blob([bodyCtDocument], { type: 'text/html;charset=utf-8' }));
+      setUrl(page);
+      return () => URL.revokeObjectURL(page);
+    }, []);
+    return h('section', { className: 'umwelt-traj' },
+      h('h2', null, '梦漓 · 身体 CT'),
+      h('p', null, '查看全身架构、连续边界拍、实际输入输出和跨拍事件。'),
+      url && h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, '在新标签页打开身体 CT'));
+  }
+  ctx.slots.inject('conversation.view', () => ctx.slots.register({
+    name: 'conversation.view', id: 'mengli-body-ct', order: 3, label: () => '身体 CT',
+  }, BodyCtView));
 
   const planId = '@mengli/native-family-client/plan';
   ctx.effect(() => ctx.sidebarRightTabs.register({ id: planId, kind: 'mengli-family-plan', keepMounted: true, title: () => '育儿计划' }));

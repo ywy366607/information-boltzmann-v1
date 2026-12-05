@@ -1,0 +1,68 @@
+{
+  "failed": {
+    "branch": "mengli-740a14e93cb500edf69cf620",
+    "usage_totals": {
+      "reply_usage": {
+        "prompt_tokens": 32942,
+        "completion_tokens": 238,
+        "cache_hit_tokens": 28032,
+        "cache_miss_tokens": 4910,
+        "total_tokens": 33180
+      },
+      "summary_usage": null,
+      "source_counts": {
+        "api": 10,
+        "local": 0,
+        "shared": 0
+      },
+      "api_calls": 10,
+      "failures": 0
+    },
+    "pending": null,
+    "turns": 18
+  },
+  "literal": {
+    "branch": "mengli-5663a5687b1ac2a7e3082177",
+    "usage_totals": {
+      "reply_usage": {
+        "prompt_tokens": 149800,
+        "completion_tokens": 552,
+        "cache_hit_tokens": 143360,
+        "cache_miss_tokens": 6440,
+        "total_tokens": 150352
+      },
+      "summary_usage": null,
+      "source_counts": {
+        "api": 25,
+        "local": 5,
+        "shared": 0
+      },
+      "api_calls": 25,
+      "failures": 0
+    },
+    "pending": null,
+    "turns": 38
+  },
+  "exchange": {
+    "branch": "mengli-ddf690ba27f4be353cd89ff4",
+    "usage_totals": {
+      "reply_usage": {
+        "prompt_tokens": 137435,
+        "completion_tokens": 657,
+        "cache_hit_tokens": 129408,
+        "cache_miss_tokens": 8027,
+        "total_tokens": 138092
+      },
+      "summary_usage": null,
+      "source_counts": {
+        "api": 27,
+        "local": 0,
+        "shared": 0
+      },
+      "api_calls": 27,
+      "failures": 0
+    },
+    "pending": null,
+    "turns": 35
+  }
+}

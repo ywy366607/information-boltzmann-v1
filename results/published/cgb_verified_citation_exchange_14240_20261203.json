@@ -1,0 +1,340 @@
+{
+  "seed": 14240,
+  "shelf_size": 12,
+  "corpus_setup_seconds": 2.881786900001316,
+  "checkpoint_sha256": "554f36f4e2e5cabad40262f2dc59e6c0cefa137e8799f20f7fcda647d83b7fbd",
+  "total_seconds": 711.4773511999992,
+  "raw_report": "E:\\mengli-citation-exchange-linked-14240-20261203\\result.json",
+  "raw_sha256": "f0331e983f7134d076380232fb30d04fd38ee7e46d1f99cbc9bfc45357f5c154",
+  "source_cycle": 14240,
+  "task": "Find the source of a later passage on a shuffled 12-document shelf.",
+  "exposure": "Frozen body reads two passages from each real article. The gaze actor can select a witnessed span or STOP, then use or decline the returned URL.",
+  "splits": "256 distinct practice articles and 44 held-out articles. Training excludes all held-out URL hosts. The validation catalogue indexes the 44 held-out documents.",
+  "partner": "Local lexical index sees only the selected text. The verifier checks real source bytes and the adjudicator compares SHA-256. Zero paid calls.",
+  "work_units": "One shelf item opened or one catalogue query. Equal unit price is an explicit convention. Bytes, postings and wall time also reported.",
+  "work_comparison": "Verified actor compares actual verified source rank to the exactly reconstructible rank under forwarding the actual returned URL. Public shelf metadata; unopened page contents withheld.",
+  "controls": "Frozen and learn use the same practice exposure. Learn updates the native actor on realized work. Verified also uses the exact no-contact baseline and estimates saved page opens for full/partial references. Their difference includes both changes.",
+  "caveats": [
+    "The second passage is new; its ground-truth source is the same article as the earlier passage by task construction.",
+    "Exhaustive verification guarantees equal correctness under the chosen search contract. This is a work comparison, not a dialogue comprehension score.",
+    "Each unseen article still requires at least one real page open. This activity alone cannot establish a change of scaling exponent.",
+    "Elapsed times are single-run measurements, sensitive to host load and cache. Setup and partner cost are included separately.",
+    "The learned policy is persisted separately and is only used by the activity that declares its work units. No update to the production mother session."
+  ],
+  "arms": {
+    "whole": {
+      "restore_seconds": 22.79852319999918,
+      "total_seconds": 50.066071699999156,
+      "phases": {
+        "validation": {
+          "index_seconds": 0.14002370000162045,
+          "total_seconds": 27.215495800002827,
+          "policy_version": 1054,
+          "trials": 44,
+          "correct": 44,
+          "work": 88,
+          "catalog_calls": 44,
+          "pages": 44,
+          "forwarded": 44,
+          "quote_is_full": 44,
+          "first_page_correct": 44,
+          "postings": 5895,
+          "archive_bytes": 288936,
+          "wire_bytes": 16802,
+          "sent_bytes": 5294,
+          "updated": 0,
+          "catalog_seconds": 0.003538200013281312
+        }
+      },
+      "inclusive_seconds": 52.94785860000047
+    },
+    "scan": {
+      "restore_seconds": 20.553814899998542,
+      "total_seconds": 40.47680029999901,
+      "phases": {
+        "validation": {
+          "index_seconds": 0.0004743999998026993,
+          "total_seconds": 19.870175199997902,
+          "policy_version": 1054,
+          "trials": 44,
+          "correct": 44,
+          "work": 308,
+          "catalog_calls": 0,
+          "pages": 308,
+          "forwarded": 0,
+          "quote_is_full": 0,
+          "first_page_correct": 3,
+          "postings": 0,
+          "archive_bytes": 1997336,
+          "wire_bytes": 8368,
+          "sent_bytes": 0,
+          "updated": 0,
+          "catalog_seconds": 0.0
+        }
+      },
+      "inclusive_seconds": 43.35858720000033
+    },
+    "verified": {
+      "restore_seconds": 20.403192800000397,
+      "training_policy": "E:\\mengli-citation-exchange-linked-14240-20261203\\verified\\citation_policy.pt",
+      "verified_work": {
+        "[\"source verification / one archive open or one catalogue request / v1\",\"catalog\",false]": {
+          "count": 39,
+          "saved": 18.0
+        },
+        "[\"source verification / one archive open or one catalogue request / v1\",\"catalog\",true]": {
+          "count": 144,
+          "saved": 576.0
+        }
+      },
+      "total_seconds": 213.05382329999702,
+      "phases": {
+        "train": {
+          "index_seconds": 0.8468791999985115,
+          "total_seconds": 162.6259366000013,
+          "policy_version": 1308,
+          "trials": 256,
+          "correct": 256,
+          "work": 1300,
+          "catalog_calls": 183,
+          "pages": 1117,
+          "forwarded": 156,
+          "quote_is_full": 144,
+          "first_page_correct": 115,
+          "postings": 1432000,
+          "archive_bytes": 5144146,
+          "wire_bytes": 81368,
+          "sent_bytes": 18573,
+          "updated": 254,
+          "catalog_seconds": 0.4183873000292806
+        },
+        "validation": {
+          "index_seconds": 0.02219120000154362,
+          "total_seconds": 29.61981310000192,
+          "policy_version": 1308,
+          "trials": 44,
+          "correct": 44,
+          "work": 106,
+          "catalog_calls": 40,
+          "pages": 66,
+          "forwarded": 40,
+          "quote_is_full": 37,
+          "first_page_correct": 40,
+          "postings": 5016,
+          "archive_bytes": 541846,
+          "wire_bytes": 15565,
+          "sent_bytes": 4503,
+          "updated": 0,
+          "catalog_seconds": 0.0031359999811684247
+        }
+      },
+      "inclusive_seconds": 215.93561019999834
+    },
+    "frozen": {
+      "restore_seconds": 21.22952710000027,
+      "total_seconds": 198.33631349999996,
+      "phases": {
+        "train": {
+          "index_seconds": 0.7929221999984293,
+          "total_seconds": 151.31908269999985,
+          "policy_version": 1054,
+          "trials": 256,
+          "correct": 256,
+          "work": 1758,
+          "catalog_calls": 143,
+          "pages": 1615,
+          "forwarded": 63,
+          "quote_is_full": 18,
+          "first_page_correct": 33,
+          "postings": 347228,
+          "archive_bytes": 7715949,
+          "wire_bytes": 64695,
+          "sent_bytes": 5851,
+          "updated": 0,
+          "catalog_seconds": 0.1466989999753423
+        },
+        "validation": {
+          "index_seconds": 0.025096599998505553,
+          "total_seconds": 25.72954430000027,
+          "policy_version": 1054,
+          "trials": 44,
+          "correct": 44,
+          "work": 292,
+          "catalog_calls": 25,
+          "pages": 267,
+          "forwarded": 13,
+          "quote_is_full": 6,
+          "first_page_correct": 9,
+          "postings": 1122,
+          "archive_bytes": 1758482,
+          "wire_bytes": 11416,
+          "sent_bytes": 1274,
+          "updated": 0,
+          "catalog_seconds": 0.0011877000069944188
+        }
+      },
+      "inclusive_seconds": 201.21810040000128
+    },
+    "learn": {
+      "restore_seconds": 21.468546400003106,
+      "training_policy": "E:\\mengli-citation-exchange-linked-14240-20261203\\learn\\citation_policy.pt",
+      "verified_work": {},
+      "total_seconds": 205.17086630000267,
+      "phases": {
+        "train": {
+          "index_seconds": 0.8840395999977773,
+          "total_seconds": 157.04745209999965,
+          "policy_version": 1310,
+          "trials": 256,
+          "correct": 256,
+          "work": 1744,
+          "catalog_calls": 153,
+          "pages": 1591,
+          "forwarded": 85,
+          "quote_is_full": 26,
+          "first_page_correct": 38,
+          "postings": 398673,
+          "archive_bytes": 7642370,
+          "wire_bytes": 67915,
+          "sent_bytes": 7878,
+          "updated": 256,
+          "catalog_seconds": 0.15944690000105766
+        },
+        "validation": {
+          "index_seconds": 0.02472019999913755,
+          "total_seconds": 26.32490979999784,
+          "policy_version": 1310,
+          "trials": 44,
+          "correct": 44,
+          "work": 259,
+          "catalog_calls": 28,
+          "pages": 231,
+          "forwarded": 17,
+          "quote_is_full": 7,
+          "first_page_correct": 13,
+          "postings": 1425,
+          "archive_bytes": 1578586,
+          "wire_bytes": 11523,
+          "sent_bytes": 1426,
+          "updated": 0,
+          "catalog_seconds": 0.0013584000043920241
+        }
+      },
+      "inclusive_seconds": 208.052653200004
+    }
+  },
+  "paired_on_external_target": {
+    "scan": {
+      "lower": 34,
+      "equal": 7,
+      "higher": 3,
+      "total_delta": -202
+    },
+    "whole": {
+      "lower": 0,
+      "equal": 40,
+      "higher": 4,
+      "total_delta": 18
+    },
+    "frozen": {
+      "lower": 30,
+      "equal": 13,
+      "higher": 1,
+      "total_delta": -186
+    },
+    "learn": {
+      "lower": 26,
+      "equal": 17,
+      "higher": 1,
+      "total_delta": -153
+    }
+  },
+  "selected_example": {
+    "verified": {
+      "target": "e01d1580511e21c7e65af7dcf4d6776830f7c7136c30e0b031feca02c6cc6c52",
+      "correct": true,
+      "quote": "marine",
+      "quote_is_full": false,
+      "forwarded": true,
+      "paired_events": [
+        [
+          "action:510",
+          "event:1097"
+        ],
+        [
+          "action:511",
+          "event:1099"
+        ]
+      ],
+      "first_page_correct": true,
+      "pages": 1,
+      "archive_bytes": 2767,
+      "catalog_calls": 1,
+      "postings": 4,
+      "wire_bytes": 311,
+      "sent_bytes": 58,
+      "work": 2,
+      "seconds": 0.670539099999587,
+      "catalog_seconds": 0.00013029999900027178,
+      "updated": false
+    },
+    "scan": {
+      "target": "e01d1580511e21c7e65af7dcf4d6776830f7c7136c30e0b031feca02c6cc6c52",
+      "correct": true,
+      "quote": "",
+      "quote_is_full": false,
+      "forwarded": false,
+      "paired_events": [
+        [
+          "action:38",
+          "event:114"
+        ]
+      ],
+      "first_page_correct": false,
+      "pages": 12,
+      "archive_bytes": 50874,
+      "catalog_calls": 0,
+      "postings": 0,
+      "wire_bytes": 202,
+      "sent_bytes": 0,
+      "work": 12,
+      "seconds": 0.448243700000603,
+      "catalog_seconds": 0.0,
+      "updated": false
+    },
+    "whole": {
+      "target": "e01d1580511e21c7e65af7dcf4d6776830f7c7136c30e0b031feca02c6cc6c52",
+      "correct": true,
+      "quote": "applications and environments. These include aircraft, boats, marine",
+      "quote_is_full": true,
+      "forwarded": true,
+      "paired_events": [
+        [
+          "action:75",
+          "event:150"
+        ],
+        [
+          "action:76",
+          "event:152"
+        ]
+      ],
+      "first_page_correct": true,
+      "pages": 1,
+      "archive_bytes": 2767,
+      "catalog_calls": 1,
+      "postings": 93,
+      "wire_bytes": 373,
+      "sent_bytes": 120,
+      "work": 2,
+      "seconds": 0.5905222999972466,
+      "catalog_seconds": 7.080000068526715e-05,
+      "updated": false
+    }
+  },
+  "final_receipt_replay": {
+    "raw_report": "E:\\mengli-citation-receipt-replay2-14240-20261203\\result.json",
+    "sha256": "3df6a0abb5a250ceaa135f0bc91a1bb6996a5fce0e13506957b5d1c1102c1215",
+    "rows_identical_excluding_timing": 300,
+    "identical_learned_work": true
+  }
+}

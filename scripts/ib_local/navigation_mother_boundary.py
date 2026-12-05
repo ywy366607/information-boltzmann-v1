@@ -87,9 +87,19 @@ class MotherBoundaryEngine(ShadowPreviewEngine):
                                   mother_boundary_loss=float(error.detach()))
 
     def step(self, directions, age_ablate=False):
+        row, before = self._receive_observation(directions, age_ablate)
+        self._store_response_boundary(row, before)
+        return row
+
+    def _prepare_response_boundary(self):
         self._mother_boundary_target = None
-        before = self.model.mother_from_boundary.weight.detach().clone()
-        row = super().step(directions, age_ablate)
+        return self.model.mother_from_boundary.weight.detach().clone()
+
+    def _receive_observation(self, directions, age_ablate):
+        before = self._prepare_response_boundary()
+        return super().step(directions, age_ablate), before
+
+    def _store_response_boundary(self, row, before):
         m, slot = self.model.memory, row['episode_slot']
         pre_score = None
         if self._mother_boundary_target is not None:
@@ -109,7 +119,6 @@ class MotherBoundaryEngine(ShadowPreviewEngine):
             weight_step=float((self.model.mother_from_boundary.weight.detach()-before).norm()),
             question_correction_norm=float(self._mother_question_correction.norm()),
             prequential=pre_score)
-        return row
 
 
 def configure_mother_boundary(engine):

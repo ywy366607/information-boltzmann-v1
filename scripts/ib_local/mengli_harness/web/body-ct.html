@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>梦漓 · 身体 CT</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f7fa;--panel:#fff;--ink:#162336;--muted:#4e6073;--line:#c5cfdc;--wire:#627487;--focus:#2663ad;--selected:#e9f3ff}
+@media(prefers-color-scheme:dark){:root{--bg:#101721;--panel:#192432;--ink:#edf3fb;--muted:#afc0d4;--line:#495b70;--wire:#a0b4cb;--focus:#93c7ff;--selected:#233b55}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,sans-serif}
+main{margin:auto;max-width:1800px;padding:22px}h1,h2,h3,p{margin:0 0 .55rem}h1{font-size:1.9rem}h2{font-size:1.18rem}h3{font-size:1rem}
+header p,figcaption,.muted,small{color:var(--muted)}button,select,input{font:inherit;max-width:100%}
+button,select{border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);padding:6px 10px}button{cursor:pointer}
+button:hover,button[aria-pressed=true],:focus-visible{outline:2px solid var(--focus);outline-offset:1px}button[aria-pressed=true]{font-weight:700}button:disabled{cursor:default;opacity:.55}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0;min-width:0}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,350px);gap:14px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0;background:var(--panel);margin:0}
+#inspection{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}.map-head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+#map{overflow:auto;border:1px solid var(--line);border-radius:8px;margin:10px 0;background:var(--panel)}
+#map svg{display:block;width:100%;min-width:var(--diagram-width,880px);height:auto}
+.ct-band{fill:var(--bg);stroke:var(--line)}.ct-band-title{fill:var(--ink);font-size:16px;font-weight:650}
+.ct-node{cursor:pointer;outline:none}.ct-node rect{fill:var(--panel);stroke:var(--line);stroke-width:1.4}
+.ct-node:hover rect,.ct-node:focus-visible rect,.ct-node[aria-pressed=true] rect{fill:var(--selected);stroke:var(--focus);stroke-width:2.4}
+.ct-title{fill:var(--ink);font-size:17px;font-weight:650}.ct-sub,.ct-dot{fill:var(--muted);font-size:13px}.ct-node[data-count="0"] .ct-dot{opacity:.55}
+.ct-wire{color:var(--wire);fill:none;stroke:currentColor;stroke-width:1.35;marker-end:url(#ct-arrow)}
+.ct-wire.async{stroke-dasharray:7 4}.ct-wire.feedback{stroke-dasharray:2 4;stroke-linecap:round}.ct-wire.related{color:var(--focus);stroke-width:2.25;marker-end:url(#ct-active-arrow)}
+.ct-wire-label{fill:var(--muted);font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap}.legend b{font-family:monospace;letter-spacing:1px}.edges{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}.ids button{margin:3px}
+.calls summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}.calls details{padding:.45rem 0;border-block-start:1px solid var(--line)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:16rem;overflow:auto;border-inline-start:2px solid var(--line);padding:0 .65rem;margin:.4rem 0 .65rem}code{overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}th,td{padding:4px 8px;text-align:left;border-bottom:1px solid var(--line)}#node-index button{margin:3px}
+.detail-link{display:none;color:var(--focus)}
+@media(max-width:940px){.grid{grid-template-columns:1fr}main{padding:12px}#inspection{position:static;max-height:none;overflow:visible}.detail-link{display:inline}}
+</style>
+<main>
+<header><h1>梦漓 · 身体 CT</h1><p>看一条信息怎样进入身体、参与预演与行动，以及实际后果怎样回到下一拍。</p></header>
+<div class="bar"><label>轨迹 <select id="dataset"></select></label><button id="prev" type="button" aria-label="上一拍">←</button><label>边界拍 <select id="cycle"></select></label><button id="next" type="button" aria-label="下一拍">→</button><label>打开本地 CT 轨迹 <input id="file" type="file" accept=".json,application/json"></label></div>
+<p class="muted" id="source"></p><p id="error" role="alert"></p>
+<div class="grid">
+ <figure class="panel">
+  <div class="map-head"><h2>全身架构图</h2><label>图幅 <select id="zoom"><option value="880">阅读</option><option value="0">全览</option><option value="1160">放大</option></select></label></div>
+  <figcaption class="legend"><span><b>━━</b> 数据流</span><span><b>╌╌</b> 异步事件 / 自听</span><span><b>┄┄</b> 返回与更新</span><span>● 有 I/O · — 未采集</span></figcaption>
+  <div id="map" tabindex="0" aria-label="可横向滚动的全身图"></div>
+  <p class="muted">点模块看实际 I/O；高亮只标相连的结构边，不表示这拍已执行。<a class="detail-link" href="#inspection">跳到节点明细</a></p>
+  <details><summary>按列表选择模块</summary><div id="node-index"></div></details>
+  <details><summary>查看结构连线表</summary><table><thead><tr><th>从</th><th>到</th><th>交接内容</th></tr></thead><tbody id="edges"></tbody></table></details>
+ </figure>
+ <section class="panel" id="inspection" aria-label="节点明细">
+  <h2 id="node-title"></h2><p id="ports"></p><p><code id="code"></code></p><div id="node-edges" class="edges"></div>
+  <h3>跨拍引用</h3><div id="links" class="ids"></div><div id="hops" class="ids"></div>
+  <h3>实际调用</h3><p class="muted" id="timings"></p><div class="calls" id="calls"></div>
+  <details><summary>这一拍的行动、实收与更新记录</summary><pre id="row"></pre></details>
+ </section>
+</div>
+</main>
+<script src="body-ct-model.js"></script>
+<script src="body-ct-demo.js"></script>
+<script src="body-ct-view.js"></script>
+</html>

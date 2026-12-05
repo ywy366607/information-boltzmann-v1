@@ -1,0 +1,136 @@
+[
+  {
+    "cycle": 13291,
+    "source_sha": "10827756fd1e24df5b0265050b0f3f8e528bc86f2860548a86ce6d88eb59f7da",
+    "model": "QuestionContextBody",
+    "body_parameters": 31575259,
+    "organ_state_bytes": 6,
+    "seed": 42,
+    "width": 5,
+    "before": {
+      "binary_errors": 11,
+      "byte_errors": 26,
+      "queries": 26
+    },
+    "untrained": {
+      "binary_errors": 11,
+      "byte_errors": 26,
+      "queries": 26
+    },
+    "trained": {
+      "binary_errors": 0,
+      "byte_errors": 0,
+      "queries": 26
+    },
+    "withdrawal": {
+      "binary_errors": 11,
+      "byte_errors": 26,
+      "queries": 26
+    },
+    "history": [
+      {
+        "probe": "?a=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.48136340000201017
+      },
+      {
+        "probe": "?b=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.47929479996673763
+      },
+      {
+        "probe": "?c=",
+        "predicted": "1",
+        "reply": "1",
+        "seconds": 0.4896341999992728
+      },
+      {
+        "probe": "?d=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.4882083000265993
+      },
+      {
+        "probe": "?e=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.5207287999801338
+      }
+    ],
+    "external_training_bytes": 5,
+    "probe_bytes": 15,
+    "load_seconds": 105.91464299999643,
+    "wall_seconds": 137.73511559999315,
+    "peak_cuda_bytes": 2535629312,
+    "condition": "noiseless byte protocol, all singleton expressions deliver a matched reply; composition law supplied, generator effects learned"
+  },
+  {
+    "cycle": 13291,
+    "source_sha": "10827756fd1e24df5b0265050b0f3f8e528bc86f2860548a86ce6d88eb59f7da",
+    "model": "QuestionContextBody",
+    "body_parameters": 31575259,
+    "organ_state_bytes": 6,
+    "seed": 28,
+    "width": 5,
+    "before": {
+      "binary_errors": 26,
+      "byte_errors": 26,
+      "queries": 26
+    },
+    "untrained": {
+      "binary_errors": 26,
+      "byte_errors": 26,
+      "queries": 26
+    },
+    "trained": {
+      "binary_errors": 0,
+      "byte_errors": 0,
+      "queries": 26
+    },
+    "withdrawal": {
+      "binary_errors": 26,
+      "byte_errors": 26,
+      "queries": 26
+    },
+    "history": [
+      {
+        "probe": "?a=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.4991038999869488
+      },
+      {
+        "probe": "?b=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.9520668999757618
+      },
+      {
+        "probe": "?c=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.6728379999985918
+      },
+      {
+        "probe": "?d=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.6370106999529526
+      },
+      {
+        "probe": "?e=",
+        "predicted": "1",
+        "reply": "0",
+        "seconds": 0.6681808999856003
+      }
+    ],
+    "external_training_bytes": 5,
+    "probe_bytes": 15,
+    "load_seconds": 112.45949139998993,
+    "wall_seconds": 150.80048209999222,
+    "peak_cuda_bytes": 2535629312,
+    "condition": "noiseless byte protocol, all singleton expressions deliver a matched reply; composition law supplied, generator effects learned"
+  }
+]

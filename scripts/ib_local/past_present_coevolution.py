@@ -24,6 +24,8 @@ class PastPresentField(nn.Module):
         if not 1 <= rank <= width or slots < 1:
             raise ValueError('invalid bounded co-evolution workspace')
         self.slots, self.rank = slots, rank
+        self.candidate_limit = self.baseline_slots = slots
+        self.admission = 'legacy'
         self.key = nn.Linear(latent, rank, bias=False)
         self.bind = nn.Linear(4*latent, rank, bias=False)
         self.memory_norm = nn.RMSNorm(rank)
@@ -60,6 +62,8 @@ class PastPresentField(nn.Module):
         else:
             keys, values = cached
         values = values*self.valid[:, None]*self.enabled
+        self._training_indices=(torch.nonzero(self.valid).flatten()
+            if torch.is_grad_enabled() and self.admission!='legacy' else None)
         # One shared receipt for the entire layer/time computation: its
         # derivative is the aggregate responsibility of this frozen workset.
         bias = self.preference.clone()
@@ -78,6 +82,19 @@ class PastPresentField(nn.Module):
         return incoming, keys, bias
 
     def exchange(self, layer, hidden, incoming, previous, keys, bias):
+        indices=getattr(self,'_training_indices',None) if torch.is_grad_enabled() else None
+        if indices is not None and len(indices)<self.slots:
+            carried=previous.reshape(hidden.shape[0],self.slots,self.rank)
+            if not len(indices):
+                return hidden,carried[:,None].expand(-1,hidden.shape[1],-1,-1),{}
+            output,active,diag=self._exchange(layer,hidden,incoming[:,:,indices],
+                carried[:,indices],keys[indices],bias[indices],indices=indices)
+            packed=carried[:,None].expand(-1,hidden.shape[1],-1,-1).clone()
+            packed[:,:,indices]=active
+            return output,packed,diag
+        return self._exchange(layer,hidden,incoming,previous,keys,bias)
+
+    def _exchange(self, layer, hidden, incoming, previous, keys, bias, *, indices=None):
         """A causal depth/time cell, before the ordinary language block.
 
         Affine recurrence coefficients depend on current language and the
@@ -87,6 +104,8 @@ class PastPresentField(nn.Module):
         from scripts.ib_local.native_replay_batch import for_field
         panel = for_field(self)
         valid = self.valid[None, None] if panel is None else panel.valid[:, None]
+        slots=self.slots if indices is None else len(indices)
+        if indices is not None:valid=valid[...,indices]
         if (panel is None and hidden.is_cuda and not torch.is_grad_enabled() and
                 getattr(self, '_decode_fused_exchange', False)):
             from scripts.ib_local.coev_decode_fused import exchange
@@ -102,7 +121,7 @@ class PastPresentField(nn.Module):
         score = (F.normalize(q, dim=-1)[:, :, None] * (
             keys[None, None]+F.normalize(shared_key, dim=-1))).sum(-1)/math.sqrt(r)
         score = score+bias[None, None]
-        score = score.masked_fill(~valid, -1e4)
+        score = score.masked_fill(~valid, -torch.inf if self.admission != 'legacy' else -1e4)
         weights = torch.cat((score, self.null(q)), -1).softmax(-1)[..., :-1]
         weights = weights*valid*self.enabled
         # Shared FFN restricted to the bounded workspace subspace. It uses
@@ -118,7 +137,7 @@ class PastPresentField(nn.Module):
         beta = diagonal_gain(self.memory_gate(torch.cat((query, normed), -1)))
         beta = beta*valid[..., None]*self.enabled
         workspace = causal_scan((1-beta).expand_as(proposal), beta*proposal,
-                                previous.reshape(hidden.shape[0], self.slots, r))
+                                previous.reshape(hidden.shape[0], slots, r))
         recalled = (weights[..., None]*workspace).sum(-2)
         delta = F.linear(recalled, layer.o_proj.weight[:, :r]) * self.read_gate(q).sigmoid()
         if getattr(self, '_decode_no_diagnostics', False) and not torch.is_grad_enabled():
@@ -141,10 +160,28 @@ def refresh_workset(engine):
         query = memory.pending[-1:]
     else:
         query = memory.source[:1]*0
-    read = memory.read(query, owner.encoder)
-    slots = read.slots[0, :field.slots]
+    if field.admission == 'legacy':
+        read = memory.read(query, owner.encoder)
+        slots = read.slots[0, :field.slots]
+        valid = memory.occupied[slots]
+    else:
+        from scripts.ib_local.preview_runtime import preview_scope
+        with preview_scope(owner):
+            base = memory.read_encoded(owner.encoder(query), owner.encoder, topk=field.baseline_slots)
+            pool = memory.read_encoded(owner.encoder(query), owner.encoder, topk=field.candidate_limit)
+        baseline = base.slots[0]
+        candidates = pool.slots[0]
+        # Signed dose credit is estimated from actual predictive derivatives.
+        # It is not an absolute utility certificate or a new policy reward.
+        extra = candidates[(~torch.isin(candidates, baseline)) & memory.occupied[candidates] &
+                           (memory.read_credit_count[candidates] > 0) &
+                           (memory.read_credit_mean[candidates] > 0)]
+        chosen = torch.cat((baseline, extra[:field.slots-len(baseline)]))
+        active = memory.occupied[chosen]
+        padding = field.slots-len(chosen)
+        slots = torch.cat((chosen, chosen.new_zeros(padding)))
+        valid = torch.cat((active, active.new_zeros(padding)))
     versions = memory.read_credit_version[slots]
-    valid = memory.occupied[slots]
     same = ((slots[:, None] == field.slots_id[None]) &
             (versions[:, None] == field.versions[None]) & field.valid[None] & valid[:, None])
     # Stable identities, not similarity, are used for state transport.
@@ -162,7 +199,8 @@ def refresh_workset(engine):
     preference = bounded_preference(memory) if consolidates_reads(memory) else memory.read_credit_mean.tanh()
     field.preference.copy_(preference[slots])
     return dict(valid=int(valid.sum()), retained=int(retained.sum()),
-                slots=slots.cpu().tolist(), versions=versions.cpu().tolist())
+                slots=slots.cpu().tolist(), versions=versions.cpu().tolist(),
+                candidates=field.candidate_limit, capacity=field.slots, admission=field.admission)
 
 
 def _step(self, parent_step, *args, **kwargs):
@@ -191,6 +229,13 @@ def configure_coevolution(engine, spec, *, initialize=True):
         torch.manual_seed(spec.get('seed', 151132))
         field = PastPresentField(owner.memory.width, owner.encoder.out_features,
             spec['slots'], spec['rank']).to(device=w.device, dtype=w.dtype)
+    field.candidate_limit = spec.get('candidate_limit', field.slots)
+    field.baseline_slots = spec.get('baseline_slots', field.slots)
+    field.admission = spec.get('admission', 'legacy')
+    if not 1 <= field.baseline_slots <= field.slots <= field.candidate_limit <= owner.memory.capacity:
+        raise ValueError('workspace baseline/capacity/candidate pool must fit actual memory')
+    if field.admission not in ('legacy', 'positive_read_credit'):
+        raise ValueError('unknown workspace admission')
     body.coevolution = field
     body._coev_owner = weakref.ref(owner)
     extra = list(field.parameters())
@@ -230,3 +275,79 @@ def configure_coevolution(engine, spec, *, initialize=True):
                 layers=len(owner.base.layers), slots=field.slots, rank=field.rank,
                 physical_state_preserved=True, old_optimizer_preserved=True,
                 state_bytes=len(owner.base.layers)*field.state_size*w.element_size())
+
+
+def validate_workspace_expansion(engine, spec):
+    field = getattr(engine.model.body, 'coevolution', None)
+    if field is None:
+        raise ValueError('workspace expansion requires the original co-evolving field')
+    slots, pool, baseline = (spec[k] for k in ('workspace_slots','workspace_candidates','workspace_baseline'))
+    if any(isinstance(v,bool) or not isinstance(v,int) for v in (slots,pool,baseline)):
+        raise ValueError('explicit integer workspace capacities required')
+    if not 1 <= baseline <= slots <= pool <= engine.model.memory.capacity or slots < field.slots:
+        raise ValueError('workspace resources must preserve old slots and fit actual memory')
+    if spec.get('workspace_admission') != 'positive_read_credit':
+        raise ValueError('expanded workspace requires existing signed read-use admission')
+    if getattr(engine.model.memory,'_read_credit_active',False):
+        raise ValueError('finish the current read-credit transaction before expanding')
+    from scripts.ib_local.preview_runtime import _scope
+    if (_scope.get() is not None or getattr(engine,'_rhythm_runtime',None) is not None or
+            getattr(engine,'_reading_option_session',None) is not None):
+        raise ValueError('workspace expansion requires a finished execution transaction')
+
+
+@torch.no_grad()
+def expand_workspace(engine, config, spec):
+    """Expand state coordinates, preserving parameters, original cells and IDs."""
+    validate_workspace_expansion(engine,spec)
+    field=engine.model.body.coevolution
+    old_slots, rank = field.slots, field.rank
+    slots=spec['workspace_slots']
+    old_shape=tuple(engine.recurrent.shape)
+    extra=(slots-old_slots)*rank
+    memo={}
+    def transport(value):
+        if id(value) in memo:return memo[id(value)]
+        result=value
+        if torch.is_tensor(value) and tuple(value.shape)==old_shape and extra:
+            result=torch.cat((value,value.new_zeros(*value.shape[:-1],extra)),-1)
+        elif isinstance(value,dict):
+            mapped={k:transport(v) for k,v in value.items()}
+            if any(mapped[k] is not value[k] for k in value):result=mapped
+        elif isinstance(value,(list,tuple)):
+            mapped=[transport(v) for v in value]
+            if any(a is not b for a,b in zip(mapped,value)):result=type(value)(mapped)
+        memo[id(value)]=result
+        return result
+    for name,value in list(vars(engine).items()):
+        if name not in ('model','optimizer','params','groups','decision','world','table'):
+            setattr(engine,name,transport(value))
+    for name in ('anchors','slots_id','versions','valid','preference'):
+        old=getattr(field,name)
+        shape=list(old.shape);axis=1 if name=='anchors' else 0;shape[axis]=slots
+        new=old.new_full(shape,-1 if name=='versions' else 0)
+        index=[slice(None)]*old.ndim;index[axis]=slice(0,old_slots)
+        new[tuple(index)].copy_(old)
+        field._buffers[name]=new
+    field.slots=slots
+    field.candidate_limit=spec['workspace_candidates']
+    field.baseline_slots=spec['workspace_baseline']
+    field.admission=spec['workspace_admission']
+    field._decode_projection_cache=None
+    config['past_present_coevolution']=dict(config['past_present_coevolution'],
+        slots=slots,candidate_limit=field.candidate_limit,baseline_slots=field.baseline_slots,
+        admission=field.admission)
+    return dict(old_slots=old_slots,slots=slots,candidates=field.candidate_limit,
+        baseline=field.baseline_slots,new_parameters=0,
+        recurrent_extra_bytes=extra*engine.recurrent.shape[0]*engine.recurrent.shape[1]*engine.recurrent.element_size())
+
+
+def rebuild_workspace_runtime(engine):
+    """Keep the existing decoder execution policy when state width grows."""
+    from scripts.ib_local.scoped_decision_graph import ScopedDecisionGraph
+    old=engine.decision
+    engine.decision=ScopedDecisionGraph(engine.model,capture=old.capture,
+        optimize=getattr(old,'optimize',True),
+        pack_inputs=getattr(old,'_input_host',None) is not None,
+        capture_handover=hasattr(old,'_capture_handover_budget'),
+        fused_step=bool(getattr(old,'step_bundles',())))

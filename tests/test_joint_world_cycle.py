@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 import torch
 
-from scripts.ib_local.world_learning_cycle import observed_pieces, settle_sources
+from scripts.ib_local.world_observation import observed_pieces, settle_sources
 from scripts.ib_local.navigation_joint_cycle import migrate_joint_cycle, proposal_log_probability
 from test_causal_relation_program import configured
 
@@ -108,11 +108,16 @@ def test_invalid_public_boundaries_and_unbounded_budgets_fail_before_observation
     e = configured()
     e.settlement_kind,e.reward_memory_kind='continuation_joint','observed'
     e.read_gain_state=copy.deepcopy(e.internal_gain_state)
-    with pytest.raises(ValueError):
-        migrate_joint_cycle(e,proposal_budget=e.model.memory.topk+1)
+    for budget in (0, -1, 1.5, float('inf'), True):
+        with pytest.raises(ValueError):
+            migrate_joint_cycle(e, proposal_budget=budget)
+    # A finite action budget may exceed the unrelated retrieval count.
+    read_budget = e.model.memory.topk
+    migrate_joint_cycle(e, proposal_budget=read_budget+1)
+    assert e.joint_proposal_budget == read_budget+1 and e.model.memory.topk == read_budget
 
 
-def complete_interface_engine():
+def complete_interface_engine(*, learned_coupling=False):
     """Small tensors exercising the production graph; no capability score."""
     from scripts.ib_local.gated_deltanet import GatedDeltaNetLM
     from scripts.ib_local.train_gdn_fast_table import TableGDN
@@ -162,7 +167,11 @@ def complete_interface_engine():
     configure_relation_wood(e);configure_question_context(e);configure_shadow_preview(e)
     configure_mother_boundary(e);configure_persistent_question(e)
     e.bound_question_shadow=e.joint_question_update=e.align_question_boundary=e.mother_shadow_enabled=True
-    migrate_causal_program(e);migrate_joint_cycle(e,2)
+    migrate_causal_program(e)
+    if learned_coupling:
+        from scripts.ib_local.navigation_learned_coupling import configure_learned_coupling
+        configure_learned_coupling(e, 'weighted')
+    migrate_joint_cycle(e, 2)
     return e
 
 
@@ -339,3 +348,35 @@ def test_saved_joint_cycle_replays_next_real_transition_and_delayed_credit_exact
     assert torch.equal(torch.get_rng_state(), expected_rng)
     assert_same_saved_values(e.table.state_dict(), expected_table)
     assert e.world.state_dict() == expected_world
+
+
+
+@pytest.mark.parametrize('learned_coupling', (False, True))
+def test_explicit_joint_observation_preserves_the_legacy_transition(learned_coupling):
+    from scripts.ib_local.navigation_checkpoint import restore, snapshot
+    from scripts.ib_local.world_learning_cycle import receive_relation_step
+
+    engine = complete_interface_engine(learned_coupling=learned_coupling)
+    directions = torch.randn(8, 4)
+    initial = snapshot(engine)
+    actual = engine.step(directions)
+    rng_after = torch.get_rng_state().clone()
+
+    reference = complete_interface_engine(learned_coupling=learned_coupling)
+    restore(reference, initial)
+    if learned_coupling:
+        from scripts.ib_local.navigation_learned_coupling import LearnedCouplingEngine
+        expected = LearnedCouplingEngine.step(reference, directions)
+    else:
+        expected = receive_relation_step(reference, directions)
+    expected = reference.finish_joint_search(expected)
+
+    assert_same_saved_values(actual, expected)
+    assert_same_saved_values(engine.model.state_dict(), reference.model.state_dict())
+    assert_same_saved_values(engine.optimizer.state_dict(), reference.optimizer.state_dict())
+    assert_same_saved_values(engine.recurrent, reference.recurrent)
+    assert_same_saved_values(engine.bfss_momenta, reference.bfss_momenta)
+    assert_same_saved_values(engine.table.state_dict(), reference.table.state_dict())
+    assert_same_saved_values(engine.world.state_dict(), reference.world.state_dict())
+    assert_same_saved_values(engine.prev['actor'], reference.prev['actor'])
+    assert_same_saved_values(rng_after, torch.get_rng_state())

@@ -42,14 +42,16 @@ def known_film(engine, words, table):
 def remember(engine, words, probabilities, endpoint):
     cache = getattr(engine, '_utterance_payload_cache', None)
     if cache is not None:
-        cache[bytes(words)] = dict(probabilities=np.asarray(probabilities, np.float32).reshape(-1, 256),
+        key = bytes(words), getattr(engine.model, '_question_context', None)
+        cache[key] = dict(probabilities=np.asarray(probabilities, np.float32).reshape(-1, 256),
             feature=endpoint.detach().clone(), state=engine.decision.state.detach().clone())
 
 
 def deliver(engine, words, record):
     """Commit actual self-hearing; reuse only a same-scope executed draft."""
     cache = getattr(engine, '_utterance_payload_cache', None)
-    receipt = None if cache is None else cache.get(bytes(words))
+    key = bytes(words), getattr(engine.model, '_question_context', None)
+    receipt = None if cache is None else cache.get(key)
     if receipt is None:
         return None
     words = bytes(words)

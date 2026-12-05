@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import argparse
 import gc
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,212 +24,15 @@ PROJECT = Path('D:/information-boltzmann-v1').resolve()
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
+from scripts.ib_local.life_evaluation import (
+    CLASSIC_TEXT_SPEC, FRESH_FACTS, FRESH_TEXT_SPEC, VAL_PATH,
+    evaluate_checkpoint, sha256_file, write_json,
+)
+from scripts.ib_local.life_runtime import load_strict_engine
+
 DEFAULT_SOURCE = Path('E:/mengli-wallclock-10min-20261123/strict_10min/body/last.pt.gz').resolve()
-FRESH_FACTS = Path('E:/mengli-ridge-lr-acceptance-20261123/fresh_old_facts_64.pt').resolve()
-VAL_PATH = (PROJECT / 'data/cgb_natural_text_20261115/validation.bin').resolve()
 SPOOL = Path('E:/mengli-runtime-staging-20261123').resolve()
 GPT_BATTLE_PATH = PROJECT / 'results/published/cgb_bounded_reading_battle_20261123.json'
-
-FRESH_TEXT_SPEC = dict(
-    path=str(VAL_PATH),
-    sha256='b09c3879960cab5b5bbe3d3282059d472d7ee140925c58d7550b7fedebfbee93',
-    starts=[4096, 98304, 155648, 221184],
-    bytes_per_segment=2048,
-    total_scored_bytes=8192,
-)
-CLASSIC_TEXT_SPEC = dict(
-    path=str(VAL_PATH),
-    sha256='b09c3879960cab5b5bbe3d3282059d472d7ee140925c58d7550b7fedebfbee93',
-    starts=[0, 95629, 191258, 286887],
-    bytes_per_segment=2048,
-    total_scored_bytes=8192,
-)
-
-
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open('rb') as f:
-        for chunk in iter(lambda: f.read(8 * 1024 * 1024), b''):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def write_json(path: Path, data) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf8')
-
-
-def load_strict_engine(ckpt: Path, work: Path, *, temp_dir: Path, warm_runtime: bool = True):
-    from scripts.ib_local import run_mother_continuation as continuation
-    from scripts.ib_local.mother_checkpoint import configure_compression
-    from scripts.ib_local.native_replay_batch import configure as configure_replay
-    from scripts.ib_local.scoped_decision_graph import configure_fused_step
-    from scripts.ib_local.epistemic_value_reference import configure as configure_epistemic_value
-    from scripts.ib_local.native_amortized_decision import configure as configure_amortized
-    from scripts.ib_local.persistent_rhythm import configure as configure_rhythm
-    from scripts.ib_local.optimizer_policy import configure_wiener_gate
-    from scripts.ib_local.learnable_precision_scales import configure as configure_scales
-
-    continuation.ROOT = PROJECT
-    body_dir = work / 'body'
-    causal_dir = work / 'causal'
-    causal_dir.mkdir(parents=True, exist_ok=True)
-
-    opts = continuation.continuation_parser().parse_args([
-        '--checkpoint', str(ckpt),
-        '--output', str(body_dir),
-        '--cycles', '500',
-        '--world-source', 'text',
-        '--autonomous-events',
-        '--table-storage', str(temp_dir / 'table'),
-        '--causal-storage', str(causal_dir),
-    ])
-
-    saved_save, saved_export = continuation.save, continuation.export_live
-    continuation.save = lambda *a, **kw: None
-    continuation.export_live = lambda *a, **kw: None
-    try:
-        loaded = continuation.prepare_continuation(opts)
-    finally:
-        continuation.save, continuation.export_live = saved_save, saved_export
-
-    engine, config = loaded.engine, loaded.config
-    configure_epistemic_value(engine, schema=5, word_execution='native_anchor')
-    engine.native_word_runtime = 'batch'
-    config['native_word_runtime'] = dict(schema=2, mode='batch', batch_size=4)
-    engine.model._preview_batch_enabled = True
-    amort_spec = dict(schema=1, seed=201120, planner='action_batch',
-                      correction='decision_budget', root_native_correction='observe')
-    configure_amortized(engine, amort_spec)
-    config['native_amortization'] = amort_spec
-    configure_rhythm(engine, interleave=True)
-    config['persistent_rhythm'] = dict(schema=1, interleave=True)
-    from information_boltzmann.budgeted_adamw import BudgetedAdamW
-    if isinstance(engine.optimizer, BudgetedAdamW):
-        configure_wiener_gate(engine, config, True)
-    configure_scales(engine, config.get('learnable_precision_scales', {'schema': 1, 'ridge': True, 'temperature': True}),
-                     initialize=False)
-    configure_compression(config, backend='isal', workers=2)
-    engine.native_direct_question = True
-    engine.native_factorized_endpoints = True
-    engine.native_shared_utter_preview = True
-    configure_replay(engine, config, batch_size=8, reuse_actual=True)
-    engine.policy_proposal_batch_size = 4
-    configure_fused_step(engine, config)
-
-    if warm_runtime:
-        from scripts.ib_local.table_branch import table_branch
-        from scripts.ib_local.language_action import peek
-        from scripts.ib_local.navigation_live_witness import frozen_table_logp
-        readonly = np.frombuffer(bytes((int(engine.pending), int(engine.pending))), dtype=np.uint8)
-        for raw in (readonly, readonly.copy()):
-            with table_branch(engine.table) as branch:
-                branch.run_credit(raw, max_window=1)
-                peek(branch, int(raw[-1]))
-            frozen_table_logp(engine.table, raw)
-
-    return loaded
-
-
-def evaluate_checkpoint(ckpt: Path, work: Path, *, chinese_val_file: Path | None = None) -> dict:
-    """Evaluate one saved checkpoint on locked 16,384B FineWeb (+ optional Chinese 8KB) + 64 Old Facts + restore check."""
-    from scripts.ib_local import run_mother_continuation as continuation
-    from scripts.ib_local.wood_policy_measurement import segments, score
-    from scripts.ib_local.learnable_precision_scales import diagnostics as scale_diag
-    from scripts.run_native_causal_use_value import evaluate as eval_facts
-
-    tmp = work / 'eval_tmp'
-    if tmp.exists():
-        shutil.rmtree(tmp, ignore_errors=True)
-    t0 = time.perf_counter()
-    continuation.ROOT = PROJECT
-    opts = continuation.continuation_parser().parse_args([
-        '--checkpoint', str(ckpt),
-        '--output', str(tmp),
-        '--cycles', '1',
-        '--world-source', 'text',
-        '--autonomous-events',
-        '--table-storage', str(tmp / 'table'),
-        '--causal-storage', str(tmp / 'causal'),
-    ])
-    saved_save, saved_export = continuation.save, continuation.export_live
-    continuation.save = lambda *a, **kw: None
-    continuation.export_live = lambda *a, **kw: None
-    try:
-        loaded = continuation.prepare_continuation(opts)
-    finally:
-        continuation.save, continuation.export_live = saved_save, saved_export
-    load_s = time.perf_counter() - t0
-    engine = loaded.engine
-
-    fresh_segs = segments(FRESH_TEXT_SPEC)
-    classic_segs = segments(CLASSIC_TEXT_SPEC)
-    cn_segs = None
-    if chinese_val_file is not None and Path(chinese_val_file).exists():
-        cn_path = Path(chinese_val_file).resolve()
-        cn_size = cn_path.stat().st_size
-        if cn_size >= 2049:
-            step = max(2048, (cn_size - 2049) // 4)
-            cn_spec = dict(
-                path=str(cn_path),
-                sha256=sha256_file(cn_path),
-                starts=[0, step, 2 * step, 3 * step],
-                bytes_per_segment=2048,
-                total_scored_bytes=8192,
-            )
-            cn_segs = segments(cn_spec)
-    facts_path = FRESH_FACTS if FRESH_FACTS.exists() else (Path(__file__).resolve().parents[1] / 'data/eval/locked_eval_facts_64.pt')
-    facts_payload = torch.load(facts_path, map_location=engine.device, weights_only=False)
-    with torch.no_grad():
-        fresh_res = score(engine, fresh_segs)
-        classic_res = score(engine, classic_segs)
-        cn_res = (score(engine, cn_segs) if cn_segs is not None else None)
-        facts_res = eval_facts(engine, facts_payload)
-    combined_nll = 0.5 * (fresh_res['mean_nll'] + classic_res['mean_nll'])
-
-    # Verify optimizer gates & ALIF state restored cleanly.
-    gates = []
-    alive = 0
-    total_el = 0
-    for st in engine.optimizer.state.values():
-        g = st.get('cpd_gate') if 'cpd_gate' in st else st.get('budget_gate')
-        if torch.is_tensor(g):
-            gf = g.detach().float()
-            gates.append(float(gf.mean()))
-            alive += int((gf > 0.05).sum())
-            total_el += int(gf.numel())
-
-    alif_state = getattr(engine, 'alif_executive_state', None)
-    alif_restored = None if alif_state is None else dict(
-        v=float(alif_state['v']),
-        a=float(alif_state['a']),
-        executive_spikes=int(alif_state['executive_spikes']),
-        calm_pieces=int(alif_state['calm_pieces']),
-        total_external_bytes=int(alif_state['total_external_bytes']),
-        total_learned_bytes=int(alif_state['total_learned_bytes']),
-        pending_spike=bool(alif_state['pending_spike']),
-    )
-
-    out = dict(
-        checkpoint=str(ckpt),
-        cycle=int(loaded.cycle),
-        load_seconds=round(load_s, 3),
-        fresh_8192_nll=fresh_res,
-        classic_8192_nll=classic_res,
-        chinese_8192_nll=cn_res,
-        combined_16384_mean_nll=combined_nll,
-        fresh_64_facts=dict(mean_score=float(facts_res['mean_score']), mean_mse=float(facts_res['mean_mse'])),
-        scale_diagnostics=scale_diag(engine),
-        optimizer_mean_gate=float(np.mean(gates)) if gates else None,
-        optimizer_alive_frac=(alive / total_el) if total_el else None,
-        alif_restored=alif_restored,
-    )
-    del loaded, engine
-    gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-    shutil.rmtree(tmp, ignore_errors=True)
-    return out
 
 
 def main():

@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-30",
+  "growth": "cgb_joint_learning_growth_20261130.json",
+  "native_body": "cgb_native_learning_adoption_13073_20261130.json",
+  "tests": {
+    "passed": 108,
+    "seconds": 172.19
+  },
+  "proof": {
+    "declarations": 4,
+    "path": "lean/CGBAxioms/reviews/IssuedReadTransport.lean",
+    "log": "scratch/joint_learning_growth_20261130/issued_read_transport_lean.txt",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "code_sha256": {
+    "scripts/ib_local/relation_read_adoption.py": "13cd4d528d7d829fecca17c515ae73477103029a7a8a9a56c13bf856bfbd2f40",
+    "scripts/ib_local/event_world_runtime.py": "f5aa47e65855ac308b875482151b83f7955ecf22729d5400e7ea60734df903bd",
+    "scripts/prepare_native_learning_body.py": "4730c216b5fd0069900cd85e7fd3e988fdf7d2a4a04da1b12f6396576ed997ef",
+    "tests/test_memory_expansion.py": "b7a953162f609a2a80a18d665208edaa3be85d1c9c75e7e0900f6cc760089608",
+    "tests/test_shared_event_consequence.py": "729302f150b552004cf556e6ee4bb31bba5c2b0524563fdbfe859ff58d562c4d",
+    "lean/CGBAxioms/reviews/IssuedReadTransport.lean": "ee0b52f8dafd2f094c2350b50cb61acfa553c990ec350cbaac95dc76c594cbb9"
+  },
+  "migration_numerical_scope": "same old issued query map with original receipts and retained noise identity; no shared predictor/encoder/world/recurrent/RNG change",
+  "provenance": "actual growth completed before these production edits; old run hashes retained; new native body not assigned earlier growth results",
+  "preparation_failures": [
+    "initial exact SQL byte-row equality rejected the expected zero-padded relation_program buffers after complete native body save; corrected comparator verifies all old values and only empty tails",
+    "first retry used existing output path and was rejected before loading; private constructor output fixed"
+  ],
+  "subsequent_paid_calls": 0
+}

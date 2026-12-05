@@ -20,6 +20,11 @@ class ChoiceTrace:
 _trace = ContextVar('native_finite_choice_trace', default=None)
 
 
+def is_forced(stage):
+    trace = _trace.get()
+    return trace is not None and stage in trace.overrides
+
+
 @contextmanager
 def trace_choices(overrides=None):
     trace = ChoiceTrace(dict(overrides or {}))

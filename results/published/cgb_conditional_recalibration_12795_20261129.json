@@ -1,0 +1,504 @@
+{
+  "source_sha": "b3e5045d57418bf137557fafb6d0397fb0d5f1c3c444ecf0847e83a45d6ee9ff",
+  "boundary": 12795,
+  "document": "CGB_GENERATIVE_ACCESS_DYNAMICS_20261129.md",
+  "document_sha": "258b5cfed0d0dc408e590308d10abf25266f6898a1dd1a969d774e5220098721",
+  "indexed_bytes": 55985,
+  "indexing_seconds": 0.0012853999996877974,
+  "restore_seconds": 69.4534382999991,
+  "total_seconds": 279.82856399999946,
+  "tasks": [
+    {
+      "section": 11,
+      "expected": 18401,
+      "final": 18401,
+      "rows": [
+        {
+          "action": "action:392",
+          "event": "event:509",
+          "command": "Open the document.",
+          "read": "Document size: 55985 bytes. Numbered sections are in reading order.\n",
+          "window": [
+            0,
+            55984
+          ],
+          "updates": 3,
+          "cost_seconds": 10.110535199999504,
+          "sent": 18,
+          "observed": 68
+        },
+        {
+          "action": "action:393",
+          "event": "event:510",
+          "command": "Read at byte 27992.",
+          "read": "Byte 27992; section 12.\n## 12. 共同条件的再生成：同时封住展开成本与继承误差\n当前候选数、切面大小、存取和世界侧执行均按 j 的固定幂增长，候选与试�\n",
+          "window": [
+            0,
+            27992
+          ],
+          "updates": 3,
+          "cost_seconds": 6.469338599999901,
+          "sent": 19,
+          "observed": 201
+        },
+        {
+          "action": "action:394",
+          "event": "event:511",
+          "command": "Read at byte 13996.",
+          "read": "Byte 13996; section 7.\n## 7. 一类生成环境下的资源推导\n目标上给出伸展指数包络，快于每个固定幂次。成本幂 `P` 的来源全部展示�\n",
+          "window": [
+            13997,
+            27992
+          ],
+          "updates": 3,
+          "cost_seconds": 6.083264199998666,
+          "sent": 19,
+          "observed": 168
+        },
+        {
+          "action": "action:395",
+          "event": "event:512",
+          "command": "Read at byte 20994.",
+          "read": "Byte 20994; section 11.\n## 11. 已落实到共同身体的真实参照操作\n��原文及梦漓的表达；妈妈看到的是这次主动指出的内容，自动拼接的当前�\n",
+          "window": [
+            13997,
+            20994
+          ],
+          "updates": 3,
+          "cost_seconds": 6.166406599999391,
+          "sent": 19,
+          "observed": 183
+        },
+        {
+          "action": "action:396",
+          "event": "event:513",
+          "command": "Read at byte 17495.",
+          "read": "Byte 17495; section 10.\n## 10. 接下来的机制工作\n��世界实际保留什么；同一固定外部目标怎样因它而获得更直接的证据。把�\n",
+          "window": [
+            17496,
+            20994
+          ],
+          "updates": 3,
+          "cost_seconds": 5.176153700000214,
+          "sent": 19,
+          "observed": 162
+        },
+        {
+          "action": "action:397",
+          "event": "event:514",
+          "command": "Read at byte 19245.",
+          "read": "Byte 19245; section 11.\n## 11. 已落实到共同身体的真实参照操作\n�为对方收到的引用。显式查询与引用原文也同时送入书页/工具接口，避免�\n",
+          "window": [
+            17496,
+            19245
+          ],
+          "updates": 3,
+          "cost_seconds": 6.391578799999479,
+          "sent": 19,
+          "observed": 181
+        },
+        {
+          "action": "action:398",
+          "event": "event:515",
+          "command": "Read at byte 18370.",
+          "read": "Byte 18370; section 10.\n## 10. 接下来的机制工作\n经落实的身体操作。\r\n\r\n## 11. 已落实到共同身体的真实参照操作\r\n\r\n本节记录�\n",
+          "window": [
+            18371,
+            19245
+          ],
+          "updates": 3,
+          "cost_seconds": 6.18648420000136,
+          "sent": 19,
+          "observed": 159
+        },
+        {
+          "action": "action:399",
+          "event": "event:516",
+          "command": "Read at byte 18808.",
+          "read": "Byte 18808; section 11.\n## 11. 已落实到共同身体的真实参照操作\n�现在可写为 `a=(u,R,P)`：`u` 是梦漓自己产生的字节，`R` 是实际收件人，`P` 是\n",
+          "window": [
+            18371,
+            18808
+          ],
+          "updates": 3,
+          "cost_seconds": 5.799145199998748,
+          "sent": 19,
+          "observed": 180
+        },
+        {
+          "action": "action:400",
+          "event": "event:517",
+          "command": "Read at byte 18589.",
+          "read": "Byte 18589; section 11.\n## 11. 已落实到共同身体的真实参照操作\n��**接入原五行；第 7 节的生成结构完整性和持续分离度仍需由实际功能证明\n",
+          "window": [
+            18371,
+            18589
+          ],
+          "updates": 3,
+          "cost_seconds": 6.668894899999941,
+          "sent": 19,
+          "observed": 182
+        },
+        {
+          "action": "action:401",
+          "event": "event:518",
+          "command": "Read at byte 18480.",
+          "read": "Byte 18480; section 11.\n## 11. 已落实到共同身体的真实参照操作\n�继续后完成的执行构造。它把真实可续用条件的**指向、传递、顺序读取和�\n",
+          "window": [
+            18371,
+            18480
+          ],
+          "updates": 3,
+          "cost_seconds": 6.000199500000235,
+          "sent": 19,
+          "observed": 182
+        },
+        {
+          "action": "action:402",
+          "event": "event:519",
+          "command": "Read at byte 18425.",
+          "read": "Byte 18425; section 11.\n## 11. 已落实到共同身体的真实参照操作\n�身体的真实参照操作\r\n\r\n本节记录用户批准继续后完成的执行构造。它把真�\n",
+          "window": [
+            18371,
+            18425
+          ],
+          "updates": 3,
+          "cost_seconds": 6.230967999999848,
+          "sent": 19,
+          "observed": 181
+        },
+        {
+          "action": "action:403",
+          "event": "event:520",
+          "command": "Read at byte 18398.",
+          "read": "Byte 18398; section 10.\n## 10. 接下来的机制工作\n\n\r\n## 11. 已落实到共同身体的真实参照操作\r\n\r\n本节记录用户批准继续后完成�\n",
+          "window": [
+            18399,
+            18425
+          ],
+          "updates": 3,
+          "cost_seconds": 5.716795700000148,
+          "sent": 19,
+          "observed": 158
+        },
+        {
+          "action": "action:404",
+          "event": "event:521",
+          "command": "Read at byte 18412.",
+          "read": "Byte 18412; section 11.\n## 11. 已落实到共同身体的真实参照操作\n��实到共同身体的真实参照操作\r\n\r\n本节记录用户批准继续后完成的执行构造�\n",
+          "window": [
+            18399,
+            18412
+          ],
+          "updates": 3,
+          "cost_seconds": 5.977684400000726,
+          "sent": 19,
+          "observed": 184
+        },
+        {
+          "action": "action:405",
+          "event": "event:522",
+          "command": "Read at byte 18405.",
+          "read": "Byte 18405; section 11.\n## 11. 已落实到共同身体的真实参照操作\n1. 已落实到共同身体的真实参照操作\r\n\r\n本节记录用户批准继续后完成的执行\n",
+          "window": [
+            18399,
+            18405
+          ],
+          "updates": 3,
+          "cost_seconds": 6.315432699999292,
+          "sent": 19,
+          "observed": 178
+        },
+        {
+          "action": "action:406",
+          "event": "event:523",
+          "command": "Read at byte 18402.",
+          "read": "Byte 18402; section 11.\n## 11. 已落实到共同身体的真实参照操作\n# 11. 已落实到共同身体的真实参照操作\r\n\r\n本节记录用户批准继续后完成的执\n",
+          "window": [
+            18399,
+            18402
+          ],
+          "updates": 3,
+          "cost_seconds": 5.415193999999246,
+          "sent": 19,
+          "observed": 178
+        },
+        {
+          "action": "action:407",
+          "event": "event:524",
+          "command": "Read at byte 18400.",
+          "read": "Byte 18400; section 10.\n## 10. 接下来的机制工作\n\n## 11. 已落实到共同身体的真实参照操作\r\n\r\n本节记录用户批准继续后完成的�\n",
+          "window": [
+            18401,
+            18402
+          ],
+          "updates": 3,
+          "cost_seconds": 6.374607499999911,
+          "sent": 19,
+          "observed": 159
+        },
+        {
+          "action": "action:408",
+          "event": "event:525",
+          "command": "Read at byte 18401.",
+          "read": "Byte 18401; section 11.\n## 11. 已落实到共同身体的真实参照操作\n## 11. 已落实到共同身体的真实参照操作\r\n\r\n本节记录用户批准继续后完成的�\n",
+          "window": [
+            18401,
+            18401
+          ],
+          "updates": 3,
+          "cost_seconds": 6.767943799999557,
+          "sent": 19,
+          "observed": 179
+        }
+      ],
+      "seconds": 107.85209960000066
+    },
+    {
+      "section": 14,
+      "expected": 44824,
+      "final": 44824,
+      "rows": [
+        {
+          "action": "action:409",
+          "event": "event:526",
+          "command": "Open the document.",
+          "read": "Document size: 55985 bytes. Numbered sections are in reading order.\n",
+          "window": [
+            0,
+            55984
+          ],
+          "updates": 3,
+          "cost_seconds": 6.033974100000705,
+          "sent": 18,
+          "observed": 68
+        },
+        {
+          "action": "action:410",
+          "event": "event:527",
+          "command": "Read at byte 27992.",
+          "read": "Byte 27992; section 12.\n## 12. 共同条件的再生成：同时封住展开成本与继承误差\n当前候选数、切面大小、存取和世界侧执行均按 j 的固定幂增长，候选与试�\n",
+          "window": [
+            27993,
+            55984
+          ],
+          "updates": 3,
+          "cost_seconds": 6.248336800001198,
+          "sent": 19,
+          "observed": 201
+        },
+        {
+          "action": "action:411",
+          "event": "event:528",
+          "command": "Read at byte 41988.",
+          "read": "Byte 41988; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n��明标签是唯一原因，原包的事实冲突可由记录直接确认。\r\n\r\n运行结束后已�\n",
+          "window": [
+            41989,
+            55984
+          ],
+          "updates": 3,
+          "cost_seconds": 5.808611299999029,
+          "sent": 19,
+          "observed": 217
+        },
+        {
+          "action": "action:412",
+          "event": "event:529",
+          "command": "Read at byte 48986.",
+          "read": "Byte 48986; section 14.\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n877568B。没有新增这64份资格，它们沿用原待结存储。此计时包含合并与原Adam\n",
+          "window": [
+            41989,
+            48986
+          ],
+          "updates": 3,
+          "cost_seconds": 6.533077399999456,
+          "sent": 19,
+          "observed": 220
+        },
+        {
+          "action": "action:413",
+          "event": "event:530",
+          "command": "Read at byte 45487.",
+          "read": "Byte 45487; section 14.\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n决策前冻结基线为 `b_i`。只有该选择第一次获得直接归属的有效实测结算后�\n",
+          "window": [
+            41989,
+            45487
+          ],
+          "updates": 3,
+          "cost_seconds": 6.232883099999526,
+          "sent": 19,
+          "observed": 222
+        },
+        {
+          "action": "action:414",
+          "event": "event:531",
+          "command": "Read at byte 43738.",
+          "read": "Byte 43738; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n�维护条件的成本。原有限U、保留边际贡献和预测误差分别是局部可观测量�\n",
+          "window": [
+            43739,
+            45487
+          ],
+          "updates": 3,
+          "cost_seconds": 6.078017600000749,
+          "sent": 19,
+          "observed": 214
+        },
+        {
+          "action": "action:415",
+          "event": "event:532",
+          "command": "Read at byte 44613.",
+          "read": "Byte 44613; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n�真实用途如何修订最初的构造。当前局部稳定回路已有基础；跨未知的生成\n",
+          "window": [
+            44614,
+            45487
+          ],
+          "updates": 3,
+          "cost_seconds": 5.533154299999296,
+          "sent": 19,
+          "observed": 213
+        },
+        {
+          "action": "action:416",
+          "event": "event:533",
+          "command": "Read at byte 45050.",
+          "read": "Byte 45050; section 14.\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n�功能族上的完整求解成本检验方向。此前已落实表达、已读参照、实际回应\n",
+          "window": [
+            44614,
+            45050
+          ],
+          "updates": 3,
+          "cost_seconds": 6.739251499999227,
+          "sent": 19,
+          "observed": 222
+        },
+        {
+          "action": "action:417",
+          "event": "event:534",
+          "command": "Read at byte 44832.",
+          "read": "Byte 44832; section 14.\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n��首回应结算接到后来实际收益：原选择也参与下一次条件的学习\r\n\r\n2026-11-29\n",
+          "window": [
+            44614,
+            44832
+          ],
+          "updates": 3,
+          "cost_seconds": 5.281407000000399,
+          "sent": 19,
+          "observed": 224
+        },
+        {
+          "action": "action:418",
+          "event": "event:535",
+          "command": "Read at byte 44723.",
+          "read": "Byte 44723; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n��德，是下一项主工作。继续长训或增加引用次数都不能替代这条连接。\n",
+          "window": [
+            44724,
+            44832
+          ],
+          "updates": 3,
+          "cost_seconds": 6.094972400000188,
+          "sent": 19,
+          "observed": 210
+        },
+        {
+          "action": "action:419",
+          "event": "event:536",
+          "command": "Read at byte 44778.",
+          "read": "Byte 44778; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n�用次数都不能替代这条连接。\r\n\r\n\r\n## 14. 从首回应结算接到后来实际收益：�\n",
+          "window": [
+            44779,
+            44832
+          ],
+          "updates": 3,
+          "cost_seconds": 5.504550000001473,
+          "sent": 19,
+          "observed": 214
+        },
+        {
+          "action": "action:420",
+          "event": "event:537",
+          "command": "Read at byte 44805.",
+          "read": "Byte 44805; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n�条连接。\r\n\r\n\r\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次�\n",
+          "window": [
+            44806,
+            44832
+          ],
+          "updates": 3,
+          "cost_seconds": 6.182992699999886,
+          "sent": 19,
+          "observed": 214
+        },
+        {
+          "action": "action:421",
+          "event": "event:538",
+          "command": "Read at byte 44819.",
+          "read": "Byte 44819; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n\n\r\n\r\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n",
+          "window": [
+            44820,
+            44832
+          ],
+          "updates": 3,
+          "cost_seconds": 6.341295600001104,
+          "sent": 19,
+          "observed": 210
+        },
+        {
+          "action": "action:422",
+          "event": "event:539",
+          "command": "Read at byte 44826.",
+          "read": "Byte 44826; section 14.\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\r\n\r\n2026\n",
+          "window": [
+            44820,
+            44826
+          ],
+          "updates": 3,
+          "cost_seconds": 5.884954299999663,
+          "sent": 19,
+          "observed": 220
+        },
+        {
+          "action": "action:423",
+          "event": "event:540",
+          "command": "Read at byte 44823.",
+          "read": "Byte 44823; section 13.\n## 13. 已完成的短程真实对照：取证改变了，复利条件还缺哪一段\n\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\r\n\r\n2\n",
+          "window": [
+            44824,
+            44826
+          ],
+          "updates": 3,
+          "cost_seconds": 5.6566263000004255,
+          "sent": 19,
+          "observed": 211
+        },
+        {
+          "action": "action:424",
+          "event": "event:541",
+          "command": "Read at byte 44825.",
+          "read": "Byte 44825; section 14.\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n# 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\r\n\r\n202\n",
+          "window": [
+            44824,
+            44825
+          ],
+          "updates": 3,
+          "cost_seconds": 6.436031199998979,
+          "sent": 19,
+          "observed": 220
+        },
+        {
+          "action": "action:425",
+          "event": "event:542",
+          "command": "Read at byte 44824.",
+          "read": "Byte 44824; section 14.\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\n## 14. 从首回应结算接到后来实际收益：原选择也参与下一次条件的学习\r\n\r\n20\n",
+          "window": [
+            44824,
+            44824
+          ],
+          "updates": 3,
+          "cost_seconds": 5.857219900000928,
+          "sent": 19,
+          "observed": 220
+        }
+      ],
+      "seconds": 102.44849670000076
+    }
+  ]
+}

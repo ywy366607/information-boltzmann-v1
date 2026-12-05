@@ -310,14 +310,17 @@ def test_startup_and_close_do_not_import_torch_or_runner():
     assert json.loads(completed.stdout)['result']['closed'] is True
 
 
-def test_shared_runner_restore_reuses_full_build_and_resumes_without_initial_save(tmp_path, monkeypatch):
-    from scripts.ib_local import run_mother_continuation as runner
+@pytest.mark.parametrize('metadata_preview',[False,True])
+def test_shared_runner_restore_reuses_full_build_and_resumes_without_initial_save(tmp_path, monkeypatch, metadata_preview):
+    from scripts.ib_local import life_runtime, run_mother_continuation as runner
     from scripts.ib_local.mengli_harness.mengli_world_client import DEFAULT_SETTINGS
 
     world, _ = family_world()
     turn(world, 3509, plan=dict(version=3, text='retain this plan'))
     state = world.state_dict()
     config = dict(mother_mode='real', mother_policy='responsive_v3',
+                  unified_world_port=dict(isolate_discovered_relations=True),
+                  native_replay_runtime=dict(schema=1,batch_size=8,reuse_objective_logits=False),
                   mother_context_harness=dict(schema=2, kind='dsh', branch_id='family-a',
                       endpoint_url='http://127.0.0.1:8900', settings=dict(DEFAULT_SETTINGS)))
     snapshot = dict(config=config, world=state, cycle=3509)
@@ -326,6 +329,11 @@ def test_shared_runner_restore_reuses_full_build_and_resumes_without_initial_sav
         stream.write(b'offline fixture, not a real body')
     source_bytes = source.read_bytes()
     builds, saves, exports = [], [], []
+    if metadata_preview:
+        preview=dict(state, mother_provider_state={})
+        (source.parent/'last.metadata.json').write_text(json.dumps(dict(schema=1,
+            checkpoint_sha256=runner.sha256_file(source),config=config,cycle=3509,
+            mother_world=preview)),encoding='utf-8')
     sentinel = object()
 
     class DirectReadGainEngine:
@@ -334,11 +342,16 @@ def test_shared_runner_restore_reuses_full_build_and_resumes_without_initial_sav
             self.model = SimpleNamespace(named_parameters=lambda: [])
             self.optimizer = SimpleNamespace(param_groups=[])
             self.recurrent = sentinel
+            self.native_replay_batch_size = 4
 
-    def build(checkpoint):
+    def build(checkpoint, *, return_world_state=False, checkpoint_state=None, **kwargs):
+        if not metadata_preview:
+            assert checkpoint_state is not None
+            assert checkpoint_state['cycle'] == snapshot['cycle']
         engine = DirectReadGainEngine()
         builds.append((checkpoint, engine))
-        return engine, None, None, 'offline source'
+        result=engine, None, None, 'offline source'
+        return (*result,copy.deepcopy(state)) if return_world_state else result
 
     def save(engine, output, cycle, config):
         saves.append(cycle)
@@ -346,21 +359,28 @@ def test_shared_runner_restore_reuses_full_build_and_resumes_without_initial_sav
             stream.write(b'offline latest fixture')
 
     monkeypatch.setattr(runner.torch, 'load', lambda *args, **kwargs: copy.deepcopy(snapshot))
-    monkeypatch.setattr(runner.gdn_fused, 'enable', lambda: False)
-    monkeypatch.setattr(runner, 'build', build)
+    monkeypatch.setattr(life_runtime.gdn_fused, 'enable', lambda: False)
+    monkeypatch.setattr(life_runtime, 'build', build)
     monkeypatch.setattr(runner, 'save', save)
     monkeypatch.setattr(runner, 'export_live', lambda *args, **kwargs: exports.append(kwargs) or {'cycle': 3509})
     output = tmp_path/'new-family'
     args = runner.continuation_parser().parse_args([
-        '--checkpoint', str(source), '--output', str(output), '--cycles', '1'])
+        '--checkpoint', str(source), '--output', str(output), '--cycles', '1',
+        '--validate-every', '8', '--validation-bytes', '1024',
+    ])
     loaded = runner.prepare_continuation(args, provider_factory=FamilyCaregiver, resume_output=True)
     assert saves == [3509] and len(exports) == 1 and len(builds) == 1
     assert loaded.engine is builds[0][1] and loaded.engine.recurrent is sentinel
+    assert loaded.engine.model._isolate_discovered_relations is True
     assert loaded.engine.world.mother.state_dict() == state['mother_provider_state']
+    assert loaded.validation_schedule is loaded.config['validation_schedule']
+    assert loaded.validation_schedule['bytes_each'] == 1024
     assert source.read_bytes() == source_bytes
     snapshot['config'] = loaded.config
     args.checkpoint = output/'last.pt.gz'
     resumed = runner.prepare_continuation(args, resume_output=True)
+    assert resumed.validation_schedule == loaded.validation_schedule
+    assert resumed.engine.model._isolate_discovered_relations is True
     assert isinstance(resumed.engine.world.mother, FamilyCaregiver)
     assert resumed.engine.world.mother.state_dict() == state['mother_provider_state']
     assert saves == [3509] and len(exports) == 1

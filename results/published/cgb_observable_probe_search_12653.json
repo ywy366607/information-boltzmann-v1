@@ -1,0 +1,115 @@
+{
+  "cycle": 12653,
+  "source_sha": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+  "menu": [
+    {
+      "bytes": 1,
+      "sha256": "e3b98a4da31a127d4bde6e43033f66ba274cab0eb7eb1c70ec41402bf6273dd8"
+    },
+    {
+      "bytes": 23,
+      "sha256": "f365c50f23f491ab690bf284603d1141dbcf542a116bb2dd28bb3c0d9d4abea2"
+    }
+  ],
+  "latent_endpoint_distance": 9.798879623413086,
+  "prefixes": [
+    [],
+    [
+      1
+    ]
+  ],
+  "suffixes": [
+    [],
+    [
+      0
+    ]
+  ],
+  "rank": 2,
+  "probes": [
+    {
+      "actions": [],
+      "response": 1,
+      "output_bytes": 1
+    },
+    {
+      "actions": [
+        0
+      ],
+      "response": 1,
+      "output_bytes": 3
+    },
+    {
+      "actions": [
+        1
+      ],
+      "response": 1,
+      "output_bytes": 25
+    },
+    {
+      "actions": [
+        0,
+        0
+      ],
+      "response": 1,
+      "output_bytes": 5
+    },
+    {
+      "actions": [
+        0,
+        1
+      ],
+      "response": 1,
+      "output_bytes": 27
+    },
+    {
+      "actions": [
+        1,
+        0
+      ],
+      "response": 0,
+      "output_bytes": 27
+    },
+    {
+      "actions": [
+        1,
+        0,
+        0
+      ],
+      "response": 1,
+      "output_bytes": 29
+    },
+    {
+      "actions": [
+        1,
+        1
+      ],
+      "response": 1,
+      "output_bytes": 49
+    },
+    {
+      "actions": [
+        1,
+        1,
+        0
+      ],
+      "response": 1,
+      "output_bytes": 51
+    }
+  ],
+  "contacts": 9,
+  "probe_action_uses": 16,
+  "search_output_bytes": 217,
+  "search_received_bytes": 9,
+  "hypothesis_bytes": 10,
+  "fit_seconds": 4.397844800027087,
+  "test_sequences": 64,
+  "hits": 64,
+  "withdrawal_binary_hits": 43,
+  "withdrawal_full_byte_hits": 0,
+  "lookup_full_coverage_contacts": 64,
+  "lookup_full_coverage_output_bytes": 5056,
+  "load_and_menu_seconds": 102.30222269997466,
+  "total_seconds": 137.1953623999725,
+  "peak_cuda": 2533922304,
+  "protocol": "fixed menu of native drafts; independent noiseless rank-2 transaction world; no long-sequence feedback or weight updates"
+}

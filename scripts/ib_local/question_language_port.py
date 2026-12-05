@@ -45,7 +45,7 @@ def condition_logits(model, logits):
 
 
 @contextmanager
-def observation_scope(model, own, length):
+def observation_scope(model, own, length, *, start=0, total=None):
     """Scopes refer to input and predicted byte positions, respectively.
 
     Input 0 is the carried pending byte; input own is the final self-heard
@@ -55,12 +55,12 @@ def observation_scope(model, own, length):
     if not enabled(model):
         yield
         return
-    if not 0 <= own < length:
+    if not 0 <= own < (length if total is None else total):
         raise ValueError('a scoped action must be followed by a real observation')
     names = ('_question_input_mask', '_question_output_mask')
     previous = [getattr(model, name, None) for name in names]
     old_budget=getattr(model,'_expression_remaining',None)
-    positions = torch.arange(length, device=model.encoder.weight.device)[None]
+    positions = torch.arange(start, start + length, device=model.encoder.weight.device)[None]
     model._question_input_mask = (positions <= own).to(model.encoder.weight.dtype)
     model._question_output_mask = (positions < own).to(model.encoder.weight.dtype)
     if hasattr(model,'expression_budget_to_hidden'):

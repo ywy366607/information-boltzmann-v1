@@ -1,0 +1,33 @@
+{
+  "kind": "whole_body_shared_revision_implementation_not_capability",
+  "mechanism": "same actual U trains identity-heldout real old queries and evidence-verified corrections teach original shared predictor",
+  "lean_command": "lake env lean reviews/JointLearningDynamics.lean",
+  "lean_exit_code": 0,
+  "lean_output": "'CGB.JointLearningDynamics.workspace_coupled_difference' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.workspace_interval_preserved' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_write_changes_other_readout' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'CGB.JointLearningDynamics.shared_write_loss_difference' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_write_improves' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.effective_update_coupling' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.joint_feedback_expansion' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.evidence_access_changes_update' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.weighted_joint_error_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.nonlinear_transfer_improves' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.dot_affine_write' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.ridge_append_normal_equation' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.ridge_append_changes_query' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.two_stage_error_envelope' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_compression_nonnegative' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.shared_compression_zero_iff' depends on axioms: [propext, Classical.choice, Quot.sound]\n'CGB.JointLearningDynamics.executed_shared_compression_decreases' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n",
+  "source_sha256": {
+    "scripts/ib_local/finite_use_value.py": "52025b192780d4dbfd0f54e412f0d94f876fccce1435a064c4e0864f4b88ceef",
+    "scripts/ib_local/navigation_causal_program.py": "54fcf7817bfce1571f1a7df2bce7e5f49e923c142f2f6b6c8eaf4e348c8d657d",
+    "scripts/ib_local/run_causal_water_reply.py": "175007a50e42a32d573a3b40e7efa610b6b343239592165604bf96f670db6cb0",
+    "scripts/ib_local/run_mother_continuation.py": "4123e2671fadcf765db475be62ab0413bc9a95d5d95a6c066340bea3bf9e2822",
+    "scripts/run_unified_mengli_life.py": "dd07cb5898fe443d54f55020a18dbb32799c9380c72ccbbeec1e29552e06e219",
+    "lean/CGBAxioms/reviews/JointLearningDynamics.lean": "6ca12fa5b805f3f024eefbc9228071b8ef67438bc0bc496dca5a2b641705bf42"
+  },
+  "new_network_parameters": 0,
+  "new_optimizer_steps_per_event": 0,
+  "new_backbone_executions_per_event": 0,
+  "training_runs": 0,
+  "paid_calls": 0,
+  "source_checkpoint_changed": false,
+  "proof_scope": "positive precision quadratic target; executed mean gain in (0,2) is a required condition; whole risk and full costs retain joint dynamics premises",
+  "tests": {
+    "command": "python -m pytest tests/test_finite_use_value.py tests/test_native_relation_checkpoint.py tests/test_shared_event_consequence.py tests/test_generative_access.py -q",
+    "exit_code": 0,
+    "output": "...............................................                          [100%]\n47 passed in 61.56s (0:01:01)"
+  },
+  "cli_help": {
+    "run_unified_mengli_life": 0,
+    "run_mother_continuation": 0
+  },
+  "real_component_result": "cgb_shared_revision_body_20261129.json",
+  "real_component_sha256": "dcc8de2e5e8d1585b7d545dc82c1735e75e796ddb3b8eeb3633af8d709a020c0"
+}

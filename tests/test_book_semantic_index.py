@@ -12,7 +12,7 @@ from scripts.ib_local.book_semantic_index import (
     extract_lexical_terms,
     fit_emeans_spherical,
 )
-from scripts.ib_local.unified_world_port import SidecarCorpusStream
+from scripts.ib_local.world_streams import SidecarCorpusStream
 
 
 def test_extract_lexical_terms_slides_cjk_and_rejects_single_char_noise():

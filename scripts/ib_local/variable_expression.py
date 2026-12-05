@@ -13,6 +13,25 @@ from scripts.ib_local.language_action import peek
 _proposal_batch = ContextVar('variable_expression_proposal_batch', default=None)
 
 
+@contextmanager
+def proposal_context(model, proposal):
+    """Replay or hear a draft in the speech context that actually generated it."""
+    if 'context' not in proposal:
+        yield
+        return
+    previous = model._question_context
+    model._question_context = proposal['context']
+    try:
+        yield
+    finally:
+        model._question_context = previous
+
+
+def issued_proposal(engine, record):
+    proposals = getattr(engine, '_joint_proposals', ())
+    return proposals[engine._joint_selection['selected']] if record['choice'] == 1 and proposals else {}
+
+
 def proposal_batch_for(model):
     active = _proposal_batch.get()
     return active if active is not None and active[0] is model else None
@@ -127,18 +146,19 @@ def film(engine, words, table):
     said,logps,probs,stops=[],[],[],[]
     stop_ended, stop_tensors, logp_tensors = [], [], []
     routes = []
+    context = getattr(engine.model, '_question_context', None)
+    credit_policy = []
+    decoder_inputs = []
+    pre_hiddens = []
+    credit_states = [] if sampled and torch.is_tensor(context) and getattr(engine, 'learn_expression_feedback', False) else None
     has_rc_ver = sampled and hasattr(engine.model.memory, 'read_credit_version')
-    handover_delta = 0.0
-    handover_feats: tuple[float, ...] = ()
-    if sampled:
-        from scripts.ib_local import stage3_autocatalytic_loop as _st3
-        if _st3.enabled(engine.model) or _st3.enabled(engine):
-            handover_delta, handover_feats = _st3.compute_handover_concern_delta(engine)
     def retain_read():
         if has_rc_ver:
             routes.append(engine.decision.read.slots.detach().clone())
     with budget_scope(engine.model,1. if sampled or count else None):
         logits,state=engine.decision.step(byte,p)
+        if credit_states is not None:
+            credit_states.append(state.detach().clone().reshape(-1))
         retain_read()
         for i in range(count):
             if sampled and i:
@@ -149,8 +169,6 @@ def film(engine, words, table):
                 if stop is None:
                     remaining = _handover_remaining(engine.decision, 1-i/cap)
                     stop=handover_logits(engine.model,state,remaining).reshape(())
-                if handover_delta != 0.0:
-                    stop = stop + handover_delta
                 ended=bool(torch.rand((),device=engine.device)<stop.sigmoid())
                 stop_tensors.append(stop.detach().clone())
                 stop_ended.append(ended)
@@ -164,6 +182,14 @@ def film(engine, words, table):
                     logp = logits.log_softmax(-1)
                 chosen_t = torch.multinomial(logp.exp(), 1)
                 logp_tensors.append(logp[chosen_t.squeeze(0)].detach())
+                if credit_states is not None:
+                    credit_policy.append(logp.detach().reshape(-1).exp())
+                    decoder_input = getattr(engine.decision, 'decoder_input', None)
+                    if decoder_input is not None:
+                        decoder_inputs.append(decoder_input.detach().clone().reshape(-1))
+                    pre_hidden = getattr(engine.decision, 'pre_question_hidden', None)
+                    if pre_hidden is not None:
+                        pre_hiddens.append(pre_hidden.detach().clone().reshape(-1))
                 chosen = int(chosen_t)
             else:chosen=int(words[i])
             said.append(chosen);probs.append(p)
@@ -171,6 +197,8 @@ def film(engine, words, table):
             byte=chosen;p=peek(table,byte)
             engine.model._expression_remaining=1-len(said)/cap
             logits,state=engine.decision.step(byte,p)
+            if credit_states is not None:
+                credit_states.append(state.detach().clone().reshape(-1))
             retain_read()
     if stop_tensors:
         stop_vals = torch.stack(stop_tensors).cpu().tolist()
@@ -180,9 +208,14 @@ def film(engine, words, table):
     engine._draft_actions.append(state.detach().clone().reshape(-1))
     engine._last_expression_receipt=dict(stops=stops,final_probability=p,
         reason=('budget' if len(said)==cap else 'handover') if sampled else 'reused_payload',
-        length=len(said),cap=cap,
-        handover_concern_delta=float(handover_delta),
-        handover_concern_features=tuple(handover_feats))
+        length=len(said),cap=cap)
+    if credit_policy:
+        from scripts.ib_local.expression_feedback import capture
+        phase = getattr(engine.model, 'phase_boltzmann', None)
+        scale = float(phase.lang_inv_temp_scale()) if phase is not None and phase.enable_kinetic_temp else 1.
+        engine._last_expression_receipt['expression_feedback'] = capture(
+            bytes(said), context.reshape(-1), credit_policy, credit_states, decoder_inputs, scale,
+            pre_hiddens=pre_hiddens)
     if routes:
         read_slots = torch.cat(routes)
         engine._last_expression_receipt.update(read_slots=read_slots,
@@ -276,9 +309,6 @@ def proposal_scores_batched(engine, proposals):
         if error <= 1e-3 and stops:
             index = torch.arange(1, len(stops)+1, device=engine.device)
             logits = handover_logits(engine.model, h_all[k, index], remaining[k, index, None])
-            h_delta = float(receipt.get('handover_concern_delta', 0.0) or 0.0)
-            if h_delta != 0.0:
-                logits = logits + h_delta
             expected = logits.new_tensor([s['logit'] for s in stops])
             error = max(error, float((logits.detach() - expected).abs().max()))
             if error <= 1e-3:
@@ -297,6 +327,11 @@ def proposal_scores_batched(engine, proposals):
 
 def proposal_score(engine,proposal):
     """One causal fused replay includes the final self-heard state for stopping."""
+    with proposal_context(engine.model, proposal):
+        return _proposal_score(engine, proposal)
+
+
+def _proposal_score(engine, proposal):
     words=proposal['words'];n=len(words)
     from scripts.ib_local.adaptive_hamiltonian import bridge_state
     ids=torch.tensor([[engine.pending,*words]],device=engine.device,dtype=torch.long)
@@ -315,8 +350,6 @@ def proposal_score(engine,proposal):
     if stops and error<=1e-3:
         index=torch.arange(1,len(stops)+1,device=engine.device)
         logits=handover_logits(engine.model,out[3][index],remaining[0,index,None])
-        h_delta=float(receipt.get('handover_concern_delta',0.0) or 0.0)
-        if h_delta!=0.0:logits=logits+h_delta
         expected=logits.new_tensor([s['logit'] for s in stops])
         error=max(error,float((logits.detach()-expected).abs().max()))
     # Floating GEMM near a discrete retrieval tie or H-Net boundary must follow the exact 1-byte path.
@@ -342,8 +375,6 @@ def proposal_score(engine,proposal):
     if stops:
         index=torch.arange(1,len(stops)+1,device=engine.device)
         logits=handover_logits(engine.model,out[3][index],remaining[0,index,None])
-        h_delta=float(receipt.get('handover_concern_delta',0.0) or 0.0)
-        if h_delta!=0.0:logits=logits+h_delta
         expected=logits.new_tensor([s['logit'] for s in stops])
         error=max(error,float((logits.detach()-expected).abs().max()))
         signs=logits.new_tensor([1 if s['ended'] else -1 for s in stops])

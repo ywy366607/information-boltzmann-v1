@@ -1,0 +1,216 @@
+{
+  "date": "2026-11-30",
+  "kind": "three_stage_same_individual_rhythm_gaze_calm_growth",
+  "individual_id": "mengli-native-18ce4392d36ca574",
+  "lineage_sources": {
+    "stage1_source_12940": {
+      "path": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_memory_expansion_12940_20261130\\last.pt.gz",
+      "sha256": "06b769ae391cc0e68307c3ed06516a3213466a15227d64863994ac11be4d8bf5",
+      "cycle": 12940
+    },
+    "stage2_source_13073": {
+      "path": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_native_learning_13073_20261130\\last.pt.gz",
+      "sha256": "b934de48736f5f97f938d469623c87eace322c5ad80b8eed0058a6dde59aaa6b",
+      "cycle": 13073,
+      "source_preserved": true
+    },
+    "stage3_source_13208": {
+      "path": "D:\\information-boltzmann-v1\\scratch\\rhythm_gaze_growth_13073_20261130\\run\\life\\body\\last.pt.gz",
+      "sha256": "4f48705026c580ff0738e42abe1c3a25c25c280eaad51890fca6c5f30d4b81a0",
+      "cycle": 13208
+    },
+    "promoted_stage3_output_13331": {
+      "dir": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_rhythm_gaze_13331_20261130",
+      "checkpoint": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_rhythm_gaze_13331_20261130\\last.pt.gz",
+      "sha256": "6cab9344fd62399bd3067c3401916700419f5d06dcf22948ada4f80f39b5879a",
+      "metadata": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_rhythm_gaze_13331_20261130\\last.metadata.json",
+      "causal_archive": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_rhythm_gaze_13331_20261130\\causal_archive_f447ad3806cc8e36b968e02112aac4b91d60cf6b09866b6e90b368f1855b1fa6.sqlite",
+      "causal_archive_sha256": "f447ad3806cc8e36b968e02112aac4b91d60cf6b09866b6e90b368f1855b1fa6",
+      "cycle": 13331,
+      "neural_parameters": 31574872,
+      "optimizer": "BudgetedAdamW",
+      "exact_full_restore": true
+    }
+  },
+  "code_changes_and_verification": {
+    "git_head_base": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+    "rollback_archive": "D:\\mengli-rollback-archive\\rhythm-gaze-coupling-20261130\\",
+    "modified_production_files": [
+      "scripts/ib_local/event_world_adapter.py",
+      "scripts/ib_local/alif_executive.py",
+      "scripts/ib_local/gaze_pointer.py",
+      "scripts/ib_local/event_world_runtime.py",
+      "scripts/ib_local/event_world_ledger.py",
+      "scripts/run_unified_mengli_life.py",
+      "scripts/ib_local/unified_world_port.py"
+    ],
+    "new_test_file": "tests/test_rhythm_and_input_gaze_coupling.py",
+    "regression_suite_command": "pytest across 8 suites after final Part 3 edit",
+    "regression_passed": 98,
+    "regression_failed": 0,
+    "regression_seconds": 140.97,
+    "precheck_13073_offline_24beats": "scratch/precheck_13073_rhythm_gaze_20261130.json"
+  },
+  "stages": {
+    "stage1_12940_to_13073": {
+      "reference_report": "results/published/cgb_joint_learning_growth_20261130.json",
+      "cycle_start": 12940,
+      "cycle_end": 13073,
+      "boundaries": 63,
+      "training_updates": 125,
+      "express": 32,
+      "receive": 31,
+      "calm_pieces": 0,
+      "polls": 1,
+      "external_bytes": 2864,
+      "bytes_per_second": 5.6,
+      "life_seconds": 511.19,
+      "full_wall_seconds": 543.714731299995,
+      "peak_vram_gib": 2.3422,
+      "mother_api_calls": 32,
+      "mother_api_failures": 0,
+      "references": 13,
+      "exchanges": 13,
+      "linked_replies": 27,
+      "shared_learning_schema7": {
+        "queries": 73,
+        "earlier_support": 27,
+        "beneficial_compressions": 56,
+        "applications_unique": 18,
+        "applications_verified": 17,
+        "later_fact_uses": 5,
+        "cross_unknown_later_uses": 0
+      },
+      "sealed_diagnostic_end": {
+        "boundaries": 48,
+        "accuracy": 0.375,
+        "mean_margin": -0.0035849275842305406
+      },
+      "english_sidecar_cursor_after": 2411312,
+      "dialogue_cursor_after": 4310,
+      "end_unread": {
+        "book": {"unread_count": 21, "unread_bytes": 19899},
+        "mother": {"unread_count": 1, "unread_bytes": 101}
+      }
+    },
+    "stage2_13073_to_13208": {
+      "cycle_start": 13073,
+      "cycle_end": 13208,
+      "boundaries": 64,
+      "training_updates": 192,
+      "zero_update_schedules": 71,
+      "express": 33,
+      "receive": 31,
+      "calm_pieces": 0,
+      "calm_wait_empty": 0,
+      "event_wait": 7,
+      "polls": 7,
+      "external_bytes": 27824,
+      "bytes_per_second": 43.43,
+      "life_seconds": 640.734,
+      "full_wall_seconds": 670.9846412999977,
+      "peak_vram_gib": 2.6761,
+      "mother_api_calls_delta": 26,
+      "mother_api_calls_cumulative": 86,
+      "mother_api_failures": 0,
+      "provider_hit_rate": 0.9763513076914665,
+      "references": 20,
+      "exchanges": 20,
+      "linked_replies": 22,
+      "multi_object_input_reads": 11,
+      "idle_input_refusals": 7,
+      "shared_learning_schema7": {
+        "queries": 82,
+        "earlier_support": 46,
+        "beneficial_compressions": 48,
+        "applications_total": 24,
+        "applications_unique": 11,
+        "applications_verified": 12,
+        "later_fact_uses": 5,
+        "cross_unknown_later_uses": 0
+      },
+      "relation_basis_schema2_delta_from_13073": {
+        "l2": 0.13469241559505463,
+        "max_abs": 0.010609658434987068
+      },
+      "sealed_diagnostic_end": {
+        "boundaries": 64,
+        "accuracy": 0.375,
+        "mean_margin": 0.0000794391752381024
+      },
+      "english_sidecar_cursor_after": 4420354,
+      "dialogue_cursor_after": 4310,
+      "end_unread": {
+        "book": {"unread_count": 5, "unread_bytes": 5124},
+        "mother": {"unread_count": 3, "unread_bytes": 131}
+      }
+    },
+    "stage3_13208_to_13331": {
+      "cycle_start": 13208,
+      "cycle_end": 13331,
+      "boundaries": 64,
+      "training_updates": 139,
+      "zero_update_schedules": 431,
+      "express": 32,
+      "receive": 32,
+      "calm_pieces": 3,
+      "calm_wait_empty": 372,
+      "event_wait": 4,
+      "polls": 4,
+      "external_bytes": 9193,
+      "bytes_per_second": 13.24,
+      "life_seconds": 694.478,
+      "full_wall_seconds": 725.5566244000001,
+      "peak_vram_gib": 3.2391,
+      "mother_api_calls_delta": 32,
+      "mother_api_calls_cumulative": 118,
+      "mother_api_failures": 0,
+      "provider_hit_rate": 0.9823313190473453,
+      "references": 8,
+      "exchanges": 7,
+      "linked_replies": 29,
+      "multi_object_input_reads": 15,
+      "idle_input_refusals": 4,
+      "shared_learning_schema7": {
+        "queries": 85,
+        "earlier_support": 33,
+        "beneficial_compressions": 54,
+        "applications_total": 43,
+        "applications_unique": 19,
+        "applications_verified": 21,
+        "later_fact_uses": 9,
+        "cross_unknown_later_uses": 0
+      },
+      "relation_basis_schema2_delta_from_13208": {
+        "l2": 0.22879783809185028,
+        "max_abs": 0.02204175852239132
+      },
+      "relation_basis_schema2_cumulative_from_13073": {
+        "l2": 0.35884425044059753,
+        "max_abs": 0.030218221247196198
+      },
+      "gaze_pointer_summary": {
+        "step_count": 4969,
+        "target_counts": {"book": 2028, "mother": 2539, "none": 359},
+        "target_g_ema": {"book": 0.1311, "mother": 0.144411, "none": 0.0},
+        "mean_entropy": 1.0307
+      },
+      "sealed_diagnostic_end": {
+        "boundaries": 64,
+        "accuracy": 0.375,
+        "mean_margin": -0.0018129143596846004
+      },
+      "english_sidecar_cursor_after": 4440581,
+      "dialogue_cursor_after": 4310,
+      "end_unread": {
+        "book": {"unread_count": 6, "unread_bytes": 6148},
+        "mother": {"unread_count": 4, "unread_bytes": 293}
+      }
+    }
+  },
+  "honest_limits_and_diagnosis": [
+    "No arbitrary scalar sum merges GPU seconds, UTF-8 bytes, and billed/cached tokens.",
+    "Sealed 8-case dialogue contrast stayed at 3/8 across all stages and cross_unknown_later_uses stayed 0; power-law escape is not established by these 64-boundary windows.",
+    "Stage 3 unlocked online ALIF calm reading (calm_pieces=3) after gating off stale v20 flags in UnifiedWorldPort, but encountered 372 calm_wait_empty steps because all remaining book unread events were linked to pending action contracts while v21 calm mode had no autonomous ambient page replenishment."
+  ]
+}

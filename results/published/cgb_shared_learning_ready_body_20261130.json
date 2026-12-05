@@ -1,0 +1,140 @@
+{
+  "date": "2026-11-30",
+  "source": "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz",
+  "source_sha256": "88ca23ffd1eab408f25d0162336839381d235c844c3f4fc49d582549d0c5ef67",
+  "output": "D:\\information-boltzmann-v1\\results\\bodies\\mengli_shared_learning_12940_20261130\\last.pt.gz",
+  "output_sha256": "01cd50262c19dda8221a4be238d0735ce595ef16766a475f35a9ef1a5be7d337",
+  "cycle": 12940,
+  "parameters": 31575259,
+  "individual_id": "mengli-native-18ce4392d36ca574",
+  "optimizer": "BudgetedAdamW",
+  "from_schema": 4,
+  "to_schema": 7,
+  "changed_engine_fields": [
+    "shared_revision_learning_schema"
+  ],
+  "changed_config_fields": [
+    "causal_archive",
+    "life_card",
+    "native_replay_runtime",
+    "shared_revision_learning"
+  ],
+  "unchanged_sections": {
+    "model": true,
+    "optimizer": true,
+    "gaze_dynamic_state": true,
+    "table": true,
+    "world": true,
+    "torch_rng": true,
+    "cuda_rng": true,
+    "numpy_rng": true,
+    "python_rng": true,
+    "cycle": true
+  },
+  "exact_full_restore": {
+    "model": true,
+    "optimizer": true,
+    "gaze_dynamic_state": true,
+    "engine": true,
+    "table": true,
+    "world": true,
+    "torch_rng": true,
+    "cuda_rng": true,
+    "numpy_rng": true,
+    "python_rng": true,
+    "cycle": true,
+    "engine_fields": true
+  },
+  "identity_preview_runtime": {
+    "expected": 1,
+    "actual": 1,
+    "passed": true
+  },
+  "causal_archive_sha256": "ee620ac6000b37a8de89e37efaa519cae9eaeb31cbb0334686f14804fe3f7e5b",
+  "causal_archive_rows_preserved": {
+    "episodes": 8701,
+    "evidence": 37307,
+    "meta": 4,
+    "relation_program": 4770,
+    "relation_retention": 1699,
+    "relation_variables": 12744,
+    "relations": 4770,
+    "sqlite_sequence": 2,
+    "unknown_bindings": 6909,
+    "unknown_evidence": 52840,
+    "unknown_participation": 1237,
+    "unknown_progress": 455,
+    "unknown_retention": 3674,
+    "unknown_turns": 7207
+  },
+  "source_archive_sha256": "200d4164661dc383c0282402dd1160c6b10d7229fca069928e3217ee6a0414f9",
+  "source_and_original_archive_unchanged": true,
+  "world_events": 0,
+  "optimizer_updates": 0,
+  "paid_calls": 0,
+  "source_comparison_normalization": "only parameter-version-dependent plan cache stamps invalidated, as required by the original rhythm restoration; all raw recipes, cached values, counters and other carried fields compared",
+  "preservation": "all declared model, optimizer, table, world, gaze state, RNG and carried values modulo explicit runtime-only cache-stamp invalidation; learning-law version changes",
+  "pending_law": "all issued pending state fields retained exactly; new decisions use schema 7",
+  "readiness": "complete zero-learning adoption and exact runtime restoration; neural weights retain their existing learning history",
+  "elapsed_seconds": 353.09757089999766,
+  "code_sha256": {
+    "scripts/prepare_shared_learning_body.py": "53b4ff84364afd1a84379a0894aa30fff5d87bb7dcca3801d51319c91013f72f",
+    "scripts/ib_local/finite_use_value.py": "6aae75867f09841262b5cc1f4ece06f247cb791e9313471c3c810477bdd185e8",
+    "scripts/ib_local/navigation_checkpoint.py": "cc74d334ed8206789950a41ea14162a5493b09ab38f1ad86ea7818681db4d849",
+    "scripts/ib_local/run_mother_continuation.py": "982f1878cbb5ee10f7f34f8fabdd7a6a4f7721799e579362a0f7026d0af6b74a",
+    "scripts/ib_local/run_causal_water_reply.py": "e28334acfed9c7f63f0d0194e01a525477b5222afa95c62bd72b6ddb7edef3fa",
+    "scripts/run_shared_generative_growth_pair.py": "e284a545e7ec8743476c5f35ecefd0f4784e179e94dea151f7a76160ebb403fb",
+    "scripts/ib_local/latent_action_planner.py": "74fb95235e1dedaf69b663f7adbff524bb859b93d5409209db1125798cb76e86",
+    "scripts/ib_local/audit_joint_restore.py": "2c742592637e7c6ff8be90bdb55e4c0f948f848c17925ee168e0786c6bba8644"
+  },
+  "verified_code_sha256": {
+    "scripts/prepare_shared_learning_body.py": "53b4ff84364afd1a84379a0894aa30fff5d87bb7dcca3801d51319c91013f72f",
+    "scripts/ib_local/finite_use_value.py": "6aae75867f09841262b5cc1f4ece06f247cb791e9313471c3c810477bdd185e8",
+    "scripts/ib_local/navigation_checkpoint.py": "cc74d334ed8206789950a41ea14162a5493b09ab38f1ad86ea7818681db4d849",
+    "scripts/ib_local/run_mother_continuation.py": "982f1878cbb5ee10f7f34f8fabdd7a6a4f7721799e579362a0f7026d0af6b74a",
+    "scripts/ib_local/run_causal_water_reply.py": "e28334acfed9c7f63f0d0194e01a525477b5222afa95c62bd72b6ddb7edef3fa",
+    "scripts/run_shared_generative_growth_pair.py": "262ab4f01d83ffdd3287023858f7b54da7cb3540f9ba098080960b99c5855a0d",
+    "scripts/ib_local/latent_action_planner.py": "74fb95235e1dedaf69b663f7adbff524bb859b93d5409209db1125798cb76e86",
+    "scripts/ib_local/audit_joint_restore.py": "2c742592637e7c6ff8be90bdb55e4c0f948f848c17925ee168e0786c6bba8644"
+  },
+  "supplementary_entrypoint_verification": {
+    "pytest_passed": 9,
+    "pytest_seconds": 2.9,
+    "sha256": "262ab4f01d83ffdd3287023858f7b54da7cb3540f9ba098080960b99c5855a0d",
+    "change": "record the actual shared_revision_learning field in the existing growth trajectory; body construction and shared learning dynamics unchanged"
+  },
+  "preparation_attempts": {
+    "total": 3,
+    "failed_before_completion": 2,
+    "reasons": [
+      "metadata preview overrode complete nested world state",
+      "runtime reconfiguration changed saved execution values; plan cache stamps required explicit invalidation"
+    ],
+    "learning_updates": 0,
+    "world_events": 0,
+    "paid_calls": 0,
+    "elapsed_scope": "elapsed_seconds measures the final complete preparation and restore; earlier failed attempt elapsed times were not retained and are not claimed as free work"
+  },
+  "verification": {
+    "pytest_passed": 76,
+    "pytest_seconds": 179.33,
+    "scope": "entrypoint, metadata-authority, world/session restore, pending credit, event journals, actual operator and goal binding numerical/interface contracts"
+  },
+  "prepared_growth_manifest": "scratch/shared_learning_pair_ready_20261130/run_manifest.json",
+  "growth_authorization": "prepared only; no additional growth training or paid caregiver calls started",
+  "cleanup": {
+    "removed_private_runtimes": [
+      "D:\\information-boltzmann-v1\\scratch\\shared_learning_adoption_20261130",
+      "D:\\information-boltzmann-v1\\scratch\\shared_learning_adoption_verified_20261130",
+      "D:\\information-boltzmann-v1\\scratch\\shared_learning_adoption_final_20261130"
+    ],
+    "removed_bytes": 6840469380.0,
+    "protected_checkpoints_sha256": {
+      "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\shared\\life\\body\\last.pt.gz": "88CA23FFD1EAB408F25D0162336839381D235C844C3F4FC49D582549D0C5EF67",
+      "D:\\information-boltzmann-v1\\results\\bodies\\mengli_shared_learning_12940_20261130\\last.pt.gz": "01CD50262C19DDA8221A4BE238D0735CE595EF16766A475F35A9EF1A5BE7D337",
+      "E:\\cgb-shared-event-life-12653-20261128\\body\\last.pt.gz": "B3E5045D57418BF137557FAFB6D0397FB0D5F1C3C444ECF0847E83A45D6EE9FF",
+      "D:\\information-boltzmann-v1\\scratch\\shared_generative_growth_pair_20261129\\source\\life\\body\\last.pt.gz": "0DE9D398701839048C6A02613791082B8EF7CB9339986FA0DCF5C2963E044507"
+    },
+    "verified_unchanged": true
+  }
+}

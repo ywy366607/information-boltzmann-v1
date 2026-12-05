@@ -37,6 +37,7 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 from torch.nn import functional as F
+from scripts.ib_local.body_weight_update import protect_body_update, step_optimizer
 
 
 DEFAULT_PARAMS = dict(
@@ -214,7 +215,7 @@ def _update_baselines(st: dict, piece_nll: float, short_loss: float, p_rms: floa
 
 
 def step_neuron(st: dict, *, piece_nll: float, burst_nll: float, short_loss: float, p_rms: float,
-                rhythm=None) -> dict:
+                rhythm=None, update_baselines: bool = True) -> dict:
     """Advance the Rheobase-ALIF membrane & adaptive threshold on real observables.
 
     Strictly causal: z-scores use running EMAs from PRIOR pieces only, then
@@ -299,7 +300,8 @@ def step_neuron(st: dict, *, piece_nll: float, burst_nll: float, short_loss: flo
             st['pending_spike'] = False
             cause = None
 
-    _update_baselines(st, piece_nll, short_loss, p_rms)
+    if update_baselines:
+        _update_baselines(st, piece_nll, short_loss, p_rms)
     return dict(
         piece_nll=float(piece_nll),
         burst_nll=float(burst_nll),
@@ -381,11 +383,32 @@ def hippocampal_anchor_loss(
                 if len(rs) > 0:
                     z, a = model.encoder(rs), model.encoder(ra)
                     if len(wood_batch) >= 4 and hasattr(model, '_causal_use_value_evidence'):
-                        from scripts.ib_local.causal_value_learning import prediction as wood_pred
-                        pred = wood_pred(model, z, a - z, wood_batch[3])[:, :3]
+                        from scripts.ib_local.language_navigation_kanli_v4t import match_probability
+                        opts = wood_batch[3].clamp(0, 2)
+                        x = torch.cat((z, a - z, F.one_hot(opts, 3).to(z)), -1)
+                        res = model.kanli.outcome(x)[..., :4]
+                        has_rb = len(wood_batch) >= 5 and torch.is_tensor(wood_batch[4])
+                        if has_rb:
+                            rb = wood_batch[4].detach()
+                            w_base = rb[:, :3]
+                        else:
+                            w_ev = getattr(model, 'wood_evidence', None)
+                            w_base = (w_ev.bases()[opts].detach() if w_ev is not None and hasattr(w_ev, 'bases')
+                                      else res.new_zeros((len(opts), 3)))
+                        pred_01 = w_base[:, :2] + res[:, :2]
+                        pred_2 = match_probability(w_base[:, 2], res[:, 2])
+                        wood_loss = F.mse_loss(torch.cat((pred_01, pred_2[:, None]), dim=-1), rt[:, :3])
+                        valid_r = getattr(engine, '_reward_replay_valid', None)
+                        if valid_r is not None and len(valid_r) == len(rs) and bool(valid_r.any()):
+                            c_base = (rb[valid_r, 3] if has_rb
+                                      else model._causal_use_value_evidence.bases()[opts[valid_r], 3].detach())
+                            pred_3 = c_base + res[valid_r, 3]
+                            wood_loss = wood_loss + F.mse_loss(pred_3, rt[valid_r, 3])
+                            info['wood_gain_replay_samples'] = int(valid_r.sum().item())
+                        total = total + wood_loss
                     else:
                         pred = model.kanli.outcome(torch.cat((z, a), -1))[:, :3]
-                    total = total + F.mse_loss(pred, rt[:, :3])
+                        total = total + F.mse_loss(pred, rt[:, :3])
                     info['wood_replay_samples'] = int(len(rs))
 
         # 2. Historical internal transition replay (32*m real memory transitions -> anchors encoder + predictor).
@@ -550,16 +573,21 @@ def calm_sensory_piece(engine, directions) -> dict:
     if adapter is not None:
         from scripts.ib_local.event_world_ledger import AttentionPlan
         from scripts.ib_local import learnable_alif_rhythm as lar
+        from scripts.ib_local.event_world_runtime import input_gaze_signals
+        from scripts.ib_local.event_participation import pending_expressions
         adapter.poll_arrivals()
-        cues = adapter.visible_cues()
+        pending_ids = {str(p['action_id']) for p in pending_expressions(engine) if p.get('action_id')}
+        adapter.replenish_ambient_book(budget_bytes=int(piece_bytes), skip_reply_actions=pending_ids)
+        cues = adapter.calm_consumable_cues(skip_reply_actions=pending_ids)
         gp = getattr(getattr(engine, 'model', None), 'gaze_pointer', None)
         att_decision_id = ''
         selected_ids: tuple[str, ...] = ()
         stop_by_policy = True
         stop_by_budget = False
         if gp is not None and cues and hasattr(gp, 'select_attention_sequence'):
+            signals = input_gaze_signals(engine, adapter, cues, include_awaiting=False)
             sel = gp.select_attention_sequence(
-                engine, cues, budget_bytes=int(piece_bytes), rng=engine.rng,
+                engine, cues, budget_bytes=int(piece_bytes), rng=engine.rng, **signals,
             )
             att_decision_id = str(sel.get('decision_id') or '')
             selected_ids = tuple(str(x) for x in sel.get('selected_object_ids', ()))
@@ -573,15 +601,23 @@ def calm_sensory_piece(engine, directions) -> dict:
             stopped_by_policy=stop_by_policy,
             stopped_by_budget=stop_by_budget,
         )
-        batch = adapter.consume(att_plan, budget_bytes=int(piece_bytes))
+        batch = adapter.consume(att_plan, budget_bytes=int(piece_bytes), skip_reply_actions=pending_ids)
         if batch.empty:
+            had_consumable_unread = (not selected_ids) and bool(cues)
+            if gp is not None and att_decision_id:
+                if had_consumable_unread:
+                    gp.settle_idle_input_refusal(att_decision_id)
+                else:
+                    gp._pending_ledger.pop(att_decision_id, None)
+            baseline_nll = float(st.get('nll_ema', 0.0))
             alif_diag = step_neuron(
                 st,
-                piece_nll=float(st.get('last_piece_nll', 2.0)),
-                burst_nll=float(st.get('last_burst_nll', 2.0)),
+                piece_nll=baseline_nll,
+                burst_nll=baseline_nll,
                 short_loss=0.0,
-                p_rms=_momentum_rms(engine),
+                p_rms=0.0,
                 rhythm=(engine.model.alif_rhythm if lar.enabled(engine) else None),
+                update_baselines=False,
             )
             event = dict(
                 kind='calm_wait_empty',
@@ -652,14 +688,9 @@ def calm_sensory_piece(engine, directions) -> dict:
     anchor_diag = dict(hippocampal_anchor_loss=0.0, wood_replay_samples=0,
                        internal_transition_samples=0, causal_program_replay=0)
     try:
-        if score_mask is not None:
-            loss, next_state, features, diag = engine.model.objective(
-                ids, target, engine.recurrent, logp, directions, score_mask=score_mask
-            )
-        else:
-            loss, next_state, features, diag = engine.model.objective(
-                ids, target, engine.recurrent, logp, directions
-            )
+        from scripts.ib_local.world_observation import bounded_objective
+        loss, next_state, features, diag = bounded_objective(
+            engine, directions, ids, target, logp, mask=score_mask)
         ce = F.cross_entropy(diag['logits'][0].detach(), target[0], reduction='none').cpu().numpy()
         anchor_scale = float(st.get('hippocampal_anchor_scale', 0.5))
         if anchor_scale > 0.0:
@@ -668,7 +699,6 @@ def calm_sensory_piece(engine, directions) -> dict:
             if (anchor_diag['wood_replay_samples'] + anchor_diag['internal_transition_samples'] +
                     anchor_diag['causal_program_replay']) > 0:
                 loss = loss + (outcome_w * anchor_scale) * anchor_loss
-        from scripts.ib_local import encoder_subspace_metric as esm
         lr_scale = float(st.get('calm_lr_scale', 1.0))
         saved_lrs = None
         if abs(lr_scale - 1.0) > 1e-6:
@@ -676,7 +706,7 @@ def calm_sensory_piece(engine, directions) -> dict:
             for g in engine.optimizer.param_groups:
                 g['lr'] = g['lr'] * lr_scale
         try:
-            with esm.apply_to_step(engine):
+            with protect_body_update(engine):
                 grad_norm = engine._advance(loss, features, diag, next_state, actor=None, advantage=0.0)
         finally:
             if saved_lrs is not None:
@@ -703,23 +733,9 @@ def calm_sensory_piece(engine, directions) -> dict:
                     live = [p for p in group if p.grad is not None]
                     if live:
                         torch.nn.utils.clip_grad_norm_(live, 1.0, foreach=True)
-                engine.optimizer.step()
+                step_optimizer(engine)
                 extra_h_done += 1
         anchor_diag['extra_hippocampal_steps_done'] = extra_h_done
-        from scripts.ib_local import stage2_generative_templates as _st2
-        from scripts.ib_local import stage3_autocatalytic_loop as _st3
-        stage2_diag = None
-        stage3_diag = None
-        if _st2.enabled(engine):
-            interval = max(1, int(getattr(engine, 'stage2_calm_interval', 4) or 4))
-            if ((int(st.get('calm_pieces', 0)) + 1) % interval) == 0:
-                stage2_diag = _st2.induce_templates_in_calm_window(engine)
-                if _st3.enabled(engine):
-                    stage3_diag = _st3.run_stage3_closed_loop_step(
-                        engine,
-                        stage2_diag=stage2_diag,
-                        clock=int(getattr(getattr(engine.model, 'memory', None), 'clock', 0) or 0),
-                    )
     finally:
         engine.model._question_context = old_q
 
@@ -790,17 +806,28 @@ def calm_sensory_piece(engine, directions) -> dict:
             **alif_diag,
         ),
         phase_boltzmann=(psb.diagnostics(engine) if psb.enabled(engine) else None),
-        stage2_templates=stage2_diag,
-        stage3_autocatalytic=stage3_diag,
     )
     st['last_event'] = copy.deepcopy(event['alif_executive'])
     if adapter is not None:
-        engine._event_phase = 'express'
-        engine._event_last_consumed = tuple(dict.fromkeys(sp.event_id for sp in batch.spans))
-        carried = list(getattr(engine, '_event_calm_decisions', ()))
+        from scripts.ib_local.event_participation import event_participation
+        from scripts.ib_local.event_world_runtime import retain_condition
+        participation = event_participation(engine)
+        if not participation['pending']:
+            participation['phase'] = 'express'
+        participation['last_consumed'] = tuple(dict.fromkeys(sp.event_id for sp in batch.spans))
+        if (batch.spans and torch.is_tensor(features) and features.numel() > 0
+                and getattr(getattr(engine, 'model', None), 'gaze_pointer', None) is not None):
+            span = batch.spans[-1]
+            ev = adapter.store.events.get(span.event_id)
+            if ev is not None:
+                term = features[0, -1] if features.ndim == 3 else features[-1]
+                term = F.normalize(term.detach().float(), dim=-1, eps=1e-6)
+                end = span.original_offset + span.byte_end - span.byte_start - len(ev.envelope_prefix.encode('utf-8'))
+                if end > 0:
+                    retain_condition(engine, span.event_id, end, term)
         if batch.attention_decision_id:
-            carried.append(batch.attention_decision_id)
-        engine._event_calm_decisions = carried[-64:]
+            participation['calm_decisions'].append(batch.attention_decision_id)
+        del participation['calm_decisions'][:-64]
         adapter.store.clocks.body_seq += 1
     return event
 
@@ -890,21 +917,33 @@ def step_body(engine, *, directions=None) -> tuple[list[dict], dict]:
     if not enabled(engine):
         raise RuntimeError('alif_executive is not configured on this engine')
     st = engine.alif_executive_state
-    if (getattr(engine.world, 'event_world_v21', None) is not None
-            and (bool(st['pending_spike']) or getattr(engine, '_event_pending_expression', None) is not None)):
+    ew = getattr(engine.world, 'event_world_v21', None)
+    if ew is not None:
         # Both receive and expression use the native complete body stack.
         # Return one event, including an empty wait; never spin until input arrives.
         from scripts.ib_local import autonomous_cycle
-        if getattr(engine, '_event_pending_expression', None) is not None and getattr(engine, '_event_phase', 'receive') == 'receive':
-            from scripts.ib_local.event_world_runtime import step as receive_step
-            if directions is None:
-                directions = torch.randn(engine.model.encoder.out_features, 32, device=engine.device)
-            ev = receive_step(engine, directions)
-        else:
-            ev = autonomous_cycle.dispatch(engine)
-        if 'event_world' in ev and ev.get('kind') != 'event_wait':
-            record_executive_spike(engine, ev)
-        return [], ev
+        from scripts.ib_local.event_participation import event_participation
+        from scripts.ib_local.event_world_runtime import step as receive_step
+        ew.poll_arrivals()
+        participation = event_participation(engine)
+        carried = participation['pending']
+        pending_ids = set(carried)
+        has_linked = ew.has_linked_unread_reply(pending_ids) if pending_ids else False
+        phase = participation['phase']
+        capacity = participation['capacity']
+        need_receive = (phase == 'receive' and has_linked) or (len(carried) >= capacity and has_linked)
+        if bool(st['pending_spike']) or need_receive:
+            if need_receive or (phase == 'receive' and bool(carried)):
+                if directions is None:
+                    directions = torch.randn(engine.model.encoder.out_features, 32, device=engine.device)
+                if need_receive and phase != 'receive':
+                    participation['phase'] = 'receive'
+                ev = receive_step(engine, directions)
+            else:
+                ev = autonomous_cycle.dispatch(engine)
+            if 'event_world' in ev and ev.get('kind') != 'event_wait':
+                record_executive_spike(engine, ev)
+            return [], ev
     if not bool(st['pending_spike']):
         if int(st['piece_bytes']) > 640 and torch.cuda.is_available():
             if torch.cuda.memory_reserved() > int(1.85 * (1024 ** 3)):

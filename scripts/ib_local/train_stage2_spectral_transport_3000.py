@@ -41,6 +41,7 @@ from scripts.ib_local.cbim_sudoku_unified_dissipative import (
 )
 from scripts.ib_local.train_stage1_dt_scaling_3000 import ContinuousConditionedLieCollision
 from external.TinyRecursiveModels.adam_atan2 import AdamATan2
+from information_boltzmann.evaluation import evaluate_never_reset_stream
 
 
 class ContinuousSpectralTorusTransport(nn.Module):
@@ -177,47 +178,6 @@ class Stage2SpectralCBIMSudokuModel(nn.Module):
 
         return state_next, logits, {**write_diag, **bath_diag}
 
-
-@torch.no_grad()
-def evaluate_never_reset_stream(model, test_in: np.ndarray, test_lbl: np.ndarray,
-                                mature_state: torch.Tensor, horizons: List[int], batch_size: int = 32) -> Dict[int, Dict[str, float]]:
-    model.eval()
-    results = {}
-    device = mature_state.device
-
-    for k in horizons:
-        state = mature_state.detach().clone()
-        if state.shape[0] != batch_size:
-            state = state[0:1].expand(batch_size, -1, -1, -1).clone()
-
-        total_cells = 0
-        correct_cells = 0
-        exact_matches = 0
-        losses = []
-
-        for s in range(0, len(test_in), batch_size):
-            e = min(s + batch_size, len(test_in))
-            b = e - s
-            inp_b = torch.as_tensor(test_in[s:e], dtype=torch.long, device=device)
-            lbl_b = torch.as_tensor(test_lbl[s:e], dtype=torch.long, device=device)
-
-            state_next, logits, _ = model.forward_stream_step(state[:b], inp_b, k_step=k)
-            loss = F.cross_entropy(logits.view(-1, 11), lbl_b.view(-1)).item()
-            losses.append(loss)
-            preds = torch.argmax(logits, dim=-1)
-            correct_cells += (preds == lbl_b).sum().item()
-            total_cells += b * 81
-            exact_matches += ((preds == lbl_b).sum(dim=-1) == 81).sum().item()
-
-            state[:b] = state_next.detach()
-
-        results[k] = {
-            "cell_accuracy": correct_cells / total_cells,
-            "exact_accuracy": exact_matches / len(test_in),
-            "mean_loss": float(np.mean(losses))
-        }
-
-    return results
 
 
 def main():

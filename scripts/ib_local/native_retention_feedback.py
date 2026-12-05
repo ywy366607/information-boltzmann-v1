@@ -53,7 +53,7 @@ def language_loss(logits, targets, mask=None):
 
 
 @torch.no_grad()
-def measure(engine, ids, targets, start, logp, diagnostics, mask=None):
+def measure(engine, ids, targets, start, logp, diagnostics, mask=None, *, stream_start=None):
     mode = getattr(engine, 'native_retention_feedback_mode', 'off')
     if mode == 'off':
         return
@@ -84,7 +84,16 @@ def measure(engine, ids, targets, start, logp, diagnostics, mask=None):
         decision._refresh_projections()
         scope = decision._decode_context()
     with torch.random.fork_rng(devices=devices), scope:
-        width = getattr(engine, 'native_replay_batch_size', 1)
+        width = 1 if stream_start is not None else getattr(engine, 'native_replay_batch_size', 1)
+
+        def predict():
+            if stream_start is None:
+                return model.predict(ids, start, logp)[0]
+            from copy import copy
+            from scripts.ib_local.hnet_chunking import hnet_step_scope
+            with hnet_step_scope(model, copy(stream_start)):
+                return model.predict(ids, start, logp)[0]
+
         reuse = getattr(engine, 'native_replay_reuse_actual', False)
         if reuse:
             # world_learning_cycle calls measure immediately after objective,
@@ -97,7 +106,7 @@ def measure(engine, ids, targets, start, logp, diagnostics, mask=None):
             cuts = replay_logits(engine, ids, start, logp, [(-1,-1), *candidates], batch_size=width)
             logits = next(cuts)
         else:
-            logits = model.predict(ids, start, logp)[0]
+            logits = predict()
         if not reuse:
             error = float((logits-diagnostics['logits'].detach()).abs().max())
             torch.testing.assert_close(logits, diagnostics['logits'].detach(), rtol=2e-4, atol=2e-5)
@@ -105,7 +114,7 @@ def measure(engine, ids, targets, start, logp, diagnostics, mask=None):
         def serial():
             for slot, version in candidates:
                 with without_identity(model, slot, version):
-                    cut = model.predict(ids, start, logp)[0]
+                    cut = predict()
                 yield cut
         if width > 1 and reuse:
             from scripts.ib_local.native_replay_batch import logits as replay_logits
@@ -124,6 +133,23 @@ def measure(engine, ids, targets, start, logp, diagnostics, mask=None):
         candidates=len(candidates), units='10*nats/byte', settled=False)
     if reuse:
         diagnostics['retention_feedback']['factual_source'] = 'actual objective logits before learning update'
+
+
+def combine(receipts):
+    """One retention settlement for the byte-weighted evidence of one read."""
+    weight = sum(n for _, n in receipts)
+    if not weight:
+        return None
+    joint = {}
+    for receipt, n in receipts:
+        for item in receipt['observations']:
+            key = item['slot'], item['version']
+            if key not in joint:
+                joint[key] = dict(item, benefit=0.)
+            joint[key]['benefit'] += (n / weight) * item['benefit']
+    return dict(receipts[-1][0], observations=list(joint.values()), candidates=len(joint),
+                factual_language_loss=sum(r['factual_language_loss'] * n for r, n in receipts) / weight,
+                seconds=sum(r['seconds'] for r, _ in receipts))
 
 
 def settle(engine, diagnostics):

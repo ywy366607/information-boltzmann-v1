@@ -20,3 +20,17 @@ def decoded_world_bytes(raw, offset, chunk_size=1 << 20):
         output[written:end] = values
         written = end
     return output[:written]
+
+
+def truncate_utf8_safe(raw: bytes, max_bytes: int) -> bytes:
+    """Truncate raw UTF-8 bytes without splitting a multi-byte character."""
+    if max_bytes <= 0 or not raw:
+        return b''
+    if len(raw) <= max_bytes:
+        return raw
+    cut = max_bytes
+    while cut > 0 and (raw[cut] & 0xC0) == 0x80:
+        cut -= 1
+    if cut == 0:
+        return b''
+    return raw[:cut]

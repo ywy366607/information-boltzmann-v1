@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 
 from scripts.ib_local.language_action import _peek, peek
-from scripts.ib_local.train_gdn_fast_table import FLOOR
+from scripts.ib_local.table_gdn import FLOOR
 
 
 class StreamingIndividual:

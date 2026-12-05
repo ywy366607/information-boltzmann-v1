@@ -51,4 +51,9 @@ theorem closed_loop_persists {X A E : Type} (K : X → Prop) (act : X → A)
 theorem inherited_cross_term (b m g : Rat) :
     (b*m+(1-b)*g)^2 - (b^2*m^2+(1-b)^2*g^2) = 2*b*(1-b)*m*g := by grind
 
+-- Exact observer recurrence for arbitrary amplitudes and retained historical energy.
+theorem pairwise_coherence_recurrence (b m g n : Rat) :
+    (b*m+(1-b)*g)^2 - (b^2*n+(1-b)^2*g^2) =
+      b^2*(m^2-n)+2*b*(1-b)*m*g := by grind
+
 end MengLi.ClosedLoopViability

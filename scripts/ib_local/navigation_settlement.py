@@ -1,4 +1,4 @@
-"""Change the label contract of one continuing body, without clearing it."""
+"""Observed-gain labels and delayed action credit for the continuing body."""
 import torch
 
 SETTLEMENT_CODES = {'witness': 0, 'continuation': 1, 'continuation_joint': 3, 'world_stream': 4,
@@ -96,4 +96,47 @@ def configure_settlement(engine, kind):
         policy='retain all data, parameters and moments; exclude incompatible labels from reward reads/replay',
         pending_credit='pay previous reward once without cross-objective bootstrap',
         learned_priors='retain critic, wood means/errors, interoception and optimizer as transfer priors',
+    )
+
+
+def replay_expression(engine, targets, own, record):
+    """Differentiate the issued action before any state or parameter mutation."""
+    if engine.mode == 'silence':
+        return None, 0.0, 0.0
+    from scripts.ib_local.navigation_direct_read import replay_error
+    actor, replay = engine._policy_grad(targets, own, record)
+    error = replay_error(replay, record)
+    if error > 1e-3:
+        raise RuntimeError(f'sampled expression policy replay differs: {error}')
+    norm = float(torch.stack([g.norm() for g in actor if g is not None]).norm())
+    return actor, norm, error
+
+
+def settle_previous_action(engine, value_now):
+    """Use the same duration discount and objective units in both native paths."""
+    if engine.prev is None:
+        return None, 0.0, None
+    from scripts.ib_local.navigation_gain_units import td_gain_target
+
+    same = engine.prev.get('settlement_kind', 'witness') == engine.settlement_kind
+    td = engine._settle_previous(td_gain_target(engine, engine.prev['g'], value_now, same), same_kind=same)
+    if not same:
+        td['objective_boundary'] = True
+    return td.pop('actor'), td['advantage'], td
+
+
+def remember_action(engine, record, actor, *, gain, slot, evidence_kind, evidence_available, baseline_context):
+    """Carry the issued action and its evidence to the next decision for settlement."""
+    choice = record['choice']
+    engine.prev = dict(
+        g=gain,
+        slot=slot,
+        actor=actor,
+        inputs=record['critic_inputs'][choice].detach(),
+        value=float(record['values'][choice]),
+        choice=choice,
+        settlement_kind=engine.settlement_kind,
+        evidence_kind=evidence_kind,
+        evidence_available=evidence_available,
+        baseline_context=baseline_context,
     )

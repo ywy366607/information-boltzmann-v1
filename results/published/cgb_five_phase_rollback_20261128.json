@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "action": "withdraw_stage_I_IV_and_audit_expansion_preserve_five_phase_body",
+  "backup_directory": "D:\\mengli-rollback-archive\\20261128-124435",
+  "backup_ref": "codex/archive-stage123-20261128-124435",
+  "backup_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+  "archived_files": [
+    {
+      "path": "scripts/ib_local/stage1_prior_and_ledger.py",
+      "bytes": 41800,
+      "sha256": "17cd351da8c74deae0b79e5321d11fd4a67ed90f29c92e14331090368f083999"
+    },
+    {
+      "path": "scripts/ib_local/stage2_generative_templates.py",
+      "bytes": 168949,
+      "sha256": "a236ff928a58ae4028ced68658905649ed92704367c9e5afb74ba77ad452570e"
+    },
+    {
+      "path": "scripts/ib_local/stage3_autocatalytic_loop.py",
+      "bytes": 93167,
+      "sha256": "01ae953ea49cf1dd13059b7026ff2dd2fa6f1059027208965ebf7df398e72193"
+    },
+    {
+      "path": "scripts/ib_local/stage4_transport_and_growth.py",
+      "bytes": 17434,
+      "sha256": "7654ec9162a58f368be56c3cef29602f73ecbeefb43f9d9f281221640b1e7d82"
+    },
+    {
+      "path": "scripts/ib_local/primal_sufficient_stats.py",
+      "bytes": 61440,
+      "sha256": "c932557d530abb0797549bd0bd054edb9d70745d9ca417e0c294596afddb67da"
+    },
+    {
+      "path": "scripts/ib_local/compositional_contracts.py",
+      "bytes": 37353,
+      "sha256": "01a1437765ca9e87c88d91c3887bc046aff14d9db5e8c77debe3c9753252b438"
+    },
+    {
+      "path": "scripts/ib_local/generative_contract_runtime.py",
+      "bytes": 25739,
+      "sha256": "15db492391f218701b3747dae90505de4cca5336d3cd92fae3df5e8808c34c00"
+    },
+    {
+      "path": "scripts/ib_local/scaling_order_metrics.py",
+      "bytes": 49846,
+      "sha256": "f467117d5ae79be18fb96269031a0f3c9cf97cb8613e5c12f29e86a251f30344"
+    },
+    {
+      "path": "scripts/ib_local/learning_transfer.py",
+      "bytes": 24223,
+      "sha256": "ab7f15a736716adcdf3eece613685dc275330489659cff1537d7b2ab1c3ff0d3"
+    },
+    {
+      "path": "scripts/ib_local/generative_runtime_checkpoint.py",
+      "bytes": 1907,
+      "sha256": "de85b6622ff95e7041fb5c2121126e5b419e02a19a07669dc811403afe128f06"
+    },
+    {
+      "path": "scripts/ib_local/functional_growth.py",
+      "bytes": 8672,
+      "sha256": "dbdce75c180ef3ac1c281ff47e439dc6f87dafb82b4a1d02b0ca12ef277119e4"
+    },
+    {
+      "path": "scripts/ib_local/generative_work_scheduler.py",
+      "bytes": 4614,
+      "sha256": "59d181e2e6a20739381957ff84e1187305f47751db22f4fcc7e1bb6bb01a3d37"
+    },
+    {
+      "path": "tests/test_stage2_generative_templates.py",
+      "bytes": 66723,
+      "sha256": "ba3f818ba7c1e4218408c2fc20fbb984b6b3a3a64e640daeb3b98505881bf626"
+    },
+    {
+      "path": "tests/test_stage3_autocatalytic_loop.py",
+      "bytes": 46026,
+      "sha256": "a00751a0983a5c7be73a8d86b9ca29d87da6440de463801c146bd0c07ce1f9db"
+    },
+    {
+      "path": "tests/test_stage4_transport_and_growth.py",
+      "bytes": 11076,
+      "sha256": "7db0af6131f3cb8c2ca10c8da1aa4f7102da2adbf154190ba0b4d78450c73c45"
+    },
+    {
+      "path": "tests/test_primal_sufficient_stats.py",
+      "bytes": 25122,
+      "sha256": "3be0ca6ae855bedb64fa10b4c2b41d09f2f11543278abc42a1cc1e7bcbbbe0a6"
+    },
+    {
+      "path": "tests/test_scaling_order_metrics.py",
+      "bytes": 11630,
+      "sha256": "a1ef4aed6097d9c3d667b85021ac6c353a3787f4bab5651782ae9151c390eda3"
+    },
+    {
+      "path": "tests/test_learning_transfer.py",
+      "bytes": 13566,
+      "sha256": "95b4b02fb22098006a0e607b381550956211e74c39a02cff636d4e1b400792a4"
+    },
+    {
+      "path": "tests/test_functional_growth.py",
+      "bytes": 10642,
+      "sha256": "6a8c0663917d1756ad6c0d16f7b6928967a35ddc7ac450003b390a643b230fc6"
+    },
+    {
+      "path": "scripts/check_generative_learning_formal_contracts.py",
+      "bytes": 6019,
+      "sha256": "aa947a4b8e36470bb559136c50b0b16923d31d48c4c9ab72ec3d31a20838dc29"
+    },
+    {
+      "path": "scripts/audit_learning_transfer_checkpoint.py",
+      "bytes": 7329,
+      "sha256": "e4d9760d5f58e44cda3489d37fd5e79889cfc3421ed3e08668101106e5768f92"
+    },
+    {
+      "path": "tests/test_compositional_laws.py",
+      "bytes": 28208,
+      "sha256": "8e6535069d6ca232ed7db611e2c08455d0f2ab98e18e056a2a7d60b34194ae11"
+    },
+    {
+      "path": "tests/test_formal_contract_receipts.py",
+      "bytes": 20162,
+      "sha256": "424ad040ec82f10b1dd57403e72dd0effede3e726dffb7372fd81560a2942bb6"
+    },
+    {
+      "path": "tests/test_generative_contract_semantics.py",
+      "bytes": 11328,
+      "sha256": "654a97032d1aaaa786b4c2b06fe4d1381ee1dc1b81ddcde244a9c68879ad9fb9"
+    },
+    {
+      "path": "tests/test_stage1_prior_saturation_and_ledger.py",
+      "bytes": 17819,
+      "sha256": "c53fbcacc7d1a3a9ae48a75e2b1a20d889add46b4d53575e53334fe3eb9a5c8d"
+    },
+    {
+      "path": "docs/information_boltzmann/CGB_FUNCTIONAL_GROWTH_AND_DISCOVERY_COST_20261128.md",
+      "bytes": 9436,
+      "sha256": "0fdf28f063cc23f7e1066f12e04780324f569347c6dec73ddf1bfaac030252cf"
+    },
+    {
+      "path": "docs/information_boltzmann/CGB_NATIVE_LEARNING_TRANSFER_20261128.md",
+      "bytes": 11216,
+      "sha256": "84a7f06a4ebfab6a7655fc3633a71b43d6330b1b3558d06b25edea2162edc79c"
+    }
+  ],
+  "unchanged_core_implementations": {
+    "information_boltzmann/cgb_cpd_optimizer.py": true,
+    "information_boltzmann/cgb_cpd_fused.py": true,
+    "scripts/ib_local/hnet_chunking.py": true,
+    "scripts/ib_local/phase_space_boltzmann.py": true,
+    "scripts/ib_local/event_world_adapter.py": true,
+    "scripts/ib_local/event_world_ledger.py": true,
+    "scripts/ib_local/unified_world_port.py": true,
+    "scripts/ib_local/body_mirror.py": true
+  },
+  "tests": {
+    "unique_cases": 166,
+    "passed": 166,
+    "suites": 17,
+    "receipts": [
+      "scratch/five-phase-rollback-tests-20261128.xml",
+      "scratch/five-phase-rollback-accepted.xml"
+    ],
+    "clarification": "Existing caregiver behavior preserved; two stale tests updated to current wording"
+  },
+  "checkpoint_verification": {
+    "source": "E:\\mengli-v21-live-20261127-r2\\body\\last.pt.gz",
+    "source_sha256": "67fea25ac7ec25cc9d88a27b9056955b7f5be219e4cfc21bb6b65bb862df22f8",
+    "source_unchanged": true,
+    "source_cycle": 12653,
+    "restored_cycle": 12653,
+    "model_parameters": 31575259,
+    "optimizer": "BudgetedAdamW",
+    "checks": {
+      "model_and_memory": true,
+      "optimizer": true,
+      "carried_state": true,
+      "byte_table": true,
+      "local_rng": true
+    },
+    "restore_exact": true,
+    "retired_modules_loaded": [],
+    "optimizer_updates": 0,
+    "world_steps": 0,
+    "paid_api_calls": 0,
+    "wall_seconds": 169.00737649999792,
+    "before": {
+      "model_and_memory": "3c9ce0d0866dec9906fe26803faf728a5d171e37be18e78078b82330ac43d60e",
+      "optimizer": "30e745c86890094d7f0302509de4d8a4d7fd01a4489bc022acbc6fc479732da9",
+      "carried_state": "8cce0f96193ea0c57f951080f2d7dd320012b166207f18f378b7706be29a99c8",
+      "byte_table": "041ac724f9c1aec751e15a617250d9d40264b40b5239ea35420212c3499977a3",
+      "local_rng": "4c09cf864c83a53b12530fd7c57f229b10c07839190e2585c5e8dcad21a1066a"
+    },
+    "after": {
+      "model_and_memory": "3c9ce0d0866dec9906fe26803faf728a5d171e37be18e78078b82330ac43d60e",
+      "optimizer": "30e745c86890094d7f0302509de4d8a4d7fd01a4489bc022acbc6fc479732da9",
+      "carried_state": "8cce0f96193ea0c57f951080f2d7dd320012b166207f18f378b7706be29a99c8",
+      "byte_table": "041ac724f9c1aec751e15a617250d9d40264b40b5239ea35420212c3499977a3",
+      "local_rng": "4c09cf864c83a53b12530fd7c57f229b10c07839190e2585c5e8dcad21a1066a"
+    },
+    "private_checkpoint": "D:\\information-boltzmann-v1\\scratch\\five-phase-rollback-restore\\saved\\last.pt.gz"
+  },
+  "retired_runtime_imports": 0,
+  "training_started": false,
+  "checkpoint_usage": "private_copy_for_restore_verification_only; existing dashboard source retained"
+}

@@ -82,7 +82,7 @@ def value(engine, state, source, action, mother, distribution, momentum):
     packet = geometry.snapshot(engine.model, raw, distribution['mean'])
     identities = geometry.addresses(packet, points)['identity']
     baseline = cheap_proxy(engine, points)
-    index, weights, groups = plan(baseline, engine.joint_proposal_budget, seed=config['seed'])
+    index, weights, groups = plan(baseline, engine.successor_sample_budget, seed=config['seed'])
     selected = points[index]
     def expand(tensor):
         return tensor.expand(len(selected), *tensor.shape[1:])
@@ -95,7 +95,7 @@ def value(engine, state, source, action, mother, distribution, momentum):
                    proxy_mean=float(baseline[group].mean()),
                    proxy_std=float(baseline[group].std(unbiased=False)))
                for i, group in enumerate(groups)]
-    engine.successor_distribution_last = dict(schema=2, budget=int(engine.joint_proposal_budget),
+    engine.successor_distribution_last = dict(schema=2, budget=int(engine.successor_sample_budget),
         branches=len(selected), weights=weights.tolist(), values=[values.tolist()],
         expected=[float(expected)], df=float(distribution['df']),
         scale_mean=float(distribution['scale2'].mean()),

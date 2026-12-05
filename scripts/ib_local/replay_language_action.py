@@ -15,7 +15,7 @@ import torch
 
 from scripts.ib_local.language_action import ActionTrainer, TextChoiceWorld, ACTION_BYTES, joint_loss, digest
 from scripts.ib_local.retrieved_table_credit import RetrievedCreditTable
-from scripts.ib_local.train_gdn_fast_table import TableGDN
+from scripts.ib_local.table_gdn import TableGDN
 
 
 class ReplayTrainer(ActionTrainer):

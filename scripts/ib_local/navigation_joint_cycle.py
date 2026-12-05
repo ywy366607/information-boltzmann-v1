@@ -30,6 +30,58 @@ def proposal_log_probability(choice_logp, proposals, selection_logp):
     return choice_logp + torch.stack([p.sum() for p in proposals]).sum() + selection_logp
 
 
+def joint_observation_step(engine, directions, age_ablate=False):
+    """Advance one joint body observation in the order defined by the native cycle."""
+    from scripts.ib_local.navigation_learned_coupling import LearnedCouplingEngine, learned_quiet_prefix
+    from scripts.ib_local.world_learning_cycle import receive_relation_step
+
+    if isinstance(engine, LearnedCouplingEngine):
+        weights = [p.detach().clone() for p in engine.model.head_coupling.parameters()]
+        with learned_quiet_prefix(engine) as quiet_distance:
+            row = receive_relation_step(engine, directions, age_ablate, observe=_observe_body)
+        engine.finish_learned_coupling(row, weights, quiet_distance)
+    else:
+        row = receive_relation_step(engine, directions, age_ablate, observe=_observe_body)
+    return engine.finish_joint_search(row)
+
+
+def _observe_body(engine, directions, age_ablate):
+    from scripts.ib_local.navigation_direct_read import observer_reads
+    from scripts.ib_local.world_learning_cycle import world_cycle_step
+
+    mother_before = engine._prepare_response_boundary()
+    previous = engine.internal_pending
+    question_base = engine.model.question_to_logits.weight.detach().clone()
+    question_port = getattr(engine.model, 'question_to_hidden', None)
+    question_before = None if question_port is None else question_port.weight.detach().clone()
+    momentum_before = engine.model.momentum_to_boundary.weight.detach().clone()
+    physical_distance = engine._prepare_bfss_step()
+
+    with observer_reads(engine):
+        world = engine.world
+        world_before = dict(anchor=int(world.anchor), offset=int(world.offset), moves=int(world.moves),
+                            witness_count=len(engine.w_ids), feeling=engine.intero_raw.tolist())
+        engine._witness_readings = []
+        row = world_cycle_step(engine, directions, age_ablate)
+        engine.finish_films(row)
+        engine.settle_residual_gain(row)
+        engine.finish_shared_context(row, world_before)
+        engine.finish_witness(row)
+        engine.finish_match_prediction(row)
+        engine.finish_water_choice(row)
+        engine.finish_episodic_read(row)
+        engine.finish_causal_read(row)
+
+    engine.finish_direct_read(row)
+    engine.settle_internal_rollout(row, previous)
+    engine.finish_bfss(row, physical_distance)
+    engine.finish_momentum_read(row, momentum_before)
+    engine.finish_relation_read(row)
+    engine.finish_question_context(row, question_base, question_port, question_before)
+    engine.settle_shadow_prediction(row, previous)
+    return row, mother_before
+
+
 class JointCycleMixin:
     @torch.no_grad()
     def _film(self, words, table):
@@ -39,10 +91,16 @@ class JointCycleMixin:
         from scripts.ib_local import phase_coupled_rhythm, root_latent_planning
         budget = phase_coupled_rhythm.proposal_budget(self, self.joint_proposal_budget)
         budget = root_latent_planning.proposal_budget(self, budget)
+        from scripts.ib_local.variable_expression import proposal_context
+        contexts = []
+        if (getattr(self, '_event_contact_cues', None) is not None
+                and getattr(self, 'variable_expression_schema', None) == 1):
+            from scripts.ib_local.event_world_runtime import outgoing_draft_contexts
+            contexts = outgoing_draft_contexts(self, budget)
         # All proposed words start at the SAME real state and fast-table prefix.
         # None of the proposed observations are committed as world evidence.
-        for _ in range(budget):
-            with table_branch(self.table) as branch:
+        for condition in contexts or [{}] * budget:
+            with proposal_context(self.model, condition), table_branch(self.table) as branch:
                 result = super()._film(None, branch)
             endpoint = self._draft_actions.pop()
             # The inherited causal-address path also appends a word candidate.
@@ -51,6 +109,8 @@ class JointCycleMixin:
             candidates.append(result)
             endpoints.append(endpoint)
             handovers.append(getattr(self,'_last_expression_receipt',None))
+        if contexts:
+            return self._select_contact_draft(candidates, endpoints, handovers, contexts)
         if budget == 1 and (phase_coupled_rhythm.enabled(self) or root_latent_planning.is_latent_single_active(self)):
             # Exact singleton REINFORCE identity: log_softmax([v])[0] == 0, selected == 0.
             selected = 0
@@ -81,21 +141,61 @@ class JointCycleMixin:
         selected_value = utility(self, self._program_question_state, source, actions, forecast)
         logits = wood_choice_logits(self, selected_value)
         logp = logits.log_softmax(0)
-        from scripts.ib_local.finite_choice_contract import choose
-        selected = choose(logp.exp(), stage='proposal')
+        from scripts.ib_local.finite_choice_contract import choose, is_forced
+        probability = logp.exp()
+        selected = choose(probability, stage='proposal')
+        if getattr(self, '_event_recipient_keys', None) is not None and not is_forced('proposal'):
+            from scripts.ib_local.boundary_intervention import enabled
+            if enabled(self) and int((probability > 0).sum()) > 1:
+                conditioned = self.model.gaze_pointer.recipient_action(
+                    actions, self._event_recipient_keys, getattr(self, '_event_reference_key', None))
+                self._boundary_proposal_slate = dict(
+                    actions=conditioned.detach(), probabilities=probability.detach(), selected=selected)
         self._joint_proposals = [dict(words=v[0], logp=v[1], probs=v[2]) for v in candidates]
         if getattr(self,'variable_expression_schema',None)==1:
             for proposal,handover in zip(self._joint_proposals,handovers):
                 proposal['handover']=handover
             self._selected_handover=handovers[selected]
         self._joint_selection = dict(selected=selected, logp=float(logp[selected]),
-            distribution=logp.exp().cpu().tolist(),
+            distribution=probability.cpu().tolist(),
             predicted_after_value=forecast['expected_after_value'].cpu().tolist(),
             selection_value=selected_value.cpu().tolist(),
             relation_identity=self._program_question_state.identity,
             relation_version=self._program_question_state.version)
         self._draft_actions.append(endpoints[selected])
         self._causal_words.append(candidates[selected][0])
+        return candidates[selected]
+
+    def _select_contact_draft(self, candidates, endpoints, handovers, contexts):
+        from scripts.ib_local.event_world_runtime import prepare_proposal_contact
+        from scripts.ib_local.finite_choice_contract import choose, is_forced
+        from scripts.ib_local.boundary_intervention import enabled
+
+        self._joint_proposals = [dict(condition, words=draft[0], logp=draft[1],
+                                      probs=draft[2], handover=handover)
+                                 for condition, draft, handover in zip(contexts, candidates, handovers, strict=True)]
+        actions = torch.stack(endpoints)
+        logits = prepare_proposal_contact(self, actions, self._joint_proposals)
+        logp = logits.log_softmax(0)
+        probabilities = logp.exp()
+        selected = choose(probabilities, stage='proposal')
+        draft = self._joint_proposals[selected]
+        self._selected_handover = draft['handover']
+        self._joint_selection = dict(selected=selected, logp=float(logp[selected]),
+            distribution=probabilities.tolist(), selection_value=logits.tolist(),
+            relation_identity=self._program_question_state.identity,
+            relation_version=self._program_question_state.version,
+            budget=len(candidates), regime='conditional_contact')
+        self._event_output_decision['conditioned_drafts'] = dict(
+            selected=selected, probabilities=probabilities.tolist(),
+            candidates=[dict(object=p['object'], words=p['words'].hex()) for p in self._joint_proposals])
+        if enabled(self) and not is_forced('proposal'):
+            addressed = self.model.gaze_pointer.recipient_action(
+                actions, self._event_recipient_keys, self._event_reference_key)
+            self._boundary_proposal_slate = dict(actions=addressed.detach(),
+                probabilities=probabilities.detach(), selected=selected)
+        self._draft_actions.append(endpoints[selected])
+        self._causal_words.append(draft['words'])
         return candidates[selected]
 
     def _selected_proposal_audit(self, targets, own, record):
@@ -125,7 +225,9 @@ class JointCycleMixin:
             # a reused payload has no byte audit in this term at all.
             prefix_logits = None
             if record['choice'] == 1 and not reuse_audit:
-                with torch.no_grad():
+                from scripts.ib_local.variable_expression import proposal_context
+                proposal = self._joint_proposals[self._joint_selection['selected']]
+                with torch.no_grad(), proposal_context(self.model, proposal):
                     _, prefix_logits = causal_prefix(self, targets, own, record)
         else:
             features, prefix_logits = causal_prefix(self, targets, own, record)
@@ -146,7 +248,7 @@ class JointCycleMixin:
             groups = {}
             others = []
             for index, proposal in indexed:
-                if 'handover' in proposal:
+                if 'handover' in proposal and 'context' not in proposal:
                     has_routes = proposal['handover'].get('read_slots') is not None
                     groups.setdefault(has_routes, []).append((index, proposal))
                 else:
@@ -239,7 +341,9 @@ class JointCycleMixin:
         return tuple(result), replay
 
     def step(self, directions, age_ablate=False):
-        row = super().step(directions, age_ablate)
+        return joint_observation_step(self, directions, age_ablate)
+
+    def finish_joint_search(self, row):
         row['joint_language_search'] = dict(self._joint_selection,
             candidates=[v['words'].hex() for v in self._joint_proposals],
             replay_max_error=getattr(self, '_joint_proposal_replay_error', None),
@@ -319,17 +423,27 @@ class JointCycleEngine(JointCycleMixin, CausalProgramEngine):
     pass
 
 
-def configure_joint_cycle(engine, proposal_budget=4):
+def configure_joint_cycle(engine, proposal_budget=4, *, binding_budget=None, successor_budget=None):
     if not isinstance(engine, CausalProgramEngine):
         raise TypeError('the existing complete shared-relation body is required')
-    if not 1 <= proposal_budget <= engine.model.memory.topk:
-        raise ValueError('proposal count exceeds existing finite retrieval budget')
+    if isinstance(proposal_budget, bool) or not isinstance(proposal_budget, int) or proposal_budget < 1:
+        raise ValueError('positive finite action proposal budget required')
+    binding_budget = (getattr(engine, 'binding_proposal_budget', engine.model.memory.topk)
+                      if binding_budget is None else binding_budget)
+    if isinstance(binding_budget, bool) or not isinstance(binding_budget, int) or binding_budget < 1:
+        raise ValueError('positive finite inverse-binding proposal budget required')
+    successor_budget = (getattr(engine, 'successor_sample_budget', max(2, proposal_budget))
+                        if successor_budget is None else successor_budget)
+    if isinstance(successor_budget, bool) or not isinstance(successor_budget, int) or successor_budget < 2:
+        raise ValueError('successor uncertainty needs at least one antithetic pair')
     if hasattr(engine, 'learned_head_kind'):
         engine.__class__ = JointLearnedCycleEngine
     else:
         engine.__class__ = JointCycleEngine
     engine.joint_world_cycle_schema = 1
     engine.joint_proposal_budget = proposal_budget
+    engine.binding_proposal_budget = binding_budget
+    engine.successor_sample_budget = successor_budget
     if not hasattr(engine, 'joint_internal_ticks'):
         engine.joint_internal_ticks = 0
         engine.joint_internal_receipt = None
@@ -339,8 +453,8 @@ def configure_joint_cycle(engine, proposal_budget=4):
 def migrate_joint_cycle(engine, proposal_budget=4):
     if not isinstance(engine, CausalProgramEngine):
         raise TypeError('the existing complete shared-relation body is required')
-    if not 1 <= proposal_budget <= engine.model.memory.topk:
-        raise ValueError('proposal count exceeds existing finite retrieval budget')
+    if isinstance(proposal_budget, bool) or not isinstance(proposal_budget, int) or proposal_budget < 1:
+        raise ValueError('positive finite action proposal budget required')
     if getattr(engine, 'joint_world_cycle_schema', None) is not None:
         return configure_joint_cycle(engine, proposal_budget)
     if engine.settlement_kind != 'continuation_joint' or engine.reward_memory_kind != 'observed':

@@ -177,6 +177,7 @@ def _run_arm(
 ) -> dict:
     cmd = [
         PYTHON, str(ROOT / 'scripts/run_unified_mengli_life.py'),
+        '--legacy-world',
         '--source', str(source),
         '--work', str(work_dir),
         '--temp-root', str(temp_dir),

@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "comparison": "Same source, two natural trajectories with equal wall-clock budgets",
+  "finding": "The standalone evaluator dropped the saved discovery-isolation rule. All three saved runs requested isolation. The native B score was reproduced by using its stored rule.",
+  "arms": {
+    "source_15723": {
+      "cycle": 15723,
+      "checkpoint": "E:\\mengli-window-credit-15712-live-final\\body\\last.pt.gz",
+      "sha256": "a94cf5a3f2c0b5fc0314464e94fa984724f5e9cf67162d750483fc8e8807d6b8",
+      "parameters": 31574872,
+      "sqlite_quick_check": {
+        "causal_archive_4c57f80e373e688b8c8ddd82b53781785c1b1786bfc385c97c0d1c9c9a1301a0.sqlite": "ok",
+        "working_9994b44ce9424d54b6534b4cf631e4ca.sqlite": "ok"
+      },
+      "english_nll_16384": 1.5242386562749743,
+      "locked_facts_mse": 0.1574049808550626,
+      "locked_facts_pct_from_source": 0.0,
+      "locked_facts_mse_with_discoveries_enabled": 0.162975296494551,
+      "holdout": {
+        "mse": 0.16727785929106176,
+        "word_contrast_ge12": {
+          "mean": 0.009873835369944572,
+          "positive": 4,
+          "n": 8
+        },
+        "all_word_contrast": {
+          "mean": -7.113938530286153e-05,
+          "positive": 6,
+          "n": 15
+        },
+        "recipient_contrast": {
+          "mean": 0.00796988932415843,
+          "positive": 10,
+          "n": 16
+        }
+      },
+      "matched_pairs": {
+        "n": 3,
+        "mean_direction": -0.0008191344168153591,
+        "mean_delta_mse": 0.09752740152180195
+      },
+      "optimizer_alive_fraction": 0.6503797468354431
+    },
+    "control_decoupled": {
+      "cycle": 15779,
+      "checkpoint": "D:\\mengli-unified-stream-pair-15723-20261205\\control_decoupled\\body\\last.pt.gz",
+      "sha256": "77e97153f05243b4015b3abdd1f86322cde3172650d5d03c9ee43d7a5097e051",
+      "parameters": 31574872,
+      "sqlite_quick_check": {
+        "causal_archive_df2a7c815178e21b9f811e8cfbb9f4bf39407c14a555d6089b3795b32c47618e.sqlite": "ok",
+        "working_968b2436926c4958b1b68de064046c32.sqlite": "ok"
+      },
+      "english_nll_16384": 1.5121646234765649,
+      "locked_facts_mse": 0.16068507579620928,
+      "locked_facts_pct_from_source": 2.0838571456432975,
+      "locked_facts_mse_with_discoveries_enabled": 0.16068507579620928,
+      "holdout": {
+        "mse": 0.17852989956736565,
+        "word_contrast_ge12": {
+          "mean": 0.0012303967960178852,
+          "positive": 6,
+          "n": 8
+        },
+        "all_word_contrast": {
+          "mean": -0.0013560056686401367,
+          "positive": 8,
+          "n": 15
+        },
+        "recipient_contrast": {
+          "mean": 0.002062241081148386,
+          "positive": 11,
+          "n": 16
+        }
+      },
+      "matched_pairs": {
+        "n": 3,
+        "mean_direction": -0.005032833898440003,
+        "mean_delta_mse": 0.11049136457343896
+      },
+      "optimizer_alive_fraction": 0.5227848101265823,
+      "timing": {
+        "full_wall_seconds": 988.4820146999991,
+        "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+        "life_seconds": 904.471,
+        "save_seconds": 8.045,
+        "peak_vram_gib": 2.538,
+        "run_external_bytes": 94385,
+        "bytes_per_second": 104.35,
+        "run_calm_pieces": 79,
+        "run_executive_spikes": 34,
+        "mean_calm_seconds": 2.3675,
+        "mean_exec_seconds": 12.785
+      },
+      "mother_replies": 4,
+      "shared_contact_updates": 0,
+      "donor_paired": 0,
+      "peer_expression_updates": 0,
+      "later_use_writes": 0
+    },
+    "treatment_unified": {
+      "cycle": 15782,
+      "checkpoint": "D:\\mengli-unified-stream-pair-15723-20261205\\treatment_unified\\body\\last.pt.gz",
+      "sha256": "8845a81274850488853dd93ad6165bb359b6071d8ac2048ca64e4c2cc4d07b30",
+      "parameters": 31574872,
+      "sqlite_quick_check": {
+        "causal_archive_b3366196250cbfb92129441442bbaadc373076a6a29efb39e72de35d7328e6e8.sqlite": "ok",
+        "working_afb440bd37d34c6b906cbfe47aa42ead.sqlite": "ok"
+      },
+      "english_nll_16384": 1.524232734926045,
+      "locked_facts_mse": 0.16203321516513824,
+      "locked_facts_pct_from_source": 2.9403353597414306,
+      "locked_facts_mse_with_discoveries_enabled": 0.24480707489419729,
+      "holdout": {
+        "mse": 0.16737956274300814,
+        "word_contrast_ge12": {
+          "mean": 0.0026547983288764954,
+          "positive": 4,
+          "n": 8
+        },
+        "all_word_contrast": {
+          "mean": 0.0032987482845783234,
+          "positive": 7,
+          "n": 15
+        },
+        "recipient_contrast": {
+          "mean": 0.0172203138936311,
+          "positive": 12,
+          "n": 16
+        }
+      },
+      "matched_pairs": {
+        "n": 3,
+        "mean_direction": 0.0004472713189898059,
+        "mean_delta_mse": 0.09382802185912927
+      },
+      "optimizer_alive_fraction": 0.23126582278481012,
+      "timing": {
+        "full_wall_seconds": 987.1353462000006,
+        "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+        "life_seconds": 904.015,
+        "save_seconds": 7.552,
+        "peak_vram_gib": 2.8041,
+        "run_external_bytes": 72128,
+        "bytes_per_second": 79.79,
+        "run_calm_pieces": 55,
+        "run_executive_spikes": 33,
+        "mean_calm_seconds": 2.1854,
+        "mean_exec_seconds": 13.2799
+      },
+      "mother_replies": 8,
+      "shared_contact_updates": 10,
+      "donor_paired": 0,
+      "peer_expression_updates": 21,
+      "later_use_writes": 0
+    }
+  },
+  "read_only_attribution": {
+    "control_with_discoveries": 0.16068507579620928,
+    "treatment_with_discoveries": 0.24480707489419729,
+    "treatment_with_control_encoder": 0.24355952558107674,
+    "treatment_with_control_long_predictor": 0.24204447562806308,
+    "treatment_with_control_mother_from_boundary": 0.2439087617676705,
+    "treatment_with_control_relation_basis": 0.24476870498619974,
+    "treatment_with_all_four_control_modules": 0.24014492915011942,
+    "treatment_with_saved_discovery_isolation": 0.16203321516513824
+  },
+  "event_world_restore": {
+    "control_credit_keys": 2554,
+    "treatment_credit_keys": 2584,
+    "migrated_legacy_scaffold_keys": 21,
+    "roundtrip_and_dedup": true,
+    "horizon_ledger_in_saved_config": {
+      "control_decoupled": false,
+      "treatment_unified": false
+    }
+  },
+  "online_acceptance": {
+    "locked_fact_budget_pct": 3.0,
+    "treatment_locked_fact_gate": true,
+    "promotion": "research candidate",
+    "limits": [
+      "The treatment included observational peer-expression optimizer updates.",
+      "Neither arm delivered a later-use expression settlement.",
+      "Treatment had no matched live donor for its symmetric contrast updates.",
+      "The discovery-enabled attempt failed verify_commit. It is distinct from the isolated rerun."
+    ]
+  }
+}

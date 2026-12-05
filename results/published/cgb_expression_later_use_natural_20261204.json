@@ -1,0 +1,1960 @@
+{
+  "schema": 1,
+  "life_report": {
+    "schema": 1,
+    "source": {
+      "path": "D:\\mengli-pairwise-expression-continue-15659-20261204\\body\\last.pt.gz",
+      "sha256": "4de773366a367807139fbf819d2616d63b8d25bc6f9c625de0d861f116596dc3",
+      "cycle": 15694
+    },
+    "output": {
+      "checkpoint": "D:\\mengli-expression-use-15694-20261204\\body\\last.pt.gz",
+      "sha256": "fe0f23fafd896238a5e52b24f2b396442221bc03a2e377ffce52196f5793059c",
+      "cycle": 15712
+    },
+    "provenance": {
+      "git_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+      "source_sha256": "4de773366a367807139fbf819d2616d63b8d25bc6f9c625de0d861f116596dc3",
+      "mother_notes": "D:\\mengli-expression-use-15694-20261204\\mother_notes.md",
+      "esm_seeded_anchors": 16,
+      "plasticity_group_budget_mode": "observe"
+    },
+    "config": {
+      "schema": 1,
+      "branch_id": "mengli-e764b5c5ed1eddc259147db7",
+      "mirror_version": "v2_evidence_compact",
+      "mother_enabled": true,
+      "separate_bookmarks": false,
+      "mother_harness_url": "http://127.0.0.1:8902",
+      "mother_cooldown": 3,
+      "mother_max_gap": 8,
+      "reflect_every_turns": 24,
+      "stream_mother": true,
+      "mother_request_budget": 0,
+      "mirror_ratio": 0.7,
+      "english_corpus": "D:\\information-boltzmann-v1\\data\\cgb_english_clean_prose_20261125\\train.bin",
+      "chinese_corpus": null,
+      "chinese_val_file": null,
+      "chinese_mix_ratio": 0.0,
+      "dialogue_demo_corpus": "D:\\information-boltzmann-v1\\data\\cgb_english_dialogue_20261128\\dialogues.jsonl",
+      "dialogue_demo_ratio": 0.3,
+      "context_baseline_schema": 1,
+      "question_chain_v2": true,
+      "optimizer_policy_kind": "budgeted",
+      "encoder_subspace_metric": false,
+      "encoder_subspace_metric_anchors": 16,
+      "plasticity_group_budget_mode": "observe",
+      "mother_notes": "D:\\mengli-expression-use-15694-20261204\\mother_notes.md",
+      "git_head": "f3abae1afdfa0fa4e444b9ff12eddb4739587a1d",
+      "restored_prior_port_state": true,
+      "event_world_v21": true,
+      "ambient_book_in_calm": false,
+      "growth_world": false,
+      "calculator": true,
+      "training_chunk_bytes": 480,
+      "expression_feedback": true
+    },
+    "encoder_subspace_metric": null,
+    "plasticity_contract": {
+      "schema": 1,
+      "group_budget_mode": "observe",
+      "settled_count": 683,
+      "group_budgets": {
+        "backbone": 1.0,
+        "encoder": 1.0,
+        "language_ports": 1.0,
+        "causal_inquiry": 1.0,
+        "other": 1.0
+      },
+      "last_settled_feedback": {
+        "change_id": 1093,
+        "settled": true,
+        "applied": false,
+        "mode": "observe",
+        "source": "self_cons_fixed_gain",
+        "feedback": -0.0,
+        "old_rho": 1.0,
+        "new_rho": 1.0,
+        "anchor_version": 4,
+        "unknown_id": "unknown:6865",
+        "unknown_id_matched": false,
+        "attribution_meta": {
+          "pending_unknown_id": "unknown:6865",
+          "current_unknown_id": "unknown:6864",
+          "unknown_id_matched": false,
+          "self_cons_fixed_gain": -0.0,
+          "self_cons_norm_g": -1e-06,
+          "fresh_mse_delta": null
+        }
+      }
+    },
+    "timing": {
+      "full_wall_seconds": 527.0566019999969,
+      "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+      "life_seconds": 432.566,
+      "save_seconds": 5.341,
+      "peak_vram_gib": 2.4817,
+      "run_external_bytes": 27349,
+      "bytes_per_second": 63.22,
+      "run_calm_pieces": 6,
+      "run_executive_spikes": 16,
+      "mean_calm_seconds": 2.3077,
+      "mean_exec_seconds": 23.2556
+    },
+    "unified_port": {
+      "ambient_reads": 15966,
+      "sidecar_reads": 4406,
+      "spike_turns": 5849,
+      "mother_turns": 2852,
+      "mother_responsive_turns": 2030,
+      "mother_proactive_turns": 158,
+      "book_navigation_turns": 721,
+      "explicit_addressed_turns": 0,
+      "mirror_visible_turns": 1593,
+      "book_only_turns": 1216,
+      "parent_turns": 0,
+      "tool_turns": 0,
+      "ambient_fallback_turns": 1724,
+      "self_evolution_turns": 1926,
+      "inner_monologue_turns": 1552,
+      "mother_quiet_turns": 18,
+      "mother_book_turns": 24,
+      "mother_present": true,
+      "active_floor": "book",
+      "last_book_source": "text",
+      "active_interlocutor": "mother",
+      "awaiting_reply_from": null,
+      "turns_since_name_call": 2188,
+      "care_stage": "reflective_inquiry",
+      "care_plan_version": 113,
+      "stage_transitions": [
+        {
+          "turn": 4,
+          "kind": "mother_autonomous_reflection",
+          "stage": "infant_direct_modeling",
+          "version": 2
+        },
+        {
+          "turn": 11,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 3
+        },
+        {
+          "turn": 25,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 4
+        },
+        {
+          "turn": 30,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 5
+        },
+        {
+          "turn": 41,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 6
+        },
+        {
+          "turn": 41,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 7
+        },
+        {
+          "turn": 48,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 8
+        },
+        {
+          "turn": 73,
+          "kind": "mother_autonomous_reflection",
+          "stage": "infant_direct_modeling",
+          "version": 9
+        },
+        {
+          "turn": 81,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 10
+        },
+        {
+          "turn": 91,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 11
+        },
+        {
+          "turn": 98,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 12
+        },
+        {
+          "turn": 104,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 13
+        },
+        {
+          "turn": 110,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 14
+        },
+        {
+          "turn": 139,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 15
+        },
+        {
+          "turn": 145,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 16
+        },
+        {
+          "turn": 155,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 17
+        },
+        {
+          "turn": 217,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 18
+        },
+        {
+          "turn": 224,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 19
+        },
+        {
+          "turn": 252,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 20
+        },
+        {
+          "turn": 262,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 21
+        },
+        {
+          "turn": 266,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 22
+        },
+        {
+          "turn": 278,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 23
+        },
+        {
+          "turn": 310,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 24
+        },
+        {
+          "turn": 313,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 25
+        },
+        {
+          "turn": 339,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 26
+        },
+        {
+          "turn": 384,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 27
+        },
+        {
+          "turn": 389,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 28
+        },
+        {
+          "turn": 390,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 29
+        },
+        {
+          "turn": 415,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 30
+        },
+        {
+          "turn": 431,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 31
+        },
+        {
+          "turn": 447,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 32
+        },
+        {
+          "turn": 463,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 33
+        },
+        {
+          "turn": 526,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 34
+        },
+        {
+          "turn": 622,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 35
+        },
+        {
+          "turn": 638,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 36
+        },
+        {
+          "turn": 654,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 37
+        },
+        {
+          "turn": 686,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 38
+        },
+        {
+          "turn": 702,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 39
+        },
+        {
+          "turn": 750,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 40
+        },
+        {
+          "turn": 766,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 41
+        },
+        {
+          "turn": 862,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 42
+        },
+        {
+          "turn": 869,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 43
+        },
+        {
+          "turn": 878,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 44
+        },
+        {
+          "turn": 886,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 45
+        },
+        {
+          "turn": 916,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 46
+        },
+        {
+          "turn": 942,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 47
+        },
+        {
+          "turn": 958,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 48
+        },
+        {
+          "turn": 974,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 49
+        },
+        {
+          "turn": 975,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 50
+        },
+        {
+          "turn": 990,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 51
+        },
+        {
+          "turn": 1183,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 52
+        },
+        {
+          "turn": 1198,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 53
+        },
+        {
+          "turn": 1255,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 54
+        },
+        {
+          "turn": 1271,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 55
+        },
+        {
+          "turn": 1287,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 56
+        },
+        {
+          "turn": 1303,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 57
+        },
+        {
+          "turn": 1319,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 58
+        },
+        {
+          "turn": 1342,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 59
+        },
+        {
+          "turn": 1367,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 60
+        },
+        {
+          "turn": 1372,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 61
+        },
+        {
+          "turn": 1430,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 62
+        },
+        {
+          "turn": 1446,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 63
+        },
+        {
+          "turn": 1516,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 64
+        },
+        {
+          "turn": 1611,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 65
+        },
+        {
+          "turn": 1627,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 66
+        },
+        {
+          "turn": 1633,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 67
+        },
+        {
+          "turn": 1667,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 68
+        },
+        {
+          "turn": 1880,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 69
+        },
+        {
+          "turn": 1891,
+          "kind": "mother_autonomous_reflection",
+          "stage": "infant_direct_modeling",
+          "version": 70
+        },
+        {
+          "turn": 1904,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 71
+        },
+        {
+          "turn": 1914,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 72
+        },
+        {
+          "turn": 1927,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 73
+        },
+        {
+          "turn": 1939,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 74
+        },
+        {
+          "turn": 1943,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 75
+        },
+        {
+          "turn": 1949,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 76
+        },
+        {
+          "turn": 1978,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 77
+        },
+        {
+          "turn": 2029,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 78
+        },
+        {
+          "turn": 2041,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 79
+        },
+        {
+          "turn": 2048,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 80
+        },
+        {
+          "turn": 2054,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 81
+        },
+        {
+          "turn": 2079,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 82
+        },
+        {
+          "turn": 2087,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 83
+        },
+        {
+          "turn": 2095,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 84
+        },
+        {
+          "turn": 2107,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 85
+        },
+        {
+          "turn": 2116,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 86
+        },
+        {
+          "turn": 2124,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 87
+        },
+        {
+          "turn": 2136,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 88
+        },
+        {
+          "turn": 2153,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 89
+        },
+        {
+          "turn": 2170,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 90
+        },
+        {
+          "turn": 2176,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 91
+        },
+        {
+          "turn": 2182,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 92
+        },
+        {
+          "turn": 2190,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 93
+        },
+        {
+          "turn": 2221,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 94
+        },
+        {
+          "turn": 2241,
+          "kind": "mother_autonomous_reflection",
+          "stage": "emerging_scaffolded",
+          "version": 95
+        },
+        {
+          "turn": 2304,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 96
+        },
+        {
+          "turn": 2308,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 97
+        },
+        {
+          "turn": 2332,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 98
+        },
+        {
+          "turn": 2474,
+          "kind": "developmental_transition",
+          "from_stage": "reflective_inquiry",
+          "to_stage": "emerging_scaffolded",
+          "version": 99
+        },
+        {
+          "turn": 2525,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 100
+        },
+        {
+          "turn": 2537,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 101
+        },
+        {
+          "turn": 2543,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 102
+        },
+        {
+          "turn": 2549,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 103
+        },
+        {
+          "turn": 2571,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "infant_direct_modeling",
+          "version": 104
+        },
+        {
+          "turn": 2594,
+          "kind": "developmental_transition",
+          "from_stage": "infant_direct_modeling",
+          "to_stage": "emerging_scaffolded",
+          "version": 105
+        },
+        {
+          "turn": 2600,
+          "kind": "developmental_transition",
+          "from_stage": "emerging_scaffolded",
+          "to_stage": "reflective_inquiry",
+          "version": 106
+        },
+        {
+          "turn": 2739,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 107
+        },
+        {
+          "turn": 2749,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 108
+        },
+        {
+          "turn": 2759,
+          "kind": "mother_autonomous_reflection",
+          "stage": "reflective_inquiry",
+          "version": 109
+        },
+        {
+          "turn": 2759,
+          "kind": "user_override",
+          "stage": "reflective_inquiry",
+          "version": 110
+        },
+        {
+          "turn": 2839,
+          "kind": "user_override",
+          "stage": "reflective_inquiry",
+          "version": 111
+        },
+        {
+          "turn": 2840,
+          "kind": "user_override",
+          "stage": "reflective_inquiry",
+          "version": 112
+        },
+        {
+          "turn": 2842,
+          "kind": "user_override",
+          "stage": "reflective_inquiry",
+          "version": 113
+        }
+      ],
+      "gaze_pointer": {
+        "schema": 2,
+        "centered_target_v1": true,
+        "d_model": 256,
+        "d_gaze": 64,
+        "param_count": 115010,
+        "step_count": 5551,
+        "boundary_steps": 4346,
+        "target_to_action_norm": 19.320717,
+        "raw_fp_max_cos": 0.97125,
+        "rel_fp_max_cos": 0.6256,
+        "delta_unit_sep": 0.83454,
+        "baseline_g": 0.003325,
+        "mean_entropy": 1.0307,
+        "known_objects": [
+          "book",
+          "mother",
+          "tool:calculator"
+        ],
+        "target_counts": {
+          "book": 3257,
+          "mother": 3034,
+          "none": 359,
+          "tool:calculator": 34
+        },
+        "target_g_ema": {
+          "book": 4.9e-05,
+          "mother": 0.004089,
+          "none": 0.0,
+          "tool:calculator": 0.0168
+        },
+        "interaction_mode_counts": {
+          "quiet_reading": 250,
+          "co_reading_talk": 215,
+          "face_to_face_chat": 530,
+          "read_aloud_to_mother": 455,
+          "book_search": 371,
+          "call_book_and_pause": 250,
+          "self_talk_observing_mother": 395,
+          "quiet_self_evolution": 147,
+          "call_mother_and_pause": 109,
+          "read_aloud_solo": 316,
+          "look_at_mother": 62,
+          "inner_monologue": 212
+        },
+        "other_world_model": {},
+        "last_decision": {
+          "decision_id": "dec_in:13421",
+          "kind": "in",
+          "selected_object_ids": [
+            "book"
+          ],
+          "stopped_by_policy": true,
+          "stopped_by_budget": false,
+          "path_logp": -0.7061199033632874,
+          "step_probs": [
+            {
+              "probs": {
+                "0": 0.9871,
+                "1": 0.0064
+              },
+              "stop_prob": 0.0064
+            },
+            {
+              "probs": {
+                "1": 0.5
+              },
+              "stop_prob": 0.5
+            }
+          ],
+          "sampled": true,
+          "policy_version": 1446
+        }
+      },
+      "summary_version": 0,
+      "provider_hit_rate": 0.8901525339070965,
+      "usage_totals": {
+        "reply_usage": {
+          "prompt_tokens": 26027,
+          "completion_tokens": 945,
+          "cache_hit_tokens": 23168,
+          "cache_miss_tokens": 2859,
+          "total_tokens": 26972
+        },
+        "summary_usage": null,
+        "source_counts": {
+          "api": 8,
+          "local": 1,
+          "shared": 0
+        },
+        "api_calls": 8,
+        "failures": 0
+      }
+    },
+    "hnet": {
+      "schema": 1,
+      "enc_layers": 4,
+      "dec_layers": 4,
+      "target_ratio": 4.0,
+      "ratio_loss_weight": 0.25,
+      "min_seq_len": 1,
+      "router_scale": 6.0,
+      "router_thresh": 0.05821537971496582,
+      "calibrated": true,
+      "calls": 84531,
+      "last_boundary_rate": 0.2562499940395355,
+      "last_compression_ratio": 3.9024391174316406,
+      "mean_boundary_rate_ema": 0.24870923161506653,
+      "effective_compression_ema": 4.020759476864634,
+      "last_ratio_loss": 1.0101730823516846,
+      "residual_weight_rms": 0.04186280816793442,
+      "wiener_mean_gate": 0.16099173948168755
+    },
+    "flux_trajectory": [],
+    "dialogue_samples": [
+      {
+        "cycle": 15697,
+        "life_seconds": 25.55,
+        "channel": "event_expression",
+        "speaker": null,
+        "speaker_id": null,
+        "addressee_id": null,
+        "is_action_consequence": null,
+        "source_transitions": null,
+        "perspective_mode": null,
+        "care_stage": null,
+        "care_plan_version": null,
+        "utterance_kind": null,
+        "mirror_excerpt": null,
+        "child_text": "cialized cnicientists cause that b",
+        "reply_text": null,
+        "metal_g": 0.0,
+        "cache_hit_tokens": null,
+        "cache_miss_tokens": null,
+        "turn_hit_rate": null,
+        "provider_hit_rate": 0.8901525339070965,
+        "caregiver_source": null,
+        "summary_version": 0,
+        "stage_changed": false
+      },
+      {
+        "cycle": 15700,
+        "life_seconds": 99.71,
+        "channel": "event_receive",
+        "speaker": null,
+        "speaker_id": "multiple",
+        "addressee_id": null,
+        "is_action_consequence": null,
+        "source_transitions": [
+          {
+            "offset": 0,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 0,
+            "mask_end": 9
+          },
+          {
+            "offset": 225,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 225,
+            "mask_end": 233
+          },
+          {
+            "offset": 364,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 364,
+            "mask_end": 373
+          },
+          {
+            "offset": 482,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 482,
+            "mask_end": 490
+          },
+          {
+            "offset": 527,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 527,
+            "mask_end": 536
+          },
+          {
+            "offset": 579,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 579,
+            "mask_end": 588
+          },
+          {
+            "offset": 657,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 657,
+            "mask_end": 666
+          },
+          {
+            "offset": 747,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 747,
+            "mask_end": 756
+          },
+          {
+            "offset": 868,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 868,
+            "mask_end": 877
+          },
+          {
+            "offset": 907,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 907,
+            "mask_end": 916
+          },
+          {
+            "offset": 1017,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 1017,
+            "mask_end": 1026
+          },
+          {
+            "offset": 1188,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 1188,
+            "mask_end": 1198
+          },
+          {
+            "offset": 1264,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 1264,
+            "mask_end": 1272
+          },
+          {
+            "offset": 1283,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 1283,
+            "mask_end": 1293
+          }
+        ],
+        "perspective_mode": null,
+        "care_stage": null,
+        "care_plan_version": null,
+        "utterance_kind": null,
+        "mirror_excerpt": null,
+        "child_text": "",
+        "reply_text": "That letter looks like the start of a word right there in the line. I'll read the line as it sits on the page, so you can follow the same spot with me.\n\nThen, if you'd like, we can smooth it into a full sentence together and see where the story goes next.\n",
+        "metal_g": 0.0,
+        "cache_hit_tokens": null,
+        "cache_miss_tokens": null,
+        "turn_hit_rate": null,
+        "provider_hit_rate": 0.8901525339070965,
+        "caregiver_source": null,
+        "summary_version": 0,
+        "stage_changed": false
+      },
+      {
+        "cycle": 15702,
+        "life_seconds": 159.25,
+        "channel": "event_receive",
+        "speaker": null,
+        "speaker_id": "multiple",
+        "addressee_id": null,
+        "is_action_consequence": null,
+        "source_transitions": [
+          {
+            "offset": 0,
+            "speaker_id": "book",
+            "addressee_id": "mengli",
+            "mask_start": 0,
+            "mask_end": 0
+          }
+        ],
+        "perspective_mode": null,
+        "care_stage": null,
+        "care_plan_version": null,
+        "utterance_kind": null,
+        "mirror_excerpt": null,
+        "child_text": "",
+        "reply_text": "The page lists names — Abdul Rahman, Ayyub Sulayman, Abu Bakr Siddiq, Muhammad Ali, Salih Bilali. These were people known by their own names, not just by where they came from. That's the small point the sentence is making: their names said who they were.\n\nYou were pointing at something about fingers and disease. Were you asking whether fingers can spread sickness? That's a real question — fingers touch the same door handle, then the same bread, and germs ride along. Washing hands breaks that chain. With clean hands, the germs never reach the bread. Without washing, they do.\n",
+        "metal_g": 0.0,
+        "cache_hit_tokens": null,
+        "cache_miss_tokens": null,
+        "turn_hit_rate": null,
+        "provider_hit_rate": 0.8901525339070965,
+        "caregiver_source": null,
+        "summary_version": 0,
+        "stage_changed": false
+      },
+      {
+        "cycle": 15704,
+        "life_seconds": 219.8,
+        "channel": "event_receive",
+        "speaker": null,
+        "speaker_id": "multiple",
+        "addressee_id": null,
+        "is_action_consequence": null,
+        "source_transitions": [
+          {
+            "offset": 0,
+            "speaker_id": "book",
+            "addressee_id": "mengli",
+            "mask_start": 0,
+            "mask_end": 0
+          }
+        ],
+        "perspective_mode": null,
+        "care_stage": null,
+        "care_plan_version": null,
+        "utterance_kind": null,
+        "mirror_excerpt": null,
+        "child_text": "",
+        "reply_text": "I'm still here. Let's keep the same little scene going, since it's already under your hand: the wire with the small bird on it, dipping just a little. Then the crow lands next to it.\n\nSame wire, two birds. The light bird bends it barely. The heavy crow marks the dip deeper. Then the crow lifts off, and the wire springs back up — because the weight is gone, so the bend is gone too.\n",
+        "metal_g": -0.023499920964241028,
+        "cache_hit_tokens": null,
+        "cache_miss_tokens": null,
+        "turn_hit_rate": null,
+        "provider_hit_rate": 0.8901525339070965,
+        "caregiver_source": null,
+        "summary_version": 0,
+        "stage_changed": false
+      },
+      {
+        "cycle": 15705,
+        "life_seconds": 246.33,
+        "channel": "event_receive",
+        "speaker": null,
+        "speaker_id": "multiple",
+        "addressee_id": null,
+        "is_action_consequence": null,
+        "source_transitions": [
+          {
+            "offset": 0,
+            "speaker_id": "book",
+            "addressee_id": "mengli",
+            "mask_start": 0,
+            "mask_end": 0
+          }
+        ],
+        "perspective_mode": null,
+        "care_stage": null,
+        "care_plan_version": null,
+        "utterance_kind": null,
+        "mirror_excerpt": null,
+        "child_text": "",
+        "reply_text": "Good question. That order works: with 8 + 5, you start with 8 and add 5 onto it, which gives 13. Flip it around, 5 + 8, and you land on the same 13 — because adding is not picky about which comes first. The whole you end up with is the same, only the way you say it changes.\n\nIn the page you're on, Boss says, \"That's a valid point. Let me think about it and get back to you.\" Kamren says thanks. That's a different kind of back-and-forth: Boss doesn't decide on the spot. He promises to answer later, and Kamren agrees. With no promise, the conversation would just stop. The promise keeps the door open.\n",
+        "metal_g": 0.0,
+        "cache_hit_tokens": null,
+        "cache_miss_tokens": null,
+        "turn_hit_rate": null,
+        "provider_hit_rate": 0.8901525339070965,
+        "caregiver_source": null,
+        "summary_version": 0,
+        "stage_changed": false
+      },
+      {
+        "cycle": 15707,
+        "life_seconds": 299.52,
+        "channel": "event_receive",
+        "speaker": null,
+        "speaker_id": "multiple",
+        "addressee_id": null,
+        "is_action_consequence": null,
+        "source_transitions": [
+          {
+            "offset": 0,
+            "speaker_id": "book",
+            "addressee_id": "mengli",
+            "mask_start": 0,
+            "mask_end": 0
+          }
+        ],
+        "perspective_mode": null,
+        "care_stage": null,
+        "care_plan_version": null,
+        "utterance_kind": null,
+        "mirror_excerpt": null,
+        "child_text": "",
+        "reply_text": "at's a different page, about flying. Same word, new story. Do you want to stay with the village water, or turn to their announcement?\n",
+        "metal_g": 0.0,
+        "cache_hit_tokens": null,
+        "cache_miss_tokens": null,
+        "turn_hit_rate": null,
+        "provider_hit_rate": 0.8901525339070965,
+        "caregiver_source": null,
+        "summary_version": 0,
+        "stage_changed": false
+      },
+      {
+        "cycle": 15710,
+        "life_seconds": 377.48,
+        "channel": "event_receive",
+        "speaker": null,
+        "speaker_id": "multiple",
+        "addressee_id": null,
+        "is_action_consequence": null,
+        "source_transitions": [
+          {
+            "offset": 0,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 0,
+            "mask_end": 8
+          },
+          {
+            "offset": 103,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 103,
+            "mask_end": 118
+          },
+          {
+            "offset": 229,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 229,
+            "mask_end": 237
+          },
+          {
+            "offset": 275,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 275,
+            "mask_end": 290
+          },
+          {
+            "offset": 344,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 344,
+            "mask_end": 352
+          },
+          {
+            "offset": 412,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 412,
+            "mask_end": 427
+          },
+          {
+            "offset": 460,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 460,
+            "mask_end": 470
+          },
+          {
+            "offset": 599,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 599,
+            "mask_end": 608
+          },
+          {
+            "offset": 659,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 659,
+            "mask_end": 669
+          },
+          {
+            "offset": 702,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 702,
+            "mask_end": 711
+          },
+          {
+            "offset": 748,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 748,
+            "mask_end": 758
+          },
+          {
+            "offset": 799,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 799,
+            "mask_end": 808
+          },
+          {
+            "offset": 861,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 861,
+            "mask_end": 868
+          },
+          {
+            "offset": 900,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 900,
+            "mask_end": 906
+          },
+          {
+            "offset": 933,
+            "speaker_id": "obs_0",
+            "addressee_id": "obs_1",
+            "mask_start": 933,
+            "mask_end": 940
+          },
+          {
+            "offset": 993,
+            "speaker_id": "obs_1",
+            "addressee_id": "obs_0",
+            "mask_start": 993,
+            "mask_end": 999
+          }
+        ],
+        "perspective_mode": null,
+        "care_stage": null,
+        "care_plan_version": null,
+        "utterance_kind": null,
+        "mirror_excerpt": null,
+        "child_text": "",
+        "reply_text": "This page is a list of people from one town, Anishok — a rabbi who spoke out against the death penalty, a teacher, a writer. It's very crowded with names and dates. When a page is this dense, I pick one person and let the rest wait.\n\nTake Hirsh Lekert, mentioned right at the top. One name, one life. We could follow just him and forget the rest of the list for now.\n\nBut you said something about 2,560 and about dioxide — that sounds like a different page, maybe numbers and chemistry. Which one is on your mind: the town full of people, or the number you're turning over?\n",
+        "metal_g": 0.0,
+        "cache_hit_tokens": null,
+        "cache_miss_tokens": null,
+        "turn_hit_rate": null,
+        "provider_hit_rate": 0.8901525339070965,
+        "caregiver_source": null,
+        "summary_version": 0,
+        "stage_changed": false
+      }
+    ],
+    "evaluation": null,
+    "restore_exact": null
+  },
+  "mother_first_reads": {
+    "event:2392": {
+      "first_cycle": 15700,
+      "last_cycle": 15700,
+      "action_ids": [
+        "action:1102"
+      ],
+      "kind": "reply",
+      "chunks": 1
+    },
+    "event:2404": {
+      "first_cycle": 15702,
+      "last_cycle": 15702,
+      "action_ids": [
+        "action:1104"
+      ],
+      "kind": "reply",
+      "chunks": 1
+    },
+    "event:2421": {
+      "first_cycle": 15704,
+      "last_cycle": 15704,
+      "action_ids": [
+        "action:1109"
+      ],
+      "kind": "reply",
+      "chunks": 1
+    },
+    "event:2434": {
+      "first_cycle": 15705,
+      "last_cycle": 15705,
+      "action_ids": [
+        "action:1112"
+      ],
+      "kind": "reply",
+      "chunks": 1
+    },
+    "event:2442": {
+      "first_cycle": 15707,
+      "last_cycle": 15707,
+      "action_ids": [
+        "action:1114"
+      ],
+      "kind": "reply",
+      "chunks": 1
+    },
+    "event:2448": {
+      "first_cycle": 15710,
+      "last_cycle": 15710,
+      "action_ids": [
+        "action:1116"
+      ],
+      "kind": "reply",
+      "chunks": 1
+    }
+  },
+  "bindings": [
+    {
+      "cycle": 15700,
+      "event_id": "event:2392",
+      "action_id": "action:1102",
+      "fact_id": "episode:9412",
+      "question": {
+        "identity": "unknown:7443",
+        "version": 0,
+        "relation": [
+          5059,
+          37,
+          0
+        ]
+      },
+      "status": "bound_for_later_use"
+    },
+    {
+      "cycle": 15702,
+      "event_id": "event:2404",
+      "action_id": "action:1104",
+      "fact_id": "episode:9414",
+      "question": {
+        "identity": "unknown:7444",
+        "version": 0,
+        "relation": [
+          5062,
+          28,
+          0
+        ]
+      },
+      "status": "bound_for_later_use"
+    },
+    {
+      "cycle": 15704,
+      "event_id": "event:2421",
+      "action_id": "action:1109",
+      "fact_id": "episode:9416",
+      "question": {
+        "identity": "unknown:7449",
+        "version": 0,
+        "relation": [
+          5066,
+          31,
+          0
+        ]
+      },
+      "status": "bound_for_later_use"
+    },
+    {
+      "cycle": 15705,
+      "event_id": "event:2434",
+      "action_id": "action:1112",
+      "fact_id": "episode:9417",
+      "question": {
+        "identity": "unknown:7452",
+        "version": 0,
+        "relation": [
+          5067,
+          29,
+          0
+        ]
+      },
+      "status": "bound_for_later_use"
+    },
+    {
+      "cycle": 15707,
+      "event_id": "event:2442",
+      "action_id": "action:1114",
+      "fact_id": "episode:9419",
+      "question": {
+        "identity": "unknown:7454",
+        "version": 0,
+        "relation": [
+          5068,
+          48,
+          0
+        ]
+      },
+      "status": "bound_for_later_use"
+    },
+    {
+      "cycle": 15710,
+      "event_id": "event:2448",
+      "action_id": "action:1116",
+      "fact_id": "episode:9422",
+      "question": {
+        "identity": "unknown:7456",
+        "version": 0,
+        "relation": [
+          4989,
+          29,
+          2
+        ]
+      },
+      "status": "bound_for_later_use"
+    }
+  ],
+  "feedback": [
+    {
+      "cycle": 15700,
+      "event_id": "event:2392",
+      "action_id": "action:1102",
+      "gain": 0.0,
+      "reading_gain": 0.0008327960968017578,
+      "gain_source": "awaiting_later_predictive_use",
+      "question": {
+        "identity": "unknown:7443",
+        "version": 0,
+        "relation": [
+          5059,
+          37,
+          0
+        ]
+      },
+      "parameters_changed": false,
+      "optimizer_called": false,
+      "batch_weight_displacement": 0.0,
+      "question_to_hidden_displacement": 0.0,
+      "decoder_weight_displacement": 0.0
+    },
+    {
+      "cycle": 15702,
+      "event_id": "event:2404",
+      "action_id": "action:1104",
+      "gain": 0.0,
+      "reading_gain": 0.012935876846313477,
+      "gain_source": "awaiting_later_predictive_use",
+      "question": {
+        "identity": "unknown:7444",
+        "version": 0,
+        "relation": [
+          5062,
+          28,
+          0
+        ]
+      },
+      "parameters_changed": false,
+      "optimizer_called": false,
+      "batch_weight_displacement": 0.0,
+      "question_to_hidden_displacement": 0.0,
+      "decoder_weight_displacement": 0.0
+    },
+    {
+      "cycle": 15704,
+      "event_id": "event:2421",
+      "action_id": "action:1109",
+      "gain": 0.0,
+      "reading_gain": 0.0600430965423584,
+      "gain_source": "awaiting_later_predictive_use",
+      "question": {
+        "identity": "unknown:7449",
+        "version": 0,
+        "relation": [
+          5066,
+          31,
+          0
+        ]
+      },
+      "parameters_changed": false,
+      "optimizer_called": false,
+      "batch_weight_displacement": 0.0,
+      "question_to_hidden_displacement": 0.0,
+      "decoder_weight_displacement": 0.0
+    },
+    {
+      "cycle": 15705,
+      "event_id": "event:2434",
+      "action_id": "action:1112",
+      "gain": 0.0,
+      "reading_gain": 0.006285429000854492,
+      "gain_source": "awaiting_later_predictive_use",
+      "question": {
+        "identity": "unknown:7452",
+        "version": 0,
+        "relation": [
+          5067,
+          29,
+          0
+        ]
+      },
+      "parameters_changed": false,
+      "optimizer_called": false,
+      "batch_weight_displacement": 0.0,
+      "question_to_hidden_displacement": 0.0,
+      "decoder_weight_displacement": 0.0
+    },
+    {
+      "cycle": 15707,
+      "event_id": "event:2442",
+      "action_id": "action:1114",
+      "gain": 0.0,
+      "reading_gain": -0.001565278954588609,
+      "gain_source": "awaiting_later_predictive_use",
+      "question": {
+        "identity": "unknown:7454",
+        "version": 0,
+        "relation": [
+          5068,
+          48,
+          0
+        ]
+      },
+      "parameters_changed": false,
+      "optimizer_called": false,
+      "batch_weight_displacement": 0.0,
+      "question_to_hidden_displacement": 0.0,
+      "decoder_weight_displacement": 0.0
+    },
+    {
+      "cycle": 15710,
+      "event_id": "event:2448",
+      "action_id": "action:1116",
+      "gain": 0.0,
+      "reading_gain": -0.001558542251586914,
+      "gain_source": "awaiting_later_predictive_use",
+      "question": {
+        "identity": "unknown:7456",
+        "version": 0,
+        "relation": [
+          4989,
+          29,
+          2
+        ]
+      },
+      "parameters_changed": false,
+      "optimizer_called": false,
+      "batch_weight_displacement": 0.0,
+      "question_to_hidden_displacement": 0.0,
+      "decoder_weight_displacement": 0.0
+    },
+    {
+      "cycle": 15711,
+      "action_id": "action:1116",
+      "event_id": "event:2448",
+      "fact_id": "episode:9422",
+      "fact_ids": [
+        "episode:9422"
+      ],
+      "later_fact_id": "episode:9423",
+      "question": {
+        "identity": "unknown:7456",
+        "version": 0,
+        "relation": [
+          4989,
+          29,
+          2
+        ]
+      },
+      "gain": -0.004801154136657715,
+      "eff_gain": -0.0007778895976452903,
+      "gain_source": "frozen_later_predictive_use",
+      "units": "nats_per_latent_coordinate",
+      "word_credit": [
+        0.0,
+        0.04666261374950409,
+        0.0,
+        0.0,
+        0.14600805938243866,
+        0.0,
+        0.0,
+        0.11068945378065109,
+        0.05799147114157677,
+        0.0,
+        0.0,
+        0.16588358581066132,
+        0.0,
+        0.19219252467155457,
+        0.2805722951889038,
+        0.0
+      ],
+      "origin_reply_count": 1,
+      "batch_weight_displacement": 0.0005735739832744002,
+      "question_to_hidden_displacement": 0.0008374580065719783,
+      "decoder_weight_displacement": 0.0,
+      "question_to_logits_gate": {
+        "mean": 0.18704535067081451,
+        "max": 0.4293503165245056,
+        "nonzero_tiles": 6,
+        "total_tiles": 8
+      },
+      "question_to_hidden_gate": {
+        "mean": 0.18166376650333405,
+        "max": 0.36140695214271545,
+        "nonzero_tiles": 12,
+        "total_tiles": 16
+      },
+      "coherence_rule": "exact_pairwise_ema",
+      "optimizer_called": true,
+      "parameters_changed": true,
+      "recipient_credit": {
+        "applied": false,
+        "decisions": [
+          {
+            "decision_id": "dec_out:13375",
+            "applied": false,
+            "application_status": "missing_decision"
+          }
+        ],
+        "future_trace_count": 0,
+        "trace_count": 0,
+        "return_clock": 705,
+        "policy_version": 1446
+      }
+    }
+  ],
+  "later_opportunities": [
+    {
+      "cycle": 15711,
+      "label": "episode:9423",
+      "matched": {
+        "episode:9422": -0.004801154136657715
+      }
+    }
+  ],
+  "pending": [
+    {
+      "action_id": "action:1120",
+      "settled": false,
+      "has_expression_feedback": true,
+      "bound_facts": []
+    },
+    {
+      "action_id": "action:1102",
+      "settled": true,
+      "has_expression_feedback": false,
+      "bound_facts": [
+        {
+          "fact_id": "episode:9412",
+          "event_id": "event:2392",
+          "question": {
+            "identity": "unknown:7443",
+            "version": 0,
+            "relation": [
+              5059,
+              37,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action_id": "action:1114",
+      "settled": true,
+      "has_expression_feedback": false,
+      "bound_facts": [
+        {
+          "fact_id": "episode:9419",
+          "event_id": "event:2442",
+          "question": {
+            "identity": "unknown:7454",
+            "version": 0,
+            "relation": [
+              5068,
+              48,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action_id": "action:1104",
+      "settled": true,
+      "has_expression_feedback": false,
+      "bound_facts": [
+        {
+          "fact_id": "episode:9414",
+          "event_id": "event:2404",
+          "question": {
+            "identity": "unknown:7444",
+            "version": 0,
+            "relation": [
+              5062,
+              28,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action_id": "action:1109",
+      "settled": true,
+      "has_expression_feedback": false,
+      "bound_facts": [
+        {
+          "fact_id": "episode:9416",
+          "event_id": "event:2421",
+          "question": {
+            "identity": "unknown:7449",
+            "version": 0,
+            "relation": [
+              5066,
+              31,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action_id": "action:1112",
+      "settled": true,
+      "has_expression_feedback": false,
+      "bound_facts": [
+        {
+          "fact_id": "episode:9417",
+          "event_id": "event:2434",
+          "question": {
+            "identity": "unknown:7452",
+            "version": 0,
+            "relation": [
+              5067,
+              29,
+              0
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action_id": "action:1116",
+      "settled": true,
+      "has_expression_feedback": false,
+      "bound_facts": [
+        {
+          "fact_id": "episode:9422",
+          "event_id": "event:2448",
+          "question": {
+            "identity": "unknown:7456",
+            "version": 0,
+            "relation": [
+              4989,
+              29,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "action_id": "action:1117",
+      "settled": true,
+      "has_expression_feedback": true,
+      "bound_facts": []
+    }
+  ],
+  "zero_update_reload": {
+    "cycle": 15712,
+    "checkpoint_sha_matches": true,
+    "sqlite_quick_check": "ok",
+    "parameters_unchanged": true
+  },
+  "controlled_replay": "cgb_expression_later_use_replay_20261204.json",
+  "recipient_credit_restore_regression": {
+    "source_cycle": 15694,
+    "decision_id": "dec_out:13375",
+    "full_ledger_before": true,
+    "first_attention_kept_trace": true,
+    "settlement": {
+      "applied": true,
+      "decisions": [
+        {
+          "applied": true,
+          "application_status": "applied",
+          "decision_id": "dec_out:13375",
+          "kind": "out",
+          "lag": 9,
+          "advantage": -0.023599938857229937,
+          "return_correction": -0.0006443999999999998,
+          "observed_return": 0.02691767309570314,
+          "return_age": 9
+        }
+      ],
+      "future_trace_count": 0,
+      "trace_count": 1,
+      "return_clock": 691,
+      "policy_version": 1433
+    },
+    "weight_displacement": 0.17467977138300114,
+    "duplicate": {
+      "applied": false,
+      "decisions": [
+        {
+          "decision_id": "dec_out:13375",
+          "applied": false,
+          "application_status": "duplicate_skipped"
+        }
+      ]
+    },
+    "scope": "isolated source restore, one attention registration at full capacity, replay of the measured natural return"
+  },
+  "provider_api_calls": {
+    "before": 655,
+    "after": 655,
+    "new_calls": 0
+  },
+  "validation": {
+    "affected_tests": 54,
+    "compatibility_and_persistence_tests": 33,
+    "lean_declarations": 5
+  }
+}

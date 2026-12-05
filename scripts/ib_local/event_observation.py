@@ -24,7 +24,8 @@ def batch_observation(adapter, batch):
             byte_start=span.byte_start, byte_end=span.byte_end, original_offset=span.original_offset,
             reply_to_action_ids=list(span.reply_to_action_ids), exposure_kind=span.exposure_kind,
             source=event.metadata.get('source', span.producer_id),
-            causal_link_kind=event.causal_link_kind, metadata=dict(event.metadata)))
+            causal_link_kind=event.causal_link_kind,
+            metadata={k:v for k,v in event.metadata.items() if k != '_observed_condition'}))
     first = parts[0] if parts else {}
     ids = list(dict.fromkeys(p['speaker_id'] for p in parts))
     return dict(channel='event_receive', child_text='', speaker_id=ids[0] if len(ids)==1 else 'multiple',

@@ -10,6 +10,11 @@ import torch
 
 def residual_scatter(x,y,ridge):
     x,y=x.double(),y.double()
+    if len(x) > x.shape[1] and x.shape[1] > 0:
+        r = ridge.double() if torch.is_tensor(ridge) else float(ridge)
+        a = x.T @ x + r * torch.eye(x.shape[1], device=x.device, dtype=x.dtype)
+        s_xy = x.T @ y
+        return y.T @ y - s_xy.T @ torch.linalg.solve(a, s_xy)
     kernel=x@x.T+ridge*torch.eye(len(x),device=x.device,dtype=x.dtype)
     return ridge*y.T@torch.linalg.solve(kernel,y)
 

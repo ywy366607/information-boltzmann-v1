@@ -18,11 +18,14 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
+from fractions import Fraction
 
 os.environ.setdefault('PYTORCH_CUDA_ALLOC_CONF', 'max_split_size_mb:128')
 
@@ -33,16 +36,18 @@ PROJECT = Path('D:/information-boltzmann-v1').resolve()
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
-from scripts.run_alif_executive_battle import (
+from scripts.ib_local.life_evaluation import (
     CLASSIC_TEXT_SPEC,
     FRESH_FACTS,
     FRESH_TEXT_SPEC,
-    SPOOL,
     evaluate_checkpoint,
-    load_strict_engine,
     sha256_file,
     write_json,
 )
+
+
+from scripts.ib_local.life_runtime import load_strict_engine
+from scripts.ib_local.revision_rules import Revision, SUPPORTED_REVISIONS
 
 
 DEFAULT_CHAMPION = Path('D:/mengli-alif-hnet-1600b-flux-30min-20261124/body/last.pt.gz').resolve()
@@ -89,7 +94,23 @@ def _load_or_lock_eval_facts(engine, work_dir: Path):
     return torch.load(save_path, map_location=engine.device, weights_only=False)
 
 
-def _restore_unified_state_if_present(port, base_world, *, skip_dsh_session: bool = False) -> bool:
+def calculate(text: str) -> str:
+    """An ordinary world-side service with a small exact input language."""
+    match = re.fullmatch(r'\s*([+-]?\d{1,6})\s*([+*/-])\s*([+-]?\d{1,6})\s*[?=]?\s*', text)
+    if match is None:
+        return 'Give me two numbers and an operation, for example 8 + 5.'
+    left, op, right = match.groups()
+    x, y = Fraction(int(left)), Fraction(int(right))
+    if op == '/' and not y:
+        return 'Division by zero is undefined.'
+    result = {'+': x+y, '-': x-y, '*': x*y}.get(op)
+    if result is None:
+        result = x/y
+    return f'{left} {op} {right} = {result}'
+
+
+def _restore_unified_state_if_present(port, base_world, *, skip_dsh_session: bool = False,
+                                     resume_growth_world: bool = False) -> bool:
     """Restore any inherited DSH/unified state carried inside `base_world.retained`.
 
     When `skip_dsh_session=True` (`--fresh-mother-session`), restores the port's
@@ -107,7 +128,7 @@ def _restore_unified_state_if_present(port, base_world, *, skip_dsh_session: boo
     if skip_dsh_session:
         merged.pop('mother_provider_state', None)
         merged.pop('mother_transcript', None)
-    port.load_state_dict(merged)
+    port.load_state_dict(merged, resume_growth_world=resume_growth_world)
     return True
 
 
@@ -127,8 +148,24 @@ def _git_head_sha() -> str | None:
 
 
 def main():
+    # UTF-8 is also the native world boundary; redirected Windows logs must
+    # preserve the same characters, including an undecodable-byte marker.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
+    whole_run_started = time.perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--boundary-intervention', action='store_true',
+                        help='learn native successor action effects from randomized v21 expression')
+    parser.add_argument('--shared-boundary-intervention', action='store_true',
+                        help='learn which successor effects transfer between observed contexts')
+    parser.add_argument('--recipient-boundary-intervention', action='store_true',
+                        help='learn recipient-set consequences and settle against the issued prefix value')
     parser.add_argument('--repair-observation-log', type=Path, default=None)
+    parser.add_argument('--shared-revision-learning', action='store_true',
+                        help='learn shared revision from strict earlier real supports, consolidate useful corrections and compose witnessed goals (schema 7)')
+    parser.add_argument('--shared-revision-learning-schema', type=int, choices=range(Revision.FORWARD_ADAPTATION, SUPPORTED_REVISIONS.stop),
+                        help='select the shared revision rule at this continuation boundary')
     parser.add_argument('--source', type=Path, default=DEFAULT_CHAMPION)
     parser.add_argument('--work', type=Path, default=Path('D:/mengli-unified-life-20261124'))
     parser.add_argument('--temp-root', type=Path, default=Path('D:/mengli-unified-life-tmp'))
@@ -136,6 +173,8 @@ def main():
     parser.add_argument('--budget-seconds', type=float, default=600.0)
     parser.add_argument('--max-mother-turns', type=int, default=0,
                         help='If >0, stop cleanly once this many DSH Mother turns complete (great for smoke tests)')
+    parser.add_argument('--mother-request-budget', type=int,
+                        help='Limit new Mother speech jobs for this run; 0 clears the inherited local limit')
     parser.add_argument('--eval-every-seconds', type=float, default=0.0)
     parser.add_argument('--eval-paired-chunk-bytes', type=int, default=640,
                         help='Optional paired FLUX chunk size alongside historical 128B anchor (0=off)')
@@ -169,26 +208,11 @@ def main():
                         help='Enable strictly pre-decision context-conditioned TD baseline b(H_t) for main policy credit')
     parser.add_argument('--no-question-chain-v2', action='store_true',
                         help='Disable Option-1 question_evidence_chain upgrade (legacy shared_unknown behavior)')
-    parser.add_argument('--event-world-v21', action='store_true',
-                        help='Enable v21 strict past->present->future EventWorldAdapter & sequential STOP attention')
-    parser.add_argument('--stage1-prior-saturation', action='store_true',
-                        help='Opt-in: inherit shared/parent priors in fresh unknown pockets, log use_ledger, and score prospective forward utility B_j')
-    parser.add_argument('--stage1-prior-weight', type=float, default=0.5,
-                        help='Tempered weight in [0, 1] for inherited shared-prior facts in Stage I (default 0.5)')
-    parser.add_argument('--stage2-generative-templates', action='store_true',
-                        help='Opt-in: enable Stage II hierarchical growable ProgramTemplate library, Calm-window induction, and unified masking')
-    parser.add_argument('--stage2-calm-interval', type=int, default=4,
-                        help='Calm sensory piece interval for bounded Stage II template induction (default 4)')
-    parser.add_argument('--stage3-autocatalytic-loop', action='store_true',
-                        help='Opt-in: enable Stage III VOI-steered gaze, conflict recall, CGB-CPD budget allocation, and stagnation switcher')
-    parser.add_argument('--stage3-voi-scale', type=float, default=1.0,
-                        help='VOI steering gain multiplier for Stage III Wood channel (default 1.0)')
-    parser.add_argument('--stage3-stagnation-threshold', type=int, default=4,
-                        help='Consecutive stagnant windows before Stage III switcher escalates regime (default 4)')
-    parser.add_argument('--stage4-transport-growth', action='store_true',
-                        help='Opt-in: enable Stage IV covariant coordinate transport, deadlock-free growth branch, and tier ledger')
-    parser.add_argument('--stage4-attach-branch', action='store_true',
-                        help='Attach zero-output deadlock-free residual expansion branch on encoder output when Stage IV is enabled')
+    protocol = parser.add_mutually_exclusive_group()
+    protocol.add_argument('--event-world-v21', action='store_true', default=True,
+                          help='Use the event-driven Umwelt (default)')
+    protocol.add_argument('--legacy-world', action='store_false', dest='event_world_v21',
+                          help='Replay the historical synchronous Umwelt protocol')
     parser.add_argument('--optimizer-policy', type=str, default='inherit',
                         choices=['inherit', 'budgeted', 'cgb_cpd'],
                         help='Optimizer plasticity execution policy (inherit, budgeted, or cgb_cpd schema 3)')
@@ -206,16 +230,21 @@ def main():
     parser.add_argument('--fresh-mother-session', action='store_true',
                         help='Start a fresh Mother session at --context-tokens & --mother-policy instead of inheriting a legacy 8K session ref')
     parser.add_argument('--mother-policy', type=str, default='umwelt_mother_v1',
-                        choices=['umwelt_mother_v1', 'umwelt_mother_v2', 'umwelt_mother_v2_en', 'responsive_v3'],
-                        help='Mother constitutional system persona for fresh sessions (default umwelt_mother_v1; umwelt_mother_v2 / umwelt_mother_v2_en enable good-view teaching)')
+                        choices=['umwelt_mother_v1', 'umwelt_mother_v2', 'umwelt_mother_v2_en',
+                                 'umwelt_mother_v3', 'umwelt_mother_v3_en', 'responsive_v3'],
+                        help='Mother constitutional system persona for fresh sessions (umwelt_mother_v3 / umwelt_mother_v3_en enable PEER/CROWD & variation-set teaching)')
     parser.add_argument('--reflect-every-turns', type=int, default=24,
                         help='Trigger periodic Five-Element Mother Agent reflection & plan review every N Mother turns (0=off)')
     parser.add_argument('--mother-notes', type=Path, default=PROJECT / 'data/harness/mother_notes.md',
                         help='Markdown growth diary where Mother appends periodic MengLi-model reflections')
+    parser.add_argument('--mother-reply-tokens', type=int, default=None,
+                        help='Optional output budget per Mother generation (V3 defaults to 4096)')
     parser.add_argument('--inbox-file', type=Path, default=None,
                         help='Optional append-only JSONL inbox for live parent/guest messages during the run')
     parser.add_argument('--chinese-corpus', type=Path, default=None,
                         help='Optional UTF-8 Chinese natural-text storybook file interleaved on calm reading')
+    parser.add_argument('--separate-bookmarks', action=argparse.BooleanOptionalAction, default=None,
+                        help='Give each reader a private place in the same book and let Mother initiate on reunion')
     parser.add_argument('--english-corpus', type=Path, default=None,
                         help='Optional clean English prose/story .bin sidecar replacing noisy FineWeb book chunks')
     parser.add_argument('--chinese-mix-ratio', type=float, default=0.35,
@@ -224,11 +253,23 @@ def main():
                         help='Optional held-out Chinese validation.bin for tracking 8192B Chinese NLL flux')
     parser.add_argument('--dialogue-demo-corpus', type=Path, default=None,
                         help='Optional JSONL multi-role observational dialogue & tool-demo corpus (source headers masked)')
-    parser.add_argument('--dialogue-demo-ratio', type=float, default=0.12,
+    parser.add_argument('--dialogue-demo-ratio', type=float, default=None,
                         help='Fraction of calm pieces drawn from --dialogue-demo-corpus when provided')
 
     # Champion H-Net + ALIF + PSB + RLP defaults.
     parser.add_argument('--piece-bytes', type=int, default=1600)
+    parser.add_argument('--isolate-discovered-relations', action=argparse.BooleanOptionalAction, default=None,
+                        help='Exclude legacy discovered residuals from both training and action readout')
+    parser.add_argument('--shared-contact', choices=('off', 'learn', 'act'),
+                        help='Use the shared body to learn addressed outcomes, optionally also for action previews')
+    parser.add_argument('--peer-expression-scaffolds', action=argparse.BooleanOptionalAction, default=None,
+                        help='Enable separate expression updates drawn from observational dialogue')
+    parser.add_argument('--expression-demonstrations', type=Path,
+                        help='Optional JSONL expressions tied to events already heard by this individual')
+    parser.add_argument('--training-chunk-bytes', type=int, default=480,
+                        help='Maximum byte positions per training graph, independent of the membrane read')
+    parser.add_argument('--expression-feedback', action=argparse.BooleanOptionalAction, default=None,
+                        help='Learn emitted byte structure from its actually read replies')
     parser.add_argument('--gpu-act-mb', type=int, default=768,
                         help='Tiered GPU activation budget in MiB (768 MiB leaves safe WDDM/commit headroom on 4 GiB GPUs)')
     parser.add_argument('--calm-lr-scale', type=float, default=-1.0)
@@ -240,28 +281,105 @@ def main():
                         help='Bind this live run to the MengLi HTML terminal (data/harness/workbench/training-observer.json)')
     parser.add_argument('--save-on-mother-turn', action='store_true',
                         help='Also publish checkpoint + life_card after each Mother/Parent turn so the HTML terminal updates live')
+    parser.add_argument('--english-v21', action='store_true',
+                        help='Use English prose and observed dialogue with the v21 English caregiver')
+    parser.add_argument('--growth-world', action='store_true',
+                        help='Enter the adaptive shared home, or continue its saved state')
+    parser.add_argument('--calculator', action=argparse.BooleanOptionalAction, default=None,
+                        help='Mount a local exact calculator as a regular world object')
+    parser.add_argument('--report-plasticity-groups', action='store_true',
+                        help='Include per-group optimizer telemetry (does not affect learning)')
     args = parser.parse_args()
+    if args.training_chunk_bytes != 0 and args.training_chunk_bytes < 2:
+        parser.error('--training-chunk-bytes must be at least 2, or 0 for an unsplit graph')
+    if args.growth_world:
+        args.english_v21 = True
+    if args.english_v21:
+        if not args.event_world_v21:
+            parser.error('--english-v21 uses the event-driven Umwelt')
+        if args.chinese_corpus or args.no_gaze_pointer:
+            parser.error('--english-v21 requires English sources and the v21 gaze pointer')
+        args.english_corpus = args.english_corpus or PROJECT/'data/cgb_english_clean_prose_20261125/train.bin'
+        args.dialogue_demo_corpus = args.dialogue_demo_corpus or PROJECT/'data/cgb_english_dialogue_20261128/dialogues.jsonl'
+        if args.mother_policy == 'umwelt_mother_v1':
+            args.mother_policy = 'umwelt_mother_v2_en'
+        args.event_world_v21 = True
+    if args.mother_reply_tokens is not None and args.mother_reply_tokens <= 0:
+        parser.error('--mother-reply-tokens must be positive')
+    if args.mother_request_budget is not None and (
+        args.mother_request_budget < 0 or not args.event_world_v21 or args.no_mother
+    ):
+        parser.error('--mother-request-budget requires a nonnegative count and an enabled event-world Mother')
 
-    spool_dir = (args.temp_root.resolve() / 'spool') if args.temp_root is not None else SPOOL
+    work = args.work.resolve()
+    work.mkdir(parents=True, exist_ok=False)
+    spool_dir = (args.temp_root or work).resolve() / 'spool'
     os.environ['CGB_CHECKPOINT_SPOOL'] = str(spool_dir)
     spool_dir.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
 
-    work = args.work.resolve()
-    if work.exists():
-        shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True, exist_ok=True)
-    temp_dir = (args.temp_root.resolve() / 'run_tmp') if args.temp_root is not None else (work / 'temporary')
-    if temp_dir.exists():
-        shutil.rmtree(temp_dir, ignore_errors=True)
-    temp_dir.mkdir(parents=True, exist_ok=True)
-
+    temp_dir = Path(tempfile.mkdtemp(prefix='run_tmp-', dir=args.temp_root or work))
     source = args.source.resolve()
-    source_sha = sha256_file(source)
-    print(f'[UNIFIED] Loading champion source {source.name} (sha={source_sha[:12]})...', flush=True)
-    loaded = load_strict_engine(source, work, temp_dir=temp_dir, warm_runtime=True)
+    print(f'[UNIFIED] Loading champion source {source.name}...', flush=True)
+    revision_schema = args.shared_revision_learning_schema
+    if revision_schema is None and args.shared_revision_learning:
+        revision_schema = 7
+    loaded = load_strict_engine(source, work, temp_dir=temp_dir, warm_runtime=True,
+                                revision_schema=revision_schema)
+    source_sha = loaded.source_sha
     engine, config = loaded.engine, loaded.config
+    engine.training_chunk_bytes = args.training_chunk_bytes
+    requested_feedback = args.expression_feedback
+    if requested_feedback is None:
+        requested_feedback = config.get('unified_world_port', {}).get('expression_feedback', False)
+    engine.learn_expression_feedback = bool(args.event_world_v21 and requested_feedback)
+    from scripts.ib_local import boundary_intervention, shared_contact
+    if (args.boundary_intervention or args.shared_boundary_intervention
+            or args.recipient_boundary_intervention or boundary_intervention.enabled(engine)):
+        if not args.event_world_v21:
+            parser.error('boundary intervention requires the v21 event world')
+        boundary_intervention.configure(engine, config, adopt=args.boundary_intervention,
+                                        share=args.shared_boundary_intervention,
+                                        recipients=args.recipient_boundary_intervention)
     cycle = int(loaded.cycle)
+    prior_world = config.get('unified_world_port', {})
+    engine.enable_peer_scaffolds = (args.peer_expression_scaffolds if args.peer_expression_scaffolds is not None
+                                    else bool(prior_world.get('peer_expression_scaffolds', False)))
+    engine.shared_contact_mode = args.shared_contact or prior_world.get('shared_contact', 'off')
+    if engine.shared_contact_mode == 'off':
+        engine.shared_contact_mode = None
+    if engine.shared_contact_mode and not args.event_world_v21:
+        parser.error('--shared-contact requires the v21 event world')
+    if args.expression_demonstrations is not None and not engine.shared_contact_mode:
+        parser.error('--expression-demonstrations requires --shared-contact learn or act')
+    isolate_relations = args.isolate_discovered_relations
+    if isolate_relations is None:
+        isolate_relations = prior_world.get('isolate_discovered_relations', bool(engine.shared_contact_mode))
+    engine._isolate_discovered_relations = engine.model._isolate_discovered_relations = isolate_relations
+    restored_ledger = prior_world.get('event_horizon_ledger')
+    if engine.shared_contact_mode and isinstance(restored_ledger, dict):
+        engine.event_horizon_ledger = json.loads(json.dumps(restored_ledger))
+    if args.calculator is None:
+        args.calculator = bool(prior_world.get('calculator', False))
+    if args.calculator and not args.event_world_v21:
+        parser.error('--calculator requires the event-driven Umwelt')
+    if not args.english_v21:
+        for field in ('english_corpus', 'chinese_corpus', 'dialogue_demo_corpus'):
+            if getattr(args, field) is None and prior_world.get(field):
+                setattr(args, field, Path(prior_world[field]))
+
+    if args.separate_bookmarks is None:
+        args.separate_bookmarks = bool(prior_world.get('separate_bookmarks', False))
+    if not args.event_world_v21 and prior_world.get('event_world_v21'):
+        parser.error('an event-driven checkpoint must resume with the event-driven Umwelt')
+    if args.event_world_v21 and args.no_gaze_pointer:
+        parser.error('--no-gaze-pointer requires --legacy-world')
+    if args.separate_bookmarks:
+        if not args.event_world_v21:
+            parser.error('--separate-bookmarks uses the event-driven Umwelt')
+        if args.english_corpus is None:
+            parser.error('--separate-bookmarks requires --english-corpus or --english-v21')
+        args.event_world_v21 = True
 
     from scripts.ib_local import alif_executive as alif
     from scripts.ib_local import gaze_pointer as gaze_mod
@@ -271,6 +389,7 @@ def main():
     from scripts.ib_local import root_latent_planning as rlp
     from scripts.ib_local.mengli_harness.family_provider import FamilyCaregiver
     from scripts.ib_local.mengli_harness.mengli_world_client import (
+        DEFAULT_MOTHER_SPEECH_TOKENS, MOTHER_SPEECH_POLICIES,
         DEFAULT_SETTINGS, SETTINGS_32K, SETTINGS_64K, SETTINGS_128K, SETTINGS_256K, SETTINGS_512K,
         DshMother, branch_for_output,
     )
@@ -330,6 +449,11 @@ def main():
 
     base_world = engine.world
     retained = getattr(base_world, 'retained', None) or {}
+    saved_event_world = (retained.get('mother_unified_port') or {}).get('event_world_v21') or {}
+    leaving_growth = saved_event_world.get('growth_world') is not None and not args.growth_world
+    if (not args.event_world_v21
+            and (retained.get('mother_unified_port') or {}).get('event_world_v21') is not None):
+        parser.error('an event-driven checkpoint must resume with the event-driven Umwelt')
     saved_dsh_settings = ((retained.get('mother_provider_state') or {}).get('dsh_harness') or {}).get('settings')
     settings_map = {
         8192: DEFAULT_SETTINGS,
@@ -355,6 +479,13 @@ def main():
             chosen_settings = resized
         if isinstance(saved_dsh_policy, str) and saved_dsh_policy:
             chosen_policy = saved_dsh_policy
+    else:
+        # An edition's output limit is a caregiver policy, not a context-window profile.
+        chosen_settings.pop('max_tokens', None)
+    if args.mother_reply_tokens is not None:
+        chosen_settings['max_tokens'] = args.mother_reply_tokens
+    elif chosen_policy in MOTHER_SPEECH_POLICIES:
+        chosen_settings['max_tokens'] = max(chosen_settings.get('max_tokens', 0), DEFAULT_MOTHER_SPEECH_TOKENS)
 
     caregiver = None
     branch_id = args.branch_id or branch_for_output(work / 'body')
@@ -386,50 +517,76 @@ def main():
         sidecar_corpus=args.chinese_corpus,
         sidecar_mix_ratio=(args.chinese_mix_ratio if args.chinese_corpus is not None else 0.0),
         english_corpus=args.english_corpus,
+        separate_bookmarks=args.separate_bookmarks,
         dialogue_demo_corpus=args.dialogue_demo_corpus,
-        dialogue_demo_ratio=(args.dialogue_demo_ratio if args.dialogue_demo_corpus is not None else 0.0),
+        dialogue_demo_ratio=(0.12 if args.dialogue_demo_ratio is None else args.dialogue_demo_ratio),
         user_plan_text=args.care_plan,
         respond_on_child_speech=(not args.book_floor_default),
     )
     restored_prior = _restore_unified_state_if_present(
-        port, base_world, skip_dsh_session=args.fresh_mother_session,
+        port, base_world, skip_dsh_session=args.fresh_mother_session or leaving_growth,
+        resume_growth_world=args.growth_world,
     )
+    if args.care_plan is not None:
+        port.set_user_plan(args.care_plan)
+    if port.dialogue_demo is not None and args.dialogue_demo_ratio is not None:
+        port.dialogue_demo_ratio = args.dialogue_demo_ratio
+    port.books.reconcile_legacy_edition(prior_world.get('english_corpus'), retained.get('mother_unified_port') or {})
+    if args.no_mother and port.mother_present:
+        port.leave_scene('mother')
+    engine.plasticity_contract_state['report_groups'] = args.report_plasticity_groups
     port.attach_engine(engine)
     if args.repair_observation_log is not None:
         from scripts.ib_local.event_observation import repair_observation_history
         correction = repair_observation_history(port, args.repair_observation_log)
         (work / "observation_correction.json").write_text(json.dumps(correction, ensure_ascii=False, indent=2), encoding="utf-8")
+    event_adapter = None
     if args.event_world_v21:
-        port.attach_event_world_v21().bind_outbox_journal(work / "event_outbox.jsonl")
-    if args.stage1_prior_saturation:
-        from scripts.ib_local import stage1_prior_and_ledger as _st1
-        _st1.configure(engine, prior_weight=float(args.stage1_prior_weight))
-    if args.stage2_generative_templates:
-        from scripts.ib_local import stage2_generative_templates as _st2
-        _st2.configure(
-            engine,
-            calm_interval=int(args.stage2_calm_interval),
-            prior_weight=float(args.stage1_prior_weight),
-        )
-    if args.stage3_autocatalytic_loop:
-        from scripts.ib_local import stage3_autocatalytic_loop as _st3
-        _st3.configure(
-            engine,
-            voi_scale=float(args.stage3_voi_scale),
-            stagnation_threshold=int(args.stage3_stagnation_threshold),
-            prior_weight=float(args.stage1_prior_weight),
-        )
-    if args.stage4_transport_growth:
-        from scripts.ib_local import stage4_transport_and_growth as _st4
-        s4_cfg = _st4.configure(engine, attach_branch=bool(args.stage4_attach_branch))
-        config['stage4_transport_growth'] = dict(
-            schema=int(s4_cfg['schema']),
-            drift_mu_cap=float(s4_cfg['drift_mu_cap']),
-            contradiction_threshold=float(s4_cfg['contradiction_threshold']),
-            growth_rank=int(s4_cfg['growth_rank']),
-            attach_branch=bool(args.stage4_attach_branch),
-        )
+        # The inherited base corpus is also readable when no sidecar is mounted.
+        port.ambient_book_in_calm = bool(prior_world.get(
+            'ambient_book_in_calm', not prior_world.get('event_world_v21')))
+        event_adapter = port.attach_event_world_v21()
+        event_adapter.stream_mother = not args.no_mother and chosen_policy in MOTHER_SPEECH_POLICIES
+        if args.mother_request_budget is not None:
+            event_adapter.api_budget_calls = (
+                event_adapter.api_calls_used + args.mother_request_budget if args.mother_request_budget else 0
+            )
+            event_adapter.budget_exhausted = False
+        event_adapter.bind_outbox_journal(work / "event_outbox.jsonl")
+        edition = port.english_sidecar
+        former = (retained.get('mother_unified_port') or {}).get('book_streams', {}).get('english', {})
+        if edition is not None and edition.sections and former.get('sha256') != edition.sha256:
+            event_adapter.adopt_reading_edition(edition.sha256)
     engine.world = port
+    if args.growth_world and (event_adapter is None or port.separate_bookmarks):
+        parser.error('the growth world uses the v21 shared reading port')
+    entering_growth = args.growth_world and event_adapter.growth is None
+    if entering_growth:
+        event_adapter.enter_growth_world()
+    if entering_growth or leaving_growth:
+        from scripts.ib_local.event_world_runtime import carry_expressions
+        from scripts.ib_local.event_participation import event_participation
+        # Moving rooms ends the previous room's pending effects without paying
+        # them from the new world, while retaining all learned body parameters.
+        carry_expressions(engine, [])
+        participation = event_participation(engine)
+        participation.update(phase='receive', last_consumed=(), calm_decisions=[])
+        gp = getattr(engine.model, 'gaze_pointer', None)
+        if gp is not None:
+            for entry in gp._pending_ledger.values():
+                gp._close_return_trace(entry)
+                entry['return_closed'] = True
+        engine.prev = None
+        vars(engine).pop('boundary_intervention_pending', None)
+        vars(engine).pop('boundary_intervention_observed', None)
+    if args.calculator:
+        port.register_tool('calculator', calculate,
+                           description='A calculator is here. Give it an expression like 8 + 5 to get the result.')
+        if not any(event.producer_id == 'tool:calculator' and event_adapter.store.in_current_scene(event)
+                   for event in event_adapter.store.events.values()):
+            event_adapter.commit_external_message(
+                producer_id='tool:calculator', text='I am a calculator. Tell me something like 8 + 5.',
+            )
     config['mother_mode'] = 'real'
     if not args.no_mother:
         config['mother_context_harness'] = dict(
@@ -439,16 +596,22 @@ def main():
             endpoint_url=args.mother_harness_url,
             settings=dict(caregiver.automatic.settings),
         )
+        config['mother_policy'] = caregiver.automatic.policy
     from scripts.ib_local.body_mirror import MIRROR_VERSION
     config['unified_world_port'] = dict(
         schema=1,
         branch_id=branch_id,
         mirror_version=MIRROR_VERSION,
         mother_enabled=(not args.no_mother),
+        separate_bookmarks=args.separate_bookmarks,
         mother_harness_url=(None if args.no_mother else args.mother_harness_url),
         mother_cooldown=int(args.mother_cooldown),
         mother_max_gap=int(args.mother_max_gap),
+        reflect_every_turns=int(args.reflect_every_turns),
+        stream_mother=bool(event_adapter and event_adapter.stream_mother),
+        mother_request_budget=args.mother_request_budget,
         mirror_ratio=float(args.mirror_ratio),
+        english_corpus=(None if args.english_corpus is None else str(args.english_corpus.resolve())),
         chinese_corpus=(None if args.chinese_corpus is None else str(args.chinese_corpus.resolve())),
         chinese_val_file=(None if args.chinese_val_file is None else str(args.chinese_val_file.resolve())),
         chinese_mix_ratio=float(port.sidecar_mix_ratio),
@@ -456,14 +619,6 @@ def main():
         dialogue_demo_ratio=float(port.dialogue_demo_ratio),
         context_baseline_schema=int(getattr(engine, 'context_baseline_schema', 0)),
         question_chain_v2=bool(not args.no_question_chain_v2 and getattr(engine, 'question_chain_schema', 0) >= 1),
-        stage1_prior_saturation=bool(args.stage1_prior_saturation or args.stage2_generative_templates or args.stage3_autocatalytic_loop),
-        stage1_prior_weight=float(args.stage1_prior_weight),
-        stage2_generative_templates=bool(args.stage2_generative_templates or args.stage3_autocatalytic_loop),
-        stage2_calm_interval=int(args.stage2_calm_interval),
-        stage3_autocatalytic_loop=bool(args.stage3_autocatalytic_loop),
-        stage3_voi_scale=float(args.stage3_voi_scale),
-        stage3_stagnation_threshold=int(args.stage3_stagnation_threshold),
-        stage4_transport_growth=bool(args.stage4_transport_growth),
         optimizer_policy_kind=opt_kind,
         encoder_subspace_metric=bool(use_esm),
         encoder_subspace_metric_anchors=int(seeded_anchors),
@@ -472,6 +627,14 @@ def main():
         git_head=git_head,
         restored_prior_port_state=restored_prior,
         event_world_v21=bool(args.event_world_v21),
+        ambient_book_in_calm=bool(getattr(port, 'ambient_book_in_calm', False)),
+        growth_world=bool(event_adapter is not None and event_adapter.growth is not None),
+        calculator=bool(args.calculator),
+        training_chunk_bytes=engine.training_chunk_bytes,
+        expression_feedback=engine.learn_expression_feedback,
+        shared_contact=engine.shared_contact_mode or 'off',
+        peer_expression_scaffolds=engine.enable_peer_scaffolds,
+        isolate_discovered_relations=isolate_relations,
     )
 
     # Activation storage hooks identical to champion runner (bounded GPU & host commit for 4 GiB Windows WDDM).
@@ -484,6 +647,9 @@ def main():
         engine.native_replay_batch_size = 4
     world_act_dir = temp_dir / 'world'
     policy_act_dir = temp_dir / 'policy'
+    if engine.shared_contact_mode:
+        def contact_storage():
+            return activation_storage(engine.params, temp_dir / 'shared_contact', **activation_options)
     original_policy = engine._policy_grad
     had_policy_attr = '_policy_grad' in vars(engine)
     original_objective = engine.model.objective
@@ -517,7 +683,7 @@ def main():
     def _run_flux_probe(life_s: float, *, force_paired: bool = False) -> dict:
         nonlocal flux_probe_count
         from scripts.ib_local.wood_policy_measurement import segments, score
-        from scripts.run_native_causal_use_value import evaluate as eval_facts
+        from scripts.ib_local.life_evaluation import evaluate_facts as eval_facts
         probe_idx = flux_probe_count
         flux_probe_count += 1
         hnet = getattr(engine.model.body, 'hnet_chunker', None)
@@ -719,6 +885,9 @@ def main():
                 engine.model.objective = original_objective
             elif 'objective' in vars(engine.model):
                 delattr(engine.model, 'objective')
+        horizon_ledger = getattr(engine, 'event_horizon_ledger', None)
+        if isinstance(horizon_ledger, dict):
+            config['unified_world_port']['event_horizon_ledger'] = json.loads(json.dumps(horizon_ledger))
         try:
             ckpt_sha = save_ckpt(engine, body_dir, cycle, config)
         finally:
@@ -807,6 +976,12 @@ def main():
         return None
 
     dialogue_log = []
+    expression_demonstrations = []
+    if args.expression_demonstrations is not None:
+        demonstrations = [json.loads(line) for line in args.expression_demonstrations.read_text(
+            encoding='utf-8-sig').splitlines() if line.strip()]
+        with shared_contact.activation_scope(contact_storage):
+            expression_demonstrations = shared_contact.teach_expressions(engine, demonstrations)
     t_start = time.perf_counter()
     pause_seconds = 0.0
     next_eval_at = float(args.eval_every_seconds) if args.eval_every_seconds > 0.0 else float('inf')
@@ -825,26 +1000,18 @@ def main():
                 if args.max_mother_turns > 0 and (port.mother_turns - start_mother_turns) >= args.max_mother_turns:
                     break
 
-                # Optional natural accompany / solo day-rhythm (clean `[在场]` Yoneda presence switching).
-                if (not args.no_mother) and args.accompany_minutes > 0.0 and args.solo_minutes > 0.0:
-                    acc_s = float(args.accompany_minutes) * 60.0
-                    sol_s = float(args.solo_minutes) * 60.0
-                    phase_s = _life_elapsed() % (acc_s + sol_s)
-                    want_present = (phase_s < acc_s)
-                    if want_present and not port.mother_present:
-                        port.join_mother()
-                        print(f'  [UMWELT @ {_life_elapsed():6.1f}s | cyc={cycle}] Mother joined co-reading ([在场] 书页, 妈妈)', flush=True)
-                    elif (not want_present) and port.mother_present and port.awaiting_reply_from != 'mother':
-                        port.leave_scene('mother')
-                        print(f'  [UMWELT @ {_life_elapsed():6.1f}s | cyc={cycle}] Mother stepped away -> solo book navigation ([在场] 书页)', flush=True)
-                if (not args.no_mother) and hasattr(port, 'maybe_auto_return_mother'):
-                    if port.maybe_auto_return_mother(_life_elapsed()):
-                        print(f'  [UMWELT @ {_life_elapsed():6.1f}s | cyc={cycle}] Mother returned on schedule ([在场] 书页, 妈妈)', flush=True)
+                if not args.no_mother:
+                    elapsed = _life_elapsed()
+                    for notice in port.advance_scene(elapsed, accompany_minutes=args.accompany_minutes,
+                                                     solo_minutes=args.solo_minutes):
+                        print(f'  [UMWELT @ {elapsed:6.1f}s | cyc={cycle}] {notice}', flush=True)
+                    if args.max_mother_turns > 0 and port.mother_turns - start_mother_turns >= args.max_mother_turns:
+                        break
 
                 t_step = time.perf_counter()
                 if not bool(engine.alif_executive_state['pending_spike']) and (
                     port.has_pending_interrupt()
-                    or (hasattr(port, 'has_followup_opportunity') and port.has_followup_opportunity())
+                    or (not args.event_world_v21 and port.has_followup_opportunity())
                 ):
                     engine.alif_executive_state['pending_spike'] = True
                     engine.alif_executive_state['external_interrupt'] = True
@@ -852,19 +1019,26 @@ def main():
                 if is_spike:
                     port.set_cycle_hint(cycle + 1)
 
+                if getattr(engine,'pending_relation_read_spec',None) is not None:
+                    from scripts.ib_local.relation_read_adoption import apply_requested
+                    apply_requested(engine,config)
                 hooks[0] = lambda: activation_storage(engine.params, world_act_dir, **activation_options)
                 try:
-                    sub_events, row = alif.step_body(engine)
+                    if engine.shared_contact_mode:
+                        with shared_contact.activation_scope(contact_storage):
+                            sub_events, row = alif.step_body(engine)
+                    else:
+                        sub_events, row = alif.step_body(engine)
                 finally:
                     hooks[0] = None
                 step_dt = time.perf_counter() - t_step
 
-                if row.get('kind') == 'event_wait':
+                if row.get('kind') in ('event_wait', 'calm_wait_empty'):
                     # A transport poll is not a body cycle or training update.
                     # Yield wall time; keep provider polling and cooperative stop responsive.
                     time.sleep(min(0.25, max(0.0, float(args.budget_seconds) - _life_elapsed())))
                     cur_life = _life_elapsed()
-                    if cur_life >= next_save_at:
+                    if cur_life >= next_save_at and not (event_adapter and event_adapter.mother_speaking):
                         t_s0 = time.perf_counter()
                         _publish_live_checkpoint(last_exec_row)
                         pause_seconds += time.perf_counter() - t_s0
@@ -882,7 +1056,13 @@ def main():
                         evidence_available=row.get('evidence_available', True),
                     )
                     learning_trace = port.record_learning_trace(row, cycle=cycle)
-                    if args.reflect_every_turns > 0 and commit_info and commit_info.get('committed') == 'mother':
+                    # In v21, sending and hearing are separate. Review after a
+                    # receive step, when actual exposure is available to the team.
+                    reflection_boundary = (
+                        learning_trace['situation']['activity'] == 'receive' if args.event_world_v21
+                        else bool(commit_info and commit_info.get('committed') == 'mother')
+                    )
+                    if args.reflect_every_turns > 0 and reflection_boundary:
                         try:
                             refl = port.maybe_reflect_and_adapt(
                                 reflect_every_turns=args.reflect_every_turns,
@@ -1012,13 +1192,15 @@ def main():
                     or (args.bind_dashboard and channel in ('live_participant', 'reply_to_parent', 'call_parent'))
                     or (args.save_on_mother_turn and channel == 'dsh_mother')
                 )
-                if should_save_now:
+                if should_save_now and not (event_adapter and event_adapter.mother_speaking):
                     t_s0 = time.perf_counter()
                     _publish_live_checkpoint(last_exec_row)
                     pause_seconds += time.perf_counter() - t_s0
                     if cur_life >= next_save_at:
                         next_save_at += float(args.save_every_seconds)
                         print(f'  [SAVE @ {cur_life:6.1f}s | cyc={cycle}] saved periodic checkpoint.', flush=True)
+        if event_adapter and event_adapter.mother_speaking:
+            event_adapter.finish_mother_speech(interrupt=True)
     except BaseException:
         _write_guard('failed')
         raise
@@ -1077,16 +1259,6 @@ def main():
         )
         if isinstance(p_st, dict) else None
     )
-    from scripts.ib_local import scaling_order_metrics as _som
-    scaling_op_diag = None
-    if args.stage2_generative_templates or args.stage3_autocatalytic_loop:
-        try:
-            _ew = getattr(port, 'event_world_v21', None)
-            _live_cues = _ew.visible_cues() if _ew is not None else None
-            scaling_op_diag = _som.compute_operator_and_structure_metrics(engine, cues=_live_cues)
-        except Exception as _som_err:
-            scaling_op_diag = dict(error=f'{type(_som_err).__name__}: {_som_err}')
-
     # Free live body before independent restore eval.
     del engine, loaded, port
     gc.collect()
@@ -1105,6 +1277,7 @@ def main():
             and int(alif_r.get('total_external_bytes', -1)) == int(alif_diag['total_external_bytes'])
         )
 
+    full_wall_seconds = time.perf_counter() - whole_run_started
     report = dict(
         schema=1,
         source=dict(path=str(source), sha256=source_sha, cycle=start_cycle),
@@ -1118,8 +1291,11 @@ def main():
         ),
         config=config.get('unified_world_port'),
         encoder_subspace_metric=_safe_json_value(esm_diag_summary),
+        expression_demonstrations=expression_demonstrations,
         plasticity_contract=_safe_json_value(plasticity_diag),
         timing=dict(
+            full_wall_seconds=full_wall_seconds,
+            full_wall_scope='entry_through_load_life_waits_saves_and_final_evaluation',
             life_seconds=round(life_seconds, 3),
             save_seconds=round(save_seconds, 3),
             peak_vram_gib=round(peak_vram_gib, 4),
@@ -1133,12 +1309,6 @@ def main():
         unified_port=port_summary,
         hnet=hnet_diag,
         flux_trajectory=flux_trajectory,
-        scaling_order_metrics=_safe_json_value(dict(
-            trajectory=_som.compute_trajectory_order_parameters(
-                flux_trajectory, resource_key='run_external_bytes', loss_key='combined_16384_nll'
-            ),
-            operator_structure=scaling_op_diag,
-        )),
         dialogue_samples=dialogue_log[-32:],
         evaluation=eval_out,
         restore_exact=restore_exact,

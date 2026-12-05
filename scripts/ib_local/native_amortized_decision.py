@@ -28,6 +28,8 @@ def restore_host_bank(bank):
     """
     for record in [*bank['records'], *bank['pending'].values()]:
         record['packet']['raw'] = record['packet']['raw'].detach().cpu()
+        if torch.is_tensor(record['packet'].get('condition_raw')):
+            record['packet']['condition_raw'] = record['packet']['condition_raw'].detach().cpu()
         if isinstance(record['target'], torch.Tensor):
             record['target'] = record['target'].detach().cpu()
 
@@ -48,6 +50,16 @@ def configure(engine, config):
 def _hash_features(identity):
     raw = hashlib.sha256(identity.encode()).digest()[:8]
     return [(v-127.5)/127.5 for v in raw]
+
+
+def _binding_features(binding):
+    from scripts.ib_local.causal_relation_program import Port
+    # Keep the saved feature width. New open roles use the fallback tag but
+    # still carry their actual binding identity, unlike an unbound state.
+    tags = {Port.MOTHER: 0, Port.RESPONSE: 0, Port.ACTION: 1, Port.CONDITION: 2}
+    tag = [0.]*4
+    tag[3 if binding is None else tags.get(binding.port, 3)] = 1.
+    return tag+_hash_features('none' if binding is None else binding.identity)
 
 
 def _role_blocks(model, st, port, zero_row):
@@ -124,10 +136,7 @@ def recipe(engine, state, raw, *, selected=None, momentum=None):
             blocks.extend(rblocks)
             roles.append(count/denom)
     for st in (state, selected):
-        binding = st.binding
-        tag = [0.]*4
-        tag[3 if binding is None else (Port.MOTHER, Port.ACTION, Port.CONDITION).index(binding.port)] = 1.
-        roles.extend(tag+_hash_features('none' if binding is None else binding.identity))
+        roles.extend(_binding_features(st.binding))
     weights = state.program_weights
     roles.extend([.5, .5] if weights is None else weights.detach().reshape(-1).tolist())
     use = getattr(state, 'retention_use', None)
@@ -189,10 +198,7 @@ def recipes_batched(engine, states, sources, *, carried=None):
                 blocks.extend(rblocks)
                 roles.append(count/denom)
         for st in (state, selected):
-            binding = st.binding
-            tag = [0.]*4
-            tag[3 if binding is None else (Port.MOTHER, Port.ACTION, Port.CONDITION).index(binding.port)] = 1.
-            roles.extend(tag+_hash_features('none' if binding is None else binding.identity))
+            roles.extend(_binding_features(st.binding))
         weights = state.program_weights
         roles.extend([.5, .5] if weights is None else weights.detach().reshape(-1).tolist())
         use = getattr(state, 'retention_use', None)
