@@ -1,3 +1,15 @@
+## 2026-12-05　开放高阶生成因果域理论（V0 规格与 Lean 4 双向夹击内核）
+
+将五轮“开放高阶生成因果域理论（Open Higher-Order Generative Causal Domain Theory）”综合讨论正式落盘为[V0 理论规格与证明蓝图](CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md)，并在 `CGBAxioms`（Lean `v4.36.0-rc1` / Mathlib `v4.36.0-rc1`）落地统一语义内核与四个证明块，避免 Lean 定义割裂与过强公理化假设。Python 主干与 `16025` 实盘存档保持原状未改动。
+
+- **单一共享语义内核（[Core.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/Core.lean)）**：统一定义 `NoiseDist`（含 `dirac`/`uniformBool`/`prod`/`eventProb`/`abduct` 溯因条件化）、`CausalProcess`（带外生上下文的 `seqComp`/`parComp` 与平坦 `Part Y` ωCPO 落点 `toPartMap`）、`OpenProcess`、观察边缘化 `marg`（含 `marg_nonneg`/`marg_sum_one`）、`tvDist` 及 Markov 核数据处理收缩不等式 `tvDist_kernel_contraction`、`QueryContract`、`Realization` 与上层 `OmegaCompletePartialOrder` `EPPair`（`id`/`comp`）。
+- **四块联动定理与负向边界（[CGBAxioms.lean](../../lean/CGBAxioms/CGBAxioms.lean) 已全部导入）**：
+  - `BlockA_CausalWiring`：上下文接线结合律 `seqComp_assoc`、独立噪声因子分解 `marg_seqComp_indep`、TV 组合误差界 `tv_comp_error_bound`，并证明 `obs_eq_not_implies_do_eq`（`B5`）、`do_eq_not_implies_cf_eq`（`B6`，含孪生联合与 `abduct` 反事实）与 `marg_not_commute_shared_noise`（`B6`）。
+  - `BlockB_TimeCompression`：模 $m$ 非交换仿射动力学 `AffineMod`、`monoidPow_act` / `powCost_le_log` / `homomorphism_time_collapse` 与 `affinePow_sound`（$O(\log n)$ 重复平方跳跃），并保留指数展开反例 `naive_doubling_cost_exponential`（`B11`）及 `xor_parity_read_lower_bound` / `finite_state_capacity_bound`（`B12`）。
+  - `BlockC_GluingAndRevision`：重叠直接冲突 `overlap_conflict_no_global`、两两可满足且边缘相容但全局无解反例 `triangle_pairwise_sat_no_global`（`B7`）、高代价否决好奇心 `contradiction_not_implies_positive_value`，以及违背语义偏序 $\sqsubseteq$ 却降损的非单调修订 `nonmonotonic_revision_reduces_error`（`B3`）。
+  - `BlockD_RealizationAndLifeBridge`：同语义低价替换 `cheaper_realization_preserves_contract`、摊还收益交叉 `reuse_amortization_crossover`（`T7`）、复用推动超幂律收缩 `reuse_amplifies_sub_power_law_escape`（`T7`）、`OrderHom.gfp` 可存活核不变性 `viabilityKernel_invariant`（`T8`），直接桥接 `CGBAxioms.CausalLearning.memory_cardinality`（`causal_memory_capacity_bridge`），并证明 `B8, B10, B13, B14, B15, B16` 六条负向定理。
+- **全库编译与公理审计**：`lake build CGBAxioms`（`5102 jobs`）与 `lake env lean CGBAxioms\AuditAll.lean` 均以退出码 `0` 通过；`CGB_AUDIT_SUMMARY` 共计 `141` 个受审模块、`7,590` 条声明、`4,938` 条定理（含 `GenerativeCausalDomain.*` `245` 条审计记录），零 `sorryAx`、零未登记 `axiom`，仅依赖 `propext`、`Classical.choice`、`Quot.sound`。`T1/T2` 完整 ωQBS 递归域与 Pauly 表示空间按最高研究纪律明确保留为上层开放证明义务。
+
 ## 2026-12-05　15957 → 16025 连续工作语境、双通道 `word_diff` 与父调制二阶组合关系发现
 
 针对自由生活流中“持续 `word_diff = 0`、发声前仅有 15B 书尾残片、`parent_ids` 长期为空”的三条共同断链，做统一架构打通并从 `15957` 实盘 1,218.70 秒至第 `16025` 轮（参数总量保持 `31,574,872`，`restore_exact = true`，SQLite `quick_check = ok`，峰值显存 `2.421 GiB`）。见 [连续语境与二阶组合发现报告](../../results/published/cgb_context_compositional_15957_20261205.json)。

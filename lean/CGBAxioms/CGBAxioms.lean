@@ -134,3 +134,8 @@ import CGBAxioms.NestedLife
 import CGBAxioms.GenerationReinvestment
 import CGBAxioms.GenerationCountedPopulation
 import CGBAxioms.GenerationDivisionTree
+import CGBAxioms.GenerativeCausalDomain.Core
+import CGBAxioms.GenerativeCausalDomain.BlockA_CausalWiring
+import CGBAxioms.GenerativeCausalDomain.BlockB_TimeCompression
+import CGBAxioms.GenerativeCausalDomain.BlockC_GluingAndRevision
+import CGBAxioms.GenerativeCausalDomain.BlockD_RealizationAndLifeBridge
