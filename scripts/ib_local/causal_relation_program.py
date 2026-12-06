@@ -528,25 +528,35 @@ def mechanism_hypotheses(distribution, query, directions, observation_directions
     These are conditional Gaussian quadrature hypotheses, not calibrated
     discrete world explanations. Their likelihood is checked on real replies.
     """
-    x, kernel = distribution['x'], distribution['kernel']
     r_val = distribution['ridge']
     r_float = float(r_val.detach()) if torch.is_tensor(r_val) else float(r_val)
     prior = directions[:, :query.shape[1]] / math.sqrt(r_float)
-    if 'fact_identities' in distribution:
-        from scripts.ib_local.identity_preview import observation_noise
-        eps = observation_noise(distribution['fact_identities'], observation_directions)
-    else:
-        eps = observation_directions[:, :len(x)]
     pf = distribution.get('primal_factor')
-    if pf is not None:
-        rhs = r_val * prior - torch.einsum('fn,hnd->hfd', x.T, eps)
+    e_noise = distribution.get('e_noise')
+    if (
+        pf is not None
+        and e_noise is not None
+        and 'fact_identities' in distribution
+        and e_noise.shape == (len(observation_directions), query.shape[1], observation_directions.shape[-1])
+    ):
+        rhs = r_val * prior - e_noise.to(device=prior.device, dtype=prior.dtype)
         conditional = torch.linalg.lu_solve(pf[0][None], pf[1][None], rhs)
     else:
-        latent = torch.einsum('nf,hfd->hnd', x, prior) + eps
-        factor = distribution.get('factor')
-        solved = (torch.linalg.solve(kernel[None], latent) if factor is None else
-                  torch.linalg.lu_solve(factor[0][None], factor[1][None], latent))
-        conditional = prior - torch.einsum('fn,hnd->hfd', x.T, solved)
+        x, kernel = distribution['x'], distribution['kernel']
+        if 'fact_identities' in distribution:
+            from scripts.ib_local.identity_preview import observation_noise
+            eps = observation_noise(distribution['fact_identities'], observation_directions)
+        else:
+            eps = observation_directions[:, :len(x)]
+        if pf is not None:
+            rhs = r_val * prior - torch.einsum('fn,hnd->hfd', x.T, eps)
+            conditional = torch.linalg.lu_solve(pf[0][None], pf[1][None], rhs)
+        else:
+            latent = torch.einsum('nf,hfd->hnd', x, prior) + eps
+            factor = distribution.get('factor')
+            solved = (torch.linalg.solve(kernel[None], latent) if factor is None else
+                      torch.linalg.lu_solve(factor[0][None], factor[1][None], latent))
+            conditional = prior - torch.einsum('fn,hnd->hfd', x.T, solved)
     deviation = torch.einsum('bf,hfd->bhd', query, conditional) * distribution['noise'].sqrt()
     return distribution['mean'][:, None] + deviation
 
@@ -926,6 +936,83 @@ def _bound_evidence_design_compute(model, facts, kind, transport, legacy, *, tra
     return (*result, prior) if return_base else result
 
 
+class _LazyCarrierDict(dict):
+    """Result dict that materializes raw x/y/coefficient only if a caller asks for them."""
+
+    def __init__(self, initial: dict[str, Any], *, lazy_xy_fn=None):
+        super().__init__(initial)
+        self._lazy_xy_fn = lazy_xy_fn
+
+    def _ensure_xy(self) -> None:
+        fn = self._lazy_xy_fn
+        if fn is not None:
+            self._lazy_xy_fn = None
+            super().update(fn())
+
+    def __getitem__(self, key: Any) -> Any:
+        if key in ('x', 'y', 'coefficient') and not super().__contains__(key) and self._lazy_xy_fn is not None:
+            self._ensure_xy()
+        return super().__getitem__(key)
+
+    def get(self, key: Any, default: Any = None) -> Any:
+        if key in ('x', 'y', 'coefficient') and not super().__contains__(key) and self._lazy_xy_fn is not None:
+            self._ensure_xy()
+        return super().get(key, default)
+
+    def __contains__(self, key: object) -> bool:
+        if key in ('x', 'y', 'coefficient') and self._lazy_xy_fn is not None:
+            return True
+        return super().__contains__(key)
+
+
+def persist_relation_carrier(archive, carrier, *, obj_id: str) -> int | None:
+    """Persist a compressed primal carrier in schema-4 SQLite without duplicating matrices."""
+    if archive is None or getattr(carrier, 'mode', None) != 'primal':
+        return None
+    from scripts.ib_local.lifecore_carriers import wrap_carrier_closure
+    from scripts.ib_local.lifecore_change import (
+        _archive_is_writable,
+        canonical_lifecore,
+        commit_lifecore_change,
+        get_lifecore_store,
+        persist_lifecore_object,
+    )
+    from scripts.ib_local.lifecore_exec import EditSpec, LifecycleState
+
+    if not _archive_is_writable(archive):
+        return None
+    store = get_lifecore_store(archive)
+    if store is None:
+        return None
+    existing = store.records.get(obj_id)
+    meta = carrier.summary_metadata()
+    if existing is None:
+        cl = wrap_carrier_closure(carrier, obj_id=obj_id, version=1)
+        obj = store.register(
+            obj_id,
+            cl,
+            lifecycle=LifecycleState(
+                support_state='supported',
+                call_worth='callable',
+                residency='warm',
+            ),
+            version=1,
+            metadata=meta,
+        )
+        if canonical_lifecore(archive):
+            persist_lifecore_object(archive, obj)
+        return obj.version
+    cl_new = wrap_carrier_closure(carrier, obj_id=obj_id, version=existing.version + 1)
+    spec = EditSpec(
+        target_id=obj_id,
+        source_version=existing.version,
+        edit_kind='replace_body',
+        payload={'body': cl_new.body.to_dict(), 'captured_env': cl_new.captured_env},
+    )
+    commit_lifecore_change(archive, store, spec, outcome_info=meta)
+    return store.records[obj_id].version
+
+
 def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
               ridge=.1, momentum=None, exclude=-1, exclude_fact='', legacy=False):
     """Execute a role-bound body mechanism from its real and shadow evidence."""
@@ -1009,40 +1096,210 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
             cached_m = mech_cache.get(mech_key)
             if cached_m is not None:
                 return cached_m[0]
-    if accepted:
-        ex, residual = _bound_evidence_design(model, accepted, kind, transport, legacy,
-            transition_revision=getattr(state, 'shared_transition_revision', 0))
-        x, y = (ex, residual) if canonical else (torch.cat((x, ex)), torch.cat((y, residual)))
     noise_prior = (model.relation_basis.noise(mother=is_response_port(kind), transport=transport)
                    if hasattr(model,'relation_basis') and not legacy else None)
-    if (canonical and accepted and len(x) <= x.shape[1] and not torch.is_grad_enabled()
-            and revision_of(model) >= Revision.OPERATOR_GEOMETRY):
-        from scripts.ib_local.preview_runtime import _scope, tensor_key
-        scope = _scope.get()
-    else:
-        scope = None
-    if scope is not None and scope[0] is model:
-        # The immutable preview owns the encoded evidence. Reuse its factor and
-        # residual fit while reading each new action at its own query position.
-        arch_fit = getattr(model, '_causal_archive', None)
-        key = ('relation_fit', tensor_key(x), tensor_key(y),
-               tensor_key(ridge) if torch.is_tensor(ridge) else ridge,
-               legacy, is_response_port(kind), transport,
-               revision_of(model), 0 if arch_fit is None else int(arch_fit.db.total_changes),
-               _modulated_basis_active(model, True if transport else None, legacy))
-        entry = scope[1].get(key)
-        if entry is None:
-            result = posterior(x, y, query, ridge, noise_prior=noise_prior)
-            scope[1][key] = (dict(result), ridge)
+    use_r2_carrier = False
+    fact_ids: tuple[str, ...] = ()
+    if canonical and accepted and not torch.is_grad_enabled():
+        from scripts.ib_local.identity_preview import fact_identity
+        fact_ids = tuple(fact_identity(e) for e in accepted)
+        if len(set(fact_ids)) == len(fact_ids):
+            use_r2_carrier = True
+
+    if use_r2_carrier:
+        from scripts.ib_local.lifecore_carriers import (
+            CarrierContract,
+            CausalCarrierState,
+            can_substitute,
+            coord_signature,
+            wrap_carrier_closure,
+        )
+        carriers = getattr(model, '_r2_carriers', None)
+        if carriers is None:
+            carriers = {}
+            object.__setattr__(model, '_r2_carriers', carriers)
+        cstats = getattr(model, '_r2_carrier_stats', None)
+        if cstats is None:
+            cstats = dict(
+                hits=0, incremental_adds=0, incremental_downdates=0,
+                rebuilds=0, coord_invalidations=0, fallback_unstable=0,
+            )
+            object.__setattr__(model, '_r2_carrier_stats', cstats)
+
+        trans_rev = getattr(state, 'shared_transition_revision', 0)
+        mod_sig = _modulated_basis_active(model, True if transport else None, legacy)
+        mods = [
+            model.encoder,
+            getattr(model, 'relation_basis', None),
+            getattr(model, 'long_predictor', None),
+            getattr(model, 'mother_from_boundary', None),
+        ]
+        coord_key, coord_ver = coord_signature(mods, extra=(legacy, kind.value, bool(transport), trans_rev, mod_sig))
+        base_key = (int(getattr(state, 'identity', -1)), kind.value, bool(transport), bool(legacy), int(trans_rev))
+        target_contract = CarrierContract(
+            coord_version=coord_ver,
+            input_space='relation_features',
+            obs_kind=f"{kind.value}:{'transport' if transport else 'direct'}",
+            horizon=1,
+            requires_grad=False,
+            carrier_kind='sufficient_primal',
+        )
+        obs_tmpl = None
+        if getattr(model, 'identity_preview_revision', 0) >= 1 and hasattr(model, 'causal_relations'):
+            obs_tmpl = getattr(model.causal_relations, 'observation_directions', None)
+        ridge_f = float(getattr(ridge, '_cached_float', None) if torch.is_tensor(ridge) else ridge) if (not torch.is_tensor(ridge) or getattr(ridge, '_cached_float', None) is not None) else float(ridge.detach())
+        is_excluded = bool(exclude_fact) or int(exclude) >= 0
+
+        entry = carriers.get(base_key)
+        use_carrier = None
+        row_cache: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}
+        if entry is not None:
+            ok_sub, _ = can_substitute(entry['carrier'].contract, target_contract)
+            if ok_sub and entry['coord_key'] == coord_key:
+                old_carrier: CausalCarrierState = entry['carrier']
+                old_ids = old_carrier.fact_ids
+                old_set = set(old_ids)
+                new_set = set(fact_ids)
+                added_pairs = [(e, fid) for e, fid in zip(accepted, fact_ids) if fid not in old_set]
+                removed_ids = tuple(fid for fid in old_ids if fid not in new_set)
+                row_cache = dict(entry['row_cache'])
+                if not added_pairs and not removed_ids:
+                    use_carrier = old_carrier
+                    cstats['hits'] += 1
+                else:
+                    can_inc = (
+                        bool(old_ids)
+                        and (len(added_pairs) + len(removed_ids)) <= max(4, len(old_ids) // 2)
+                        and len(added_pairs) < len(accepted)
+                        and all(fid in row_cache for fid in removed_ids)
+                    )
+                    if can_inc:
+                        ax = ay = rx = ry = None
+                        added_ids = tuple(fid for _, fid in added_pairs)
+                        if added_pairs:
+                            ax_t, ay_t = _bound_evidence_design(
+                                model, [e for e, _ in added_pairs], kind, transport, legacy,
+                                transition_revision=trans_rev,
+                            )
+                            ax = ax_t.detach().double()
+                            ay = ay_t.detach().double()
+                            for i, fid in enumerate(added_ids):
+                                row_cache[fid] = (ax[i].clone(), ay[i].clone())
+                        if removed_ids:
+                            rx = torch.stack([row_cache[fid][0] for fid in removed_ids], dim=0)
+                            ry = torch.stack([row_cache[fid][1] for fid in removed_ids], dim=0)
+                        nxt = old_carrier.advance(
+                            add_ids=added_ids,
+                            add_x=ax,
+                            add_y=ay,
+                            remove_ids=removed_ids,
+                            remove_x=rx,
+                            remove_y=ry,
+                            ridge_check=ridge_f,
+                            obs_template=obs_tmpl,
+                        )
+                        if nxt is not None:
+                            use_carrier = nxt
+                            if added_pairs and not is_excluded:
+                                cstats['incremental_adds'] += 1
+                            else:
+                                cstats['incremental_downdates'] += 1
+                            if not is_excluded:
+                                entry['carrier'] = nxt
+                                for fid in removed_ids:
+                                    row_cache.pop(fid, None)
+                                entry['row_cache'] = row_cache
+                        else:
+                            cstats['fallback_unstable'] += 1
+            elif entry['coord_key'] != coord_key:
+                cstats['coord_invalidations'] += 1
+
+        if use_carrier is None:
+            ex, residual = _bound_evidence_design(
+                model, accepted, kind, transport, legacy, transition_revision=trans_rev,
+            )
+            use_carrier = CausalCarrierState.from_evidence(
+                ex, residual, fact_ids, target_contract, obs_template=obs_tmpl,
+            )
+            row_cache = {fid: (ex[i].detach().double().clone(), residual[i].detach().double().clone()) for i, fid in enumerate(fact_ids)}
+            cstats['rebuilds'] += 1
+            if not is_excluded:
+                if base_key not in carriers and len(carriers) >= 64:
+                    carriers.pop(next(iter(carriers)))
+                carriers[base_key] = dict(carrier=use_carrier, coord_key=coord_key, row_cache=row_cache)
+
+        if obs_tmpl is not None and use_carrier.mode == 'primal' and (
+            use_carrier.e_noise is None or use_carrier.e_noise.shape[0] != obs_tmpl.shape[0]
+        ):
+            use_carrier = use_carrier.ensure_e_noise(obs_tmpl, row_lookup={fid: rc[0] for fid, rc in row_cache.items()})
+
+        ro = use_carrier.readout(query, ridge, noise_prior=noise_prior, dtype=query.dtype, device=query.device)
+        if use_carrier.mode == 'primal':
+            _snap_ids = fact_ids
+            _snap_rows = {fid: row_cache[fid] for fid in fact_ids if fid in row_cache}
+            _snap_model = model
+            _snap_acc = tuple(accepted)
+            _snap_ridge = ridge
+            _snap_q = query
+
+            def _lazy_xy():
+                if len(_snap_rows) == len(_snap_ids):
+                    xm = torch.stack([_snap_rows[fid][0] for fid in _snap_ids], dim=0).to(device=_snap_q.device, dtype=_snap_q.dtype)
+                    ym = torch.stack([_snap_rows[fid][1] for fid in _snap_ids], dim=0).to(device=_snap_q.device, dtype=_snap_q.dtype)
+                else:
+                    xm, ym = _bound_evidence_design(
+                        _snap_model, _snap_acc, kind, transport, legacy, transition_revision=trans_rev,
+                    )
+                beta = ro.get('primal_beta')
+                if beta is not None:
+                    r_val = float(getattr(_snap_ridge, '_cached_float', None) if torch.is_tensor(_snap_ridge) else _snap_ridge) if (not torch.is_tensor(_snap_ridge) or getattr(_snap_ridge, '_cached_float', None) is not None) else float(_snap_ridge.detach())
+                    coeff = (ym - xm @ beta) / r_val
+                else:
+                    coeff = ym.new_zeros(ym.shape)
+                return dict(x=xm, y=ym, coefficient=coeff)
+
+            result = _LazyCarrierDict(ro, lazy_xy_fn=_lazy_xy)
         else:
-            fit = entry[0]
-            cross = query @ x.T
-            proj = torch.linalg.lu_solve(*fit['factor'], cross.T)
-            leverage = ((query.square().sum(-1) - (cross * proj.T).sum(-1))/ridge).clamp_min(0)
-            result = dict(fit, mean=cross @ fit['coefficient'], leverage=leverage,
-                          scale2=(1 + leverage[:, None]) * fit['noise'])
+            result = _LazyCarrierDict(ro)
+        result['carrier_contract'] = use_carrier.contract.to_dict()
+        result['carrier_mode'] = use_carrier.mode
+        result['carrier_closure'] = wrap_carrier_closure(
+            use_carrier,
+            obj_id=f"lifecore:carrier:rel:{getattr(state, 'identity', -1)}:{kind.value}:{int(bool(transport))}",
+        )
     else:
-        result = posterior(x, y, query, ridge, noise_prior=noise_prior)
+        if accepted:
+            ex, residual = _bound_evidence_design(model, accepted, kind, transport, legacy,
+                transition_revision=getattr(state, 'shared_transition_revision', 0))
+            x, y = (ex, residual) if canonical else (torch.cat((x, ex)), torch.cat((y, residual)))
+        if (canonical and accepted and len(x) <= x.shape[1] and not torch.is_grad_enabled()
+                and revision_of(model) >= Revision.OPERATOR_GEOMETRY):
+            from scripts.ib_local.preview_runtime import _scope, tensor_key
+            scope = _scope.get()
+        else:
+            scope = None
+        if scope is not None and scope[0] is model:
+            # The immutable preview owns the encoded evidence. Reuse its factor and
+            # residual fit while reading each new action at its own query position.
+            arch_fit = getattr(model, '_causal_archive', None)
+            key = ('relation_fit', tensor_key(x), tensor_key(y),
+                   tensor_key(ridge) if torch.is_tensor(ridge) else ridge,
+                   legacy, is_response_port(kind), transport,
+                   revision_of(model), 0 if arch_fit is None else int(arch_fit.db.total_changes),
+                   _modulated_basis_active(model, True if transport else None, legacy))
+            entry = scope[1].get(key)
+            if entry is None:
+                result = posterior(x, y, query, ridge, noise_prior=noise_prior)
+                scope[1][key] = (dict(result), ridge)
+            else:
+                fit = entry[0]
+                cross = query @ x.T
+                proj = torch.linalg.lu_solve(*fit['factor'], cross.T)
+                leverage = ((query.square().sum(-1) - (cross * proj.T).sum(-1))/ridge).clamp_min(0)
+                result = dict(fit, mean=cross @ fit['coefficient'], leverage=leverage,
+                              scale2=(1 + leverage[:, None]) * fit['noise'])
+        else:
+            result = posterior(x, y, query, ridge, noise_prior=noise_prior)
     result['mean'] = base + result['mean']
     if effect is not None:
         result['scale2'] = result['scale2'] + effect['variance'].to(result['scale2'])
@@ -1053,7 +1310,7 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
                                 getattr(model.relation_basis, 'schema', 1)))
     if canonical and getattr(model, 'identity_preview_revision', 0) >= 1:
         from scripts.ib_local.identity_preview import fact_identity
-        assert len(slots) == 0 and len(accepted) == len(x)
+        assert len(slots) == 0 and (use_r2_carrier or len(accepted) == len(x))
         result['fact_identities'] = tuple(fact_identity(e) for e in accepted)
     if mech_cache is not None and mech_key is not None:
         mech_cache[mech_key] = (result, (source, action, momentum, tuple(accepted)))

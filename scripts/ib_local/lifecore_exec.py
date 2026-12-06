@@ -663,6 +663,8 @@ def value_to_dict(val: Any) -> Any:
         return {"__term__": True, "term": val.to_dict()}
     if isinstance(val, (ClosureVal, ContinuationFrame, ContinuationVal, VersionRef, EditSpec, RetractionTransport, WeightedAtom, WeightedDist)):
         return val.to_dict()
+    if type(val).__name__ in ("CarrierContract", "CausalCarrierState") and hasattr(val, "to_dict"):
+        return val.to_dict()
     if isinstance(val, LifecycleState):
         return {"__lifecycle__": True, **val.to_dict()}
     if isinstance(val, ExecType):
@@ -762,6 +764,12 @@ def value_from_dict(raw: Any) -> Any:
                 version=int(raw.get("version", 1)),
                 param_ty=type_from_dict(raw.get("param_ty")),
             )
+        if raw.get("__ccontract__"):
+            from scripts.ib_local.lifecore_carriers import CarrierContract
+            return CarrierContract.from_dict(raw)
+        if raw.get("__carrier__"):
+            from scripts.ib_local.lifecore_carriers import CausalCarrierState
+            return CausalCarrierState.from_dict(raw)
         if raw.get("__tensor__"):
             dtype = getattr(torch, str(raw.get("dtype", "float32")))
             return torch.tensor(raw["data"], dtype=dtype)
@@ -1515,6 +1523,20 @@ class PrimitiveRegistry:
         self.register(
             "consensus_reconcile",
             lambda arms, weights, use_coordinate=False: _default_consensus_reconcile(arms, weights, bool(use_coordinate)),
+        )
+        self.register(
+            "carrier_readout",
+            lambda carrier, req: carrier.readout(
+                req["query"],
+                req["ridge"],
+                noise_prior=req.get("noise_prior"),
+                dtype=req.get("dtype"),
+                device=req.get("device"),
+            ),
+        )
+        self.register(
+            "carrier_advance",
+            lambda carrier, delta: carrier.advance(**delta),
         )
 
 

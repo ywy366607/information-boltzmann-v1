@@ -16,9 +16,12 @@ def enabled(model):
 
 def distribution(d):
     """Same mean, df and coordinate marginals; restore residual directions."""
-    from scripts.ib_local.successor_joint_reference import residual_scatter
-    with torch.no_grad():
-        scatter = residual_scatter(d['x'], d['y'], d['ridge']).to(d['mean'])
+    if d.get('residual_scatter') is not None:
+        scatter = d['residual_scatter'].double().to(d['mean'])
+    else:
+        from scripts.ib_local.successor_joint_reference import residual_scatter
+        with torch.no_grad():
+            scatter = residual_scatter(d['x'], d['y'], d['ridge']).to(d['mean'])
     off = scatter-torch.diag(scatter.diag())
     noise = torch.diag(d['noise'])+off/float(d['df'])
     scale = (1+d['leverage'][:, None, None])*noise

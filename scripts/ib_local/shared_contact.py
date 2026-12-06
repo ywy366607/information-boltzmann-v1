@@ -491,6 +491,85 @@ def target(engine, raw):
     return model.encoder(hidden.reshape(-1, hidden.shape[-1])[-1]).detach()
 
 
+def _contact_coord_sig(engine):
+    from scripts.ib_local.lifecore_carriers import coord_signature
+
+    model = engine.model
+    return coord_signature((model.encoder, model.body))
+
+
+def get_preview_carrier(engine):
+    from scripts.ib_local.lifecore_carriers import CalibratedPreviewCarrier
+
+    pc = getattr(engine.model, '_r2_contact_carrier', None)
+    if pc is None:
+        pc = CalibratedPreviewCarrier()
+        object.__setattr__(engine.model, '_r2_contact_carrier', pc)
+    return pc
+
+
+def _contact_packet_features_and_sig(receipt, recipients, words, references=(), responder=None):
+    from scripts.ib_local.lifecore_carriers import contact_preview_features
+
+    raw = packet(receipt, recipients, words, references, responder=responder)
+    anchors = tuple(receipt.get('anchors') or ())
+    q_feat = contact_preview_features(
+        raw,
+        observed=bytes(receipt.get('observed') or b''),
+        words=bytes(words or b''),
+        references=tuple(bytes(r) for r in (references or ())),
+        recipients=tuple(str(r) for r in (recipients or ())),
+        responder=responder,
+        anchors=anchors,
+    )
+    h = sha256(raw)
+    for anc in anchors[:4]:
+        if torch.is_tensor(anc):
+            h.update(anc.detach().cpu().numpy().tobytes())
+        else:
+            h.update(repr(anc).encode('utf-8'))
+    return q_feat, h.hexdigest()[:24]
+
+
+def observe_preview_carrier(engine, receipt, recipients, words, references, responder, latent_out) -> None:
+    if not torch.is_tensor(latent_out) or not bool(torch.isfinite(latent_out).all()):
+        return
+    q_feat, pkt_sig = _contact_packet_features_and_sig(receipt, recipients, words, references, responder)
+    coord_key, coord_ver = _contact_coord_sig(engine)
+    get_preview_carrier(engine).observe(q_feat, latent_out, pkt_sig, coord_key, coord_ver)
+
+
+@torch.no_grad()
+def preview_forecast(engine, receipt, recipients, words, references=(), *, responder=None):
+    """Serve eligible @torch.no_grad() previews from CalibratedPreviewCarrier, falling back cleanly."""
+    if torch.is_grad_enabled():
+        return forecast(engine, receipt, recipients, words, references, responder=responder)
+    from scripts.ib_local.lifecore_carriers import CarrierContract
+
+    q_feat, pkt_sig = _contact_packet_features_and_sig(receipt, recipients, words, references, responder)
+    coord_key, coord_ver = _contact_coord_sig(engine)
+    pc = get_preview_carrier(engine)
+    target_contract = CarrierContract(
+        coord_version=coord_ver,
+        input_space='shared_contact_packet_v1',
+        obs_kind='contact_latent',
+        horizon=1,
+        requires_grad=False,
+        carrier_kind='sufficient_primal',
+    )
+    out_dtype = next(engine.model.encoder.parameters()).dtype
+    pred, reason = pc.try_predict(q_feat, pkt_sig, target_contract, dtype=out_dtype, device=engine.device)
+    if pred is not None:
+        return pred
+    exact = forecast(engine, receipt, recipients, words, references, responder=responder)
+    pc.observe(q_feat, exact, pkt_sig, coord_key, coord_ver)
+    if reason == 'spot_check':
+        pc.spot_checks += 1
+    else:
+        pc.fallbacks += 1
+    return exact
+
+
 @torch.no_grad()
 def issue(engine, store, plan):
     if not getattr(engine, 'shared_contact_mode', None):
@@ -503,8 +582,8 @@ def issue(engine, store, plan):
                   recipients=plan.intended_recipients, words=plan.payload_bytes,
                   references=tuple(ref.content_bytes() for ref in plan.references))
     issued['previews'] = {
-        responder: forecast(engine, issued, issued['recipients'], issued['words'],
-                            issued['references'], responder=responder).float().cpu()
+        responder: preview_forecast(engine, issued, issued['recipients'], issued['words'],
+                                    issued['references'], responder=responder).float().cpu()
         for responder in issued['recipients']}
     return issued
 
@@ -972,12 +1051,17 @@ def add_gradients(engine, items):
                 p0 = forecast(engine, p_receipt, issued['recipients'], issued['words'],
                               issued['references'], responder=responder)
                 q0 = forecast(engine, q_receipt, d_rec, d_words, d_refs, responder=d_resp)
+                observe_preview_carrier(engine, p_receipt, issued['recipients'], issued['words'],
+                                        issued['references'], responder, p0)
+                observe_preview_carrier(engine, q_receipt, d_rec, d_words, d_refs, d_resp, q0)
                 if bytes(p_receipt['observed']) == bytes(issued['observed']):
                     arrival_mse = float(F.mse_loss(p0.float(), y.float()))
                 else:
                     pred_issued = forecast(engine, issued, issued['recipients'], issued['words'],
                                            issued['references'], responder=responder)
                     arrival_mse = float(F.mse_loss(pred_issued.float(), y.float()))
+                    observe_preview_carrier(engine, issued, issued['recipients'], issued['words'],
+                                            issued['references'], responder, pred_issued)
             with _activation_factory.get()():
                 p_pred = forecast(engine, p_receipt, issued['recipients'], issued['words'],
                                   issued['references'], responder=responder)
@@ -994,6 +1078,9 @@ def add_gradients(engine, items):
                 pred = forecast(engine, issued, issued['recipients'], issued['words'],
                                 issued['references'], responder=responder)
                 mse_pos = F.mse_loss(pred.float(), y.float())
+            with torch.no_grad():
+                observe_preview_carrier(engine, issued, issued['recipients'], issued['words'],
+                                        issued['references'], responder, pred.detach())
             arrival_mse = float(mse_pos.detach())
             raw_grads = torch.autograd.grad(weight * mse_pos, engine.params, allow_unused=True)
             gradients_1 = [

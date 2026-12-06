@@ -69,7 +69,7 @@ def configure(engine, arm):
             setattr(engine, key, gain_state(engine.wood_decay))
 
 
-def information(x, query, candidates, ridge):
+def information(x, query, candidates, ridge, *, s_xx=None):
     """Conditional Gaussian mutual information / dimension, all candidate pairs.
 
     x: evidence x features; query: questions x features; candidates: actions x
@@ -78,8 +78,16 @@ def information(x, query, candidates, ridge):
     if ridge <= 0:
         raise ValueError('positive posterior precision required')
     dtype = candidates.dtype
-    x, query, candidates = (t.double() for t in (x, query, candidates))
-    a = x.T @ x + ridge * torch.eye(x.shape[-1], device=x.device, dtype=x.dtype)
+    q_dev, q_dt = candidates.device, torch.float64
+    query, candidates = query.to(device=q_dev, dtype=q_dt), candidates.to(device=q_dev, dtype=q_dt)
+    if s_xx is not None:
+        r_t = ridge.to(device=q_dev, dtype=q_dt) if torch.is_tensor(ridge) else float(ridge)
+        sxx = s_xx.to(device=q_dev, dtype=q_dt)
+        a = sxx + r_t * torch.eye(sxx.shape[-1], device=q_dev, dtype=q_dt)
+    else:
+        r_t = ridge.to(device=q_dev, dtype=q_dt) if torch.is_tensor(ridge) else float(ridge)
+        xd = x.to(device=q_dev, dtype=q_dt)
+        a = xd.T @ xd + r_t * torch.eye(xd.shape[-1], device=q_dev, dtype=q_dt)
     solved = torch.linalg.solve(a, torch.cat((query, candidates)).T).T
     sq, sc = solved[:len(query)], solved[len(query):]
     lq = (query * sq).sum(-1)
@@ -117,12 +125,14 @@ def evaluate(engine, state, source, actions, distribution=None):
     model = engine.model
     ridge = effective_ridge(model, engine.relation_ridge)
     d = distribution or mechanism(model, state, source, actions, ridge=ridge)
-    coefficient, _ = information(d['x'], d['query'][:0], d['query'], ridge)
+    d_sxx = d.get('s_xx')
+    coefficient, _ = information(None if d_sxx is not None else d['x'], d['query'][:0], d['query'], ridge, s_xx=d_sxx)
     targets = []
     for fact in queries(engine, state):
         q = mechanism(model, state, fact.source, fact.action,
                       exclude_fact=fact.fact_id, ridge=ridge)
-        _, value = information(q['x'], q['query'], d['query'], ridge)
+        q_sxx = q.get('s_xx')
+        _, value = information(None if q_sxx is not None else q['x'], q['query'], d['query'], ridge, s_xx=q_sxx)
         targets.append(value[0])
     targeted = torch.stack(targets).mean(0) if targets else coefficient * 0
     return dict(coefficient=coefficient, targeted=targeted, queries=len(targets))

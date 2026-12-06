@@ -302,7 +302,7 @@ def joint_condition_use(engine, *, capture=None, drafts=None, draft_selection=No
         for words in messages:
             key = addressed, refs, words
             if key not in forecasts:
-                forecasts[key] = shared_contact.forecast(engine, shared, addressed, words, refs)
+                forecasts[key] = shared_contact.preview_forecast(engine, shared, addressed, words, refs)
         return [forecasts[addressed, refs, words] for words in messages]
 
     cache = {}
