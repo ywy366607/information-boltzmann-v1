@@ -161,3 +161,4 @@ import CGBAxioms.GenerativeCausalDomain.V8_Unified
 import CGBAxioms.GenerativeCausalDomain.V9_Unified
 import CGBAxioms.GenerativeCausalDomain.V9_V1EIntegration
 import CGBAxioms.GenerativeCausalDomain.V10_Validation
+import CGBAxioms.GenerativeCausalDomain.V11_ProtocolBridge

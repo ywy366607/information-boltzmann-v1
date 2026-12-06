@@ -1,0 +1,6 @@
+import CGBAxioms
+open CGB.GenerativeCausalDomain.V11
+#print axioms compiled_table_correct
+#print axioms registered_protocol_step
+#print axioms registered_step_unknown_mass_zero
+#print axioms same_transcript_no_universal_resolver
