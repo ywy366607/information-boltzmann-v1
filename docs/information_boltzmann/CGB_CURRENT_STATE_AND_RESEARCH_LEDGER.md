@@ -1,3 +1,11 @@
+## 2026-12-06　Step 2C：设计书增量对齐 `V10–V13`、核定第零刀源码锚点与上下双向夹逼机制
+
+- **完成内容**：在保持原第二步四支柱骨架与不修改任何 Python 身体源码的前提下，完成 [CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md](CGB_UNIFIED_BODY_REFINEMENT_DESIGN_20261206.md) 的增量收口（Step 2C），将最新合入的 `V1D–V13` 关键机制、实测第零刀源码锚点与双向夹逼科研反馈回路正式落盘：
+  1. **补齐 `V10–V13` 与 `V1E/V9` 身体设计细则**：在 `§3.1.1` 为 `ProcessObject` 接入 `V10` 身份–能力解耦端口表 `capabilities`（含 `legacy_retraction` 兼容与未见键显式零权重）；在 `§3.2.3` 增补 `V11/V12` 陌生只读工具作用域/预算与未探索零权界及 `V13` “`read/ask/answer/defer` + 提议–授权分离”门控；在 `§3.4.1` 增补 `V1E + V9` 离散编辑合法性守卫（`TypedEditCategory.Valid`）、分解反向表格拉回信用（`reversePullbackOpMachine`）与按实际改写单元记账（`V9_ChangeCost`）。
+  2. **只读核定第零刀（Cut 0）四个现役 Python 精确锚点（`§4.1.1`）**：核对并记录 [event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py#L451-L535)（`prepare_proposal_contact`）、[navigation_joint_cycle.py](../../scripts/ib_local/navigation_joint_cycle.py#L201-L232)（`_select_contact_draft`，`self._joint_selection` 生成后方可执行只读纯数据采样）、[world_learning_cycle.py](../../scripts/ib_local/world_learning_cycle.py#L49-L135)（`world_cycle_step`）与 [causal_use_value.py](../../scripts/ib_local/causal_use_value.py#L272-L395)（`begin`/`settle`，仅凭 `target_available` / `committed` 构造唯一 `nonce` 对账），并映射至 [body_port.py](../../lean/CGBAxioms/reviews/v13_body/body_port.py#L1-L113) 的同流同种子逐位零扰动回放门槛。
+  3. **确立上下双向夹逼机制（`§6`）**：明确第三步实盘反馈反向牵引下一代 `V14+` 理论/Lean 演化的四条具体通道（非平稳 480B 滑窗近似溯因、无预设文法下的连续潜碰撞在线原语合成、GDN↔离散规律双向共演化收缩稳定性、多维物理成本 Pareto 前沿自适应标定）。
+- **下一步**：提交（并按确认推送）本次 Step 2C 设计收口，随即在 `cycle=16025`（`F:\mengli-context-compositional-15957-20261205\body\last.pt.gz` 副本）启动**第三步·第零刀**只读影子接入与同流零扰动回放验证。
+
 ## 2026-12-06　PR #2（`V8–V13`）大汇合与全库 213 模块验收：理论研究线收官，进入 `16025` 影子回放准入
 
 - **完成内容**：将远端正式 PR #2（分支 `codex/mengli-gcd-v13-review`，线性提交链 `a14da28..04db08c`：合并 PR #1 `V1C–V9 + V1EIntegration`、`9a95386` `V10`、`5527d3e` `V11`、`6dfa33b` `V12`、`04db08c` `V13`）快进并入本地分支 `codex/cgb-stage123-samebase-freeze-20261127`，完成全库重编、全量公理审计、`V10–V13` 专项复验，并将结论同步更新至四份理论/设计/台账文档（全过程未改动任何 Python 活身体源码、`cycle=16025` 存档或预存工作区文件）：

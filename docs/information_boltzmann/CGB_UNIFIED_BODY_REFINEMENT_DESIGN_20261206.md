@@ -159,6 +159,7 @@ ProcessObject:
     parent_dag: tuple[str, ...]         # 上游父过程依赖（用于级联失效与动态组合）
     eval_handle: CallableRef            # 绑定求值入口（M_law / 局部机制算子）
     expand_handle: CallableRef | None   # 进一步展开/细分入口（expand(ctx, budget)）
+    capabilities: dict[str, CapabilityPort]  # V10 身份-能力解耦端口表（name -> 类型/版本化端口；旧调用走 legacy_retraction，未知键显式零权重）
   # 3. 局部表示视图（LocalChart：仅服务于当前有限槽位物理投喂）
   local_chart:
     anchors_quad: Tensor[4, d_raw] | None  # 投影进 PastPresentField 的 4 锚点局部视图
@@ -230,6 +231,11 @@ CausalQueryContract:
   - 仅保留低频随机/周期锚点校准抽样，彻底取消“固定某台永远为老师”的先验等级。
 - **发现器残差重定锚**：[relation_discovery.py](../../scripts/ib_local/relation_discovery.py#L235-L238,L451-L455) 记录真实到达时当前身体已运行的最准基础实现基准（若该次运行过 `M_gdn` 则同步记录相对 `mean_gdn` 与 `mean_slow` 的残差），确保新发现规律体现真实增量压缩。
 
+#### 3.2.3 陌生只读工具目标规划、三路统一权衡与提议–权限分离（V11–V13）
+
+- **陌生只读工具协议边界（`V11`–`V12`）**：若路由器或工作集需要访问无副作用的只读外部资源（如本地书页/计算器/索引，明确标记 `side_effect_free=True`），调用执行器必须逐步核验允许动作作用域 `allowed(a)` 与剩余预算（对应 `V12_GoalDirectedTool.first_action_outside_scope_never_invoked`）；仅采集完成当前任务目标所需的最少证据，**未探索过的状态-动作分支强制输出零权重**（`V11_ProtocolBridge.registered_step_unknown_mass_zero`），一旦观测与先验模型失配即在同一预算内退回受约束重探索。
+- **三路统一权衡与独立权限闸门（`V13`）**：把“查只读工具（`read`）、向妈妈提问澄清（`ask`）、凭真实到达事实回执回答（`answer`）与暂缓（`defer`）”放进同一代价比较框架；但无论候选提议来自结构化规律还是阈值权重网络（`weight_unit_exact`），**提议器本身都不享有行动授权**，下游必须统一穿过独立的版本/预算/作用域/事实回执闸门（`shadowAdmit` / `body_port.admit`），待外部真实到达回执按唯一 `nonce` 对账完成后才准入实际因果结算。
+
 ---
 
 ### 3.3 支柱三：拼接障碍驱动的因果掩码与非单调修订闭环 `ObstructionMaskLoop`
@@ -291,6 +297,7 @@ CausalQueryContract:
 
 - 所有含参子模块（`body.base` / `encoder` / `GazeObjectPointer` 含 `_dual_channel`、`_seq_head`、`_other_world_model` / `LearnableAlifRhythm`）必须通过 [body_weight_update.py](../../scripts/ib_local/body_weight_update.py) 的 **`BodyPlasticityRegistry`** 登记各自分化 `param_group`（保留各自 `lr`、动量配置）。
 - **每一步真实参数写入必须经由统一 `protect_body_update` + `step_optimizer`**：统一计数、统一梯度有限性/范数审计、统一接受 `encoder_subspace_metric` 漂移检查与 `plasticity_contract` 可塑性观测；`GazeObjectPointer` 隐藏在 `__dict__` 里的 `_dual_channel` / `_seq_head` 纳入统一快照与参数组审计（向后兼容旧档加载）。
+- **离散结构编辑的合法性守卫、反向表格信用与写代价（`V1E` + `V9`）**：对槽位增删、作用域分裂、父 DAG 重连与新能力端口注册等离散编辑，必须附带状态依赖的合法性检查（`TypedEditCategory.Valid`）；在候选结构较多的工作集里采用可分解反向表格拉回估算信用（对应 `V1E.reversePullbackOpMachine` 胜出 $2^n$ 无结构枚举的复杂度边界），并按实际改写物理单元数与重编译成本（`V9_ChangeCost`）记入同一本 `FullCostLedger`。
 
 #### 3.4.2 同一本纯物理完整成本账本 `FullCostLedger` 与三态分离（严禁重复计费）
 
@@ -338,6 +345,18 @@ CausalQueryContract:
 | **第二刀（共同治理与完整成本）** | 落地 `BodyPlasticityRegistry`（收敛 `GazeObjectPointer` 与 `LearnableAlifRhythm` 更新通道至 `body_weight_update`）；落地纯资源 `FullCostLedger`、`truth_status / call_status / residency` 三态分离与 $G_r(n)$ 摊还；落地 `ViabilityGuard` 串行存活门控 | [body_weight_update.py](../../scripts/ib_local/body_weight_update.py)、[gaze_pointer.py](../../scripts/ib_local/gaze_pointer.py)、[learnable_alif_rhythm.py](../../scripts/ib_local/learnable_alif_rhythm.py)、[causal_archive.py](../../scripts/ib_local/causal_archive.py)、[alif_executive.py](../../scripts/ib_local/alif_executive.py) | 保留原有所有学习率与参数组，`state_dict` 对旧档向后兼容 |
 | **第三刀（动态组合端口与高阶变换）** | 将 `relation_discovery` 的固定 6 切片/`MAX_PARENT_SLOTS=8` 替换为基于活跃 `ProcessObject.generative_spec` 的动态 DAG 端口；打通二阶机制变换对象（对应 `V1_HigherOrderCD.doTransform`）在工作集内的显式复用 | [relation_discovery.py](../../scripts/ib_local/relation_discovery.py)、[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py) | 升级 SQLite `discovered_relations` payload 版本，保留旧记录只读兼容迁移 |
 
+#### 4.1.1 第零刀（Cut 0）精确源码锚点与零扰动回放规范
+
+参照 [V13_BODY_HANDOFF.md](../../lean/CGBAxioms/reviews/V13_BODY_HANDOFF.md) 与 [body_port.py](../../lean/CGBAxioms/reviews/v13_body/body_port.py#L1-L113) 合同，实测核定现役 Python 四个锚点及只读影子切入要求如下：
+
+1. **决策前只读采样锚点**（[event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py#L451-L535) `prepare_proposal_contact` 与 [navigation_joint_cycle.py](../../scripts/ib_local/navigation_joint_cycle.py#L201-L232) `_select_contact_draft`）：
+   - `prepare_proposal_contact` 调用 `prepare_recipients` 并在 `gp.select_action_recipients` 内消费 `engine.rng`，随后 `_select_contact_draft` 计算 `logits`/`probabilities`、调用 `choose(probabilities, stage='proposal')` 并写入 `self._joint_selection`（含 `selected`、`distribution`、`relation_identity`、`relation_version`、`budget`）。
+   - **第零刀约束**：影子观测钩子只能挂在 `self._joint_selection` **生成之后**，仅抽取脱离计算图与引擎引用的纯数据快照喂给 `body_port.Frame` / `admit(..., shadow_only=True)` 并写入独立影子日志；严禁改写 `logits`、`probabilities`、`selected`、新增候选或消耗 `engine.rng`。
+2. **行动后真实回执对账锚点**（[world_learning_cycle.py](../../scripts/ib_local/world_learning_cycle.py#L49-L135) `world_cycle_step` 与 [causal_use_value.py](../../scripts/ib_local/causal_use_value.py#L272-L395) `begin` / `settle`）：
+   - `begin(engine, record)` 冻结 `engine.causal_use_pending`（`clock`、`prediction_event`、`prediction_update`、`unknown`、`participant_id`、`relation`、`choice`、`coordinate_hash`），`world_cycle_step` 在 `engine.world.take(...)` 后由 `info['membrane_batch']` 实收到达事件并经 `settle` 输出 `report`（含 `target_available`、`settlement_event`，`C2` 路另含 `finite_report['committed']`）。
+   - **第零刀约束**：`settle_shadow` 仅在真实到达标志（`target_available=True` 或 `committed=True`）成立时构造唯一 `nonce` 与外部已见集合 `seen_nonces` 核对；`seen_nonces` 仅留在独立影子日志状态中，不得写入 `episodes`/`relations`/`causal_use_pending` 或篡改既有实际信用结算。
+3. **同流同种子零扰动硬门槛**：在 `cycle=16025` 存档副本上运行“影子关闭 vs 影子开启”同输入流同种子对比回放（含保存–重载及挂起回执中断恢复），必须验证发射字节、选择接收者、S/P、神经网络权重、优化器状态、RNG 状态、世界游标、经历记录与待结算实际信用**逐位完全一致**，且所有过时版本、超预算、重复 `nonce` 与无回执回答提议均在独立诊断日志中被正确拦截。
+
 ### 4.2 `cycle=16025` 零丢失迁移合同
 
 从 `F:\mengli-context-compositional-15957-20261205\body\last.pt.gz` 加载时必须满足：
@@ -379,3 +398,14 @@ CausalQueryContract:
 | **T6 / B3 / B7**：拼接障碍驱动掩码、外微积分曲率、主动探针与非单调修订 | `BlockC`（`overlap_conflict_no_global`/`triangle_pairwise_sat_no_global`/`closedLoopRevisionStep`）、`V1D`（`d1_d0_eq_zero`/`nonzero_d1_no_potential`/`noncomm_world_consistent_nonzero_commutator`）、`V9_EvidenceEdit`/`V9_ActiveProbe`/`V10_InstitutiveSchema`（`legacy_collision`/`invented_breaks_collisions`） | `ObstructionMaskLoop`：同条件约束矛盾、局部三元环路障碍与碰撞证据触发分离端口未知/新能力分化 + 区分合理合力反向、非交换和乐与条件更新 | 高阶情境性循环优先覆盖高频子图；`V10` 新维度合成受限于显式提供的观测原语与搜索预算上限 `cap` |
 | **T3 / T7 / B8 / B10 / B13 / B16**：合同多实现、目标规划、变化代价与纯资源摊还 | `Core`/`BlockD`、`V1D`（`incModSum_beats_fullModSum`）、`V9_ChangeCost`（`changed_cells_lower_bound`/`no_strict_gain_for_flat_broadcast`）、`V10_Budget`、`V12_GoalDirectedTool`（`success_is_observed_scoped_and_paid`/`first_action_outside_scope_never_invoked`） | `RealizationRouter`（收缩校准 $\widehat\Sigma_{\text{shrink}}(c)$）+ 目标驱动证据少步规划 + 纯资源 `FullCostLedger` + `truth/call/residency` 三态分离 + `discovery_cost_unknown` | 统一资源权重属于调度策略，须保留多维资源前沿；`V12` 目标规划额外使用显式先验文法，遇失配仍回退预算内重探索 |
 | **T8 / B14 / B15**：统一变化动力学、可塑性、影子门控与串行非空可存活核 | `BlockD`（`viabilityOp`/`viabilityKernel_invariant`/`viabilityKernel_exists_infinite_trajectory`）、`V1D`/`V1E`（`TypedEditCategory`/`changePullback_comp`/`reversePullback_beats_forwardEval`）、`V13_ShadowActionContract`（`weight_unit_exact`/`shadowAdmit`/`accepted_scope`/`accepted_answer_has_fact`/`live_dispatch_is_disabled`） | `BodyPlasticityRegistry`（`BudgetedAdamW` 作为连续局部二次变分实现）+ 规律↔GDN 双向共演化 + 分解反向表格拉回信用 + `ViabilityGuard` 四重守卫 + 第零刀只读影子开关闸门 | 权重提议不等于执行授权；`V13` 影子闸门检查单次/有限视界快照、预算与真实回执，实盘接入前须经复制存档零扰动回放认证 |
+
+---
+
+## 6. 上下双向夹逼闭环：从第三步实盘反馈反推下一代理论（`V14+` 研究雷达）
+
+坚持研究总方法论的**上下双向夹逼**：上层 Lean 4 `V1–V13` 为第三步实盘身体划定数学结构、接口安全与成本边界；反过来，第三步从 `cycle=16025` 实盘跑出的真实失败模式、数值摩擦与突破现象，必须持续向上提出新的理论与证明问题，牵引下一轮形式化演化（“理论→数学→身体→世界反馈→新理论”）：
+
+1. **非平稳世界流下的近似溯因与遗忘边界（反哺 `V1C` / `V4`）**：现役身体只有 480B 跨块重计算窗与有限 `slots=32`，面对妈妈变条件复现与长周期概念漂移，实盘误差怎样制约有限样本经验协方差与局部溯因反事实的可靠性？需从实盘残差分布导出带时间贴现/非平稳漂移项的新收缩边界定理。
+2. **无预设先验文法时的在线原语与特征发现（反哺 `V10` / `V12`）**：`V10`–`V12` 在 Lean 中以显式给出的特征配方和 `48` 变体文法为起点；实盘里 32 层 GDN 与 `shared_contact` 在连续潜空间碰撞中动态涌现候选切方向（`word_diff` / `responder_diff`）时，如何把连续潜表示分歧形式化为合法候选原语生成器并证明其误差可控？
+3. **离散规律与连续 GDN 双向共演化的压缩与稳定条件（反哺 `V1E` / `V5`）**：当 `PastPresentField`（`24+8`）同时承载 `EPISODE` 与 `LAW`/`UNKNOWN` 并经 `ReadParticipation` 双向改写注意力接触时，在什么具体耦合李雅普诺夫/收缩条件下既能放大有用复用收益，又不会锁死可塑性或滑入假正交吸引子？
+4. **多维物理成本 Pareto 前沿的在线自标定（反哺 `V9_ChangeCost` / `V13`）**：实盘运行同时受 `4 GiB` WDDM 显存上限、`wall_ms`、字节开销与妈妈对话打扰频次的多重挤压；需要用第三步实测的真实能耗与节余曲线，建立比固定单标量权重 $\lambda$ 更自然的多维自适应价格/门控法则。
