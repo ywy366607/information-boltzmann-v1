@@ -1,3 +1,22 @@
+## 2026-12-06　Lifecore `S02` 收口与 `S03` 跨器官共演化：消除旁路包装、自主高阶发现与零参数 GDN 代谢耦合
+
+- **完成内容**：针对 `019bef2` 审阅意见与「拒绝打补丁加机制外壳」的架构自省，先完成一轮真实**减法清理**，再将 `S02` 语义缺陷收口与 `S03` 跨器官共演化统一接入同一生命动力学系统（详细归档见 [S01–S03 身体综合设计 §8.4](lifecore_atlas/S01_BODY_SYNTHESIS.md)）：
+  1. **真实减法与单事务核心（[lifecore_exec.py](../../scripts/ib_local/lifecore_exec.py)、[lifecore_change.py](../../scripts/ib_local/lifecore_change.py)）**：
+     - 彻底删除 `record_external_structural_edit`、`compute_metabolic_budget`（伪装资源管理器）、3 个单原语透传外壳学习器（`STRUCTURAL / DISCOVERY / METABOLIC_LEARNER_ID`）、空占位原语 `emit_dict` 用法及 `side_effect_fn` SQL 回调，不新增任何 `lifecore_*.py` 管理文件；`lifecore_change.py` 仅保留可自修改的 `CONSEQUENCE_LEARNER_ID` 与 `META_LEARNER_ID`。
+     - 将不可变语义版本 `(obj_id, version)`、可变 `lifecore_usage_stats` 与 `discovered_relations` / `relation_program` / `unknown_*` 同步统一进单事务 `SAVEPOINT lifecore_tx`；补齐 `WeightedDist` 的 `open_mass` / `unexplored_mass` 及 `weighted_integral()` vs `conditional_mean()` 分离、退槽父节点对子依赖 `comp_buf` 按需供应、`refine_guard` `reversal_count` 继承、`ExecType` 检查与未认证 `RetractionTransport` 精确回退。
+  2. **可执行结构/前提闭包与自主高阶发现（[relation_discovery.py](../../scripts/ib_local/relation_discovery.py)、[generative_relations.py](../../scripts/ib_local/generative_relations.py)、[shared_unknown_bindings.py](../../scripts/ib_local/shared_unknown_bindings.py)）**：
+     - [lifecore_exec.py](../../scripts/ib_local/lifecore_exec.py) 实现 `build_scoped_relation_closure`（`split_relation_slot` 自动孵化反相互补子闭包）与 `build_unknown_premise_closure`（按真实支持度 `1/(1+support)` 动态收缩 `open_mass`），替换 `GenerativeBank` 与未知绑定的空外壳提交。
+     - 将 SVD 拟合与自主高阶分段发现统一收拢到共享 Student-t + 类内杠杆（`1/n_k`）MDL 准则 `_score_heldout_student_t`，无需 `mu_in`/6 通道包装即可直接从原生经历发现离原点超平面切换 `D_exec` 规律，并在 `observe_consequence` 中由真实反例自动触发 `META_LEARNER_ID` 自编辑。
+  3. **零新增参数 `S03` 全身体耦合（[past_present_coevolution.py](../../scripts/ib_local/past_present_coevolution.py)、[navigation_read_credit.py](../../scripts/ib_local/navigation_read_credit.py)、[causal_relation_program.py](../../scripts/ib_local/causal_relation_program.py)、[event_world_runtime.py](../../scripts/ib_local/event_world_runtime.py)、[root_latent_planning.py](../../scripts/ib_local/root_latent_planning.py)、[alif_executive.py](../../scripts/ib_local/alif_executive.py)）**：
+     - `PastPresentField`（零新参数）释放已被规律高度压缩（$\kappa_i \ge 0.5$）的原始记忆工作集槽位，引入活跃 `hot` 规律（`slots_id < 0`），`settle_read_credit` 将真实 `-receipt.bias.grad` 导数结算至 `gdn_read_credit`。
+     - 不经由任何启发式 Gaze/资源外挂，令 `predict_discovered_with_epistemic` 与 `residual_compression_ratio` 产出的无因次压缩比 `kappa`、固有方差 `law_var` 与未决质量 `open_mass * ln 2` 直接穿透 `causal_relation_program.mechanism` 调节视界（Horizon）接触估计、规划唤醒频率与 ALIF 冗余海马巩固。
+- **诚实兼容性边界**：当前仅将 `GenerativeBank` 内存张量与既有 SQLite 表保留为同一 `SAVEPOINT` 事务下的存储投影以维持 `16025` `G0` 逐字节无损回放；彻底删除既有旧表结构有待 `16025` 之后的显式存档格式迁移。
+- **验证结果（全部于最终代码编辑后串行实测通过）**：
+  - `S01 + S02 + S03`（新增 [test_lifecore_s03_metabolic_synthesis.py](../../tests/test_lifecore_s03_metabolic_synthesis.py)）：**`13 passed, 0 failed`**（含与 `test_generative_relation_discovery.py` 联跑 **`17 passed` in `9.34s`**）。
+  - 全量 15 套核心回归：**`135 passed, 0 failed`**（`148.44s`）。
+  - 最终加固 `G0` `16025` 独立副本 4 步含存盘重加载回放（`CUBLAS_WORKSPACE_CONFIG=:4096:8`）：**`2 passed, 0 failed`**（`378.17s`，临时目录 `F:\tmp_pytest_g0` 已清理）；`audit_shared_relation_contract.function_source` 全部 7 项 AST 提取全通；原档 `F:\mengli-context-compositional-15957-20261205\body\last.pt.gz` SHA-256 保持 `9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83` 未动。
+- **下一步**：保持本地 `codex/cgb-stage123-samebase-freeze-20261127` 干净提交（待用户审阅确认后再行推送），后续可基于真实环世界（Umwelt）长程流检验高阶 `D_exec` 自主发现密度及物理淘汰旧 SQLite 投影表。
+
 ## 2026-12-06　Lifecore `S02` 完成：严格词法/Kleisli 生成核、可持久化自修改学习闭包与 `G0` 逐字节重载加固
 
 - **完成内容**：在保持原 `cycle=16025` 只读存档零写入的前提下，将上一轮 `350195e` 评审的全部 7 项结构缺口闭合为单一「生成—变化—学习」闭环，并同步加固 [S01–S03 身体综合设计 §8](lifecore_atlas/S01_BODY_SYNTHESIS.md)：

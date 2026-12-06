@@ -18,7 +18,6 @@ from scripts.ib_local.lifecore_change import (
     META_LEARNER_ID,
     commit_lifecore_change,
     get_lifecore_store,
-    record_external_structural_edit,
     run_learner_closure,
 )
 from scripts.ib_local.lifecore_exec import (
@@ -42,6 +41,7 @@ from scripts.ib_local.lifecore_exec import (
     WeightedAtom,
     WeightedDist,
     apply_edit,
+    build_scoped_relation_closure,
     eval_incremental_patch,
     eval_term,
     free_vars,
@@ -284,6 +284,7 @@ def test_retraction_transport_incremental_patch_and_execution_compression():
         in_adapter=Primitive("add", (Var("x_prime"), Value(100))),
         out_patch=Primitive("add", (Var("old_y"), Primitive("add", (Primitive("sub", (Var("x_new"), Var("x_old"))), Value(100))))),
         wrapper_param="x_prime",
+        certified=True,
     )
     edit = EditSpec(
         target_id="r_parent",
@@ -374,25 +375,27 @@ def test_closed_loop_higher_order_law_growth_and_meta_learner_self_edit(tmp_path
     assert new_learner.version == 2
     assert new_learner.closure.captured_env["reversal_threshold"] == 2
 
-    # External structural edit logging check (GenerativeRelationBank / unknown_bindings hook)
-    assert record_external_structural_edit(
-        archive,
+    # Unified structural commit via executable build_scoped_relation_closure + child spawn (zero wrapper learners)
+    store.register("rel_prog:7", build_scoped_relation_closure(7, (), (), (), version=1))
+    s_edit = EditSpec(
         target_id="rel_prog:7",
-        edit_kind="split_relation",
-        clock=61,
         source_version=1,
-        target_version=2,
-        payload={"axis": 2},
-        learner_id="generative_relation_bank",
+        edit_kind="split_relation_slot",
+        payload={"child_identity": 8, "axis": 2, "bound": 0.5, "sign": 1.0},
     )
+    commit_lifecore_change(archive, store, s_edit, clock=61, outcome_info={"axis": 2})
+    assert eval_term(Apply(Value(store.records["rel_prog:7"].closure), Value(torch.tensor([0.0, 0.0, 1.0]))), store=store).outcome is True
+    assert eval_term(Apply(Value(store.records["rel_prog:8"].closure), Value(torch.tensor([0.0, 0.0, 1.0]))), store=store).outcome is False
+    assert eval_term(Apply(Value(store.records["rel_prog:8"].closure), Value(torch.tensor([0.0, 0.0, 0.0]))), store=store).outcome is True
     archive.db.close()
 
-    # Reopen archive cleanly and verify evolved learner v2 + history v1 both persisted
+    # Reopen archive cleanly and verify evolved learner v2, history v1, and spawned rel_prog:8 persisted
     archive_reopen = _open_sqlite_archive(tmp_path / "causal" / "disc.sqlite")
     store_reopen = get_lifecore_store(archive_reopen)
     assert store_reopen.records[CONSEQUENCE_LEARNER_ID].version == 2
     assert store_reopen.records[CONSEQUENCE_LEARNER_ID].closure.captured_env["reversal_threshold"] == 2
     assert (CONSEQUENCE_LEARNER_ID, 1) in store_reopen.history
+    assert "rel_prog:8" in store_reopen.records
     assert store_reopen.records["disc_rel:ho_1"].version == 2
     assert store_reopen.records["disc_rel:ho_1"].lifecycle.support_state == "scoped"
     log_rows = archive_reopen.db.execute(
@@ -400,5 +403,5 @@ def test_closed_loop_higher_order_law_growth_and_meta_learner_self_edit(tmp_path
     ).fetchall()
     assert ("disc_rel:ho_1", "refine_guard", 2) in log_rows
     assert (CONSEQUENCE_LEARNER_ID, "update_env", 2) in log_rows
-    assert ("rel_prog:7", "split_relation", 2) in log_rows
+    assert ("rel_prog:7", "split_relation_slot", 2) in log_rows
     archive_reopen.db.close()

@@ -1,9 +1,9 @@
-"""Unified SQLite-backed Change Engine & Executable D_exec Learners (S02).
+"""Unified SQLite-backed Change Engine & Executable D_exec Learners (S02 -> S03).
 
-Makes learning rules L_t themselves versioned D_exec closures stored in
-lifecore_object_versions, producing first-class EditSpec deltas (both for
-data/discovered laws and for learning rules L_{t+1} = L_t oplus delta L_t)
-committed transactionally to lifecore_change_log.
+Makes consequence and meta-consequence learning rules versioned D_exec closures
+stored in lifecore_object_versions, with strict same-version immutability,
+separated mutable usage telemetry (lifecore_usage_stats), and single-transaction
+atomic commits (SAVEPOINT lifecore_tx) across versioned objects and projections.
 """
 from __future__ import annotations
 
@@ -12,25 +12,22 @@ import sqlite3
 from typing import Any
 
 from scripts.ib_local.lifecore_exec import (
-    ArrowTy,
+    Apply,
+    Budget,
     ClosureVal,
     EditSpec,
-    EditTy,
     Guard,
-    Lambda,
     LifecycleState,
     LifecoreObject,
     LifecoreStore,
     OutcomeStatus,
+    PortValTy,
     Primitive,
     PrimitiveRegistry,
-    ScalarTy,
-    Term,
     Value,
     Var,
-    VersionRef,
-    apply_edit,
     eval_term,
+    stage_edit,
     value_from_dict,
     value_to_dict,
 )
@@ -49,7 +46,7 @@ def _archive_is_writable(archive) -> bool:
 
 
 def ensure_lifecore_change_tables(archive) -> bool:
-    """Ensure SQLite tables for object versions and change logs exist; returns False on read-only DBs."""
+    """Ensure SQLite tables for immutable versions, usage stats, and change logs exist."""
     if archive is None or getattr(archive, "db", None) is None:
         return False
     if getattr(archive, "_lifecore_change_tables_ready", False):
@@ -70,6 +67,14 @@ def ensure_lifecore_change_tables(archive) -> bool:
             );
             CREATE INDEX IF NOT EXISTS idx_lifecore_obj_head
                 ON lifecore_object_versions (obj_id, is_head, version);
+            CREATE TABLE IF NOT EXISTS lifecore_usage_stats (
+                obj_id TEXT PRIMARY KEY,
+                post_uses INTEGER NOT NULL DEFAULT 0,
+                cumulative_post_gain REAL NOT NULL DEFAULT 0.0,
+                gdn_read_credit REAL NOT NULL DEFAULT 0.0,
+                touched_clock INTEGER NOT NULL DEFAULT 0,
+                extra_json TEXT NOT NULL DEFAULT '{}'
+            );
             CREATE TABLE IF NOT EXISTS lifecore_change_log (
                 seq INTEGER PRIMARY KEY AUTOINCREMENT,
                 clock INTEGER NOT NULL,
@@ -112,7 +117,6 @@ def _lc_propose_counterexample_edit(obs: dict[str, Any], reversal_threshold: int
     source_version = int(obs.get("source_version", 1))
     rev_count = int(obs.get("reversal_count", 0)) + 1
     cum_gain = float(obs.get("cumulative_post_gain", 0.0))
-    strict_legacy = bool(obs.get("strict_legacy_revocation", False))
     falsified = bool(rev_count >= int(reversal_threshold) and cum_gain < 0.0)
     is_native_dexec = bool(obs.get("has_dexec_closure", False)) and not bool(obs.get("has_mu_in", False))
     clock = int(obs.get("clock", 0))
@@ -122,7 +126,6 @@ def _lc_propose_counterexample_edit(obs: dict[str, Any], reversal_threshold: int
             "latent_halfspace_allow",
             (Var("ctx"), Value(center), Value(normal), Value(float(obs.get("halfspace_threshold", 0.0)))),
         )
-        # Keep EditSpec first-class and self-contained inside D_exec
         return EditSpec(
             target_id=target_id,
             source_version=source_version,
@@ -203,7 +206,6 @@ def _lc_propose_defer_edit(obs: dict[str, Any], strict_legacy_default: bool) -> 
                 "event_name": "revoked_negative_post_gain",
             },
         )
-    # Four-axis S02 invariant: economic deferral NEVER falsifies truth support_state!
     preserved_support = cur_support if cur_support in ("supported", "scoped") else "supported"
     return EditSpec(
         target_id=target_id,
@@ -245,7 +247,7 @@ def _lc_propose_meta_edit(meta_obs: dict[str, Any], new_reversal_threshold: int,
 
 
 def register_change_primitives(registry: PrimitiveRegistry) -> PrimitiveRegistry:
-    """Attach change-generation primitives used by persisted D_exec learner closures."""
+    """Attach consequence and meta-consequence primitives."""
     registry.register("_lc_is_reversal", _lc_is_reversal)
     registry.register("_lc_propose_counterexample_edit", _lc_propose_counterexample_edit)
     registry.register("_lc_should_defer_negative_gain", _lc_should_defer_negative_gain)
@@ -283,7 +285,7 @@ def build_consequence_learner_closure(
         },
         obj_id=CONSEQUENCE_LEARNER_ID,
         version=1,
-        param_ty=ArrowTy(dom=ScalarTy(), cod=EditTy("relation", "relation")),
+        param_ty=PortValTy(port="obs"),
     )
 
 
@@ -312,54 +314,171 @@ def build_meta_consequence_learner_closure(
         },
         obj_id=META_LEARNER_ID,
         version=1,
-        param_ty=ArrowTy(dom=ScalarTy(), cod=EditTy("learner", "learner")),
+        param_ty=PortValTy(port="meta_obs"),
     )
 
 
-def persist_lifecore_object(archive, obj: LifecoreObject, *, clock: int = 0) -> bool:
-    """Persist an object's version snapshot to lifecore_object_versions (head + immutable history)."""
-    if not ensure_lifecore_change_tables(archive):
-        return False
+def _persist_object_row(
+    db: sqlite3.Connection, obj: LifecoreObject, *, clock: int = 0
+) -> None:
+    """Insert an immutable object version row into SQLite; forbids overwriting distinct semantics at same version."""
     c_json = json.dumps(obj.closure.to_dict(), allow_nan=False)
     l_json = json.dumps(obj.lifecycle.to_dict(), allow_nan=False)
     m_json = json.dumps(value_to_dict(obj.metadata), allow_nan=False)
     refs_json = json.dumps([r.to_dict() for r in obj.closure.version_refs], allow_nan=False)
+
+    existing = db.execute(
+        "SELECT closure_json, lifecycle_json FROM lifecore_object_versions WHERE obj_id=? AND version=?",
+        (obj.obj_id, int(obj.version)),
+    ).fetchone()
+    db.execute(
+        "UPDATE lifecore_object_versions SET is_head=0 WHERE obj_id=? AND version<>?",
+        (obj.obj_id, int(obj.version)),
+    )
+    if existing is not None:
+        old_c, old_l = json.loads(existing[0]), json.loads(existing[1])
+        new_c, new_l = obj.closure.to_dict(), obj.lifecycle.to_dict()
+        if old_c != new_c or old_l.get("support_state") != new_l.get("support_state") or old_l.get("parent_refs") != new_l.get("parent_refs"):
+            raise ValueError(
+                f"immutable semantic version overwrite forbidden on ({obj.obj_id}, v{int(obj.version)})"
+            )
+        # Non-semantic call_worth / residency / is_head sync only
+        db.execute(
+            "UPDATE lifecore_object_versions SET lifecycle_json=?, is_head=1 WHERE obj_id=? AND version=?",
+            (l_json, obj.obj_id, int(obj.version)),
+        )
+        return
+
+    db.execute(
+        "INSERT INTO lifecore_object_versions "
+        "(obj_id, version, closure_json, lifecycle_json, metadata_json, parent_refs_json, created_clock, is_head) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+        (obj.obj_id, int(obj.version), c_json, l_json, m_json, refs_json, int(clock)),
+    )
+
+
+def persist_lifecore_object(archive, obj: LifecoreObject, *, clock: int = 0) -> bool:
+    """Persist an immutable object version row cleanly (read-only safe)."""
+    if not ensure_lifecore_change_tables(archive):
+        return False
     try:
-        with archive.db:
-            archive.db.execute(
-                "UPDATE lifecore_object_versions SET is_head=0 WHERE obj_id=? AND version<>?",
-                (obj.obj_id, int(obj.version)),
-            )
-            archive.db.execute(
-                "INSERT OR REPLACE INTO lifecore_object_versions "
-                "(obj_id, version, closure_json, lifecycle_json, metadata_json, parent_refs_json, created_clock, is_head) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
-                (obj.obj_id, int(obj.version), c_json, l_json, m_json, refs_json, int(clock)),
-            )
+        if getattr(archive.db, "in_transaction", False):
+            _persist_object_row(archive.db, obj, clock=clock)
+        else:
+            with archive.db:
+                _persist_object_row(archive.db, obj, clock=clock)
         return True
     except sqlite3.OperationalError:
         archive._lifecore_writable = False
         return False
 
 
-def _sync_discovered_record_from_object(
-    archive, obj: LifecoreObject, edit: EditSpec, *, clock: int
-) -> None:
-    """Keep discovered_relations JSON payload synchronized when an EditSpec mutates a discovered law."""
-    if not _archive_is_writable(archive):
-        return
-    try:
-        row = archive.db.execute(
-            "SELECT created_clock, status, payload FROM discovered_relations WHERE id=?",
-            (obj.obj_id,),
-        ).fetchone()
-    except sqlite3.OperationalError:
-        return
+def update_lifecore_usage(
+    archive,
+    store: LifecoreStore | None,
+    obj_id: str,
+    *,
+    clock: int = 0,
+    post_uses: int | None = None,
+    cumulative_post_gain: float | None = None,
+    gdn_read_credit_delta: float | None = None,
+    extra_updates: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Update mutable execution/telemetry counters WITHOUT rewriting immutable semantic history."""
+    stats: dict[str, Any] = {}
+    if store is not None:
+        stats = dict(store.usage_stats.get(str(obj_id), {}))
+    if post_uses is not None:
+        stats["post_uses"] = int(post_uses)
+    if cumulative_post_gain is not None:
+        stats["cumulative_post_gain"] = float(cumulative_post_gain)
+    if gdn_read_credit_delta is not None:
+        stats["gdn_read_credit"] = float(stats.get("gdn_read_credit", 0.0)) + float(gdn_read_credit_delta)
+    stats["touched_clock"] = int(clock)
+    if extra_updates:
+        stats.update(extra_updates)
+    if store is not None:
+        store.record_usage(obj_id, **stats)
+
+    if ensure_lifecore_change_tables(archive):
+        try:
+            row = archive.db.execute(
+                "SELECT post_uses, cumulative_post_gain, gdn_read_credit, extra_json "
+                "FROM lifecore_usage_stats WHERE obj_id=?",
+                (str(obj_id),),
+            ).fetchone()
+            p_uses = int(row[0]) if row else 0
+            c_gain = float(row[1]) if row else 0.0
+            g_cred = float(row[2]) if row else 0.0
+            ex = json.loads(row[3]) if row else {}
+            if post_uses is not None:
+                p_uses = int(post_uses)
+            if cumulative_post_gain is not None:
+                c_gain = float(cumulative_post_gain)
+            if gdn_read_credit_delta is not None:
+                g_cred += float(gdn_read_credit_delta)
+            if extra_updates:
+                ex.update(value_to_dict(extra_updates))
+            sql = (
+                "INSERT OR REPLACE INTO lifecore_usage_stats "
+                "(obj_id, post_uses, cumulative_post_gain, gdn_read_credit, touched_clock, extra_json) "
+                "VALUES (?, ?, ?, ?, ?, ?)"
+            )
+            params = (str(obj_id), p_uses, c_gain, g_cred, int(clock), json.dumps(ex, allow_nan=False))
+            if getattr(archive.db, "in_transaction", False):
+                archive.db.execute(sql, params)
+            else:
+                with archive.db:
+                    archive.db.execute(sql, params)
+        except sqlite3.OperationalError:
+            archive._lifecore_writable = False
+    return stats
+
+
+def _sync_projection_tables_tx(
+    db: sqlite3.Connection, obj: LifecoreObject, edit: EditSpec, *, clock: int
+) -> LifecoreObject:
+    """Sync legacy SQLite projection tables atomically inside the active SAVEPOINT."""
+    p = dict(edit.payload)
+
+    if edit.edit_kind == "share_relation_slot" and p.get("old_families"):
+        old_fams = [int(x) for x in p["old_families"]]
+        fam = int(p["family"])
+        placeholders = ",".join("?" for _ in old_fams)
+        rows = db.execute(
+            f"SELECT relation_id, payload FROM relation_program WHERE json_extract(payload, '$.family') IN ({placeholders})",
+            tuple(old_fams),
+        ).fetchall()
+        for rid_row, raw_p in rows:
+            pdata = json.loads(raw_p)
+            if pdata.get("family") != fam:
+                pdata["family"] = fam
+                db.execute(
+                    "UPDATE relation_program SET payload=? WHERE relation_id=?",
+                    (json.dumps(pdata, allow_nan=False), rid_row),
+                )
+    elif edit.edit_kind == "bind_unknown_premise" and "episode_ids" in p and "unknown_id" in p:
+        u_id = p["unknown_id"]
+        eids = [int(x) for x in p["episode_ids"]]
+        db.execute("DELETE FROM unknown_evidence WHERE unknown_id=?", (u_id,))
+        db.executemany(
+            "INSERT INTO unknown_evidence VALUES (?,?,?)",
+            ((u_id, i, eid) for i, eid in enumerate(eids)),
+        )
+        db.execute("UPDATE unknown_bindings SET version=version+1 WHERE id=?", (u_id,))
+        db.execute(
+            "INSERT OR REPLACE INTO unknown_turns VALUES (?,?,?)",
+            (int(p["observed_episode"]), u_id, int(p["question_version"])),
+        )
+
+    row = db.execute(
+        "SELECT created_clock, status, payload FROM discovered_relations WHERE id=?",
+        (obj.obj_id,),
+    ).fetchone()
     if row is None:
-        return
+        return obj
     created_clock, old_status, raw_payload = row
     rec = json.loads(raw_payload)
-    p = dict(edit.payload)
     lc = obj.lifecycle
     rec["id"] = obj.obj_id
     rec["version"] = int(obj.version)
@@ -381,27 +500,29 @@ def _sync_discovered_record_from_object(
         new_status = str(old_status)
     rec["status"] = new_status
     blob = json.dumps(rec, allow_nan=False)
-    with archive.db:
-        archive.db.execute(
-            "INSERT OR REPLACE INTO discovered_relations (id, created_clock, touched_clock, status, payload) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (obj.obj_id, int(created_clock), int(clock), new_status, blob),
-        )
-    archive._discovered_relations_cache = None
+    db.execute(
+        "INSERT OR REPLACE INTO discovered_relations (id, created_clock, touched_clock, status, payload) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (obj.obj_id, int(created_clock), int(clock), new_status, blob),
+    )
     if is_legacy_6slice and "scope_cut" in p:
-        store = getattr(archive, "_lifecore_store", None)
         from scripts.ib_local.relation_discovery import compile_discovered_record_to_dexec
 
         compiled_cl = compile_discovered_record_to_dexec(rec)
-        if store is not None:
-            reg_obj = store.register(
-                obj.obj_id,
-                compiled_cl,
-                lifecycle=lc,
-                version=int(obj.version),
-                metadata=rec,
-            )
-            persist_lifecore_object(archive, reg_obj, clock=int(clock))
+        return LifecoreObject(
+            obj_id=obj.obj_id,
+            version=int(obj.version),
+            closure=compiled_cl,
+            lifecycle=lc,
+            metadata=rec,
+        )
+    return LifecoreObject(
+        obj_id=obj.obj_id,
+        version=int(obj.version),
+        closure=obj.closure,
+        lifecycle=lc,
+        metadata=rec,
+    )
 
 
 def commit_lifecore_change(
@@ -414,81 +535,68 @@ def commit_lifecore_change(
     learner_version: int | None = None,
     outcome_info: dict[str, Any] | None = None,
 ) -> LifecoreObject:
-    """Apply an EditSpec to store and transactionally persist version history + change log."""
-    new_obj = apply_edit(store, edit)
-    if ensure_lifecore_change_tables(archive):
-        persist_lifecore_object(archive, new_obj, clock=clock)
-        _sync_discovered_record_from_object(archive, new_obj, edit, clock=clock)
-        try:
-            with archive.db:
-                archive.db.execute(
-                    "INSERT INTO lifecore_change_log "
-                    "(clock, target_id, source_version, target_version, learner_id, learner_version, edit_kind, edit_json, outcome_json) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    (
-                        int(clock),
-                        edit.target_id,
-                        int(edit.source_version),
-                        int(new_obj.version),
-                        learner_id,
-                        None if learner_version is None else int(learner_version),
-                        edit.edit_kind,
-                        json.dumps(edit.to_dict(), allow_nan=False),
-                        json.dumps(value_to_dict(outcome_info or {}), allow_nan=False),
-                    ),
-                )
-        except sqlite3.OperationalError:
-            archive._lifecore_writable = False
-    return new_obj
-
-
-def record_external_structural_edit(
-    archive,
-    *,
-    target_id: str,
-    edit_kind: str,
-    clock: int,
-    payload: dict[str, Any] | None = None,
-    source_version: int = 1,
-    target_version: int | None = None,
-    learner_id: str | None = None,
-) -> bool:
-    """Audit structural edits emitted by GenerativeRelationBank / shared_unknown_bindings into lifecore_change_log."""
-    if not ensure_lifecore_change_tables(archive):
-        return False
-    tv = int(source_version + 1 if target_version is None else target_version)
-    edit = EditSpec(
-        target_id=str(target_id),
-        source_version=int(source_version),
-        edit_kind=str(edit_kind),
-        payload=dict(payload or {}),
+    """Validate and atomically commit EditSpec across SQLite (single SAVEPOINT) and LifecoreStore."""
+    staged = stage_edit(store, edit)
+    parent_meta = dict(staged.metadata)
+    spawned: LifecoreObject | None = parent_meta.pop("__spawned_child__", None)
+    clean_staged = LifecoreObject(
+        obj_id=staged.obj_id,
+        version=staged.version,
+        closure=staged.closure,
+        lifecycle=staged.lifecycle,
+        metadata=parent_meta,
     )
-    try:
-        sql = (
-            "INSERT INTO lifecore_change_log "
-            "(clock, target_id, source_version, target_version, learner_id, learner_version, edit_kind, edit_json, outcome_json) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+
+    if ensure_lifecore_change_tables(archive):
+        db = archive.db
+        db.execute("SAVEPOINT lifecore_tx")
+        committed_obj = clean_staged
+        try:
+            committed_obj = _sync_projection_tables_tx(db, clean_staged, edit, clock=clock)
+            _persist_object_row(db, committed_obj, clock=clock)
+            if spawned is not None:
+                _persist_object_row(db, spawned, clock=clock)
+            db.execute(
+                "INSERT INTO lifecore_change_log "
+                "(clock, target_id, source_version, target_version, learner_id, learner_version, edit_kind, edit_json, outcome_json) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    int(clock),
+                    edit.target_id,
+                    int(edit.source_version),
+                    int(committed_obj.version),
+                    learner_id,
+                    None if learner_version is None else int(learner_version),
+                    edit.edit_kind,
+                    json.dumps(edit.to_dict(), allow_nan=False),
+                    json.dumps(value_to_dict(outcome_info or {}), allow_nan=False),
+                ),
+            )
+            db.execute("RELEASE SAVEPOINT lifecore_tx")
+        except Exception:
+            db.execute("ROLLBACK TO SAVEPOINT lifecore_tx")
+            db.execute("RELEASE SAVEPOINT lifecore_tx")
+            raise
+        if hasattr(archive, "_discovered_relations_cache"):
+            archive._discovered_relations_cache = None
+    else:
+        committed_obj = clean_staged
+
+    if spawned is not None:
+        store.register(
+            spawned.obj_id,
+            spawned.closure,
+            lifecycle=spawned.lifecycle,
+            version=spawned.version,
+            metadata=spawned.metadata,
         )
-        params = (
-            int(clock),
-            str(target_id),
-            int(source_version),
-            tv,
-            learner_id,
-            None,
-            str(edit_kind),
-            json.dumps(edit.to_dict(), allow_nan=False),
-            json.dumps(value_to_dict(payload or {}), allow_nan=False),
-        )
-        if getattr(archive.db, "in_transaction", False):
-            archive.db.execute(sql, params)
-        else:
-            with archive.db:
-                archive.db.execute(sql, params)
-        return True
-    except sqlite3.OperationalError:
-        archive._lifecore_writable = False
-        return False
+    return store.register(
+        committed_obj.obj_id,
+        committed_obj.closure,
+        lifecycle=committed_obj.lifecycle,
+        version=committed_obj.version,
+        metadata=committed_obj.metadata,
+    )
 
 
 def run_learner_closure(
@@ -498,15 +606,14 @@ def run_learner_closure(
     *,
     primitives: PrimitiveRegistry | None = None,
     strict_legacy_revocation: bool = False,
-) -> tuple[EditSpec | None, LifecoreObject | None]:
-    """Execute a persisted D_exec learner closure L(arg_val) -> EditSpec | None."""
+) -> tuple[Any, LifecoreObject | None]:
+    """Execute a persisted D_exec learner closure L(arg_val)."""
     l_obj = store.records.get(learner_id)
     if l_obj is None:
         return None, None
     reg = primitives.clone() if primitives is not None else PrimitiveRegistry()
     register_change_primitives(reg)
     l_closure = l_obj.closure
-    from scripts.ib_local.lifecore_exec import Apply, Budget
 
     res = eval_term(
         Apply(Value(l_closure), Value(arg_val)),
@@ -518,8 +625,19 @@ def run_learner_closure(
     )
     if res.status != OutcomeStatus.OK:
         return None, l_obj
-    out = res.outcome
-    return (out if isinstance(out, EditSpec) else None), l_obj
+    return res.outcome, l_obj
+
+
+def _ensure_builtin_learners(archive, store: LifecoreStore) -> None:
+    builders = (
+        (CONSEQUENCE_LEARNER_ID, build_consequence_learner_closure),
+        (META_LEARNER_ID, build_meta_consequence_learner_closure),
+    )
+    for lid, fn in builders:
+        if lid not in store.records:
+            obj = store.register(lid, fn())
+            if archive is not None:
+                persist_lifecore_object(archive, obj, clock=0)
 
 
 def get_lifecore_store(
@@ -528,17 +646,11 @@ def get_lifecore_store(
     discovered_records: list[dict[str, Any]] | None = None,
     force_reload: bool = False,
 ) -> LifecoreStore:
-    """Return a cached LifecoreStore hydrated from SQLite versions + discovered_relations."""
+    """Return cached LifecoreStore hydrated from immutable SQLite versions + usage stats + discovered_relations."""
     if archive is not None and not force_reload:
         cached = getattr(archive, "_lifecore_store", None)
         if cached is not None:
-            # Ensure default learners always exist even if DB was recreated or migrated
-            if CONSEQUENCE_LEARNER_ID not in cached.records:
-                c_obj = cached.register(CONSEQUENCE_LEARNER_ID, build_consequence_learner_closure())
-                persist_lifecore_object(archive, c_obj, clock=0)
-            if META_LEARNER_ID not in cached.records:
-                m_obj = cached.register(META_LEARNER_ID, build_meta_consequence_learner_closure())
-                persist_lifecore_object(archive, m_obj, clock=0)
+            _ensure_builtin_learners(archive, cached)
             if discovered_records:
                 _hydrate_discovered_into_store(archive, cached, discovered_records, persist_new=False)
             return cached
@@ -546,14 +658,22 @@ def get_lifecore_store(
     store = LifecoreStore()
     if archive is not None and getattr(archive, "db", None) is not None:
         writable = ensure_lifecore_change_tables(archive)
-        has_ver_table = False
         try:
-            row = archive.db.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lifecore_object_versions'"
-            ).fetchone()
-            has_ver_table = row is not None
+            has_ver_table = (
+                archive.db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lifecore_object_versions'"
+                ).fetchone()
+                is not None
+            )
+            has_usage_table = (
+                archive.db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='lifecore_usage_stats'"
+                ).fetchone()
+                is not None
+            )
         except sqlite3.OperationalError:
             has_ver_table = False
+            has_usage_table = False
 
         if has_ver_table:
             rows = archive.db.execute(
@@ -565,6 +685,22 @@ def get_lifecore_store(
                 lc = LifecycleState.from_dict(json.loads(l_raw))
                 md = value_from_dict(json.loads(m_raw))
                 store.register(str(obj_id), cl, lifecycle=lc, version=int(ver), metadata=md)
+
+        if has_usage_table:
+            urows = archive.db.execute(
+                "SELECT obj_id, post_uses, cumulative_post_gain, gdn_read_credit, touched_clock, extra_json "
+                "FROM lifecore_usage_stats"
+            ).fetchall()
+            for obj_id, p_uses, c_gain, g_cred, t_clk, ex_raw in urows:
+                ex = value_from_dict(json.loads(ex_raw)) if ex_raw else {}
+                store.record_usage(
+                    str(obj_id),
+                    post_uses=int(p_uses),
+                    cumulative_post_gain=float(c_gain),
+                    gdn_read_credit=float(g_cred),
+                    touched_clock=int(t_clk),
+                    **ex,
+                )
 
         if discovered_records is None:
             try:
@@ -579,14 +715,7 @@ def get_lifecore_store(
     elif discovered_records:
         _hydrate_discovered_into_store(None, store, discovered_records, persist_new=False)
 
-    if CONSEQUENCE_LEARNER_ID not in store.records:
-        c_obj = store.register(CONSEQUENCE_LEARNER_ID, build_consequence_learner_closure())
-        if archive is not None:
-            persist_lifecore_object(archive, c_obj, clock=0)
-    if META_LEARNER_ID not in store.records:
-        m_obj = store.register(META_LEARNER_ID, build_meta_consequence_learner_closure())
-        if archive is not None:
-            persist_lifecore_object(archive, m_obj, clock=0)
+    _ensure_builtin_learners(archive if _archive_is_writable(archive) else None, store)
 
     if archive is not None:
         archive._lifecore_store = store

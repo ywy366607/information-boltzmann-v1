@@ -770,14 +770,19 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
         base = model.long_predictor(torch.cat((s, a), -1))
         if momentum is not None:
             base = base + model.momentum_to_boundary(momentum)
+        disc_epistemic_var = None
+        disc_open_mass = None
         if is_response_port(kind):
             base = base + model.mother_from_boundary(base)
             if not legacy and (revision_of(model) >= Revision.GENERATIVE_DISCOVERY
                                or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY):
                 arch = getattr(model, '_causal_archive', None)
                 if arch is not None:
-                    from scripts.ib_local.relation_discovery import predict_discovered
-                    base = base + predict_discovered(model, arch, s, a)
+                    from scripts.ib_local.relation_discovery import predict_discovered_with_epistemic
+                    delta_disc, disc_epistemic_var, disc_open_mass = predict_discovered_with_epistemic(
+                        model, arch, s, a,
+                    )
+                    base = base + delta_disc
     if canonical:
         # Canonical evidence is supplied by identified constraints below.
         # Its legacy hot-slot prefix is exactly empty; avoid running shared
@@ -872,6 +877,10 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
     else:
         result = posterior(x, y, query, ridge, noise_prior=noise_prior)
     result['mean'] = base + result['mean']
+    if not transport and disc_epistemic_var is not None and bool((disc_epistemic_var > 0).any()):
+        result['scale2'] = result['scale2'] + disc_epistemic_var.to(result['scale2'])
+    if not transport and disc_open_mass is not None and bool((disc_open_mass > 0).any()):
+        result['open_mass'] = disc_open_mass.to(result['mean'].dtype)
     result.update(base=base, query=query, slots=slots, bound_evidence=direct_count,
                   basis_schema=(0 if legacy or not hasattr(model,'relation_basis') else
                                 getattr(model.relation_basis, 'schema', 1)))

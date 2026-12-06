@@ -258,6 +258,7 @@ class RetractionTransport:
     wrapper_param: str | None = None
     source_version: int | None = None
     target_version: int | None = None
+    certified: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -267,6 +268,7 @@ class RetractionTransport:
             "wrapper_param": self.wrapper_param,
             "source_version": self.source_version,
             "target_version": self.target_version,
+            "certified": bool(self.certified),
         }
 
 
@@ -281,26 +283,71 @@ class WeightedAtom:
 
 @dataclass(frozen=True)
 class WeightedDist:
-    """First-class finite unnormalized sub-distribution preserving defect mass."""
+    """First-class finite unnormalized sub-distribution preserving failure, open, and unexplored mass."""
 
     atoms: tuple[WeightedAtom, ...] = ()
     defect_mass: float = 0.0
+    open_mass: float = 0.0
+    unexplored_mass: float = 0.0
 
     def surviving_mass(self) -> float:
         return float(sum(float(a.weight) for a in self.atoms))
 
-    def expectation(self) -> Any:
+    def total_non_ok_mass(self) -> float:
+        return float(self.defect_mass + self.open_mass + self.unexplored_mass)
+
+    def conditional_mean(self) -> Any:
+        """Normalized expectation E[X | ok] across surviving atoms only."""
         surv = self.surviving_mass()
         if surv <= 0.0 or not self.atoms:
             return None
         norms = [float(a.weight) / surv for a in self.atoms]
         return _mix_arm_outcomes([a.value for a in self.atoms], norms)
 
+    def expectation(self) -> Any:
+        """Alias for conditional_mean() (surviving-mass normalized expectation)."""
+        return self.conditional_mean()
+
+    def weighted_integral(self, zero: Any = 0.0) -> Any:
+        """Unnormalized integral int x d mu(x), treating failed/open/unexplored mass as zero shift."""
+        if not self.atoms:
+            return zero
+        weights = [float(a.weight) for a in self.atoms]
+        vals = [a.value for a in self.atoms]
+        first = vals[0]
+        if isinstance(first, dict) and "mean" in first:
+            mean = sum(w * o["mean"] for w, o in zip(weights, vals))
+            out = dict(first, mean=mean)
+            if "value" in first and first["value"] is not None:
+                out["value"] = sum(w * o["value"] for w, o in zip(weights, vals))
+            return out
+        if torch.is_tensor(first) or isinstance(first, (int, float)):
+            return sum(w * v for w, v in zip(weights, vals))
+        return {"atoms": vals, "weights": weights}
+
+    def variance(self) -> float:
+        """Within-surviving variance plus non-surviving epistemic/defect mass."""
+        surv = self.surviving_mass()
+        if surv <= 0.0 or not self.atoms:
+            return float(self.total_non_ok_mass())
+        mean = self.conditional_mean()
+        var = 0.0
+        for a in self.atoms:
+            w = float(a.weight) / surv
+            v = a.value
+            if torch.is_tensor(v) and torch.is_tensor(mean):
+                var += w * float((v - mean).square().sum().item())
+            elif isinstance(v, (int, float)) and isinstance(mean, (int, float)):
+                var += w * float((v - mean) ** 2)
+        return float(var + self.open_mass + self.unexplored_mass)
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "__wdist__": True,
             "atoms": [a.to_dict() for a in self.atoms],
             "defect_mass": float(self.defect_mass),
+            "open_mass": float(self.open_mass),
+            "unexplored_mass": float(self.unexplored_mass),
         }
 
 
@@ -314,6 +361,8 @@ def _freeze_captured_value(val: Any) -> Any:
         return WeightedDist(
             atoms=tuple(_freeze_captured_value(a) for a in val.atoms),
             defect_mass=float(val.defect_mass),
+            open_mass=float(val.open_mass),
+            unexplored_mass=float(val.unexplored_mass),
         )
     if isinstance(val, dict):
         return {k: _freeze_captured_value(v) for k, v in val.items()}
@@ -585,6 +634,7 @@ def value_from_dict(raw: Any) -> Any:
                 wrapper_param=raw.get("wrapper_param"),
                 source_version=raw.get("source_version"),
                 target_version=raw.get("target_version"),
+                certified=bool(raw.get("certified", False)),
             )
         if raw.get("__watom__"):
             return WeightedAtom(value=value_from_dict(raw["value"]), weight=float(raw["weight"]))
@@ -592,6 +642,8 @@ def value_from_dict(raw: Any) -> Any:
             return WeightedDist(
                 atoms=tuple(value_from_dict(a) for a in raw.get("atoms", ())),
                 defect_mass=float(raw.get("defect_mass", 0.0)),
+                open_mass=float(raw.get("open_mass", 0.0)),
+                unexplored_mass=float(raw.get("unexplored_mass", 0.0)),
             )
         if raw.get("__closure__"):
             return ClosureVal(
@@ -811,14 +863,28 @@ class LifecoreObject:
     compiled_cache: dict[Any, Any] = field(default_factory=dict, repr=False, compare=False)
 
 
+def _semantic_snapshot_key(closure: ClosureVal, lifecycle: LifecycleState) -> tuple[Any, ...]:
+    return (
+        closure.to_dict(),
+        lifecycle.support_state,
+        tuple(r.to_dict() for r in lifecycle.parent_refs),
+    )
+
+
 class LifecoreStore:
-    """Versioned store for Closures + 4-axis Lifecycles + PINNED snapshots + selective cache."""
+    """Versioned store for Closures + 4-axis Lifecycles + PINNED snapshots + mutable usage stats."""
 
     def __init__(self):
         self.records: dict[str, LifecoreObject] = {}
         self.history: dict[tuple[str, int], LifecoreObject] = {}
+        self.usage_stats: dict[str, dict[str, Any]] = {}
         self._dependents: dict[str, set[str]] = {}
         self.last_invalidated_ids: set[str] = set()
+
+    def record_usage(self, obj_id: str, **updates: Any) -> dict[str, Any]:
+        entry = self.usage_stats.setdefault(str(obj_id), {})
+        entry.update(updates)
+        return entry
 
     def _index_dependencies(self, obj: LifecoreObject) -> None:
         parent_ids = {r.obj_id for r in obj.closure.version_refs} | {r.obj_id for r in obj.lifecycle.parent_refs}
@@ -866,6 +932,18 @@ class LifecoreStore:
             lifecycle=lc,
             metadata=dict(metadata or {}),
         )
+        prev_ver_obj = self.history.get((obj_id, int(version)))
+        if prev_ver_obj is not None:
+            if _semantic_snapshot_key(prev_ver_obj.closure, prev_ver_obj.lifecycle) != _semantic_snapshot_key(bound_closure, lc):
+                raise ValueError(
+                    f"immutable semantic version collision on ({obj_id}, v{int(version)}): "
+                    "increment version instead of overwriting history"
+                )
+            # Idempotent re-hydration or usage/residency update: preserve immutable history entry
+            head_obj = replace(prev_ver_obj, lifecycle=lc, metadata=dict(metadata or prev_ver_obj.metadata))
+            self.records[obj_id] = head_obj
+            self._index_dependencies(head_obj)
+            return head_obj
         self.records[obj_id] = obj
         self.history[(obj_id, int(version))] = obj
         self._index_dependencies(obj)
@@ -898,8 +976,41 @@ class LifecoreStore:
         return cur, OutcomeStatus.OK
 
 
-def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
-    """Apply a versioned structural/env/lifecycle EditSpec without overwriting PINNED history."""
+def check_exec_type(val: Any, ty: ExecType | None) -> bool:
+    """Minimal operational type contract checker for D_exec arguments & EditSpecs."""
+    if ty is None:
+        return True
+    if isinstance(ty, ScalarTy):
+        if isinstance(val, (int, float, bool)):
+            return True
+        if torch.is_tensor(val) and val.numel() == 1:
+            return True
+        return False
+    if isinstance(ty, TensorTy):
+        if not torch.is_tensor(val):
+            return False
+        if ty.shape:
+            if len(ty.shape) != val.ndim:
+                return False
+            for exp_d, got_d in zip(ty.shape, val.shape):
+                if exp_d is not None and int(exp_d) != int(got_d):
+                    return False
+        return True
+    if isinstance(ty, ProdTy):
+        return isinstance(val, tuple) and len(val) == 2 and check_exec_type(val[0], ty.left) and check_exec_type(val[1], ty.right)
+    if isinstance(ty, ArrowTy):
+        return isinstance(val, (ClosureVal, VersionRef))
+    if isinstance(ty, DistTy):
+        return isinstance(val, WeightedDist)
+    if isinstance(ty, EditTy):
+        return isinstance(val, EditSpec)
+    if isinstance(ty, PortValTy):
+        return isinstance(val, dict) or torch.is_tensor(val) or hasattr(val, "port")
+    return True
+
+
+def stage_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
+    """Validate and construct next-version LifecoreObject WITHOUT mutating store."""
     cur = store.records.get(edit.target_id)
     if cur is None:
         raise KeyError(f"unknown target_id in EditSpec: {edit.target_id}")
@@ -934,7 +1045,11 @@ def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
             else (else_raw if isinstance(else_raw, Term) else term_from_dict(else_raw))
         )
         cl = replace(cl, body=Guard(pred_term=pred, then_term=cl.body, else_term=else_t))
-        lc = replace(lc, support_state=str(p.get("support_state", "scoped")))
+        lc = replace(
+            lc,
+            support_state=str(p.get("support_state", "scoped")),
+            reversal_count=int(p.get("reversal_count", lc.reversal_count)),
+        )
     elif edit.edit_kind == "update_env":
         new_env = dict(cl.captured_env)
         for k, v in dict(p.get("updates", {})).items():
@@ -983,11 +1098,115 @@ def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
             legacy_status=p.get("legacy_status", lc.legacy_status),
             reversal_count=int(p.get("reversal_count", lc.reversal_count)),
         )
+    elif edit.edit_kind == "split_relation_slot":
+        new_env = dict(cl.captured_env)
+        axes = list(new_env.get("axes", ()))
+        bounds = list(new_env.get("bounds", ()))
+        signs = list(new_env.get("signs", ()))
+        raw_ax = p["axis"]
+        ax = int(raw_ax) if isinstance(raw_ax, (int, float)) else _freeze_captured_value(raw_ax)
+        bd = float(p["bound"])
+        sg = float(p["sign"])
+        prior_axes, prior_bounds, prior_signs = list(axes), list(bounds), list(signs)
+        axes.append(ax)
+        bounds.append(bd)
+        signs.append(sg)
+        new_env["axes"] = tuple(axes)
+        new_env["bounds"] = tuple(bounds)
+        new_env["signs"] = tuple(signs)
+        cl = replace(cl, captured_env=new_env)
+        spawned_child = None
+        if "child_identity" in p:
+            cid = int(p["child_identity"])
+            fam = int(new_env.get("family", new_env.get("identity", cid)))
+            c_axes = [*prior_axes, ax]
+            c_bounds = [*prior_bounds, bd]
+            c_signs = [*prior_signs, -sg]
+            p_refs = (VersionRef(edit.target_id, int(cur.version), "pinned"),)
+            child_cl = build_scoped_relation_closure(
+                cid,
+                c_axes,
+                c_bounds,
+                c_signs,
+                family=fam,
+                parent_refs=p_refs,
+                version=1,
+            )
+            spawned_child = LifecoreObject(
+                obj_id=f"rel_prog:{cid}",
+                version=1,
+                closure=child_cl,
+                lifecycle=LifecycleState(
+                    support_state="supported",
+                    call_worth="callable",
+                    residency="hot",
+                    parent_refs=p_refs,
+                ),
+                metadata={"parent_id": edit.target_id, "family": fam},
+            )
+    elif edit.edit_kind == "share_relation_slot":
+        new_env = dict(cl.captured_env)
+        new_env["family"] = int(p.get("family", new_env.get("family", 0)))
+        if "other_identity" in p:
+            new_env["shared_with"] = int(p["other_identity"])
+            other_ref = VersionRef(f"rel_prog:{int(p['other_identity'])}", 1, "tracking")
+            existing_refs = list(cl.version_refs)
+            if other_ref not in existing_refs:
+                existing_refs.append(other_ref)
+            cl = replace(cl, version_refs=tuple(existing_refs))
+            lc = replace(lc, parent_refs=tuple(existing_refs))
+        cl = replace(cl, captured_env=new_env)
+        spawned_child = None
+    elif edit.edit_kind == "bind_unknown_premise":
+        new_env = dict(cl.captured_env)
+        sup_cnt = int(p.get("support", len(p.get("episode_ids", ()))))
+        new_env["support_count"] = sup_cnt
+        if "participant_id" in p and p["participant_id"] is not None:
+            new_env["participant_id"] = str(p["participant_id"])
+        if p.get("action_anchor") is not None:
+            new_env["action_anchor"] = _freeze_captured_value(p["action_anchor"])
+        cl = replace(cl, captured_env=new_env)
+        spawned_child = None
     else:
         raise ValueError(f"unknown edit_kind: {edit.edit_kind}")
 
+    if edit.edit_kind not in ("split_relation_slot", "share_relation_slot", "bind_unknown_premise"):
+        spawned_child = None
+
     new_version = int(cur.version) + 1
-    return store.register(edit.target_id, cl, lifecycle=lc, version=new_version, metadata=cur.metadata)
+    bound_cl = replace(cl, obj_id=edit.target_id, version=new_version)
+    out_meta = dict(cur.metadata)
+    if spawned_child is not None:
+        out_meta["__spawned_child__"] = spawned_child
+    return LifecoreObject(
+        obj_id=edit.target_id,
+        version=new_version,
+        closure=bound_cl,
+        lifecycle=lc,
+        metadata=out_meta,
+    )
+
+
+def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
+    """Apply a versioned structural/env/lifecycle EditSpec without overwriting PINNED history."""
+    staged = stage_edit(store, edit)
+    meta = dict(staged.metadata)
+    spawned = meta.pop("__spawned_child__", None)
+    if spawned is not None:
+        store.register(
+            spawned.obj_id,
+            spawned.closure,
+            lifecycle=spawned.lifecycle,
+            version=spawned.version,
+            metadata=spawned.metadata,
+        )
+    return store.register(
+        staged.obj_id,
+        staged.closure,
+        lifecycle=staged.lifecycle,
+        version=staged.version,
+        metadata=meta,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1040,12 +1259,25 @@ class PrimitiveRegistry:
             ),
         )
         self.register("dist_expectation", lambda d: d.expectation() if isinstance(d, WeightedDist) else d)
+        self.register("dist_conditional_mean", lambda d: d.conditional_mean() if isinstance(d, WeightedDist) else d)
+        self.register("dist_weighted_integral", lambda d, zero=0.0: d.weighted_integral(zero=zero) if isinstance(d, WeightedDist) else d)
         self.register(
             "dist_atoms",
             lambda d: [(a.value, float(a.weight)) for a in d.atoms] if isinstance(d, WeightedDist) else [],
         )
         self.register("dist_defect", lambda d: float(d.defect_mass) if isinstance(d, WeightedDist) else 0.0)
+        self.register("dist_open_mass", lambda d: float(d.open_mass) if isinstance(d, WeightedDist) else 0.0)
+        self.register("dist_unexplored_mass", lambda d: float(d.unexplored_mass) if isinstance(d, WeightedDist) else 0.0)
+        self.register("dist_variance", lambda d: float(d.variance()) if isinstance(d, WeightedDist) else 0.0)
         self.register("latent_halfspace_allow", _primitive_latent_halfspace_allow)
+        self.register("scope_halfspaces_allow", _primitive_scope_halfspaces_allow)
+        self.register("premise_anchor_match", _primitive_premise_anchor_match)
+        self.register(
+            "open_premise_dist",
+            lambda support_count: WeightedDist(
+                atoms=(), defect_mass=0.0, open_mass=1.0 / (1.0 + max(0, int(support_count)))
+            ),
+        )
         self.register(
             "consensus_reconcile",
             lambda arms, weights, use_coordinate=False: _default_consensus_reconcile(arms, weights, bool(use_coordinate)),
@@ -1110,6 +1342,123 @@ def _primitive_latent_halfspace_allow(
     vn = vn.to(device=vx.device, dtype=vx.dtype)
     score = float(((vx[: vc.numel()] - vc) * vn).sum().item())
     return bool(score >= float(threshold))
+
+
+def _primitive_scope_halfspaces_allow(
+    ctx: Any, axes: Any, bounds: Any, signs: Any
+) -> bool:
+    """Evaluate conjunction of halfspaces ((proj(ax, x) - bound) * sign >= -tol)."""
+    ax_list = list(axes or ())
+    if not ax_list:
+        return True
+    vx = _extract_flat_tensor(ctx)
+    n = int(vx.numel())
+    for ax, bd, sg in zip(ax_list, list(bounds), list(signs)):
+        if isinstance(ax, (int, float)):
+            idx = int(ax)
+            proj = float(vx[idx].item()) if 0 <= idx < n else 0.0
+        else:
+            w = _extract_flat_tensor(ax).to(device=vx.device, dtype=vx.dtype)
+            k = min(n, int(w.numel()))
+            proj = float((w[:k] * vx[:k]).sum().item())
+        if (proj - float(bd)) * float(sg) < -1e-5:
+            return False
+    return True
+
+
+def _primitive_premise_anchor_match(
+    ctx: Any, anchor: Any, min_cos: float = 0.5
+) -> bool:
+    """Match an open unknown premise closure against the current query's action coordinate."""
+    if anchor is None:
+        return True
+    va = _extract_flat_tensor(anchor)
+    na = float(va.norm().item())
+    if na <= 1e-6:
+        return True
+    if isinstance(ctx, dict) and ("a" in ctx or "action_enc" in ctx):
+        vx = _extract_flat_tensor(ctx.get("a") if "a" in ctx else ctx.get("action_enc"))
+    else:
+        flat = _extract_flat_tensor(ctx)
+        vx = flat[-va.numel():] if flat.numel() >= va.numel() else flat
+    if vx.numel() != va.numel():
+        return True
+    nx = float(vx.norm().item())
+    if nx <= 1e-6:
+        return False
+    cos = float(((vx * va.to(device=vx.device, dtype=vx.dtype)).sum().item()) / (nx * na))
+    return bool(cos >= float(min_cos))
+
+
+def build_scoped_relation_closure(
+    identity: int,
+    axes: list[Any] | tuple[Any, ...],
+    bounds: list[float] | tuple[float, ...],
+    signs: list[float] | tuple[float, ...],
+    *,
+    family: int | None = None,
+    parent_refs: tuple[VersionRef, ...] = (),
+    version: int = 1,
+) -> ClosureVal:
+    """Executable D_exec scope guard closure for GenerativeBank relation identities."""
+    frozen_axes = tuple(
+        int(a) if isinstance(a, (int, float)) else _freeze_captured_value(a)
+        for a in axes
+    )
+    return ClosureVal(
+        param="ctx",
+        body=Guard(
+            pred_term=Primitive(
+                "scope_halfspaces_allow",
+                (Var("ctx"), Var("axes"), Var("bounds"), Var("signs")),
+            ),
+            then_term=Value(True),
+            else_term=Value(False),
+        ),
+        captured_env={
+            "identity": int(identity),
+            "family": int(family if family is not None else identity),
+            "axes": frozen_axes,
+            "bounds": tuple(float(b) for b in bounds),
+            "signs": tuple(float(s) for s in signs),
+        },
+        version_refs=parent_refs,
+        obj_id=f"rel_prog:{int(identity)}",
+        version=int(version),
+        param_ty=PortValTy(port="ctx"),
+    )
+
+
+def build_unknown_premise_closure(
+    unknown_id: str,
+    *,
+    support_count: int = 0,
+    participant_id: str = "mother",
+    action_anchor: list[float] | tuple[float, ...] | None = None,
+    version: int = 1,
+) -> ClosureVal:
+    """Executable D_exec open-premise closure returning WeightedDist(open_mass = 1/(1+support))."""
+    u_key = str(unknown_id) if str(unknown_id).startswith("unknown:") else f"unknown:{unknown_id}"
+    return ClosureVal(
+        param="ctx",
+        body=Guard(
+            pred_term=Primitive(
+                "premise_anchor_match",
+                (Var("ctx"), Var("action_anchor"), Value(0.5)),
+            ),
+            then_term=Primitive("open_premise_dist", (Var("support_count"),)),
+            else_term=Value(None),
+        ),
+        captured_env={
+            "unknown_id": str(unknown_id),
+            "support_count": max(0, int(support_count)),
+            "participant_id": str(participant_id),
+            "action_anchor": action_anchor,
+        },
+        obj_id=u_key,
+        version=int(version),
+        param_ty=PortValTy(port="ctx"),
+    )
 
 
 def _default_consensus_reconcile(arms: tuple[Any, ...], weights: Any, use_coordinate: bool) -> dict[str, Any]:
@@ -1180,22 +1529,33 @@ def _eval_weighted_dist(
     budget: Budget,
     strict_legacy_revocation: bool,
 ) -> EvalResult:
-    """Evaluate Weighted(mode='dist') into a finite sub-distribution WeightedDist."""
+    """Evaluate Weighted(mode='dist') into a finite sub-distribution preserving defect, open & unexplored mass."""
     atoms: list[WeightedAtom] = []
     defect_mass = 0.0
+    open_mass = 0.0
+    unexplored_mass = 0.0
     spent = ResourceSpend()
     trace: list[tuple[str, Any]] = []
 
     def _emit_value(val: Any, wi: float) -> None:
-        nonlocal defect_mass
+        nonlocal defect_mass, open_mass, unexplored_mass
         if isinstance(val, WeightedDist):
             for inner in val.atoms:
                 atoms.append(WeightedAtom(value=inner.value, weight=float(wi) * float(inner.weight)))
             defect_mass += float(wi) * float(val.defect_mass)
+            open_mass += float(wi) * float(val.open_mass)
+            unexplored_mass += float(wi) * float(val.unexplored_mass)
         else:
             atoms.append(WeightedAtom(value=val, weight=float(wi)))
 
-    for arm, wi in zip(term.arms, w_list):
+    def _record_non_ok(res_status: OutcomeStatus, res_failure: float, wi: float) -> None:
+        nonlocal defect_mass, open_mass
+        if res_status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
+            open_mass += wi
+        else:
+            defect_mass += wi * (res_failure if res_failure > 0 else 1.0)
+
+    for arm_idx, (arm, wi) in enumerate(zip(term.arms, w_list)):
         wi = float(wi)
         if wi <= 0.0:
             continue
@@ -1211,12 +1571,19 @@ def _eval_weighted_dist(
         spent = spent + ares.spent
         trace.extend(ares.trace)
         if ares.status == OutcomeStatus.BUDGET_EXHAUSTED:
+            rem_unexplored = unexplored_mass + sum(max(0.0, float(w)) for w in w_list[arm_idx:])
+            dist_ex = WeightedDist(
+                atoms=tuple(atoms),
+                defect_mass=float(defect_mass),
+                open_mass=float(open_mass),
+                unexplored_mass=float(rem_unexplored),
+            )
             return EvalResult(
-                outcome=WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass + wi)),
+                outcome=dist_ex,
                 status=OutcomeStatus.BUDGET_EXHAUSTED,
                 trace=tuple(trace),
                 spent=spent,
-                failure_mass=float(defect_mass + wi),
+                failure_mass=float(defect_mass + open_mass + rem_unexplored),
             )
         if ares.status == OutcomeStatus.OK or (
             ares.status == OutcomeStatus.PARTIAL_FAILURE
@@ -1224,10 +1591,12 @@ def _eval_weighted_dist(
             and len(ares.outcome.atoms) > 0
         ):
             if term.continuation_term is not None:
-                # Pointwise Kleisli continuation over surviving outcomes
                 if isinstance(ares.outcome, WeightedDist):
                     defect_mass += wi * float(ares.outcome.defect_mass)
-                    for inner in ares.outcome.atoms:
+                    open_mass += wi * float(ares.outcome.open_mass)
+                    unexplored_mass += wi * float(ares.outcome.unexplored_mass)
+                    inner_list = list(ares.outcome.atoms)
+                    for sub_idx, inner in enumerate(inner_list):
                         w_sub = wi * float(inner.weight)
                         if w_sub <= 0.0:
                             continue
@@ -1250,15 +1619,24 @@ def _eval_weighted_dist(
                         ):
                             _emit_value(cres.outcome, w_sub)
                         elif cres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                            rem_sub = sum(wi * max(0.0, float(x.weight)) for x in inner_list[sub_idx:])
+                            rem_outer = sum(max(0.0, float(w)) for w in w_list[arm_idx + 1 :])
+                            rem_unexplored = unexplored_mass + rem_sub + rem_outer
+                            dist_ex = WeightedDist(
+                                atoms=tuple(atoms),
+                                defect_mass=float(defect_mass),
+                                open_mass=float(open_mass),
+                                unexplored_mass=float(rem_unexplored),
+                            )
                             return EvalResult(
-                                outcome=WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass + w_sub)),
+                                outcome=dist_ex,
                                 status=OutcomeStatus.BUDGET_EXHAUSTED,
                                 trace=tuple(trace),
                                 spent=spent,
-                                failure_mass=float(defect_mass + w_sub),
+                                failure_mass=float(defect_mass + open_mass + rem_unexplored),
                             )
                         else:
-                            defect_mass += w_sub * (cres.failure_mass if cres.failure_mass > 0 else 1.0)
+                            _record_non_ok(cres.status, cres.failure_mass, w_sub)
                 else:
                     c_env = dict(work_env, arm_outcome=ares.outcome)
                     cres = eval_term(
@@ -1279,28 +1657,40 @@ def _eval_weighted_dist(
                     ):
                         _emit_value(cres.outcome, wi)
                     elif cres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                        rem_unexplored = unexplored_mass + sum(max(0.0, float(w)) for w in w_list[arm_idx:])
+                        dist_ex = WeightedDist(
+                            atoms=tuple(atoms),
+                            defect_mass=float(defect_mass),
+                            open_mass=float(open_mass),
+                            unexplored_mass=float(rem_unexplored),
+                        )
                         return EvalResult(
-                            outcome=WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass + wi)),
+                            outcome=dist_ex,
                             status=OutcomeStatus.BUDGET_EXHAUSTED,
                             trace=tuple(trace),
                             spent=spent,
-                            failure_mass=float(defect_mass + wi),
+                            failure_mass=float(defect_mass + open_mass + rem_unexplored),
                         )
                     else:
-                        defect_mass += wi * (cres.failure_mass if cres.failure_mass > 0 else 1.0)
+                        _record_non_ok(cres.status, cres.failure_mass, wi)
             else:
                 _emit_value(ares.outcome, wi)
         else:
-            defect_mass += wi * (ares.failure_mass if ares.failure_mass > 0 else 1.0)
+            _record_non_ok(ares.status, ares.failure_mass, wi)
 
-    dist = WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass))
+    dist = WeightedDist(
+        atoms=tuple(atoms),
+        defect_mass=float(defect_mass),
+        open_mass=float(open_mass),
+        unexplored_mass=float(unexplored_mass),
+    )
     if not atoms:
         return EvalResult(
             outcome=dist,
-            status=OutcomeStatus.PARTIAL_FAILURE,
+            status=OutcomeStatus.OPEN_PREMISE if open_mass > 0.0 and defect_mass == 0.0 else OutcomeStatus.PARTIAL_FAILURE,
             trace=tuple(trace),
             spent=spent,
-            failure_mass=max(1.0, float(defect_mass)),
+            failure_mass=max(1.0, float(defect_mass + open_mass + unexplored_mass)),
         )
     return EvalResult(
         outcome=dist,
@@ -1415,6 +1805,16 @@ def eval_term(
         trace.extend(ares.trace)
         if ares.status != OutcomeStatus.OK:
             return _finish(replace(ares, trace=tuple(trace), spent=spent))
+        if fn_val.param_ty is not None and not check_exec_type(ares.outcome, fn_val.param_ty):
+            return _finish(
+                EvalResult(
+                    outcome={"type_mismatch": fn_val.param_ty.to_dict(), "got_type": type(ares.outcome).__name__},
+                    status=OutcomeStatus.PARTIAL_FAILURE,
+                    trace=tuple(trace),
+                    spent=spent,
+                    failure_mass=1.0,
+                )
+            )
 
         # Strict lexical scope: body only sees captured closure env + formal parameter
         call_env = dict(fn_val.captured_env)
@@ -1448,8 +1848,11 @@ def eval_term(
             dist_in = fres.outcome
             new_atoms: list[WeightedAtom] = []
             defect_mass = float(dist_in.defect_mass)
+            open_mass = float(dist_in.open_mass)
+            unexplored_mass = float(dist_in.unexplored_mass)
             spent = fres.spent
-            for atom in dist_in.atoms:
+            atom_list = list(dist_in.atoms)
+            for a_idx, atom in enumerate(atom_list):
                 wi = float(atom.weight)
                 if wi <= 0.0:
                     continue
@@ -1463,13 +1866,19 @@ def eval_term(
                 spent = spent + nres.spent
                 trace.extend(nres.trace)
                 if nres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                    rem_unexplored = unexplored_mass + sum(max(0.0, float(x.weight)) for x in atom_list[a_idx:])
                     return _finish(
                         EvalResult(
-                            outcome=WeightedDist(atoms=tuple(new_atoms), defect_mass=float(defect_mass + wi)),
+                            outcome=WeightedDist(
+                                atoms=tuple(new_atoms),
+                                defect_mass=float(defect_mass),
+                                open_mass=float(open_mass),
+                                unexplored_mass=float(rem_unexplored),
+                            ),
                             status=OutcomeStatus.BUDGET_EXHAUSTED,
                             trace=tuple(trace),
                             spent=spent,
-                            failure_mass=float(defect_mass + wi),
+                            failure_mass=float(defect_mass + open_mass + rem_unexplored),
                         )
                     )
                 if nres.status == OutcomeStatus.OK or (
@@ -1479,19 +1888,28 @@ def eval_term(
                         for inner in nres.outcome.atoms:
                             new_atoms.append(WeightedAtom(value=inner.value, weight=wi * float(inner.weight)))
                         defect_mass += wi * float(nres.outcome.defect_mass)
+                        open_mass += wi * float(nres.outcome.open_mass)
+                        unexplored_mass += wi * float(nres.outcome.unexplored_mass)
                     else:
                         new_atoms.append(WeightedAtom(value=nres.outcome, weight=wi))
+                elif nres.status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
+                    open_mass += wi
                 else:
                     defect_mass += wi * (nres.failure_mass if nres.failure_mass > 0 else 1.0)
-            out_dist = WeightedDist(atoms=tuple(new_atoms), defect_mass=float(defect_mass))
+            out_dist = WeightedDist(
+                atoms=tuple(new_atoms),
+                defect_mass=float(defect_mass),
+                open_mass=float(open_mass),
+                unexplored_mass=float(unexplored_mass),
+            )
             if not new_atoms:
                 return _finish(
                     EvalResult(
                         outcome=out_dist,
-                        status=OutcomeStatus.PARTIAL_FAILURE,
+                        status=OutcomeStatus.OPEN_PREMISE if open_mass > 0.0 and defect_mass == 0.0 else OutcomeStatus.PARTIAL_FAILURE,
                         trace=tuple(trace),
                         spent=spent,
-                        failure_mass=max(1.0, float(defect_mass)),
+                        failure_mass=max(1.0, float(defect_mass + open_mass + unexplored_mass)),
                     )
                 )
             return _finish(
@@ -1703,18 +2121,53 @@ def eval_incremental_patch(
     *,
     x_old: Any = None,
     x_new: Any = None,
+    target_closure: ClosureVal | None = None,
     primitives: PrimitiveRegistry | None = None,
     store: LifecoreStore | None = None,
     budget: Budget | None = None,
 ) -> EvalResult:
-    """Compute transported incremental result patch(eval(r, x), dy) from a previous EvalResult and EditSpec."""
+    """Compute transported patch(eval(r, x), dy); uncertified transports verify against or fall back to exact eval."""
     old_val = old_result.outcome if isinstance(old_result, EvalResult) else old_result
-    return patch_value(
+    tr = edit.transport
+    is_certified = bool(
+        (isinstance(tr, RetractionTransport) and tr.certified)
+        or (isinstance(tr, dict) and tr.get("certified", False))
+    )
+    patched = patch_value(
         old_val,
-        edit.transport,
+        tr,
         x_old=x_old,
         x_new=x_new,
         primitives=primitives,
         store=store,
         budget=budget,
     )
+    if is_certified:
+        return patched
+
+    cl = target_closure
+    if cl is None and store is not None and edit.target_id in store.records:
+        cl = store.records[edit.target_id].closure
+    if cl is None or x_new is None:
+        return patched
+
+    exact = eval_term(
+        Apply(Value(cl), Value(x_new)),
+        primitives=primitives,
+        store=store,
+        budget=budget,
+    )
+    if exact.status != OutcomeStatus.OK:
+        return exact
+    if patched.status != OutcomeStatus.OK:
+        return replace(exact, trace=exact.trace + (("uncertified_transport_fallback", True),))
+
+    # Compare patched vs exact recomputation cleanly across tensors / scalars / structured values
+    same = False
+    if torch.is_tensor(patched.outcome) and torch.is_tensor(exact.outcome):
+        same = patched.outcome.shape == exact.outcome.shape and bool(torch.allclose(patched.outcome, exact.outcome, atol=1e-5))
+    else:
+        same = patched.outcome == exact.outcome
+    if not same:
+        return replace(exact, trace=exact.trace + (("uncertified_transport_fallback", True),))
+    return patched

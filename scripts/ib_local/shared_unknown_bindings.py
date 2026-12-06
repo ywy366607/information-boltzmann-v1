@@ -970,8 +970,8 @@ def commit(engine, row):
     progress_info = (measure_question_progress(
         engine, state, updated, evidence, admitted=admitted,
         metal_g=row.get('metal_g'), channel=channel) if chain_v2 else None)
-    with archive.db:
-        if chain_v2:
+    if chain_v2:
+        with archive.db:
             record_participation(
                 archive,
                 unknown_id=identity,
@@ -985,29 +985,70 @@ def commit(engine, row):
                 channel=channel,
             )
             save_progress(archive, identity, progress_info['persisted'])
-        if admitted:
-            archive.db.execute('DELETE FROM unknown_evidence WHERE unknown_id=?',(identity,))
-            archive.db.executemany('INSERT INTO unknown_evidence VALUES (?,?,?)',
-                                  ((identity,i,eid) for i,eid in enumerate(ids)))
-            archive.db.execute('UPDATE unknown_bindings SET version=version+1 WHERE id=?',(identity,))
-            archive.db.execute('INSERT OR REPLACE INTO unknown_turns VALUES (?,?,?)',
-                               (eid,identity,engine._shared_question_receipt['version']))
-            commit_use(engine.model,getattr(state,'retention_use',None),
-                       filtered(getattr(updated,'retention_use',None),[f'episode:{x}' for x in ids]))
     if admitted:
+        from scripts.ib_local.lifecore_change import (
+            commit_lifecore_change,
+            get_lifecore_store,
+            persist_lifecore_object,
+        )
+        from scripts.ib_local.lifecore_exec import (
+            EditSpec,
+            LifecycleState,
+            build_unknown_premise_closure,
+        )
+
+        store = get_lifecore_store(archive)
+        u_key = str(identity) if str(identity).startswith('unknown:') else f'unknown:{identity}'
+        part_id = str(
+            engine._shared_question_receipt.get('participant_id')
+            or getattr(engine, '_current_target_participant', None)
+            or 'mother'
+        )
+        u_ver = int(engine._shared_question_receipt['version'])
+        action_anchor = None
+        if getattr(state.binding, 'action', None) is not None and hasattr(engine.model, 'encoder'):
+            action_anchor = engine.model.encoder(state.binding.action.reshape(1, -1))[0].detach().cpu().tolist()
+        if u_key not in store.records:
+            u_init = store.register(
+                u_key,
+                build_unknown_premise_closure(
+                    str(identity),
+                    support_count=max(0, len(ids) - 1),
+                    participant_id=part_id,
+                    action_anchor=action_anchor,
+                    version=u_ver,
+                ),
+                lifecycle=LifecycleState(support_state='supported', call_worth='callable', residency='hot'),
+                version=u_ver,
+                metadata={'participant_id': part_id},
+            )
+            persist_lifecore_object(archive, u_init, clock=int(engine.model.memory.clock))
+        cur_u = store.records[u_key]
+        payload_u = {
+            'unknown_id': identity,
+            'observed_episode': int(eid),
+            'support': len(ids),
+            'episode_ids': [int(x) for x in ids],
+            'question_version': int(engine._shared_question_receipt['version']),
+            'participant_id': part_id,
+            'action_anchor': action_anchor,
+        }
+        commit_lifecore_change(
+            archive,
+            store,
+            EditSpec(
+                target_id=u_key,
+                source_version=int(cur_u.version),
+                edit_kind='bind_unknown_premise',
+                payload=payload_u,
+            ),
+            clock=int(engine.model.memory.clock),
+            outcome_info={'observed_episode': int(eid), 'support': len(ids)},
+        )
+        commit_use(engine.model, getattr(state, 'retention_use', None),
+                   filtered(getattr(updated, 'retention_use', None), [f'episode:{x}' for x in ids]))
         archive._unknown_evidence_cache[identity] = tuple(ids)
         archive._relation_vars_cache.clear()
-        from scripts.ib_local.lifecore_change import record_external_structural_edit
-        record_external_structural_edit(
-            archive,
-            target_id=f'unknown:{identity}',
-            edit_kind='admit_unknown_binding',
-            clock=int(engine.model.memory.clock),
-            source_version=int(engine._shared_question_receipt['version']),
-            target_version=int(engine._shared_question_receipt['version']) + 1,
-            payload={'observed_episode': int(eid), 'support': len(ids)},
-            learner_id='shared_unknown_bindings',
-        )
     q=_row(archive,identity)
     receipt=dict(identity=identity,committed=admitted,version_before=engine._shared_question_receipt['version'],
                 version_after=q['version'],support=len(ids),observed_episode=eid,

@@ -734,6 +734,73 @@ class GenerativeBank(RelationBank):
         for j, (slot, stamp) in enumerate(references[:self.evidence_budget]):
             self.slots[i, j], self.stamps[i, j], self.valid[i, j] = slot, stamp, True
 
+    def _commit_relation_edit(
+        self,
+        archive,
+        *,
+        slot_idx: int,
+        identity: int,
+        edit_kind: str,
+        clock: int,
+        payload: dict,
+        prior_scope: dict | None = None,
+    ) -> None:
+        from scripts.ib_local.lifecore_change import (
+            commit_lifecore_change,
+            get_lifecore_store,
+            persist_lifecore_object,
+        )
+        from scripts.ib_local.lifecore_exec import (
+            EditSpec,
+            LifecycleState,
+            build_scoped_relation_closure,
+        )
+
+        store = get_lifecore_store(archive)
+        rel_key = f'rel_prog:{int(identity)}'
+        if rel_key not in store.records:
+            axes_list, bounds_list, signs_list = [], [], []
+            if prior_scope is not None:
+                v_mask = prior_scope['valid']
+                for k_idx in torch.nonzero(v_mask).flatten().tolist():
+                    axes_list.append(prior_scope['axes'][k_idx].detach().cpu().tolist())
+                    bounds_list.append(float(prior_scope['bounds'][k_idx].item()))
+                    signs_list.append(-float(prior_scope['signs'][k_idx].item()))
+            else:
+                v_mask = self.scope_valid[slot_idx]
+                for k_idx in torch.nonzero(v_mask).flatten().tolist():
+                    axes_list.append(self.scope_axes[slot_idx, k_idx].detach().cpu().tolist())
+                    bounds_list.append(float(self.scope_bounds[slot_idx, k_idx].item()))
+                    signs_list.append(-float(self.scope_signs[slot_idx, k_idx].item()))
+            fam_val = int(self.family[slot_idx]) or int(identity)
+            init_obj = store.register(
+                rel_key,
+                build_scoped_relation_closure(
+                    int(identity),
+                    axes_list,
+                    bounds_list,
+                    signs_list,
+                    family=fam_val,
+                    version=1,
+                ),
+                lifecycle=LifecycleState(support_state='supported', call_worth='callable', residency='hot'),
+                version=1,
+            )
+            persist_lifecore_object(archive, init_obj, clock=int(clock))
+        cur = store.records[rel_key]
+        commit_lifecore_change(
+            archive,
+            store,
+            EditSpec(
+                target_id=rel_key,
+                source_version=int(cur.version),
+                edit_kind=edit_kind,
+                payload=dict(payload),
+            ),
+            clock=int(clock),
+            outcome_info=dict(payload),
+        )
+
     @torch.no_grad()
     def commit(self, model, state, evidence, *, updated=None):
         i, m = state.index, model.memory
@@ -796,16 +863,20 @@ class GenerativeBank(RelationBank):
                 if archive is not None and hasattr(archive, '_law_family_cache'):
                     archive._law_family_cache.clear()
                 if archive is not None:
-                    from scripts.ib_local.lifecore_change import record_external_structural_edit
-                    record_external_structural_edit(
+                    ax_val = plan['axis'].detach().cpu().tolist() if torch.is_tensor(plan['axis']) else plan['axis']
+                    self._commit_relation_edit(
                         archive,
-                        target_id=f'rel_prog:{int(state.identity)}',
-                        edit_kind='split_relation',
+                        slot_idx=i,
+                        identity=int(state.identity),
+                        edit_kind='split_relation_slot',
                         clock=int(m.clock),
-                        source_version=max(1, int(self.version[i]) - 1),
-                        target_version=int(self.version[i]),
-                        payload={'child_identity': int(self.identity[j]), 'axis': int(plan['axis'])},
-                        learner_id='generative_relation_bank',
+                        prior_scope=state.scope,
+                        payload={
+                            'child_identity': int(self.identity[j]),
+                            'axis': ax_val,
+                            'bound': float(plan['bound']),
+                            'sign': -float(plan['sign']),
+                        },
                     )
             else:
                 # Every candidate is causally pinned. Keep all evidence in the
@@ -843,37 +914,23 @@ class GenerativeBank(RelationBank):
                     archive = getattr(model, '_causal_archive', None)
                     if archive is not None:
                         archive.sync()
-                        with archive.db:
-                            rows = archive.db.execute(
-                                "SELECT relation_id, payload FROM relation_program "
-                                "WHERE json_extract(payload, '$.family') IN (?, ?)",
-                                (fam_i, fam_j),
-                            ).fetchall()
-                            for rid_row, raw_p in rows:
-                                pdata = json.loads(raw_p)
-                                if pdata.get('family') != fam:
-                                    pdata['family'] = fam
-                                    archive.db.execute(
-                                        "UPDATE relation_program SET payload=? WHERE relation_id=?",
-                                        (json.dumps(pdata), rid_row),
-                                    )
+                        self._commit_relation_edit(
+                            archive,
+                            slot_idx=i,
+                            identity=int(state.identity),
+                            edit_kind='share_relation_slot',
+                            clock=int(m.clock),
+                            payload={
+                                'other_identity': int(plan['other_identity']),
+                                'family': int(fam),
+                                'old_families': [int(fam_i), int(fam_j)],
+                            },
+                        )
                         if hasattr(archive, '_law_family_cache'):
                             archive._law_family_cache.clear()
                     if getattr(model, 'joint_relation_update_revision', 1) >= 2:
                         from scripts.ib_local.joint_relation_update import share_variables
                         share_variables(model, state.identity, plan['other_identity'])
-                    if archive is not None:
-                        from scripts.ib_local.lifecore_change import record_external_structural_edit
-                        record_external_structural_edit(
-                            archive,
-                            target_id=f'rel_prog:{int(state.identity)}',
-                            edit_kind='share_relation',
-                            clock=int(m.clock),
-                            source_version=max(1, int(self.version[i]) - 1),
-                            target_version=int(self.version[i]),
-                            payload={'other_identity': int(plan['other_identity']), 'family': int(fam)},
-                            learner_id='generative_relation_bank',
-                        )
                 else:
                     if canonical:install_episode_ids(self,model,j,identities)
                     else:self._install_refs(j, refs)
@@ -885,16 +942,13 @@ class GenerativeBank(RelationBank):
                         share_variables(model,state.identity,plan['other_identity'])
                     archive = getattr(model, '_causal_archive', None)
                     if archive is not None:
-                        from scripts.ib_local.lifecore_change import record_external_structural_edit
-                        record_external_structural_edit(
+                        self._commit_relation_edit(
                             archive,
-                            target_id=f'rel_prog:{int(state.identity)}',
-                            edit_kind='share_relation',
+                            slot_idx=i,
+                            identity=int(state.identity),
+                            edit_kind='share_relation_slot',
                             clock=int(m.clock),
-                            source_version=max(1, int(self.version[i]) - 1),
-                            target_version=int(self.version[i]),
                             payload={'other_identity': int(plan['other_identity']), 'family': int(self.family[i])},
-                            learner_id='generative_relation_bank',
                         )
         if canonical:
             from scripts.ib_local.relation_retention_use import commit as commit_use, filtered

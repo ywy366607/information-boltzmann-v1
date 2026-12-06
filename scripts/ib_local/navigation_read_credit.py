@@ -73,16 +73,28 @@ def settle_read_credit(memory):
     total = torch.zeros_like(memory.read_credit_mean)
     count = torch.zeros_like(memory.read_credit_count)
     stale = 0
+    law_credits: dict[str, float] = {}
+    law_map = getattr(memory, '_lifecore_law_slot_map', None) or {}
     for receipt in receipts:
         if receipt.bias.grad is None:
             continue  # This read did not participate in this backward's loss.
-        same = memory.read_credit_version[receipt.slots] == receipt.versions
-        valid = receipt.valid & same & memory.occupied[receipt.slots]
-        stale += int((receipt.valid & ~same).sum())
+        ep_mask = receipt.valid & (receipt.slots >= 0)
+        ep_slots = receipt.slots.clamp_min(0)
+        same = memory.read_credit_version[ep_slots] == receipt.versions
+        valid = ep_mask & same & memory.occupied[ep_slots]
+        stale += int((ep_mask & ~same).sum())
         credit = -receipt.bias.grad.detach()
         if not torch.isfinite(credit).all():
             raise FloatingPointError('nonfinite retrieved-record credit')
-        index = receipt.slots[valid]
+        law_mask = receipt.valid & (receipt.slots < 0)
+        if bool(law_mask.any()) and law_map:
+            l_slots = receipt.slots[law_mask].reshape(-1).tolist()
+            l_grads = credit.reshape_as(receipt.slots)[law_mask].reshape(-1).tolist()
+            for l_sid, l_val in zip(l_slots, l_grads):
+                oid = law_map.get(int(l_sid))
+                if oid is not None:
+                    law_credits[oid] = law_credits.get(oid, 0.0) + float(l_val)
+        index = ep_slots[valid]
         if index.numel():
             # Repeated slot IDs need a fixed reduction order on CUDA as well
             # as CPU; floating-point atomic scatter would break exact resume.
@@ -91,6 +103,15 @@ def settle_read_credit(memory):
             reduced = torch.segment_reduce(credit[valid][order], 'sum', lengths=lengths)
             total[unique] += reduced
             count[unique] += lengths
+    if law_credits:
+        store = getattr(memory, '_lifecore_store_ref', None)
+        if store is not None:
+            from scripts.ib_local.lifecore_change import update_lifecore_usage
+
+            arch_ref = getattr(memory, '_lifecore_archive_ref', None)
+            clk = int(getattr(memory, 'clock', 0))
+            for oid, g_delta in law_credits.items():
+                update_lifecore_usage(arch_ref, store, oid, clock=clk, gdn_read_credit_delta=g_delta)
     touched = count > 0
     new_count = memory.read_credit_count[touched] + count[touched]
     if bool((new_count <= memory.read_credit_count[touched]).any()):

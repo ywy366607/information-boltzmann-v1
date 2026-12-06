@@ -176,12 +176,123 @@ def refresh_workset(engine):
         extra = candidates[(~torch.isin(candidates, baseline)) & memory.occupied[candidates] &
                            (memory.read_credit_count[candidates] > 0) &
                            (memory.read_credit_mean[candidates] > 0)]
-        chosen = torch.cat((baseline, extra[:field.slots-len(baseline)]))
+
+        from scripts.ib_local.experience_consolidation import bounded_preference, consolidates_reads
+        base_pref = bounded_preference(memory) if consolidates_reads(memory) else memory.read_credit_mean.tanh()
+
+        # S03 finite-degree-of-freedom metabolism: inject hot D_exec laws into freed workspace slots
+        archive = getattr(owner, '_causal_archive', None)
+        law_slot_specs = []
+        from scripts.ib_local.revision_rules import Revision, revision_of, inherited_model_revision
+        use_lifecore = (
+            archive is not None
+            and max(revision_of(engine), revision_of(owner), inherited_model_revision(owner)) >= Revision.GENERATIVE_DISCOVERY
+        )
+        if use_lifecore:
+            from scripts.ib_local.lifecore_change import get_lifecore_store
+            from scripts.ib_local.relation_discovery import _body_mother_prior, predict_discovered
+
+            store = get_lifecore_store(archive)
+            active_laws = [
+                o for rid, o in sorted(store.records.items())
+                if rid.startswith('disc_rel:')
+                and o.lifecycle.call_worth == 'callable'
+                and o.lifecycle.support_state in ('supported', 'scoped')
+                and o.lifecycle.residency == 'hot'
+            ]
+            free_from_base = 0
+            if active_laws and len(baseline) > 0:
+                b_occ = memory.occupied[baseline]
+                if bool(b_occ.any()):
+                    sb = owner.encoder(memory.source[baseline])
+                    ab = owner.encoder(memory.action[baseline])
+                    yb = owner.encoder(memory.mother_next[baseline])
+                    pb = _body_mother_prior(owner, sb, ab) if hasattr(owner, 'long_predictor') else torch.zeros_like(sb)
+                    rb = yb - pb
+                    db = predict_discovered(owner, archive, sb, ab)
+                    eb = rb.square().sum(-1)
+                    ea = (rb - db).square().sum(-1)
+                    kappa_b = (1.0 - ea / (eb + 1e-6)).clamp(0.0, 1.0)
+                    comp_mask = b_occ & (kappa_b >= 0.5) & (eb > 1e-6)
+                    if bool(comp_mask.any()):
+                        free_from_base = int(comp_mask.sum().item())
+                        baseline = torch.cat((baseline[~comp_mask], baseline[comp_mask]))
+
+            if active_laws and extra.numel() > 0:
+                s_c = owner.encoder(memory.source[extra])
+                a_c = owner.encoder(memory.action[extra])
+                y_c = owner.encoder(memory.mother_next[extra])
+                prior_c = _body_mother_prior(owner, s_c, a_c) if hasattr(owner, 'long_predictor') else torch.zeros_like(s_c)
+                r_before = y_c - prior_c
+                d_pred = predict_discovered(owner, archive, s_c, a_c)
+                err_b = r_before.square().sum(-1)
+                err_a = (r_before - d_pred).square().sum(-1)
+                kappa_extra = (1.0 - err_a / (err_b + 1e-6)).clamp(0.0, 1.0)
+                keep_extra = extra[kappa_extra < 0.5]
+                extra = keep_extra if keep_extra.numel() > 0 else extra[:0]
+
+            if active_laws:
+                uncompressed_base = max(0, int(len(baseline)) - free_from_base)
+                room = max(0, min(8, field.slots - uncompressed_base))
+                selected_laws = active_laws[:room]
+                # Ephemeral slot map for GDN backward settle_read_credit routing
+                law_map = {}
+                memory._lifecore_law_slot_map = law_map
+                memory._lifecore_store_ref = store
+                memory._lifecore_archive_ref = archive
+                if selected_laws and hasattr(owner.encoder, 'weight'):
+                    ew = owner.encoder.weight
+                    ew_ver = int(getattr(ew, '_version', 0))
+                    pc = getattr(owner, '_lifecore_pinv_cache', None)
+                    if pc is None or pc[0] != ew_ver or pc[1].device != ew.device or pc[1].dtype != ew.dtype:
+                        w_cpu = ew.detach().to(device='cpu', dtype=torch.float64)
+                        gram = w_cpu @ w_cpu.T + 1e-6 * torch.eye(w_cpu.shape[0], dtype=torch.float64)
+                        pinv = (w_cpu.T @ torch.linalg.inv(gram)).to(device=ew.device, dtype=ew.dtype)
+                        owner._lifecore_pinv_cache = (ew_ver, pinv)
+                    else:
+                        pinv = pc[1]
+                    q_s0 = owner.encoder(memory.source[:1])
+                    q_a0 = owner.encoder(memory.action[:1])
+                    for idx_l, law_obj in enumerate(selected_laws):
+                        slot_id = -(idx_l + 1)
+                        law_map[slot_id] = law_obj.obj_id
+                        # Canonical lifted 4-tuple anchors representing this law across GDN layers
+                        mu = law_obj.metadata.get('mu_in')
+                        if mu is not None and len(mu) >= q_s0.shape[-1]:
+                            z_s = q_s0.new_tensor(mu[:q_s0.shape[-1]]).reshape(1, -1)
+                        else:
+                            z_s = q_s0
+                        z_shift = predict_discovered(owner, archive, z_s, q_a0)
+                        z_y = z_s + z_shift
+                        anc = torch.cat([z_s @ pinv.T, q_a0 @ pinv.T, z_y @ pinv.T, z_y @ pinv.T], dim=0)
+                        st_u = store.usage_stats.get(law_obj.obj_id, {})
+                        pref_v = float(math.tanh(float(st_u.get('cumulative_post_gain', 0.0)) + float(st_u.get('gdn_read_credit', 0.0))))
+                        law_slot_specs.append((slot_id, int(law_obj.version), anc, pref_v))
+
+        ep_cap = field.slots - len(law_slot_specs)
+        chosen = torch.cat((baseline[:ep_cap], extra[:max(0, ep_cap - len(baseline[:ep_cap]))]))
         active = memory.occupied[chosen]
-        padding = field.slots-len(chosen)
-        slots = torch.cat((chosen, chosen.new_zeros(padding)))
-        valid = torch.cat((active, active.new_zeros(padding)))
-    versions = memory.read_credit_version[slots]
+        pad_len = max(0, ep_cap - len(chosen))
+        ep_slots = torch.cat((chosen, chosen.new_zeros(pad_len)))
+        ep_valid = torch.cat((active, active.new_zeros(pad_len)))
+        ep_versions = memory.read_credit_version[ep_slots]
+        ep_prefs = base_pref[ep_slots].clone()
+
+        if law_slot_specs:
+            l_ids = torch.tensor([x[0] for x in law_slot_specs], device=ep_slots.device, dtype=ep_slots.dtype)
+            l_vers = torch.tensor([x[1] for x in law_slot_specs], device=ep_versions.device, dtype=ep_versions.dtype)
+            l_val = torch.ones(len(law_slot_specs), device=ep_valid.device, dtype=ep_valid.dtype)
+            l_prefs = torch.tensor([x[3] for x in law_slot_specs], device=ep_prefs.device, dtype=ep_prefs.dtype)
+            slots = torch.cat((ep_slots, l_ids))
+            versions = torch.cat((ep_versions, l_vers))
+            valid = torch.cat((ep_valid, l_val))
+            pref_final = torch.cat((ep_prefs, l_prefs))
+        else:
+            slots = ep_slots
+            versions = ep_versions
+            valid = ep_valid
+            pref_final = ep_prefs
+
     same = ((slots[:, None] == field.slots_id[None]) &
             (versions[:, None] == field.versions[None]) & field.valid[None] & valid[:, None])
     # Stable identities, not similarity, are used for state transport.
@@ -193,13 +304,22 @@ def refresh_workset(engine):
     work = old[:, :, index]*retained[None, None, :, None]
     engine.recurrent = torch.cat((engine.recurrent[..., :physical], work.flatten(2)), -1)
     field.slots_id.copy_(slots); field.versions.copy_(versions); field.valid.copy_(valid)
+    ep_count = len(ep_slots) if field.admission != 'legacy' else len(slots)
     for i, name in enumerate(('source', 'action', 'successor', 'long_successor')):
-        field.anchors[i].copy_(getattr(memory, name)[slots])
-    from scripts.ib_local.experience_consolidation import bounded_preference, consolidates_reads
-    preference = bounded_preference(memory) if consolidates_reads(memory) else memory.read_credit_mean.tanh()
-    field.preference.copy_(preference[slots])
+        buf_ep = getattr(memory, name)[slots[:ep_count].clamp_min(0)]
+        field.anchors[i, :ep_count].copy_(buf_ep)
+    if field.admission != 'legacy' and law_slot_specs:
+        for idx_l, (_sid, _ver, anc, _pv) in enumerate(law_slot_specs):
+            pos = ep_count + idx_l
+            field.anchors[:, pos].copy_(anc)
+        field.preference.copy_(pref_final)
+    else:
+        from scripts.ib_local.experience_consolidation import bounded_preference, consolidates_reads
+        preference = bounded_preference(memory) if consolidates_reads(memory) else memory.read_credit_mean.tanh()
+        field.preference.copy_(preference[slots.clamp_min(0)])
     return dict(valid=int(valid.sum()), retained=int(retained.sum()),
                 slots=slots.cpu().tolist(), versions=versions.cpu().tolist(),
+                law_slots=len(law_slot_specs),
                 candidates=field.candidate_limit, capacity=field.slots, admission=field.admission)
 
 

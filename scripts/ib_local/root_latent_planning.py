@@ -182,13 +182,33 @@ def plan_root_intent(engine, h: torch.Tensor, context: torch.Tensor) -> torch.Te
     max_novelty = float(novelty.max())
     bank_n = len(getattr(engine, 'latent_action_bank', {}).get('records', []))
 
-    # Calibrated Teacher-Escalation Gate (Theorems 2 & 3).
+    # Calibrated Teacher-Escalation Gate driven by residual compression & epistemic open mass.
+    kappa, open_m = (0.0, 0.0)
+    from scripts.ib_local.revision_rules import Revision, revision_of
+    if revision_of(engine) >= Revision.GENERATIVE_DISCOVERY:
+        arch = getattr(model, '_causal_archive', None)
+        if arch is not None:
+            from scripts.ib_local.relation_discovery import residual_compression_ratio
+            s_enc = model.encoder(pre) if hasattr(model, 'encoder') else pre
+            kappa, open_m = residual_compression_ratio(model, arch, source_enc=s_enc)
+    f_open = (forecast.get('path') or {}).get('mother', {}).get('open_mass')
+    if f_open is not None and selected_idx < len(f_open):
+        open_m = max(open_m, float(f_open[selected_idx]))
+    has_open_q = bool(
+        getattr(getattr(engine, '_program_question_state', None), 'binding', None) is not None
+        and getattr(engine._program_question_state.binding, 'open', False)
+    )
+    eff_novelty = sel_novelty + open_m * math.log(2)
+    unexplained = max(0.25, 1.0 - kappa)
+    eff_full_every = max(1, int(round(int(st['full_search_every']) / unexplained)))
     escalate_reason = None
-    if bank_n < int(st['min_bank_records']):
+    if has_open_q or open_m > 0.0:
+        escalate_reason = 'open_premise_unknown'
+    elif bank_n < int(st['min_bank_records']):
         escalate_reason = 'cold_bank'
-    elif decision_idx % int(st['full_search_every']) == 0:
+    elif decision_idx % eff_full_every == 0:
         escalate_reason = 'periodic_calibration'
-    elif sel_novelty > float(st['novelty_threshold']):
+    elif eff_novelty > float(st['novelty_threshold']):
         escalate_reason = 'high_novelty'
     elif top_margin < float(st['margin_threshold']):
         escalate_reason = 'narrow_margin'
@@ -296,8 +316,21 @@ def teacher_budget(engine, menu: list[dict], decision_values, default_budget: in
         st['teacher_budget_0'] = int(st['teacher_budget_0']) + 1
         return 0
 
-    # Theorem 2: guaranteed bounded periodic calibration & cold-start calibration.
-    if int(st['teacher_checks_seen']) < 2 or (t_idx % int(st['teacher_cal_every']) == 0):
+    kappa, open_m = (0.0, 0.0)
+    from scripts.ib_local.revision_rules import Revision, revision_of
+    if revision_of(engine) >= Revision.GENERATIVE_DISCOVERY:
+        arch = getattr(engine.model, '_causal_archive', None)
+        if arch is not None:
+            from scripts.ib_local.relation_discovery import residual_compression_ratio
+            kappa, open_m = residual_compression_ratio(engine.model, arch)
+    has_open_q = bool(
+        getattr(getattr(engine, '_program_question_state', None), 'binding', None) is not None
+        and getattr(engine._program_question_state.binding, 'open', False)
+    )
+    eff_teacher_every = max(1, int(round(int(st['teacher_cal_every']) / max(0.25, 1.0 - kappa))))
+
+    # Theorem 2: guaranteed bounded periodic calibration, cold-start calibration, or open unknown escalation.
+    if has_open_q or open_m > 0.0 or int(st['teacher_checks_seen']) < 2 or (t_idx % eff_teacher_every == 0):
         b = min(int(default_budget), 2)
         if b >= 2:
             st['teacher_budget_2'] = int(st['teacher_budget_2']) + 1
