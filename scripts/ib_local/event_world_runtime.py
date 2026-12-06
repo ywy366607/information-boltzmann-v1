@@ -229,15 +229,9 @@ def _condition_use_values(engine, context, actions, *, response_means=None, resp
             d = dict(d, mean=means)
         if revision_of(engine) >= Revision.ACQUISITION_FUTURE:
             current, future = expected(engine, state, sources, actions, d, facts, return_future=True)
-            open_m = d.get('open_mass')
-            if open_m is not None:
-                current = current + open_m.to(current) * math.log(2)
             values = 10*calibrated(engine, current) + float(engine.gamma)*future
         else:
             current = expected(engine, state, sources, actions, d, facts)
-            open_m = d.get('open_mass')
-            if open_m is not None:
-                current = current + open_m.to(current) * math.log(2)
             values = 10*calibrated(engine, current)
     if not bool(torch.isfinite(values).all()):
         raise FloatingPointError('nonfinite pre-speech condition use')

@@ -571,6 +571,7 @@ def run_discovered_dexec_fold(
         is_deferred = (obj.lifecycle.call_worth == 'deferred_uneconomical') and (rid != force_eval_id)
         is_falsified = obj.lifecycle.support_state == 'falsified'
 
+        evaluated = None
         if is_falsified or (is_deferred and rid not in needed_by_active_child):
             shift = torch.zeros_like(source_enc)
             in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
@@ -590,6 +591,7 @@ def run_discovered_dexec_fold(
                 strict_legacy_revocation=strict_legacy_revocation,
                 _is_root=False,
             )
+            evaluated = step_res
             if step_res.status == OutcomeStatus.FALSIFIED_PREMISE:
                 shift = torch.zeros_like(source_enc)
                 in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
@@ -670,26 +672,7 @@ def run_discovered_dexec_fold(
                 if is_deferred:
                     shift = torch.zeros_like(source_enc)
                     in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
-                dist_meta = {
-                    'surviving_mass': wdist.surviving_mass(),
-                    'defect_mass': float(wdist.defect_mass),
-                    'open_mass': float(wdist.open_mass),
-                    'unexplored_mass': float(wdist.unexplored_mass),
-                    'conditional_mean': wdist.conditional_mean(),
-                    'variance': wdist.variance(),
-                }
-                if track_usage:
-                    store.record_usage(
-                        rid, last_open_mass=float(wdist.open_mass), last_defect_mass=float(wdist.defect_mass),
-                    )
-                out_dict = {
-                    'record': rec,
-                    'in_scope': in_scope,
-                    'shift': shift,
-                    'native_dexec': True,
-                    'defect_mass': float(wdist.defect_mass),
-                    'dist_meta': dist_meta,
-                }
+                out_dict = {'record': rec, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
             elif torch.is_tensor(step_res.outcome):
                 shift = step_res.outcome.to(source_enc)
                 if shift.ndim == 1:
@@ -728,10 +711,20 @@ def run_discovered_dexec_fold(
                 prior_delta=cur_delta.clone(),
                 status=out_dict.get('status', OutcomeStatus.OK),
             )
-            if 'open_premise' in out_dict:
-                trace_entry['open_premise'] = out_dict['open_premise']
-            if 'dist_meta' in out_dict:
-                trace_entry['dist_meta'] = out_dict['dist_meta']
+            if evaluated is not None:
+                outcome = evaluated.outcome
+                trace_entry['evaluation_version'] = obj.version
+                if isinstance(outcome, WeightedDist):
+                    trace_entry['dist_meta'] = {
+                        'surviving_mass': outcome.surviving_mass(),
+                        'defect_mass': outcome.defect_mass,
+                        'open_mass': outcome.open_mass,
+                        'unexplored_mass': outcome.unexplored_mass,
+                        'conditional_mean': outcome.conditional_mean(),
+                        'variance': outcome.variance(conditional=True),
+                    }
+                elif evaluated.status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
+                    trace_entry['open_premise'] = outcome
             traces.append(trace_entry)
         return {'comp_buf': cur_comp, 'delta_total': cur_delta + shift}
 
@@ -842,81 +835,73 @@ def evaluate_single_law(
 
 
 @torch.no_grad()
-def predict_discovered(model, archive, source_enc: torch.Tensor, action_enc: torch.Tensor, *,
-                       exclude_id: str | None = None) -> torch.Tensor:
-    if getattr(model, '_isolate_discovered_relations', False) or archive is None or source_enc.numel() == 0:
-        return torch.zeros_like(source_enc)
+def evaluate_discovered(model, archive, source_enc, action_enc, *, premise=None, effects=True, exclude_id=None):
+    """One application supplies the residual and, when requested, its partial effects.
+
+    Related computations use this same fold. An open binding is supplied by
+    the caller's actual concern, not chosen from the archive's resident objects.
+    """
+    shift = torch.zeros_like(source_enc)
+    n = len(source_enc)
+    variance = source_enc.new_zeros((n, 1))
+    open_mass = source_enc.new_zeros(n)
+    premises = []
+    result = dict(shift=shift, variance=variance, open_mass=open_mass, premises=premises)
+    if getattr(model, '_isolate_discovered_relations', False) or archive is None or not source_enc.numel():
+        return result
     records = _load_records(archive, active_only=True)
-    if not records:
-        return torch.zeros_like(source_enc)
-    return evaluate_relations(model, records, source_enc, action_enc, exclude_id=exclude_id)
-
-
-@torch.no_grad()
-def predict_discovered_with_epistemic(
-    model,
-    archive,
-    source_enc: torch.Tensor,
-    action_enc: torch.Tensor,
-    *,
-    exclude_id: str | None = None,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Return (delta_mean, law_variance[:, None], open_mass[:]) directly from D_exec traces & unknown closures."""
-    n = int(source_enc.shape[0])
-    dev, dt = source_enc.device, source_enc.dtype
-    zeros_var = torch.zeros((n, 1), device=dev, dtype=dt)
-    zeros_open = torch.zeros((n,), device=dev, dtype=dt)
-    if getattr(model, '_isolate_discovered_relations', False) or archive is None or source_enc.numel() == 0:
-        return torch.zeros_like(source_enc), zeros_var, zeros_open
+    if records and not effects:
+        result["shift"] = evaluate_relations(model, records, source_enc, action_enc, exclude_id=exclude_id)
+    if not effects:
+        return result
 
     from scripts.ib_local.lifecore_change import get_lifecore_store
-    from scripts.ib_local.lifecore_exec import Apply, Budget, Value, WeightedDist, eval_term
-
-    records = _load_records(archive, active_only=True)
-    store = get_lifecore_store(archive, discovered_records=records if records else None)
-    unknown_objs = [
-        o for oid, o in store.records.items()
-        if oid.startswith('unknown:')
-        and o.lifecycle.call_worth == 'callable'
-        and o.lifecycle.support_state in ('supported', 'scoped')
-        and o.lifecycle.residency == 'hot'
-    ][:16]
-    if not records and not unknown_objs:
-        return torch.zeros_like(source_enc), zeros_var, zeros_open
+    from scripts.ib_local.lifecore_exec import Apply, Budget, OutcomeStatus, Value, VersionRef, WeightedDist, eval_term
 
     if records:
-        delta, _, _, _, traces = evaluate_relations(
+        result["shift"], _, _, _, traces = evaluate_relations(
             model, records, source_enc, action_enc, exclude_id=exclude_id, return_all=True,
         )
-        for tr in traces:
-            dm = tr.get('dist_meta') or {}
-            var_val = float(dm.get('variance', 0.0))
-            dm_open = float(dm.get('open_mass', 0.0))
-            st_open = float(store.usage_stats.get(str(tr['record']['id']), {}).get('last_open_mass', 0.0))
-            has_open_p = isinstance(tr.get('open_premise'), dict)
-            if var_val > 0.0:
-                zeros_var[tr['in_scope'], 0] += var_val
-            if dm_open > 0.0 or has_open_p:
-                zeros_open += dm_open if dm_open > 0.0 else 0.5
-            elif st_open > 0.0:
-                zeros_open += st_open
-    else:
-        delta = torch.zeros_like(source_enc)
+        for trace in traces:
+            partial = trace.get('dist_meta') or {}
+            conditional_var = partial.get('variance', 0.0)
+            if conditional_var > 0.0:
+                variance[trace['in_scope'], 0] += conditional_var
+            if partial or 'open_premise' in trace:
+                # Different laws can refer to the same missing condition.
+                # Report a lower bound on the unresolved union; keep each
+                # effect and version for a caller that can actually resolve it.
+                mass = float(partial.get("open_mass", "open_premise" in trace))
+                open_mass.clamp_min_(mass)
+                premises.append(dict(
+                    object_id=trace['record']['id'], version=trace['evaluation_version'],
+                    status=trace['status'], open_mass=mass,
+                    defect_mass=float(partial.get('defect_mass', 0.0)),
+                    unexplored_mass=float(partial.get('unexplored_mass', 0.0)),
+                    unresolved=trace.get('open_premise'),
+                ))
 
-    if unknown_objs:
-        for b in range(n):
-            ctx_val = Value({'s': source_enc[b], 'a': action_enc[b]})
-            for uo in unknown_objs:
-                u_res = eval_term(
-                    Apply(Value(uo.closure), ctx_val),
-                    {},
-                    store=store,
-                    budget=Budget(max_steps=32),
-                )
-                if isinstance(u_res.outcome, WeightedDist) and u_res.outcome.open_mass > 0.0:
-                    zeros_open[b] += float(u_res.outcome.open_mass)
+    if premise is not None:
+        store = get_lifecore_store(archive)
+        ref = VersionRef(premise.identity, 1)
+        obj, status = store.resolve(ref, strict_legacy_revocation=False)
+        if status == OutcomeStatus.OK and obj is not None:
+            for i, (source, action) in enumerate(zip(source_enc, action_enc, strict=True)):
+                branch = eval_term(Apply(Value(ref), Value({'s': source, 'a': action})),
+                                   store=store, budget=Budget(max_steps=32, withheld_refs=frozenset(
+                                       (exclude_id,) if exclude_id is not None else ())))
+                if isinstance(branch.outcome, WeightedDist):
+                    mass = branch.outcome.open_mass
+                    open_mass[i].clamp_min_(mass)
+                    premises.append(dict(object_id=obj.obj_id, version=obj.version, row=i,
+                                         role=premise.port.value, status=branch.status, open_mass=mass))
+    return result
 
-    return delta, zeros_var, zeros_open
+
+def predict_discovered(model, archive, source_enc, action_enc, *, exclude_id=None):
+    return evaluate_discovered(
+        model, archive, source_enc, action_enc, effects=False, exclude_id=exclude_id,
+    )["shift"]
 
 
 @torch.no_grad()
@@ -1009,8 +994,8 @@ def residual_compression_ratio(
 
 
 def _body_mother_prior(model, s: torch.Tensor, a: torch.Tensor) -> torch.Tensor:
-    prior = model.long_predictor(torch.cat((s, a), -1))
-    return prior + model.mother_from_boundary(prior)
+    from scripts.ib_local.causal_relation_program import transition_prior
+    return transition_prior(model, s, a, kind=Port.RESPONSE)
 
 
 def _recent_valid_episodes(archive, limit: int = 24) -> list[dict]:

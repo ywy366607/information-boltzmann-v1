@@ -87,6 +87,22 @@ def test_actual_variable_binding_is_shared_and_type_checked():
               unknown:PortValue(torch.tensor(7.),{'actual':True})}
     values,trace=execute(calls,bindings,generators)
     assert trace[0][1].tensor==3 and values[unknown].tensor==7 and values[later].tensor==14
+    # Use the very same graph after a real value fills the typed port.
+    # Every consumer sees the observation, and its generator is bypassed.
+    from dataclasses import replace
+    supplied = (replace(calls[0], use_supplied=True), calls[1])
+    generated = []
+
+    def predict(s, a):
+        generated.append(1)
+        return PortValue(s.tensor + a.tensor, {})
+
+    generators[MOTHER.name] = predict
+    observed, observed_trace = execute(supplied, bindings, generators)
+    imagined, _ = execute(supplied, {k: v for k, v in bindings.items() if k != unknown}, generators)
+    assert observed[later].tensor == 14 and imagined[later].tensor == 6
+    assert observed_trace[0][1].metadata["actual"]
+    assert generated == [1]
     with pytest.raises(ValueError):
         execute((Call(MOTHER,(action,condition),unknown),),bindings,generators)
 

@@ -5,10 +5,11 @@
 - On-demand deferred parent dependencies, ExecType checking, refine_guard reversal_count, certified transport fallback
 - Genuine STRUCTURAL_LEARNER_ID commit (zero record_external_structural_edit)
 - Autonomous higher-order Guard D_exec law discovery from episodes & live meta-learner self-adaptation
-- Cross-organ S03 finite-degree-of-freedom release (PastPresentField law injection & episode eviction + GDN settle_read_credit + ALIF plasticity + RootLatentPlanning + Gaze open_mass bonus).
+- Cross-organ S03 finite-degree-of-freedom release (PastPresentField law injection & episode eviction + GDN settle_read_credit + ALIF plasticity + RootLatentPlanning + typed open premise).
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 import sqlite3
 from types import SimpleNamespace
@@ -214,6 +215,10 @@ def test_immutable_semantic_versions_atomic_rollback_types_and_certified_transpo
 
 
 def test_weighted_dist_integral_vs_conditional_mean_open_unexplored_and_deferred_parent(tmp_path):
+    open_only = WeightedDist(atoms=(), open_mass=0.5, unexplored_mass=0.5)
+    assert open_only.variance(conditional=True) == 0.0
+    assert open_only.variance() == 1.0
+
     # 1. Explicit contrast: 20% * 10 + 80% fail => conditional_mean=10.0, weighted_integral=2.0
     w = Weighted(
         arms=(Value(torch.tensor([10.0])), Guard(Value(False), Value(torch.tensor([999.0])), None)),
@@ -435,13 +440,13 @@ def test_s03_cross_organ_degree_of_freedom_release_gdn_workset_planning_alif(tmp
     b_relaxed = teacher_budget(engine, [{"priority": 0.1}], torch.tensor([10.0, 0.0]), default_budget=2)
     assert b_relaxed == 0
 
-    # Executable unknown:* D_exec closure injects open_mass naturally into mechanism() AND wakes planning
+    # Apply the open premise of this concern; unrelated and dormant ones do not drive the whole body.
     u_cl = build_unknown_premise_closure("unknown:1", support_count=1, participant_id="mother", action_anchor=[1.0, 0.0, 0.0, 0.0])
     u_obj = store.register("unknown:1", u_cl, lifecycle=LifecycleState(support_state="supported", call_worth="callable", residency="hot"))
     persist_lifecore_object(arch, u_obj, clock=102)
     store.usage_stats.pop("__compression_cache__", None)
 
-    from scripts.ib_local.causal_relation_program import RelationState
+    from scripts.ib_local.causal_relation_program import RelationState, Variable, Port
 
     rel_st = RelationState(
         identity=1,
@@ -455,12 +460,16 @@ def test_s03_cross_organ_degree_of_freedom_release_gdn_workset_planning_alif(tmp
     )
     q_match = torch.tensor([[1.0, 0.0, 0.0, 0.0]])
     q_other = torch.tensor([[0.0, 1.0, 0.0, 0.0]])
-    d_match = mechanism(model, rel_st, q_match, q_match, ridge=0.1)
-    d_other = mechanism(model, rel_st, q_other, q_other, ridge=0.1)
+    base = mechanism(model, rel_st, q_match, q_match, ridge=0.1)
+    bound = replace(rel_st, binding=Variable("unknown:1", Port.MOTHER))
+    d_match = mechanism(model, bound, q_match, q_match, ridge=0.1)
+    d_other = mechanism(model, bound, q_other, q_other, ridge=0.1)
+    assert float(base["open_mass"][0]) == 0.0
     assert float(d_match["open_mass"][0]) == pytest.approx(0.5, abs=1e-5)
-    assert "open_mass" not in d_other  # orthogonal action anchor stays neutral!
+    assert d_match["open_premises"][0]["version"] == u_obj.version
+    assert float(d_other["open_mass"][0]) == 0.0
 
     st_rlp["teacher_decisions"] = 5
     b_open = teacher_budget(engine, [{"priority": 0.1}], torch.tensor([10.0, 0.0]), default_budget=2)
-    assert b_open == 2
+    assert b_open == 0  # Remaining unknown mass is not a payoff or a rank-flip witness.
     arch.db.close()

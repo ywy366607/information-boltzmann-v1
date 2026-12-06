@@ -318,18 +318,23 @@ def observed(engine, receipt, slot, merged):
     archive = engine.model._causal_archive
     archive.sync()
     identity = f"episode:{archive.hot[str(slot)]['id']}"
-    from scripts.ib_local.causal_relation_program import is_response_port
-    cur_pid = None
-    if getattr(state := p.get('settlement_state', p['state']), 'admission_contract', None):
-        cur_pid = state.admission_contract.get('participant_id')
+    # The saved question identifies the concern; the real reply selects its
+    # current committed source. Scoring is a projection of the same revision.
+    prepared = p.get('settlement_state', p['state'])
+    current_state = getattr(engine, '_program_question_state', None)
+    common_source = current_state is not None and current_state.binding == prepared.binding
+    full_state = current_state if common_source else prepared
+    state = score_state(full_state)
+    cur_pid = (state.admission_contract or {}).get('participant_id')
     if event is not None:
         incoming = event
     else:
         incoming = Evidence(memory.source[slot:slot+1], memory.action[slot:slot+1],
             target.reshape(1, -1), Port.MOTHER, True, slot=slot,
             stamp=int(memory.last_write[slot]), fact_id=identity, participant_id=cur_pid)
-    updated = revise(state, incoming, model=engine.model)
-    admission = getattr(updated, 'evidence_admission', None)
+    successor = revise(full_state, incoming, model=engine.model)
+    updated = score_state(successor)
+    admission = updated.evidence_admission
     admitted = True if admission is None else bool(admission.get('admitted', True))
     before = score_scope(engine, state, p['facts'])
     after = score_scope(engine, updated, p['facts']) if admitted else before
@@ -343,7 +348,8 @@ def observed(engine, receipt, slot, merged):
         before=before.clone(), after=after.clone(), supports=supports,
         evidence_admitted=admitted, admission=admission, new_concern_opening=new_concern_opening,
         source=incoming.source.clone(), action=incoming.action.clone(), outcome=incoming.outcome.clone(),
-        retention_use=getattr(updated,'retention_use',None))
+        retention_use=getattr(updated,'retention_use',None),
+        source_binding=full_state.binding, successor=successor if common_source else None)
     from scripts.ib_local.relation_retention_use import finish_fresh
     reference_report = {}
     if 'fresh_references' in p:
@@ -374,46 +380,40 @@ def verify_commit(engine, revision):
             raise RuntimeError('finite U committed without its settlement receipt')
         return
     from scripts.ib_local.causal_relation_program import is_response_port
-    expected_admitted = bool(p.get('evidence_admitted', True))
-    if not expected_admitted:
-        if revision.get('committed', False) or revision.get('evidence_admitted', False):
-            raise RuntimeError('paid finite U and persisted evidence admission differ')
-        from scripts.ib_local.shared_unknown_bindings import _supports
-        archive = engine.model._causal_archive
-        supports = _supports(archive, revision['identity'])
-        actual_ids = {f.fact_id for f in supports if is_response_port(f.kind)}
-        if actual_ids != set(p['supports']):
-            raise RuntimeError('rejected finite U altered persisted constraints')
-        after = score_scope(engine, replace(p['state'], constraints=supports, extra=()), p['facts'])
-        torch.testing.assert_close(after, p['after'], rtol=2e-5, atol=3e-6)
-        error = float((after-p['after']).abs().max()) if len(after) else 0.
-        engine.causal_use_last['finite_U'].update(verified=True, evidence_admitted=False,
-            observed_episode=revision.get('observed_episode'),
-            committed_score_max_error=error, supports=sorted(actual_ids))
-        del engine._finite_use_commit_pending
-        return
-    if not revision['committed']:
-        raise RuntimeError('paid finite U did not commit')
     from scripts.ib_local.shared_unknown_bindings import _supports, _evidence
+
+    expected_admitted = bool(p.get('evidence_admitted', True))
+    if bool(revision.get("committed")) != expected_admitted:
+        raise RuntimeError("paid finite U and persisted evidence admission differ")
     archive = engine.model._causal_archive
-    incoming = _evidence(archive, revision['observed_episode'])[0]
-    for name in ('source', 'action', 'outcome'):
-        torch.testing.assert_close(getattr(incoming, name), p[name], rtol=0, atol=0)
-    supports = _supports(archive, revision['identity'])
-    actual_ids = {f.fact_id for f in supports if is_response_port(f.kind)}
-    expected_ids = set(p['supports'])
-    if actual_ids != expected_ids:
-        raise RuntimeError('paid finite U and persisted evidence differ')
-    if p.get('retention_use') is not None:
-        from scripts.ib_local.relation_retention_use import _load,filtered
-        saved=_load(engine.model,p['retention_use'].scope)
-        if saved != filtered(p['retention_use'],actual_ids):
-            raise RuntimeError('paid finite U and persisted retention state differ')
-    after = score_scope(engine, replace(p['state'], constraints=supports, extra=()), p['facts'])
-    torch.testing.assert_close(after, p['after'], rtol=2e-5, atol=3e-6)
-    error = float((after-p['after']).abs().max()) if len(after) else 0.
-    engine.causal_use_last['finite_U'].update(verified=True, observed_episode=revision['observed_episode'],
-        committed_score_max_error=error, supports=sorted(actual_ids))
+    if expected_admitted:
+        incoming = _evidence(archive, revision["observed_episode"])[0]
+        for name in ("source", "action", "outcome"):
+            torch.testing.assert_close(getattr(incoming, name), p[name], rtol=0, atol=0)
+    supports = _supports(archive, revision["identity"])
+    actual_ids = tuple(f.fact_id for f in supports if is_response_port(f.kind))
+    expected_ids = tuple(p["supports"])
+    shared_revision = revision.get("shared_revision", False)
+    exact_order = shared_revision and expected_admitted
+    agrees = actual_ids == expected_ids if exact_order else set(actual_ids) == set(expected_ids)
+    if not agrees:
+        raise RuntimeError("paid finite U and persisted evidence differ")
+    if expected_admitted and p.get("retention_use") is not None:
+        from scripts.ib_local.relation_retention_use import _load, filtered
+
+        saved = _load(engine.model, p["retention_use"].scope)
+        if saved != filtered(p["retention_use"], actual_ids):
+            raise RuntimeError("paid finite U and persisted retention state differ")
+    error = 0.0
+    if not shared_revision:
+        after = score_scope(engine, replace(p["state"], constraints=supports, extra=()), p["facts"])
+        torch.testing.assert_close(after, p["after"], rtol=2e-5, atol=3e-6)
+        if len(after):
+            error = float((after - p["after"]).abs().max())
+    engine.causal_use_last["finite_U"].update(
+        verified=True, evidence_admitted=expected_admitted, observed_episode=revision.get("observed_episode"),
+        committed_score_max_error=error, supports=list(actual_ids),
+    )
     del engine._finite_use_commit_pending
 
 

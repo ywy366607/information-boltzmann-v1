@@ -327,11 +327,11 @@ class WeightedDist:
             return sum(w * v for w, v in zip(weights, vals))
         return {"atoms": vals, "weights": weights}
 
-    def variance(self) -> float:
-        """Within-surviving variance plus non-surviving epistemic/defect mass."""
+    def variance(self, *, conditional: bool = False) -> float:
+        """Variation among produced values; legacy total includes missing mass."""
         surv = self.surviving_mass()
         if surv <= 0.0 or not self.atoms:
-            return float(self.total_non_ok_mass())
+            return 0.0 if conditional else float(self.total_non_ok_mass())
         mean = self.conditional_mean()
         var = 0.0
         for a in self.atoms:
@@ -341,7 +341,7 @@ class WeightedDist:
                 var += w * float((v - mean).square().sum().item())
             elif isinstance(v, (int, float)) and isinstance(mean, (int, float)):
                 var += w * float((v - mean) ** 2)
-        return float(var + self.open_mass + self.unexplored_mass)
+        return float(var) if conditional else float(var + self.open_mass + self.unexplored_mass)
 
     def to_dict(self) -> dict[str, Any]:
         return {

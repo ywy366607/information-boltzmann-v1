@@ -67,6 +67,7 @@ class Call:
     operation: Operation
     arguments: tuple[Variable, ...]
     result: Variable
+    use_supplied: bool = False
 
 
 @dataclass(frozen=True)
@@ -81,20 +82,30 @@ def _vkey(var: Variable) -> str:
 
 def compile_calls_term(calls):
     """Compile typed string-diagram Calls into serializable D_exec Bind/Primitive terms."""
-    from scripts.ib_local.lifecore_exec import Bind, Primitive, Value, Var
+    from scripts.ib_local.lifecore_exec import Bind, Guard, Primitive, Value, Var
+
+    def compatible(actual, expected):
+        return actual == expected or (is_response_port(actual) and is_response_port(expected))
 
     term = Value("done")
     for idx, call in reversed(list(enumerate(calls))):
-        if tuple(v.port for v in call.arguments) != call.operation.inputs or call.result.port != call.operation.output:
+        types = tuple(v.port for v in call.arguments)
+        if (len(types) != len(call.operation.inputs)
+                or not all(compatible(actual, expected) for actual, expected in zip(types, call.operation.inputs))
+                or not compatible(call.result.port, call.operation.output)):
             raise ValueError('mechanism composition has incompatible role types')
         arg_terms = tuple(Var(_vkey(v), port=v.port.value) for v in call.arguments)
         call_term = Primitive(
             f"gen:{idx}:{call.operation.name}",
             arg_terms,
         )
+        key = _vkey(call.result)
+        if call.use_supplied:
+            provided = (Var("_provided_ports"), Value(key))
+            call_term = Guard(Primitive("has_key", provided), Primitive("ctx_field", provided), call_term)
         term = Bind(
             call_term,
-            _vkey(call.result),
+            key,
             term,
             bind_mode="preserve_prior",
             port=call.result.port.value,
@@ -114,8 +125,7 @@ def execute(calls, bindings, generators):
     term = compile_calls_term(calls)
     reg = PrimitiveRegistry()
     env = {_vkey(var): val for var, val in bindings.items()}
-    call_outputs: list[PortValue] = []
-
+    env["_provided_ports"] = dict(env)
     for idx, call in enumerate(calls):
         op_fn = generators[call.operation.name]
 
@@ -123,7 +133,6 @@ def execute(calls, bindings, generators):
             pred = _fn(*args)
             if not isinstance(pred, PortValue):
                 raise TypeError('shared generator must return a typed port value')
-            call_outputs.append(pred)
             return pred
 
         reg.register(f"gen:{idx}:{call.operation.name}", _wrapped)
@@ -135,7 +144,7 @@ def execute(calls, bindings, generators):
         raise RuntimeError(f'D_exec string-diagram execution failed with {res.status}')
 
     values = dict(bindings)
-    trace = list(zip(calls, call_outputs))
+    trace = [(call, result) for call, (_, result) in zip(calls, res.trace, strict=True)]
     for call, pred in trace:
         values.setdefault(call.result, pred)
     return values, trace
@@ -711,6 +720,29 @@ def _bound_evidence_design(model, facts, kind, transport, legacy, *, transition_
     return _bound_evidence_design_compute(model, facts, kind, transport, legacy, transition_revision=transition_revision, return_base=return_base)
 
 
+def transition_prior(model, source, action, *, kind=Port.DECISION, momentum=None):
+    """One continuous operator for the current body chart, including response transport."""
+    latent = model.long_predictor(torch.cat((source, action), dim=-1))
+    if momentum is not None:
+        latent = latent + model.momentum_to_boundary(momentum)
+    return latent + model.mother_from_boundary(latent) if is_response_port(kind) else latent
+
+
+def response_prior(model, source, action, *, momentum=None, legacy=False, premise=None, effects=False):
+    """Forward consequence, shared by inquiry, fitted evidence and real revision."""
+    prior = transition_prior(model, source, action, kind=Port.RESPONSE, momentum=momentum)
+    archive = getattr(model, '_causal_archive', None)
+    if (legacy or archive is None or not len(source) or
+            max(revision_of(model), inherited_model_revision(model)) < Revision.GENERATIVE_DISCOVERY):
+        return prior, None
+    if effects:
+        from scripts.ib_local.relation_discovery import evaluate_discovered
+        effect = evaluate_discovered(model, archive, source, action, premise=premise)
+        return prior + effect["shift"], effect
+    from scripts.ib_local.relation_discovery import predict_discovered
+    return prior + predict_discovered(model, archive, source, action), None
+
+
 def _bound_evidence_design_compute(model, facts, kind, transport, legacy, *, transition_revision=0, return_base=False):
     enc = model.encoder
     es = enc(torch.cat([e.source for e in facts]))
@@ -734,15 +766,8 @@ def _bound_evidence_design_compute(model, facts, kind, transport, legacy, *, tra
         result = (relation_features(model, es, ea, em, legacy=legacy), ey-base)
         return (*result, base) if return_base else result
     ex = relation_features(model, es, ea, legacy=legacy)
-    prior = model.long_predictor(torch.cat((es, ea), -1))
-    if is_response_port(kind):
-        prior = prior+model.mother_from_boundary(prior)
-        if not legacy and (revision_of(model) >= Revision.GENERATIVE_DISCOVERY
-                           or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY):
-            arch = getattr(model, '_causal_archive', None)
-            if arch is not None:
-                from scripts.ib_local.relation_discovery import predict_discovered
-                prior = prior + predict_discovered(model, arch, es, ea)
+    prior = (response_prior(model, es, ea, legacy=legacy)[0] if is_response_port(kind)
+             else transition_prior(model, es, ea))
     result = (ex, ey-prior)
     return (*result, prior) if return_base else result
 
@@ -761,28 +786,18 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
     transport = mother is not None
     if transport and kind != Port.DECISION:
         raise ValueError('only mother-to-decision transport consumes a mother port')
+    effect = None
     if transport:
         query = relation_features(model, s, a, mother, legacy=legacy)
         base = (shared_response_transition(model, s, a, mother)
                 if getattr(state, 'shared_transition_revision', 0) else mother)
     else:
         query = relation_features(model, s, a, legacy=legacy)
-        base = model.long_predictor(torch.cat((s, a), -1))
-        if momentum is not None:
-            base = base + model.momentum_to_boundary(momentum)
-        disc_epistemic_var = None
-        disc_open_mass = None
         if is_response_port(kind):
-            base = base + model.mother_from_boundary(base)
-            if not legacy and (revision_of(model) >= Revision.GENERATIVE_DISCOVERY
-                               or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY):
-                arch = getattr(model, '_causal_archive', None)
-                if arch is not None:
-                    from scripts.ib_local.relation_discovery import predict_discovered_with_epistemic
-                    delta_disc, disc_epistemic_var, disc_open_mass = predict_discovered_with_epistemic(
-                        model, arch, s, a,
-                    )
-                    base = base + delta_disc
+            base, effect = response_prior(model, s, a, momentum=momentum, legacy=legacy,
+                                          premise=state.binding, effects=True)
+        else:
+            base = transition_prior(model, s, a, momentum=momentum)
     if canonical:
         # Canonical evidence is supplied by identified constraints below.
         # Its legacy hot-slot prefix is exactly empty; avoid running shared
@@ -799,9 +814,7 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
             y = enc(m.internal_next[slots]) - old_base
         else:
             x = relation_features(model, old_s, old_a, legacy=legacy)
-            old_base = model.long_predictor(torch.cat((old_s, old_a), -1))
-            if is_response_port(kind):
-                old_base = old_base + model.mother_from_boundary(old_base)
+            old_base = transition_prior(model, old_s, old_a, kind=kind)
             target = m.mother_next[slots] if is_response_port(kind) else m.internal_next[slots]
             y = enc(target) - old_base
     if canonical:
@@ -877,10 +890,10 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
     else:
         result = posterior(x, y, query, ridge, noise_prior=noise_prior)
     result['mean'] = base + result['mean']
-    if not transport and disc_epistemic_var is not None and bool((disc_epistemic_var > 0).any()):
-        result['scale2'] = result['scale2'] + disc_epistemic_var.to(result['scale2'])
-    if not transport and disc_open_mass is not None and bool((disc_open_mass > 0).any()):
-        result['open_mass'] = disc_open_mass.to(result['mean'].dtype)
+    if effect is not None:
+        result['scale2'] = result['scale2'] + effect['variance'].to(result['scale2'])
+        result['open_mass'] = effect['open_mass'].to(result['mean'])
+        result['open_premises'] = effect['premises']
     result.update(base=base, query=query, slots=slots, bound_evidence=direct_count,
                   basis_schema=(0 if legacy or not hasattr(model,'relation_basis') else
                                 getattr(model.relation_basis, 'schema', 1)))
@@ -910,32 +923,8 @@ def _compose_fixed(model, state, source, action, *, ridge, reward_valid, momentu
                else Variable(f'{state.identity}:mother',Port.MOTHER))
     next_state = Variable(f'{state.identity}:decision',Port.DECISION)
     gain = Variable(f'{state.identity}:value',Port.VALUE)
-    if skip_mother and mother is not None:
-        from scripts.ib_local.lifecore_exec import Bind, Budget, Primitive, PrimitiveRegistry, Value, eval_term
-
-        reg = PrimitiveRegistry()
-        reg.register("mech_decision", lambda: mechanism(model, state, source, action, kind=Port.DECISION, mother=mother, ridge=ridge))
-        reg.register("mech_direct", lambda: mechanism(model, state, source, action, kind=Port.DECISION, ridge=ridge, momentum=momentum))
-        if skip_value:
-            val_term = Value((None, None))
-        else:
-            reg.register("cont_val", lambda d: continuation(model, d['mean'], reward_valid=reward_valid))
-            from scripts.ib_local.lifecore_exec import Var
-            val_term = Primitive("cont_val", (Var("mediated_dec"),))
-        term = Bind(
-            Primitive("mech_decision"),
-            "mediated_dec",
-            Bind(Primitive("mech_direct"), "direct_dec", val_term, bind_mode="monadic"),
-            bind_mode="monadic",
-        )
-        res = eval_term(term, {}, primitives=reg, budget=Budget(max_steps=64))
-        decision = dict(res.trace)["mediated_dec"]
-        direct = dict(res.trace)["direct_dec"]
-        value, packet = res.outcome
-        return dict(mother=None, decision=decision, direct_decision=direct,
-                    overlap_residual=decision['mean']-direct['mean'],
-                    value=value, continuation=packet)
-    calls = [Call(MOTHER,(condition,act),unknown),
+    supplied = skip_mother and mother is not None
+    calls = [Call(MOTHER,(condition,act),unknown,use_supplied=supplied),
              Call(TRANSPORT,(condition,act,unknown),next_state),
              Call(TRANSITION,(condition,act),next_state)]
     if not skip_value:
@@ -960,6 +949,8 @@ def _compose_fixed(model, state, source, action, *, ridge, reward_valid, momentu
     values,trace=execute(tuple(calls),bindings,{MOTHER.name:predict_mother,TRANSPORT.name:transport,
         TRANSITION.name:direct_prediction,VALUE.name:value_prediction})
     response,decision,direct=(trace[i][1].metadata for i in range(3))
+    if supplied:
+        response = None
     if skip_value:
         value, packet = None, None
     else:
@@ -976,8 +967,7 @@ def compose(model, state, source, action, *, ridge, reward_valid, momentum=None,
     if carries_momentum and momentum is None:
         from scripts.ib_local.navigation_momentum_wood import decision_momentum_read
         momentum=decision_momentum_read(model,engine.bfss_momenta,source)
-    skip_val = (state.program_weights is not None and
-                getattr(model, 'joint_relation_update_schema', None) == 1)
+    skip_val = state.program_weights is not None
     path = _compose_fixed(model, state, source, action, ridge=ridge,
         reward_valid=reward_valid, momentum=momentum, mother=mother,
         skip_value=skip_val, skip_mother=skip_mother, response_read=response_read)

@@ -953,19 +953,30 @@ def commit(engine, row):
     eid=(int(committed_identity.split(':')[1]) if committed_identity else
          archive.hot[str(row['episode_slot'])]['id'])
     evidence=_evidence(archive,eid)[0]
-    settled_admission = None
-    fp = getattr(engine, '_finite_use_commit_pending', None)
-    if isinstance(fp, dict) and fp.get('episode_id') == eid and fp.get('unknown_id') == identity:
-        if isinstance(fp.get('admission'), dict):
-            settled_admission = dict(fp['admission'])
-    updated=revise(state,evidence,model=engine.model)
-    admission = settled_admission if settled_admission is not None else getattr(updated, 'evidence_admission', None)
+    pending = getattr(engine, '_finite_use_commit_pending', None)
+    successor = None
+    if (isinstance(pending, dict) and pending.get('episode_id') == eid
+            and pending.get('source_binding') == state.binding):
+        successor = pending.get('successor')
+    if successor is not None:
+        # Persist the evidence already selected by the causal payment. Do
+        # not ask another view of the body to repeat that selection.
+        for name in ("source", "action", "outcome"):
+            torch.testing.assert_close(getattr(evidence, name), pending[name], rtol=0, atol=0)
+        updated = successor
+    else:
+        updated = revise(state, evidence, model=engine.model)
+    admission = updated.evidence_admission
     admitted = True if admission is None else bool(admission.get('admitted', True))
-    if settled_admission is not None:
-        updated = replace(updated, evidence_admission=admission)
-    ids=list(dict.fromkeys(int(e.fact_id.split(':')[1]) for e in
-        updated.constraints+updated.extra if e.observed and e.fact_id.startswith('episode:')))
-    if len(ids)>len(state.valid):raise RuntimeError('shared unknown exceeded evidence budget')
+    from scripts.ib_local.relation_evidence import state_episode_ids
+    # Keep the legacy order for bodies that still issue the old receipt.
+    if successor is not None:
+        ids = state_episode_ids(engine.model, updated)
+    else:
+        ids = list(dict.fromkeys(int(e.fact_id.split(':')[1]) for e in
+                   updated.constraints+updated.extra if e.observed and e.fact_id.startswith('episode:')))
+        if len(ids) > len(state.valid):
+            raise RuntimeError('shared unknown exceeded evidence budget')
     from scripts.ib_local.relation_retention_use import commit as commit_use, filtered
     progress_info = (measure_question_progress(
         engine, state, updated, evidence, admitted=admitted,
@@ -1055,6 +1066,7 @@ def commit(engine, row):
     q=_row(archive,identity)
     receipt=dict(identity=identity,committed=admitted,version_before=engine._shared_question_receipt['version'],
                 version_after=q['version'],support=len(ids),observed_episode=eid,
+                shared_revision=successor is not None,
                 meaning=('observed mechanism constraint, not equality to an inverse-query answer'
                          if admitted else 'participated without admitting off-premise episode into constraints'))
     if chain_v2:

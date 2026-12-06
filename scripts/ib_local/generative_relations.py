@@ -34,7 +34,7 @@ from torch.nn import functional as F
 
 from scripts.ib_local.causal_relation_program import (
     RelationBank, Port, real_evidence, roles, log_score, posterior, revise,
-    release_choice, relation_features)
+    release_choice, relation_features, response_prior)
 from scripts.ib_local.revision_rules import Revision, inherited_model_revision, revision_of
 
 
@@ -107,28 +107,12 @@ def execute_programs(model, state, path, *, reward_valid):
         path['overlap_coordination'] = reconciled
         return path
 
-    # Explicit mixture: evaluate continuation inside each arm (reusing mediated's prior continuation on default arms).
-    if not custom_closures:
-        reg.register(
-            "arm0_with_cont",
-            lambda p: dict(p['decision'], value=p['value'], packet=p['continuation']),
-        )
-        arm0 = Primitive("arm0_with_cont", (Var("path"),))
-        from scripts.ib_local.lifecore_exec import Bind
-        arm1 = Bind(
-            Primitive("read_direct", (Var("path"),)),
-            "_arm_dist",
-            Primitive("run_arm_cont", (Var("_arm_dist"),)),
-            bind_mode="monadic",
-        )
-        mix_arms = (arm0, arm1)
-    else:
-        from scripts.ib_local.lifecore_exec import Bind
-        mix_arms = tuple(
-            Bind(a, "_arm_dist", Primitive("run_arm_cont", (Var("_arm_dist"),)), bind_mode="monadic")
-            for a in arms
-        )
-
+    # Compose each supplied branch with the same continuation.
+    from scripts.ib_local.lifecore_exec import Bind
+    mix_arms = tuple(
+        Bind(arm, "_arm_dist", Primitive("run_arm_cont", (Var("_arm_dist"),)), bind_mode="monadic")
+        for arm in arms
+    )
     term = Weighted(arms=mix_arms, weights_term=Var("weights"), mode="mixture")
     res = eval_term(term, {"path": path, "weights": w}, primitives=reg, budget=Budget(max_steps=128))
     if res.status != OutcomeStatus.OK:
@@ -231,13 +215,7 @@ def _dataset(model, state):
             target=torch.cat([e.outcome if e.encoded else enc(e.outcome) for e in facts])
         else:
             raw=m.source[:0];s=enc(raw);a=s;target=s
-        prior=model.long_predictor(torch.cat((s,a),-1))
-        prior=prior+model.mother_from_boundary(prior)
-        if revision_of(model) >= Revision.GENERATIVE_DISCOVERY or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY:
-            arch = getattr(model, '_causal_archive', None)
-            if arch is not None and len(s):
-                from scripts.ib_local.relation_discovery import predict_discovered
-                prior = prior + predict_discovered(model, arch, s, a)
+        prior, _ = response_prior(model, s, a)
         return relation_features(model,s,a),target-prior,raw,[fact_reference(e) for e in facts]
     slots = real_evidence(model, state, Port.MOTHER)
     s, a = enc(m.source[slots]), enc(m.action[slots])
@@ -254,13 +232,7 @@ def _dataset(model, state):
         target = torch.cat((target, e.outcome if e.encoded else enc(e.outcome)))
         raw = torch.cat((raw, e.source))
         references.append((e.slot, e.stamp) if e.observed else None)
-    prior = model.long_predictor(torch.cat((s, a), -1))
-    prior = prior + model.mother_from_boundary(prior)
-    if revision_of(model) >= Revision.GENERATIVE_DISCOVERY or inherited_model_revision(model) >= Revision.GENERATIVE_DISCOVERY:
-        arch = getattr(model, '_causal_archive', None)
-        if arch is not None and len(s):
-            from scripts.ib_local.relation_discovery import predict_discovered
-            prior = prior + predict_discovered(model, arch, s, a)
+    prior, _ = response_prior(model, s, a)
     x = (relation_features(model,s,a) if getattr(model,'joint_relation_update_schema',None)==1
          else F.normalize(roles(s, a).flatten(1), dim=-1))
     return x, target-prior, raw, references

@@ -701,15 +701,6 @@ def calm_sensory_piece(engine, directions) -> dict:
                 loss = loss + (outcome_w * anchor_scale) * anchor_loss
         lr_scale = float(st.get('calm_lr_scale', 1.0))
         extra_h = int(st.get('extra_hippocampal_steps', 0))
-        from scripts.ib_local.revision_rules import Revision, revision_of
-        local_open_mass = 0.0
-        if revision_of(engine) >= Revision.GENERATIVE_DISCOVERY:
-            arch = getattr(engine.model, '_causal_archive', None)
-            if arch is not None:
-                from scripts.ib_local.relation_discovery import predict_discovered_with_epistemic
-                s_enc = engine.model.encoder(features[-1:])
-                _, _, om_t = predict_discovered_with_epistemic(engine.model, arch, s_enc, s_enc)
-                local_open_mass = float(om_t.max().item()) if om_t.numel() > 0 else 0.0
         saved_lrs = None
         if abs(lr_scale - 1.0) > 1e-6:
             saved_lrs = [g['lr'] for g in engine.optimizer.param_groups]
@@ -745,7 +736,6 @@ def calm_sensory_piece(engine, directions) -> dict:
                 step_optimizer(engine)
                 extra_h_done += 1
         anchor_diag['extra_hippocampal_steps_done'] = extra_h_done
-        anchor_diag['local_open_mass'] = float(local_open_mass)
     finally:
         engine.model._question_context = old_q
 
@@ -763,7 +753,6 @@ def calm_sensory_piece(engine, directions) -> dict:
         piece_nll = float(ce.mean())
     burst_nll, burst_bytes = _peak_window_slice(ce, chunk, int(st['burst_window']))
     short_loss = float(diag['latent'])
-    eff_short_loss = short_loss + local_open_mass * math.log(2)
     p_rms = _momentum_rms(engine)
 
     # Compact rolling stumble excerpt for caregiver biofeedback mirroring (never read by body).
@@ -785,7 +774,7 @@ def calm_sensory_piece(engine, directions) -> dict:
         st,
         piece_nll=piece_nll,
         burst_nll=burst_nll,
-        short_loss=eff_short_loss,
+        short_loss=short_loss,
         p_rms=p_rms,
         rhythm=(engine.model.alif_rhythm if lar.enabled(engine) else None),
     )

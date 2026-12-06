@@ -182,33 +182,17 @@ def plan_root_intent(engine, h: torch.Tensor, context: torch.Tensor) -> torch.Te
     max_novelty = float(novelty.max())
     bank_n = len(getattr(engine, 'latent_action_bank', {}).get('records', []))
 
-    # Calibrated Teacher-Escalation Gate driven by local epistemic open mass & forecast variance.
-    open_m = 0.0
-    from scripts.ib_local.revision_rules import Revision, revision_of
-    if revision_of(engine) >= Revision.GENERATIVE_DISCOVERY:
-        arch = getattr(model, '_causal_archive', None)
-        if arch is not None:
-            from scripts.ib_local.relation_discovery import predict_discovered_with_epistemic
-            s_enc = model.encoder(pre) if hasattr(model, 'encoder') else pre
-            _, _, om_t = predict_discovered_with_epistemic(model, arch, s_enc, s_enc)
-            open_m = float(om_t.max().item()) if om_t.numel() > 0 else 0.0
+    # Use the evaluated candidate. An unbound condition says what remains
+    # open; the expected attained evidence in utility says whether to pursue it.
     f_open = (forecast.get('path') or {}).get('mother', {}).get('open_mass')
-    if f_open is not None and selected_idx < len(f_open):
-        open_m = max(open_m, float(f_open[selected_idx]))
-    has_open_q = bool(
-        getattr(getattr(engine, '_program_question_state', None), 'binding', None) is not None
-        and getattr(engine._program_question_state.binding, 'open', False)
-    )
-    eff_novelty = sel_novelty + open_m * math.log(2)
+    open_m = float(f_open[selected_idx]) if f_open is not None else 0.0
     full_every = max(1, int(st['full_search_every']))
     escalate_reason = None
-    if has_open_q or open_m > 0.0:
-        escalate_reason = 'open_premise_unknown'
-    elif bank_n < int(st['min_bank_records']):
+    if bank_n < int(st['min_bank_records']):
         escalate_reason = 'cold_bank'
     elif decision_idx % full_every == 0:
         escalate_reason = 'periodic_calibration'
-    elif eff_novelty > float(st['novelty_threshold']):
+    elif sel_novelty > float(st['novelty_threshold']):
         escalate_reason = 'high_novelty'
     elif top_margin < float(st['margin_threshold']):
         escalate_reason = 'narrow_margin'
@@ -241,6 +225,7 @@ def plan_root_intent(engine, h: torch.Tensor, context: torch.Tensor) -> torch.Te
         selection_value=selected_value.cpu().tolist(),
         novelty=novelty.cpu().tolist(),
         selected_novelty=sel_novelty,
+        open_mass=open_m,
         max_novelty=max_novelty,
         top_margin=top_margin,
         steered=steered,
@@ -316,25 +301,10 @@ def teacher_budget(engine, menu: list[dict], decision_values, default_budget: in
         st['teacher_budget_0'] = int(st['teacher_budget_0']) + 1
         return 0
 
-    open_m = 0.0
-    from scripts.ib_local.revision_rules import Revision, revision_of
-    if revision_of(engine) >= Revision.GENERATIVE_DISCOVERY:
-        arch = getattr(engine.model, '_causal_archive', None)
-        if arch is not None:
-            from scripts.ib_local.lifecore_change import get_lifecore_store
-            store = get_lifecore_store(arch)
-            for oid, obj in store.records.items():
-                if oid.startswith('unknown:') and obj.lifecycle.call_worth == 'callable' and obj.lifecycle.support_state in ('supported', 'scoped') and obj.lifecycle.residency == 'hot':
-                    sc = int(obj.closure.captured_env.get('support_count', 0))
-                    open_m = max(open_m, 1.0 / (1.0 + max(0, sc)))
-    has_open_q = bool(
-        getattr(getattr(engine, '_program_question_state', None), 'binding', None) is not None
-        and getattr(engine._program_question_state.binding, 'open', False)
-    )
     teacher_every = max(1, int(st['teacher_cal_every']))
 
-    # Theorem 2: guaranteed bounded periodic calibration, cold-start calibration, or open unknown escalation.
-    if has_open_q or open_m > 0.0 or int(st['teacher_checks_seen']) < 2 or (t_idx % teacher_every == 0):
+    # Theorem 2: guaranteed bounded periodic and cold-start calibration.
+    if int(st['teacher_checks_seen']) < 2 or (t_idx % teacher_every == 0):
         b = min(int(default_budget), 2)
         if b >= 2:
             st['teacher_budget_2'] = int(st['teacher_budget_2']) + 1
