@@ -228,6 +228,10 @@ class JointCycleMixin:
                 probabilities=probabilities.detach(), selected=selected)
         self._draft_actions.append(endpoints[selected])
         self._causal_words.append(draft['words'])
+        from scripts.ib_local.lifecore_shadow_gate import get_shadow_gate
+        _sg = get_shadow_gate(self)
+        if _sg is not None:
+            _sg.record_post_selection(self)
         return candidates[selected]
 
     def _selected_proposal_audit(self, targets, own, record):

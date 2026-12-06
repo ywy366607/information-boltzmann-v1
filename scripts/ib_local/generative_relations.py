@@ -45,45 +45,119 @@ EXTRA_FIELDS = ('program_owner', 'program_scores', 'program_score_valid',
                 'scope_axes', 'scope_bounds', 'scope_signs', 'scope_valid')
 
 
-def execute_programs(model, state, path, *, reward_valid):
-    """Evaluate two legal words of shared generators, learn their predictive use.
+def initial_program_terms():
+    """Compile the two legacy program words into open D_exec Weighted arms."""
+    from scripts.ib_local.lifecore_exec import Primitive, Var
+    return (Primitive("read_mediated", (Var("path"),)), Primitive("read_direct", (Var("path"),)))
 
-    A mixture represents uncertainty over a finite program, not a concatenated
-    neural average silently passed to a nonlinear value function.
-    """
+
+def execute_programs(model, state, path, *, reward_valid):
+    """Evaluate finite or higher-order D_exec programs under Weighted(consensus | mixture)."""
+    from scripts.ib_local.lifecore_exec import (
+        Apply,
+        Budget,
+        ClosureVal,
+        OutcomeStatus,
+        Primitive,
+        PrimitiveRegistry,
+        Var,
+        Weighted,
+        eval_term,
+    )
     from scripts.ib_local.navigation_internal_rollout import continuation
+
     w = state.program_weights.to(path['decision']['mean'])
     mediated, direct = path['decision'], path['direct_decision']
     path['program_predictions'] = (mediated, direct)
     path['program_words'] = PROGRAMS
     path['program_weights'] = w
-    if getattr(model,'joint_relation_update_schema',None) == 1:
-        from scripts.ib_local.joint_relation_update import overlap_consensus
-        if getattr(getattr(model,'_epistemic_value_engine',None),'epistemic_value_schema',0)>=5:
-            from scripts.ib_local.joint_successor import coordinate
-            reconciled=coordinate((mediated,direct),w)
-        else:
-            reconciled = overlap_consensus((mediated,direct),w)
-        value, packet = continuation(model,reconciled['mean'],reward_valid=reward_valid)
-        path['decision'] = dict(mediated,**{k:reconciled[k] for k in ('mean','scale2','df')})
+
+    use_consensus = getattr(model, 'joint_relation_update_schema', None) == 1
+    use_coordinate = getattr(getattr(model, '_epistemic_value_engine', None), 'epistemic_value_schema', 0) >= 5
+    custom_closures = getattr(state, 'dexec_programs', None)
+
+    reg = PrimitiveRegistry()
+    reg.register("read_mediated", lambda p: p['decision'])
+    reg.register("read_direct", lambda p: p['direct_decision'])
+    reg.register("run_arm_cont", lambda d: _arm_continuation_eval(model, d, reward_valid=reward_valid))
+    reg.register("reconcile_consensus", lambda arms, weights: _reconcile_arms(arms, weights, use_coordinate))
+    reg.register("cont_from_consensus", lambda rec: _consensus_continuation_eval(model, rec, reward_valid=reward_valid))
+
+    if custom_closures:
+        arms = tuple(Apply(a, Var("path")) if isinstance(a, ClosureVal) else a for a in custom_closures)
+    else:
+        arms = initial_program_terms()
+
+    if use_consensus:
+        term = Weighted(
+            arms=arms,
+            weights_term=Var("weights"),
+            mode="consensus",
+            reconciler_op="reconcile_consensus",
+            continuation_term=Primitive("cont_from_consensus", (Var("consensus"),)),
+        )
+        res = eval_term(term, {"path": path, "weights": w}, primitives=reg, budget=Budget(max_steps=128))
+        if res.status != OutcomeStatus.OK:
+            raise RuntimeError(f"D_exec consensus evaluation failed: {res.status}")
+        reconciled, value, packet = res.outcome
+        path['decision'] = dict(mediated, **{k: reconciled[k] for k in ('mean', 'scale2', 'df')})
         if 'scale_matrix' in reconciled:
-            path['decision']['scale_matrix']=reconciled['scale_matrix']
-        path['value'],path['continuation'] = value,packet
+            path['decision']['scale_matrix'] = reconciled['scale_matrix']
+        path['value'], path['continuation'] = value, packet
         path['overlap_coordination'] = reconciled
         return path
-    direct_value, packet = continuation(model, direct['mean'], reward_valid=reward_valid)
-    old_packet = path['continuation']
-    mean = w[0]*mediated['mean'] + w[1]*direct['mean']
-    # Total predictive variance includes disagreement between programs.
-    variance = (w[0]*(mediated['scale2']+(mediated['mean']-mean).square()) +
-                w[1]*(direct['scale2']+(direct['mean']-mean).square()))
-    path['decision'] = dict(mediated, mean=mean, scale2=variance)
-    path['value'] = w[0]*path['value'] + w[1]*direct_value
-    path['continuation'] = dict(old_packet,
-        slots=torch.cat((old_packet['slots'], packet['slots']), -1),
-        weights=torch.cat((w[0]*old_packet['weights'], w[1]*packet['weights']), -1),
-        support=old_packet['support'] | packet['support'])
+
+    # Explicit mixture: evaluate continuation inside each arm (reusing mediated's prior continuation on default arms).
+    if not custom_closures:
+        reg.register(
+            "arm0_with_cont",
+            lambda p: dict(p['decision'], value=p['value'], packet=p['continuation']),
+        )
+        arm0 = Primitive("arm0_with_cont", (Var("path"),))
+        from scripts.ib_local.lifecore_exec import Bind
+        arm1 = Bind(
+            Primitive("read_direct", (Var("path"),)),
+            "_arm_dist",
+            Primitive("run_arm_cont", (Var("_arm_dist"),)),
+            bind_mode="monadic",
+        )
+        mix_arms = (arm0, arm1)
+    else:
+        from scripts.ib_local.lifecore_exec import Bind
+        mix_arms = tuple(
+            Bind(a, "_arm_dist", Primitive("run_arm_cont", (Var("_arm_dist"),)), bind_mode="monadic")
+            for a in arms
+        )
+
+    term = Weighted(arms=mix_arms, weights_term=Var("weights"), mode="mixture")
+    res = eval_term(term, {"path": path, "weights": w}, primitives=reg, budget=Budget(max_steps=128))
+    if res.status != OutcomeStatus.OK:
+        raise RuntimeError(f"D_exec mixture evaluation failed: {res.status}")
+    mixed = res.outcome
+    path['decision'] = dict(mediated, mean=mixed['mean'], scale2=mixed['scale2'])
+    path['value'] = mixed['value']
+    path['continuation'] = mixed['packet']
     return path
+
+
+def _reconcile_arms(arms, weights, use_coordinate: bool):
+    if use_coordinate:
+        from scripts.ib_local.joint_successor import coordinate
+        return coordinate(arms, weights)
+    from scripts.ib_local.joint_relation_update import overlap_consensus
+    return overlap_consensus(arms, weights)
+
+
+def _arm_continuation_eval(model, dist, *, reward_valid):
+    from scripts.ib_local.navigation_internal_rollout import continuation
+    val, pkt = continuation(model, dist['mean'], reward_valid=reward_valid)
+    return dict(dist, value=val, packet=pkt)
+
+
+def _consensus_continuation_eval(model, reconciled, *, reward_valid):
+    from scripts.ib_local.navigation_internal_rollout import continuation
+    val, pkt = continuation(model, reconciled['mean'], reward_valid=reward_valid)
+    return reconciled, val, pkt
 
 
 def marginal(x, y, ridge, *, noise_prior=None):

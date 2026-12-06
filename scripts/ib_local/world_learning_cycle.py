@@ -143,6 +143,15 @@ def world_cycle_step(engine, directions, age_ablate=False, *, expressing=False):
                 source=issued['source'], neutral=issued['neutral'],
                 action=issued.get('by_recipient', {}).get(span.producer_id, issued['action']),
                 event_id=span.event_id))
+        from scripts.ib_local.lifecore_shadow_gate import get_shadow_gate
+        _sg = get_shadow_gate(engine)
+        if _sg is not None:
+            _sg.record_post_receive(
+                engine,
+                shared_targets=shared_targets,
+                membrane_batch=info.get('membrane_batch'),
+                pending_list=pending_expressions(engine),
+            )
     isolated_endpoints = {}
     for span, condition in recipient_replies.values():
         if span.byte_start:

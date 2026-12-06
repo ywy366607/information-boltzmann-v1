@@ -167,6 +167,317 @@ def _scope_mask(psi: torch.Tensor, rec: dict) -> torch.Tensor:
     return in_scope
 
 
+def record_lifecycle_from_dict(rec: dict):
+    """Map a discovered_relations payload to the four orthogonal Lifecore axes."""
+    from scripts.ib_local.lifecore_exec import LifecycleState, VersionRef
+
+    raw_lc = rec.get('lifecycle')
+    if isinstance(raw_lc, dict):
+        return LifecycleState.from_dict(raw_lc)
+    legacy_status = str(rec.get('status', 'active'))
+    rev_count = int(rec.get('reversal_count', 0))
+    if legacy_status == 'revoked' and rev_count >= 3:
+        support = 'falsified'
+    elif legacy_status == 'revoked':
+        support = 'unverified_legacy_revoked'
+    elif rec.get('scope_cuts'):
+        support = 'scoped'
+    else:
+        support = 'supported'
+    call_worth = 'deferred_uneconomical' if (legacy_status == 'revoked' and rev_count < 3) else 'callable'
+    residency = 'warm' if legacy_status == 'revoked' else 'hot'
+    refs = tuple(VersionRef(str(pid), 1, pin_mode='tracking') for pid in (rec.get('parent_ids') or ()))
+    return LifecycleState(
+        support_state=support,
+        call_worth=call_worth,
+        residency=residency,
+        legacy_status=legacy_status,
+        reversal_count=rev_count,
+        parent_refs=refs,
+    )
+
+
+def compile_discovered_record_to_dexec(rec: dict):
+    """Compile a legacy 6-slice record OR deserialize a native D_exec record into a ClosureVal."""
+    from scripts.ib_local.lifecore_exec import (
+        ClosureVal,
+        Guard,
+        Primitive,
+        TensorTy,
+        Value,
+        Var,
+        VersionRef,
+        value_from_dict,
+    )
+
+    if rec.get('dexec_closure') is not None:
+        raw_cl = rec['dexec_closure']
+        return raw_cl if isinstance(raw_cl, ClosureVal) else value_from_dict(raw_cl)
+
+    refs = tuple(VersionRef(str(pid), 1, pin_mode='tracking') for pid in (rec.get('parent_ids') or ()))
+    rec_meta = {
+        'id': str(rec['id']),
+        'mu_in': list(rec['mu_in']),
+        'u_in': rec['u_in'],
+        'theta': rec['theta'],
+        'b_out': list(rec['b_out']),
+        'v_out': rec['v_out'],
+        'max_radius_sq': float(rec.get('max_radius_sq', 4.0)),
+        'min_cos': float(rec.get('min_cos', -1.0)),
+        'scope_cuts': list(rec.get('scope_cuts', ())),
+        'comp_slot': int(rec.get('comp_slot', -1)),
+        'parent_ids': list(rec.get('parent_ids') or ()),
+    }
+    body = Guard(
+        pred_term=Primitive('_disc_parents_ok', (Var('ctx'), Value(refs))),
+        then_term=Primitive('_disc_eval_legacy', (Var('ctx'), Value(rec_meta))),
+        else_term=Primitive('_disc_eval_masked', (Var('ctx'), Value(rec_meta))),
+    )
+    return ClosureVal(
+        param='ctx',
+        body=body,
+        captured_env={'record_id': str(rec['id']), 'comp_slot': int(rec.get('comp_slot', -1))},
+        version_refs=refs,
+        obj_id=str(rec['id']),
+        version=int(rec.get('version', 1)),
+        param_ty=TensorTy(coord_version=1),
+    )
+
+
+def register_dexec_law(
+    archive,
+    obj_id: str,
+    closure,
+    *,
+    lifecycle=None,
+    created_clock: int = 0,
+    touched_clock: int | None = None,
+    metadata: dict | None = None,
+) -> dict:
+    """Persist a native higher-order D_exec ClosureVal into discovered_relations."""
+    from scripts.ib_local.lifecore_exec import LifecycleState, value_to_dict
+
+    lc = lifecycle or LifecycleState()
+    status = 'revoked' if lc.support_state == 'falsified' else 'active'
+    rec = dict(metadata or {})
+    rec.update(
+        id=str(obj_id),
+        created_clock=int(created_clock),
+        touched_clock=int(created_clock if touched_clock is None else touched_clock),
+        status=status,
+        lifecycle=lc.to_dict(),
+        parent_ids=[r.obj_id for r in lc.parent_refs] if lc.parent_refs else [r.obj_id for r in closure.version_refs],
+        dexec_closure=value_to_dict(closure),
+    )
+    _save_record(archive, rec)
+    return rec
+
+
+def run_discovered_dexec_fold(
+    model,
+    records: list[dict],
+    source_enc: torch.Tensor,
+    action_enc: torch.Tensor,
+    *,
+    exclude_id: str | None = None,
+    write_policy: str = 'overwrite_zero_out_of_scope',
+    strict_legacy_revocation: bool | None = None,
+    return_all: bool = False,
+):
+    """Single shared D_exec BoundedLoop fold replacing duplicate matrix evaluators.
+
+    Preserves the two explicitly verified legacy carry write policies:
+      - 'overwrite_zero_out_of_scope': evaluate_relations writes coords * mask to comp_buf
+      - 'skip_out_of_scope': propose_unknown_binding leaves comp_buf untouched when out of scope
+    while executing native D_exec ClosureVals with 4-axis lifecycle & PINNED/TRACKING resolution.
+    """
+    from scripts.ib_local.lifecore_exec import (
+        Apply,
+        BoundedLoop,
+        Budget,
+        Lambda,
+        LifecoreStore,
+        OutcomeStatus,
+        Primitive,
+        PrimitiveRegistry,
+        Project,
+        Value,
+        Var,
+        eval_term,
+    )
+
+    if strict_legacy_revocation is None:
+        strict_legacy_revocation = not bool(getattr(model, 'lifecore_four_axis_lifecycle', False))
+
+    f_mod = relation_features(model, source_enc, action_enc)
+    f_even = even_tangent_features(model, source_enc)
+    base_feat = torch.cat((f_mod, f_even), dim=-1)
+    n, d_lat = source_enc.shape
+    comp_buf = source_enc.new_zeros((n, COMP_WIDTH))
+    delta_total = torch.zeros_like(source_enc)
+
+    # Populate versioned LifecoreStore for TRACKING/PINNED resolution across all known records.
+    store = LifecoreStore()
+    archive = getattr(model, '_causal_archive', None)
+    all_store_recs = _load_records(archive, active_only=False) if archive is not None else []
+    seen_ids = set()
+    for r in (*all_store_recs, *records):
+        rid = str(r['id'])
+        if exclude_id is not None and rid == exclude_id:
+            continue
+        if rid in seen_ids:
+            continue
+        seen_ids.add(rid)
+        store.register(
+            rid,
+            compile_discovered_record_to_dexec(r),
+            lifecycle=record_lifecycle_from_dict(r),
+            version=int(r.get('version', 1)),
+            metadata=r,
+        )
+
+    filtered = [r for r in records if exclude_id is None or r['id'] != exclude_id]
+    traces: list[dict] = []
+
+    reg = PrimitiveRegistry()
+    reg.register(
+        '_disc_parents_ok',
+        lambda ctx, parent_refs: all(
+            store.resolve(ref, strict_legacy_revocation=strict_legacy_revocation)[1] == OutcomeStatus.OK
+            for ref in parent_refs
+        ),
+    )
+
+    def _eval_legacy_rec(ctx, rec_meta, *, masked: bool):
+        psi = ctx['psi']
+        if masked:
+            in_scope = torch.zeros(n, device=psi.device, dtype=torch.bool)
+        else:
+            in_scope = _scope_mask(psi, rec_meta)
+        mu_in = psi.new_tensor(rec_meta['mu_in']).reshape(1, -1)
+        u_in = psi.new_tensor(rec_meta['u_in'])
+        theta = psi.new_tensor(rec_meta['theta'])
+        b_out = psi.new_tensor(rec_meta['b_out']).reshape(1, -1)
+        v_out = psi.new_tensor(rec_meta['v_out'])
+        z = (psi[:, :mu_in.shape[-1]] - mu_in) @ u_in
+        coords = z @ theta + b_out
+        mask_f = in_scope[:, None].to(source_enc.dtype)
+        shift = (coords @ v_out.T) * mask_f
+        coords_masked = coords * mask_f
+        return {
+            'record': rec_meta,
+            'psi': psi,
+            'in_scope': in_scope,
+            'shift': shift,
+            'coords': coords,
+            'coords_masked': coords_masked,
+            'comp_slot': int(rec_meta.get('comp_slot', -1)),
+        }
+
+    reg.register('_disc_eval_legacy', lambda ctx, rec_meta: _eval_legacy_rec(ctx, rec_meta, masked=False))
+    reg.register('_disc_eval_masked', lambda ctx, rec_meta: _eval_legacy_rec(ctx, rec_meta, masked=True))
+
+    def _fold_step(acc, rec):
+        cur_comp, cur_delta = acc['comp_buf'], acc['delta_total']
+        psi = _compose_features(base_feat, cur_comp, cur_delta, source_enc, action_enc)
+        ctx = {
+            'source_enc': source_enc,
+            'action_enc': action_enc,
+            'psi': psi,
+            'comp_buf': cur_comp,
+            'delta_total': cur_delta,
+        }
+        rid = str(rec['id'])
+        obj = store.records[rid]
+        cl = obj.closure
+        step_res = eval_term(
+            Apply(Value(cl), Var('ctx')),
+            {'ctx': ctx},
+            primitives=reg,
+            store=store,
+            budget=Budget(max_steps=64),
+            strict_legacy_revocation=strict_legacy_revocation,
+        )
+        if step_res.status == OutcomeStatus.FALSIFIED_PREMISE:
+            # Parent falsification blocks dependent children without corrupting store
+            shift = torch.zeros_like(source_enc)
+            in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
+        elif step_res.status != OutcomeStatus.OK:
+            shift = torch.zeros_like(source_enc)
+            in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
+            if step_res.status == OutcomeStatus.OPEN_PREMISE and isinstance(step_res.outcome, dict):
+                out_dict['open_premise'] = step_res.outcome
+        elif isinstance(step_res.outcome, dict) and 'shift' in step_res.outcome:
+            out_dict = dict(step_res.outcome)
+            shift = out_dict['shift']
+            in_scope = out_dict.get('in_scope', torch.ones(n, device=source_enc.device, dtype=torch.bool))
+            comp_slot = int(out_dict.get('comp_slot', rec.get('comp_slot', -1)))
+            coords_m = out_dict.get('coords_masked')
+            if coords_m is not None and 0 <= comp_slot < COMP_WIDTH:
+                r_dim = min(COMP_RANK, coords_m.shape[-1])
+                if comp_slot + r_dim <= COMP_WIDTH:
+                    if write_policy == 'overwrite_zero_out_of_scope':
+                        cur_comp = cur_comp.clone()
+                        cur_comp[:, comp_slot:comp_slot + r_dim] = coords_m[:, :r_dim]
+                    elif bool(in_scope.any().item()):
+                        cur_comp = cur_comp.clone()
+                        cur_coords = out_dict.get('coords', coords_m)
+                        cur_comp[:, comp_slot:comp_slot + r_dim] = torch.where(
+                            in_scope[:, None],
+                            cur_coords[:, :r_dim],
+                            cur_comp[:, comp_slot:comp_slot + r_dim],
+                        )
+        elif torch.is_tensor(step_res.outcome):
+            shift = step_res.outcome.to(source_enc)
+            if shift.ndim == 1:
+                shift = shift.unsqueeze(0).expand_as(source_enc)
+            in_scope = shift.abs().sum(dim=-1) > 0.0
+            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
+        else:
+            shift = torch.zeros_like(source_enc)
+            in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'raw_outcome': step_res.outcome}
+
+        if return_all:
+            trace_entry = dict(
+                record=rec,
+                psi=psi,
+                in_scope=in_scope,
+                shift=shift,
+                prior_delta=cur_delta.clone(),
+                status=out_dict.get('status', OutcomeStatus.OK),
+            )
+            if 'open_premise' in out_dict:
+                trace_entry['open_premise'] = out_dict['open_premise']
+            traces.append(trace_entry)
+        return {'comp_buf': cur_comp, 'delta_total': cur_delta + shift}
+
+    reg.register('_disc_fold_step', lambda pair: _fold_step(pair[0], pair[1]))
+    loop_term = BoundedLoop(
+        step_lambda=Lambda('acc_item', Primitive('_disc_fold_step', (Var('acc_item'),))),
+        init_term=Value({'comp_buf': comp_buf, 'delta_total': delta_total}),
+        items_term=Value(filtered),
+        max_steps=max(64, len(filtered) + 8),
+    )
+    fold_res = eval_term(
+        loop_term,
+        {},
+        primitives=reg,
+        store=store,
+        budget=Budget(max_steps=max(256, len(filtered) * 16 + 32)),
+        strict_legacy_revocation=strict_legacy_revocation,
+    )
+    final_acc = fold_res.outcome
+    comp_buf = final_acc['comp_buf']
+    delta_total = final_acc['delta_total']
+    if return_all:
+        psi_next = _compose_features(base_feat, comp_buf, delta_total, source_enc, action_enc)
+        return delta_total, psi_next, f_mod.shape[-1], f_even.shape[-1], traces
+    return delta_total
+
+
 def evaluate_relations(
     model,
     records: list[dict],
@@ -176,49 +487,16 @@ def evaluate_relations(
     exclude_id: str | None = None,
     return_all: bool = False,
 ):
-    """Sequentially execute active discovered relations with residual deflation and composition."""
-    f_mod = relation_features(model, source_enc, action_enc)
-    f_even = even_tangent_features(model, source_enc)
-    base_feat = torch.cat((f_mod, f_even), dim=-1)
-    n, d_lat = source_enc.shape
-    comp_buf = source_enc.new_zeros((n, COMP_WIDTH))
-    delta_total = torch.zeros_like(source_enc)
-    traces = []
-    active_ids = {r['id'] for r in records if exclude_id is None or r['id'] != exclude_id}
-
-    for rec in records:
-        if exclude_id is not None and rec['id'] == exclude_id:
-            continue
-        psi = _compose_features(base_feat, comp_buf, delta_total, source_enc, action_enc)
-        req_parents = rec.get('parent_ids') or ()
-        if req_parents and any(pid not in active_ids for pid in req_parents):
-            in_scope = torch.zeros(n, device=psi.device, dtype=torch.bool)
-        else:
-            in_scope = _scope_mask(psi, rec)
-        mu_in = psi.new_tensor(rec['mu_in']).reshape(1, -1)
-        u_in = psi.new_tensor(rec['u_in'])  # [D_in, r]
-        theta = psi.new_tensor(rec['theta'])  # [r, r]
-        b_out = psi.new_tensor(rec['b_out']).reshape(1, -1)  # [1, r]
-        v_out = psi.new_tensor(rec['v_out'])  # [d_lat, r]
-        z = (psi[:, :mu_in.shape[-1]] - mu_in) @ u_in
-        coords = z @ theta + b_out
-        shift = (coords @ v_out.T) * in_scope[:, None].to(source_enc.dtype)
-        coords_masked = coords * in_scope[:, None].to(source_enc.dtype)
-        if return_all:
-            traces.append(dict(
-                record=rec, psi=psi, in_scope=in_scope,
-                shift=shift, prior_delta=delta_total.clone(),
-            ))
-        delta_total = delta_total + shift
-        comp_slot = int(rec.get('comp_slot', -1))
-        r_dim = min(COMP_RANK, coords_masked.shape[-1])
-        if 0 <= comp_slot < COMP_WIDTH and comp_slot + r_dim <= COMP_WIDTH:
-            comp_buf[:, comp_slot:comp_slot + r_dim] = coords_masked[:, :r_dim]
-
-    if return_all:
-        psi_next = _compose_features(base_feat, comp_buf, delta_total, source_enc, action_enc)
-        return delta_total, psi_next, f_mod.shape[-1], f_even.shape[-1], traces
-    return delta_total
+    """Execute active legacy and native D_exec discovered relations through ONE BoundedLoop fold."""
+    return run_discovered_dexec_fold(
+        model,
+        records,
+        source_enc,
+        action_enc,
+        exclude_id=exclude_id,
+        write_policy='overwrite_zero_out_of_scope',
+        return_all=return_all,
+    )
 
 
 @torch.no_grad()
@@ -592,7 +870,7 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
 @torch.no_grad()
 def propose_unknown_binding(engine, source_raw: torch.Tensor, anchor: str, *,
                             participant_id: str = 'mother') -> dict | None:
-    """Turn highest-leverage active discovered relation at current `source` into an unknown binding."""
+    """Derive highest-impact or open-premise unknown binding directly from unified D_exec trace."""
     model = engine.model
     archive = getattr(model, '_causal_archive', None)
     if archive is None:
@@ -602,40 +880,47 @@ def propose_unknown_binding(engine, source_raw: torch.Tensor, anchor: str, *,
         return None
     s_raw = source_raw.reshape(1, -1)
     s_enc = model.encoder(s_raw)
-    f_mod = relation_features(model, s_enc, s_enc)
-    f_even = even_tangent_features(model, s_enc)
-    base_feat = torch.cat((f_mod, f_even), dim=-1)
-    comp_buf = s_enc.new_zeros((1, COMP_WIDTH))
-    delta_total = torch.zeros_like(s_enc)
-    active_ids = {r['id'] for r in records}
+    _, _, _, _, traces = run_discovered_dexec_fold(
+        model,
+        records,
+        s_enc,
+        s_enc,
+        write_policy='skip_out_of_scope',
+        return_all=True,
+    )
 
     best_rec = None
     best_score = 0.0
-    for rec in records:
-        psi = _compose_features(base_feat, comp_buf, delta_total, s_enc, s_enc)
-        req_parents = rec.get('parent_ids') or ()
-        parents_ok = not (req_parents and any(pid not in active_ids for pid in req_parents))
-        if parents_ok and bool(_scope_mask(psi, rec)[0].item()):
-            mu_in = psi.new_tensor(rec['mu_in']).reshape(1, -1)
-            u_in = psi.new_tensor(rec['u_in'])
-            theta = psi.new_tensor(rec['theta'])
-            b_out = psi.new_tensor(rec['b_out']).reshape(1, -1)
-            v_out = psi.new_tensor(rec['v_out'])
-            z = (psi[:, :mu_in.shape[-1]] - mu_in) @ u_in
-            coords = z @ theta + b_out
-            shift = coords @ v_out.T
-            delta_total = delta_total + shift
-            mag = float(shift.norm().item())
+    open_candidate = None
+    for item in traces:
+        if bool(item['in_scope'][0].item()):
+            mag = float(item['shift'][0].norm().item())
             if mag > best_score:
                 best_score = mag
-                best_rec = rec
-            comp_slot = int(rec.get('comp_slot', -1))
-            r_dim = min(COMP_RANK, coords.shape[-1])
-            if 0 <= comp_slot < COMP_WIDTH and comp_slot + r_dim <= COMP_WIDTH:
-                comp_buf[:, comp_slot:comp_slot + r_dim] = coords[:, :r_dim]
+                best_rec = item['record']
+        elif open_candidate is None and isinstance(item.get('open_premise'), dict):
+            open_candidate = (item['record'], item['open_premise'])
 
-    if best_rec is None:
+    if best_rec is None and open_candidate is None:
         return None
+    if best_rec is None and open_candidate is not None:
+        best_rec, op_info = open_candidate
+        raw_port = str(op_info.get('port') or Port.MOTHER.value)
+        try:
+            role_port = Port(raw_port)
+        except ValueError:
+            role_port = Port.MOTHER
+        return dict(
+            role=role_port,
+            source=s_raw,
+            action=s_raw,
+            target=None,
+            anchor=str(anchor),
+            participant_id=str(best_rec.get('participant_id', participant_id) or participant_id),
+            discovered_relation_id=best_rec['id'],
+            parent_discovered_ids=list(best_rec.get('parent_ids', ())),
+            open_var=op_info.get('open_var'),
+        )
     if 'action' in best_rec.get('supported_roles', ()) and best_rec.get('action_probe_delta') is not None:
         delta_a = s_raw.new_tensor(best_rec['action_probe_delta']).reshape_as(s_raw)
         action_probe = s_raw + delta_a

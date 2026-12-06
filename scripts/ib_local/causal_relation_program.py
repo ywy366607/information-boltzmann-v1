@@ -75,24 +75,69 @@ class PortValue:
     metadata: dict
 
 
-def execute(calls, bindings, generators):
-    """Typed string-diagram execution with explicit shared variable identity.
+def _vkey(var: Variable) -> str:
+    return f"{var.port.value}:{var.identity}"
 
-    The same variable can be constrained by two mechanisms. Both predictions
-    are retained; an actually bound value takes precedence for continuation.
-    A missing binding is a real open role, not a zero vector or a silent act.
-    """
-    values, trace = dict(bindings), []
-    for call in calls:
+
+def compile_calls_term(calls):
+    """Compile typed string-diagram Calls into serializable D_exec Bind/Primitive terms."""
+    from scripts.ib_local.lifecore_exec import Bind, Primitive, Value, Var
+
+    term = Value("done")
+    for idx, call in reversed(list(enumerate(calls))):
         if tuple(v.port for v in call.arguments) != call.operation.inputs or call.result.port != call.operation.output:
             raise ValueError('mechanism composition has incompatible role types')
-        if any(v not in values for v in call.arguments):
-            raise ValueError('unbound premise in relation program')
-        prediction = generators[call.operation.name](*(values[v] for v in call.arguments))
-        if not isinstance(prediction, PortValue):
-            raise TypeError('shared generator must return a typed port value')
-        trace.append((call, prediction))
-        values.setdefault(call.result, prediction)
+        arg_terms = tuple(Var(_vkey(v), port=v.port.value) for v in call.arguments)
+        call_term = Primitive(
+            f"gen:{idx}:{call.operation.name}",
+            arg_terms,
+        )
+        term = Bind(
+            call_term,
+            _vkey(call.result),
+            term,
+            bind_mode="preserve_prior",
+            port=call.result.port.value,
+        )
+    return term
+
+
+def execute(calls, bindings, generators):
+    """Execute typed string-diagram Calls through the native D_exec kernel.
+
+    Preserves shared variable identity (`preserve_prior` precedence: an actually
+    bound value wins downstream while all intermediate predictions stay in trace)
+    and rejects missing premises cleanly (`unbound premise in relation program`).
+    """
+    from scripts.ib_local.lifecore_exec import Budget, OutcomeStatus, PrimitiveRegistry, eval_term
+
+    term = compile_calls_term(calls)
+    reg = PrimitiveRegistry()
+    env = {_vkey(var): val for var, val in bindings.items()}
+    call_outputs: list[PortValue] = []
+
+    for idx, call in enumerate(calls):
+        op_fn = generators[call.operation.name]
+
+        def _wrapped(*args, _fn=op_fn):
+            pred = _fn(*args)
+            if not isinstance(pred, PortValue):
+                raise TypeError('shared generator must return a typed port value')
+            call_outputs.append(pred)
+            return pred
+
+        reg.register(f"gen:{idx}:{call.operation.name}", _wrapped)
+
+    res = eval_term(term, env, primitives=reg, budget=Budget(max_steps=max(256, len(calls) * 8 + 16)))
+    if res.status == OutcomeStatus.OPEN_PREMISE:
+        raise ValueError('unbound premise in relation program')
+    if res.status != OutcomeStatus.OK:
+        raise RuntimeError(f'D_exec string-diagram execution failed with {res.status}')
+
+    values = dict(bindings)
+    trace = list(zip(calls, call_outputs))
+    for call, pred in trace:
+        values.setdefault(call.result, pred)
     return values, trace
 
 
@@ -857,14 +902,28 @@ def _compose_fixed(model, state, source, action, *, ridge, reward_valid, momentu
     next_state = Variable(f'{state.identity}:decision',Port.DECISION)
     gain = Variable(f'{state.identity}:value',Port.VALUE)
     if skip_mother and mother is not None:
-        response = None
-        decision = mechanism(model, state, source, action, kind=Port.DECISION, mother=mother, ridge=ridge)
-        direct = mechanism(model, state, source, action, kind=Port.DECISION, ridge=ridge, momentum=momentum)
+        from scripts.ib_local.lifecore_exec import Bind, Budget, Primitive, PrimitiveRegistry, Value, eval_term
+
+        reg = PrimitiveRegistry()
+        reg.register("mech_decision", lambda: mechanism(model, state, source, action, kind=Port.DECISION, mother=mother, ridge=ridge))
+        reg.register("mech_direct", lambda: mechanism(model, state, source, action, kind=Port.DECISION, ridge=ridge, momentum=momentum))
         if skip_value:
-            value, packet = None, None
+            val_term = Value((None, None))
         else:
-            value, packet = continuation(model, decision['mean'], reward_valid=reward_valid)
-        return dict(mother=response, decision=decision, direct_decision=direct,
+            reg.register("cont_val", lambda d: continuation(model, d['mean'], reward_valid=reward_valid))
+            from scripts.ib_local.lifecore_exec import Var
+            val_term = Primitive("cont_val", (Var("mediated_dec"),))
+        term = Bind(
+            Primitive("mech_decision"),
+            "mediated_dec",
+            Bind(Primitive("mech_direct"), "direct_dec", val_term, bind_mode="monadic"),
+            bind_mode="monadic",
+        )
+        res = eval_term(term, {}, primitives=reg, budget=Budget(max_steps=64))
+        decision = dict(res.trace)["mediated_dec"]
+        direct = dict(res.trace)["direct_dec"]
+        value, packet = res.outcome
+        return dict(mother=None, decision=decision, direct_decision=direct,
                     overlap_residual=decision['mean']-direct['mean'],
                     value=value, continuation=packet)
     calls = [Call(MOTHER,(condition,act),unknown),
