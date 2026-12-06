@@ -6,6 +6,7 @@ active training segment has stopped so the shared mother service is not delayed.
 import argparse
 import json
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from uuid import uuid4
@@ -16,6 +17,9 @@ def post(endpoint, operation, payload):
     request = urllib.request.Request(
         endpoint.rstrip('/') + '/api/mengli/' + operation,
         data=data, headers={'Content-Type': 'application/json'}, method='POST')
+    if urllib.parse.urlsplit(endpoint).hostname in ('127.0.0.1', 'localhost'):
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=180) as response:
+            return json.load(response)
     with urllib.request.urlopen(request, timeout=180) as response:
         return json.load(response)
 

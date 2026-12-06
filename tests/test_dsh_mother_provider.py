@@ -203,3 +203,130 @@ def test_checkpoint_keeps_billing_separate_from_the_session_prefix():
 def test_output_identity_is_stable_and_separate_across_arms(tmp_path):
     assert branch_for_output(tmp_path/'raw') == branch_for_output(tmp_path/'raw')
     assert branch_for_output(tmp_path/'raw') != branch_for_output(tmp_path/'cut')
+
+
+def test_loopback_bridge_bypasses_http_proxy_env(monkeypatch):
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    monkeypatch.setenv('HTTP_PROXY', 'http://127.0.0.1:1')
+    monkeypatch.setenv('HTTPS_PROXY', 'http://127.0.0.1:1')
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_POST(self):
+            length = int(self.headers.get('Content-Length', 0))
+            payload = json.loads(self.rfile.read(length).decode('utf-8'))
+            op = self.path.rsplit('/', 1)[-1]
+            if op == 'restore':
+                body = json.dumps({
+                    'checkpoint_ref': {'session_id': 's1', 'turn_end_seq': 0, 'assistant_seq': None, 'summary_version': 0},
+                    'usage_totals': None,
+                }).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(body)
+            elif op == 'prepare':
+                body = json.dumps({
+                    'step_id': payload['step_id'],
+                    'raw': '  Loopback reply. ',
+                    'delivered': 'Loopback reply.',
+                    'result_ref': {'session_id': 's1', 'turn_end_seq': 2, 'assistant_seq': 1, 'summary_version': 0},
+                    'telemetry': {'source': 'api'},
+                }).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(body)
+            elif op == 'speak':
+                res = {
+                    'result': {
+                        'step_id': payload['step_id'],
+                        'raw': 'Streamed reply.',
+                        'delivered': 'Streamed reply.',
+                        'result_ref': {'session_id': 's1', 'turn_end_seq': 4, 'assistant_seq': 3, 'summary_version': 0},
+                        'telemetry': {'source': 'api'},
+                    }
+                }
+                lines = b'{"delta":"Streamed "}\n' + json.dumps(res).encode('utf-8') + b'\n'
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/x-ndjson')
+                self.end_headers()
+                self.wfile.write(lines)
+            elif op == 'commit':
+                ref_seq = 2 if payload['step_id'] else 0
+                body = json.dumps({
+                    'checkpoint_ref': {'session_id': 's1', 'turn_end_seq': ref_seq, 'assistant_seq': max(0, ref_seq - 1), 'summary_version': 0},
+                    'telemetry': {'source': 'api'},
+                    'usage_totals': None,
+                }).encode('utf-8')
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_response(404)
+                self.end_headers()
+
+    server = HTTPServer(('127.0.0.1', 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        mother = DshMother(endpoint_url=f'http://127.0.0.1:{port}', branch_id='proxy-test')
+        reply1 = mother.reply([('child', 'hi')])
+        assert reply1 == 'Loopback reply.'
+        mother.commit_turn()
+
+        deltas = []
+        reply2 = mother.reply([('child', 'hi'), ('mother', 'Loopback reply.'), ('child', 'again')], on_speech=deltas.append)
+        assert deltas == ['Streamed ']
+        assert reply2 == 'Streamed reply.'
+        mother.commit_turn()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_http_error_surfaces_sanitized_bridge_code_without_raw_body():
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    mode = {'kind': 'json_code'}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get('Content-Length', 0)))
+            self.send_response(502)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            if mode['kind'] == 'json_code':
+                self.wfile.write(json.dumps({
+                    'error': {'code': 'MAX_TOKENS', 'message': 'secret-should-not-leak'},
+                }).encode('utf-8'))
+
+    server = HTTPServer(('127.0.0.1', 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        mother = DshMother(endpoint_url=f'http://127.0.0.1:{port}', branch_id='err-test')
+        with pytest.raises(RuntimeError, match=r'caregiver harness HTTP 502 \[MAX_TOKENS\]; delivery not confirmed') as exc_a:
+            mother.reply([('child', 'hi')])
+        assert 'secret-should-not-leak' not in str(exc_a.value)
+
+        mode['kind'] = 'empty'
+        with pytest.raises(RuntimeError) as exc_b:
+            mother.reply([('child', 'hi')])
+        assert str(exc_b.value) == 'caregiver harness HTTP 502; delivery not confirmed'
+    finally:
+        server.shutdown()
+        server.server_close()

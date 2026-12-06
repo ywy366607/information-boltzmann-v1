@@ -8,9 +8,28 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
+
+_LOOPBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_SAFE_ERROR_CODE_RE = re.compile(r'^[A-Z0-9_]{1,64}$')
+
+
+def _bridge_error_code(error: urllib.error.HTTPError) -> str | None:
+    try:
+        raw = error.read(4096)
+        if not raw:
+            return None
+        payload = json.loads(raw.decode('utf-8', errors='replace'))
+    except Exception:
+        return None
+    err = payload.get('error') if isinstance(payload, dict) else None
+    code = err.get('code') if isinstance(err, dict) else None
+    if isinstance(code, str) and _SAFE_ERROR_CODE_RE.match(code):
+        return code
+    return None
 
 from scripts.ib_local.mother_reply_world import (
     RESPONSIVE_SYSTEM, RESPONSIVE_SYSTEM_V2, RESPONSIVE_SYSTEM_V3,
@@ -139,13 +158,15 @@ class DshMother:
                 data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                 headers={'Content-Type': 'application/json'})
             try:
-                with urllib.request.urlopen(request, timeout=120) as response:
+                with _LOOPBACK_OPENER.open(request, timeout=120) as response:
                     result = json.loads(response.read().decode('utf-8'))
                 if not isinstance(result, dict) or result.get('ok') is False:
                     raise RuntimeError('caregiver harness rejected the event; delivery not confirmed')
                 return result
             except urllib.error.HTTPError as error:
-                last_err = RuntimeError(f'caregiver harness HTTP {error.code}; delivery not confirmed')
+                code = _bridge_error_code(error)
+                suffix = f' [{code}]' if code else ''
+                last_err = RuntimeError(f'caregiver harness HTTP {error.code}{suffix}; delivery not confirmed')
                 if error.code not in (429, 500, 502, 503, 504) or attempt >= self._max_retries:
                     raise last_err from None
             except urllib.error.URLError:
@@ -220,7 +241,7 @@ class DshMother:
             headers={'Content-Type': 'application/json'},
         )
         # A partial delivery cannot be retried as a fresh turn.
-        with urllib.request.urlopen(request, timeout=120) as response:
+        with _LOOPBACK_OPENER.open(request, timeout=120) as response:
             for line in response:
                 frame = json.loads(line)
                 if 'delta' in frame:
