@@ -136,28 +136,37 @@ Step 1D 同时补齐并形式化了 GPT 审查 `V1C` 时指出的三项关键剩
 
 ---
 
-## §10 Lean 4 `V1D + V1E` 形式化核验总表
+## §10 Lean 4 `V1D + V1E` 及 `V1C–V13` 全域形式化核验总表
 
-已通过以下串行命令完成无修改全库重编与全量公理审计：
-- `lake build CGBAxioms.GenerativeCausalDomain.V1E_CrossTypeAndNonFlatChange`（EXIT=0，零 `sorry`、零警告）
-- `lake build CGBAxioms`（EXIT=0）
+已通过以下串行命令完成 PR #2（`04db08c`）合入后的无修改全库重编、全量公理审计与 `V10–V13` 专项复验：
+- `lake build CGBAxioms`（EXIT=0，`7,508 jobs`，零 `sorry` 行）
 - `lake env lean CGBAxioms\AuditAll.lean`（EXIT=0，`NON_FOUNDATIONAL_COUNT: 0`，全部定理仅依赖 `propext`、`Classical.choice`、`Quot.sound`，零 `sorry`、零自定义 `axiom`）
+- `reviews/` 专项复验：`v10_open_interface_audit.lean`、`v11_protocol_audit.lean`、`v11_learned_protocol_replay.lean`（64 轨迹）、`v11_protocol/run.py`（25 系统 + 6,400 留出 + 10,224 文件词）、`v12_goal_tool_audit.lean`、`v12_compiled_policy_replay.lean`（144 组）、`v12_action/run.py`（432/432，总动作+会话 2,436 vs 16,560）、`v13_shadow_audit.lean`、`v13_body/run.py`（152 世界结果、1,680 精确权重校验）均以退出码 `0` 通过；`v10_readonly_file_ingress.lean` 在 `HEAD` 精确 LF 快照上以退出码 `0` 通过全部 250 查询（注：Windows 工作区 `README.md` 默认 `CRLF` 行尾会触发该测试脚本对 `\r` 空行的拒绝）。
 
 | 审计范围 | 模块数 | 声明总数 | 定理总数 | 非基础公理数 |
 |---|---:|---:|---:|---:|
 | `V1D_ChangeAlgebraAndLearning` | 1 | `336`（`176` 定义/结构 + `160` 定理） | `160` | `0` |
 | `V1E_CrossTypeAndNonFlatChange` | 1 | `425`（`175` 定义/结构 + `250` 定理） | `250` | `0` |
-| `CGBAxioms.GenerativeCausalDomain` 全体 | 12 | `1,720`（`849` 定义/结构 + `871` 定理） | `871` | `0` |
-| 全库 `CGBAxioms`（`CGB_AUDIT_SUMMARY`） | `148` | `9,067` | `5,675` | `0` |
+| 原先 `Core + BlockA–D + V1–V1E` 小计 | 12 | `1,720`（`849` 定义/结构 + `871` 定理） | `871` | `0` |
+| `PR #1` 新增 `V1C–V9 + V9_V1EIntegration`（含 2 个汇合入口） | 52 | `2,330`（`1,121` 定义/结构 + `1,209` 定理） | `1,209` | `0` |
+| `V10` 开放接口与跨类型迁移 | 10 | `505`（`312` 定义/结构 + `193` 定理） | `193` | `0` |
+| `V11–V13` 协议、目标工具与影子合同 | 3 | `204`（`139` 定义/结构 + `65` 定理） | `65` | `0` |
+| `CGBAxioms.GenerativeCausalDomain` 全体（`75` 声明模块 + `2` 汇合入口） | 77 | `4,759`（`2,421` 定义/结构 + `2,338` 定理） | `2,338` | `0` |
+| 全库 `CGBAxioms`（`CGB_AUDIT_SUMMARY`） | 213 | `12,106` | `7,142` | `0` |
 
 关键已证结构与定理索引：
 - **`V1D` 核心代数、微积分、外微积分与 `V1C` 封口**：`ChangeAction`、`TypedChangeSystem`、`ChangeDeriv.comp`、`eval_change_law`、`metaChangeAction_step_compat`、`discrete_ftc`、`joint_change_not_sum_of_marginals`、`pullbackCredit_comp`、`variational_step_recovers_gd`、`discrete_variational_exists_min`、`d1_d0_eq_zero`、`nonzero_d1_no_potential`、`noncomm_world_consistent_nonzero_commutator`、`incModSum_beats_fullModSum`、`partExtend_unit_left`/`right`/`assoc`、`InputRestrictedMachine`、`inputRestricted_zero_reads_constant`、`CfAbductRealization`、`do_realization_not_implies_abduct_cf_realization`、`OmegaQBSChangeAction.lfp_zero_change_stable`；
-- **`V1E` 跨类型编辑、广义回拉与非平坦递归变化**：`TypedEditCategory`、`TypedEditCategory.endoChangeAction`、`TypedEditFunctor`、`GuardedPortEdit`、`portSignatureEditCat`、`addPortEdit`、`dropLastPortEdit`、`flipPortEdit`、`splitConceptEdit`、`addPort_changes_type_card`、`addPort_dropLastPort_transport`、`splitConcept_valid_iff`、`changePullback`、`changePullback_exact_loss_diff`、`changePullback_comp`、`boolAnd_pullback_exact`、`editPullback_comp`、`forwardBatchOpMachine`、`reversePullbackOpMachine`、`reverseTableAt_eq_forwardAt`、`reversePullback_beats_forwardEval`、`unstructured_bool_edit_space_exp`、`OmegaQBSChangeAction.liftPart`、`OmegaQBS.piNat`、`OmegaQBSChangeAction.piNat`、`piNat_part_strictly_ascending_chain`、`OmegaQBSChangeDeriv`、`OmegaQBSChangeDeriv.comp`、`omegaQbs_lfp_change_propagation`、`nonflat_recursive_nonzero_change_propagation`。
+- **`V1E` 跨类型编辑、广义回拉与非平坦递归变化**：`TypedEditCategory`、`TypedEditCategory.endoChangeAction`、`TypedEditFunctor`、`GuardedPortEdit`、`portSignatureEditCat`、`addPortEdit`、`dropLastPortEdit`、`flipPortEdit`、`splitConceptEdit`、`addPort_changes_type_card`、`addPort_dropLastPort_transport`、`splitConcept_valid_iff`、`changePullback`、`changePullback_exact_loss_diff`、`changePullback_comp`、`boolAnd_pullback_exact`、`editPullback_comp`、`forwardBatchOpMachine`、`reversePullbackOpMachine`、`reverseTableAt_eq_forwardAt`、`reversePullback_beats_forwardEval`、`unstructured_bool_edit_space_exp`、`OmegaQBSChangeAction.liftPart`、`OmegaQBS.piNat`、`OmegaQBSChangeAction.piNat`、`piNat_part_strictly_ascending_chain`、`OmegaQBSChangeDeriv`、`OmegaQBSChangeDeriv.comp`、`omegaQbs_lfp_change_propagation`、`nonflat_recursive_nonzero_change_propagation`；
+- **`V1C–V13` 与 `V1E` 大汇合**：`normalizedSpace` / `probabilityJoin`、`distribute`（`distribute_unit_L`/`P`、`distribute_mul_L`/`P`、`distribute_not_surjective`、`joint_extend_agrees`）、`mixed_recursive_solution`、`semanticEditCategory`、`statisticalEditFunctor`、`recursive_fold_exact_credit`、`recursiveGround_lfp_change`、`structural_law_unfold_edit`、`structural_call_cross_type`、`Retraction` / `migrate`、`inventBounded`、`Capabilities`、`synthesized_port_published_in_D`、`compiled_table_correct` / `registered_step_unknown_mass_zero`、`success_is_observed_scoped_and_paid`、`weight_unit_exact` / `shadowAdmit` / `live_dispatch_is_disabled`。
 
 ---
 
-## §11 仍显式保留的开放边界
+## §11 `V1C–V13` 与 `V1E` 大汇合封口及精确可计算/权限边界（2026-12-06）
 
-尽管 Step 1D/1E 已补全跨类型编辑范畴、广义非线性回拉、分解反向表格机、`liftPart` / `piNat` 非平坦 $\omega\text{QBS}$ 递归不动点非零变化传递、`InputRestrictedMachine` 与 `CfAbductRealization`，以下两项最高层结构仍**显式作为开放 `T1/T2` 证明义务保留**，本规格书不以现有阶段性进展宣称已完成全封闭：
-1. 一般 $\omega\text{QBS}$ 上的归一化高阶概率 Monad 函子 $\mathsf P : \mathbf{\omega QBS} \longrightarrow \mathbf{\omega QBS}$ 及其与部分计算 Monad 的一般分配律；
-2. 混合变差递归域方程 $D \simeq B + D \times D + (\mathsf T D)^D$ 在一般 $\omega\text{QBS}$ 上的标准双极限构造与泛性质存在性定理。
+合入 PR #2 后，此前留存的两项 `T1/T2` 最高层义务已在一般 $\omega\text{QBS}$ 上给出机器验证解答，并与变化代数、开放接口与影子执行权限共同划定以下精确数学与工程边界：
+1. **已证 $\omega$QBS 概率单子、Beck 律与混合递归域解**：已在 `V3–V5`、`V7–V8` 上完成归一化概率单子 $\mathsf P : \mathbf{\omega QBS} \to \mathbf{\omega QBS}$、偏计算与概率的分配律 `distribute : L(P X) → P(L X)`，以及取统计载体 $\mathcal S = \mathsf{statisticalSpace}$ 的混合变差递归域方程 $D \simeq B + (D \times D + (\mathcal S D)^D)$ 的构造存在性证明（`mixed_recursive_solution`），并把 `V1E` 跨类型编辑与非零递归变化完整接通（[V5_PartialEditCompatibility.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V5_PartialEditCompatibility.lean)、[V5_RecursiveChangeCompatibility.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V5_RecursiveChangeCompatibility.lean)、[V9_V1EIntegration.lean](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_V1EIntegration.lean)）。
+2. **精确理论不可能性与权限/可计算边界（不夸大、不掩盖）**：
+   - `distribute_not_surjective` 证明 $\mathsf{L}\mathsf{P} \to \mathsf{P}\mathsf{L}$ 的 Beck 律严格不可逆（存在半失败分布不在确定性失败提升的像中）；
+   - `V9_ChangeCost` 与 `V9_SemanticComputabilityBoundary` 证明单元写物理回放代价下界及 `OmegaQBS` / $D$ 中存在精确语义 $\Delta$ 但不存在图灵可计算 $\Delta$ 的态射；
+   - `V11_ProtocolBridge.same_transcript_no_universal_resolver` 证明仅凭完全相同的允许观测轨迹无法唯一分辨需要不同响应的世界；
+   - `V10` 与 `V13_BODY_HANDOFF.md` 明确依赖宿主显式提供的观测原语与预算/回执快照，`shadowAdmit` 仅负责提议作用域与证据门控，不将权重网络等价于通用程序或跳过实盘影子准入。
