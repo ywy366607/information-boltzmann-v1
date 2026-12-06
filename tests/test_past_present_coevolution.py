@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from scripts.ib_local.causal_workspace_scan import causal_scan, reference_scan
-from scripts.ib_local.past_present_coevolution import configure_coevolution, refresh_workset
+from scripts.ib_local.past_present_coevolution import adopt_native_state, configure_coevolution, refresh_workset
 
 
 def engine():
@@ -131,6 +131,48 @@ def test_restore_reconstructs_same_full_graph_and_optimizer_group_order():
         actual = r.model.predict(ids, e.recurrent, lp)
     torch.testing.assert_close(actual[0], expected[0])
     torch.testing.assert_close(actual[1], expected[1])
+
+
+def test_native_contact_changes_the_physical_recurrence_and_preserves_its_history():
+    cfg, e = engine()
+    before = e.recurrent.clone()
+    configure_coevolution(e, SPEC)
+    populated(e)
+    e.prev = {'issued': ({'state': e.recurrent.clone()},)}
+    cfg['past_present_coevolution'] = SPEC.copy()
+    adopt_native_state(e, cfg)
+    field = e.model.body.coevolution
+    assert field.state_size == 0
+    torch.testing.assert_close(e.recurrent, before, rtol=0, atol=0)
+    torch.testing.assert_close(e.prev['issued'][0]['state'], before, rtol=0, atol=0)
+    ids = torch.tensor([[9, 7, 3, 2, 8, 6, 5, 4]])
+    lp = torch.full((1, 8, 256), -5.54517744448)
+    _, factual, _ = e.model.predict(ids, e.recurrent, lp)
+    factual.square().mean().backward()
+    assert field.bind.weight.grad.norm() > 0
+    with torch.no_grad():
+        field.enabled.zero_()
+        _, excluded, _ = e.model.predict(ids, e.recurrent, lp)
+        field.enabled.fill_(1)
+    assert factual.shape == excluded.shape == before.shape
+    assert (factual.detach() - excluded).abs().max() > 0
+
+
+def test_law_inputs_do_not_depend_on_fabricated_episode_endpoints():
+    _, e = engine()
+    configure_coevolution(e, dict(SPEC, realization='native'))
+    field = e.model.body.coevolution
+    with torch.no_grad():
+        field.slots_id[0] = -1
+        field.applications[:, 0].normal_()
+        old_key, old_value = field.project(e.model)
+        field.anchors[:, 0].normal_()
+        new_key, new_value = field.project(e.model)
+        torch.testing.assert_close(new_key[0], old_key[0], rtol=0, atol=0)
+        torch.testing.assert_close(new_value[0], old_value[0], rtol=0, atol=0)
+        field.applications[2, 0].zero_()
+        _, no_effect = field.project(e.model)
+        assert (no_effect[0] - old_value[0]).abs().max() > 0
 
 
 @pytest.mark.parametrize('device', ['cpu', 'cuda'])

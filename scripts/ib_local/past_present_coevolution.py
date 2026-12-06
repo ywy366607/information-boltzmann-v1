@@ -26,6 +26,7 @@ class PastPresentField(nn.Module):
         self.slots, self.rank = slots, rank
         self.candidate_limit = self.baseline_slots = slots
         self.admission = 'legacy'
+        self.native = False
         self.key = nn.Linear(latent, rank, bias=False)
         self.bind = nn.Linear(4*latent, rank, bias=False)
         self.memory_norm = nn.RMSNorm(rank)
@@ -51,7 +52,48 @@ class PastPresentField(nn.Module):
 
     @property
     def state_size(self):
-        return self.slots*self.rank
+        return 0 if self.native else self.slots*self.rank
+
+    def use_native_state(self):
+        if not self.native:
+            latent = self.key.in_features
+            self.register_buffer('applications', self.anchors.new_zeros(3, self.slots, latent))
+            self.native = True
+
+    def project(self, owner):
+        """Real contacts are observations; applicable laws contribute changes."""
+        encoded = owner.encoder(self.anchors)
+        source = encoded[0]
+        bound = self.bind(encoded.permute(1, 0, 2).flatten(1))
+        if self.native:
+            z, a, change = self.applications.unbind()
+            state_map, action_map, effect_map, _ = self.bind.weight.chunk(4, dim=1)
+            application = F.linear(z, state_map) + F.linear(a, action_map) + F.linear(change, effect_map)
+            is_law = self.slots_id[:, None] < 0
+            source = torch.where(is_law, z, source)
+            bound = torch.where(is_law, application, bound)
+        return F.normalize(self.key(source), dim=-1), bound.tanh()
+
+    def condition(self, owner, hidden):
+        """The conditional read is part of the input to the sole recurrent body."""
+        from scripts.ib_local.native_replay_batch import for_field
+
+        values, keys, bias = self.prepare(owner, *hidden.shape[:2])
+        layer = owner.base.layers[0]
+        q = F.linear(layer.norm(hidden), layer.q_proj.weight[:self.rank])
+        directions = self.memory_norm(values)
+        local_keys = F.linear(directions, layer.k_proj.weight[:self.rank, :self.rank])
+        score = ((keys + F.normalize(local_keys, dim=-1)) * F.normalize(q, dim=-1)[:, :, None]).sum(-1)
+        panel = for_field(self)
+        valid = self.valid[None, None] if panel is None else panel.valid[:, None]
+        score = (score / math.sqrt(self.rank) + bias).masked_fill(~valid, -torch.inf)
+        weights = torch.cat((score, self.null(q)), -1).softmax(-1)[..., :-1]
+        write = F.linear(layer.norm(hidden), layer.v_proj.weight[:self.rank]).tanh()
+        proposal = (values + self.memory_ffn(directions) + weights[..., None] * write[:, :, None]).tanh()
+        gate = diagonal_gain(self.memory_gate(torch.cat((q[:, :, None].expand_as(values), directions), -1)))
+        recalled = (weights[..., None] * gate * proposal).sum(-2)
+        dose = self.read_gate(q).sigmoid() * self.enabled
+        return hidden + F.linear(recalled, layer.o_proj.weight[:, :self.rank]) * dose
 
     def identities(self):
         """Versioned workset inputs, including both episodes and executable laws."""
@@ -64,14 +106,12 @@ class PastPresentField(nn.Module):
     def prepare(self, owner, batch, length):
         cached = getattr(self, '_decode_projection_cache', None) if not torch.is_grad_enabled() else None
         if cached is None:
-            encoded = owner.encoder(self.anchors)
-            keys = F.normalize(self.key(encoded[0]), dim=-1)
-            values = self.bind(encoded.permute(1, 0, 2).flatten(1)).tanh()
+            keys, values = self.project(owner)
         else:
             keys, values = cached
         values = values*self.valid[:, None]*self.enabled
         self._training_indices=(torch.nonzero(self.valid).flatten()
-            if torch.is_grad_enabled() and self.admission!='legacy' else None)
+            if not self.native and torch.is_grad_enabled() and self.admission!='legacy' else None)
         # One shared receipt for the entire layer/time computation: its
         # derivative is the aggregate responsibility of this frozen workset.
         bias = self.preference.clone()
@@ -156,6 +196,86 @@ class PastPresentField(nn.Module):
 
 
 @torch.no_grad()
+def refresh_inputs(owner, field, memory):
+    """Lower a bounded set of real contacts and conditional applications into one input."""
+    from scripts.ib_local.preview_runtime import preview_scope
+    from scripts.ib_local.experience_consolidation import bounded_preference, consolidates_reads
+
+    query = memory.pending[-1:] if memory.pending_count else memory.source[:1]*0
+    source = owner.encoder(query)
+    with preview_scope(owner):
+        pool = memory.read_encoded(source, owner.encoder, topk=field.candidate_limit)
+    episodes = pool.slots[0]
+    episodes = episodes[memory.occupied[episodes]]
+    preference = bounded_preference(memory) if consolidates_reads(memory) else memory.read_credit_mean.tanh()
+    ep_pref = preference[episodes]
+    changes, law_ids, law_versions, law_pref = [], [], [], []
+    archive = getattr(owner, '_causal_archive', None)
+    if (archive is not None and memory.pending_count and len(episodes)
+            and not getattr(owner, '_isolate_discovered_relations', False)):
+        from scripts.ib_local.lifecore_change import get_lifecore_store, object_net_worth
+        from scripts.ib_local.native_retention_feedback import law_preference
+        from scripts.ib_local.relation_discovery import evaluate_single_law
+
+        store = get_lifecore_store(archive)
+        memory._lifecore_store_ref = store
+        memory._lifecore_archive_ref = archive
+        laws = [o for o in store.records.values() if o.obj_id.startswith('disc_rel:')
+                and o.lifecycle.call_worth == 'callable' and o.lifecycle.residency == 'hot'
+                and o.lifecycle.support_state in ('supported', 'scoped')]
+        laws.sort(key=lambda o: (-object_net_worth(store, o.obj_id), o.obj_id))
+        # Reapply a learned mechanism to the present, conditional on an action
+        # drawn from a real comparable contact. No new observation is asserted.
+        action = owner.encoder(memory.action[episodes[:1]])
+        proposals = []
+        for law in laws[:field.candidate_limit]:
+            change = evaluate_single_law(owner, store, law, source, action)
+            worth = law_preference(memory, law, fallback=math.tanh(object_net_worth(store, law.obj_id)))
+            uid = store.ensure_uid(law.obj_id, preferred_uid=law.metadata.get('lifecore_uid'))
+            proposals.append((change, uid, law.version, worth))
+        if proposals:
+            deltas = torch.cat([p[0] for p in proposals])
+            applies = torch.isfinite(deltas).all(-1) & deltas.ne(0).any(-1)
+            for proposal, valid in zip(proposals, applies.tolist(), strict=True):
+                if valid:
+                    change, uid, version, worth = proposal
+                    changes.append(torch.cat((source, action, change)))
+                    law_ids.append(-uid)
+                    law_versions.append(version)
+                    law_pref.append(worth)
+
+    ids = torch.cat((episodes, episodes.new_tensor(law_ids)))
+    versions = torch.cat((memory.read_credit_version[episodes], episodes.new_tensor(law_versions)))
+    priors = torch.cat((ep_pref, ep_pref.new_tensor(law_pref)))
+    # The same learned read geometry and preference select both realizations.
+    # Relevance is measured before selection; residency is not evidence.
+    anchors = torch.stack([getattr(memory, name)[episodes]
+                           for name in ('source', 'action', 'successor', 'long_successor')])
+    keys = owner.encoder(anchors[0])
+    if changes:
+        keys = torch.cat((keys, source.expand(len(changes), -1)))
+    relevance = F.normalize(field.key(keys), dim=-1) @ F.normalize(field.key(source), dim=-1).T
+    chosen = (relevance.flatten() / math.sqrt(field.rank) + priors).argsort(descending=True, stable=True)[:field.slots]
+    n = len(chosen)
+    selected, selected_versions = ids[chosen], versions[chosen]
+    retained = ((selected[:, None] == field.slots_id) & (selected_versions[:, None] == field.versions)
+                & field.valid).any(-1)
+    episode_mask = selected >= 0
+    field.slots_id.zero_(); field.versions.fill_(-1); field.valid.zero_(); field.preference.zero_()
+    field.anchors.zero_(); field.applications.zero_()
+    field.slots_id[:n].copy_(selected); field.versions[:n].copy_(selected_versions)
+    field.valid[:n] = True
+    field.preference[:n].copy_(priors[chosen])
+    field.anchors[:, :n][:, episode_mask] = anchors[:, chosen[episode_mask]]
+    if changes:
+        applications = torch.stack(changes, dim=1)
+        field.applications[:, :n][:, ~episode_mask] = applications[:, chosen[~episode_mask] - len(episodes)]
+    return dict(valid=n, retained=int(retained.sum()), law_slots=int((~episode_mask).sum()),
+                slots=field.slots_id.tolist(), versions=field.versions.tolist(),
+                candidates=field.candidate_limit, capacity=field.slots, admission='native')
+
+
+@torch.no_grad()
 def refresh_workset(engine):
     """Select once at a real event boundary; never mutate facts during a draft.
 
@@ -164,6 +284,8 @@ def refresh_workset(engine):
     """
     owner = engine.model
     field, memory = owner.body.coevolution, owner.memory
+    if field.native:
+        return refresh_inputs(owner, field, memory)
     if memory.pending_count:
         query = memory.pending[-1:]
     else:
@@ -354,10 +476,54 @@ def _step(self, parent_step, *args, **kwargs):
     # The wrapper is installed once, above the existing complete engine.
     result = parent_step(self, *args, **kwargs)
     field = self.model.body.coevolution
+    workspace = self.recurrent[..., self.model.base.layers[0].state_size:]
     result['past_present'] = dict(receipt, layers=len(self.model.base.layers), rank=field.rank,
-        state_bytes=self.recurrent[..., -field.state_size:].numel()*self.recurrent.element_size(),
-        workspace_rms=float(self.recurrent[..., -field.state_size:].square().mean().sqrt()))
+        state_bytes=workspace.numel()*workspace.element_size(),
+        workspace_rms=float(workspace.square().mean().sqrt()) if workspace.numel() else 0.0)
     return result
+
+
+@torch.no_grad()
+def adopt_native_state(engine, config):
+    """Keep the physical GDN prefix of each carried state at a complete boundary."""
+    from scripts.ib_local.preview_runtime import _scope
+
+    field = engine.model.body.coevolution
+    if field.native:
+        return
+    if (_scope.get() is not None or getattr(engine, '_rhythm_runtime', None) is not None
+            or getattr(engine, '_reading_option_session', None) is not None
+            or engine.model.memory._read_credit_active):
+        raise ValueError('finish world execution before changing the state representation')
+    layers, _, packed = engine.recurrent.shape
+    physical = engine.model.base.layers[0].state_size
+    if packed != physical + field.state_size:
+        raise ValueError('expected a physical state with the separate working field')
+    seen = {}
+
+    def transport(value):
+        key = id(value)
+        if key in seen:
+            return seen[key]
+        result = value
+        if torch.is_tensor(value) and value.ndim == 3 and value.shape[0] == layers and value.shape[-1] == packed:
+            result = value[..., :physical].contiguous()
+        elif type(value) is dict:
+            result = {k: transport(v) for k, v in value.items()}
+        elif type(value) in (list, tuple):
+            result = type(value)(transport(v) for v in value)
+        seen[key] = result
+        return result
+
+    for name, value in vars(engine).copy().items():
+        if name not in ('model', 'optimizer', 'params', 'groups', 'decision', 'world', 'table'):
+            setattr(engine, name, transport(value))
+    field.use_native_state()
+    refresh_workset(engine)
+    rebuild_workspace_runtime(engine)
+    config['past_present_coevolution'] = dict(config['past_present_coevolution'], realization='native',
+        semantics='versioned contact evidence and applicable law changes condition the physical recurrence')
+    return dict(old_state_width=packed, state_width=physical, layers=layers)
 
 
 def configure_coevolution(engine, spec, *, initialize=True):
@@ -378,6 +544,8 @@ def configure_coevolution(engine, spec, *, initialize=True):
     field.candidate_limit = spec.get('candidate_limit', field.slots)
     field.baseline_slots = spec.get('baseline_slots', field.slots)
     field.admission = spec.get('admission', 'legacy')
+    if spec.get('realization') == 'native':
+        field.use_native_state()
     if not 1 <= field.baseline_slots <= field.slots <= field.candidate_limit <= owner.memory.capacity:
         raise ValueError('workspace baseline/capacity/candidate pool must fit actual memory')
     if field.admission not in ('legacy', 'positive_read_credit'):
@@ -450,7 +618,7 @@ def expand_workspace(engine, config, spec):
     old_slots, rank = field.slots, field.rank
     slots=spec['workspace_slots']
     old_shape=tuple(engine.recurrent.shape)
-    extra=(slots-old_slots)*rank
+    extra=0 if field.native else (slots-old_slots)*rank
     memo={}
     def transport(value):
         if id(value) in memo:return memo[id(value)]
@@ -468,9 +636,12 @@ def expand_workspace(engine, config, spec):
     for name,value in list(vars(engine).items()):
         if name not in ('model','optimizer','params','groups','decision','world','table'):
             setattr(engine,name,transport(value))
-    for name in ('anchors','slots_id','versions','valid','preference'):
+    buffers = ('anchors', 'slots_id', 'versions', 'valid', 'preference')
+    if field.native:
+        buffers += ('applications',)
+    for name in buffers:
         old=getattr(field,name)
-        shape=list(old.shape);axis=1 if name=='anchors' else 0;shape[axis]=slots
+        shape=list(old.shape);axis=1 if name in ('anchors', 'applications') else 0;shape[axis]=slots
         new=old.new_full(shape,-1 if name=='versions' else 0)
         index=[slice(None)]*old.ndim;index[axis]=slice(0,old_slots)
         new[tuple(index)].copy_(old)

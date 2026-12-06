@@ -86,7 +86,7 @@ class DecisionGraphV3:
         self._hnet_b = torch.ones((1,), device=device, dtype=torch.bool)
         self._hnet_z_bar = torch.zeros((1, 1, d), device=device, dtype=dt)
         field = getattr(model.body, 'coevolution', None)
-        if field is not None:
+        if field is not None and not field.native:
             self._hnet_inc_enc = torch.zeros((1, 1, field.slots, field.rank), device=device, dtype=dt)
             self._hnet_inc_bar = torch.zeros((1, 1, field.slots, field.rank), device=device, dtype=dt)
             self._hnet_f_keys = torch.zeros((field.slots, field.rank), device=device, dtype=dt)

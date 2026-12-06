@@ -167,6 +167,8 @@ def main():
     parser.add_argument('--shared-revision-learning-schema', type=int, choices=range(Revision.FORWARD_ADAPTATION, SUPPORTED_REVISIONS.stop),
                         help='select the shared revision rule at this continuation boundary')
     parser.add_argument('--source', type=Path, default=DEFAULT_CHAMPION)
+    parser.add_argument('--native-process-state', action='store_true',
+                        help='replace the parallel working recurrence with conditional inputs to the physical body')
     parser.add_argument('--work', type=Path, default=Path('D:/mengli-unified-life-20261124'))
     parser.add_argument('--temp-root', type=Path, default=Path('D:/mengli-unified-life-tmp'))
     parser.add_argument('--report', type=Path, default=PROJECT / 'results/published/cgb_unified_life_20261124.json')
@@ -356,6 +358,11 @@ def main():
     if isolate_relations is None:
         isolate_relations = prior_world.get('isolate_discovered_relations', bool(engine.shared_contact_mode))
     engine._isolate_discovered_relations = engine.model._isolate_discovered_relations = isolate_relations
+    if args.native_process_state:
+        from scripts.ib_local.past_present_coevolution import adopt_native_state
+        migration = adopt_native_state(engine, config)
+        if migration is not None:
+            print(f'[UNIFIED] Adopted native process state: {migration}', flush=True)
     restored_ledger = prior_world.get('event_horizon_ledger')
     if engine.shared_contact_mode and isinstance(restored_ledger, dict):
         engine.event_horizon_ledger = json.loads(json.dumps(restored_ledger))

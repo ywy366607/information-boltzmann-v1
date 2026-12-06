@@ -42,6 +42,14 @@ class TableGDN(nn.Module):
         loss = F.cross_entropy(logits.reshape(-1, self.base.vocab_size), targets.reshape(-1))
         return loss, next_state, diagnostics
 
+    def _input_field(self, ids):
+        h = self.base.source.embedding(ids)
+        field = getattr(self, 'coevolution', None)
+        if field is not None and field.native:
+            return field.condition(self._coev_owner(), h), None, (None, None, None)
+        projections = (None, None, None) if field is None else field.prepare(self._coev_owner(), *ids.shape)
+        return h, field, projections
+
     def _run_layer_slice(self, start, end, h, state, table_logp, field, incoming,
                          field_keys, field_bias, diagnostics, skip_diagnostics):
         base = self.base
@@ -76,11 +84,7 @@ class TableGDN(nn.Module):
         base = self.base
         hnet = self.hnet_chunker
         skip_diagnostics = getattr(self, '_decode_no_diagnostics', False) and not torch.is_grad_enabled()
-        h = base.source.embedding(ids)
-        field = getattr(self, 'coevolution', None)
-        incoming = field_keys = field_bias = None
-        if field is not None:
-            incoming, field_keys, field_bias = field.prepare(self._coev_owner(), *ids.shape)
+        h, field, (incoming, field_keys, field_bias) = self._input_field(ids)
         if getattr(base, "self_oracle", False):
             from scripts.ib_local.self_state import marker_letter_mask
             mask = marker_letter_mask(ids)
@@ -100,7 +104,7 @@ class TableGDN(nn.Module):
         core_start = hnet.enc_layers
         core_end = base.num_layers - hnet.dec_layers
         skip_diagnostics = getattr(self, '_decode_no_diagnostics', False) and not torch.is_grad_enabled()
-        field = getattr(self, 'coevolution', None)
+        field = None if inc_enc is None else self.coevolution
         diag = {}
         z_t, core_states, inc_core = self._run_layer_slice(
             core_start, core_end, h_enc, state, None, field, inc_enc,
@@ -114,7 +118,7 @@ class TableGDN(nn.Module):
         hnet = self.hnet_chunker
         core_end = base.num_layers - hnet.dec_layers
         skip_diagnostics = getattr(self, '_decode_no_diagnostics', False) and not torch.is_grad_enabled()
-        field = getattr(self, 'coevolution', None)
+        field = None if inc_bar is None else self.coevolution
         diag = {}
         h = hnet.combine_skip(z_bar, h_enc)
         h, dec_states, _ = self._run_layer_slice(
@@ -169,11 +173,8 @@ class TableGDN(nn.Module):
             next_state = torch.cat((enc_st, core_st, dec_st), dim=0)
             return logits, next_state, diagnostics
         skip_diagnostics = getattr(self, '_decode_no_diagnostics', False) and not torch.is_grad_enabled()
-        h = base.source.embedding(ids)
         diagnostics, states = {}, []
-        field = getattr(self, 'coevolution', None)
-        if field is not None:
-            incoming, field_keys, field_bias = field.prepare(self._coev_owner(), *ids.shape)
+        h, field, (incoming, field_keys, field_bias) = self._input_field(ids)
         if getattr(base, "self_oracle", False):
             from scripts.ib_local.self_state import marker_letter_mask
             mask = marker_letter_mask(ids)

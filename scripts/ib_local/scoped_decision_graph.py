@@ -3,7 +3,6 @@ from contextlib import contextmanager
 
 import numpy as np
 import torch
-from torch.nn import functional as F
 
 from scripts.ib_local.language_navigation_turns_v3 import DecisionGraphV3
 from scripts.ib_local.table_gdn import FLOOR
@@ -80,6 +79,7 @@ class ScopedDecisionGraph(DecisionGraphV3):
                 memory.action._version if hasattr(memory, 'action') else None,
                 memory.long_successor._version if hasattr(memory, 'long_successor') else None,
                 None if field is None else field.anchors._version,
+                None if field is None or not field.native else field.applications._version,
             )
             if getattr(self, '_last_refresh_scope_key', None) == scope_key:
                 return
@@ -96,9 +96,9 @@ class ScopedDecisionGraph(DecisionGraphV3):
                     if buf is not None:
                         buf.copy_(value)
         if self.field_cache is not None:
-            encoded = encoder(field.anchors)
-            self.field_cache[0].copy_(F.normalize(field.key(encoded[0]), dim=-1))
-            self.field_cache[1].copy_(field.bind(encoded.permute(1, 0, 2).flatten(1)).tanh())
+            keys, values = field.project(self.model)
+            self.field_cache[0].copy_(keys)
+            self.field_cache[1].copy_(values)
         self._last_refresh_scope_key = scope_key
 
     @contextmanager
