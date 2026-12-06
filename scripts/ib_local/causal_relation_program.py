@@ -80,28 +80,43 @@ def _vkey(var: Variable) -> str:
     return f"{var.port.value}:{var.identity}"
 
 
-def compile_calls_term(calls):
-    """Compile typed string-diagram Calls into serializable D_exec Bind/Primitive terms."""
-    from scripts.ib_local.lifecore_exec import Bind, Guard, Primitive, Value, Var
+def compile_calls_term(
+    calls,
+    *,
+    higher_order_ops: tuple[str, ...] | set[str] | frozenset[str] = (),
+    ports_var: str = "_provided_ports",
+):
+    """Compile typed string-diagram Calls into serializable D_exec Bind/Primitive/Apply terms."""
+    from scripts.ib_local.lifecore_exec import Apply, Bind, Guard, Primitive, Value, Var
 
     def compatible(actual, expected):
         return actual == expected or (is_response_port(actual) and is_response_port(expected))
 
-    term = Value("done")
+    ho = set(higher_order_ops)
+    term = Primitive("pack_tuple", tuple(Var(_vkey(call.result), port=call.result.port.value) for call in calls))
     for idx, call in reversed(list(enumerate(calls))):
         types = tuple(v.port for v in call.arguments)
         if (len(types) != len(call.operation.inputs)
                 or not all(compatible(actual, expected) for actual, expected in zip(types, call.operation.inputs))
                 or not compatible(call.result.port, call.operation.output)):
             raise ValueError('mechanism composition has incompatible role types')
-        arg_terms = tuple(Var(_vkey(v), port=v.port.value) for v in call.arguments)
-        call_term = Primitive(
-            f"gen:{idx}:{call.operation.name}",
-            arg_terms,
+        arg_terms = tuple(
+            Guard(
+                Primitive("has_key", (Var(ports_var), Value(_vkey(v)))),
+                Primitive("ctx_field", (Var(ports_var), Value(_vkey(v)))),
+                Var(_vkey(v), port=v.port.value),
+            )
+            for v in call.arguments
         )
+        if call.operation.name in ho:
+            fn_lookup = Primitive("ctx_field", (Var("_ho_gens"), Value(call.operation.name)))
+            arg_pack = arg_terms[0] if len(arg_terms) == 1 else Primitive("pack_tuple", arg_terms)
+            call_term = Apply(fn_lookup, arg_pack)
+        else:
+            call_term = Primitive(f"gen:{idx}:{call.operation.name}", arg_terms)
         key = _vkey(call.result)
         if call.use_supplied:
-            provided = (Var("_provided_ports"), Value(key))
+            provided = (Var(ports_var), Value(key))
             call_term = Guard(Primitive("has_key", provided), Primitive("ctx_field", provided), call_term)
         term = Bind(
             call_term,
@@ -113,20 +128,138 @@ def compile_calls_term(calls):
     return term
 
 
-def execute(calls, bindings, generators):
-    """Execute typed string-diagram Calls through the native D_exec kernel.
+def build_causal_graph_closure(
+    calls,
+    *,
+    obj_id: str | None = None,
+    version: int = 1,
+    version_refs: tuple = (),
+    higher_order_ops: tuple[str, ...] | set[str] | frozenset[str] = (),
+):
+    """Compile a causal call diagram into a first-class strictly-lexical D_exec ClosureVal."""
+    from scripts.ib_local.lifecore_exec import Bind, ClosureVal, PortValTy, Primitive, Value, Var
+
+    inner = compile_calls_term(calls, higher_order_ops=higher_order_ops, ports_var="_provided_ports")
+    wrapped = Bind(
+        Primitive("ctx_field", (Var("_exec_ctx"), Value("ports"))),
+        "_provided_ports",
+        Bind(
+            Primitive("ctx_field", (Var("_exec_ctx"), Value("ho_gens"))),
+            "_ho_gens",
+            inner,
+            bind_mode="monadic",
+        ),
+        bind_mode="monadic",
+    )
+    return ClosureVal(
+        param="_exec_ctx",
+        body=wrapped,
+        captured_env={},
+        version_refs=tuple(version_refs),
+        obj_id=obj_id,
+        version=int(version),
+        param_ty=PortValTy(port="graph_ctx"),
+    )
+
+
+def canonical_response_graph_closure(
+    model,
+    state: RelationState,
+    *,
+    skip_value: bool = False,
+    skip_mother: bool = False,
+    open_response: bool = False,
+):
+    """Build or load the persistent ClosureVal wiring MOTHER -> TRANSPORT -> TRANSITION -> VALUE."""
+    from scripts.ib_local.lifecore_exec import LifecycleState
+
+    custom = state.binding is not None
+    condition = (state.binding if custom and state.binding.port == Port.CONDITION
+                 else Variable('condition', Port.CONDITION))
+    act = (state.binding if custom and state.binding.port == Port.ACTION
+           else Variable('action', Port.ACTION))
+    unknown = (state.binding if custom and is_response_port(state.binding.port)
+               else Variable(f'{state.identity}:mother' if custom else 'response', Port.MOTHER))
+    next_state = Variable(f'{state.identity}:decision' if custom else 'decision', Port.DECISION)
+    gain = Variable(f'{state.identity}:value' if custom else 'value', Port.VALUE)
+    if open_response:
+        # Leave `unknown` (response port) unbound until an observation/hypothesis resumes it.
+        calls = [
+            Call(TRANSITION, (condition, act), next_state),
+            Call(TRANSPORT, (condition, act, unknown), next_state),
+        ]
+    else:
+        calls = [
+            Call(MOTHER, (condition, act), unknown, use_supplied=bool(skip_mother)),
+            Call(TRANSPORT, (condition, act, unknown), next_state),
+            Call(TRANSITION, (condition, act), next_state),
+        ]
+    if not skip_value:
+        calls.append(Call(VALUE, (next_state,), gain))
+    ports = (condition, act, unknown, next_state, gain)
+
+    custom = state.binding is not None
+    obj_id = (
+        None
+        if custom
+        else f"lifecore:graph:causal_response:{int(bool(skip_value))}:{int(bool(skip_mother))}:{int(bool(open_response))}"
+    )
+    archive = None if model is None else getattr(model, '_causal_archive', None)
+    if obj_id is not None and archive is not None:
+        from scripts.ib_local.lifecore_change import (
+            _archive_is_writable,
+            canonical_lifecore,
+            get_lifecore_store,
+            persist_lifecore_object,
+        )
+        store = get_lifecore_store(archive)
+        if obj_id in store.records:
+            return store.records[obj_id].closure, tuple(calls), ports, store
+        cl = build_causal_graph_closure(calls, obj_id=obj_id, version=1)
+        if canonical_lifecore(archive) and _archive_is_writable(archive):
+            obj = store.register(
+                obj_id,
+                cl,
+                lifecycle=LifecycleState(support_state='supported', call_worth='callable', residency='hot'),
+                version=1,
+                metadata={'kind': 'causal_response_graph', 'skip_value': bool(skip_value), 'skip_mother': bool(skip_mother), 'open_response': bool(open_response)},
+            )
+            persist_lifecore_object(archive, obj)
+            return obj.closure, tuple(calls), ports, store
+        return cl, tuple(calls), ports, store
+    cl = build_causal_graph_closure(calls, obj_id=obj_id, version=1)
+    return cl, tuple(calls), ports, None
+
+
+def execute(calls, bindings, generators, *, allow_open=False, graph_closure=None, store=None, budget=None):
+    """Execute typed string-diagram Calls through a persistent D_exec ClosureVal.
 
     Preserves shared variable identity (`preserve_prior` precedence: an actually
-    bound value wins downstream while all intermediate predictions stay in trace)
-    and rejects missing premises cleanly (`unbound premise in relation program`).
+    bound value wins downstream while all intermediate predictions stay in trace),
+    supports ClosureVal generators as well as host callables, and suspends
+    resumably when `allow_open=True` and a premise port is missing.
     """
-    from scripts.ib_local.lifecore_exec import Budget, OutcomeStatus, PrimitiveRegistry, eval_term
+    from scripts.ib_local.lifecore_exec import (
+        Apply,
+        Budget,
+        ClosureVal,
+        OutcomeStatus,
+        PrimitiveRegistry,
+        Value,
+        VersionRef,
+        eval_term,
+    )
 
-    term = compile_calls_term(calls)
+    ho_ops = {k for k, v in generators.items() if isinstance(v, (ClosureVal, VersionRef))}
+    cl = graph_closure if isinstance(graph_closure, ClosureVal) and not ho_ops else build_causal_graph_closure(
+        calls, higher_order_ops=ho_ops
+    )
     reg = PrimitiveRegistry()
-    env = {_vkey(var): val for var, val in bindings.items()}
-    env["_provided_ports"] = dict(env)
+    ports_dict = {_vkey(var): val for var, val in bindings.items()}
+    ho_gens = {k: generators[k] for k in ho_ops}
     for idx, call in enumerate(calls):
+        if call.operation.name in ho_ops:
+            continue
         op_fn = generators[call.operation.name]
 
         def _wrapped(*args, _fn=op_fn):
@@ -137,16 +270,35 @@ def execute(calls, bindings, generators):
 
         reg.register(f"gen:{idx}:{call.operation.name}", _wrapped)
 
-    res = eval_term(term, env, primitives=reg, budget=Budget(max_steps=max(256, len(calls) * 8 + 16)))
-    if res.status == OutcomeStatus.OPEN_PREMISE:
+    bgt = budget if budget is not None else Budget(max_steps=max(256, len(calls) * 8 + 32))
+    res = eval_term(
+        Apply(Value(cl), Value({"ports": ports_dict, "ho_gens": ho_gens})),
+        {},
+        primitives=reg,
+        store=store,
+        budget=bgt,
+    )
+    if res.status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
+        if allow_open:
+            values = dict(bindings)
+            for key, pred in res.trace:
+                if str(key).startswith("_"):
+                    continue
+                for call in calls:
+                    if _vkey(call.result) == key and isinstance(pred, PortValue):
+                        values.setdefault(call.result, pred)
+            return values, res.trace, res.continuation
         raise ValueError('unbound premise in relation program')
     if res.status != OutcomeStatus.OK:
         raise RuntimeError(f'D_exec string-diagram execution failed with {res.status}')
 
     values = dict(bindings)
-    trace = [(call, result) for call, (_, result) in zip(calls, res.trace, strict=True)]
+    call_trace = [(k, v) for k, v in res.trace if not str(k).startswith("_")]
+    trace = [(call, result) for call, (_, result) in zip(calls, call_trace, strict=True)]
     for call, pred in trace:
         values.setdefault(call.result, pred)
+    if allow_open:
+        return values, trace, None
     return values, trace
 
 
@@ -203,6 +355,8 @@ class RelationState:
     # A pending prediction retains the transition law under which it was issued.
     shared_transition_revision: int = 0
     inheritance: tuple | None = field(default=None, compare=False, repr=False)
+    lifecore_ref: Any = field(default=None, compare=False, repr=False)
+    dexec_programs: tuple | None = field(default=None, compare=False, repr=False)
 
 
 def revise(state: RelationState, evidence: Evidence, *, model=None) -> RelationState:
@@ -907,57 +1061,103 @@ def mechanism(model, state, source, action, *, kind=Port.MOTHER, mother=None,
 
 
 def _compose_fixed(model, state, source, action, *, ridge, reward_valid, momentum=None,
-            mother=None, skip_value=False, skip_mother=False, response_read=None):
-    """Mother effect -> actual ambient transport -> next action/value.
-
-    This graph is evaluated, not merely recorded as a diagram. Independent
-    candidate actions form the parallel axis. Receiver identity is the typed
-    mother port; the subject is the continuously carried body.
-    """
+            mother=None, skip_value=False, skip_mother=False, response_read=None, graph_closure=None):
+    """Mother effect -> actual ambient transport -> next action/value via persistent ClosureVal."""
     from scripts.ib_local.navigation_internal_rollout import continuation
-    condition = (state.binding if state.binding is not None and state.binding.port == Port.CONDITION
-                 else Variable('condition',Port.CONDITION))
-    act = (state.binding if state.binding is not None and state.binding.port == Port.ACTION
-           else Variable('action',Port.ACTION))
-    unknown = (state.binding if state.binding is not None and is_response_port(state.binding.port)
-               else Variable(f'{state.identity}:mother',Port.MOTHER))
-    next_state = Variable(f'{state.identity}:decision',Port.DECISION)
-    gain = Variable(f'{state.identity}:value',Port.VALUE)
+
     supplied = skip_mother and mother is not None
-    calls = [Call(MOTHER,(condition,act),unknown,use_supplied=supplied),
-             Call(TRANSPORT,(condition,act,unknown),next_state),
-             Call(TRANSITION,(condition,act),next_state)]
-    if not skip_value:
-        calls.append(Call(VALUE,(next_state,),gain))
-    def predict_mother(s,a):
+    cl, calls, ports, lc_store = canonical_response_graph_closure(
+        model, state, skip_value=skip_value, skip_mother=supplied, open_response=False,
+    )
+    if graph_closure is not None:
+        cl = graph_closure
+    condition, act, unknown, _, gain = ports
+
+    def predict_mother(s, a):
         d = response_read
         if d is None:
-            d=mechanism(model,state,s.tensor,a.tensor,kind=Port.MOTHER,ridge=ridge,momentum=momentum)
-        return PortValue(d['mean'],d)
-    def transport(s,a,m):
-        d=mechanism(model,state,s.tensor,a.tensor,kind=Port.DECISION,mother=m.tensor,ridge=ridge)
-        return PortValue(d['mean'],d)
-    def direct_prediction(s,a):
-        d=mechanism(model,state,s.tensor,a.tensor,kind=Port.DECISION,ridge=ridge,momentum=momentum)
-        return PortValue(d['mean'],d)
+            d = mechanism(model, state, s.tensor, a.tensor, kind=Port.MOTHER, ridge=ridge, momentum=momentum)
+        return PortValue(d['mean'], d)
+
+    def transport(s, a, m):
+        d = mechanism(model, state, s.tensor, a.tensor, kind=Port.DECISION, mother=m.tensor, ridge=ridge)
+        return PortValue(d['mean'], d)
+
+    def direct_prediction(s, a):
+        d = mechanism(model, state, s.tensor, a.tensor, kind=Port.DECISION, ridge=ridge, momentum=momentum)
+        return PortValue(d['mean'], d)
+
     def value_prediction(z):
-        value,packet=continuation(model,z.tensor,reward_valid=reward_valid)
-        return PortValue(value,packet)
-    bindings={condition:PortValue(source,{}),act:PortValue(action,{})}
+        value, packet = continuation(model, z.tensor, reward_valid=reward_valid)
+        return PortValue(value, packet)
+
+    bindings = {condition: PortValue(source, {}), act: PortValue(action, {})}
     if mother is not None:
-        bindings[unknown]=PortValue(mother,{'source':'bound observation or imagined response'})
-    values,trace=execute(tuple(calls),bindings,{MOTHER.name:predict_mother,TRANSPORT.name:transport,
-        TRANSITION.name:direct_prediction,VALUE.name:value_prediction})
-    response,decision,direct=(trace[i][1].metadata for i in range(3))
+        bindings[unknown] = PortValue(mother, {'source': 'bound observation or imagined response'})
+    values, trace = execute(
+        calls,
+        bindings,
+        {
+            MOTHER.name: predict_mother,
+            TRANSPORT.name: transport,
+            TRANSITION.name: direct_prediction,
+            VALUE.name: value_prediction,
+        },
+        graph_closure=cl,
+        store=lc_store,
+    )
+    response, decision, direct = (trace[i][1].metadata for i in range(3))
     if supplied:
         response = None
     if skip_value:
         value, packet = None, None
     else:
-        value,packet=values[gain].tensor,values[gain].metadata
-    return dict(mother=response, decision=decision, direct_decision=direct,
-                overlap_residual=decision['mean']-direct['mean'],
-                value=value, continuation=packet)
+        value, packet = values[gain].tensor, values[gain].metadata
+    return dict(
+        mother=response,
+        decision=decision,
+        direct_decision=direct,
+        overlap_residual=decision['mean'] - direct['mean'],
+        value=value,
+        continuation=packet,
+        graph_closure_ref=cl.obj_id,
+    )
+
+
+def open_compose(model, state, source, action, *, ridge, reward_valid, momentum=None):
+    """Build a shared open ContinuationVal waiting for one response sample to revise and continue."""
+    from scripts.ib_local.lifecore_exec import Bind, OutcomeStatus, Primitive, PrimitiveRegistry, Var, eval_term
+
+    term = Bind(
+        Var("_hyp_reply", port=Port.RESPONSE.value),
+        "_y",
+        Primitive("_compose_hypothetical_branch", (Var("_y"),)),
+        bind_mode="monadic",
+        port=Port.DECISION.value,
+    )
+
+    def _run_branch(y_val):
+        evidence = Evidence(source, action, y_val, Port.MOTHER, observed=False, encoded=True)
+        updated = revise(state, evidence, model=model)
+        path = compose(
+            model,
+            updated,
+            source,
+            action,
+            ridge=ridge,
+            reward_valid=reward_valid,
+            momentum=momentum,
+            mother=(y_val if state.program_weights is not None else None),
+            skip_mother=(state.program_weights is not None),
+        )
+        return dict(updated=updated, path=path)
+
+    reg = PrimitiveRegistry()
+    reg.register("_compose_hypothetical_branch", _run_branch)
+    res = eval_term(term, {}, primitives=reg)
+    if res.status != OutcomeStatus.OPEN_PREMISE or res.continuation is None:
+        raise RuntimeError(f"open_compose failed to construct open continuation: {res.status}")
+    return res.continuation, reg
 
 
 def compose(model, state, source, action, *, ridge, reward_valid, momentum=None, mother=None,
@@ -995,52 +1195,62 @@ def _imagine(model, state, source, actions, *, ridge, reward_valid, momentum=Non
     quadrature. It is logged, not added as a hand-written question reward.
     """
     bank = model.causal_relations
+    from scripts.ib_local.lifecore_exec import OutcomeStatus, resume
+
     current = compose(model, state, source, actions, ridge=ridge,
                       reward_valid=reward_valid, momentum=momentum)
-    momentum=current.get('prediction_momentum',momentum)
+    momentum = current.get('prediction_momentum', momentum)
     dist = current['mother']
     hypotheses, response_points, response_geometry = response_hypotheses(model, dist)
     h_count = hypotheses.shape[1]
     after, information, shifts = [], [], []
     epistemic = []
-    successor_routes=[]
+    successor_routes = []
     for b in range(len(source)):
         futures, kls, state_shifts = [], [], []
         epistemic_futures = []
-        routes=[]
-        # One noise quadrature per mechanism hypothesis, shared across actions.
+        routes = []
+        open_cont, branch_reg = open_compose(
+            model,
+            state,
+            source[b:b+1],
+            actions[b:b+1],
+            ridge=ridge,
+            reward_valid=reward_valid,
+            momentum=(None if momentum is None else momentum[b:b+1]),
+        )
+        # One shared open ContinuationVal per candidate action, resumed per hypothesis without mutating live banks.
         for h in range(h_count):
             y = response_points[b:b+1, h]
-            evidence = Evidence(source[b:b+1], actions[b:b+1], y, Port.MOTHER,
-                                observed=False, encoded=True)
-            updated = revise(state, evidence, model=model)
-            path = compose(model, updated, source[b:b+1], actions[b:b+1], ridge=ridge,
-                           reward_valid=reward_valid, momentum=(None if momentum is None else momentum[b:b+1]),
-                           mother=(y if state.program_weights is not None else None),
-                           skip_mother=(state.program_weights is not None))
+            res = resume(open_cont, y, primitives=branch_reg, supply_mode="hypothetical")
+            if res.status != OutcomeStatus.OK:
+                raise RuntimeError(f"hypothetical continuation resume failed: {res.status}")
+            updated = res.outcome['updated']
+            path = res.outcome['path']
             futures.append(path['value'][0])
             if hasattr(model, '_epistemic_value_engine'):
                 from scripts.ib_local.epistemic_value_reference import branch_value
                 epistemic_futures.append(branch_value(model, updated, path['decision']['mean'],
                     momentum=None if momentum is None else momentum[b:b+1],
-                    source=source[b:b+1],action=actions[b:b+1],mother=y,
+                    source=source[b:b+1], action=actions[b:b+1], mother=y,
                     decision_distribution=path['decision'])[0])
-                if getattr(model._epistemic_value_engine,'epistemic_value_schema',0)>=5:
+                if getattr(model._epistemic_value_engine, 'epistemic_value_schema', 0) >= 5:
                     from copy import deepcopy
                     routes.append(deepcopy(model._epistemic_value_engine.successor_distribution_last))
-            state_shifts.append((path['decision']['mean'][0]-current['decision']['mean'][b]).norm())
+            state_shifts.append((path['decision']['mean'][0] - current['decision']['mean'][b]).norm())
             if response_geometry is None:
                 posterior_log = hypothesis_evidence(hypotheses[b:b+1], dist['noise'], y)
             else:
                 from scripts.ib_local.joint_response import evidence as response_evidence
                 posterior_log = response_evidence(hypotheses[b:b+1], response_geometry, y)
-            kls.append((posterior_log.exp()*(posterior_log+math.log(h_count))).sum())
+            kls.append((posterior_log.exp() * (posterior_log + math.log(h_count))).sum())
         after.append(torch.stack(futures).mean())
         information.append(torch.stack(kls).mean())
         shifts.append(torch.stack(state_shifts).mean())
         if epistemic_futures:
             epistemic.append(torch.stack(epistemic_futures).mean())
-        if routes:successor_routes.append(routes)
+        if routes:
+            successor_routes.append(routes)
     after = torch.stack(after)
     # Exact coefficient information CONDITIONAL on a noise value in this
     # Gaussian residual model. Avoid the log(H) ceiling of a finite operator

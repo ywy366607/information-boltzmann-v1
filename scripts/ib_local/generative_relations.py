@@ -45,10 +45,69 @@ EXTRA_FIELDS = ('program_owner', 'program_scores', 'program_score_valid',
                 'scope_axes', 'scope_bounds', 'scope_signs', 'scope_valid')
 
 
-def initial_program_terms():
-    """Compile the two legacy program words into open D_exec Weighted arms."""
-    from scripts.ib_local.lifecore_exec import Primitive, Var
-    return (Primitive("read_mediated", (Var("path"),)), Primitive("read_direct", (Var("path"),)))
+def canonical_program_closures(archive=None):
+    """Build or load the persistent ClosureVals for mediated and direct continuation arms."""
+    from scripts.ib_local.lifecore_exec import ClosureVal, LifecycleState, PortValTy, Primitive, Var
+
+    specs = (
+        ("lifecore:prog:mediated", "read_mediated"),
+        ("lifecore:prog:direct", "read_direct"),
+    )
+    closures = []
+    if archive is not None:
+        from scripts.ib_local.lifecore_change import (
+            _archive_is_writable,
+            canonical_lifecore,
+            get_lifecore_store,
+            persist_lifecore_object,
+        )
+        store = get_lifecore_store(archive)
+        writable = canonical_lifecore(archive) and _archive_is_writable(archive)
+        for obj_id, op_name in specs:
+            if obj_id in store.records:
+                closures.append(store.records[obj_id].closure)
+                continue
+            cl = ClosureVal(
+                param="path",
+                body=Primitive(op_name, (Var("path"),)),
+                captured_env={},
+                obj_id=obj_id,
+                version=1,
+                param_ty=PortValTy(port="decision_path"),
+            )
+            if writable:
+                obj = store.register(
+                    obj_id,
+                    cl,
+                    lifecycle=LifecycleState(support_state='supported', call_worth='callable', residency='hot'),
+                    version=1,
+                    metadata={'kind': 'program_arm', 'op_name': op_name},
+                )
+                persist_lifecore_object(archive, obj)
+                closures.append(obj.closure)
+            else:
+                closures.append(cl)
+        return tuple(closures)
+    for obj_id, op_name in specs:
+        closures.append(
+            ClosureVal(
+                param="path",
+                body=Primitive(op_name, (Var("path"),)),
+                captured_env={},
+                obj_id=obj_id,
+                version=1,
+                param_ty=PortValTy(port="decision_path"),
+            )
+        )
+    return tuple(closures)
+
+
+def initial_program_terms(*, archive=None):
+    """Compile the two baseline program words into first-class D_exec ClosureVal calls."""
+    from scripts.ib_local.lifecore_exec import Apply, Value, Var
+
+    mediated_cl, direct_cl = canonical_program_closures(archive=archive)
+    return (Apply(Value(mediated_cl), Var("path")), Apply(Value(direct_cl), Var("path")))
 
 
 def execute_programs(model, state, path, *, reward_valid):
@@ -60,6 +119,7 @@ def execute_programs(model, state, path, *, reward_valid):
         OutcomeStatus,
         Primitive,
         PrimitiveRegistry,
+        Value,
         Var,
         Weighted,
         eval_term,
@@ -75,6 +135,7 @@ def execute_programs(model, state, path, *, reward_valid):
     use_consensus = getattr(model, 'joint_relation_update_schema', None) == 1
     use_coordinate = getattr(getattr(model, '_epistemic_value_engine', None), 'epistemic_value_schema', 0) >= 5
     custom_closures = getattr(state, 'dexec_programs', None)
+    archive = getattr(model, '_causal_archive', None)
 
     reg = PrimitiveRegistry()
     reg.register("read_mediated", lambda p: p['decision'])
@@ -84,9 +145,14 @@ def execute_programs(model, state, path, *, reward_valid):
     reg.register("cont_from_consensus", lambda rec: _consensus_continuation_eval(model, rec, reward_valid=reward_valid))
 
     if custom_closures:
-        arms = tuple(Apply(a, Var("path")) if isinstance(a, ClosureVal) else a for a in custom_closures)
+        arms = tuple(Apply(Value(a), Var("path")) if isinstance(a, ClosureVal) else a for a in custom_closures)
     else:
-        arms = initial_program_terms()
+        arms = initial_program_terms(archive=archive)
+
+    lc_store = None
+    if archive is not None:
+        from scripts.ib_local.lifecore_change import get_lifecore_store
+        lc_store = get_lifecore_store(archive)
 
     if use_consensus:
         term = Weighted(
@@ -96,7 +162,7 @@ def execute_programs(model, state, path, *, reward_valid):
             reconciler_op="reconcile_consensus",
             continuation_term=Primitive("cont_from_consensus", (Var("consensus"),)),
         )
-        res = eval_term(term, {"path": path, "weights": w}, primitives=reg, budget=Budget(max_steps=128))
+        res = eval_term(term, {"path": path, "weights": w}, primitives=reg, store=lc_store, budget=Budget(max_steps=128))
         if res.status != OutcomeStatus.OK:
             raise RuntimeError(f"D_exec consensus evaluation failed: {res.status}")
         reconciled, value, packet = res.outcome
@@ -114,7 +180,7 @@ def execute_programs(model, state, path, *, reward_valid):
         for arm in arms
     )
     term = Weighted(arms=mix_arms, weights_term=Var("weights"), mode="mixture")
-    res = eval_term(term, {"path": path, "weights": w}, primitives=reg, budget=Budget(max_steps=128))
+    res = eval_term(term, {"path": path, "weights": w}, primitives=reg, store=lc_store, budget=Budget(max_steps=128))
     if res.status != OutcomeStatus.OK:
         raise RuntimeError(f"D_exec mixture evaluation failed: {res.status}")
     mixed = res.outcome
@@ -685,6 +751,18 @@ class GenerativeBank(RelationBank):
             from scripts.ib_local.relation_retention_use import load
             state=replace(state,retention_use=load(self._causal_archive.engine.model,
                           f'relation:{state.identity}:{state.generation}'))
+        archive = getattr(self, '_causal_archive', None)
+        if archive is not None:
+            from scripts.ib_local.lifecore_exec import VersionRef
+            from scripts.ib_local.lifecore_change import get_lifecore_store
+            rel_key = f'rel_prog:{int(state.identity)}'
+            state = replace(state, lifecore_ref=VersionRef(rel_key, int(state.version), pin_mode='tracking'))
+            store = getattr(archive, '_lifecore_store', None)
+            if store is None:
+                store = get_lifecore_store(archive)
+            hot_obj = store.records.get(rel_key)
+            if hot_obj is not None and hot_obj.closure.captured_env.get('dexec_programs'):
+                state = replace(state, dexec_programs=tuple(hot_obj.closure.captured_env['dexec_programs']))
         return state
 
     @torch.no_grad()

@@ -275,6 +275,50 @@ class RetractionTransport:
 
 
 @dataclass(frozen=True)
+class ContinuationFrame:
+    """One suspended evaluation context frame (innermost-first in ContinuationVal)."""
+
+    kind: str
+    data: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"__cframe__": True, "kind": self.kind, "data": _env_to_dict(self.data)}
+
+
+@dataclass(frozen=True)
+class ContinuationVal:
+    """First-class serializable continuation of an open or suspended D_exec process."""
+
+    waiting_var: str
+    waiting_port: str | None = None
+    reason: OutcomeStatus = OutcomeStatus.OPEN_PREMISE
+    suspended_term: Term | None = None
+    frames: tuple[ContinuationFrame, ...] = ()
+    captured_env: dict[str, Any] = field(default_factory=dict)
+    expected_ty: ExecType | None = None
+    version_refs: tuple[VersionRef, ...] = ()
+    completed_trace: tuple[tuple[str, Any], ...] = ()
+    provenance: dict[str, Any] = field(default_factory=dict)
+    spent_so_far: ResourceSpend = field(default_factory=ResourceSpend)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "__cont__": True,
+            "waiting_var": self.waiting_var,
+            "waiting_port": self.waiting_port,
+            "reason": self.reason.value,
+            "suspended_term": None if self.suspended_term is None else self.suspended_term.to_dict(),
+            "frames": [f.to_dict() for f in self.frames],
+            "captured_env": _env_to_dict(self.captured_env),
+            "expected_ty": None if self.expected_ty is None else self.expected_ty.to_dict(),
+            "version_refs": [r.to_dict() for r in self.version_refs],
+            "completed_trace": [value_to_dict(item) for item in self.completed_trace],
+            "provenance": _env_to_dict(self.provenance),
+            "spent_so_far": self.spent_so_far.to_dict(),
+        }
+
+
+@dataclass(frozen=True)
 class WeightedAtom:
     value: Any
     weight: float
@@ -285,12 +329,13 @@ class WeightedAtom:
 
 @dataclass(frozen=True)
 class WeightedDist:
-    """First-class finite unnormalized sub-distribution preserving failure, open, and unexplored mass."""
+    """First-class finite unnormalized sub-distribution preserving failure, open, unexplored, and pending branches."""
 
     atoms: tuple[WeightedAtom, ...] = ()
     defect_mass: float = 0.0
     open_mass: float = 0.0
     unexplored_mass: float = 0.0
+    pending_branches: tuple[WeightedAtom, ...] = ()
 
     def surviving_mass(self) -> float:
         return float(sum(float(a.weight) for a in self.atoms))
@@ -344,19 +389,50 @@ class WeightedDist:
         return float(var) if conditional else float(var + self.open_mass + self.unexplored_mass)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out = {
             "__wdist__": True,
             "atoms": [a.to_dict() for a in self.atoms],
             "defect_mass": float(self.defect_mass),
             "open_mass": float(self.open_mass),
             "unexplored_mass": float(self.unexplored_mass),
         }
+        if self.pending_branches:
+            out["pending_branches"] = [b.to_dict() for b in self.pending_branches]
+        return out
+
+
+def _env_to_dict(env: dict[str, Any]) -> dict[str, Any]:
+    """Serialize an environment mapping, recording any non-serializable transient handles."""
+    out: dict[str, Any] = {}
+    transient: list[str] = []
+    for k, v in env.items():
+        key = str(k)
+        if key == "__transient_keys__":
+            continue
+        try:
+            out[key] = value_to_dict(v)
+        except TypeError:
+            transient.append(key)
+    if transient:
+        out["__transient_keys__"] = transient
+    return out
 
 
 def _freeze_captured_value(val: Any) -> Any:
     """Snapshot mutable structures (tensors, dicts, lists) so captured environments are immutable."""
     if torch.is_tensor(val):
         return val.detach().clone()
+    if isinstance(val, bytearray):
+        return bytes(val)
+    if isinstance(val, ContinuationFrame):
+        return ContinuationFrame(kind=val.kind, data=_freeze_captured_value(val.data))
+    if isinstance(val, ContinuationVal):
+        return replace(
+            val,
+            frames=tuple(_freeze_captured_value(f) for f in val.frames),
+            captured_env=_freeze_captured_value(val.captured_env),
+            provenance=_freeze_captured_value(val.provenance),
+        )
     if isinstance(val, WeightedAtom):
         return WeightedAtom(value=_freeze_captured_value(val.value), weight=float(val.weight))
     if isinstance(val, WeightedDist):
@@ -365,6 +441,7 @@ def _freeze_captured_value(val: Any) -> Any:
             defect_mass=float(val.defect_mass),
             open_mass=float(val.open_mass),
             unexplored_mass=float(val.unexplored_mass),
+            pending_branches=tuple(_freeze_captured_value(b) for b in val.pending_branches),
         )
     if isinstance(val, dict):
         return {k: _freeze_captured_value(v) for k, v in val.items()}
@@ -580,9 +657,11 @@ class Primitive(Term):
 def value_to_dict(val: Any) -> Any:
     if val is None or isinstance(val, (bool, int, float, str)):
         return val
+    if isinstance(val, (bytes, bytearray)):
+        return {"__bytes__": bytes(val).hex()}
     if isinstance(val, Term):
         return {"__term__": True, "term": val.to_dict()}
-    if isinstance(val, (ClosureVal, VersionRef, EditSpec, RetractionTransport, WeightedAtom, WeightedDist)):
+    if isinstance(val, (ClosureVal, ContinuationFrame, ContinuationVal, VersionRef, EditSpec, RetractionTransport, WeightedAtom, WeightedDist)):
         return val.to_dict()
     if isinstance(val, LifecycleState):
         return {"__lifecycle__": True, **val.to_dict()}
@@ -610,6 +689,8 @@ def value_from_dict(raw: Any) -> Any:
     if isinstance(raw, list):
         return [value_from_dict(x) for x in raw]
     if isinstance(raw, dict):
+        if "__bytes__" in raw and len(raw) == 1:
+            return bytes.fromhex(str(raw["__bytes__"]))
         if raw.get("__term__"):
             return term_from_dict(raw["term"])
         if raw.get("__vref__"):
@@ -646,6 +727,30 @@ def value_from_dict(raw: Any) -> Any:
                 defect_mass=float(raw.get("defect_mass", 0.0)),
                 open_mass=float(raw.get("open_mass", 0.0)),
                 unexplored_mass=float(raw.get("unexplored_mass", 0.0)),
+                pending_branches=tuple(value_from_dict(b) for b in raw.get("pending_branches", ())),
+            )
+        if raw.get("__cframe__"):
+            return ContinuationFrame(kind=str(raw["kind"]), data=value_from_dict(raw.get("data", {})))
+        if raw.get("__cont__"):
+            st = raw.get("suspended_term")
+            sp = raw.get("spent_so_far") or {}
+            return ContinuationVal(
+                waiting_var=str(raw["waiting_var"]),
+                waiting_port=raw.get("waiting_port"),
+                reason=OutcomeStatus(str(raw.get("reason", OutcomeStatus.OPEN_PREMISE.value))),
+                suspended_term=None if st is None else term_from_dict(st),
+                frames=tuple(value_from_dict(f) for f in raw.get("frames", ())),
+                captured_env=value_from_dict(raw.get("captured_env", {})),
+                expected_ty=type_from_dict(raw.get("expected_ty")),
+                version_refs=tuple(value_from_dict(r) for r in raw.get("version_refs", ())),
+                completed_trace=tuple(tuple(value_from_dict(item)) if isinstance(item, (list, tuple)) else value_from_dict(item) for item in raw.get("completed_trace", ())),
+                provenance=value_from_dict(raw.get("provenance", {})),
+                spent_so_far=ResourceSpend(
+                    eval_steps=int(sp.get("eval_steps", 0)),
+                    tensor_ops=int(sp.get("tensor_ops", 0)),
+                    bytes_read=int(sp.get("bytes_read", 0)),
+                    wall_ms=float(sp.get("wall_ms", 0.0)),
+                ),
             )
         if raw.get("__closure__"):
             return ClosureVal(
@@ -1353,6 +1458,7 @@ class PrimitiveRegistry:
         self.register("get", lambda obj, key, default=None: obj.get(key, default) if isinstance(obj, dict) else getattr(obj, key, default))
         self.register("has_key", lambda obj, key: bool(isinstance(obj, dict) and key in obj))
         self.register("ctx_field", lambda ctx, key: ctx[key])
+        self.register("pack_tuple", lambda *args: tuple(args))
         self.register("zeros_like_field", lambda ctx, key: torch.zeros_like(ctx[key]))
         self.register("cone_halfspace_mask", _primitive_cone_halfspace_mask)
         self.register("lowrank_bottleneck", _primitive_lowrank_bottleneck)
@@ -1758,6 +1864,97 @@ def _mix_arm_outcomes(outcomes: list[Any], rel_weights: list[float]) -> Any:
     return {"arms": outcomes, "weights": rel_weights}
 
 
+_RESUMABLE_STATUSES = (
+    OutcomeStatus.OPEN_PREMISE,
+    OutcomeStatus.AWAITING_EXTERNAL,
+    OutcomeStatus.BUDGET_EXHAUSTED,
+)
+
+
+def _merge_version_refs(*ref_groups: tuple[VersionRef, ...] | list[VersionRef]) -> tuple[VersionRef, ...]:
+    seen: set[tuple[str, int, str]] = set()
+    merged: list[VersionRef] = []
+    for grp in ref_groups:
+        for r in grp:
+            key = (str(r.obj_id), int(r.version), str(r.pin_mode))
+            if key not in seen:
+                seen.add(key)
+                merged.append(r)
+    return tuple(merged)
+
+
+def _push_frame(
+    res: EvalResult,
+    frame: ContinuationFrame,
+    *,
+    trace_prefix: tuple[tuple[str, Any], ...] = (),
+    spent_prefix: ResourceSpend = ResourceSpend(),
+    extra_refs: tuple[VersionRef, ...] = (),
+) -> EvalResult:
+    """Attach an enclosing ContinuationFrame to a resumable EvalResult (no-op for hard failures)."""
+    cont = res.continuation
+    if res.status in _RESUMABLE_STATUSES and isinstance(cont, ContinuationVal):
+        cont = replace(
+            cont,
+            frames=cont.frames + (frame,),
+            version_refs=_merge_version_refs(cont.version_refs, extra_refs),
+            completed_trace=trace_prefix + cont.completed_trace,
+            spent_so_far=spent_prefix + cont.spent_so_far,
+        )
+    elif res.status in _RESUMABLE_STATUSES and isinstance(cont, WeightedDist):
+        new_pending = tuple(
+            WeightedAtom(
+                value=replace(
+                    pb.value,
+                    frames=pb.value.frames + (frame,),
+                    version_refs=_merge_version_refs(pb.value.version_refs, extra_refs),
+                )
+                if isinstance(pb.value, ContinuationVal)
+                else pb.value,
+                weight=pb.weight,
+            )
+            for pb in cont.pending_branches
+        )
+        cont = replace(cont, pending_branches=new_pending)
+    return replace(
+        res,
+        continuation=cont,
+        trace=trace_prefix + res.trace,
+        spent=spent_prefix + res.spent,
+    )
+
+
+def _push_frames(res: EvalResult, frames: tuple[ContinuationFrame, ...], *, extra_refs: tuple[VersionRef, ...] = ()) -> EvalResult:
+    """Append multiple outer ContinuationFrames (innermost-first) onto a resumable EvalResult."""
+    out = res
+    if extra_refs and out.status in _RESUMABLE_STATUSES and isinstance(out.continuation, ContinuationVal):
+        out = replace(
+            out,
+            continuation=replace(out.continuation, version_refs=_merge_version_refs(out.continuation.version_refs, extra_refs)),
+        )
+    for fr in frames:
+        out = _push_frame(out, fr)
+    return out
+
+
+def _as_dist_status(atoms: list[WeightedAtom], pending: list[WeightedAtom], defect_mass: float, open_mass: float, unexplored_mass: float) -> OutcomeStatus:
+    if atoms:
+        return OutcomeStatus.OK
+    if pending:
+        reasons = [pb.value.reason for pb in pending if isinstance(pb.value, ContinuationVal)]
+        if reasons and all(r == OutcomeStatus.AWAITING_EXTERNAL for r in reasons):
+            return OutcomeStatus.AWAITING_EXTERNAL
+        if reasons and any(r == OutcomeStatus.BUDGET_EXHAUSTED for r in reasons) and open_mass == 0.0:
+            return OutcomeStatus.BUDGET_EXHAUSTED
+        if open_mass > 0.0 and defect_mass == 0.0:
+            return OutcomeStatus.OPEN_PREMISE
+    if open_mass > 0.0 and defect_mass == 0.0:
+        return OutcomeStatus.OPEN_PREMISE
+    if unexplored_mass > 0.0 and defect_mass == 0.0 and open_mass == 0.0:
+        return OutcomeStatus.BUDGET_EXHAUSTED
+    return OutcomeStatus.PARTIAL_FAILURE
+
+
 def _eval_weighted_dist(
     term: Weighted,
     w_list: list[float],
@@ -1768,8 +1965,9 @@ def _eval_weighted_dist(
     budget: Budget,
     strict_legacy_revocation: bool,
 ) -> EvalResult:
-    """Evaluate Weighted(mode='dist') into a finite sub-distribution preserving defect, open & unexplored mass."""
+    """Evaluate Weighted(mode='dist') preserving defect, open, unexplored mass, and pending branches."""
     atoms: list[WeightedAtom] = []
+    pending: list[WeightedAtom] = []
     defect_mass = 0.0
     open_mass = 0.0
     unexplored_mass = 0.0
@@ -1781,18 +1979,50 @@ def _eval_weighted_dist(
         if isinstance(val, WeightedDist):
             for inner in val.atoms:
                 atoms.append(WeightedAtom(value=inner.value, weight=float(wi) * float(inner.weight)))
+            for inner_pb in val.pending_branches:
+                pending.append(WeightedAtom(value=inner_pb.value, weight=float(wi) * float(inner_pb.weight)))
             defect_mass += float(wi) * float(val.defect_mass)
             open_mass += float(wi) * float(val.open_mass)
             unexplored_mass += float(wi) * float(val.unexplored_mass)
         else:
             atoms.append(WeightedAtom(value=val, weight=float(wi)))
 
-    def _record_non_ok(res_status: OutcomeStatus, res_failure: float, wi: float) -> None:
-        nonlocal defect_mass, open_mass
-        if res_status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
+    def _record_branch_outcome(res: EvalResult, wi: float, *, extra_frame: ContinuationFrame | None = None) -> None:
+        nonlocal defect_mass, open_mass, unexplored_mass
+        if res.status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
             open_mass += wi
+            cont = res.continuation
+            if isinstance(cont, ContinuationVal):
+                if extra_frame is not None:
+                    cont = replace(cont, frames=cont.frames + (extra_frame,))
+                pending.append(WeightedAtom(value=cont, weight=wi))
+            elif isinstance(cont, WeightedDist):
+                for pb in cont.pending_branches:
+                    pb_val = pb.value
+                    if extra_frame is not None and isinstance(pb_val, ContinuationVal):
+                        pb_val = replace(pb_val, frames=pb_val.frames + (extra_frame,))
+                    pending.append(WeightedAtom(value=pb_val, weight=wi * float(pb.weight)))
+        elif res.status == OutcomeStatus.BUDGET_EXHAUSTED:
+            unexplored_mass += wi
+            if isinstance(res.continuation, ContinuationVal):
+                cont = res.continuation
+                if extra_frame is not None:
+                    cont = replace(cont, frames=cont.frames + (extra_frame,))
+                pending.append(WeightedAtom(value=cont, weight=wi))
         else:
-            defect_mass += wi * (res_failure if res_failure > 0 else 1.0)
+            defect_mass += wi * (res.failure_mass if res.failure_mass > 0 else 1.0)
+
+    def _run_cont_on_val(val: Any, weight: float) -> EvalResult:
+        c_env = dict(work_env, arm_outcome=val)
+        return eval_term(
+            term.continuation_term,  # type: ignore[arg-type]
+            c_env,
+            primitives=primitives,
+            store=store,
+            budget=budget,
+            strict_legacy_revocation=strict_legacy_revocation,
+            _is_root=False,
+        )
 
     for arm_idx, (arm, wi) in enumerate(zip(term.arms, w_list)):
         wi = float(wi)
@@ -1810,45 +2040,72 @@ def _eval_weighted_dist(
         spent = spent + ares.spent
         trace.extend(ares.trace)
         if ares.status == OutcomeStatus.BUDGET_EXHAUSTED:
+            if isinstance(ares.continuation, ContinuationVal):
+                cont = ares.continuation
+                if term.continuation_term is not None:
+                    cont = replace(
+                        cont,
+                        frames=cont.frames + (ContinuationFrame("weighted_dist_arm_cont", {"continuation_term": term.continuation_term, "env": dict(work_env)}),),
+                    )
+                pending.append(WeightedAtom(value=cont, weight=wi))
+            for rem_arm, rem_w in zip(term.arms[arm_idx + 1 :], w_list[arm_idx + 1 :]):
+                rw = float(rem_w)
+                if rw <= 0.0:
+                    continue
+                rem_body = (
+                    Bind(rem_arm, "arm_outcome", term.continuation_term)
+                    if term.continuation_term is not None
+                    else rem_arm
+                )
+                pending.append(
+                    WeightedAtom(
+                        value=ContinuationVal(
+                            waiting_var="__budget__",
+                            reason=OutcomeStatus.BUDGET_EXHAUSTED,
+                            suspended_term=rem_body,
+                            captured_env=dict(work_env),
+                        ),
+                        weight=rw,
+                    )
+                )
             rem_unexplored = unexplored_mass + sum(max(0.0, float(w)) for w in w_list[arm_idx:])
             dist_ex = WeightedDist(
                 atoms=tuple(atoms),
                 defect_mass=float(defect_mass),
                 open_mass=float(open_mass),
                 unexplored_mass=float(rem_unexplored),
+                pending_branches=tuple(pending),
             )
             return EvalResult(
                 outcome=dist_ex,
                 status=OutcomeStatus.BUDGET_EXHAUSTED,
+                continuation=dist_ex,
                 trace=tuple(trace),
                 spent=spent,
                 failure_mass=float(defect_mass + open_mass + rem_unexplored),
             )
         if ares.status == OutcomeStatus.OK or (
-            ares.status == OutcomeStatus.PARTIAL_FAILURE
-            and isinstance(ares.outcome, WeightedDist)
-            and len(ares.outcome.atoms) > 0
+            isinstance(ares.outcome, WeightedDist)
+            and (len(ares.outcome.atoms) > 0 or len(ares.outcome.pending_branches) > 0)
+            and ares.status in (OutcomeStatus.OK, OutcomeStatus.PARTIAL_FAILURE, OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL)
         ):
             if term.continuation_term is not None:
+                arm_frame = ContinuationFrame("weighted_dist_arm_cont", {"continuation_term": term.continuation_term, "env": dict(work_env)})
                 if isinstance(ares.outcome, WeightedDist):
                     defect_mass += wi * float(ares.outcome.defect_mass)
                     open_mass += wi * float(ares.outcome.open_mass)
                     unexplored_mass += wi * float(ares.outcome.unexplored_mass)
+                    for pb in ares.outcome.pending_branches:
+                        pb_val = pb.value
+                        if isinstance(pb_val, ContinuationVal):
+                            pb_val = replace(pb_val, frames=pb_val.frames + (arm_frame,))
+                        pending.append(WeightedAtom(value=pb_val, weight=wi * float(pb.weight)))
                     inner_list = list(ares.outcome.atoms)
                     for sub_idx, inner in enumerate(inner_list):
                         w_sub = wi * float(inner.weight)
                         if w_sub <= 0.0:
                             continue
-                        c_env = dict(work_env, arm_outcome=inner.value)
-                        cres = eval_term(
-                            term.continuation_term,
-                            c_env,
-                            primitives=primitives,
-                            store=store,
-                            budget=budget,
-                            strict_legacy_revocation=strict_legacy_revocation,
-                            _is_root=False,
-                        )
+                        cres = _run_cont_on_val(inner.value, w_sub)
                         spent = spent + cres.spent
                         trace.extend(cres.trace)
                         if cres.status == OutcomeStatus.OK or (
@@ -1858,35 +2115,43 @@ def _eval_weighted_dist(
                         ):
                             _emit_value(cres.outcome, w_sub)
                         elif cres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                            _record_branch_outcome(cres, w_sub)
+                            for rem_inner in inner_list[sub_idx + 1 :]:
+                                rwi = wi * max(0.0, float(rem_inner.weight))
+                                if rwi > 0.0:
+                                    pending.append(
+                                        WeightedAtom(
+                                            value=ContinuationVal(
+                                                waiting_var="__budget__",
+                                                reason=OutcomeStatus.BUDGET_EXHAUSTED,
+                                                suspended_term=term.continuation_term,
+                                                captured_env=dict(work_env, arm_outcome=rem_inner.value),
+                                            ),
+                                            weight=rwi,
+                                        )
+                                    )
                             rem_sub = sum(wi * max(0.0, float(x.weight)) for x in inner_list[sub_idx:])
                             rem_outer = sum(max(0.0, float(w)) for w in w_list[arm_idx + 1 :])
-                            rem_unexplored = unexplored_mass + rem_sub + rem_outer
+                            rem_unexplored = unexplored_mass + rem_sub + rem_outer - w_sub
                             dist_ex = WeightedDist(
                                 atoms=tuple(atoms),
                                 defect_mass=float(defect_mass),
                                 open_mass=float(open_mass),
                                 unexplored_mass=float(rem_unexplored),
+                                pending_branches=tuple(pending),
                             )
                             return EvalResult(
                                 outcome=dist_ex,
                                 status=OutcomeStatus.BUDGET_EXHAUSTED,
+                                continuation=dist_ex,
                                 trace=tuple(trace),
                                 spent=spent,
                                 failure_mass=float(defect_mass + open_mass + rem_unexplored),
                             )
                         else:
-                            _record_non_ok(cres.status, cres.failure_mass, w_sub)
+                            _record_branch_outcome(cres, w_sub)
                 else:
-                    c_env = dict(work_env, arm_outcome=ares.outcome)
-                    cres = eval_term(
-                        term.continuation_term,
-                        c_env,
-                        primitives=primitives,
-                        store=store,
-                        budget=budget,
-                        strict_legacy_revocation=strict_legacy_revocation,
-                        _is_root=False,
-                    )
+                    cres = _run_cont_on_val(ares.outcome, wi)
                     spent = spent + cres.spent
                     trace.extend(cres.trace)
                     if cres.status == OutcomeStatus.OK or (
@@ -1896,44 +2161,205 @@ def _eval_weighted_dist(
                     ):
                         _emit_value(cres.outcome, wi)
                     elif cres.status == OutcomeStatus.BUDGET_EXHAUSTED:
-                        rem_unexplored = unexplored_mass + sum(max(0.0, float(w)) for w in w_list[arm_idx:])
+                        _record_branch_outcome(cres, wi)
+                        rem_unexplored = unexplored_mass + sum(max(0.0, float(w)) for w in w_list[arm_idx + 1 :])
                         dist_ex = WeightedDist(
                             atoms=tuple(atoms),
                             defect_mass=float(defect_mass),
                             open_mass=float(open_mass),
                             unexplored_mass=float(rem_unexplored),
+                            pending_branches=tuple(pending),
                         )
                         return EvalResult(
                             outcome=dist_ex,
                             status=OutcomeStatus.BUDGET_EXHAUSTED,
+                            continuation=dist_ex,
                             trace=tuple(trace),
                             spent=spent,
                             failure_mass=float(defect_mass + open_mass + rem_unexplored),
                         )
                     else:
-                        _record_non_ok(cres.status, cres.failure_mass, wi)
+                        _record_branch_outcome(cres, wi)
             else:
                 _emit_value(ares.outcome, wi)
         else:
-            _record_non_ok(ares.status, ares.failure_mass, wi)
+            extra_f = (
+                ContinuationFrame("weighted_dist_arm_cont", {"continuation_term": term.continuation_term, "env": dict(work_env)})
+                if term.continuation_term is not None
+                else None
+            )
+            _record_branch_outcome(ares, wi, extra_frame=extra_f)
 
     dist = WeightedDist(
         atoms=tuple(atoms),
         defect_mass=float(defect_mass),
         open_mass=float(open_mass),
         unexplored_mass=float(unexplored_mass),
+        pending_branches=tuple(pending),
     )
+    status = _as_dist_status(atoms, pending, defect_mass, open_mass, unexplored_mass)
+    cont_out = dist if pending else None
     if not atoms:
         return EvalResult(
             outcome=dist,
-            status=OutcomeStatus.OPEN_PREMISE if open_mass > 0.0 and defect_mass == 0.0 else OutcomeStatus.PARTIAL_FAILURE,
+            status=status,
+            continuation=cont_out,
             trace=tuple(trace),
             spent=spent,
             failure_mass=max(1.0, float(defect_mass + open_mass + unexplored_mass)),
         )
     return EvalResult(
         outcome=dist,
-        status=OutcomeStatus.OK,
+        status=status,
+        continuation=cont_out,
+        trace=tuple(trace),
+        spent=spent,
+        failure_mass=float(defect_mass),
+    )
+
+
+def _eval_bind_dist(
+    dist_in: WeightedDist,
+    var_name: str,
+    next_term: Term,
+    bind_mode: str,
+    port: str | None,
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+    spent_prefix: ResourceSpend = ResourceSpend(),
+) -> EvalResult:
+    """Pointwise Kleisli extension of Bind over WeightedDist, preserving pending branches."""
+    new_atoms: list[WeightedAtom] = []
+    new_pending: list[WeightedAtom] = []
+    defect_mass = float(dist_in.defect_mass)
+    open_mass = float(dist_in.open_mass)
+    unexplored_mass = float(dist_in.unexplored_mass)
+    spent = spent_prefix
+    trace: list[tuple[str, Any]] = []
+
+    bind_frame = ContinuationFrame(
+        "bind_first",
+        {
+            "var_name": var_name,
+            "next_term": next_term,
+            "bind_mode": bind_mode,
+            "port": port,
+            "env": dict(work_env),
+        },
+    )
+    for pb in dist_in.pending_branches:
+        pb_val = pb.value
+        if isinstance(pb_val, ContinuationVal):
+            pb_val = replace(pb_val, frames=pb_val.frames + (bind_frame,))
+        new_pending.append(WeightedAtom(value=pb_val, weight=float(pb.weight)))
+
+    atom_list = list(dist_in.atoms)
+    for a_idx, atom in enumerate(atom_list):
+        wi = float(atom.weight)
+        if wi <= 0.0:
+            continue
+        trace.append((var_name, atom.value))
+        next_env = dict(work_env)
+        if bind_mode == "preserve_prior":
+            next_env.setdefault(var_name, atom.value)
+        else:
+            next_env[var_name] = atom.value
+        nres = eval_term(
+            next_term,
+            next_env,
+            primitives=primitives,
+            store=store,
+            budget=budget,
+            strict_legacy_revocation=strict_legacy_revocation,
+            _is_root=False,
+        )
+        spent = spent + nres.spent
+        trace.extend(nres.trace)
+        if nres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+            if isinstance(nres.continuation, ContinuationVal):
+                new_pending.append(WeightedAtom(value=nres.continuation, weight=wi))
+            for rem_a in atom_list[a_idx + 1 :]:
+                rw = float(rem_a.weight)
+                if rw > 0.0:
+                    rem_env = dict(work_env)
+                    if bind_mode == "preserve_prior":
+                        rem_env.setdefault(var_name, rem_a.value)
+                    else:
+                        rem_env[var_name] = rem_a.value
+                    new_pending.append(
+                        WeightedAtom(
+                            value=ContinuationVal(
+                                waiting_var="__budget__",
+                                reason=OutcomeStatus.BUDGET_EXHAUSTED,
+                                suspended_term=next_term,
+                                captured_env=rem_env,
+                            ),
+                            weight=rw,
+                        )
+                    )
+            rem_unexplored = unexplored_mass + sum(max(0.0, float(x.weight)) for x in atom_list[a_idx:])
+            dist_ex = WeightedDist(
+                atoms=tuple(new_atoms),
+                defect_mass=float(defect_mass),
+                open_mass=float(open_mass),
+                unexplored_mass=float(rem_unexplored),
+                pending_branches=tuple(new_pending),
+            )
+            return EvalResult(
+                outcome=dist_ex,
+                status=OutcomeStatus.BUDGET_EXHAUSTED,
+                continuation=dist_ex if new_pending else None,
+                trace=tuple(trace),
+                spent=spent,
+                failure_mass=float(defect_mass + open_mass + rem_unexplored),
+            )
+        if nres.status == OutcomeStatus.OK or (
+            nres.status in (OutcomeStatus.PARTIAL_FAILURE, OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL)
+            and isinstance(nres.outcome, WeightedDist)
+        ):
+            if isinstance(nres.outcome, WeightedDist):
+                for inner in nres.outcome.atoms:
+                    new_atoms.append(WeightedAtom(value=inner.value, weight=wi * float(inner.weight)))
+                for inner_pb in nres.outcome.pending_branches:
+                    new_pending.append(WeightedAtom(value=inner_pb.value, weight=wi * float(inner_pb.weight)))
+                defect_mass += wi * float(nres.outcome.defect_mass)
+                open_mass += wi * float(nres.outcome.open_mass)
+                unexplored_mass += wi * float(nres.outcome.unexplored_mass)
+            else:
+                new_atoms.append(WeightedAtom(value=nres.outcome, weight=wi))
+        elif nres.status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
+            open_mass += wi
+            if isinstance(nres.continuation, ContinuationVal):
+                new_pending.append(WeightedAtom(value=nres.continuation, weight=wi))
+        else:
+            defect_mass += wi * (nres.failure_mass if nres.failure_mass > 0 else 1.0)
+
+    out_dist = WeightedDist(
+        atoms=tuple(new_atoms),
+        defect_mass=float(defect_mass),
+        open_mass=float(open_mass),
+        unexplored_mass=float(unexplored_mass),
+        pending_branches=tuple(new_pending),
+    )
+    status = _as_dist_status(new_atoms, new_pending, defect_mass, open_mass, unexplored_mass)
+    cont_out = out_dist if new_pending else None
+    if not new_atoms:
+        return EvalResult(
+            outcome=out_dist,
+            status=status,
+            continuation=cont_out,
+            trace=tuple(trace),
+            spent=spent,
+            failure_mass=max(1.0, float(defect_mass + open_mass + unexplored_mass)),
+        )
+    return EvalResult(
+        outcome=out_dist,
+        status=status,
+        continuation=cont_out,
         trace=tuple(trace),
         spent=spent,
         failure_mass=float(defect_mass),
@@ -1973,6 +2399,503 @@ def _combine_guard_outcomes(mask: torch.Tensor, then_out: Any, else_out: Any) ->
     raise TypeError(f"cannot mux Guard outcomes of types {type(then_out).__name__} and {type(else_out).__name__}")
 
 
+def _step_apply_arg(
+    fn_val: ClosureVal,
+    arg_val: Any,
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    if fn_val.param_ty is not None and not check_exec_type(arg_val, fn_val.param_ty):
+        return EvalResult(
+            outcome={"type_mismatch": fn_val.param_ty.to_dict(), "got_type": type(arg_val).__name__},
+            status=OutcomeStatus.PARTIAL_FAILURE,
+            failure_mass=1.0,
+        )
+    # Strict lexical scope: body only sees captured closure env + formal parameter
+    call_env = dict(fn_val.captured_env)
+    call_env[fn_val.param] = arg_val
+    bres = eval_term(
+        fn_val.body,
+        call_env,
+        primitives=primitives,
+        store=store,
+        budget=budget,
+        strict_legacy_revocation=strict_legacy_revocation,
+        _is_root=False,
+    )
+    if fn_val.version_refs and bres.status in _RESUMABLE_STATUSES and isinstance(bres.continuation, ContinuationVal):
+        bres = replace(
+            bres,
+            continuation=replace(
+                bres.continuation,
+                version_refs=_merge_version_refs(bres.continuation.version_refs, fn_val.version_refs),
+            ),
+        )
+    return bres
+
+
+def _step_apply_fn(
+    fn_val_raw: Any,
+    arg_term: Term,
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    fn_val = fn_val_raw
+    if isinstance(fn_val, VersionRef):
+        if store is None:
+            return EvalResult(
+                outcome={"unresolved_ref": fn_val},
+                status=OutcomeStatus.OPEN_PREMISE,
+                continuation=ContinuationVal(
+                    waiting_var=f"vref:{fn_val.obj_id}",
+                    waiting_port="version_ref",
+                    reason=OutcomeStatus.OPEN_PREMISE,
+                    suspended_term=Apply(Value(fn_val), arg_term),
+                    captured_env=dict(work_env),
+                    version_refs=(fn_val,),
+                ),
+            )
+        obj, rstatus = store.resolve(
+            fn_val, strict_legacy_revocation=strict_legacy_revocation, withheld_refs=budget.withheld_refs,
+        )
+        if rstatus != OutcomeStatus.OK or obj is None:
+            cont = (
+                ContinuationVal(
+                    waiting_var=f"vref:{fn_val.obj_id}",
+                    waiting_port="version_ref",
+                    reason=rstatus,
+                    suspended_term=Apply(Value(fn_val), arg_term),
+                    captured_env=dict(work_env),
+                    version_refs=(fn_val,),
+                )
+                if rstatus in _RESUMABLE_STATUSES
+                else None
+            )
+            return EvalResult(outcome={"blocked_ref": fn_val.to_dict()}, status=rstatus, continuation=cont)
+        fn_val = obj.closure
+    if not isinstance(fn_val, ClosureVal):
+        raise TypeError(f"Apply expected ClosureVal or VersionRef, got {type(fn_val).__name__}")
+    for ref in fn_val.version_refs:
+        if store is None:
+            return EvalResult(
+                outcome={"unresolved_ref": ref},
+                status=OutcomeStatus.OPEN_PREMISE,
+                continuation=ContinuationVal(
+                    waiting_var=f"vref:{ref.obj_id}",
+                    waiting_port="version_ref",
+                    reason=OutcomeStatus.OPEN_PREMISE,
+                    suspended_term=Apply(Value(fn_val), arg_term),
+                    captured_env=dict(work_env),
+                    version_refs=(ref,),
+                ),
+            )
+        _, rstatus = store.resolve(
+            ref, strict_legacy_revocation=strict_legacy_revocation, withheld_refs=budget.withheld_refs,
+        )
+        if rstatus != OutcomeStatus.OK:
+            cont = (
+                ContinuationVal(
+                    waiting_var=f"vref:{ref.obj_id}",
+                    waiting_port="version_ref",
+                    reason=rstatus,
+                    suspended_term=Apply(Value(fn_val), arg_term),
+                    captured_env=dict(work_env),
+                    version_refs=(ref,),
+                )
+                if rstatus in _RESUMABLE_STATUSES
+                else None
+            )
+            return EvalResult(outcome={"blocked_parent": ref.to_dict(), "obj_id": fn_val.obj_id}, status=rstatus, continuation=cont)
+    ares = eval_term(
+        arg_term,
+        work_env,
+        primitives=primitives,
+        store=store,
+        budget=budget,
+        strict_legacy_revocation=strict_legacy_revocation,
+        _is_root=False,
+    )
+    if ares.status != OutcomeStatus.OK:
+        if ares.status in _RESUMABLE_STATUSES:
+            return _push_frame(ares, ContinuationFrame("apply_arg", {"fn_val": fn_val}))
+        return ares
+    step_res = _step_apply_arg(
+        fn_val,
+        ares.outcome,
+        primitives=primitives,
+        store=store,
+        budget=budget,
+        strict_legacy_revocation=strict_legacy_revocation,
+    )
+    return replace(step_res, trace=ares.trace + step_res.trace, spent=ares.spent + step_res.spent)
+
+
+def _step_guard_pred(
+    pred_out: Any,
+    then_term: Term,
+    else_term: Term | None,
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    if torch.is_tensor(pred_out) and pred_out.numel() > 1:
+        mask_b = pred_out.reshape(-1).to(dtype=torch.bool)
+        if bool(mask_b.all().item()):
+            return eval_term(then_term, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if bool((~mask_b).all().item()):
+            if else_term is not None:
+                return eval_term(else_term, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+            return EvalResult(outcome=None, status=OutcomeStatus.PARTIAL_FAILURE, failure_mass=1.0)
+        tres = eval_term(then_term, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if tres.status != OutcomeStatus.OK:
+            if tres.status in _RESUMABLE_STATUSES:
+                return _push_frame(tres, ContinuationFrame("guard_then_mux", {"mask": mask_b, "else_term": else_term, "env": dict(work_env)}))
+            return tres
+        if else_term is None:
+            muxed = _combine_guard_outcomes(mask_b, tres.outcome, _zero_like_outcome(tres.outcome))
+            return EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=tres.trace, spent=tres.spent)
+        eres = eval_term(else_term, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if eres.status != OutcomeStatus.OK:
+            if eres.status in _RESUMABLE_STATUSES:
+                return _push_frame(
+                    eres,
+                    ContinuationFrame("guard_else_mux", {"mask": mask_b, "then_out": tres.outcome}),
+                    trace_prefix=tres.trace,
+                    spent_prefix=tres.spent,
+                )
+            return replace(eres, trace=tres.trace + eres.trace, spent=tres.spent + eres.spent)
+        muxed = _combine_guard_outcomes(mask_b, tres.outcome, eres.outcome)
+        return EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=tres.trace + eres.trace, spent=tres.spent + eres.spent)
+    if _as_bool_scalar(pred_out):
+        return eval_term(then_term, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+    if else_term is not None:
+        return eval_term(else_term, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+    return EvalResult(outcome=None, status=OutcomeStatus.PARTIAL_FAILURE, failure_mass=1.0)
+
+
+def _step_bind_first(
+    first_res: EvalResult,
+    var_name: str,
+    next_term: Term,
+    bind_mode: str,
+    port: str | None,
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    if isinstance(first_res.outcome, WeightedDist) and (
+        first_res.status == OutcomeStatus.OK
+        or len(first_res.outcome.atoms) > 0
+        or len(first_res.outcome.pending_branches) > 0
+    ):
+        bres = _eval_bind_dist(
+            first_res.outcome,
+            var_name,
+            next_term,
+            bind_mode,
+            port,
+            work_env,
+            primitives=primitives,
+            store=store,
+            budget=budget,
+            strict_legacy_revocation=strict_legacy_revocation,
+            spent_prefix=first_res.spent,
+        )
+        return replace(bres, trace=first_res.trace + bres.trace)
+    if first_res.status != OutcomeStatus.OK:
+        if first_res.status in _RESUMABLE_STATUSES:
+            return _push_frame(
+                first_res,
+                ContinuationFrame(
+                    "bind_first",
+                    {"var_name": var_name, "next_term": next_term, "bind_mode": bind_mode, "port": port, "env": dict(work_env)},
+                ),
+            )
+        return first_res
+    bind_trace = ((var_name, first_res.outcome),)
+    next_env = dict(work_env)
+    if bind_mode == "preserve_prior":
+        # Shared-variable precedence: existing bound factual value wins over downstream inference
+        next_env.setdefault(var_name, first_res.outcome)
+    else:
+        next_env[var_name] = first_res.outcome
+    nres = eval_term(
+        next_term,
+        next_env,
+        primitives=primitives,
+        store=store,
+        budget=budget,
+        strict_legacy_revocation=strict_legacy_revocation,
+        _is_root=False,
+    )
+    return replace(nres, trace=first_res.trace + bind_trace + nres.trace, spent=first_res.spent + nres.spent)
+
+
+def _step_weighted_consensus_tail(
+    term: Weighted,
+    w_raw: Any,
+    arm_outcomes: list[Any],
+    start_idx: int,
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    trace: list[tuple[str, Any]] = []
+    spent = ResourceSpend()
+    collected = list(arm_outcomes)
+    for idx in range(start_idx, len(term.arms)):
+        prev_spent = spent
+        prev_trace_len = len(trace)
+        ares = eval_term(
+            term.arms[idx],
+            work_env,
+            primitives=primitives,
+            store=store,
+            budget=budget,
+            strict_legacy_revocation=strict_legacy_revocation,
+            _is_root=False,
+        )
+        spent = spent + ares.spent
+        trace.extend(ares.trace)
+        if ares.status != OutcomeStatus.OK:
+            if ares.status in _RESUMABLE_STATUSES:
+                return _push_frame(
+                    ares,
+                    ContinuationFrame(
+                        "weighted_consensus_arm",
+                        {"term": term, "w_raw": w_raw, "done_outcomes": list(collected), "arm_idx": idx, "env": dict(work_env)},
+                    ),
+                    trace_prefix=tuple(trace[:prev_trace_len]),
+                    spent_prefix=prev_spent,
+                )
+            return replace(ares, trace=tuple(trace), spent=spent)
+        collected.append(ares.outcome)
+    reconciled = primitives.call(term.reconciler_op, (tuple(collected), w_raw), {})
+    trace.append(("consensus_reconciled", reconciled))
+    if term.continuation_term is not None:
+        c_env = dict(work_env, consensus=reconciled)
+        cres = eval_term(
+            term.continuation_term,
+            c_env,
+            primitives=primitives,
+            store=store,
+            budget=budget,
+            strict_legacy_revocation=strict_legacy_revocation,
+            _is_root=False,
+        )
+        trace.extend(cres.trace)
+        return replace(cres, trace=tuple(trace), spent=spent + cres.spent)
+    return EvalResult(outcome=reconciled, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent)
+
+
+def _step_weighted_weights(
+    term: Weighted,
+    w_raw: Any,
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    w_list = [float(x) for x in (w_raw.detach().cpu().tolist() if torch.is_tensor(w_raw) else w_raw)]
+    if len(w_list) != len(term.arms):
+        raise ValueError("Weighted weights length must match arms count")
+    if term.mode == "consensus":
+        return _step_weighted_consensus_tail(
+            term, w_raw, [], 0, work_env,
+            primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation,
+        )
+    if term.mode == "dist":
+        return _eval_weighted_dist(
+            term, w_list, work_env,
+            primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation,
+        )
+    # mixture mode: evaluate each arm independently; preserve failed probability mass without silent renormalization
+    surviving_outcomes: list[Any] = []
+    surviving_weights: list[float] = []
+    failure_mass = 0.0
+    spent = ResourceSpend()
+    trace: list[tuple[str, Any]] = []
+    for arm, wi in zip(term.arms, w_list):
+        ares = eval_term(arm, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        spent = spent + ares.spent
+        trace.extend(ares.trace)
+        if ares.status == OutcomeStatus.OK:
+            if term.continuation_term is not None:
+                c_env = dict(work_env, arm_outcome=ares.outcome)
+                cres = eval_term(term.continuation_term, c_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+                spent = spent + cres.spent
+                trace.extend(cres.trace)
+                if cres.status == OutcomeStatus.OK:
+                    surviving_outcomes.append(cres.outcome)
+                    surviving_weights.append(wi)
+                else:
+                    failure_mass += wi
+            else:
+                surviving_outcomes.append(ares.outcome)
+                surviving_weights.append(wi)
+        elif ares.status == OutcomeStatus.BUDGET_EXHAUSTED:
+            return replace(ares, trace=tuple(trace), spent=spent, failure_mass=failure_mass + wi)
+        else:
+            failure_mass += wi * (ares.failure_mass if ares.failure_mass > 0 else 1.0)
+    total_ok = sum(surviving_weights)
+    if total_ok <= 0.0:
+        return EvalResult(
+            outcome=None,
+            status=OutcomeStatus.PARTIAL_FAILURE,
+            trace=tuple(trace),
+            spent=spent,
+            failure_mass=max(1.0, failure_mass),
+        )
+    norm_ok = [w / total_ok for w in surviving_weights]
+    mixed = _mix_arm_outcomes(surviving_outcomes, norm_ok)
+    if isinstance(mixed, dict):
+        mixed = dict(mixed, surviving_mass=total_ok, failure_mass=failure_mass)
+    out_status = OutcomeStatus.PARTIAL_FAILURE if failure_mass > 0.0 else OutcomeStatus.OK
+    return EvalResult(outcome=mixed, status=out_status, trace=tuple(trace), spent=spent, failure_mass=failure_mass)
+
+
+def _step_bounded_loop_run(
+    term: BoundedLoop,
+    step_cl: Any,
+    init_acc: Any,
+    items: list[Any],
+    start_idx: int,
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    acc = init_acc
+    spent = ResourceSpend()
+    trace: list[tuple[str, Any]] = []
+    for idx in range(start_idx, len(items)):
+        item = items[idx]
+        if (idx - start_idx) >= term.max_steps:
+            cont = ContinuationVal(
+                waiting_var="__budget__",
+                reason=OutcomeStatus.BUDGET_EXHAUSTED,
+                suspended_term=None,
+                frames=(
+                    ContinuationFrame(
+                        "loop_step_resume",
+                        {"term": term, "step_cl": step_cl, "acc": acc, "items": items, "idx": idx, "env": dict(work_env)},
+                    ),
+                ),
+                captured_env=dict(work_env),
+            )
+            return EvalResult(outcome=acc, status=OutcomeStatus.BUDGET_EXHAUSTED, continuation=cont, trace=tuple(trace), spent=spent)
+        prev_spent = spent
+        prev_trace_len = len(trace)
+        sres = eval_term(
+            Apply(Value(step_cl), Pair(Value(acc), Value(item))),
+            work_env,
+            primitives=primitives,
+            store=store,
+            budget=budget,
+            strict_legacy_revocation=strict_legacy_revocation,
+            _is_root=False,
+        )
+        spent = spent + sres.spent
+        trace.extend(sres.trace)
+        if sres.status != OutcomeStatus.OK:
+            if sres.status in _RESUMABLE_STATUSES:
+                return _push_frame(
+                    sres,
+                    ContinuationFrame(
+                        "loop_step",
+                        {"term": term, "step_cl": step_cl, "items": items, "idx": idx, "env": dict(work_env)},
+                    ),
+                    trace_prefix=tuple(trace[:prev_trace_len]),
+                    spent_prefix=prev_spent,
+                )
+            return EvalResult(outcome=acc, status=sres.status, trace=tuple(trace), spent=spent)
+        acc = sres.outcome
+    return EvalResult(outcome=acc, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent)
+
+
+def _step_primitive_call(
+    op_name: str,
+    params: dict[str, Any],
+    contract_version: int,
+    done_args: list[Any],
+    rem_args: tuple[Term, ...],
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    arg_vals = list(done_args)
+    spent = ResourceSpend()
+    trace: list[tuple[str, Any]] = []
+    for a_idx, a in enumerate(rem_args):
+        prev_spent = spent
+        prev_trace_len = len(trace)
+        ares = eval_term(a, work_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        spent = spent + ares.spent
+        trace.extend(ares.trace)
+        if ares.status != OutcomeStatus.OK:
+            if ares.status in _RESUMABLE_STATUSES:
+                return _push_frame(
+                    ares,
+                    ContinuationFrame(
+                        "primitive_arg",
+                        {
+                            "op_name": op_name,
+                            "params": dict(params),
+                            "contract_version": int(contract_version),
+                            "done_args": list(arg_vals),
+                            "rem_args": tuple(rem_args[a_idx + 1 :]),
+                            "env": dict(work_env),
+                        },
+                    ),
+                    trace_prefix=tuple(trace[:prev_trace_len]),
+                    spent_prefix=prev_spent,
+                )
+            return replace(ares, trace=tuple(trace), spent=spent)
+        arg_vals.append(ares.outcome)
+    if not budget.try_tensor(1):
+        try:
+            ready_term: Term = Primitive(op_name, tuple(Value(v) for v in arg_vals), params, contract_version)
+        except Exception:
+            ready_term = Primitive(op_name, rem_args, params, contract_version)
+        return EvalResult(
+            outcome=None,
+            status=OutcomeStatus.BUDGET_EXHAUSTED,
+            continuation=ContinuationVal(
+                waiting_var="__budget__",
+                reason=OutcomeStatus.BUDGET_EXHAUSTED,
+                suspended_term=ready_term,
+                captured_env=dict(work_env),
+            ),
+            trace=tuple(trace),
+            spent=spent,
+        )
+    out = primitives.call(op_name, tuple(arg_vals), params)
+    return EvalResult(outcome=out, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent + ResourceSpend(tensor_ops=1))
+
+
 def eval_term(
     term: Term,
     env: dict[str, Any] | None = None,
@@ -1988,12 +2911,17 @@ def eval_term(
     work_env = dict(env or {})
     reg = primitives if primitives is not None else PrimitiveRegistry()
     bgt = budget if budget is not None else Budget()
-    trace: list[tuple[str, Any]] = []
 
     if not bgt.try_step():
         return EvalResult(
             outcome=None,
             status=OutcomeStatus.BUDGET_EXHAUSTED,
+            continuation=ContinuationVal(
+                waiting_var="__budget__",
+                reason=OutcomeStatus.BUDGET_EXHAUSTED,
+                suspended_term=term,
+                captured_env=dict(work_env),
+            ),
             spent=ResourceSpend(eval_steps=0, wall_ms=(time.perf_counter() - t0) * 1000.0 if _is_root else 0.0),
         )
 
@@ -2006,24 +2934,58 @@ def eval_term(
 
     if isinstance(term, Var):
         if term.name not in work_env:
-            return _finish(EvalResult(outcome={"open_var": term.name, "port": term.port}, status=OutcomeStatus.OPEN_PREMISE))
+            ext_vars = work_env.get("_external_wait_vars") or ()
+            is_ext = str(term.port or "").startswith("external:") or term.name in ext_vars
+            status = OutcomeStatus.AWAITING_EXTERNAL if is_ext else OutcomeStatus.OPEN_PREMISE
+            prov = dict(work_env.get("_open_provenance") or {})
+            return _finish(
+                EvalResult(
+                    outcome={"open_var": term.name, "port": term.port},
+                    status=status,
+                    continuation=ContinuationVal(
+                        waiting_var=term.name,
+                        waiting_port=term.port,
+                        reason=status,
+                        suspended_term=term,
+                        captured_env=dict(work_env),
+                        provenance=prov,
+                    ),
+                )
+            )
         return _finish(EvalResult(outcome=work_env[term.name], status=OutcomeStatus.OK))
 
     if isinstance(term, Pair):
         lres = eval_term(term.left, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         if lres.status != OutcomeStatus.OK:
+            if lres.status in _RESUMABLE_STATUSES:
+                return _finish(_push_frame(lres, ContinuationFrame("pair_left", {"right": term.right, "env": dict(work_env)})))
             return _finish(lres)
         rres = eval_term(term.right, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(lres.trace)
-        trace.extend(rres.trace)
-        spent = lres.spent + rres.spent
         if rres.status != OutcomeStatus.OK:
-            return _finish(replace(rres, trace=tuple(trace), spent=spent))
-        return _finish(EvalResult(outcome=(lres.outcome, rres.outcome), status=OutcomeStatus.OK, trace=tuple(trace), spent=spent))
+            if rres.status in _RESUMABLE_STATUSES:
+                return _finish(
+                    _push_frame(
+                        rres,
+                        ContinuationFrame("pair_right", {"left_val": lres.outcome}),
+                        trace_prefix=lres.trace,
+                        spent_prefix=lres.spent,
+                    )
+                )
+            return _finish(replace(rres, trace=lres.trace + rres.trace, spent=lres.spent + rres.spent))
+        return _finish(
+            EvalResult(
+                outcome=(lres.outcome, rres.outcome),
+                status=OutcomeStatus.OK,
+                trace=lres.trace + rres.trace,
+                spent=lres.spent + rres.spent,
+            )
+        )
 
     if isinstance(term, Project):
         pres = eval_term(term.pair_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         if pres.status != OutcomeStatus.OK:
+            if pres.status in _RESUMABLE_STATUSES:
+                return _finish(_push_frame(pres, ContinuationFrame("project", {"index": int(term.index)})))
             return _finish(pres)
         return _finish(EvalResult(outcome=pres.outcome[term.index], status=OutcomeStatus.OK, trace=pres.trace, spent=pres.spent))
 
@@ -2051,328 +3013,776 @@ def eval_term(
     if isinstance(term, Apply):
         fres = eval_term(term.fn_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         if fres.status != OutcomeStatus.OK:
+            if fres.status in _RESUMABLE_STATUSES:
+                return _finish(_push_frame(fres, ContinuationFrame("apply_fn", {"arg_term": term.arg_term, "env": dict(work_env)})))
             return _finish(fres)
-        fn_val = fres.outcome
-        spent = fres.spent
-        trace.extend(fres.trace)
-        if isinstance(fn_val, VersionRef):
-            if store is None:
-                return _finish(EvalResult(outcome={"unresolved_ref": fn_val}, status=OutcomeStatus.OPEN_PREMISE, trace=tuple(trace), spent=spent))
-            obj, rstatus = store.resolve(
-                fn_val, strict_legacy_revocation=strict_legacy_revocation, withheld_refs=bgt.withheld_refs,
-            )
-            if rstatus != OutcomeStatus.OK or obj is None:
-                return _finish(EvalResult(outcome={"blocked_ref": fn_val.to_dict()}, status=rstatus, trace=tuple(trace), spent=spent))
-            fn_val = obj.closure
-        if not isinstance(fn_val, ClosureVal):
-            raise TypeError(f"Apply expected ClosureVal or VersionRef, got {type(fn_val).__name__}")
-        # Verify parent/dependency VersionRefs before executing body
-        for ref in fn_val.version_refs:
-            if store is None:
-                return _finish(EvalResult(outcome={"unresolved_ref": ref}, status=OutcomeStatus.OPEN_PREMISE, trace=tuple(trace), spent=spent))
-            _, rstatus = store.resolve(
-                ref, strict_legacy_revocation=strict_legacy_revocation, withheld_refs=bgt.withheld_refs,
-            )
-            if rstatus != OutcomeStatus.OK:
-                return _finish(EvalResult(outcome={"blocked_parent": ref.to_dict(), "obj_id": fn_val.obj_id}, status=rstatus, trace=tuple(trace), spent=spent))
-
-        ares = eval_term(term.arg_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        spent = spent + ares.spent
-        trace.extend(ares.trace)
-        if ares.status != OutcomeStatus.OK:
-            return _finish(replace(ares, trace=tuple(trace), spent=spent))
-        if fn_val.param_ty is not None and not check_exec_type(ares.outcome, fn_val.param_ty):
-            return _finish(
-                EvalResult(
-                    outcome={"type_mismatch": fn_val.param_ty.to_dict(), "got_type": type(ares.outcome).__name__},
-                    status=OutcomeStatus.PARTIAL_FAILURE,
-                    trace=tuple(trace),
-                    spent=spent,
-                    failure_mass=1.0,
-                )
-            )
-
-        # Strict lexical scope: body only sees captured closure env + formal parameter
-        call_env = dict(fn_val.captured_env)
-        call_env[fn_val.param] = ares.outcome
-        bres = eval_term(fn_val.body, call_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(bres.trace)
-        return _finish(replace(bres, trace=tuple(trace), spent=spent + bres.spent))
+        step_res = _step_apply_fn(
+            fres.outcome,
+            term.arg_term,
+            work_env,
+            primitives=reg,
+            store=store,
+            budget=bgt,
+            strict_legacy_revocation=strict_legacy_revocation,
+        )
+        return _finish(replace(step_res, trace=fres.trace + step_res.trace, spent=fres.spent + step_res.spent))
 
     if isinstance(term, Guard):
         pres = eval_term(term.pred_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(pres.trace)
         if pres.status != OutcomeStatus.OK:
-            return _finish(replace(pres, trace=tuple(trace)))
-        if torch.is_tensor(pres.outcome) and pres.outcome.numel() > 1:
-            mask_b = pres.outcome.reshape(-1).to(dtype=torch.bool)
-            if bool(mask_b.all().item()):
-                tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-                trace.extend(tres.trace)
-                return _finish(replace(tres, trace=tuple(trace), spent=pres.spent + tres.spent))
-            if bool((~mask_b).all().item()):
-                if term.else_term is not None:
-                    eres = eval_term(term.else_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-                    trace.extend(eres.trace)
-                    return _finish(replace(eres, trace=tuple(trace), spent=pres.spent + eres.spent))
-                return _finish(EvalResult(outcome=None, status=OutcomeStatus.PARTIAL_FAILURE, trace=tuple(trace), spent=pres.spent, failure_mass=1.0))
-            tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-            trace.extend(tres.trace)
-            if tres.status != OutcomeStatus.OK:
-                return _finish(replace(tres, trace=tuple(trace), spent=pres.spent + tres.spent))
-            if term.else_term is None:
-                muxed = _combine_guard_outcomes(mask_b, tres.outcome, _zero_like_outcome(tres.outcome))
-                return _finish(EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=tuple(trace), spent=pres.spent + tres.spent))
-            eres = eval_term(term.else_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-            trace.extend(eres.trace)
-            if eres.status != OutcomeStatus.OK:
-                return _finish(replace(eres, trace=tuple(trace), spent=pres.spent + tres.spent + eres.spent))
-            muxed = _combine_guard_outcomes(mask_b, tres.outcome, eres.outcome)
-            return _finish(EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=tuple(trace), spent=pres.spent + tres.spent + eres.spent))
-        if _as_bool_scalar(pres.outcome):
-            tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-            trace.extend(tres.trace)
-            return _finish(replace(tres, trace=tuple(trace), spent=pres.spent + tres.spent))
-        if term.else_term is not None:
-            eres = eval_term(term.else_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-            trace.extend(eres.trace)
-            return _finish(replace(eres, trace=tuple(trace), spent=pres.spent + eres.spent))
-        return _finish(EvalResult(outcome=None, status=OutcomeStatus.PARTIAL_FAILURE, trace=tuple(trace), spent=pres.spent, failure_mass=1.0))
+            if pres.status in _RESUMABLE_STATUSES:
+                return _finish(
+                    _push_frame(
+                        pres,
+                        ContinuationFrame("guard_pred", {"then_term": term.then_term, "else_term": term.else_term, "env": dict(work_env)}),
+                    )
+                )
+            return _finish(pres)
+        step_res = _step_guard_pred(
+            pres.outcome,
+            term.then_term,
+            term.else_term,
+            work_env,
+            primitives=reg,
+            store=store,
+            budget=bgt,
+            strict_legacy_revocation=strict_legacy_revocation,
+        )
+        return _finish(replace(step_res, trace=pres.trace + step_res.trace, spent=pres.spent + step_res.spent))
 
     if isinstance(term, Bind):
         fres = eval_term(term.first_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(fres.trace)
-        # Pointwise Kleisli extension when first_term yields a finite sub-distribution WeightedDist
-        if isinstance(fres.outcome, WeightedDist) and (
-            fres.status == OutcomeStatus.OK or (fres.status == OutcomeStatus.PARTIAL_FAILURE and len(fres.outcome.atoms) > 0)
-        ):
-            dist_in = fres.outcome
-            new_atoms: list[WeightedAtom] = []
-            defect_mass = float(dist_in.defect_mass)
-            open_mass = float(dist_in.open_mass)
-            unexplored_mass = float(dist_in.unexplored_mass)
-            spent = fres.spent
-            atom_list = list(dist_in.atoms)
-            for a_idx, atom in enumerate(atom_list):
-                wi = float(atom.weight)
-                if wi <= 0.0:
-                    continue
-                trace.append((term.var_name, atom.value))
-                next_env = dict(work_env)
-                if term.bind_mode == "preserve_prior":
-                    next_env.setdefault(term.var_name, atom.value)
-                else:
-                    next_env[term.var_name] = atom.value
-                nres = eval_term(term.next_term, next_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-                spent = spent + nres.spent
-                trace.extend(nres.trace)
-                if nres.status == OutcomeStatus.BUDGET_EXHAUSTED:
-                    rem_unexplored = unexplored_mass + sum(max(0.0, float(x.weight)) for x in atom_list[a_idx:])
-                    return _finish(
-                        EvalResult(
-                            outcome=WeightedDist(
-                                atoms=tuple(new_atoms),
-                                defect_mass=float(defect_mass),
-                                open_mass=float(open_mass),
-                                unexplored_mass=float(rem_unexplored),
-                            ),
-                            status=OutcomeStatus.BUDGET_EXHAUSTED,
-                            trace=tuple(trace),
-                            spent=spent,
-                            failure_mass=float(defect_mass + open_mass + rem_unexplored),
-                        )
-                    )
-                if nres.status == OutcomeStatus.OK or (
-                    nres.status == OutcomeStatus.PARTIAL_FAILURE and isinstance(nres.outcome, WeightedDist)
-                ):
-                    if isinstance(nres.outcome, WeightedDist):
-                        for inner in nres.outcome.atoms:
-                            new_atoms.append(WeightedAtom(value=inner.value, weight=wi * float(inner.weight)))
-                        defect_mass += wi * float(nres.outcome.defect_mass)
-                        open_mass += wi * float(nres.outcome.open_mass)
-                        unexplored_mass += wi * float(nres.outcome.unexplored_mass)
-                    else:
-                        new_atoms.append(WeightedAtom(value=nres.outcome, weight=wi))
-                elif nres.status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL):
-                    open_mass += wi
-                else:
-                    defect_mass += wi * (nres.failure_mass if nres.failure_mass > 0 else 1.0)
-            out_dist = WeightedDist(
-                atoms=tuple(new_atoms),
-                defect_mass=float(defect_mass),
-                open_mass=float(open_mass),
-                unexplored_mass=float(unexplored_mass),
-            )
-            if not new_atoms:
-                return _finish(
-                    EvalResult(
-                        outcome=out_dist,
-                        status=OutcomeStatus.OPEN_PREMISE if open_mass > 0.0 and defect_mass == 0.0 else OutcomeStatus.PARTIAL_FAILURE,
-                        trace=tuple(trace),
-                        spent=spent,
-                        failure_mass=max(1.0, float(defect_mass + open_mass + unexplored_mass)),
-                    )
-                )
-            return _finish(
-                EvalResult(
-                    outcome=out_dist,
-                    status=OutcomeStatus.OK,
-                    trace=tuple(trace),
-                    spent=spent,
-                    failure_mass=float(defect_mass),
-                )
-            )
-
-        if fres.status != OutcomeStatus.OK:
-            return _finish(replace(fres, trace=tuple(trace)))
-        trace.append((term.var_name, fres.outcome))
-        next_env = dict(work_env)
-        if term.bind_mode == "preserve_prior":
-            # Shared-variable precedence: existing bound factual value wins over downstream inference
-            next_env.setdefault(term.var_name, fres.outcome)
-        else:
-            next_env[term.var_name] = fres.outcome
-        nres = eval_term(term.next_term, next_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(nres.trace)
-        return _finish(replace(nres, trace=tuple(trace), spent=fres.spent + nres.spent))
-
-    if isinstance(term, Weighted):
-        wres = eval_term(term.weights_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(wres.trace)
-        if wres.status != OutcomeStatus.OK:
-            return _finish(replace(wres, trace=tuple(trace)))
-        w_raw = wres.outcome
-        w_list = [float(x) for x in (w_raw.detach().cpu().tolist() if torch.is_tensor(w_raw) else w_raw)]
-        if len(w_list) != len(term.arms):
-            raise ValueError("Weighted weights length must match arms count")
-        spent = wres.spent
-
-        if term.mode == "consensus":
-            arm_outcomes = []
-            for idx, arm in enumerate(term.arms):
-                ares = eval_term(arm, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-                spent = spent + ares.spent
-                trace.extend(ares.trace)
-                if ares.status != OutcomeStatus.OK:
-                    return _finish(replace(ares, trace=tuple(trace), spent=spent))
-                arm_outcomes.append(ares.outcome)
-            reconciled = reg.call(term.reconciler_op, (tuple(arm_outcomes), w_raw), {})
-            trace.append(("consensus_reconciled", reconciled))
-            if term.continuation_term is not None:
-                c_env = dict(work_env, consensus=reconciled)
-                cres = eval_term(term.continuation_term, c_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-                trace.extend(cres.trace)
-                return _finish(replace(cres, trace=tuple(trace), spent=spent + cres.spent))
-            return _finish(EvalResult(outcome=reconciled, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent))
-
-        if term.mode == "dist":
-            dres = _eval_weighted_dist(
-                term,
-                w_list,
+        return _finish(
+            _step_bind_first(
+                fres,
+                term.var_name,
+                term.next_term,
+                term.bind_mode,
+                term.port,
                 work_env,
                 primitives=reg,
                 store=store,
                 budget=bgt,
                 strict_legacy_revocation=strict_legacy_revocation,
             )
-            return _finish(replace(dres, trace=tuple(trace) + dres.trace, spent=spent + dres.spent))
+        )
 
-        # mixture mode: evaluate each arm independently; preserve failed probability mass without silent renormalization
-        surviving_outcomes: list[Any] = []
-        surviving_weights: list[float] = []
-        failure_mass = 0.0
-        for arm, wi in zip(term.arms, w_list):
-            ares = eval_term(arm, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-            spent = spent + ares.spent
-            trace.extend(ares.trace)
-            if ares.status == OutcomeStatus.OK:
-                if term.continuation_term is not None:
-                    c_env = dict(work_env, arm_outcome=ares.outcome)
-                    cres = eval_term(term.continuation_term, c_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-                    spent = spent + cres.spent
-                    trace.extend(cres.trace)
-                    if cres.status == OutcomeStatus.OK:
-                        surviving_outcomes.append(cres.outcome)
-                        surviving_weights.append(wi)
-                    else:
-                        failure_mass += wi
-                else:
-                    surviving_outcomes.append(ares.outcome)
-                    surviving_weights.append(wi)
-            elif ares.status == OutcomeStatus.BUDGET_EXHAUSTED:
-                return _finish(replace(ares, trace=tuple(trace), spent=spent, failure_mass=failure_mass + wi))
-            else:
-                failure_mass += wi * (ares.failure_mass if ares.failure_mass > 0 else 1.0)
-        total_ok = sum(surviving_weights)
-        if total_ok <= 0.0:
-            return _finish(
-                EvalResult(
-                    outcome=None,
-                    status=OutcomeStatus.PARTIAL_FAILURE,
-                    trace=tuple(trace),
-                    spent=spent,
-                    failure_mass=max(1.0, failure_mass),
-                )
-            )
-        norm_ok = [w / total_ok for w in surviving_weights]
-        mixed = _mix_arm_outcomes(surviving_outcomes, norm_ok)
-        if isinstance(mixed, dict):
-            mixed = dict(mixed, surviving_mass=total_ok, failure_mass=failure_mass)
-        out_status = OutcomeStatus.PARTIAL_FAILURE if failure_mass > 0.0 else OutcomeStatus.OK
-        return _finish(EvalResult(outcome=mixed, status=out_status, trace=tuple(trace), spent=spent, failure_mass=failure_mass))
+    if isinstance(term, Weighted):
+        wres = eval_term(term.weights_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if wres.status != OutcomeStatus.OK:
+            if wres.status in _RESUMABLE_STATUSES:
+                return _finish(_push_frame(wres, ContinuationFrame("weighted_weights", {"term": term, "env": dict(work_env)})))
+            return _finish(wres)
+        step_res = _step_weighted_weights(
+            term,
+            wres.outcome,
+            work_env,
+            primitives=reg,
+            store=store,
+            budget=bgt,
+            strict_legacy_revocation=strict_legacy_revocation,
+        )
+        return _finish(replace(step_res, trace=wres.trace + step_res.trace, spent=wres.spent + step_res.spent))
 
     if isinstance(term, BoundedLoop):
         ires = eval_term(term.init_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(ires.trace)
         if ires.status != OutcomeStatus.OK:
-            return _finish(replace(ires, trace=tuple(trace)))
+            if ires.status in _RESUMABLE_STATUSES:
+                return _finish(_push_frame(ires, ContinuationFrame("loop_init", {"term": term, "env": dict(work_env)})))
+            return _finish(ires)
         it_res = eval_term(term.items_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(it_res.trace)
         if it_res.status != OutcomeStatus.OK:
-            return _finish(replace(it_res, trace=tuple(trace), spent=ires.spent + it_res.spent))
+            if it_res.status in _RESUMABLE_STATUSES:
+                return _finish(
+                    _push_frame(
+                        it_res,
+                        ContinuationFrame("loop_items", {"term": term, "acc": ires.outcome, "env": dict(work_env)}),
+                        trace_prefix=ires.trace,
+                        spent_prefix=ires.spent,
+                    )
+                )
+            return _finish(replace(it_res, trace=ires.trace + it_res.trace, spent=ires.spent + it_res.spent))
         fres = eval_term(term.step_lambda, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-        trace.extend(fres.trace)
-        spent = ires.spent + it_res.spent + fres.spent
         if fres.status != OutcomeStatus.OK:
-            return _finish(replace(fres, trace=tuple(trace), spent=spent))
-        step_cl = fres.outcome
-        acc = ires.outcome
-        items = list(it_res.outcome)
-        for idx, item in enumerate(items):
-            if idx >= term.max_steps:
-                return _finish(EvalResult(outcome=acc, status=OutcomeStatus.BUDGET_EXHAUSTED, trace=tuple(trace), spent=spent))
-            sres = eval_term(
-                Apply(Value(step_cl), Pair(Value(acc), Value(item))),
+            if fres.status in _RESUMABLE_STATUSES:
+                return _finish(
+                    _push_frame(
+                        fres,
+                        ContinuationFrame("loop_fn", {"term": term, "acc": ires.outcome, "items": list(it_res.outcome), "env": dict(work_env)}),
+                        trace_prefix=ires.trace + it_res.trace,
+                        spent_prefix=ires.spent + it_res.spent,
+                    )
+                )
+            return _finish(replace(fres, trace=ires.trace + it_res.trace + fres.trace, spent=ires.spent + it_res.spent + fres.spent))
+        lres = _step_bounded_loop_run(
+            term,
+            fres.outcome,
+            ires.outcome,
+            list(it_res.outcome),
+            0,
+            work_env,
+            primitives=reg,
+            store=store,
+            budget=bgt,
+            strict_legacy_revocation=strict_legacy_revocation,
+        )
+        return _finish(replace(lres, trace=ires.trace + it_res.trace + fres.trace + lres.trace, spent=ires.spent + it_res.spent + fres.spent + lres.spent))
+
+    if isinstance(term, Primitive):
+        return _finish(
+            _step_primitive_call(
+                term.op_name,
+                term.params,
+                term.contract_version,
+                [],
+                term.args,
                 work_env,
+                primitives=reg,
+                store=store,
+                budget=bgt,
+                strict_legacy_revocation=strict_legacy_revocation,
+            )
+        )
+
+    raise TypeError(f"unsupported Term: {type(term).__name__}")
+
+
+evaluate = eval_term
+
+
+def _unwind_frame(
+    frame: ContinuationFrame,
+    cur_res: EvalResult,
+    extra_env: dict[str, Any] | None,
+    *,
+    supplied_env: dict[str, Any] | None = None,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    d = frame.data
+    def _env_with(base_env: dict[str, Any]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        if supplied_env:
+            out.update(supplied_env)
+        out.update(base_env)
+        if extra_env:
+            out.update(extra_env)
+        return out
+
+    kind = frame.kind
+    if kind == "pair_left":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        rres = eval_term(d["right"], _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if rres.status != OutcomeStatus.OK:
+            if rres.status in _RESUMABLE_STATUSES:
+                return _push_frame(rres, ContinuationFrame("pair_right", {"left_val": cur_res.outcome}), trace_prefix=cur_res.trace, spent_prefix=cur_res.spent)
+            return replace(rres, trace=cur_res.trace + rres.trace, spent=cur_res.spent + rres.spent)
+        return EvalResult(outcome=(cur_res.outcome, rres.outcome), status=OutcomeStatus.OK, trace=cur_res.trace + rres.trace, spent=cur_res.spent + rres.spent)
+
+    if kind == "pair_right":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        return EvalResult(outcome=(d["left_val"], cur_res.outcome), status=OutcomeStatus.OK, trace=cur_res.trace, spent=cur_res.spent)
+
+    if kind == "project":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        return EvalResult(outcome=cur_res.outcome[int(d["index"])], status=OutcomeStatus.OK, trace=cur_res.trace, spent=cur_res.spent)
+
+    if kind == "apply_fn":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        step_res = _step_apply_fn(cur_res.outcome, d["arg_term"], _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(step_res, trace=cur_res.trace + step_res.trace, spent=cur_res.spent + step_res.spent)
+
+    if kind == "apply_arg":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        step_res = _step_apply_arg(d["fn_val"], cur_res.outcome, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(step_res, trace=cur_res.trace + step_res.trace, spent=cur_res.spent + step_res.spent)
+
+    if kind == "guard_pred":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        step_res = _step_guard_pred(cur_res.outcome, d["then_term"], d.get("else_term"), _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(step_res, trace=cur_res.trace + step_res.trace, spent=cur_res.spent + step_res.spent)
+
+    if kind == "guard_then_mux":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        mask_b = d["mask"]
+        else_term = d.get("else_term")
+        if else_term is None:
+            muxed = _combine_guard_outcomes(mask_b, cur_res.outcome, _zero_like_outcome(cur_res.outcome))
+            return EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=cur_res.trace, spent=cur_res.spent)
+        eres = eval_term(else_term, _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if eres.status != OutcomeStatus.OK:
+            if eres.status in _RESUMABLE_STATUSES:
+                return _push_frame(eres, ContinuationFrame("guard_else_mux", {"mask": mask_b, "then_out": cur_res.outcome}), trace_prefix=cur_res.trace, spent_prefix=cur_res.spent)
+            return replace(eres, trace=cur_res.trace + eres.trace, spent=cur_res.spent + eres.spent)
+        muxed = _combine_guard_outcomes(mask_b, cur_res.outcome, eres.outcome)
+        return EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=cur_res.trace + eres.trace, spent=cur_res.spent + eres.spent)
+
+    if kind == "guard_else_mux":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        muxed = _combine_guard_outcomes(d["mask"], d["then_out"], cur_res.outcome)
+        return EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=cur_res.trace, spent=cur_res.spent)
+
+    if kind == "bind_first":
+        return _step_bind_first(
+            cur_res, d["var_name"], d["next_term"], d.get("bind_mode", "monadic"), d.get("port"),
+            _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation,
+        )
+
+    if kind == "weighted_weights":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        step_res = _step_weighted_weights(d["term"], cur_res.outcome, _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(step_res, trace=cur_res.trace + step_res.trace, spent=cur_res.spent + step_res.spent)
+
+    if kind == "weighted_consensus_arm":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        done = list(d["done_outcomes"]) + [cur_res.outcome]
+        step_res = _step_weighted_consensus_tail(
+            d["term"], d["w_raw"], done, int(d["arm_idx"]) + 1, _env_with(d["env"]),
+            primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation,
+        )
+        return replace(step_res, trace=cur_res.trace + step_res.trace, spent=cur_res.spent + step_res.spent)
+
+    if kind == "weighted_dist_arm_cont":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        c_env = _env_with(d["env"])
+        c_env["arm_outcome"] = cur_res.outcome
+        cres = eval_term(d["continuation_term"], c_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        return replace(cres, trace=cur_res.trace + cres.trace, spent=cur_res.spent + cres.spent)
+
+    if kind == "loop_init":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        term = d["term"]
+        l_env = _env_with(d["env"])
+        it_res = eval_term(term.items_term, l_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if it_res.status != OutcomeStatus.OK:
+            if it_res.status in _RESUMABLE_STATUSES:
+                return _push_frame(it_res, ContinuationFrame("loop_items", {"term": term, "acc": cur_res.outcome, "env": l_env}), trace_prefix=cur_res.trace, spent_prefix=cur_res.spent)
+            return replace(it_res, trace=cur_res.trace + it_res.trace, spent=cur_res.spent + it_res.spent)
+        fres = eval_term(term.step_lambda, l_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if fres.status != OutcomeStatus.OK:
+            if fres.status in _RESUMABLE_STATUSES:
+                return _push_frame(fres, ContinuationFrame("loop_fn", {"term": term, "acc": cur_res.outcome, "items": list(it_res.outcome), "env": l_env}), trace_prefix=cur_res.trace + it_res.trace, spent_prefix=cur_res.spent + it_res.spent)
+            return replace(fres, trace=cur_res.trace + it_res.trace + fres.trace, spent=cur_res.spent + it_res.spent + fres.spent)
+        lres = _step_bounded_loop_run(term, fres.outcome, cur_res.outcome, list(it_res.outcome), 0, l_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(lres, trace=cur_res.trace + it_res.trace + fres.trace + lres.trace, spent=cur_res.spent + it_res.spent + fres.spent + lres.spent)
+
+    if kind == "loop_items":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        term = d["term"]
+        l_env = _env_with(d["env"])
+        items = list(cur_res.outcome)
+        fres = eval_term(term.step_lambda, l_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+        if fres.status != OutcomeStatus.OK:
+            if fres.status in _RESUMABLE_STATUSES:
+                return _push_frame(fres, ContinuationFrame("loop_fn", {"term": term, "acc": d["acc"], "items": items, "env": l_env}), trace_prefix=cur_res.trace, spent_prefix=cur_res.spent)
+            return replace(fres, trace=cur_res.trace + fres.trace, spent=cur_res.spent + fres.spent)
+        lres = _step_bounded_loop_run(term, fres.outcome, d["acc"], items, 0, l_env, primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(lres, trace=cur_res.trace + fres.trace + lres.trace, spent=cur_res.spent + fres.spent + lres.spent)
+
+    if kind == "loop_fn":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        lres = _step_bounded_loop_run(d["term"], cur_res.outcome, d["acc"], list(d["items"]), 0, _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(lres, trace=cur_res.trace + lres.trace, spent=cur_res.spent + lres.spent)
+
+    if kind == "loop_step":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        lres = _step_bounded_loop_run(d["term"], d["step_cl"], cur_res.outcome, list(d["items"]), int(d["idx"]) + 1, _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+        return replace(lres, trace=cur_res.trace + lres.trace, spent=cur_res.spent + lres.spent)
+
+    if kind == "loop_step_resume":
+        return _step_bounded_loop_run(d["term"], d["step_cl"], d["acc"], list(d["items"]), int(d["idx"]), _env_with(d["env"]), primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation)
+
+    if kind == "primitive_arg":
+        if cur_res.status != OutcomeStatus.OK:
+            return _push_frame(cur_res, frame) if cur_res.status in _RESUMABLE_STATUSES else cur_res
+        done = list(d["done_args"]) + [cur_res.outcome]
+        pres = _step_primitive_call(
+            d["op_name"], d["params"], int(d.get("contract_version", 1)), done, tuple(d["rem_args"]), _env_with(d["env"]),
+            primitives=primitives, store=store, budget=budget, strict_legacy_revocation=strict_legacy_revocation,
+        )
+        return replace(pres, trace=cur_res.trace + pres.trace, spent=cur_res.spent + pres.spent)
+
+    raise ValueError(f"unknown ContinuationFrame kind: {kind}")
+
+
+def _with_supplied_env(res: EvalResult, supplied_env: dict[str, Any]) -> EvalResult:
+    if not supplied_env or res.status not in _RESUMABLE_STATUSES:
+        return res
+    cont = res.continuation
+    if isinstance(cont, ContinuationVal):
+        prov = dict(cont.provenance)
+        prev = dict(prov.get("_supplied_env") or {})
+        merged = dict(supplied_env)
+        merged.update(prev)
+        prov["_supplied_env"] = merged
+        return replace(res, continuation=replace(cont, provenance=prov))
+    if isinstance(cont, WeightedDist):
+        def _upd_pb(pb: WeightedAtom) -> WeightedAtom:
+            if isinstance(pb.value, ContinuationVal):
+                p = dict(pb.value.provenance)
+                prev = dict(p.get("_supplied_env") or {})
+                merged = dict(supplied_env)
+                merged.update(prev)
+                p["_supplied_env"] = merged
+                return WeightedAtom(value=replace(pb.value, provenance=p), weight=pb.weight)
+            return pb
+        return replace(res, continuation=replace(cont, pending_branches=tuple(_upd_pb(pb) for pb in cont.pending_branches)))
+    return res
+
+
+def resume(
+    continuation: ContinuationVal | WeightedDist,
+    supplied_value: Any = None,
+    budget: Budget | None = None,
+    *,
+    var_name: str | None = None,
+    primitives: PrimitiveRegistry | None = None,
+    store: LifecoreStore | None = None,
+    strict_legacy_revocation: bool = True,
+    extra_env: dict[str, Any] | None = None,
+    supply_mode: str = "hypothetical",
+    receipt_verifier: Callable[[dict[str, Any], Any], bool] | None = None,
+    receipt_context: Any = None,
+) -> EvalResult:
+    """Resume an open or budget-suspended D_exec continuation (single or WeightedDist branch set)."""
+    t0 = time.perf_counter()
+    reg = primitives if primitives is not None else PrimitiveRegistry()
+    bgt = budget if budget is not None else Budget()
+
+    if isinstance(continuation, WeightedDist):
+        atoms = list(continuation.atoms)
+        new_pending: list[WeightedAtom] = []
+        defect_mass = float(continuation.defect_mass)
+        open_mass = 0.0
+        unexplored_mass = 0.0
+        spent = ResourceSpend()
+        trace: list[tuple[str, Any]] = []
+        for pb in continuation.pending_branches:
+            wi = float(pb.weight)
+            branch_cont = pb.value
+            if not isinstance(branch_cont, ContinuationVal):
+                atoms.append(WeightedAtom(value=branch_cont, weight=wi))
+                continue
+            if var_name is not None and branch_cont.waiting_var != var_name and branch_cont.reason != OutcomeStatus.BUDGET_EXHAUSTED:
+                new_pending.append(pb)
+                if branch_cont.reason == OutcomeStatus.BUDGET_EXHAUSTED:
+                    unexplored_mass += wi
+                else:
+                    open_mass += wi
+                continue
+            rres = resume(
+                branch_cont,
+                supplied_value,
+                budget=bgt,
+                var_name=var_name,
+                primitives=reg,
+                store=store,
+                strict_legacy_revocation=strict_legacy_revocation,
+                extra_env=extra_env,
+                supply_mode=supply_mode,
+                receipt_verifier=receipt_verifier,
+                receipt_context=receipt_context,
+            )
+            spent = spent + rres.spent
+            trace.extend(rres.trace)
+            if rres.status == OutcomeStatus.OK or (
+                isinstance(rres.outcome, WeightedDist)
+                and rres.status in (OutcomeStatus.PARTIAL_FAILURE, OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL)
+            ):
+                if isinstance(rres.outcome, WeightedDist):
+                    for inner in rres.outcome.atoms:
+                        atoms.append(WeightedAtom(value=inner.value, weight=wi * float(inner.weight)))
+                    for inner_pb in rres.outcome.pending_branches:
+                        new_pending.append(WeightedAtom(value=inner_pb.value, weight=wi * float(inner_pb.weight)))
+                    defect_mass += wi * float(rres.outcome.defect_mass)
+                    open_mass += wi * float(rres.outcome.open_mass)
+                    unexplored_mass += wi * float(rres.outcome.unexplored_mass)
+                else:
+                    atoms.append(WeightedAtom(value=rres.outcome, weight=wi))
+            elif rres.status in (OutcomeStatus.OPEN_PREMISE, OutcomeStatus.AWAITING_EXTERNAL) and isinstance(rres.continuation, ContinuationVal):
+                open_mass += wi
+                new_pending.append(WeightedAtom(value=rres.continuation, weight=wi))
+            elif rres.status == OutcomeStatus.BUDGET_EXHAUSTED and isinstance(rres.continuation, ContinuationVal):
+                unexplored_mass += wi
+                new_pending.append(WeightedAtom(value=rres.continuation, weight=wi))
+            else:
+                defect_mass += wi * (rres.failure_mass if rres.failure_mass > 0 else 1.0)
+        dist = WeightedDist(
+            atoms=tuple(atoms),
+            defect_mass=float(defect_mass),
+            open_mass=float(open_mass),
+            unexplored_mass=float(unexplored_mass),
+            pending_branches=tuple(new_pending),
+        )
+        status = _as_dist_status(atoms, new_pending, defect_mass, open_mass, unexplored_mass)
+        dt = (time.perf_counter() - t0) * 1000.0
+        return EvalResult(
+            outcome=dist,
+            status=status,
+            continuation=dist if new_pending else None,
+            trace=tuple(trace),
+            spent=spent + ResourceSpend(wall_ms=dt),
+            failure_mass=float(defect_mass) if atoms else max(1.0, float(defect_mass + open_mass + unexplored_mass)),
+        )
+
+    if not isinstance(continuation, ContinuationVal):
+        raise TypeError(f"resume expected ContinuationVal or WeightedDist, got {type(continuation).__name__}")
+
+    if continuation.reason == OutcomeStatus.AWAITING_EXTERNAL and continuation.provenance.get("require_verified_receipt"):
+        if supply_mode == "factual":
+            ctx = receipt_context if receipt_context is not None else supplied_value
+            if receipt_verifier is None or not bool(receipt_verifier(continuation.provenance, ctx)):
+                return EvalResult(
+                    outcome={"rejected_receipt": dict(continuation.provenance)},
+                    status=OutcomeStatus.PARTIAL_FAILURE,
+                    failure_mass=1.0,
+                )
+        elif supply_mode != "hypothetical":
+            raise ValueError(f"unsupported supply_mode: {supply_mode}")
+
+    if store is not None:
+        for ref in continuation.version_refs:
+            _, rstatus = store.resolve(ref, strict_legacy_revocation=strict_legacy_revocation, withheld_refs=bgt.withheld_refs)
+            if rstatus != OutcomeStatus.OK:
+                return EvalResult(
+                    outcome={"blocked_ref": ref.to_dict()},
+                    status=rstatus,
+                    continuation=continuation if rstatus in _RESUMABLE_STATUSES else None,
+                    trace=continuation.completed_trace,
+                    spent=continuation.spent_so_far,
+                    failure_mass=0.0 if rstatus in _RESUMABLE_STATUSES else 1.0,
+                )
+
+    merged_extra = dict(extra_env or {})
+    supplied_env: dict[str, Any] = dict(continuation.provenance.get("_supplied_env") or {})
+    supplied_env.update(merged_extra)
+    if var_name is not None:
+        supplied_env[var_name] = supplied_value
+    elif continuation.waiting_var and continuation.waiting_var != "__budget__" and continuation.reason != OutcomeStatus.BUDGET_EXHAUSTED:
+        supplied_env[continuation.waiting_var] = supplied_value
+
+    if supply_mode == "hypothetical":
+        branch_trace: tuple[tuple[str, Any], ...] = (("__branch_mode__", "hypothetical"),)
+    else:
+        branch_trace = ()
+
+    if continuation.reason == OutcomeStatus.BUDGET_EXHAUSTED:
+        if continuation.frames and continuation.frames[0].kind == "loop_step_resume":
+            cur_res = _unwind_frame(
+                continuation.frames[0],
+                EvalResult(outcome=None, status=OutcomeStatus.OK),
+                merged_extra,
+                supplied_env=supplied_env,
+                primitives=reg,
+                store=store,
+                budget=bgt,
+                strict_legacy_revocation=strict_legacy_revocation,
+            )
+            rem_frames = continuation.frames[1:]
+        elif continuation.suspended_term is not None:
+            r_env = dict(supplied_env)
+            r_env.update(continuation.captured_env)
+            r_env.update(merged_extra)
+            if var_name is not None:
+                r_env[var_name] = supplied_value
+            cur_res = eval_term(
+                continuation.suspended_term,
+                r_env,
                 primitives=reg,
                 store=store,
                 budget=bgt,
                 strict_legacy_revocation=strict_legacy_revocation,
                 _is_root=False,
             )
-            spent = spent + sres.spent
-            trace.extend(sres.trace)
-            if sres.status != OutcomeStatus.OK:
-                return _finish(EvalResult(outcome=acc, status=sres.status, trace=tuple(trace), spent=spent))
-            acc = sres.outcome
-        return _finish(EvalResult(outcome=acc, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent))
+            rem_frames = continuation.frames
+        else:
+            cur_res = EvalResult(outcome=supplied_value, status=OutcomeStatus.OK)
+            rem_frames = continuation.frames
+    else:
+        if var_name is not None and var_name != continuation.waiting_var:
+            aug_env = dict(continuation.captured_env)
+            aug_env.update(merged_extra)
+            aug_env[var_name] = supplied_value
+            new_prov = dict(continuation.provenance)
+            new_prov["_supplied_env"] = supplied_env
+            updated = replace(continuation, captured_env=aug_env, provenance=new_prov)
+            return EvalResult(
+                outcome={"open_var": continuation.waiting_var, "port": continuation.waiting_port},
+                status=continuation.reason,
+                continuation=updated,
+                trace=continuation.completed_trace,
+                spent=continuation.spent_so_far,
+            )
+        if continuation.expected_ty is not None and not check_exec_type(supplied_value, continuation.expected_ty):
+            return EvalResult(
+                outcome={"type_mismatch": continuation.expected_ty.to_dict(), "got_type": type(supplied_value).__name__},
+                status=OutcomeStatus.PARTIAL_FAILURE,
+                trace=continuation.completed_trace,
+                spent=continuation.spent_so_far,
+                failure_mass=1.0,
+            )
+        if continuation.waiting_port == "version_ref" and continuation.suspended_term is not None:
+            r_env = dict(supplied_env)
+            r_env.update(continuation.captured_env)
+            r_env.update(merged_extra)
+            cur_res = eval_term(
+                continuation.suspended_term,
+                r_env,
+                primitives=reg,
+                store=store,
+                budget=bgt,
+                strict_legacy_revocation=strict_legacy_revocation,
+                _is_root=False,
+            )
+        else:
+            cur_res = EvalResult(
+                outcome=supplied_value,
+                status=OutcomeStatus.OK,
+                trace=((continuation.waiting_var, supplied_value),) if continuation.waiting_var != "__budget__" else (),
+            )
+        rem_frames = continuation.frames
 
-    if isinstance(term, Primitive):
-        arg_vals = []
-        spent = ResourceSpend()
-        for a in term.args:
-            ares = eval_term(a, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
-            spent = spent + ares.spent
-            trace.extend(ares.trace)
-            if ares.status != OutcomeStatus.OK:
-                return _finish(replace(ares, trace=tuple(trace), spent=spent))
-            arg_vals.append(ares.outcome)
-        if not bgt.try_tensor(1):
-            return _finish(EvalResult(outcome=None, status=OutcomeStatus.BUDGET_EXHAUSTED, trace=tuple(trace), spent=spent))
-        out = reg.call(term.op_name, tuple(arg_vals), term.params)
-        return _finish(EvalResult(outcome=out, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent + ResourceSpend(tensor_ops=1)))
+    total_trace: tuple[tuple[str, Any], ...] = continuation.completed_trace + branch_trace + cur_res.trace
+    total_spent: ResourceSpend = continuation.spent_so_far + cur_res.spent
+    cur_res = replace(cur_res, trace=total_trace, spent=total_spent)
 
-    raise TypeError(f"unsupported Term: {type(term).__name__}")
+    for idx, frame in enumerate(rem_frames):
+        if cur_res.status != OutcomeStatus.OK:
+            return _with_supplied_env(_push_frames(cur_res, rem_frames[idx:], extra_refs=continuation.version_refs), supplied_env)
+        next_res = _unwind_frame(
+            frame,
+            cur_res,
+            merged_extra,
+            supplied_env=supplied_env,
+            primitives=reg,
+            store=store,
+            budget=bgt,
+            strict_legacy_revocation=strict_legacy_revocation,
+        )
+        cur_res = next_res
+        if cur_res.status != OutcomeStatus.OK:
+            return _with_supplied_env(_push_frames(cur_res, rem_frames[idx + 1 :], extra_refs=continuation.version_refs), supplied_env)
+
+    dt = (time.perf_counter() - t0) * 1000.0
+    out_res = replace(cur_res, spent=cur_res.spent + ResourceSpend(wall_ms=dt))
+    return _with_supplied_env(out_res, supplied_env)
+
+
+def _collect_refs_in_value(val: Any, tracking_ids: set[str], pinned_ids: set[str], store: LifecoreStore | None, visited_objs: set[str]) -> None:
+    if isinstance(val, VersionRef):
+        if val.pin_mode == "pinned":
+            pinned_ids.add(val.obj_id)
+        else:
+            tracking_ids.add(val.obj_id)
+            if store is not None and val.obj_id not in visited_objs and val.obj_id in store.records:
+                visited_objs.add(val.obj_id)
+                _collect_refs_in_closure(store.records[val.obj_id].closure, tracking_ids, pinned_ids, store, visited_objs)
+    elif isinstance(val, ClosureVal):
+        _collect_refs_in_closure(val, tracking_ids, pinned_ids, store, visited_objs)
+    elif isinstance(val, (tuple, list)):
+        for item in val:
+            _collect_refs_in_value(item, tracking_ids, pinned_ids, store, visited_objs)
+    elif isinstance(val, dict):
+        for item in val.values():
+            _collect_refs_in_value(item, tracking_ids, pinned_ids, store, visited_objs)
+
+
+def _collect_refs_in_closure(cl: ClosureVal, tracking_ids: set[str], pinned_ids: set[str], store: LifecoreStore | None, visited_objs: set[str]) -> None:
+    if cl.obj_id:
+        tracking_ids.add(cl.obj_id)
+    for ref in cl.version_refs:
+        _collect_refs_in_value(ref, tracking_ids, pinned_ids, store, visited_objs)
+    t2, p2 = collect_version_refs(cl.body, store=store, _visited=visited_objs)
+    tracking_ids |= t2
+    pinned_ids |= p2
+    for v in cl.captured_env.values():
+        _collect_refs_in_value(v, tracking_ids, pinned_ids, store, visited_objs)
+
+
+def collect_version_refs(term: Term, *, store: LifecoreStore | None = None, _visited: set[str] | None = None) -> tuple[set[str], set[str]]:
+    """Return `(tracking_obj_ids, pinned_obj_ids)` referenced directly or transitively by `term`."""
+    tracking_ids: set[str] = set()
+    pinned_ids: set[str] = set()
+    visited = set() if _visited is None else _visited
+
+    def _walk(t: Term) -> None:
+        if isinstance(t, Value):
+            _collect_refs_in_value(t.data, tracking_ids, pinned_ids, store, visited)
+        elif isinstance(t, Var):
+            return
+        elif isinstance(t, Pair):
+            _walk(t.left)
+            _walk(t.right)
+        elif isinstance(t, Project):
+            _walk(t.pair_term)
+        elif isinstance(t, Lambda):
+            for ref in t.version_refs:
+                _collect_refs_in_value(ref, tracking_ids, pinned_ids, store, visited)
+            _walk(t.body)
+        elif isinstance(t, Apply):
+            _walk(t.fn_term)
+            _walk(t.arg_term)
+        elif isinstance(t, Guard):
+            _walk(t.pred_term)
+            _walk(t.then_term)
+            if t.else_term is not None:
+                _walk(t.else_term)
+        elif isinstance(t, Weighted):
+            _walk(t.weights_term)
+            for arm in t.arms:
+                _walk(arm)
+            if t.continuation_term is not None:
+                _walk(t.continuation_term)
+        elif isinstance(t, Bind):
+            _walk(t.first_term)
+            _walk(t.next_term)
+        elif isinstance(t, BoundedLoop):
+            _walk(t.step_lambda)
+            _walk(t.init_term)
+            _walk(t.items_term)
+        elif isinstance(t, Primitive):
+            for a in t.args:
+                _walk(a)
+
+    _walk(term)
+    return tracking_ids, pinned_ids
+
+
+def _term_is_affected(
+    term: Term,
+    env: dict[str, Any],
+    changed_vars: set[str],
+    edit_target: str | None,
+    *,
+    store: LifecoreStore | None,
+) -> bool:
+    fvs = free_vars(term)
+    if fvs & changed_vars:
+        return True
+    if edit_target is None:
+        return False
+    tracking, _pinned = collect_version_refs(term, store=store)
+    if edit_target in tracking:
+        return True
+    for v in fvs:
+        if v in env:
+            t_v: set[str] = set()
+            p_v: set[str] = set()
+            _collect_refs_in_value(env[v], t_v, p_v, store, set())
+            if edit_target in t_v:
+                return True
+    return False
+
+
+def propagate(
+    term: Term,
+    environment: dict[str, Any] | None = None,
+    edit: EditSpec | None = None,
+    env_change: dict[str, Any] | None = None,
+    *,
+    prior_result: EvalResult | None = None,
+    primitives: PrimitiveRegistry | None = None,
+    store: LifecoreStore | None = None,
+    budget: Budget | None = None,
+    strict_legacy_revocation: bool = True,
+) -> EvalResult:
+    """Propagate an edit and/or environment delta through `term`, inheriting unchanged parts (V9)."""
+    work_env = dict(environment or {})
+    delta_env = dict(env_change or {})
+    changed_vars = set(delta_env.keys())
+    next_env = dict(work_env)
+    next_env.update(delta_env)
+    edit_target = None if edit is None else str(edit.target_id)
+    reg = primitives if primitives is not None else PrimitiveRegistry()
+    bgt = budget if budget is not None else Budget()
+
+    if prior_result is not None and prior_result.status == OutcomeStatus.OK:
+        if not _term_is_affected(term, work_env, changed_vars, edit_target, store=store):
+            return replace(
+                prior_result,
+                trace=prior_result.trace + (("__propagate__", "reused_unchanged"),),
+                spent=ResourceSpend(),
+            )
+        if isinstance(term, Pair) and isinstance(prior_result.outcome, tuple) and len(prior_result.outcome) == 2:
+            l_aff = _term_is_affected(term.left, work_env, changed_vars, edit_target, store=store)
+            r_aff = _term_is_affected(term.right, work_env, changed_vars, edit_target, store=store)
+            if l_aff and not r_aff:
+                lres = propagate(
+                    term.left, work_env, edit, env_change,
+                    prior_result=EvalResult(outcome=prior_result.outcome[0], status=OutcomeStatus.OK),
+                    primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation,
+                )
+                if lres.status == OutcomeStatus.OK:
+                    return EvalResult(
+                        outcome=(lres.outcome, prior_result.outcome[1]),
+                        status=OutcomeStatus.OK,
+                        trace=lres.trace + (("__propagate__", "reused_right"),),
+                        spent=lres.spent,
+                    )
+            elif r_aff and not l_aff:
+                rres = propagate(
+                    term.right, work_env, edit, env_change,
+                    prior_result=EvalResult(outcome=prior_result.outcome[1], status=OutcomeStatus.OK),
+                    primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation,
+                )
+                if rres.status == OutcomeStatus.OK:
+                    return EvalResult(
+                        outcome=(prior_result.outcome[0], rres.outcome),
+                        status=OutcomeStatus.OK,
+                        trace=(("__propagate__", "reused_left"),) + rres.trace,
+                        spent=rres.spent,
+                    )
+        if isinstance(term, Bind) and not _term_is_affected(term.first_term, work_env, changed_vars, edit_target, store=store):
+            bound_hits = [val for k, val in prior_result.trace if k == term.var_name]
+            if bound_hits:
+                reused_val = bound_hits[0]
+                if not isinstance(reused_val, WeightedDist):
+                    bind_env = dict(next_env)
+                    if term.bind_mode == "preserve_prior":
+                        bind_env.setdefault(term.var_name, reused_val)
+                    else:
+                        bind_env[term.var_name] = reused_val
+                    nres = eval_term(
+                        term.next_term, bind_env,
+                        primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation,
+                    )
+                    return replace(nres, trace=(("__propagate__", f"reused_bind:{term.var_name}"),) + nres.trace)
+        if edit is not None and edit.transport is not None and isinstance(term, Apply):
+            tr = edit.transport
+            certified = bool((isinstance(tr, RetractionTransport) and tr.certified) or (isinstance(tr, dict) and tr.get("certified")))
+            fn_t = term.fn_term
+            matches_target = (
+                (isinstance(fn_t, Value) and isinstance(fn_t.data, ClosureVal) and fn_t.data.obj_id == edit_target)
+                or (isinstance(fn_t, Value) and isinstance(fn_t.data, VersionRef) and fn_t.data.obj_id == edit_target and fn_t.data.pin_mode != "pinned")
+            )
+            if certified and matches_target and not _term_is_affected(term.arg_term, work_env, changed_vars, None, store=store):
+                ares = eval_term(term.arg_term, next_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+                if ares.status == OutcomeStatus.OK:
+                    patched = eval_incremental_patch(
+                        prior_result, edit, x_new=ares.outcome, primitives=reg, store=store, budget=bgt,
+                    )
+                    return replace(patched, trace=patched.trace + (("__propagate__", "certified_transport"),))
+
+    return eval_term(
+        term, next_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation,
+    )
 
 
 def patch_value(

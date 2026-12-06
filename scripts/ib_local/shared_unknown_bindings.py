@@ -931,6 +931,7 @@ def commit(engine, row):
         )
         ensure_tables(archive)
     if not row['causal_program']['evidence_committed']:
+        vars(engine).pop('_resumed_open_call_outcome', None)
         if chain_v2:
             with archive.db:
                 record_participation(
@@ -953,7 +954,9 @@ def commit(engine, row):
     eid=(int(committed_identity.split(':')[1]) if committed_identity else
          archive.hot[str(row['episode_slot'])]['id'])
     evidence=_evidence(archive,eid)[0]
-    pending = getattr(engine, '_finite_use_commit_pending', None)
+    pending = getattr(engine, '_resumed_open_call_outcome', None)
+    if pending is None:
+        pending = getattr(engine, '_finite_use_commit_pending', None)
     successor = None
     if (isinstance(pending, dict) and pending.get('episode_id') == eid
             and pending.get('source_binding') == state.binding):
@@ -1067,6 +1070,8 @@ def commit(engine, row):
     receipt=dict(identity=identity,committed=admitted,version_before=engine._shared_question_receipt['version'],
                 version_after=q['version'],support=len(ids),observed_episode=eid,
                 shared_revision=successor is not None,
+                open_call_ref=(pending.get('open_call_ref') if isinstance(pending, dict) else None),
+                resumed_from_continuation=(bool(pending.get('resumed_from_continuation', False)) if isinstance(pending, dict) else False),
                 meaning=('observed mechanism constraint, not equality to an inverse-query answer'
                          if admitted else 'participated without admitting off-premise episode into constraints'))
     if chain_v2:

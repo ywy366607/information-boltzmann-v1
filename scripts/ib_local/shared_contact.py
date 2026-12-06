@@ -509,14 +509,260 @@ def issue(engine, store, plan):
     return issued
 
 
-def _measured_response(store, event, action_id, issued):
-    if (event.reply_to_action_ids != (action_id,) or event.producer_id not in issued['recipients']
-            or not event.payload_bytes
-            or store.cursors.get(('mengli', event.event_id), 0) != len(event.payload_bytes)
-            or event.metadata.get('speech_end') in ('speaking', 'budget', 'interrupted', 'transport_error')):
+@torch.no_grad()
+def freeze_open_action_call(
+    engine,
+    store,
+    plan,
+    action_id: str,
+    *,
+    contact: dict | None = None,
+    causal_use: dict | None = None,
+    source: torch.Tensor | None = None,
+    action: torch.Tensor | None = None,
+    conditioned_action: torch.Tensor | None = None,
+):
+    """Freeze one dispatched action as a persistent resumable D_exec ContinuationVal."""
+    from dataclasses import replace as _dc_replace
+    from scripts.ib_local.lifecore_exec import (
+        Bind,
+        ClosureVal,
+        ContinuationVal,
+        LifecycleState,
+        OutcomeStatus,
+        Primitive,
+        Var,
+        VersionRef,
+        eval_term,
+    )
+
+    aid = str(action_id)
+    rec_ids = tuple(str(r) for r in (getattr(plan, 'intended_recipients', ()) or ()))
+    concern_id = (causal_use or {}).get('unknown') or getattr(plan, 'concern_id', None)
+    concern_ver = int(getattr(plan, 'concern_version', 0) or 0)
+    finite_u = (causal_use or {}).get('finite') or {}
+
+    def _safe_list(val):
+        if val is None:
+            return None
+        if torch.is_tensor(val):
+            return val.detach().float().cpu().tolist()
+        return val
+
+    previews_raw = {}
+    if isinstance(contact, dict):
+        for k, v in (contact.get('previews') or {}).items():
+            previews_raw[str(k)] = _safe_list(v)
+
+    call_spec = {
+        'action_id': aid,
+        'actor_id': str(getattr(plan, 'actor_id', 'mengli')),
+        'decision_id': str(getattr(plan, 'decision_id', '')),
+        'body_sequence': int(getattr(getattr(store, 'clocks', None), 'body_seq', 0) if store is not None else 0),
+        'issued_ext_bytes': int((getattr(engine, 'alif_executive_state', None) or {}).get('total_external_bytes', 0)),
+        'recipients': list(rec_ids),
+        'words_hex': bytes(getattr(plan, 'payload_bytes', b'') or b'').hex(),
+        'references_hex': [bytes(ref.content_bytes()).hex() for ref in (getattr(plan, 'references', ()) or ())],
+        'observed_hex': bytes((contact or {}).get('observed', b'') or b'').hex(),
+        'anchors': [[int(s), int(v)] for s, v in ((contact or {}).get('anchors', ()) or ())],
+        'concern_id': None if concern_id is None else str(concern_id),
+        'concern_version': concern_ver,
+        'expected_finite_u': finite_u.get('expected'),
+        'before_action': list(finite_u.get('before_action') or ()),
+        'source': _safe_list(source),
+        'action': _safe_list(action),
+        'conditioned_action': _safe_list(conditioned_action),
+        'previews': previews_raw,
+    }
+
+    pinned_refs: list[VersionRef] = []
+    model = getattr(engine, 'model', None)
+    archive = None if model is None else getattr(model, '_causal_archive', None)
+    lc_store = None
+    if archive is not None:
+        from scripts.ib_local.lifecore_change import (
+            _archive_is_writable,
+            canonical_lifecore,
+            get_lifecore_store,
+            hydrate_lifecore_object,
+            persist_lifecore_object,
+        )
+        lc_store = get_lifecore_store(archive)
+        if concern_id is not None:
+            u_key = str(concern_id) if str(concern_id).startswith('unknown:') else f'unknown:{concern_id}'
+            if u_key not in lc_store.records and getattr(archive, 'db', None) is not None:
+                hydrate_lifecore_object(archive, lc_store, u_key)
+            u_obj = lc_store.records.get(u_key)
+            if u_obj is not None:
+                pinned_refs.append(VersionRef(u_key, int(u_obj.version), pin_mode='pinned'))
+        q_state = getattr(engine, '_program_question_state', None)
+        rel_id = getattr(getattr(q_state, 'organization', None), 'identity', None)
+        if rel_id is not None:
+            r_key = f'rel_prog:{int(rel_id)}'
+            if r_key not in lc_store.records and getattr(archive, 'db', None) is not None:
+                hydrate_lifecore_object(archive, lc_store, r_key)
+            r_obj = lc_store.records.get(r_key)
+            if r_obj is not None:
+                pinned_refs.append(VersionRef(r_key, int(r_obj.version), pin_mode='pinned'))
+        field = getattr(getattr(model, 'body', None), 'coevolution', None)
+        if field is not None and hasattr(field, 'identities'):
+            for sid, ver in field.identities():
+                if int(sid) < 0:
+                    obj_id = lc_store.obj_by_uid.get(-int(sid))
+                    if obj_id:
+                        pinned_refs.append(VersionRef(obj_id, int(ver), pin_mode='pinned'))
+
+    wait_var = f'reply:{aid}'
+    provenance = {
+        'action_id': aid,
+        'decision_id': str(getattr(plan, 'decision_id', '')),
+        'actor_id': str(getattr(plan, 'actor_id', 'mengli')),
+        'recipients': list(rec_ids),
+        'issued_version': 1,
+        'require_verified_receipt': True,
+        'open_call_ref': f'open_call:{aid}',
+    }
+    term = Bind(
+        Var(wait_var, port='external:response'),
+        '_reply',
+        Primitive('settle_open_action_reply', (Var('_call_spec'), Var('_reply'))),
+        bind_mode='monadic',
+        port='decision',
+    )
+    res = eval_term(
+        term,
+        {
+            '_call_spec': call_spec,
+            '_external_wait_vars': [wait_var],
+            '_open_provenance': provenance,
+        },
+    )
+    if res.status != OutcomeStatus.AWAITING_EXTERNAL or not isinstance(res.continuation, ContinuationVal):
+        raise RuntimeError(f'freeze_open_action_call expected AWAITING_EXTERNAL, got {res.status}')
+
+    # Deduplicate pinned refs while keeping deterministic order.
+    seen_r: set[tuple[str, int, str]] = set()
+    uniq_refs = []
+    for r in pinned_refs:
+        rk = (r.obj_id, int(r.version), r.pin_mode)
+        if rk not in seen_r:
+            seen_r.add(rk)
+            uniq_refs.append(r)
+    cont = _dc_replace(res.continuation, version_refs=tuple(uniq_refs))
+
+    obj_id = f'open_call:{aid}'
+    if store is not None and aid in store.actions:
+        store.actions[aid] = _dc_replace(store.actions[aid], open_call_ref=obj_id, open_call_version=1)
+
+    if archive is not None and lc_store is not None and canonical_lifecore(archive) and _archive_is_writable(archive):
+        clock_now = int(getattr(getattr(model, 'memory', None), 'clock', 0))
+        holder_cl = ClosureVal(
+            param='_reply',
+            body=term,
+            captured_env={'open_continuation': cont},
+            version_refs=cont.version_refs,
+            obj_id=obj_id,
+            version=1,
+        )
+        obj = lc_store.register(
+            obj_id,
+            holder_cl,
+            lifecycle=LifecycleState(support_state='supported', call_worth='callable', residency='hot', parent_refs=cont.version_refs),
+            version=1,
+            metadata={'kind': 'open_action_call', 'action_id': aid, 'recipients': list(rec_ids)},
+        )
+        persist_lifecore_object(archive, obj, clock=clock_now)
+    return cont
+
+
+def load_open_action_call(pending: dict | None, archive=None):
+    """Load a persisted ContinuationVal from a pending dispatch entry or SQLite open_call head."""
+    from scripts.ib_local.lifecore_exec import ContinuationVal, value_from_dict
+
+    if not isinstance(pending, dict):
         return None
-    key = (event.event_id, action_id, 'shared_contact', 1)
-    if key not in store.applied_credit_keys:
+    raw_cont = pending.get('open_call')
+    if isinstance(raw_cont, ContinuationVal):
+        return raw_cont
+    if isinstance(raw_cont, dict) and raw_cont.get('__cont__'):
+        return value_from_dict(raw_cont)
+    ref_id = pending.get('open_call_ref') or (
+        f"open_call:{pending['action_id']}" if pending.get('action_id') else None
+    )
+    if ref_id and archive is not None:
+        from scripts.ib_local.lifecore_change import get_lifecore_store, hydrate_lifecore_object
+
+        store = get_lifecore_store(archive)
+        obj = store.records.get(ref_id)
+        if obj is None and getattr(archive, 'db', None) is not None:
+            obj = hydrate_lifecore_object(archive, store, ref_id)
+        if obj is not None:
+            loaded = obj.closure.captured_env.get('open_continuation')
+            if isinstance(loaded, ContinuationVal):
+                return loaded
+    return None
+
+
+def mark_open_action_call_settled(
+    archive,
+    action_id: str,
+    *,
+    event_id: str | None = None,
+    responder: str | None = None,
+    successor_summary: dict | None = None,
+    clock: int = 0,
+):
+    """Transition settled `open_call:<action_id>` to warm history once facts are committed."""
+    if archive is None:
+        return None
+    from scripts.ib_local.lifecore_change import (
+        _archive_is_writable,
+        canonical_lifecore,
+        commit_lifecore_change,
+        get_lifecore_store,
+        hydrate_lifecore_object,
+    )
+    from scripts.ib_local.lifecore_exec import EditSpec
+
+    if not (canonical_lifecore(archive) and _archive_is_writable(archive)):
+        return None
+    store = get_lifecore_store(archive)
+    obj_id = f'open_call:{action_id}'
+    obj = store.records.get(obj_id)
+    if obj is None and getattr(archive, 'db', None) is not None:
+        obj = hydrate_lifecore_object(archive, store, obj_id)
+    if obj is None or obj.lifecycle.residency != 'hot':
+        return obj
+    edit = EditSpec(
+        target_id=obj_id,
+        source_version=int(obj.version),
+        edit_kind='update_lifecycle',
+        payload={'support_state': 'supported', 'call_worth': 'deferred_uneconomical', 'residency': 'warm'},
+    )
+    return commit_lifecore_change(
+        archive,
+        store,
+        edit,
+        clock=int(clock),
+        outcome_info={'event_id': event_id, 'responder': responder, **(successor_summary or {})},
+    )
+
+
+def _measured_response(store, event, action_id, issued):
+    from scripts.ib_local.event_world_ledger import verify_external_reply_receipt
+
+    ok, _reason = verify_external_reply_receipt(
+        store,
+        event_id=event.event_id,
+        action_id=action_id,
+        expected_recipients=issued['recipients'],
+        actor_id='mengli',
+        issued_version=1,
+        learner_id='shared_contact',
+        require_unused=True,
+    )
+    if ok:
+        key = (event.event_id, action_id, 'shared_contact', 1)
         return key, issued, event.producer_id, event.payload_bytes
     return None
 

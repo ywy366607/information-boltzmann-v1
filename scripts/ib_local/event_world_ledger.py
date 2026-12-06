@@ -129,6 +129,8 @@ class ActionRecord:
     provider_request_ids: tuple[str, ...] = ()
     references: tuple[EventReference, ...] = ()
     query_text: str | None = None  # Older records did not persist explicit queries.
+    open_call_ref: str | None = None
+    open_call_version: int = 0
 
 
 @dataclass(frozen=True)
@@ -696,3 +698,38 @@ class EventWorldStore:
                 fields['result_event_ids'] = tuple(dict.fromkeys(
                     [*legacy_pages.get(fields['action_id'], ()), single]))
             self.jobs[str(jid)] = ProviderJob(**fields)
+
+
+def verify_external_reply_receipt(
+    store,
+    *,
+    event_id: str,
+    action_id: str,
+    expected_recipients: tuple[str, ...] | list[str],
+    actor_id: str = 'mengli',
+    issued_version: int = 1,
+    learner_id: str = 'open_call_resume',
+    require_unused: bool = True,
+) -> tuple[bool, str]:
+    """Verify an incoming event satisfies strict membrane provenance, consumption, and idempotency."""
+    if store is None:
+        return False, 'missing_event_store'
+    ev = store.events.get(str(event_id))
+    if ev is None:
+        return False, 'missing_reply_event'
+    aid = str(action_id)
+    if ev.reply_to_action_ids != (aid,):
+        return False, 'reply_action_mismatch'
+    if ev.producer_id not in set(str(r) for r in expected_recipients):
+        return False, 'unexpected_responder'
+    if not ev.payload_bytes:
+        return False, 'empty_reply_payload'
+    if int(store.cursors.get((str(actor_id), str(event_id)), 0)) < len(ev.payload_bytes):
+        return False, 'unconsumed_reply_payload'
+    if ev.metadata.get('speech_end') in ('speaking', 'budget', 'interrupted', 'transport_error'):
+        return False, f"incomplete_reply:{ev.metadata.get('speech_end')}"
+    if require_unused:
+        key = (str(event_id), aid, str(learner_id), int(issued_version))
+        if key in store.applied_credit_keys:
+            return False, 'duplicate_reply_receipt'
+    return True, 'ok'

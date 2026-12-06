@@ -305,7 +305,7 @@ def begin(engine, record, distribution, facts):
 
 @torch.no_grad()
 def observed(engine, receipt, slot, merged):
-    """After actual episode allocation, before downstream reward consumers."""
+    """After actual episode allocation, resume the open call or synchronize into one shared successor."""
     p = receipt['finite']
     target = engine._mother_boundary_target
     from scripts.ib_local.identified_event_credit import current
@@ -318,8 +318,6 @@ def observed(engine, receipt, slot, merged):
     archive = engine.model._causal_archive
     archive.sync()
     identity = f"episode:{archive.hot[str(slot)]['id']}"
-    # The saved question identifies the concern; the real reply selects its
-    # current committed source. Scoring is a projection of the same revision.
     prepared = p.get('settlement_state', p['state'])
     current_state = getattr(engine, '_program_question_state', None)
     common_source = current_state is not None and current_state.binding == prepared.binding
@@ -332,41 +330,160 @@ def observed(engine, receipt, slot, merged):
         incoming = Evidence(memory.source[slot:slot+1], memory.action[slot:slot+1],
             target.reshape(1, -1), Port.MOTHER, True, slot=slot,
             stamp=int(memory.last_write[slot]), fact_id=identity, participant_id=cur_pid)
-    successor = revise(full_state, incoming, model=engine.model)
-    updated = score_state(successor)
-    admission = updated.evidence_admission
-    admitted = True if admission is None else bool(admission.get('admitted', True))
-    before = score_scope(engine, state, p['facts'])
-    after = score_scope(engine, updated, p['facts']) if admitted else before
-    comparisons = [dict(query=f.fact_id, query_stamp=f.stamp, before=float(a),
-        after=float(b), contribution=float(b-a), expected=p['expected'])
-        for f, a, b in zip(p['facts'], before, after)]
-    supports = [f.fact_id for f in mechanism_evidence(engine.model, updated, Port.MOTHER)]
-    new_concern_opening = bool(admitted and len(p['facts']) == 0)
-    engine._finite_use_commit_pending = dict(state=state, facts=p['facts'],
-        episode_id=int(incoming.fact_id.split(':')[1]), unknown_id=state.binding.identity,
-        before=before.clone(), after=after.clone(), supports=supports,
-        evidence_admitted=admitted, admission=admission, new_concern_opening=new_concern_opening,
-        source=incoming.source.clone(), action=incoming.action.clone(), outcome=incoming.outcome.clone(),
-        retention_use=getattr(updated,'retention_use',None),
-        source_binding=full_state.binding, successor=successor if common_source else None)
-    from scripts.ib_local.relation_retention_use import finish_fresh
-    reference_report = {}
-    if 'fresh_references' in p:
-        from scripts.ib_local.reference_use import settle
-        reference_report['reference_use'] = settle(p['fresh_references'], target, incoming.fact_id)
-    original = before if state is p['state'] or not len(before) else score_scope(engine, p['state'], p['facts'])
-    return comparisons, dict(committed=admitted, measured=True,
-        new_concern_opening=new_concern_opening,
-        **({'response_calibration': p['response_calibration']} if 'response_calibration' in p else {}),
-        evidence_admitted=admitted, admission=admission, supports=supports,
-        fresh_use=finish_fresh(engine,p.get('fresh'),target),
-        fresh_organization=finish_fresh(engine,p.get('fresh_organization'),target),
-        **reference_report,
-        representation_shift=(float((original-before.new_tensor(p['before_action'])).mean())
-                              if len(before) else 0.),
-        intervening_evidence_effect=(float((before-original).mean())
-                                     if len(before) and 'settlement_state' in p else 0.))
+
+    from scripts.ib_local.lifecore_exec import (
+        Bind,
+        OutcomeStatus,
+        Primitive,
+        PrimitiveRegistry,
+        Var,
+        eval_term,
+        resume,
+    )
+    active_cont = getattr(engine, '_active_open_action_call', None)
+    reply_meta = getattr(engine, '_active_reply_event_meta', None)
+    reject_reason = None
+
+    def _verify_receipt(prov, ctx):
+        nonlocal reject_reason
+        meta = ctx if isinstance(ctx, dict) else reply_meta
+        if not isinstance(meta, dict) or meta.get('store') is None:
+            reject_reason = 'missing_external_reply_meta'
+            return False
+        from scripts.ib_local.event_world_ledger import verify_external_reply_receipt
+        ok, why = verify_external_reply_receipt(
+            meta['store'],
+            event_id=str(meta.get('event_id', '')),
+            action_id=str(prov.get('action_id', '')),
+            expected_recipients=prov.get('recipients', ()),
+            actor_id=str(prov.get('actor_id', 'mengli')),
+            issued_version=int(prov.get('issued_version', 1)),
+            learner_id='open_call_resume',
+            require_unused=True,
+        )
+        if not ok:
+            reject_reason = str(why)
+        return ok
+
+    def _settle_open_reply(_call_spec, _reply_val):
+        successor = revise(full_state, incoming, model=engine.model)
+        updated = score_state(successor)
+        admission = updated.evidence_admission
+        admitted = True if admission is None else bool(admission.get('admitted', True))
+        before = score_scope(engine, state, p['facts'])
+        after = score_scope(engine, updated, p['facts']) if admitted else before
+        comparisons = [
+            dict(
+                query=f.fact_id, query_stamp=f.stamp, before=float(a),
+                after=float(b), contribution=float(b - a), expected=p['expected'],
+            )
+            for f, a, b in zip(p['facts'], before, after)
+        ]
+        supports = [f.fact_id for f in mechanism_evidence(engine.model, updated, Port.MOTHER)]
+        new_concern_opening = bool(admitted and len(p['facts']) == 0)
+        pending_record = dict(
+            state=state,
+            facts=p['facts'],
+            episode_id=int(incoming.fact_id.split(':')[1]),
+            unknown_id=state.binding.identity,
+            before=before.clone(),
+            after=after.clone(),
+            supports=supports,
+            evidence_admitted=admitted,
+            admission=admission,
+            new_concern_opening=new_concern_opening,
+            source=incoming.source.clone(),
+            action=incoming.action.clone(),
+            outcome=incoming.outcome.clone(),
+            retention_use=getattr(updated, 'retention_use', None),
+            source_binding=full_state.binding,
+            successor=successor if common_source else None,
+            open_call_ref=(None if active_cont is None else active_cont.provenance.get('open_call_ref')),
+            action_id=(None if active_cont is None else active_cont.provenance.get('action_id')),
+            event_id=(None if not isinstance(reply_meta, dict) else reply_meta.get('event_id')),
+            resumed_from_continuation=bool(active_cont is not None),
+        )
+        from scripts.ib_local.relation_retention_use import finish_fresh
+        reference_report = {}
+        if 'fresh_references' in p:
+            from scripts.ib_local.reference_use import settle
+            reference_report['reference_use'] = settle(p['fresh_references'], target, incoming.fact_id)
+        original = before if state is p['state'] or not len(before) else score_scope(engine, p['state'], p['facts'])
+        report = dict(
+            committed=admitted,
+            measured=True,
+            new_concern_opening=new_concern_opening,
+            **({'response_calibration': p['response_calibration']} if 'response_calibration' in p else {}),
+            evidence_admitted=admitted,
+            admission=admission,
+            supports=supports,
+            fresh_use=finish_fresh(engine, p.get('fresh'), target),
+            fresh_organization=finish_fresh(engine, p.get('fresh_organization'), target),
+            **reference_report,
+            open_call_ref=pending_record['open_call_ref'],
+            resumed_from_continuation=pending_record['resumed_from_continuation'],
+            representation_shift=(float((original - before.new_tensor(p['before_action'])).mean())
+                                  if len(before) else 0.),
+            intervening_evidence_effect=(float((before - original).mean())
+                                         if len(before) and 'settlement_state' in p else 0.),
+        )
+        return dict(comparisons=comparisons, pending_record=pending_record, report=report)
+
+    reg = PrimitiveRegistry()
+    reg.register('settle_open_action_reply', _settle_open_reply)
+    if active_cont is None:
+        sync_term = Bind(
+            Var('_sync_reply', port='response'),
+            '_reply',
+            Primitive('settle_open_action_reply', (Var('_call_spec'), Var('_reply'))),
+            bind_mode='monadic',
+            port='decision',
+        )
+        open_res = eval_term(sync_term, {'_call_spec': {}}, primitives=reg)
+        open_cont = open_res.continuation
+    else:
+        open_cont = active_cont
+
+    lc_store = None
+    if archive is not None:
+        try:
+            from scripts.ib_local.lifecore_change import get_lifecore_store
+            lc_store = get_lifecore_store(archive)
+        except Exception:
+            lc_store = None
+
+    reply_payload = incoming.outcome.detach().float().cpu().tolist()
+    rres = resume(
+        open_cont,
+        reply_payload,
+        primitives=reg,
+        store=lc_store,
+        supply_mode='factual',
+        receipt_verifier=_verify_receipt if (active_cont is not None and active_cont.provenance.get('require_verified_receipt')) else None,
+        receipt_context=reply_meta,
+    )
+    if rres.status != OutcomeStatus.OK:
+        return [], dict(committed=False, reason=reject_reason or f'continuation_rejected:{rres.status.value}')
+
+    outcome_bundle = rres.outcome
+    resumed = outcome_bundle['pending_record']
+    engine._resumed_open_call_outcome = resumed
+    if (active_cont is not None and isinstance(reply_meta, dict) and reply_meta.get('store') is not None
+            and active_cont.provenance.get('action_id')):
+        aid = str(active_cont.provenance['action_id'])
+        ev_id = str(reply_meta.get('event_id', ''))
+        issued_ver = int(active_cont.provenance.get('issued_version', 1))
+        reply_meta['store'].apply_credit_once(ev_id, aid, 'open_call_resume', issued_ver)
+        from scripts.ib_local.shared_contact import mark_open_action_call_settled
+        mark_open_action_call_settled(
+            archive,
+            aid,
+            event_id=ev_id,
+            responder=reply_meta.get('responder'),
+            successor_summary={'admitted': bool(resumed['evidence_admitted']), 'episode_id': int(resumed['episode_id'])},
+            clock=int(getattr(memory, 'clock', 0)),
+        )
+    return outcome_bundle['comparisons'], outcome_bundle['report']
 
 
 @torch.no_grad()
@@ -374,7 +491,9 @@ def verify_commit(engine, revision):
     """Bind the paid U to its actual SSD identity before the next actor update."""
     if getattr(engine, 'causal_use_arm', None) != 'C2':
         return
-    p = getattr(engine, '_finite_use_commit_pending', None)
+    p = getattr(engine, '_resumed_open_call_outcome', None)
+    if p is None:
+        p = getattr(engine, '_finite_use_commit_pending', None)
     if p is None:
         if revision['committed']:
             raise RuntimeError('finite U committed without its settlement receipt')
@@ -414,7 +533,8 @@ def verify_commit(engine, revision):
         verified=True, evidence_admitted=expected_admitted, observed_episode=revision.get("observed_episode"),
         committed_score_max_error=error, supports=list(actual_ids),
     )
-    del engine._finite_use_commit_pending
+    vars(engine).pop('_resumed_open_call_outcome', None)
+    vars(engine).pop('_finite_use_commit_pending', None)
 
 
 def ensure_revision_archive(engine, schema):

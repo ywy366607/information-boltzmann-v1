@@ -115,6 +115,17 @@ def restore_reply_context(engine, pending):
     receipt = copy.deepcopy(pending['causal_use'])
     receipt['finite']['settlement_state'] = score_state(state)
     pending['causal_use'] = receipt
+    open_call = None
+    try:
+        from scripts.ib_local import shared_contact as _sc
+        open_call = _sc.load_open_action_call(pending, archive=getattr(engine.model, '_causal_archive', None))
+    except Exception:
+        open_call = None
+    if open_call is not None and pending.get('action_id'):
+        prov_aid = open_call.provenance.get('action_id')
+        if prov_aid is not None and str(prov_aid) != str(pending['action_id']):
+            raise RuntimeError(f"open_call action mismatch: expected {pending['action_id']}, got {prov_aid}")
+    engine._active_open_action_call = open_call
     # The next internal transition is observed at the actual receive boundary.
     engine._capture_boundary()
 
@@ -803,11 +814,29 @@ def step(engine, directions, *, now=None, budget_bytes=None):
         with issued_geometry(engine,pending if phase == 'receive' and linked_pending else None):
             if phase == 'receive' and linked_pending:
                 restore_reply_context(engine, pending)
+                reply_ev = None
+                if slow_reply is not None and slow_reply.event_id in adapter.store.events:
+                    reply_ev = adapter.store.events[slow_reply.event_id]
+                else:
+                    aid_p = pending.get('action_id')
+                    for sp in batch.spans:
+                        if sp.exposure_kind == 'first_exposure' and aid_p in sp.reply_to_action_ids and sp.event_id in adapter.store.events:
+                            reply_ev = adapter.store.events[sp.event_id]
+                            break
+                if reply_ev is not None:
+                    engine._active_reply_event_meta = dict(
+                        event_id=reply_ev.event_id,
+                        action_id=pending.get('action_id'),
+                        responder=reply_ev.producer_id,
+                        store=adapter.store,
+                    )
             row = express(engine, directions) if phase == 'express' else engine.step(directions)
     except BaseException:
         vars(engine).pop('_boundary_recipient_observed', None)
         raise
     finally:
+        vars(engine).pop('_active_open_action_call', None)
+        vars(engine).pop('_active_reply_event_meta', None)
         vars(engine).pop('_reply_readouts', None)
         inheritance_read = vars(engine).pop('_event_inheritance_read', None)
         vars(engine).pop('_event_slow_reply', None)
@@ -881,6 +910,20 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                     )
         if recipient_condition is not None and dispatch.get('dispatch_status') != 'internal_only':
             new_pending['recipient_condition'] = recipient_condition
+        if dispatch.get('dispatch_status') != 'internal_only':
+            open_cont = shared_contact.freeze_open_action_call(
+                engine,
+                adapter.store,
+                action_plan,
+                dispatch['action_id'],
+                contact=contact,
+                causal_use=causal_use,
+                source=new_pending.get('source'),
+                action=new_pending.get('action'),
+                conditioned_action=new_pending.get('conditioned_action'),
+            )
+            new_pending['open_call'] = open_cont.to_dict()
+            new_pending['open_call_ref'] = f"open_call:{dispatch['action_id']}"
         vars(engine).pop('_event_recipient_keys', None)
         carry_expressions(engine, carried + [new_pending], new_pending)
         engine.prev = None  # pending external credit must not be paid as immediate zero

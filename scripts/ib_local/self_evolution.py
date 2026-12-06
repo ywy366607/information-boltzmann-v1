@@ -300,6 +300,7 @@ def complete_self_evolution(
         #    Settle pre-world causal_use & native_amortization receipts with `committed=False, slot=None`
         #    so per-turn teacher queues/checks reset cleanly without recording any fake world label.
         from scripts.ib_local.causal_use_value import settle as settle_use
+        engine._resumed_open_call_outcome = None
         engine._finite_use_commit_pending = None
         engine._mother_boundary_target = None
         engine._internal_label = None
