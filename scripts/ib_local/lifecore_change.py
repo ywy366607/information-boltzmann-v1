@@ -118,10 +118,9 @@ def _lc_propose_counterexample_edit(obs: dict[str, Any], reversal_threshold: int
     rev_count = int(obs.get("reversal_count", 0)) + 1
     cum_gain = float(obs.get("cumulative_post_gain", 0.0))
     falsified = bool(rev_count >= int(reversal_threshold) and cum_gain < 0.0)
-    is_native_dexec = bool(obs.get("has_dexec_closure", False)) and not bool(obs.get("has_mu_in", False))
     clock = int(obs.get("clock", 0))
 
-    if is_native_dexec and not falsified:
+    if not falsified:
         pred = Primitive(
             "latent_halfspace_allow",
             (Var("ctx"), Value(center), Value(normal), Value(float(obs.get("halfspace_threshold", 0.0)))),
@@ -140,36 +139,19 @@ def _lc_propose_counterexample_edit(obs: dict[str, Any], reversal_threshold: int
             },
         )
 
-    if falsified:
-        return EditSpec(
-            target_id=target_id,
-            source_version=source_version,
-            edit_kind="update_lifecycle",
-            payload={
-                "support_state": "falsified",
-                "call_worth": "deferred_uneconomical",
-                "residency": "warm",
-                "legacy_status": "revoked",
-                "reversal_count": rev_count,
-                "scope_cut": {"center": center, "normal": normal, "clock": clock},
-                "event_name": "counterexample_split",
-                "status": "revoked",
-            },
-        )
-
     return EditSpec(
         target_id=target_id,
         source_version=source_version,
         edit_kind="update_lifecycle",
         payload={
-            "support_state": "scoped",
-            "call_worth": "callable",
-            "residency": "hot",
-            "legacy_status": "active",
+            "support_state": "falsified",
+            "call_worth": "deferred_uneconomical",
+            "residency": "warm",
+            "legacy_status": "revoked",
             "reversal_count": rev_count,
             "scope_cut": {"center": center, "normal": normal, "clock": clock},
             "event_name": "counterexample_split",
-            "status": "active",
+            "status": "revoked",
         },
     )
 
@@ -223,15 +205,71 @@ def _lc_propose_defer_edit(obs: dict[str, Any], strict_legacy_default: bool) -> 
     )
 
 
-def _lc_should_meta_adapt(meta_obs: dict[str, Any], min_reversals_to_tighten: int) -> bool:
-    return bool(int(meta_obs.get("observed_reversals", 0)) >= int(min_reversals_to_tighten))
+def _lc_should_meta_adapt(
+    meta_obs: dict[str, Any], min_reversals_to_tighten: int, min_uses_to_relax: int = 6
+) -> bool:
+    """Continuous evidence-driven meta-adaptation predicate across arbitrary learner versions."""
+    w_rev = int(meta_obs.get("window_reversals", meta_obs.get("observed_reversals", 0)))
+    cur_thr = int(meta_obs.get("current_reversal_threshold", 3))
+    cur_ratio = float(meta_obs.get("current_proj_ratio", 0.25))
+    cur_min_uses = int(meta_obs.get("current_min_post_uses", 4))
+    uses_since = int(meta_obs.get("uses_since_adapt", 999))
+    w_false_def = int(meta_obs.get("window_false_deferrals", 0))
+
+    can_tighten = (
+        w_rev >= int(min_reversals_to_tighten)
+        and (cur_thr > 1 or cur_ratio > 0.08 or cur_min_uses > 2)
+    )
+    can_relax = (
+        w_rev == 0
+        and uses_since >= int(min_uses_to_relax)
+        and w_false_def >= 2
+        and (cur_ratio < 0.50 or cur_min_uses < 8 or cur_thr < 4)
+    )
+    return bool(can_tighten or can_relax)
 
 
-def _lc_propose_meta_edit(meta_obs: dict[str, Any], new_reversal_threshold: int, new_proj_ratio: float) -> EditSpec:
+def _lc_propose_meta_edit(
+    meta_obs: dict[str, Any],
+    min_reversals_to_tighten: int = 2,
+    new_proj_ratio: float = 0.15,
+) -> EditSpec:
+    """Propose bounded continuous tighten or relax EditSpec L_v -> L_{v+1}."""
     learner_id = str(meta_obs.get("learner_id", CONSEQUENCE_LEARNER_ID))
     learner_ver = int(meta_obs.get("learner_version", 1))
-    target_thr = int(meta_obs.get("next_reversal_threshold", new_reversal_threshold))
-    target_ratio = float(meta_obs.get("next_proj_ratio", new_proj_ratio))
+    w_rev = int(meta_obs.get("window_reversals", meta_obs.get("observed_reversals", 0)))
+    cur_thr = int(meta_obs.get("current_reversal_threshold", 3))
+    cur_ratio = float(meta_obs.get("current_proj_ratio", 0.25))
+    cur_min_uses = int(meta_obs.get("current_min_post_uses", 4))
+    w_false_def = int(meta_obs.get("window_false_deferrals", 0))
+
+    if w_rev >= int(min_reversals_to_tighten) and (cur_thr > 1 or cur_ratio > 0.08 or cur_min_uses > 2):
+        default_thr = max(1, cur_thr - 1)
+        default_ratio = round(max(0.08, min(float(new_proj_ratio) if learner_ver == 1 else cur_ratio * 0.6, cur_ratio * 0.6)), 4)
+        if cur_thr == 1 and cur_ratio <= 0.08:
+            default_min_uses = max(2, cur_min_uses - 1)
+        else:
+            default_min_uses = cur_min_uses
+        target_thr = int(meta_obs.get("next_reversal_threshold", default_thr))
+        target_ratio = float(meta_obs.get("next_proj_ratio", default_ratio))
+        target_min_uses = int(meta_obs.get("next_min_post_uses", default_min_uses))
+        return EditSpec(
+            target_id=learner_id,
+            source_version=learner_ver,
+            edit_kind="update_env",
+            payload={
+                "updates": {
+                    "reversal_threshold": target_thr,
+                    "reversal_proj_ratio": target_ratio,
+                    "min_post_uses": target_min_uses,
+                },
+                "event_name": "meta_learner_tighten",
+            },
+        )
+
+    target_thr = min(4, cur_thr + (1 if w_false_def >= 3 else 0))
+    target_ratio = round(min(0.50, max(cur_ratio * 1.25, cur_ratio + 0.04)), 4)
+    target_min_uses = min(8, cur_min_uses + 1)
     return EditSpec(
         target_id=learner_id,
         source_version=learner_ver,
@@ -240,8 +278,9 @@ def _lc_propose_meta_edit(meta_obs: dict[str, Any], new_reversal_threshold: int,
             "updates": {
                 "reversal_threshold": target_thr,
                 "reversal_proj_ratio": target_ratio,
+                "min_post_uses": target_min_uses,
             },
-            "event_name": "meta_learner_tighten",
+            "event_name": "meta_learner_relax",
         },
     )
 
@@ -294,13 +333,17 @@ def build_meta_consequence_learner_closure(
     min_reversals_to_tighten: int = 2,
     new_reversal_threshold: int = 2,
     new_proj_ratio: float = 0.15,
+    min_uses_to_relax: int = 6,
 ) -> ClosureVal:
-    """Meta-learner closure returning EditSpec targeting another learner closure (L_{t+1} = L_t oplus dL_t)."""
+    """Continuous meta-learner closure L_v -> EditSpec(L_{v+1}) across arbitrary versions."""
     body = Guard(
-        pred_term=Primitive("_lc_should_meta_adapt", (Var("meta_obs"), Var("min_reversals_to_tighten"))),
+        pred_term=Primitive(
+            "_lc_should_meta_adapt",
+            (Var("meta_obs"), Var("min_reversals_to_tighten"), Var("min_uses_to_relax")),
+        ),
         then_term=Primitive(
             "_lc_propose_meta_edit",
-            (Var("meta_obs"), Var("new_reversal_threshold"), Var("new_proj_ratio")),
+            (Var("meta_obs"), Var("min_reversals_to_tighten"), Var("new_proj_ratio")),
         ),
         else_term=Value(None),
     )
@@ -311,6 +354,7 @@ def build_meta_consequence_learner_closure(
             "min_reversals_to_tighten": int(min_reversals_to_tighten),
             "new_reversal_threshold": int(new_reversal_threshold),
             "new_proj_ratio": float(new_proj_ratio),
+            "min_uses_to_relax": int(min_uses_to_relax),
         },
         obj_id=META_LEARNER_ID,
         version=1,
@@ -373,6 +417,22 @@ def persist_lifecore_object(archive, obj: LifecoreObject, *, clock: int = 0) -> 
         return False
 
 
+def object_net_worth(
+    store: LifecoreStore,
+    obj_id: str,
+    *,
+    step_cost: float = 1e-4,
+    op_cost: float = 2e-4,
+) -> float:
+    """Local metabolic value minus measured D_exec execution cost for one object."""
+    st = store.usage_stats.get(str(obj_id), {})
+    post_uses = max(1, int(st.get("post_uses", 0)))
+    gain = float(st.get("cumulative_post_gain", 0.0)) + float(st.get("gdn_read_credit", 0.0))
+    mean_steps = float(st.get("mean_eval_steps", 0.0))
+    mean_ops = float(st.get("mean_tensor_ops", 0.0))
+    return (gain / float(post_uses)) - (float(step_cost) * mean_steps + float(op_cost) * mean_ops)
+
+
 def update_lifecore_usage(
     archive,
     store: LifecoreStore | None,
@@ -382,6 +442,8 @@ def update_lifecore_usage(
     post_uses: int | None = None,
     cumulative_post_gain: float | None = None,
     gdn_read_credit_delta: float | None = None,
+    eval_steps_delta: int | None = None,
+    tensor_ops_delta: int | None = None,
     extra_updates: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Update mutable execution/telemetry counters WITHOUT rewriting immutable semantic history."""
@@ -394,6 +456,15 @@ def update_lifecore_usage(
         stats["cumulative_post_gain"] = float(cumulative_post_gain)
     if gdn_read_credit_delta is not None:
         stats["gdn_read_credit"] = float(stats.get("gdn_read_credit", 0.0)) + float(gdn_read_credit_delta)
+    if eval_steps_delta is not None or tensor_ops_delta is not None:
+        n_exec = int(stats.get("exec_count", 0)) + 1
+        s_tot = int(stats.get("total_eval_steps", 0)) + int(eval_steps_delta or 0)
+        o_tot = int(stats.get("total_tensor_ops", 0)) + int(tensor_ops_delta or 0)
+        stats["exec_count"] = n_exec
+        stats["total_eval_steps"] = s_tot
+        stats["total_tensor_ops"] = o_tot
+        stats["mean_eval_steps"] = float(s_tot) / float(n_exec)
+        stats["mean_tensor_ops"] = float(o_tot) / float(n_exec)
     stats["touched_clock"] = int(clock)
     if extra_updates:
         stats.update(extra_updates)
@@ -417,6 +488,15 @@ def update_lifecore_usage(
                 c_gain = float(cumulative_post_gain)
             if gdn_read_credit_delta is not None:
                 g_cred += float(gdn_read_credit_delta)
+            if eval_steps_delta is not None or tensor_ops_delta is not None:
+                n_ex = int(ex.get("exec_count", 0)) + 1
+                st_ex = int(ex.get("total_eval_steps", 0)) + int(eval_steps_delta or 0)
+                op_ex = int(ex.get("total_tensor_ops", 0)) + int(tensor_ops_delta or 0)
+                ex["exec_count"] = n_ex
+                ex["total_eval_steps"] = st_ex
+                ex["total_tensor_ops"] = op_ex
+                ex["mean_eval_steps"] = float(st_ex) / float(n_ex)
+                ex["mean_tensor_ops"] = float(op_ex) / float(n_ex)
             if extra_updates:
                 ex.update(value_to_dict(extra_updates))
             sql = (
@@ -487,9 +567,7 @@ def _sync_projection_tables_tx(
     rec["reversal_count"] = int(lc.reversal_count)
     if "scope_cut" in p:
         rec.setdefault("scope_cuts", []).append(p["scope_cut"])
-    is_legacy_6slice = bool(rec.get("mu_in") is not None and rec.get("dexec_closure") is None)
-    if not is_legacy_6slice:
-        rec["dexec_closure"] = obj.closure.to_dict()
+    rec["dexec_closure"] = obj.closure.to_dict()
     if "status" in p:
         new_status = str(p["status"])
     elif lc.support_state == "falsified" or lc.legacy_status == "revoked":
@@ -505,17 +583,6 @@ def _sync_projection_tables_tx(
         "VALUES (?, ?, ?, ?, ?)",
         (obj.obj_id, int(created_clock), int(clock), new_status, blob),
     )
-    if is_legacy_6slice and "scope_cut" in p:
-        from scripts.ib_local.relation_discovery import compile_discovered_record_to_dexec
-
-        compiled_cl = compile_discovered_record_to_dexec(rec)
-        return LifecoreObject(
-            obj_id=obj.obj_id,
-            version=int(obj.version),
-            closure=compiled_cl,
-            lifecycle=lc,
-            metadata=rec,
-        )
     return LifecoreObject(
         obj_id=obj.obj_id,
         version=int(obj.version),
@@ -536,9 +603,26 @@ def commit_lifecore_change(
     outcome_info: dict[str, Any] | None = None,
 ) -> LifecoreObject:
     """Validate and atomically commit EditSpec across SQLite (single SAVEPOINT) and LifecoreStore."""
+    if str(edit.target_id) not in store.records and archive is not None and getattr(archive, "db", None) is not None:
+        hydrate_lifecore_object(archive, store, str(edit.target_id))
     staged = stage_edit(store, edit)
     parent_meta = dict(staged.metadata)
     spawned: LifecoreObject | None = parent_meta.pop("__spawned_child__", None)
+    if spawned is not None and "lifecore_uid" not in spawned.metadata:
+        sp_meta = dict(spawned.metadata)
+        cand_uid = store.uid_by_obj.get(spawned.obj_id)
+        if cand_uid is None:
+            cand_uid = int(store._next_uid)
+            while cand_uid in store.obj_by_uid:
+                cand_uid += 1
+        sp_meta["lifecore_uid"] = cand_uid
+        spawned = LifecoreObject(
+            obj_id=spawned.obj_id,
+            version=spawned.version,
+            closure=spawned.closure,
+            lifecycle=spawned.lifecycle,
+            metadata=sp_meta,
+        )
     clean_staged = LifecoreObject(
         obj_id=staged.obj_id,
         version=staged.version,
@@ -640,14 +724,41 @@ def _ensure_builtin_learners(archive, store: LifecoreStore) -> None:
                 persist_lifecore_object(archive, obj, clock=0)
 
 
+def hydrate_lifecore_object(archive, store: LifecoreStore, obj_id: str):
+    """Load an individual warm/cold LifecoreObject from SQLite into store if absent in memory."""
+    oid = str(obj_id)
+    if oid in store.records:
+        return store.records[oid]
+    if archive is None or getattr(archive, "db", None) is None:
+        return None
+    if not ensure_lifecore_change_tables(archive):
+        return None
+    row = archive.db.execute(
+        "SELECT version, closure_json, lifecycle_json, metadata_json "
+        "FROM lifecore_object_versions WHERE obj_id=? ORDER BY version DESC LIMIT 1",
+        (oid,),
+    ).fetchone()
+    if row is None:
+        return None
+    ver, c_raw, l_raw, m_raw = row
+    return store.register(
+        oid,
+        value_from_dict(json.loads(c_raw)),
+        lifecycle=LifecycleState.from_dict(json.loads(l_raw)),
+        version=int(ver),
+        metadata=value_from_dict(json.loads(m_raw)),
+    )
+
+
 def get_lifecore_store(
     archive,
     *,
     discovered_records: list[dict[str, Any]] | None = None,
     force_reload: bool = False,
+    include_warm: bool = False,
 ) -> LifecoreStore:
     """Return cached LifecoreStore hydrated from immutable SQLite versions + usage stats + discovered_relations."""
-    if archive is not None and not force_reload:
+    if archive is not None and not force_reload and not include_warm:
         cached = getattr(archive, "_lifecore_store", None)
         if cached is not None:
             _ensure_builtin_learners(archive, cached)
@@ -676,10 +787,22 @@ def get_lifecore_store(
             has_usage_table = False
 
         if has_ver_table:
-            rows = archive.db.execute(
-                "SELECT obj_id, version, closure_json, lifecycle_json, metadata_json, is_head "
-                "FROM lifecore_object_versions ORDER BY obj_id ASC, version ASC"
-            ).fetchall()
+            total_rows = int(archive.db.execute("SELECT COUNT(*) FROM lifecore_object_versions").fetchone()[0])
+            if include_warm or total_rows <= 500:
+                rows = archive.db.execute(
+                    "SELECT obj_id, version, closure_json, lifecycle_json, metadata_json, is_head "
+                    "FROM lifecore_object_versions ORDER BY obj_id ASC, version ASC"
+                ).fetchall()
+            else:
+                # Bounded working-set hydration on large archives: keep all learners, discovered laws,
+                # and hot objects in memory; cold warm/archived objects stay in SQLite until referenced.
+                rows = archive.db.execute(
+                    "SELECT obj_id, version, closure_json, lifecycle_json, metadata_json, is_head "
+                    "FROM lifecore_object_versions "
+                    "WHERE obj_id LIKE 'lifecore:%' OR obj_id LIKE 'disc_rel:%' "
+                    "OR (is_head=1 AND json_extract(lifecycle_json, '$.residency')='hot') "
+                    "ORDER BY obj_id ASC, version ASC"
+                ).fetchall()
             for obj_id, ver, c_raw, l_raw, m_raw, _is_head in rows:
                 cl = value_from_dict(json.loads(c_raw))
                 lc = LifecycleState.from_dict(json.loads(l_raw))
@@ -745,3 +868,285 @@ def _hydrate_discovered_into_store(
         )
         if persist_new and archive is not None:
             persist_lifecore_object(archive, obj, clock=int(rec.get("touched_clock", rec.get("created_clock", 0))))
+
+
+def _closure_has_legacy_host_ops(closure: ClosureVal) -> bool:
+    raw = json.dumps(closure.to_dict())
+    return any(tok in raw for tok in ("_disc_eval_legacy", "_disc_eval_masked", "_disc_parents_ok"))
+
+
+def rebuild_projections_from_lifecore(engine, *, archive=None) -> dict[str, int]:
+    """Reconstruct discovered_relations & GenerativeBank projection buffers purely from Lifecore store."""
+    model = engine.model
+    arch = archive if archive is not None else getattr(model, "_causal_archive", None)
+    if arch is None:
+        return {"discovered_relations": 0, "relation_slots": 0}
+    store = get_lifecore_store(arch, force_reload=True, include_warm=True)
+    disc_count = 0
+    if getattr(arch, "db", None) is not None and _archive_is_writable(arch):
+        from scripts.ib_local.relation_discovery import ensure_tables
+
+        ensure_tables(arch)
+        with arch.db:
+            for oid, obj in sorted(store.records.items()):
+                if not oid.startswith("disc_rel:"):
+                    continue
+                rec = dict(obj.metadata or {})
+                rec["id"] = oid
+                rec["version"] = int(obj.version)
+                rec["lifecycle"] = obj.lifecycle.to_dict()
+                rec["dexec_closure"] = obj.closure.to_dict()
+                st_u = store.usage_stats.get(oid, {})
+                if "post_uses" in st_u:
+                    rec["post_uses"] = int(st_u["post_uses"])
+                if "cumulative_post_gain" in st_u:
+                    rec["cumulative_post_gain"] = float(st_u["cumulative_post_gain"])
+                lc = obj.lifecycle
+                if lc.support_state == "falsified" or lc.legacy_status == "revoked":
+                    status = "revoked"
+                elif lc.call_worth == "deferred_uneconomical":
+                    status = "deferred"
+                else:
+                    status = "active"
+                rec["status"] = status
+                created = int(rec.get("created_clock", 0))
+                touched = int(rec.get("touched_clock", st_u.get("touched_clock", created)))
+                arch.db.execute(
+                    "INSERT OR REPLACE INTO discovered_relations (id, created_clock, touched_clock, status, payload) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (oid, created, touched, status, json.dumps(value_to_dict(rec), allow_nan=False)),
+                )
+                disc_count += 1
+        if hasattr(arch, "_discovered_relations_cache"):
+            arch._discovered_relations_cache = None
+
+    rel_count = 0
+    bank = getattr(model, "causal_relations", None)
+    if bank is not None and hasattr(bank, "_materialize_slot_from_lifecore"):
+        import torch
+
+        rel_objs = [
+            o for oid, o in sorted(store.records.items())
+            if oid.startswith("rel_prog:") and "identity" in o.closure.captured_env
+        ]
+        id_to_slot = {int(bank.identity[s]): s for s in range(bank.capacity) if int(bank.identity[s]) > 0}
+        for obj in rel_objs:
+            rid_num = int(obj.closure.captured_env["identity"])
+            slot = id_to_slot.get(rid_num)
+            if slot is None:
+                free = [s for s in range(bank.capacity) if int(bank.identity[s]) == 0]
+                if not free:
+                    continue
+                slot = free[0]
+                bank.identity[slot] = rid_num
+                bank.version[slot] = int(obj.closure.captured_env.get("version", obj.version))
+                id_to_slot[rid_num] = slot
+            bank._materialize_slot_from_lifecore(slot, obj)
+            sup_ids = obj.closure.captured_env.get("support_episode_ids")
+            if sup_ids is not None and hasattr(bank, "support_episode_ids"):
+                from scripts.ib_local.relation_evidence import install_episode_ids
+
+                install_episode_ids(bank, model, slot, [int(x) for x in sup_ids])
+            rel_count += 1
+        if rel_count > 0:
+            max_id = max(int(bank.identity.max().item()), int(bank.next_identity.item()) - 1)
+            bank.next_identity.fill_(max_id + 1)
+    return {"discovered_relations": disc_count, "relation_slots": rel_count}
+
+
+def migrate_archive_to_s04(engine, archive, config: dict[str, Any] | None = None, *, cycle: int = 0) -> dict[str, Any]:
+    """Explicit S04 migration: compile all legacy discovered laws, rel_prog & unknowns into canonical LifecoreStore."""
+    from scripts.ib_local.lifecore_exec import (
+        build_scoped_relation_closure,
+        build_unknown_premise_closure,
+    )
+    from scripts.ib_local.relation_discovery import _load_records, compile_discovered_record_to_dexec
+
+    ensure_lifecore_change_tables(archive)
+    store = get_lifecore_store(archive)
+    clock_now = int(getattr(getattr(engine.model, "memory", None), "clock", 0))
+
+    # 1. Convert any legacy discovered_relations or _disc_eval_legacy ASTs to native pure D_exec closures
+    migrated_disc = 0
+    raw_disc = archive.db.execute(
+        "SELECT id, created_clock, touched_clock, status, payload FROM discovered_relations ORDER BY created_clock ASC, id ASC"
+    ).fetchall() if archive.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='discovered_relations'").fetchone() else []
+    for rid, created, touched, status, blob in raw_disc:
+        rec = json.loads(blob)
+        rec.setdefault("id", rid)
+        rec.setdefault("created_clock", int(created))
+        rec.setdefault("touched_clock", int(touched))
+        rec["status"] = str(status)
+        cur = store.records.get(rid)
+        need_compile = cur is None or _closure_has_legacy_host_ops(cur.closure)
+        if need_compile:
+            rec_no_cl = dict(rec)
+            rec_no_cl.pop("dexec_closure", None)
+            native_cl = compile_discovered_record_to_dexec(rec_no_cl)
+            if cur is None:
+                obj = store.register(rid, native_cl, version=int(rec.get("version", 1)), metadata=rec)
+                persist_lifecore_object(archive, obj, clock=int(touched))
+            else:
+                if native_cl.captured_env:
+                    env_edit = EditSpec(
+                        target_id=rid,
+                        source_version=int(cur.version),
+                        edit_kind="update_env",
+                        payload={"updates": dict(native_cl.captured_env), "event_name": "s04_env_migrate"},
+                    )
+                    cur = commit_lifecore_change(archive, store, env_edit, clock=clock_now, outcome_info={"migration": "s04"})
+                body_edit = EditSpec(
+                    target_id=rid,
+                    source_version=int(cur.version),
+                    edit_kind="replace_body",
+                    payload={"body": native_cl.body.to_dict(), "param": native_cl.param, "event_name": "s04_nativize"},
+                )
+                commit_lifecore_change(archive, store, body_edit, clock=clock_now, outcome_info={"migration": "s04"})
+            migrated_disc += 1
+
+    # 2. Migrate GenerativeBank / relations + relation_program rows into canonical rel_prog:* closures
+    rel_migrated = 0
+    bank = getattr(engine.model, "causal_relations", None)
+    has_rel_tbl = archive.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='relations'").fetchone() is not None
+    if has_rel_tbl:
+        rows = archive.db.execute(
+            "SELECT r.id, r.generation, r.version, r.touched, p.payload "
+            "FROM relations r LEFT JOIN relation_program p ON p.relation_id=r.id ORDER BY r.id"
+        ).fetchall()
+        for rid_num, gen, ver, touched, p_raw in rows:
+            rel_key = f"rel_prog:{int(rid_num)}"
+            if rel_key in store.records:
+                continue
+            axes_l, bounds_l, signs_l = [], [], []
+            fam_val = int(rid_num)
+            parent_val = 0
+            prog_scores = prog_valid = reorganizations = sup_ids = None
+            prog_cursor = 0
+            if p_raw:
+                pdata = json.loads(p_raw)
+                fam_val = int(pdata.get("family", rid_num) or rid_num)
+                parent_val = int(pdata.get("parent", 0))
+                prog_cursor = int(pdata.get("program_cursor", 0))
+                prog_scores = pdata.get("program_scores")
+                prog_valid = pdata.get("program_score_valid")
+                reorganizations = pdata.get("reorganizations")
+                sup_ids = [int(x) for x in pdata.get("support_episode_ids", ()) if int(x) > 0]
+                s_val = pdata.get("scope_valid", ())
+                s_ax = pdata.get("scope_axes", ())
+                s_bd = pdata.get("scope_bounds", ())
+                s_sg = pdata.get("scope_signs", ())
+                for ok, ax, bd, sg in zip(s_val, s_ax, s_bd, s_sg):
+                    if ok:
+                        axes_l.append(ax)
+                        bounds_l.append(float(bd))
+                        signs_l.append(-float(sg))
+            cond_val = None
+            if bank is not None:
+                matches = [s for s in range(bank.capacity) if int(bank.identity[s]) == int(rid_num)]
+                if matches:
+                    cond_val = bank.condition[matches[0]].detach().cpu().tolist()
+            cl_rel = build_scoped_relation_closure(
+                int(rid_num),
+                axes_l,
+                bounds_l,
+                signs_l,
+                family=fam_val,
+                generation=int(gen),
+                parent=parent_val,
+                condition=cond_val,
+                program_scores=prog_scores,
+                program_score_valid=prog_valid,
+                program_cursor=prog_cursor,
+                reorganizations=reorganizations,
+                support_episode_ids=sup_ids,
+                last_use=int(touched),
+                version=1,
+            )
+            live_bank_ids = (
+                {int(bank.identity[s]) for s in range(bank.capacity) if int(bank.identity[s]) > 0}
+                if bank is not None
+                else set()
+            )
+            res_mode = "hot" if int(rid_num) in live_bank_ids else "warm"
+            lc_rel = LifecycleState(support_state="supported", call_worth="callable", residency=res_mode)
+            obj_r = store.register(rel_key, cl_rel, lifecycle=lc_rel, version=1)
+            persist_lifecore_object(archive, obj_r, clock=int(touched))
+            rel_migrated += 1
+
+    # 3. Migrate unknown_bindings rows into canonical unknown:* closures (keep most recent 16 hot, older warm)
+    unk_migrated = 0
+    has_unk_tbl = archive.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='unknown_bindings'").fetchone() is not None
+    if has_unk_tbl:
+        urows = archive.db.execute("SELECT id, payload, version, touched FROM unknown_bindings ORDER BY touched ASC, id ASC").fetchall()
+        hot_cutoff = max(0, len(urows) - 16)
+        for u_idx, (uid, u_raw, u_ver, u_clk) in enumerate(urows):
+            u_key = str(uid) if str(uid).startswith("unknown:") else f"unknown:{uid}"
+            if u_key in store.records:
+                continue
+            pdata = json.loads(u_raw)
+            sup_cnt = int(archive.db.execute("SELECT COUNT(*) FROM unknown_evidence WHERE unknown_id=?", (uid,)).fetchone()[0])
+            part_id = str(pdata.get("participant_id", "mother") or "mother")
+            a_anchor = None
+            if pdata.get("action") is not None and hasattr(engine.model, "encoder"):
+                import torch
+
+                dev = engine.model.encoder.weight.device
+                dt = engine.model.encoder.weight.dtype
+                a_t = torch.as_tensor(pdata["action"], device=dev, dtype=dt).reshape(1, -1)
+                with torch.no_grad():
+                    a_anchor = engine.model.encoder(a_t)[0].detach().cpu().tolist()
+            cl_u = build_unknown_premise_closure(
+                str(uid),
+                support_count=sup_cnt,
+                participant_id=part_id,
+                action_anchor=a_anchor,
+                version=max(1, int(u_ver)),
+            )
+            u_res = "hot" if u_idx >= hot_cutoff else "warm"
+            lc_u = LifecycleState(support_state="supported", call_worth="callable", residency=u_res)
+            obj_u = store.register(u_key, cl_u, lifecycle=lc_u, version=max(1, int(u_ver)), metadata={"participant_id": part_id})
+            persist_lifecore_object(archive, obj_u, clock=int(u_clk))
+            unk_migrated += 1
+
+    with archive.db:
+        archive._set_meta("lifecore_schema", 4)
+    if hasattr(archive, "_discovered_relations_cache"):
+        archive._discovered_relations_cache = None
+    summary = {
+        "schema": 4,
+        "migrated_at_cycle": int(cycle),
+        "discovered_laws_nativized": migrated_disc,
+        "relations_migrated": rel_migrated,
+        "unknowns_migrated": unk_migrated,
+        "total_lifecore_objects": len(store.records),
+    }
+    if config is not None:
+        config["lifecore_s04"] = dict(summary)
+    return summary
+
+
+def migrate_checkpoint_to_s04(src_ckpt, dst_work, *, temp_dir=None):
+    """Create a fresh S04-native checkpoint + archive copy from a read-only source checkpoint."""
+    from pathlib import Path
+    import shutil
+    from scripts.ib_local.life_runtime import load_strict_engine
+    from scripts.ib_local.mother_checkpoint import save as save_ckpt
+
+    src_p = Path(src_ckpt).resolve()
+    dst_p = Path(dst_work).resolve()
+    tmp_p = Path(temp_dir).resolve() if temp_dir is not None else (dst_p / "tmp_migrate")
+    dst_p.mkdir(parents=True, exist_ok=True)
+    tmp_p.mkdir(parents=True, exist_ok=True)
+
+    loaded = load_strict_engine(src_p, dst_p, temp_dir=tmp_p, warm_runtime=True)
+    engine, config = loaded.engine, loaded.config
+    summary = migrate_archive_to_s04(engine, engine.model._causal_archive, config, cycle=int(loaded.cycle))
+    body_out = dst_p / "body"
+    body_out.mkdir(parents=True, exist_ok=True)
+    ckpt_sha = save_ckpt(engine, body_out, int(loaded.cycle), config)
+    (body_out / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    summary["checkpoint"] = str(body_out / "last.pt.gz")
+    summary["checkpoint_sha256"] = ckpt_sha
+    engine.model._causal_archive.close()
+    shutil.rmtree(tmp_p, ignore_errors=True)
+    return summary

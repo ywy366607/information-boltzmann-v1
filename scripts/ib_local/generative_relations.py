@@ -734,6 +734,45 @@ class GenerativeBank(RelationBank):
         for j, (slot, stamp) in enumerate(references[:self.evidence_budget]):
             self.slots[i, j], self.stamps[i, j], self.valid[i, j] = slot, stamp, True
 
+    def _materialize_slot_from_lifecore(self, slot_idx: int, obj) -> None:
+        """Project committed LifecoreObject canonical state back onto local GenerativeBank buffers."""
+        env = obj.closure.captured_env
+        if 'condition' in env and env['condition'] is not None:
+            c_t = torch.as_tensor(env['condition'], device=self.condition.device, dtype=self.condition.dtype).reshape_as(self.condition[slot_idx])
+            self.condition[slot_idx].copy_(c_t)
+        if 'family' in env and env['family'] is not None:
+            self.family[slot_idx] = int(env['family'])
+        if 'parent' in env and env['parent'] is not None:
+            self.parent[slot_idx] = int(env['parent'])
+        if 'generation' in env and env['generation'] is not None:
+            self.generation[slot_idx] = int(env['generation'])
+        if 'reorganizations' in env and env['reorganizations'] is not None:
+            r_t = torch.as_tensor(env['reorganizations'], device=self.reorganizations.device, dtype=self.reorganizations.dtype).reshape_as(self.reorganizations[slot_idx])
+            self.reorganizations[slot_idx].copy_(r_t)
+        if 'last_use' in env and env['last_use'] is not None:
+            self.last_use[slot_idx] = int(env['last_use'])
+        axes = env.get('axes', ())
+        bounds = env.get('bounds', ())
+        signs = env.get('signs', ())
+        self.scope_valid[slot_idx].zero_()
+        self.scope_axes[slot_idx].zero_()
+        self.scope_bounds[slot_idx].zero_()
+        self.scope_signs[slot_idx].zero_()
+        for k_idx, (ax, bd, sg) in enumerate(zip(axes, bounds, signs)):
+            if k_idx >= self.evidence_budget:
+                break
+            if isinstance(ax, (int, float)):
+                if 0 <= int(ax) < self.scope_axes.shape[-1]:
+                    self.scope_axes[slot_idx, k_idx, int(ax)] = 1.0
+            else:
+                self.scope_axes[slot_idx, k_idx].copy_(
+                    torch.as_tensor(ax, device=self.scope_axes.device, dtype=self.scope_axes.dtype).reshape(-1)
+                )
+            self.scope_bounds[slot_idx, k_idx] = float(bd)
+            # Invert D_exec (>= -tol) back to GenerativeBank legacy convention (<= tol)
+            self.scope_signs[slot_idx, k_idx] = -float(sg)
+            self.scope_valid[slot_idx, k_idx] = True
+
     def _commit_relation_edit(
         self,
         archive,
@@ -744,10 +783,11 @@ class GenerativeBank(RelationBank):
         clock: int,
         payload: dict,
         prior_scope: dict | None = None,
-    ) -> None:
+    ):
         from scripts.ib_local.lifecore_change import (
             commit_lifecore_change,
             get_lifecore_store,
+            hydrate_lifecore_object,
             persist_lifecore_object,
         )
         from scripts.ib_local.lifecore_exec import (
@@ -758,6 +798,8 @@ class GenerativeBank(RelationBank):
 
         store = get_lifecore_store(archive)
         rel_key = f'rel_prog:{int(identity)}'
+        if rel_key not in store.records:
+            hydrate_lifecore_object(archive, store, rel_key)
         if rel_key not in store.records:
             axes_list, bounds_list, signs_list = [], [], []
             if prior_scope is not None:
@@ -773,6 +815,11 @@ class GenerativeBank(RelationBank):
                     bounds_list.append(float(self.scope_bounds[slot_idx, k_idx].item()))
                     signs_list.append(-float(self.scope_signs[slot_idx, k_idx].item()))
             fam_val = int(self.family[slot_idx]) or int(identity)
+            sup_ids = (
+                [int(x) for x in self.support_episode_ids[slot_idx].tolist() if int(x) > 0]
+                if hasattr(self, 'support_episode_ids')
+                else None
+            )
             init_obj = store.register(
                 rel_key,
                 build_scoped_relation_closure(
@@ -781,6 +828,15 @@ class GenerativeBank(RelationBank):
                     bounds_list,
                     signs_list,
                     family=fam_val,
+                    generation=int(self.generation[slot_idx]),
+                    parent=int(self.parent[slot_idx]),
+                    condition=self.condition[slot_idx].detach().cpu().tolist(),
+                    program_scores=self.program_scores[slot_idx].detach().cpu().tolist(),
+                    program_score_valid=self.program_score_valid[slot_idx].detach().cpu().tolist(),
+                    program_cursor=int(self.program_cursor[slot_idx]),
+                    reorganizations=self.reorganizations[slot_idx].detach().cpu().tolist(),
+                    support_episode_ids=sup_ids,
+                    last_use=int(self.last_use[slot_idx]),
                     version=1,
                 ),
                 lifecycle=LifecycleState(support_state='supported', call_worth='callable', residency='hot'),
@@ -788,7 +844,7 @@ class GenerativeBank(RelationBank):
             )
             persist_lifecore_object(archive, init_obj, clock=int(clock))
         cur = store.records[rel_key]
-        commit_lifecore_change(
+        return commit_lifecore_change(
             archive,
             store,
             EditSpec(
@@ -817,80 +873,147 @@ class GenerativeBank(RelationBank):
                 int(m.mother_stamp[s]) != evidence.stamp):
             return False
         updated = revise(state, evidence, model=model) if updated is None else updated
-        canonical=getattr(model,'joint_relation_update_revision',1)>=3
+        canonical = getattr(model, 'joint_relation_update_revision', 1) >= 3
+        archive = getattr(model, '_causal_archive', None)
+        plan = updated.revision_plan or {}
+        clock_now = int(m.clock)
+
         if canonical:
-            from scripts.ib_local.relation_evidence import state_episode_ids,install_episode_ids
-            identities=state_episode_ids(model,updated)
-            install_episode_ids(self,model,i,identities)
-            refs=[]
+            from scripts.ib_local.relation_evidence import state_episode_ids, install_episode_ids
+            identities = state_episode_ids(model, updated)
+            refs = []
         else:
+            identities = []
             refs = [(int(updated.slots[j]), int(updated.stamps[j])) for j in
                     torch.nonzero(updated.valid).flatten().tolist()]
             if (s, evidence.stamp) not in refs:
                 refs.append((s, evidence.stamp))
             if len(refs) > self.evidence_budget:
                 raise RuntimeError('functional U exceeded evidence budget')
-            self._install_refs(i, refs)
-        self.version[i] += 1; self.last_use[i] = m.clock
-        plan = updated.revision_plan or {}
-        if plan.get('operation') == 'split':
-            archive = getattr(model, '_causal_archive', None)
-            j = split_destination(model,state)
+
+        def _scope_to_dexec(sc_dict: dict) -> tuple[list[list[float]], list[float], list[float]]:
+            ax_l, bd_l, sg_l = [], [], []
+            for k_idx in torch.nonzero(sc_dict['valid']).flatten().tolist():
+                ax_l.append(sc_dict['axes'][k_idx].detach().cpu().tolist())
+                bd_l.append(float(sc_dict['bounds'][k_idx].item()))
+                sg_l.append(-float(sc_dict['signs'][k_idx].item()))
+            return ax_l, bd_l, sg_l
+
+        op = plan.get('operation')
+        if op == 'split':
+            j = split_destination(model, state)
             if j is not None:
-                if archive is not None:
-                    archive.sync()  # old hot identity survives its cache replacement
-                self.condition[i].copy_(plan['condition'])
-                self.condition[j].copy_(plan['other_condition'])
                 if int(self.next_identity) == torch.iinfo(torch.long).max:
                     raise OverflowError('relation identity exhausted')
-                self.identity[j] = self.next_identity; self.next_identity += 1
-                self.generation[j] += 1; self.version[j] = 1; self.last_use[j] = m.clock
-                self.state(j)  # initialize typed-program metadata for new identity
-                self.parent[j] = state.identity
-                if canonical:install_episode_ids(self,model,j,plan['other_episode_ids'])
-                else:self._install_refs(j, plan['other_refs'])
-                for key, name in [('axes','scope_axes'),('bounds','scope_bounds'),
-                                  ('signs','scope_signs'),('valid','scope_valid')]:
-                    getattr(self,name)[j].copy_(state.scope[key])
-                    getattr(self,name)[i].copy_(updated.scope[key])
-                free_scope=int(torch.nonzero(~state.scope['valid'])[0])
-                self.scope_axes[j,free_scope]=plan['axis']
-                self.scope_bounds[j,free_scope]=plan['bound']
-                self.scope_signs[j,free_scope]=-plan['sign']
-                self.scope_valid[j,free_scope]=True
-                self.family[i] = state.identity
-                self.reorganizations[i, 0] += 1
-                if archive is not None and hasattr(archive, '_law_family_cache'):
-                    archive._law_family_cache.clear()
                 if archive is not None:
-                    ax_val = plan['axis'].detach().cpu().tolist() if torch.is_tensor(plan['axis']) else plan['axis']
+                    archive.sync()  # old hot identity survives its cache replacement
+                new_cid = int(self.next_identity)
+                ax_val = plan['axis'].detach().cpu().tolist() if torch.is_tensor(plan['axis']) else plan['axis']
+                c_ax, c_bd, c_sg = _scope_to_dexec(state.scope)
+                c_ax.append(ax_val if isinstance(ax_val, list) else int(ax_val))
+                c_bd.append(float(plan['bound']))
+                c_sg.append(float(plan['sign']))  # child receives negated bank sign => inverted twice == +plan['sign']
+                p_ax, p_bd, p_sg = _scope_to_dexec(updated.scope)
+                new_reorg_i = self.reorganizations[i].detach().clone()
+                new_reorg_i[0] += 1
+                parent_cond = plan['condition']
+                child_cond = plan['other_condition']
+                child_ep_ids = list(plan.get('other_episode_ids', ())) if canonical else []
+                child_refs = list(plan.get('other_refs', ())) if not canonical else []
+                child_gen = int(self.generation[j]) + 1
+
+                # Commit-First: Lifecore SAVEPOINT + object history MUST succeed BEFORE mutating bank tensors
+                if archive is not None:
                     self._commit_relation_edit(
                         archive,
                         slot_idx=i,
                         identity=int(state.identity),
                         edit_kind='split_relation_slot',
-                        clock=int(m.clock),
+                        clock=clock_now,
                         prior_scope=state.scope,
                         payload={
-                            'child_identity': int(self.identity[j]),
+                            'child_identity': int(new_cid),
                             'axis': ax_val,
                             'bound': float(plan['bound']),
                             'sign': -float(plan['sign']),
+                            'parent_condition': parent_cond.detach().cpu().tolist(),
+                            'child_condition': child_cond.detach().cpu().tolist(),
+                            'parent_axes': p_ax,
+                            'parent_bounds': p_bd,
+                            'parent_signs': p_sg,
+                            'child_axes': c_ax,
+                            'child_bounds': c_bd,
+                            'child_signs': c_sg,
+                            'parent_family': int(state.identity),
+                            'parent_support_episode_ids': ([int(x) for x in identities] if canonical else None),
+                            'child_support_episode_ids': ([int(x) for x in child_ep_ids] if canonical else None),
+                            'parent_refs': (None if canonical else refs),
+                            'child_refs': (None if canonical else child_refs),
+                            'parent_reorganizations': new_reorg_i.cpu().tolist(),
+                            'child_generation': child_gen,
+                            'last_use': clock_now,
                         },
                     )
+                    if hasattr(archive, '_law_family_cache'):
+                        archive._law_family_cache.clear()
+
+                # Materialize projection onto slot i and slot j AFTER commit succeeds
+                if canonical:
+                    install_episode_ids(self, model, i, identities)
+                    install_episode_ids(self, model, j, child_ep_ids)
+                else:
+                    self._install_refs(i, refs)
+                    self._install_refs(j, child_refs)
+                self.version[i] += 1
+                self.last_use[i] = clock_now
+                self.condition[i].copy_(parent_cond)
+                self.condition[j].copy_(child_cond)
+                self.identity[j] = new_cid
+                self.next_identity += 1
+                self.generation[j] = child_gen
+                self.version[j] = 1
+                self.last_use[j] = clock_now
+                self.state(j)
+                self.parent[j] = state.identity
+                for key, name in (('axes', 'scope_axes'), ('bounds', 'scope_bounds'),
+                                  ('signs', 'scope_signs'), ('valid', 'scope_valid')):
+                    getattr(self, name)[j].copy_(state.scope[key])
+                    getattr(self, name)[i].copy_(updated.scope[key])
+                free_scope = int(torch.nonzero(~state.scope['valid'])[0])
+                self.scope_axes[j, free_scope] = plan['axis']
+                self.scope_bounds[j, free_scope] = plan['bound']
+                self.scope_signs[j, free_scope] = -plan['sign']
+                self.scope_valid[j, free_scope] = True
+                self.family[i] = state.identity
+                self.reorganizations[i, 0] = new_reorg_i[0]
             else:
-                # Every candidate is causally pinned. Keep all evidence in the
-                # current relation until a child can be materialized safely.
-                # Do not silently discard the other branch of the refutation.
+                # Every candidate is causally pinned. Keep all evidence in the current relation.
                 if canonical:
                     from scripts.ib_local.shared_unknown_bindings import retain_constraints
-                    retained=replace(updated,constraints=retain_constraints(model,state.constraints,
-                        state.extra+(evidence,),self.evidence_budget,use=getattr(state,'retention_use',None)),
-                        extra=state.extra+(evidence,))
-                    install_episode_ids(self,model,i,state_episode_ids(model,retained))
+                    retained = replace(
+                        updated,
+                        constraints=retain_constraints(
+                            model, state.constraints, state.extra + (evidence,),
+                            self.evidence_budget, use=getattr(state, 'retention_use', None),
+                        ),
+                        extra=state.extra + (evidence,),
+                    )
+                    ret_ids = state_episode_ids(model, retained)
+                    if archive is not None:
+                        self._commit_relation_edit(
+                            archive,
+                            slot_idx=i,
+                            identity=int(state.identity),
+                            edit_kind='update_relation_slot',
+                            clock=clock_now,
+                            payload={'support_episode_ids': [int(x) for x in ret_ids], 'last_use': clock_now},
+                        )
+                    install_episode_ids(self, model, i, ret_ids)
+                    self.version[i] += 1
+                    self.last_use[i] = clock_now
                     from scripts.ib_local.relation_retention_use import commit as commit_use, filtered
-                    commit_use(model,state.retention_use,filtered(updated.retention_use,
-                        [f'episode:{x}' for x in state_episode_ids(model,retained)]))
+                    commit_use(model, state.retention_use, filtered(updated.retention_use,
+                        [f'episode:{x}' for x in ret_ids]))
                     return True
                 old_refs = [(int(state.slots[k]), int(state.stamps[k])) for k in
                             torch.nonzero(state.valid).flatten().tolist()]
@@ -898,70 +1021,148 @@ class GenerativeBank(RelationBank):
                     if len(old_refs) >= self.evidence_budget:
                         old_refs.pop(state.release)
                     old_refs.append((s, evidence.stamp))
+                if archive is not None:
+                    self._commit_relation_edit(
+                        archive,
+                        slot_idx=i,
+                        identity=int(state.identity),
+                        edit_kind='update_relation_slot',
+                        clock=clock_now,
+                        payload={
+                            'condition': plan['condition'].detach().cpu().tolist(),
+                            'refs': old_refs,
+                            'last_use': clock_now,
+                        },
+                    )
                 self._install_refs(i, old_refs)
                 self.condition[i].copy_(plan['condition'])
-        elif plan.get('operation') == 'share':
+                self.version[i] += 1
+                self.last_use[i] = clock_now
+        elif op == 'share':
             j = plan['other_index']
-            if int(self.identity[j]) == plan['other_identity'] and int(self.generation[j]) == plan['other_generation']:
-                if plan.get('consolidation_schema') == 12:
-                    fam_i = int(self.family[i]) or state.identity
-                    fam_j = int(self.family[j]) or plan['other_identity']
-                    fam = min(fam_i, fam_j)
-                    live_mask = (self.identity > 0) & ((self.family == fam_i) | (self.family == fam_j))
-                    self.family[live_mask] = fam
-                    self.version[j] += 1
-                    self.reorganizations[i, 1] += 1
-                    archive = getattr(model, '_causal_archive', None)
-                    if archive is not None:
-                        archive.sync()
-                        self._commit_relation_edit(
-                            archive,
-                            slot_idx=i,
-                            identity=int(state.identity),
-                            edit_kind='share_relation_slot',
-                            clock=int(m.clock),
-                            payload={
-                                'other_identity': int(plan['other_identity']),
-                                'family': int(fam),
-                                'old_families': [int(fam_i), int(fam_j)],
-                            },
-                        )
-                        if hasattr(archive, '_law_family_cache'):
-                            archive._law_family_cache.clear()
-                    if getattr(model, 'joint_relation_update_revision', 1) >= 2:
-                        from scripts.ib_local.joint_relation_update import share_variables
-                        share_variables(model, state.identity, plan['other_identity'])
+            share_valid = (
+                int(self.identity[j]) == plan['other_identity']
+                and int(self.generation[j]) == plan['other_generation']
+            )
+            if share_valid and plan.get('consolidation_schema') == 12:
+                fam_i = int(self.family[i]) or state.identity
+                fam_j = int(self.family[j]) or plan['other_identity']
+                fam = min(fam_i, fam_j)
+                if archive is not None:
+                    archive.sync()
+                    self._commit_relation_edit(
+                        archive,
+                        slot_idx=i,
+                        identity=int(state.identity),
+                        edit_kind='share_relation_slot',
+                        clock=clock_now,
+                        payload={
+                            'other_identity': int(plan['other_identity']),
+                            'family': int(fam),
+                            'old_families': [int(fam_i), int(fam_j)],
+                            'support_episode_ids': ([int(x) for x in identities] if canonical else None),
+                            'last_use': clock_now,
+                        },
+                    )
+                    if hasattr(archive, '_law_family_cache'):
+                        archive._law_family_cache.clear()
+                if canonical:
+                    install_episode_ids(self, model, i, identities)
                 else:
-                    if canonical:install_episode_ids(self,model,j,identities)
-                    else:self._install_refs(j, refs)
-                    self.family[j] = self.family[i] = min(int(self.family[i]), int(self.family[j]))
-                    self.version[j] += 1
-                    self.reorganizations[i, 1] += 1
-                    if getattr(model,'joint_relation_update_revision',1)>=2:
-                        from scripts.ib_local.joint_relation_update import share_variables
-                        share_variables(model,state.identity,plan['other_identity'])
-                    archive = getattr(model, '_causal_archive', None)
-                    if archive is not None:
-                        self._commit_relation_edit(
-                            archive,
-                            slot_idx=i,
-                            identity=int(state.identity),
-                            edit_kind='share_relation_slot',
-                            clock=int(m.clock),
-                            payload={'other_identity': int(plan['other_identity']), 'family': int(self.family[i])},
-                        )
+                    self._install_refs(i, refs)
+                self.version[i] += 1
+                self.last_use[i] = clock_now
+                live_mask = (self.identity > 0) & ((self.family == fam_i) | (self.family == fam_j))
+                self.family[live_mask] = fam
+                self.version[j] += 1
+                self.reorganizations[i, 1] += 1
+                if getattr(model, 'joint_relation_update_revision', 1) >= 2:
+                    from scripts.ib_local.joint_relation_update import share_variables
+                    share_variables(model, state.identity, plan['other_identity'])
+            elif share_valid:
+                fam = min(int(self.family[i]), int(self.family[j]))
+                if archive is not None:
+                    self._commit_relation_edit(
+                        archive,
+                        slot_idx=i,
+                        identity=int(state.identity),
+                        edit_kind='share_relation_slot',
+                        clock=clock_now,
+                        payload={
+                            'other_identity': int(plan['other_identity']),
+                            'family': int(fam),
+                            'support_episode_ids': ([int(x) for x in identities] if canonical else None),
+                            'refs': (None if canonical else refs),
+                            'last_use': clock_now,
+                        },
+                    )
+                if canonical:
+                    install_episode_ids(self, model, i, identities)
+                    install_episode_ids(self, model, j, identities)
+                else:
+                    self._install_refs(i, refs)
+                    self._install_refs(j, refs)
+                self.version[i] += 1
+                self.last_use[i] = clock_now
+                self.family[j] = self.family[i] = fam
+                self.version[j] += 1
+                self.reorganizations[i, 1] += 1
+                if getattr(model, 'joint_relation_update_revision', 1) >= 2:
+                    from scripts.ib_local.joint_relation_update import share_variables
+                    share_variables(model, state.identity, plan['other_identity'])
+            else:
+                if archive is not None:
+                    self._commit_relation_edit(
+                        archive,
+                        slot_idx=i,
+                        identity=int(state.identity),
+                        edit_kind='update_relation_slot',
+                        clock=clock_now,
+                        payload={
+                            'support_episode_ids': ([int(x) for x in identities] if canonical else None),
+                            'refs': (None if canonical else refs),
+                            'last_use': clock_now,
+                        },
+                    )
+                if canonical:
+                    install_episode_ids(self, model, i, identities)
+                else:
+                    self._install_refs(i, refs)
+                self.version[i] += 1
+                self.last_use[i] = clock_now
+        else:
+            if archive is not None:
+                self._commit_relation_edit(
+                    archive,
+                    slot_idx=i,
+                    identity=int(state.identity),
+                    edit_kind='update_relation_slot',
+                    clock=clock_now,
+                    payload={
+                        'support_episode_ids': ([int(x) for x in identities] if canonical else None),
+                        'refs': (None if canonical else refs),
+                        'last_use': clock_now,
+                    },
+                )
+            if canonical:
+                install_episode_ids(self, model, i, identities)
+            else:
+                self._install_refs(i, refs)
+            self.version[i] += 1
+            self.last_use[i] = clock_now
+
         if canonical:
             from scripts.ib_local.relation_retention_use import commit as commit_use, filtered
-            use=getattr(updated,'retention_use',None)
-            if use is not None and plan.get('operation') == 'split':
-                use=replace(use,moments=())  # changed applicability starts neutral
-            commit_use(model,getattr(state,'retention_use',None),filtered(use,
-                [f'episode:{int(x)}' for x in self.support_episode_ids[i].tolist() if x>0]))
-            if plan.get('operation') == 'share' and getattr(updated,'retention_use',None) is not None:
+            use = getattr(updated, 'retention_use', None)
+            if use is not None and op == 'split':
+                use = replace(use, moments=())  # changed applicability starts neutral
+            commit_use(model, getattr(state, 'retention_use', None), filtered(use,
+                [f'episode:{int(x)}' for x in self.support_episode_ids[i].tolist() if x > 0]))
+            if op == 'share' and getattr(updated, 'retention_use', None) is not None:
                 from scripts.ib_local.relation_retention_use import load
-                other_use=load(model,f'relation:{int(self.identity[j])}:{int(self.generation[j])}')
-                commit_use(model,other_use,filtered(other_use,
-                    [f'episode:{int(x)}' for x in self.support_episode_ids[j].tolist() if x>0]))
+                other_use = load(model, f'relation:{int(self.identity[j])}:{int(self.generation[j])}')
+                commit_use(model, other_use, filtered(other_use,
+                    [f'episode:{int(x)}' for x in self.support_episode_ids[j].tolist() if x > 0]))
         return True
 
 

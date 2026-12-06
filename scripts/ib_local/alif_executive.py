@@ -702,18 +702,14 @@ def calm_sensory_piece(engine, directions) -> dict:
         lr_scale = float(st.get('calm_lr_scale', 1.0))
         extra_h = int(st.get('extra_hippocampal_steps', 0))
         from scripts.ib_local.revision_rules import Revision, revision_of
-        kappa = 0.0
-        open_mass = 0.0
+        local_open_mass = 0.0
         if revision_of(engine) >= Revision.GENERATIVE_DISCOVERY:
             arch = getattr(engine.model, '_causal_archive', None)
             if arch is not None:
-                from scripts.ib_local.relation_discovery import residual_compression_ratio
+                from scripts.ib_local.relation_discovery import predict_discovered_with_epistemic
                 s_enc = engine.model.encoder(features[-1:])
-                kappa, open_mass = residual_compression_ratio(engine.model, arch, source_enc=s_enc)
-        unexplained = max(0.0, min(1.0, 1.0 - kappa))
-        if open_mass <= 0.0 and unexplained < 1.0:
-            extra_h = int(round(extra_h * unexplained))
-            lr_scale = lr_scale * max(0.25, unexplained) if kappa > 0.0 else lr_scale
+                _, _, om_t = predict_discovered_with_epistemic(engine.model, arch, s_enc, s_enc)
+                local_open_mass = float(om_t.max().item()) if om_t.numel() > 0 else 0.0
         saved_lrs = None
         if abs(lr_scale - 1.0) > 1e-6:
             saved_lrs = [g['lr'] for g in engine.optimizer.param_groups]
@@ -728,17 +724,17 @@ def calm_sensory_piece(engine, directions) -> dict:
                     g['lr'] = orig_lr
 
         # Optional extra lightweight (~10 ms) hippocampal consolidation micro-steps:
-        # touches ONLY encoder / wood / transition / causal-relation parameters
-        # (BudgetedAdamW skips all 32 GDN layers where p.grad is None), restoring
-        # per-KB cumulative old-fact revision count on large calm windows.
+        # naturally skip once local anchor loss is already compressed (<= 1e-4).
         extra_h_done = 0
         if extra_h > 0 and anchor_scale > 0.0:
             outcome_w = float(getattr(engine, 'outcome_weight', 0.1))
             feat_det = features.detach()
             for _ in range(extra_h):
                 h_loss, h_info = hippocampal_anchor_loss(engine, feat_det)
-                if (h_info['wood_replay_samples'] + h_info['internal_transition_samples'] +
-                        h_info['causal_program_replay']) <= 0 or not h_loss.requires_grad:
+                if ((h_info['wood_replay_samples'] + h_info['internal_transition_samples'] +
+                     h_info['causal_program_replay']) <= 0
+                        or not h_loss.requires_grad
+                        or float(h_loss.detach().item()) <= 1e-4):
                     break
                 engine.optimizer.zero_grad(set_to_none=True)
                 ((outcome_w * anchor_scale) * h_loss).backward()
@@ -749,8 +745,7 @@ def calm_sensory_piece(engine, directions) -> dict:
                 step_optimizer(engine)
                 extra_h_done += 1
         anchor_diag['extra_hippocampal_steps_done'] = extra_h_done
-        anchor_diag['metabolic_compression'] = float(kappa)
-        anchor_diag['metabolic_open_mass'] = float(open_mass)
+        anchor_diag['local_open_mass'] = float(local_open_mass)
     finally:
         engine.model._question_context = old_q
 
@@ -768,7 +763,7 @@ def calm_sensory_piece(engine, directions) -> dict:
         piece_nll = float(ce.mean())
     burst_nll, burst_bytes = _peak_window_slice(ce, chunk, int(st['burst_window']))
     short_loss = float(diag['latent'])
-    eff_short_loss = short_loss * unexplained + open_mass * math.log(2)
+    eff_short_loss = short_loss + local_open_mass * math.log(2)
     p_rms = _momentum_rms(engine)
 
     # Compact rolling stumble excerpt for caregiver biofeedback mirroring (never read by body).

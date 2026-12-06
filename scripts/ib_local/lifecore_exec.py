@@ -14,6 +14,7 @@ import time
 from typing import Any, Callable
 
 import torch
+from torch.nn import functional as F
 
 
 class OutcomeStatus(str, Enum):
@@ -878,8 +879,32 @@ class LifecoreStore:
         self.records: dict[str, LifecoreObject] = {}
         self.history: dict[tuple[str, int], LifecoreObject] = {}
         self.usage_stats: dict[str, dict[str, Any]] = {}
+        self.uid_by_obj: dict[str, int] = {}
+        self.obj_by_uid: dict[int, str] = {}
+        self._next_uid: int = 1
         self._dependents: dict[str, set[str]] = {}
         self.last_invalidated_ids: set[str] = set()
+
+    def ensure_uid(self, obj_id: str, preferred_uid: int | None = None) -> int:
+        key = str(obj_id)
+        existing = self.uid_by_obj.get(key)
+        if existing is not None:
+            return existing
+        if preferred_uid is not None:
+            cand = int(preferred_uid)
+            if cand >= 1 and (cand not in self.obj_by_uid or self.obj_by_uid[cand] == key):
+                self.uid_by_obj[key] = cand
+                self.obj_by_uid[cand] = key
+                if cand >= self._next_uid:
+                    self._next_uid = cand + 1
+                return cand
+        uid = int(self._next_uid)
+        while uid in self.obj_by_uid:
+            uid += 1
+        self._next_uid = uid + 1
+        self.uid_by_obj[key] = uid
+        self.obj_by_uid[uid] = key
+        return uid
 
     def record_usage(self, obj_id: str, **updates: Any) -> dict[str, Any]:
         entry = self.usage_stats.setdefault(str(obj_id), {})
@@ -924,13 +949,18 @@ class LifecoreStore:
         metadata: dict[str, Any] | None = None,
     ) -> LifecoreObject:
         lc = lifecycle or LifecycleState()
+        meta = dict(metadata or {})
+        raw_uid = meta.get("lifecore_uid")
+        pref_uid = int(raw_uid) if isinstance(raw_uid, (int, float)) and int(raw_uid) >= 1 else None
+        uid = self.ensure_uid(obj_id, preferred_uid=pref_uid)
+        meta["lifecore_uid"] = uid
         bound_closure = replace(closure, obj_id=obj_id, version=int(version))
         obj = LifecoreObject(
             obj_id=obj_id,
             version=int(version),
             closure=bound_closure,
             lifecycle=lc,
-            metadata=dict(metadata or {}),
+            metadata=meta,
         )
         prev_ver_obj = self.history.get((obj_id, int(version)))
         if prev_ver_obj is not None:
@@ -940,7 +970,9 @@ class LifecoreStore:
                     "increment version instead of overwriting history"
                 )
             # Idempotent re-hydration or usage/residency update: preserve immutable history entry
-            head_obj = replace(prev_ver_obj, lifecycle=lc, metadata=dict(metadata or prev_ver_obj.metadata))
+            head_meta = dict(metadata or prev_ver_obj.metadata)
+            head_meta["lifecore_uid"] = uid
+            head_obj = replace(prev_ver_obj, lifecycle=lc, metadata=head_meta)
             self.records[obj_id] = head_obj
             self._index_dependencies(head_obj)
             return head_obj
@@ -1098,30 +1130,82 @@ def stage_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
             legacy_status=p.get("legacy_status", lc.legacy_status),
             reversal_count=int(p.get("reversal_count", lc.reversal_count)),
         )
+    elif edit.edit_kind == "update_relation_slot":
+        new_env = dict(cl.captured_env)
+        for key in (
+            "condition",
+            "generation",
+            "family",
+            "parent",
+            "last_use",
+            "program_cursor",
+            "reorganizations",
+            "support_episode_ids",
+            "refs",
+            "axes",
+            "bounds",
+            "signs",
+            "program_scores",
+            "program_score_valid",
+        ):
+            if key in p and p[key] is not None:
+                val = p[key]
+                new_env[key] = _freeze_captured_value(val)
+        cl = replace(cl, captured_env=new_env)
+        spawned_child = None
     elif edit.edit_kind == "split_relation_slot":
         new_env = dict(cl.captured_env)
         axes = list(new_env.get("axes", ()))
         bounds = list(new_env.get("bounds", ()))
         signs = list(new_env.get("signs", ()))
-        raw_ax = p["axis"]
-        ax = int(raw_ax) if isinstance(raw_ax, (int, float)) else _freeze_captured_value(raw_ax)
-        bd = float(p["bound"])
-        sg = float(p["sign"])
         prior_axes, prior_bounds, prior_signs = list(axes), list(bounds), list(signs)
-        axes.append(ax)
-        bounds.append(bd)
-        signs.append(sg)
-        new_env["axes"] = tuple(axes)
-        new_env["bounds"] = tuple(bounds)
-        new_env["signs"] = tuple(signs)
+        if "parent_condition" in p and p["parent_condition"] is not None:
+            new_env["condition"] = _freeze_captured_value(p["parent_condition"])
+        if "parent_support_episode_ids" in p and p["parent_support_episode_ids"] is not None:
+            new_env["support_episode_ids"] = _freeze_captured_value(p["parent_support_episode_ids"])
+        if "parent_refs" in p and p["parent_refs"] is not None:
+            new_env["refs"] = _freeze_captured_value(p["parent_refs"])
+        if "last_use" in p and p["last_use"] is not None:
+            new_env["last_use"] = int(p["last_use"])
+        if "parent_axes" in p and p["parent_axes"] is not None:
+            axes = [int(a) if isinstance(a, (int, float)) else _freeze_captured_value(a) for a in p["parent_axes"]]
+            bounds = [float(b) for b in p["parent_bounds"]]
+            signs = [float(s) for s in p["parent_signs"]]
+            new_env["axes"] = tuple(axes)
+            new_env["bounds"] = tuple(bounds)
+            new_env["signs"] = tuple(signs)
+        elif "axis" in p:
+            raw_ax = p["axis"]
+            ax = int(raw_ax) if isinstance(raw_ax, (int, float)) else _freeze_captured_value(raw_ax)
+            bd = float(p["bound"])
+            sg = float(p["sign"])
+            axes.append(ax)
+            bounds.append(bd)
+            signs.append(sg)
+            new_env["axes"] = tuple(axes)
+            new_env["bounds"] = tuple(bounds)
+            new_env["signs"] = tuple(signs)
+        if "parent_family" in p and p["parent_family"] is not None:
+            new_env["family"] = int(p["parent_family"])
+        if "parent_reorganizations" in p and p["parent_reorganizations"] is not None:
+            new_env["reorganizations"] = _freeze_captured_value(p["parent_reorganizations"])
         cl = replace(cl, captured_env=new_env)
         spawned_child = None
         if "child_identity" in p:
             cid = int(p["child_identity"])
             fam = int(new_env.get("family", new_env.get("identity", cid)))
-            c_axes = [*prior_axes, ax]
-            c_bounds = [*prior_bounds, bd]
-            c_signs = [*prior_signs, -sg]
+            if "child_axes" in p and p["child_axes"] is not None:
+                c_axes = [int(a) if isinstance(a, (int, float)) else _freeze_captured_value(a) for a in p["child_axes"]]
+                c_bounds = [float(b) for b in p["child_bounds"]]
+                c_signs = [float(s) for s in p["child_signs"]]
+            else:
+                raw_ax = p["axis"]
+                ax = int(raw_ax) if isinstance(raw_ax, (int, float)) else _freeze_captured_value(raw_ax)
+                bd = float(p["bound"])
+                sg = float(p["sign"])
+                c_axes = [*prior_axes, ax]
+                c_bounds = [*prior_bounds, bd]
+                c_signs = [*prior_signs, -sg]
             p_refs = (VersionRef(edit.target_id, int(cur.version), "pinned"),)
             child_cl = build_scoped_relation_closure(
                 cid,
@@ -1129,6 +1213,12 @@ def stage_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
                 c_bounds,
                 c_signs,
                 family=fam,
+                generation=int(p.get("child_generation", 1)),
+                parent=int(new_env.get("identity", 0)),
+                condition=p.get("child_condition"),
+                support_episode_ids=p.get("child_support_episode_ids"),
+                refs=p.get("child_refs"),
+                last_use=p.get("last_use"),
                 parent_refs=p_refs,
                 version=1,
             )
@@ -1147,6 +1237,9 @@ def stage_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
     elif edit.edit_kind == "share_relation_slot":
         new_env = dict(cl.captured_env)
         new_env["family"] = int(p.get("family", new_env.get("family", 0)))
+        for key in ("support_episode_ids", "refs", "reorganizations", "last_use"):
+            if key in p and p[key] is not None:
+                new_env[key] = _freeze_captured_value(p[key])
         if "other_identity" in p:
             new_env["shared_with"] = int(p["other_identity"])
             other_ref = VersionRef(f"rel_prog:{int(p['other_identity'])}", 1, "tracking")
@@ -1161,6 +1254,8 @@ def stage_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
         new_env = dict(cl.captured_env)
         sup_cnt = int(p.get("support", len(p.get("episode_ids", ()))))
         new_env["support_count"] = sup_cnt
+        if "episode_ids" in p and p["episode_ids"] is not None:
+            new_env["episode_ids"] = [int(x) for x in p["episode_ids"]]
         if "participant_id" in p and p["participant_id"] is not None:
             new_env["participant_id"] = str(p["participant_id"])
         if p.get("action_anchor") is not None:
@@ -1170,7 +1265,7 @@ def stage_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
     else:
         raise ValueError(f"unknown edit_kind: {edit.edit_kind}")
 
-    if edit.edit_kind not in ("split_relation_slot", "share_relation_slot", "bind_unknown_premise"):
+    if edit.edit_kind not in ("update_relation_slot", "split_relation_slot", "share_relation_slot", "bind_unknown_premise"):
         spawned_child = None
 
     new_version = int(cur.version) + 1
@@ -1233,6 +1328,16 @@ class PrimitiveRegistry:
 
     def register_defaults(self) -> None:
         self.register("get", lambda obj, key, default=None: obj.get(key, default) if isinstance(obj, dict) else getattr(obj, key, default))
+        self.register("has_key", lambda obj, key: bool(isinstance(obj, dict) and key in obj))
+        self.register("ctx_field", lambda ctx, key: ctx[key])
+        self.register("zeros_like_field", lambda ctx, key: torch.zeros_like(ctx[key]))
+        self.register("cone_halfspace_mask", _primitive_cone_halfspace_mask)
+        self.register("lowrank_bottleneck", _primitive_lowrank_bottleneck)
+        self.register("linear_lift", _primitive_linear_lift)
+        self.register("even_zeta", lambda h: F.normalize(h * (torch.sigmoid(h) - 0.5), dim=-1, eps=1e-6))
+        self.register("tanh_vec", lambda x: torch.tanh(x))
+        self.register("gate_mul", lambda a, b: F.normalize(a * b, dim=-1, eps=1e-6))
+        self.register("outcome_vec", _primitive_outcome_vec)
         self.register("eq", lambda a, b: bool(a == b))
         self.register("lt", lambda a, b: bool(a < b))
         self.register("gt", lambda a, b: bool(a > b))
@@ -1300,48 +1405,131 @@ def _extract_flat_tensor(x: Any) -> torch.Tensor:
     return torch.tensor([float(x)], dtype=torch.float32)
 
 
+def _extract_batch_tensor(x: Any, target_dim: int) -> torch.Tensor:
+    """Extract a (B, D) view for batched D_exec predicates without flattening B into D."""
+    if torch.is_tensor(x):
+        if x.ndim == 1:
+            return x.reshape(1, -1).to(dtype=torch.float32)
+        return x.reshape(-1, x.shape[-1]).to(dtype=torch.float32)
+    if isinstance(x, dict):
+        cands: list[torch.Tensor] = []
+        if "x" in x:
+            cands.append(_extract_batch_tensor(x["x"], target_dim))
+        if "source_enc" in x and "action_enc" in x:
+            s_t = _extract_batch_tensor(x["source_enc"], target_dim)
+            a_t = _extract_batch_tensor(x["action_enc"], target_dim)
+            cands.append(torch.cat((s_t, a_t), dim=-1))
+        if "psi" in x:
+            cands.append(_extract_batch_tensor(x["psi"], target_dim))
+        if "source_enc" in x:
+            cands.append(_extract_batch_tensor(x["source_enc"], target_dim))
+        for c in cands:
+            if c.shape[-1] == target_dim:
+                return c
+        for c in cands:
+            if c.shape[-1] >= target_dim:
+                return c
+        if cands:
+            return cands[0]
+    flat = _extract_flat_tensor(x)
+    return flat.reshape(1, -1)
+
+
+def _as_batch_bool(val: Any, ctx: Any) -> Any:
+    if isinstance(val, (bool, torch.Tensor)):
+        return val
+    return bool(val)
+
+
+def _primitive_cone_halfspace_mask(
+    x: Any,
+    mu: Any,
+    max_r2: float = 4.0,
+    min_cos: float = -1.0,
+    cuts: Any = (),
+) -> torch.Tensor:
+    """General ball + cosine-cone + halfspace-cut applicability mask over (B, D) coordinates."""
+    xt = x if torch.is_tensor(x) else torch.as_tensor(x, dtype=torch.float32)
+    if xt.ndim == 1:
+        xt = xt.unsqueeze(0)
+    mu_t = (mu if torch.is_tensor(mu) else torch.as_tensor(mu, dtype=xt.dtype)).to(device=xt.device, dtype=xt.dtype).reshape(1, -1)
+    dim = int(mu_t.shape[-1])
+    x_sub = xt[:, :dim]
+    diff = x_sub - mu_t
+    in_scope = diff.square().sum(dim=-1) <= max(1.0, float(max_r2) * 4.0)
+    cos_min = float(min_cos)
+    if cos_min > -0.99 and float(mu_t.norm().item()) > 1e-6:
+        cos_sim = F.cosine_similarity(x_sub, mu_t.expand_as(x_sub), dim=-1)
+        in_scope = in_scope & (cos_sim >= cos_min)
+    for cut in (cuts or ()):
+        c_raw = cut["center"] if isinstance(cut, dict) else cut[0]
+        n_raw = cut["normal"] if isinstance(cut, dict) else cut[1]
+        c_t = (c_raw if torch.is_tensor(c_raw) else torch.as_tensor(c_raw, dtype=xt.dtype)).to(device=xt.device, dtype=xt.dtype).reshape(1, -1)
+        n_t = (n_raw if torch.is_tensor(n_raw) else torch.as_tensor(n_raw, dtype=xt.dtype)).to(device=xt.device, dtype=xt.dtype).reshape(-1)
+        k = int(n_t.numel())
+        signed = ((x_sub[:, :k] - c_t[:, :k]) * n_t[None, :]).sum(dim=-1)
+        in_scope = in_scope & (signed > 0.0)
+    return in_scope
+
+
+def _primitive_lowrank_bottleneck(
+    x: Any, mu: Any, u_in: Any, theta: Any, b_out: Any
+) -> torch.Tensor:
+    """General linear low-rank bottleneck map: ((x[:,:d] - mu) @ u_in) @ theta + b_out."""
+    xt = x if torch.is_tensor(x) else torch.as_tensor(x, dtype=torch.float32)
+    if xt.ndim == 1:
+        xt = xt.unsqueeze(0)
+    mu_t = (mu if torch.is_tensor(mu) else torch.as_tensor(mu, dtype=xt.dtype)).to(device=xt.device, dtype=xt.dtype).reshape(1, -1)
+    u_t = (u_in if torch.is_tensor(u_in) else torch.as_tensor(u_in, dtype=xt.dtype)).to(device=xt.device, dtype=xt.dtype)
+    th_t = (theta if torch.is_tensor(theta) else torch.as_tensor(theta, dtype=xt.dtype)).to(device=xt.device, dtype=xt.dtype)
+    b_t = (b_out if torch.is_tensor(b_out) else torch.as_tensor(b_out, dtype=xt.dtype)).to(device=xt.device, dtype=xt.dtype).reshape(1, -1)
+    dim = int(mu_t.shape[-1])
+    z = (xt[:, :dim] - mu_t) @ u_t
+    return z @ th_t + b_t
+
+
+def _primitive_linear_lift(coords: Any, v_out: Any) -> torch.Tensor:
+    """General linear decoder lift: coords @ v_out.T."""
+    ct = coords if torch.is_tensor(coords) else torch.as_tensor(coords, dtype=torch.float32)
+    vt = (v_out if torch.is_tensor(v_out) else torch.as_tensor(v_out, dtype=ct.dtype)).to(device=ct.device, dtype=ct.dtype)
+    return ct @ vt.T
+
+
+def _primitive_outcome_vec(out: Any) -> Any:
+    """Extract the shift vector from a tensor, nested Pair, or WeightedDist outcome."""
+    if torch.is_tensor(out):
+        return out
+    if isinstance(out, WeightedDist):
+        return out.weighted_integral()
+    if isinstance(out, tuple) and len(out) > 0:
+        return _primitive_outcome_vec(out[0])
+    if isinstance(out, dict) and "shift" in out:
+        return out["shift"]
+    return out
+
+
 def _primitive_latent_halfspace_allow(
     x: Any, center: Any, normal: Any, threshold: float = 0.0
-) -> bool:
-    """Native latent half-space guard predicate (S02 learning-rule refinement)."""
+) -> bool | torch.Tensor:
+    """Native latent half-space guard predicate (supports both scalar/1-row bool and (B,) tensor)."""
     vc_raw = center if torch.is_tensor(center) else torch.as_tensor(center, dtype=torch.float32)
     vc = vc_raw.reshape(-1).to(dtype=torch.float32)
     vn_raw = normal if torch.is_tensor(normal) else torch.as_tensor(normal, dtype=torch.float32)
     vn = vn_raw.reshape(-1).to(dtype=torch.float32)
-    vx = None
-    if isinstance(x, dict):
-        cands = []
-        if "x" in x:
-            cands.append(_extract_flat_tensor(x["x"]))
-        if "source_enc" in x and "action_enc" in x:
-            cands.append(
-                torch.cat(
-                    (_extract_flat_tensor(x["source_enc"]), _extract_flat_tensor(x["action_enc"])),
-                    dim=0,
-                )
-            )
-        if "psi" in x:
-            cands.append(_extract_flat_tensor(x["psi"]))
-        if "source_enc" in x:
-            cands.append(_extract_flat_tensor(x["source_enc"]))
-        for c in cands:
-            if c.numel() == vc.numel():
-                vx = c
-                break
-        if vx is None and cands:
-            vx = cands[0]
-    if vx is None:
-        vx = _extract_flat_tensor(x)
-    if vx.numel() != vc.numel() and isinstance(x, (tuple, list)):
+    vx = _extract_batch_tensor(x, int(vc.numel()))
+    if vx.shape[-1] != vc.numel() and isinstance(x, (tuple, list)):
         for item in x:
-            cand = _extract_flat_tensor(item)
-            if cand.numel() == vc.numel():
+            cand = _extract_batch_tensor(item, int(vc.numel()))
+            if cand.shape[-1] == vc.numel():
                 vx = cand
                 break
     vc = vc.to(device=vx.device, dtype=vx.dtype)
     vn = vn.to(device=vx.device, dtype=vx.dtype)
-    score = float(((vx[: vc.numel()] - vc) * vn).sum().item())
-    return bool(score >= float(threshold))
+    scores = ((vx[:, : vc.numel()] - vc[None, :]) * vn[None, :]).sum(dim=-1)
+    mask = scores >= float(threshold)
+    if mask.numel() == 1:
+        return bool(mask[0].item())
+    return mask
 
 
 def _primitive_scope_halfspaces_allow(
@@ -1397,14 +1585,48 @@ def build_scoped_relation_closure(
     signs: list[float] | tuple[float, ...],
     *,
     family: int | None = None,
+    generation: int = 1,
+    parent: int = 0,
+    condition: Any = None,
+    program_scores: Any = None,
+    program_score_valid: Any = None,
+    program_cursor: int = 0,
+    reorganizations: Any = None,
+    support_episode_ids: Any = None,
+    refs: Any = None,
+    last_use: int | None = None,
     parent_refs: tuple[VersionRef, ...] = (),
     version: int = 1,
 ) -> ClosureVal:
-    """Executable D_exec scope guard closure for GenerativeBank relation identities."""
+    """Executable D_exec canonical relation closure carrying full scope & generative spec."""
     frozen_axes = tuple(
         int(a) if isinstance(a, (int, float)) else _freeze_captured_value(a)
         for a in axes
     )
+    env: dict[str, Any] = {
+        "identity": int(identity),
+        "generation": int(generation),
+        "family": int(family if family is not None else identity),
+        "parent": int(parent),
+        "axes": frozen_axes,
+        "bounds": tuple(float(b) for b in bounds),
+        "signs": tuple(float(s) for s in signs),
+        "program_cursor": int(program_cursor),
+    }
+    if condition is not None:
+        env["condition"] = _freeze_captured_value(condition)
+    if program_scores is not None:
+        env["program_scores"] = _freeze_captured_value(program_scores)
+    if program_score_valid is not None:
+        env["program_score_valid"] = _freeze_captured_value(program_score_valid)
+    if reorganizations is not None:
+        env["reorganizations"] = _freeze_captured_value(reorganizations)
+    if support_episode_ids is not None:
+        env["support_episode_ids"] = _freeze_captured_value(support_episode_ids)
+    if refs is not None:
+        env["refs"] = _freeze_captured_value(refs)
+    if last_use is not None:
+        env["last_use"] = int(last_use)
     return ClosureVal(
         param="ctx",
         body=Guard(
@@ -1415,13 +1637,7 @@ def build_scoped_relation_closure(
             then_term=Value(True),
             else_term=Value(False),
         ),
-        captured_env={
-            "identity": int(identity),
-            "family": int(family if family is not None else identity),
-            "axes": frozen_axes,
-            "bounds": tuple(float(b) for b in bounds),
-            "signs": tuple(float(s) for s in signs),
-        },
+        captured_env=env,
         version_refs=parent_refs,
         obj_id=f"rel_prog:{int(identity)}",
         version=int(version),
@@ -1701,6 +1917,39 @@ def _eval_weighted_dist(
     )
 
 
+def _zero_like_outcome(val: Any) -> Any:
+    if torch.is_tensor(val):
+        return torch.zeros_like(val)
+    if isinstance(val, tuple):
+        return tuple(_zero_like_outcome(v) for v in val)
+    if isinstance(val, list):
+        return [_zero_like_outcome(v) for v in val]
+    return None
+
+
+def _combine_guard_outcomes(mask: torch.Tensor, then_out: Any, else_out: Any) -> Any:
+    """Elementwise batched conditional muxing over tensors or tuples of tensors."""
+    if torch.is_tensor(then_out) and torch.is_tensor(else_out):
+        b_len = int(mask.numel())
+        t_out = then_out
+        e_out = else_out.to(device=t_out.device, dtype=t_out.dtype)
+        if t_out.ndim == 1 and not (t_out.dtype == torch.bool and t_out.numel() == b_len):
+            t_out = t_out.unsqueeze(0).expand(b_len, -1)
+        if e_out.ndim == 1 and not (e_out.dtype == torch.bool and e_out.numel() == b_len):
+            e_out = e_out.unsqueeze(0).expand(b_len, -1)
+        m = mask.to(device=t_out.device, dtype=torch.bool)
+        if m.ndim == 1 and t_out.ndim >= 2:
+            m = m.reshape(-1, *([1] * (t_out.ndim - 1)))
+        return torch.where(m, t_out, e_out)
+    if isinstance(then_out, tuple) and isinstance(else_out, tuple) and len(then_out) == len(else_out):
+        return tuple(_combine_guard_outcomes(mask, a, b) for a, b in zip(then_out, else_out))
+    if isinstance(then_out, list) and isinstance(else_out, list) and len(then_out) == len(else_out):
+        return [_combine_guard_outcomes(mask, a, b) for a, b in zip(then_out, else_out)]
+    if torch.is_tensor(then_out) and else_out is None:
+        return _combine_guard_outcomes(mask, then_out, torch.zeros_like(then_out))
+    raise TypeError(f"cannot mux Guard outcomes of types {type(then_out).__name__} and {type(else_out).__name__}")
+
+
 def eval_term(
     term: Term,
     env: dict[str, Any] | None = None,
@@ -1828,6 +2077,31 @@ def eval_term(
         trace.extend(pres.trace)
         if pres.status != OutcomeStatus.OK:
             return _finish(replace(pres, trace=tuple(trace)))
+        if torch.is_tensor(pres.outcome) and pres.outcome.numel() > 1:
+            mask_b = pres.outcome.reshape(-1).to(dtype=torch.bool)
+            if bool(mask_b.all().item()):
+                tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+                trace.extend(tres.trace)
+                return _finish(replace(tres, trace=tuple(trace), spent=pres.spent + tres.spent))
+            if bool((~mask_b).all().item()):
+                if term.else_term is not None:
+                    eres = eval_term(term.else_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+                    trace.extend(eres.trace)
+                    return _finish(replace(eres, trace=tuple(trace), spent=pres.spent + eres.spent))
+                return _finish(EvalResult(outcome=None, status=OutcomeStatus.PARTIAL_FAILURE, trace=tuple(trace), spent=pres.spent, failure_mass=1.0))
+            tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+            trace.extend(tres.trace)
+            if tres.status != OutcomeStatus.OK:
+                return _finish(replace(tres, trace=tuple(trace), spent=pres.spent + tres.spent))
+            if term.else_term is None:
+                muxed = _combine_guard_outcomes(mask_b, tres.outcome, _zero_like_outcome(tres.outcome))
+                return _finish(EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=tuple(trace), spent=pres.spent + tres.spent))
+            eres = eval_term(term.else_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+            trace.extend(eres.trace)
+            if eres.status != OutcomeStatus.OK:
+                return _finish(replace(eres, trace=tuple(trace), spent=pres.spent + tres.spent + eres.spent))
+            muxed = _combine_guard_outcomes(mask_b, tres.outcome, eres.outcome)
+            return _finish(EvalResult(outcome=muxed, status=OutcomeStatus.OK, trace=tuple(trace), spent=pres.spent + tres.spent + eres.spent))
         if _as_bool_scalar(pres.outcome):
             tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
             trace.extend(tres.trace)

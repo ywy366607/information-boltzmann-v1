@@ -989,6 +989,7 @@ def commit(engine, row):
         from scripts.ib_local.lifecore_change import (
             commit_lifecore_change,
             get_lifecore_store,
+            hydrate_lifecore_object,
             persist_lifecore_object,
         )
         from scripts.ib_local.lifecore_exec import (
@@ -999,6 +1000,8 @@ def commit(engine, row):
 
         store = get_lifecore_store(archive)
         u_key = str(identity) if str(identity).startswith('unknown:') else f'unknown:{identity}'
+        if u_key not in store.records:
+            hydrate_lifecore_object(archive, store, u_key)
         part_id = str(
             engine._shared_question_receipt.get('participant_id')
             or getattr(engine, '_current_target_participant', None)

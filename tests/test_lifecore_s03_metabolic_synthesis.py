@@ -334,7 +334,7 @@ def test_unified_structural_commit_and_autonomous_higher_order_discovery_with_li
     assert rec is not None
     assert "dexec_closure" in rec
     assert "mu_in" not in rec
-    assert "higher_order_guard" in rec.get("supported_roles", ())
+    assert "piecewise_guard" in rec.get("supported_roles", ())
 
     # Evaluate discovered native Guard closure on unseen positive & negative regimes (x_0=0.2 > 0 yet < 1.0!)
     q_pos = torch.zeros(1, d); q_pos[0, 0] = 2.2; q_pos[0, 1] = 1.0
@@ -427,11 +427,11 @@ def test_s03_cross_organ_degree_of_freedom_release_gdn_workset_planning_alif(tmp
     store = get_lifecore_store(arch)
     assert float(store.usage_stats["disc_rel:gdn_1"]["gdn_read_credit"]) == pytest.approx(3.0, abs=1e-5)
 
-    # Verify RootLatentPlanning calibration stride extends cleanly from 1/(1-kappa) on compressed domains
+    # Verify RootLatentPlanning keeps fixed periodic calibration without global kappa distortion
     configure_rlp(engine, full_search_every=4, teacher_cal_every=4)
     st_rlp = engine.root_latent_planning_state
     st_rlp["teacher_checks_seen"] = 10
-    st_rlp["teacher_decisions"] = 4  # normal cal stride=4 would run 2 teachers, stretched stride=16 skips to 0!
+    st_rlp["teacher_decisions"] = 5  # non-calibration tick: margin is large -> teacher_budget == 0
     b_relaxed = teacher_budget(engine, [{"priority": 0.1}], torch.tensor([10.0, 0.0]), default_budget=2)
     assert b_relaxed == 0
 
@@ -460,7 +460,7 @@ def test_s03_cross_organ_degree_of_freedom_release_gdn_workset_planning_alif(tmp
     assert float(d_match["open_mass"][0]) == pytest.approx(0.5, abs=1e-5)
     assert "open_mass" not in d_other  # orthogonal action anchor stays neutral!
 
-    st_rlp["teacher_decisions"] = 4
+    st_rlp["teacher_decisions"] = 5
     b_open = teacher_budget(engine, [{"priority": 0.1}], torch.tensor([10.0, 0.0]), default_budget=2)
     assert b_open == 2
     arch.db.close()

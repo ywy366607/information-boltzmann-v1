@@ -518,14 +518,16 @@ class CausalArchive:
         def visit(value):
             if is_dataclass(value) and hasattr(value, 'identity') and hasattr(value, 'slots'):
                 relations.add(int(value.identity))
-                episodes.update(value.slots[value.valid].detach().cpu().tolist())
+                m_ep = value.valid & (value.slots >= 0)
+                episodes.update(value.slots[m_ep].detach().cpu().tolist())
             elif isinstance(value, dict):
                 if isinstance(value.get('slot'), int) and value['slot'] >= 0:
                     episodes.add(value['slot'])
                 if torch.is_tensor(value.get('slots')):
                     slots = value['slots']
                     valid = value.get('valid', torch.ones_like(slots, dtype=torch.bool))
-                    episodes.update(slots[valid].detach().cpu().reshape(-1).tolist())
+                    m_ep = valid & (slots >= 0)
+                    episodes.update(slots[m_ep].detach().cpu().reshape(-1).tolist())
                 for v in value.values():
                     visit(v)
             elif isinstance(value, (list, tuple)):

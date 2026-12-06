@@ -48,6 +48,37 @@ def ensure_tables(archive) -> None:
 def _load_records(archive, *, active_only: bool = True) -> list[dict]:
     if archive is None:
         return []
+    if getattr(archive, '_meta', None) is not None:
+        try:
+            if int(archive._meta('lifecore_schema', 0) or 0) >= 4:
+                from scripts.ib_local.lifecore_change import get_lifecore_store
+
+                store = get_lifecore_store(archive)
+                out = []
+                for rid, obj in sorted(store.records.items()):
+                    if not rid.startswith('disc_rel:'):
+                        continue
+                    rec = dict(obj.metadata or {})
+                    rec.setdefault('id', rid)
+                    rec.setdefault('version', int(obj.version))
+                    lc = obj.lifecycle
+                    if lc.support_state == 'falsified' or lc.legacy_status == 'revoked':
+                        st_str = 'revoked'
+                    elif lc.call_worth == 'deferred_uneconomical':
+                        st_str = 'deferred'
+                    else:
+                        st_str = 'active'
+                    rec['status'] = st_str
+                    rec['lifecycle'] = lc.to_dict()
+                    if obj.closure is not None and 'dexec_closure' not in rec:
+                        rec['dexec_closure'] = obj.closure.to_dict()
+                    if active_only and st_str != 'active':
+                        continue
+                    out.append(rec)
+                out.sort(key=lambda r: (int(r.get('created_clock', 0)), str(r['id'])))
+                return out
+        except Exception:
+            pass
     ensure_tables(archive)
     changes = int(archive.db.total_changes)
     cache = getattr(archive, '_discovered_relations_cache', None)
@@ -209,10 +240,13 @@ def record_lifecycle_from_dict(rec: dict):
     """Map a discovered_relations payload to the four orthogonal Lifecore axes."""
     from scripts.ib_local.lifecore_exec import LifecycleState, VersionRef
 
+    legacy_status = str(rec.get('status', 'active'))
     raw_lc = rec.get('lifecycle')
     if isinstance(raw_lc, dict):
-        return LifecycleState.from_dict(raw_lc)
-    legacy_status = str(rec.get('status', 'active'))
+        parsed = LifecycleState.from_dict(raw_lc)
+        # Honor direct legacy status mutations (e.g. 'revoked' transition) when explicit
+        if legacy_status != 'revoked' or parsed.legacy_status == 'revoked':
+            return parsed
     rev_count = int(rec.get('reversal_count', 0))
     cum_gain = float(rec.get('cumulative_post_gain', 0.0))
     post_uses = int(rec.get('post_uses', 0))
@@ -241,10 +275,12 @@ def record_lifecycle_from_dict(rec: dict):
 
 
 def compile_discovered_record_to_dexec(rec: dict):
-    """Compile a legacy 6-slice record OR deserialize a native D_exec record into a ClosureVal."""
+    """Compile a legacy 6-slice record OR deserialize a native D_exec record into a pure D_exec ClosureVal."""
     from scripts.ib_local.lifecore_exec import (
+        Bind,
         ClosureVal,
         Guard,
+        Pair,
         PortValTy,
         Primitive,
         Value,
@@ -258,8 +294,36 @@ def compile_discovered_record_to_dexec(rec: dict):
         return raw_cl if isinstance(raw_cl, ClosureVal) else value_from_dict(raw_cl)
 
     refs = tuple(VersionRef(str(pid), 1, pin_mode='tracking') for pid in (rec.get('parent_ids') or ()))
-    rec_meta = {
-        'id': str(rec['id']),
+    psi_t = Primitive('ctx_field', (Var('ctx'), Value('psi')))
+    mask_t = Primitive(
+        'cone_halfspace_mask',
+        (psi_t, Var('mu_in'), Var('max_radius_sq'), Var('min_cos'), Var('scope_cuts')),
+    )
+    coords_t = Primitive(
+        'lowrank_bottleneck',
+        (psi_t, Var('mu_in'), Var('u_in'), Var('theta'), Var('b_out')),
+    )
+    zero_shift = Primitive('zeros_like_field', (Var('ctx'), Value('source_enc')))
+    shift_t = Primitive('linear_lift', (Var('_c'), Var('v_out')))
+    zero_coords = Primitive('mul', (Var('_c'), Value(0.0)))
+    body = Bind(
+        coords_t,
+        '_c',
+        Bind(
+            mask_t,
+            '_m',
+            Guard(
+                pred_term=Var('_m'),
+                then_term=Pair(Pair(shift_t, Var('_c')), Var('_m')),
+                else_term=Pair(Pair(zero_shift, zero_coords), Var('_m')),
+            ),
+            bind_mode='monadic',
+        ),
+        bind_mode='monadic',
+    )
+    captured = {
+        'record_id': str(rec['id']),
+        'comp_slot': int(rec.get('comp_slot', -1)),
         'mu_in': list(rec['mu_in']),
         'u_in': rec['u_in'],
         'theta': rec['theta'],
@@ -268,18 +332,11 @@ def compile_discovered_record_to_dexec(rec: dict):
         'max_radius_sq': float(rec.get('max_radius_sq', 4.0)),
         'min_cos': float(rec.get('min_cos', -1.0)),
         'scope_cuts': list(rec.get('scope_cuts', ())),
-        'comp_slot': int(rec.get('comp_slot', -1)),
-        'parent_ids': list(rec.get('parent_ids') or ()),
     }
-    body = Guard(
-        pred_term=Primitive('_disc_parents_ok', (Var('ctx'), Value(refs))),
-        then_term=Primitive('_disc_eval_legacy', (Var('ctx'), Value(rec_meta))),
-        else_term=Primitive('_disc_eval_masked', (Var('ctx'), Value(rec_meta))),
-    )
     return ClosureVal(
         param='ctx',
         body=body,
-        captured_env={'record_id': str(rec['id']), 'comp_slot': int(rec.get('comp_slot', -1))},
+        captured_env=captured,
         version_refs=refs,
         obj_id=str(rec['id']),
         version=int(rec.get('version', 1)),
@@ -298,8 +355,10 @@ def register_dexec_law(
     metadata: dict | None = None,
 ) -> dict:
     """Persist a native higher-order D_exec ClosureVal into discovered_relations + lifecore_object_versions."""
+    from dataclasses import replace as _dc_replace
     from scripts.ib_local.lifecore_exec import LifecycleState, value_to_dict
 
+    bound_closure = _dc_replace(closure, obj_id=str(obj_id), version=int(closure.version))
     lc = lifecycle or LifecycleState()
     if lc.support_state == 'falsified':
         status = 'revoked'
@@ -310,13 +369,13 @@ def register_dexec_law(
     rec = dict(metadata or {})
     rec.update(
         id=str(obj_id),
-        version=int(closure.version),
+        version=int(bound_closure.version),
         created_clock=int(created_clock),
         touched_clock=int(created_clock if touched_clock is None else touched_clock),
         status=status,
         lifecycle=lc.to_dict(),
-        parent_ids=[r.obj_id for r in lc.parent_refs] if lc.parent_refs else [r.obj_id for r in closure.version_refs],
-        dexec_closure=value_to_dict(closure),
+        parent_ids=[r.obj_id for r in lc.parent_refs] if lc.parent_refs else [r.obj_id for r in bound_closure.version_refs],
+        dexec_closure=value_to_dict(bound_closure),
     )
     _save_record(archive, rec)
     return rec
@@ -329,6 +388,7 @@ def run_discovered_dexec_fold(
     action_enc: torch.Tensor,
     *,
     exclude_id: str | None = None,
+    force_eval_id: str | None = None,
     write_policy: str = 'overwrite_zero_out_of_scope',
     strict_legacy_revocation: bool | None = None,
     return_all: bool = False,
@@ -420,56 +480,7 @@ def run_discovered_dexec_fold(
     traces: list[dict] = []
 
     reg = PrimitiveRegistry()
-    reg.register(
-        '_disc_parents_ok',
-        lambda ctx, parent_refs: all(
-            store.resolve(ref, strict_legacy_revocation=strict_legacy_revocation)[1] == OutcomeStatus.OK
-            for ref in parent_refs
-        ),
-    )
-
-    def _eval_legacy_rec(ctx, rec_meta, *, masked: bool):
-        psi = ctx['psi']
-        if masked:
-            in_scope = torch.zeros(n, device=psi.device, dtype=torch.bool)
-        else:
-            in_scope = _scope_mask(psi, rec_meta)
-        rid = str(rec_meta['id'])
-        obj = store.records.get(rid)
-        cache_key = (str(psi.device), str(psi.dtype))
-        cached = obj.compiled_cache.get(cache_key) if obj is not None else None
-        if cached is None:
-            tensors = (
-                psi.new_tensor(rec_meta['mu_in']).reshape(1, -1),
-                psi.new_tensor(rec_meta['u_in']),
-                psi.new_tensor(rec_meta['theta']),
-                psi.new_tensor(rec_meta['b_out']).reshape(1, -1),
-                psi.new_tensor(rec_meta['v_out']),
-            )
-            if obj is not None:
-                obj.compiled_cache[cache_key] = tensors
-        else:
-            tensors = cached
-        mu_in, u_in, theta, b_out, v_out = tensors
-        z = (psi[:, :mu_in.shape[-1]] - mu_in) @ u_in
-        coords = z @ theta + b_out
-        mask_f = in_scope[:, None].to(source_enc.dtype)
-        shift = (coords @ v_out.T) * mask_f
-        coords_masked = coords * mask_f
-        return {
-            'record': rec_meta,
-            'psi': psi,
-            'in_scope': in_scope,
-            'shift': shift,
-            'coords': coords,
-            'coords_masked': coords_masked,
-            'comp_slot': int(rec_meta.get('comp_slot', -1)),
-        }
-
-    reg.register('_disc_eval_legacy', lambda ctx, rec_meta: _eval_legacy_rec(ctx, rec_meta, masked=False))
-    reg.register('_disc_eval_masked', lambda ctx, rec_meta: _eval_legacy_rec(ctx, rec_meta, masked=True))
-
-    fold_budget = Budget(max_steps=max(256, len(filtered) * 16 + 64))
+    fold_budget = Budget(max_steps=max(256, len(filtered) * 32 + 64))
     needed_by_active_child: set[str] = set()
     for r in filtered:
         r_obj = store.records.get(str(r['id']))
@@ -501,7 +512,7 @@ def run_discovered_dexec_fold(
         obj = store.records[rid]
         cl = obj.closure
         comp_slot = int(rec.get('comp_slot', cl.captured_env.get('comp_slot', -1)))
-        is_deferred = obj.lifecycle.call_worth == 'deferred_uneconomical'
+        is_deferred = (obj.lifecycle.call_worth == 'deferred_uneconomical') and (rid != force_eval_id)
         is_falsified = obj.lifecycle.support_state == 'falsified'
 
         if is_falsified or (is_deferred and rid not in needed_by_active_child):
@@ -531,6 +542,35 @@ def run_discovered_dexec_fold(
                 out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
                 if step_res.status == OutcomeStatus.OPEN_PREMISE and isinstance(step_res.outcome, dict):
                     out_dict['open_premise'] = step_res.outcome
+            elif (
+                isinstance(step_res.outcome, tuple)
+                and len(step_res.outcome) == 2
+                and isinstance(step_res.outcome[0], tuple)
+                and len(step_res.outcome[0]) == 2
+                and torch.is_tensor(step_res.outcome[0][0])
+            ):
+                (shift_raw, coords_m), in_scope_raw = step_res.outcome
+                shift = shift_raw.to(source_enc)
+                if shift.ndim == 1:
+                    shift = shift.unsqueeze(0).expand_as(source_enc)
+                in_scope = in_scope_raw.reshape(-1).to(device=source_enc.device, dtype=torch.bool)
+                if coords_m is not None and 0 <= comp_slot < COMP_WIDTH:
+                    r_dim = min(COMP_RANK, coords_m.shape[-1])
+                    if comp_slot + r_dim <= COMP_WIDTH:
+                        if write_policy == 'overwrite_zero_out_of_scope':
+                            cur_comp = cur_comp.clone()
+                            cur_comp[:, comp_slot:comp_slot + r_dim] = (coords_m[:, :r_dim] * in_scope[:, None].to(cur_comp.dtype))
+                        elif bool(in_scope.any().item()):
+                            cur_comp = cur_comp.clone()
+                            cur_comp[:, comp_slot:comp_slot + r_dim] = torch.where(
+                                in_scope[:, None],
+                                coords_m[:, :r_dim].to(cur_comp.dtype),
+                                cur_comp[:, comp_slot:comp_slot + r_dim],
+                            )
+                if is_deferred:
+                    shift = torch.zeros_like(source_enc)
+                    in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
             elif isinstance(step_res.outcome, dict) and 'shift' in step_res.outcome:
                 out_dict = dict(step_res.outcome)
                 shift = out_dict['shift']
@@ -607,6 +647,20 @@ def run_discovered_dexec_fold(
                 cur_comp = _zero_comp_slot(cur_comp, comp_slot)
                 out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'raw_outcome': step_res.outcome}
 
+            if not is_deferred:
+                st_u = store.usage_stats.get(rid, {})
+                n_ex = int(st_u.get('exec_count', 0)) + 1
+                s_tot = int(st_u.get('total_eval_steps', 0)) + int(step_res.spent.eval_steps)
+                o_tot = int(st_u.get('total_tensor_ops', 0)) + int(step_res.spent.tensor_ops)
+                store.record_usage(
+                    rid,
+                    exec_count=n_ex,
+                    total_eval_steps=s_tot,
+                    total_tensor_ops=o_tot,
+                    mean_eval_steps=float(s_tot) / float(n_ex),
+                    mean_tensor_ops=float(o_tot) / float(n_ex),
+                )
+
         if return_all:
             trace_entry = dict(
                 record=rec,
@@ -669,6 +723,66 @@ def evaluate_relations(
 
 
 @torch.no_grad()
+def evaluate_single_law(
+    model,
+    store,
+    law_obj,
+    source_enc: torch.Tensor,
+    action_enc: torch.Tensor,
+    *,
+    include_deferred: bool = False,
+) -> torch.Tensor:
+    """Evaluate strictly ONE Lifecore law's own output shift (resolving only its transitive parents cleanly)."""
+    if source_enc.numel() == 0 or law_obj is None:
+        return torch.zeros_like(source_enc)
+
+    ordered: list[str] = []
+    seen: set[str] = set()
+
+    def _visit(oid: str) -> None:
+        if oid in seen:
+            return
+        seen.add(oid)
+        obj = store.records.get(oid)
+        if obj is None:
+            return
+        for ref in (*obj.closure.version_refs, *obj.lifecycle.parent_refs):
+            _visit(str(ref.obj_id))
+        ordered.append(oid)
+
+    _visit(str(law_obj.obj_id))
+    recs: list[dict] = []
+    for oid in ordered:
+        obj = store.records.get(oid)
+        if obj is None:
+            continue
+        r = dict(obj.metadata or {})
+        r.setdefault('id', oid)
+        r['version'] = int(obj.version)
+        r['dexec_closure'] = obj.closure
+        r['lifecycle'] = obj.lifecycle.to_dict()
+        r['status'] = (
+            'revoked' if obj.lifecycle.support_state == 'falsified'
+            else ('deferred' if obj.lifecycle.call_worth == 'deferred_uneconomical' else 'active')
+        )
+        recs.append(r)
+    if not recs:
+        return torch.zeros_like(source_enc)
+    _, _, _, _, traces = run_discovered_dexec_fold(
+        model,
+        recs,
+        source_enc,
+        action_enc,
+        force_eval_id=(str(law_obj.obj_id) if include_deferred else None),
+        write_policy='overwrite_zero_out_of_scope',
+        return_all=True,
+    )
+    if not traces:
+        return torch.zeros_like(source_enc)
+    return traces[-1]['shift']
+
+
+@torch.no_grad()
 def predict_discovered(model, archive, source_enc: torch.Tensor, action_enc: torch.Tensor, *,
                        exclude_id: str | None = None) -> torch.Tensor:
     if getattr(model, '_isolate_discovered_relations', False) or archive is None or source_enc.numel() == 0:
@@ -706,7 +820,8 @@ def predict_discovered_with_epistemic(
         if oid.startswith('unknown:')
         and o.lifecycle.call_worth == 'callable'
         and o.lifecycle.support_state in ('supported', 'scoped')
-    ]
+        and o.lifecycle.residency == 'hot'
+    ][:16]
     if not records and not unknown_objs:
         return torch.zeros_like(source_enc), zeros_var, zeros_open
 
@@ -771,7 +886,8 @@ def residual_compression_ratio(
         if rid.startswith('unknown:')
         and o.lifecycle.call_worth == 'callable'
         and o.lifecycle.support_state in ('supported', 'scoped')
-    ]
+        and o.lifecycle.residency == 'hot'
+    ][:16]
     if not active_laws and not open_unknowns:
         return 0.0, 0.0
 
@@ -1048,6 +1164,272 @@ def _next_comp_slot(records: list[dict]) -> int:
     return int(records[0].get('comp_slot', 0))
 
 
+def _propose_from_dexec_grammar(
+    model,
+    store,
+    s: torch.Tensor,
+    a: torch.Tensor,
+    psi_all: torch.Tensor,
+    r_net: torch.Tensor,
+    tr_idx: torch.Tensor,
+    va_idx: torch.Tensor,
+    role_slices: dict[str, slice],
+    parent_ids: list[str],
+    records: list[dict],
+    *,
+    ridge: float = 0.25,
+    noise_prior: torch.Tensor | None = None,
+) -> dict | None:
+    """Unified D_exec candidate grammar: smooth low-rank projections, 1st-order piecewise Guards, and higher-order law combinators."""
+    from scripts.ib_local.lifecore_exec import (
+        Apply,
+        Budget,
+        ClosureVal,
+        Guard,
+        PortValTy,
+        Primitive,
+        Value,
+        Var,
+        VersionRef,
+        eval_term,
+    )
+
+    n_tr, d_lat = r_net[tr_idx].shape
+    n_va = int(len(va_idx))
+    if n_tr < 4 or n_va < 2:
+        return None
+    r_tr = r_net[tr_idx]
+    r_va = r_net[va_idx]
+    r_tr64 = r_tr.double()
+    r_va64 = r_va.double()
+    prior64 = (
+        noise_prior.detach().double().reshape(d_lat)
+        if noise_prior is not None
+        else torch.ones(d_lat, device=r_tr64.device, dtype=torch.float64)
+    )
+    candidates: list[dict] = []
+
+    # Production A: Low-rank bottleneck AST synthesized via shared shrinkage SVD
+    cand_svd = _fit_candidate_svd(
+        psi_all[tr_idx], r_tr,
+        psi_all[va_idx], r_va,
+        role_slices, parent_ids, ridge=ridge, noise_prior=noise_prior,
+    )
+    if cand_svd is not None:
+        comp_slot = _next_comp_slot(records)
+        rec_stub = dict(cand_svd, id='__grammar_cand__', comp_slot=comp_slot, version=1)
+        closure_lr = compile_discovered_record_to_dexec(rec_stub)
+        ast_steps = 8
+        score_lr = float(cand_svd['val_log_score_gain']) - float(cand_svd['mdl_threshold']) - 0.002 * ast_steps
+        candidates.append({
+            'grammar_kind': 'lowrank_dexec',
+            'closure': closure_lr,
+            'comp_slot': comp_slot,
+            'parent_ids': list(cand_svd.get('parent_ids', ())),
+            'supported_roles': list(cand_svd.get('supported_roles', ())),
+            'rank': int(cand_svd['rank']),
+            'selection_score': score_lr,
+            'val_mse_before': float(cand_svd['val_mse_before']),
+            'val_mse_after': float(cand_svd['val_mse_after']),
+            'val_log_score_gain': float(cand_svd['val_log_score_gain']),
+            'mdl_threshold': float(cand_svd['mdl_threshold']),
+            'extra_metadata': {
+                'rank': int(cand_svd['rank']),
+                'improved_val_count': int(cand_svd.get('improved_val_count', 0)),
+                'val_count': int(cand_svd.get('val_count', n_va)),
+                'train_count': int(cand_svd.get('train_count', n_tr)),
+            },
+        })
+
+    # Production B: 1st-order piecewise conditional Guard AST over [s, a]
+    base_va_mse = float(r_va.square().mean().item())
+    if base_va_mse > 1e-5:
+        r_cent = r_tr - r_tr.mean(dim=0, keepdim=True)
+        if float(r_cent.norm().item()) > 1e-4:
+            _, _, vt_r = torch.linalg.svd(r_cent, full_matrices=False)
+            proj_tr = r_cent @ vt_r[0]
+            pos_mask = proj_tr >= 0.0
+            neg_mask = ~pos_mask
+            if int(pos_mask.sum().item()) >= 2 and int(neg_mask.sum().item()) >= 2:
+                sa_tr = torch.cat((s[tr_idx], a[tr_idx]), dim=-1)
+                sa_va = torch.cat((s[va_idx], a[va_idx]), dim=-1)
+                mu_pos = sa_tr[pos_mask].mean(dim=0)
+                mu_neg = sa_tr[neg_mask].mean(dim=0)
+                diff_sa = mu_pos - mu_neg
+                diff_norm = float(diff_sa.norm().item())
+                shift_pos = r_tr[pos_mask].mean(dim=0)
+                shift_neg = r_tr[neg_mask].mean(dim=0)
+                if diff_norm > 1e-4 and float((shift_pos - shift_neg).norm().item()) > 1e-4:
+                    normal = diff_sa / diff_norm
+                    proj_sa = sa_tr @ normal
+                    p_min = float(proj_sa[pos_mask].min().item())
+                    n_max = float(proj_sa[neg_mask].max().item())
+                    thresh = (
+                        0.5 * (p_min + n_max)
+                        if p_min >= n_max
+                        else float((0.5 * (mu_pos + mu_neg) @ normal).item())
+                    )
+                    center = normal * thresh
+                    tr_gate = ((sa_tr - center[None, :]) * normal[None, :]).sum(dim=-1) >= 0.0
+                    pred_tr = torch.where(tr_gate[:, None], shift_pos[None, :], shift_neg[None, :])
+                    if float((r_tr - pred_tr).square().mean().item()) <= float(r_tr.square().mean().item()) * 0.6:
+                        va_gate = ((sa_va - center[None, :]) * normal[None, :]).sum(dim=-1) >= 0.0
+                        pred_va = torch.where(va_gate[:, None], shift_pos[None, :], shift_neg[None, :])
+                        lev_va = torch.where(
+                            va_gate,
+                            1.0 / max(1, int(pos_mask.sum().item())),
+                            1.0 / max(1, int(neg_mask.sum().item())),
+                        ).double()
+                        metrics_pg = _score_heldout_student_t(
+                            r_tr64, pred_tr.double(), r_va64, pred_va.double(), 2.25, prior64,
+                            lev_val=lev_va, min_improved=min(2, n_va),
+                        )
+                        if metrics_pg is not None and metrics_pg['val_mse_after'] < metrics_pg['val_mse_before'] * 0.5:
+                            refs_pg = tuple(VersionRef(str(pid), 1, pin_mode='tracking') for pid in parent_ids)
+                            body_pg = Guard(
+                                pred_term=Primitive(
+                                    'latent_halfspace_allow',
+                                    (Var('ctx'), Value(center.detach().cpu().tolist()), Value(normal.detach().cpu().tolist()), Value(0.0)),
+                                ),
+                                then_term=Value(shift_pos.detach().cpu()),
+                                else_term=Value(shift_neg.detach().cpu()),
+                            )
+                            cl_pg = ClosureVal(
+                                param='ctx',
+                                body=body_pg,
+                                captured_env={},
+                                version_refs=refs_pg,
+                                version=1,
+                                param_ty=PortValTy(port='ctx'),
+                            )
+                            ast_steps = 4
+                            candidates.append({
+                                'grammar_kind': 'piecewise_guard',
+                                'closure': cl_pg,
+                                'comp_slot': -1,
+                                'parent_ids': list(parent_ids),
+                                'supported_roles': ['piecewise_guard'],
+                                'rank': 1,
+                                'selection_score': float(metrics_pg['selection_score']) - 0.002 * ast_steps,
+                                'val_mse_before': metrics_pg['val_mse_before'],
+                                'val_mse_after': metrics_pg['val_mse_after'],
+                                'val_log_score_gain': metrics_pg['val_log_score_gain'],
+                                'mdl_threshold': metrics_pg['mdl_threshold'],
+                            })
+
+    # Production C: True higher-order law combinator AST composing callable VersionRef laws
+    if store is not None and base_va_mse > 1e-5:
+        existing_laws = [
+            o for oid, o in sorted(store.records.items())
+            if oid.startswith('disc_rel:')
+            and o.lifecycle.support_state in ('supported', 'scoped')
+            and o.lifecycle.call_worth == 'callable'
+        ][:4]
+        if existing_laws:
+            sa_tr = torch.cat((s[tr_idx], a[tr_idx]), dim=-1)
+            sa_va = torch.cat((s[va_idx], a[va_idx]), dim=-1)
+            ctx_tr = {'source_enc': s[tr_idx], 'action_enc': a[tr_idx], 'psi': psi_all[tr_idx]}
+            ctx_va = {'source_enc': s[va_idx], 'action_enc': a[va_idx], 'psi': psi_all[va_idx]}
+            law_preds = {
+                lo.obj_id: evaluate_single_law(model, store, lo, s, a)
+                for lo in existing_laws
+            }
+            for fa in existing_laws:
+                pa_tr = law_preds[fa.obj_id][tr_idx]
+                pa_norm2 = pa_tr.square().sum(dim=-1)
+                align = (r_tr * pa_tr).sum(dim=-1)
+                good_a = (pa_norm2 > 1e-6) & (align > 0.25 * pa_norm2)
+                bad_a = ~good_a
+                if int(good_a.sum().item()) < 2 or int(bad_a.sum().item()) < 2:
+                    continue
+                mu_pos = sa_tr[good_a].mean(dim=0)
+                mu_neg = sa_tr[bad_a].mean(dim=0)
+                diff_sa = mu_pos - mu_neg
+                diff_norm = float(diff_sa.norm().item())
+                if diff_norm <= 1e-4:
+                    continue
+                normal = diff_sa / diff_norm
+                proj_sa = sa_tr @ normal
+                p_min = float(proj_sa[good_a].min().item())
+                n_max = float(proj_sa[bad_a].max().item())
+                thresh = 0.5 * (p_min + n_max) if p_min >= n_max else float((0.5 * (mu_pos + mu_neg) @ normal).item())
+                center = normal * thresh
+                other_options: list[Any] = [None] + [fb for fb in existing_laws if fb.obj_id != fa.obj_id]
+                shift_neg = r_tr[bad_a].mean(dim=0).detach().cpu()
+                for fb in other_options:
+                    then_t = Primitive('outcome_vec', (Apply(Value(VersionRef(fa.obj_id, fa.version, 'tracking')), Var('ctx')),))
+                    if fb is None:
+                        else_t = Value(shift_neg)
+                        refs_ho = (VersionRef(fa.obj_id, fa.version, 'tracking'),)
+                        k_dof = 1.75
+                    else:
+                        else_t = Primitive('outcome_vec', (Apply(Value(VersionRef(fb.obj_id, fb.version, 'tracking')), Var('ctx')),))
+                        refs_ho = (
+                            VersionRef(fa.obj_id, fa.version, 'tracking'),
+                            VersionRef(fb.obj_id, fb.version, 'tracking'),
+                        )
+                        k_dof = 1.25
+                    cl_ho = ClosureVal(
+                        param='ctx',
+                        body=Guard(
+                            pred_term=Primitive(
+                                'latent_halfspace_allow',
+                                (Var('ctx'), Value(center.detach().cpu().tolist()), Value(normal.detach().cpu().tolist()), Value(0.0)),
+                            ),
+                            then_term=then_t,
+                            else_term=else_t,
+                        ),
+                        captured_env={},
+                        version_refs=refs_ho,
+                        version=1,
+                        param_ty=PortValTy(port='ctx'),
+                    )
+                    res_tr = eval_term(Apply(Value(cl_ho), Var('ctx')), {'ctx': ctx_tr}, store=store, budget=Budget(max_steps=128))
+                    res_va = eval_term(Apply(Value(cl_ho), Var('ctx')), {'ctx': ctx_va}, store=store, budget=Budget(max_steps=128))
+                    if res_tr.status.value != 'ok' or res_va.status.value != 'ok':
+                        continue
+                    pred_tr = res_tr.outcome
+                    pred_va = res_va.outcome
+                    if not (torch.is_tensor(pred_tr) and torch.is_tensor(pred_va)):
+                        continue
+                    pred_tr = pred_tr.to(r_tr)
+                    pred_va = pred_va.to(r_va)
+                    if float((r_tr - pred_tr).square().mean().item()) > float(r_tr.square().mean().item()) * 0.6:
+                        continue
+                    va_gate = ((sa_va - center[None, :]) * normal[None, :]).sum(dim=-1) >= 0.0
+                    lev_va = torch.where(
+                        va_gate,
+                        1.0 / max(1, int(good_a.sum().item())),
+                        1.0 / max(1, int(bad_a.sum().item())),
+                    ).double()
+                    metrics_ho = _score_heldout_student_t(
+                        r_tr64, pred_tr.double(), r_va64, pred_va.double(), k_dof, prior64,
+                        lev_val=lev_va, min_improved=min(2, n_va),
+                    )
+                    if metrics_ho is not None and metrics_ho['val_mse_after'] < metrics_ho['val_mse_before'] * 0.5:
+                        ast_steps = 5
+                        candidates.append({
+                            'grammar_kind': 'higher_order_combinator',
+                            'closure': cl_ho,
+                            'comp_slot': -1,
+                            'parent_ids': [r.obj_id for r in refs_ho],
+                            'supported_roles': ['higher_order_combinator'],
+                            'rank': 1,
+                            'selection_score': float(metrics_ho['selection_score']) - 0.002 * ast_steps,
+                            'val_mse_before': metrics_ho['val_mse_before'],
+                            'val_mse_after': metrics_ho['val_mse_after'],
+                            'val_log_score_gain': metrics_ho['val_log_score_gain'],
+                            'mdl_threshold': metrics_ho['mdl_threshold'],
+                        })
+
+    if not candidates:
+        return None
+    best = max(candidates, key=lambda c: float(c['selection_score']))
+    if float(best['val_log_score_gain']) <= float(best['mdl_threshold']):
+        return None
+    return best
+
+
 @torch.no_grad()
 def propose_and_validate(
     engine,
@@ -1056,7 +1438,7 @@ def propose_and_validate(
     participant_id: str = 'mother',
     ridge: float = 0.25,
 ) -> dict | None:
-    """Propose and prequentially validate a new relation on deflated cross-context residuals."""
+    """Propose and prequentially validate a native D_exec law from unified grammar."""
     t0 = time.perf_counter()
     model = engine.model
     archive = getattr(model, '_causal_archive', None)
@@ -1110,22 +1492,12 @@ def propose_and_validate(
     noise_prior = (model.relation_basis.noise(mother=True)
                    if hasattr(model, 'relation_basis') else None)
 
-    cand_svd = _fit_candidate_svd(
-        psi_all[tr_idx], r_net[tr_idx],
-        psi_all[va_idx], r_net[va_idx],
-        role_slices, parent_ids, ridge=ridge, noise_prior=noise_prior,
+    from scripts.ib_local.lifecore_change import get_lifecore_store
+    store = get_lifecore_store(archive, discovered_records=records if records else None)
+    chosen = _propose_from_dexec_grammar(
+        model, store, s, a, psi_all, r_net, tr_idx, va_idx,
+        role_slices, parent_ids, records, ridge=ridge, noise_prior=noise_prior,
     )
-    cand_ho = _propose_higher_order_regime_law(
-        s, a, r_net, tr_idx, va_idx, parent_ids, noise_prior=noise_prior,
-    )
-    cands = [c for c in (cand_ho, cand_svd) if c is not None]
-    chosen = (
-        max(cands, key=lambda c: float(c['val_log_score_gain']) - float(c['mdl_threshold']))
-        if cands
-        else None
-    )
-    if chosen is not None and float(chosen['val_log_score_gain']) <= float(chosen['mdl_threshold']):
-        chosen = None
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     if chosen is None:
         return None
@@ -1135,167 +1507,36 @@ def propose_and_validate(
     clock = int(model.memory.clock)
     archive._set_meta('next_discovered_relation_id', counter + 1)
 
-    if chosen.get('kind') == 'higher_order_dexec':
-        closure_ho = chosen['closure']
-        deltas = (a_raw[tr_idx] - s_raw[tr_idx]).detach()
-        best_delta = deltas[int(deltas.norm(dim=-1).argmax())] if len(deltas) else torch.zeros_like(s_raw[0])
-        return register_dexec_law(
-            archive,
-            rid,
-            closure_ho,
-            created_clock=clock,
-            touched_clock=clock,
-            metadata={
-                'participant_id': str(participant_id),
-                'discovery_ms': float(elapsed_ms),
-                'anchor_episode': episodes[-1]['episode_id'],
-                'action_probe_delta': best_delta.float().cpu().tolist(),
-                'supported_roles': ['higher_order_guard'],
-                'val_mse_before': float(chosen['val_mse_before']),
-                'val_mse_after': float(chosen['val_mse_after']),
-                'val_log_score_gain': float(chosen['val_log_score_gain']),
-                'mdl_threshold': float(chosen['mdl_threshold']),
-                'post_uses': 0,
-                'cumulative_post_gain': 0.0,
-                'scope_cuts': [],
-                'reversal_count': 0,
-            },
-        )
-
-    cand = chosen
-    comp_slot = _next_comp_slot(records)
+    closure_chosen = chosen['closure']
     deltas = (a_raw[tr_idx] - s_raw[tr_idx]).detach()
     best_delta = deltas[int(deltas.norm(dim=-1).argmax())] if len(deltas) else torch.zeros_like(s_raw[0])
-    record = dict(
-        id=rid,
+    meta = {
+        'participant_id': str(participant_id),
+        'grammar_kind': str(chosen.get('grammar_kind', 'dexec')),
+        'discovery_ms': float(elapsed_ms),
+        'anchor_episode': episodes[-1]['episode_id'],
+        'action_probe_delta': best_delta.float().cpu().tolist(),
+        'supported_roles': list(chosen.get('supported_roles', ())),
+        'parent_ids': list(chosen.get('parent_ids', ())),
+        'comp_slot': int(chosen.get('comp_slot', -1)),
+        'val_mse_before': float(chosen['val_mse_before']),
+        'val_mse_after': float(chosen['val_mse_after']),
+        'val_log_score_gain': float(chosen['val_log_score_gain']),
+        'mdl_threshold': float(chosen['mdl_threshold']),
+        'post_uses': 0,
+        'cumulative_post_gain': 0.0,
+        'scope_cuts': [],
+        'reversal_count': 0,
+    }
+    meta.update(chosen.get('extra_metadata') or {})
+    return register_dexec_law(
+        archive,
+        rid,
+        closure_chosen,
         created_clock=clock,
         touched_clock=clock,
-        status='active',
-        participant_id=str(participant_id),
-        comp_slot=comp_slot,
-        scope_cuts=[],
-        reversal_count=0,
-        cumulative_post_gain=0.0,
-        discovery_ms=float(elapsed_ms),
-        anchor_episode=episodes[-1]['episode_id'],
-        action_probe_delta=best_delta.float().cpu().tolist(),
-        **{k: v for k, v in cand.items() if k not in ('action_center', 'action_probe_delta', 'selection_score')},
+        metadata=meta,
     )
-    _save_record(archive, record)
-    return record
-
-
-def _propose_higher_order_regime_law(
-    s: torch.Tensor,
-    a: torch.Tensor,
-    r_net: torch.Tensor,
-    tr_idx: torch.Tensor,
-    va_idx: torch.Tensor,
-    parent_ids: list[str],
-    *,
-    noise_prior: torch.Tensor | None = None,
-) -> dict | None:
-    """Autonomously synthesize a native higher-order Guard(latent_halfspace_allow, ...) D_exec law from episodes."""
-    if len(tr_idx) < 4 or len(va_idx) < 2:
-        return None
-    r_tr = r_net[tr_idx]
-    r_va = r_net[va_idx]
-    d_lat = s.shape[-1]
-    base_va_mse = float(r_va.square().mean().item())
-    if base_va_mse <= 1e-5:
-        return None
-
-    # Find dominant residual variation direction on training episodes
-    r_cent = r_tr - r_tr.mean(dim=0, keepdim=True)
-    if float(r_cent.norm().item()) <= 1e-4:
-        return None
-    _, _, vt_r = torch.linalg.svd(r_cent, full_matrices=False)
-    v_dom = vt_r[0]
-    proj_tr = r_cent @ v_dom
-    pos_mask = proj_tr >= 0.0
-    neg_mask = ~pos_mask
-    if int(pos_mask.sum().item()) < 2 or int(neg_mask.sum().item()) < 2:
-        return None
-
-    sa_tr = torch.cat((s[tr_idx], a[tr_idx]), dim=-1)
-    sa_va = torch.cat((s[va_idx], a[va_idx]), dim=-1)
-    mu_pos = sa_tr[pos_mask].mean(dim=0)
-    mu_neg = sa_tr[neg_mask].mean(dim=0)
-    diff_sa = mu_pos - mu_neg
-    diff_norm = float(diff_sa.norm().item())
-    if diff_norm <= 1e-4:
-        return None
-
-    normal = diff_sa / diff_norm
-    proj_sa = sa_tr @ normal
-    p_min = float(proj_sa[pos_mask].min().item())
-    n_max = float(proj_sa[neg_mask].max().item())
-    thresh = (
-        0.5 * (p_min + n_max)
-        if p_min >= n_max
-        else float((0.5 * (mu_pos + mu_neg) @ normal).item())
-    )
-    center = normal * thresh
-    shift_pos = r_tr[pos_mask].mean(dim=0)
-    shift_neg = r_tr[neg_mask].mean(dim=0)
-    if float((shift_pos - shift_neg).norm().item()) <= 1e-4:
-        return None
-
-    # Pre-check training fit before held-out validation
-    tr_gate = ((sa_tr - center[None, :]) * normal[None, :]).sum(dim=-1) >= 0.0
-    pred_tr = torch.where(tr_gate[:, None], shift_pos[None, :], shift_neg[None, :])
-    if float((r_tr - pred_tr).square().mean().item()) > float(r_tr.square().mean().item()) * 0.6:
-        return None
-
-    va_gate = ((sa_va - center[None, :]) * normal[None, :]).sum(dim=-1) >= 0.0
-    pred_va = torch.where(va_gate[:, None], shift_pos[None, :], shift_neg[None, :])
-    lev_va = torch.where(
-        va_gate,
-        1.0 / max(1, int(pos_mask.sum().item())),
-        1.0 / max(1, int(neg_mask.sum().item())),
-    ).double()
-    r_tr64 = r_tr.double()
-    r_va64 = r_va.double()
-    prior64 = (
-        noise_prior.detach().double().reshape(d_lat)
-        if noise_prior is not None
-        else torch.ones(d_lat, device=r_tr64.device, dtype=torch.float64)
-    )
-    metrics = _score_heldout_student_t(
-        r_tr64, pred_tr.double(), r_va64, pred_va.double(), 2.0, prior64,
-        lev_val=lev_va, min_improved=min(2, len(va_idx)),
-    )
-    if metrics is None or metrics['val_mse_after'] >= metrics['val_mse_before'] * 0.5:
-        return None
-
-    from scripts.ib_local.lifecore_exec import ClosureVal, Guard, PortValTy, Primitive, Value, Var, VersionRef
-
-    refs = tuple(VersionRef(str(pid), 1, pin_mode='tracking') for pid in parent_ids)
-    body = Guard(
-        pred_term=Primitive(
-            'latent_halfspace_allow',
-            (Var('ctx'), Value(center.detach().cpu().tolist()), Value(normal.detach().cpu().tolist()), Value(0.0)),
-        ),
-        then_term=Value(shift_pos.detach().cpu()),
-        else_term=Value(shift_neg.detach().cpu()),
-    )
-    closure = ClosureVal(
-        param='ctx',
-        body=body,
-        captured_env={},
-        version_refs=refs,
-        version=1,
-        param_ty=PortValTy(port='ctx'),
-    )
-    return {
-        'kind': 'higher_order_dexec',
-        'closure': closure,
-        'selection_score': metrics['selection_score'],
-        'val_mse_before': metrics['val_mse_before'],
-        'val_mse_after': metrics['val_mse_after'],
-        'val_log_score_gain': metrics['val_log_score_gain'],
-        'mdl_threshold': metrics['mdl_threshold'],
-    }
 
 
 @torch.no_grad()
@@ -1348,14 +1589,31 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
         if gain > 0.0:
             rec['last_good_sa'] = torch.cat((s[0], a[0]), dim=-1).detach().cpu().tolist()
 
-        has_mu_in = 'mu_in' in rec and rec['mu_in'] is not None
+        # Persist telemetry counters in usage table + record without rewriting semantic versions
+        _save_record(archive, rec)
+        update_lifecore_usage(
+            archive,
+            store,
+            rid,
+            clock=clock,
+            post_uses=rec['post_uses'],
+            cumulative_post_gain=rec['cumulative_post_gain'],
+        )
+        cur_obj = store.records.get(rid)
+        cur_ver = int(cur_obj.version) if cur_obj is not None else int(rec.get('version', 1))
+        cur_lc = cur_obj.lifecycle if cur_obj is not None else record_lifecycle_from_dict(rec)
+        cl_env = cur_obj.closure.captured_env if cur_obj is not None else {}
+        mu_in_vec = rec.get('mu_in')
+        if mu_in_vec is None and isinstance(cl_env, dict):
+            mu_in_vec = cl_env.get('mu_in')
+        has_mu_in = mu_in_vec is not None
         center_list = None
         normal_list = None
         if has_mu_in:
             psi_star = item['psi'][0].detach().cpu()
-            dim = len(rec['mu_in'])
+            dim = len(mu_in_vec)
             psi_sub = psi_star[:dim]
-            mu_sup = torch.tensor(rec['mu_in'], dtype=psi_sub.dtype)
+            mu_sup = torch.tensor(mu_in_vec, dtype=psi_sub.dtype)
             diff = mu_sup - psi_sub
             norm_d = float(diff.norm().item())
             if norm_d > 1e-6:
@@ -1375,21 +1633,6 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
             if norm_d > 1e-6:
                 center_list = (0.5 * (x_bad + anchor)).tolist()
                 normal_list = (diff / norm_d).tolist()
-
-        # Persist telemetry counters in usage table + record without rewriting semantic versions
-        _save_record(archive, rec)
-        update_lifecore_usage(
-            archive,
-            store,
-            rid,
-            clock=clock,
-            post_uses=rec['post_uses'],
-            cumulative_post_gain=rec['cumulative_post_gain'],
-        )
-
-        cur_obj = store.records.get(rid)
-        cur_ver = int(cur_obj.version) if cur_obj is not None else int(rec.get('version', 1))
-        cur_lc = cur_obj.lifecycle if cur_obj is not None else record_lifecycle_from_dict(rec)
         obs = {
             'target_id': rid,
             'source_version': cur_ver,
@@ -1405,7 +1648,7 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
             'status': str(rec.get('status', 'active')),
             'strict_legacy_revocation': strict_legacy,
             'has_mu_in': has_mu_in,
-            'has_dexec_closure': bool(rec.get('dexec_closure') is not None),
+            'has_dexec_closure': bool(rec.get('dexec_closure') is not None or cur_obj is not None),
             'center': center_list,
             'normal': normal_list,
         }
@@ -1414,6 +1657,15 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
             CONSEQUENCE_LEARNER_ID,
             obs,
             strict_legacy_revocation=strict_legacy,
+        )
+        l_stats = dict(store.usage_stats.get(CONSEQUENCE_LEARNER_ID, {}))
+        u_since = int(l_stats.get('uses_since_adapt', 0)) + 1
+        w_rev = int(l_stats.get('window_reversals', 0))
+        w_false_def = int(l_stats.get('window_false_deferrals', 0))
+        obs_rev = int(l_stats.get('observed_reversals', 0))
+        update_lifecore_usage(
+            archive, store, CONSEQUENCE_LEARNER_ID, clock=clock,
+            extra_updates={'uses_since_adapt': u_since},
         )
         if edit is not None:
             new_obj = commit_lifecore_change(
@@ -1445,44 +1697,86 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
             )
             events.append(ev)
 
-            # Live meta-learning: count real reversals and self-edit CONSEQUENCE_LEARNER_ID automatically
-            if ev_name == 'counterexample_split' and learner_obj is not None:
-                l_stats = store.usage_stats.get(CONSEQUENCE_LEARNER_ID, {})
-                obs_rev = int(l_stats.get('observed_reversals', 0)) + 1
+            if ev_name == 'counterexample_split':
+                obs_rev += 1
+                w_rev += 1
                 update_lifecore_usage(
                     archive,
                     store,
                     CONSEQUENCE_LEARNER_ID,
                     clock=clock,
-                    extra_updates={'observed_reversals': obs_rev},
+                    extra_updates={'observed_reversals': obs_rev, 'window_reversals': w_rev},
                 )
-                if int(learner_obj.version) == 1:
-                    meta_edit, meta_obj = run_learner_closure(
-                        store,
-                        META_LEARNER_ID,
-                        {
-                            'learner_id': CONSEQUENCE_LEARNER_ID,
-                            'learner_version': int(learner_obj.version),
-                            'observed_reversals': obs_rev,
-                        },
-                        strict_legacy_revocation=strict_legacy,
-                    )
-                    if meta_edit is not None:
-                        new_learner = commit_lifecore_change(
-                            archive,
-                            store,
-                            meta_edit,
-                            clock=clock,
-                            learner_id=None if meta_obj is None else meta_obj.obj_id,
-                            learner_version=None if meta_obj is None else meta_obj.version,
-                            outcome_info={'observed_reversals': obs_rev},
-                        )
-                        events.append(dict(
-                            id=CONSEQUENCE_LEARNER_ID,
-                            event='meta_learner_adapted',
-                            version=int(new_learner.version),
-                            observed_reversals=obs_rev,
-                        ))
+
+        # Continuous evidence-driven meta-learning L_1 -> L_2 -> L_3 -> ...
+        if learner_obj is not None and (
+            (edit is not None and str(edit.payload.get('event_name', '')) == 'counterexample_split')
+            or u_since >= 6
+        ):
+            cur_env = learner_obj.closure.captured_env
+            meta_edit, meta_obj = run_learner_closure(
+                store,
+                META_LEARNER_ID,
+                {
+                    'learner_id': CONSEQUENCE_LEARNER_ID,
+                    'learner_version': int(learner_obj.version),
+                    'observed_reversals': obs_rev,
+                    'window_reversals': w_rev,
+                    'window_false_deferrals': w_false_def,
+                    'uses_since_adapt': u_since,
+                    'current_reversal_threshold': int(cur_env.get('reversal_threshold', 3)),
+                    'current_proj_ratio': float(cur_env.get('reversal_proj_ratio', 0.25)),
+                    'current_min_post_uses': int(cur_env.get('min_post_uses', 4)),
+                },
+                strict_legacy_revocation=strict_legacy,
+            )
+            if meta_edit is not None:
+                new_learner = commit_lifecore_change(
+                    archive,
+                    store,
+                    meta_edit,
+                    clock=clock,
+                    learner_id=None if meta_obj is None else meta_obj.obj_id,
+                    learner_version=None if meta_obj is None else meta_obj.version,
+                    outcome_info={'observed_reversals': obs_rev, 'window_reversals': w_rev, 'window_false_deferrals': w_false_def},
+                )
+                update_lifecore_usage(
+                    archive,
+                    store,
+                    CONSEQUENCE_LEARNER_ID,
+                    clock=clock,
+                    extra_updates={'window_reversals': 0, 'window_false_deferrals': 0, 'uses_since_adapt': 0},
+                )
+                events.append(dict(
+                    id=CONSEQUENCE_LEARNER_ID,
+                    event='meta_learner_adapted',
+                    mode=str(meta_edit.payload.get('event_name', 'adapt')),
+                    version=int(new_learner.version),
+                    observed_reversals=obs_rev,
+                ))
+    # Also sample up to 4 deferred non-falsified laws to detect false-deferral evidence
+    deferred_laws = [
+        o for oid, o in sorted(store.records.items())
+        if oid.startswith('disc_rel:')
+        and o.lifecycle.call_worth == 'deferred_uneconomical'
+        and o.lifecycle.support_state != 'falsified'
+    ][:4]
+    if deferred_laws:
+        for d_obj in deferred_laws:
+            d_shift = evaluate_single_law(model, store, d_obj, s, a, include_deferred=True)[0]
+            if float(d_shift.square().sum().item()) <= 1e-6:
+                continue
+            r_tot = (y - prior_body)[0]
+            g_def = float(r_tot.square().mean().item()) - float((r_tot - d_shift).square().mean().item())
+            if g_def > 1e-3:
+                l_st = store.usage_stats.get(CONSEQUENCE_LEARNER_ID, {})
+                update_lifecore_usage(
+                    archive,
+                    store,
+                    CONSEQUENCE_LEARNER_ID,
+                    clock=clock,
+                    extra_updates={'window_false_deferrals': int(l_st.get('window_false_deferrals', 0)) + 1},
+                )
     return events
 
 

@@ -74,6 +74,7 @@ def settle_read_credit(memory):
     count = torch.zeros_like(memory.read_credit_count)
     stale = 0
     law_credits: dict[str, float] = {}
+    store = getattr(memory, '_lifecore_store_ref', None)
     law_map = getattr(memory, '_lifecore_law_slot_map', None) or {}
     for receipt in receipts:
         if receipt.bias.grad is None:
@@ -87,13 +88,26 @@ def settle_read_credit(memory):
         if not torch.isfinite(credit).all():
             raise FloatingPointError('nonfinite retrieved-record credit')
         law_mask = receipt.valid & (receipt.slots < 0)
-        if bool(law_mask.any()) and law_map:
+        if bool(law_mask.any()) and (store is not None or law_map):
             l_slots = receipt.slots[law_mask].reshape(-1).tolist()
+            l_vers = receipt.versions[law_mask].reshape(-1).tolist()
             l_grads = credit.reshape_as(receipt.slots)[law_mask].reshape(-1).tolist()
-            for l_sid, l_val in zip(l_slots, l_grads):
-                oid = law_map.get(int(l_sid))
-                if oid is not None:
-                    law_credits[oid] = law_credits.get(oid, 0.0) + float(l_val)
+            for l_sid, l_ver, l_val in zip(l_slots, l_vers, l_grads):
+                uid = -int(l_sid)
+                oid = store.obj_by_uid.get(uid) if store is not None else law_map.get(int(l_sid))
+                if oid is None:
+                    stale += 1
+                    continue
+                if store is not None:
+                    cur_obj = store.records.get(oid)
+                    if (
+                        cur_obj is None
+                        or int(cur_obj.version) != int(l_ver)
+                        or cur_obj.lifecycle.support_state == 'falsified'
+                    ):
+                        stale += 1
+                        continue
+                law_credits[oid] = law_credits.get(oid, 0.0) + float(l_val)
         index = ep_slots[valid]
         if index.numel():
             # Repeated slot IDs need a fixed reduction order on CUDA as well

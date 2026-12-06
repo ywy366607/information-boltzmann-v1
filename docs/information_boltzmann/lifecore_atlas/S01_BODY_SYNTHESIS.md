@@ -153,3 +153,36 @@ S03: U02/U03/U06/U07/U08；V9_ChangeCost；V11 协议桥；V12 目标工具；V1
    - **自主高阶发现、在线元学习与真实可执行结构闭环**：提取共享 Student-t 与精确类内杠杆（`1/n_k`）MDL 检验器 `_score_heldout_student_t`，使自主构造的 `Guard(latent_halfspace_allow, ...)` 分段机制闭环（配最大间隔超平面中点）在真实经历上与连续 SVD 同台竞争；`observe_consequence` 在真实反例分裂下自动触发 `lifecore:learner:meta_consequence` 在线修订 `lifecore:learner:consequence`（$L_{t+1}=L_t \oplus \delta L_t$）；[lifecore_exec.py](../../../scripts/ib_local/lifecore_exec.py) 新增可执行半空间守卫闭包 `build_scoped_relation_closure`（含 `split_relation_slot` 自动孵化互补子闭包）与未决前提闭包 `build_unknown_premise_closure`（随证据 `support_count` 收敛 `open_mass`）。
    - **`S03` 跨器官有限自由度共同物理学耦合**：[past_present_coevolution.py](../../../scripts/ib_local/past_present_coevolution.py) 在**零新增神经网络参数**的前提下，将高频压缩旧经历让位于工作集槽位并把 `hot` 活跃 `D_exec` 规律（`slots_id < 0`, `versions = obj.version`）提升进 32 层 GDN `PastPresentField`，[navigation_read_credit.py](../../../scripts/ib_local/navigation_read_credit.py) 将真实 `-receipt.bias.grad` 导数写回 `gdn_read_credit`；无因次压缩比 `kappa`（`1 - kappa`）与 `open_mass` 经 [causal_relation_program.py](../../../scripts/ib_local/causal_relation_program.py)（`mechanism`）自然流入视界（Horizon）接触估计 [event_world_runtime.py](../../../scripts/ib_local/event_world_runtime.py)（`_condition_use_values` 加 `open_mass * ln 2`）、[root_latent_planning.py](../../../scripts/ib_local/root_latent_planning.py)（校准步长按 `1 / max(0.25, 1 - kappa)` 伸展并在 `open_mass > 0` 时即时唤醒）与 [alif_executive.py](../../../scripts/ib_local/alif_executive.py)（抑制已压缩域的冗余海马重放）。
    - **遗留存储边界诚实说明**：为保障 `cycle=16025` 在 `G0` 下的逐字节存盘重加载等价性（`2/2`），`GenerativeBank` 张量缓冲与既有 SQLite 表（`discovered_relations`、`relation_program`、`unknown_bindings`）现阶段仍作为统一 `SAVEPOINT lifecore_tx` 下的同步存储投影保留；物理淘汰旧表结构需待 `16025` 之后实施显式归档迁移时推进。
+
+---
+
+## 9. S04：身体消元与原生化（单规律锚点双射、移除全局 $\kappa$ 抑制、原生张量消元、连续元学习、提交优先与有界热驻留，2026-12-06）
+
+针对 `6a785c6` 源码审阅指出的六项结构隐患（`PastPresentField` 锚点复用叠加预测、位置负槽号与无版本号读信用、全局 $\kappa$ 压缩学习率与校准步长、`relation_discovery` 残存三枚 6-slice 宿主原语及误标阶次、`version==1` 硬编码元学习门槛、以及 `GenerativeBank` 先改内存后写 SQLite），S04 在零新增 `lifecore_*.py` 管理文件的前提下完成身体消元与原生化，并通过 `16025 -> S04` 迁移副本开展真实环世界（Umwelt）连续生长检验：
+
+1. **单规律独立 `PastPresentField` 锚点与双射 `lifecore_uid` 身份**：
+   - [lifecore_exec.py](../../../scripts/ib_local/lifecore_exec.py) 为每个持久对象分配并持久化单调递增双射 `lifecore_uid`（`LifecoreStore.ensure_uid` / `uid_by_obj` / `obj_by_uid`，经 `metadata['lifecore_uid']` 落盘，消除位置索引 `-(idx_l + 1)` 导致的身份漂移与版本混账）。
+   - [relation_discovery.py](../../../scripts/ib_local/relation_discovery.py) 新增 `evaluate_single_law(..., include_deferred=False)` 与 `force_eval_id`；[past_present_coevolution.py](../../../scripts/ib_local/past_present_coevolution.py) 在 `refresh_workset` 中对每个活跃规律单独求值锚点（`slot_id = -store.ensure_uid(law_obj.obj_id)`，不再用全局求和 `predict_discovered` 填充所有槽位），并按实测单位成本净价值 `object_net_worth(store, obj_id)`（由 [lifecore_change.py](../../../scripts/ib_local/lifecore_change.py) 基于真实 `eval_steps` 与 `tensor_ops` 统计）排序晋升与淘汰。
+   - [navigation_read_credit.py](../../../scripts/ib_local/navigation_read_credit.py) 结算时通过 `store.obj_by_uid[-sid]` 精确回查，核验 `cur_obj.version == l_ver` 且未证伪方予入账（`causal_archive.py` 同步保护 `slots < 0` 负槽号）；不把负槽位强塞入旧 `CausalArchive` 正整数 `relations` 槽位。
+
+2. **彻底移除全局 $\kappa$ 抑制控制器，保留局部价值与实测净成本**：
+   - 删除 [alif_executive.py](../../../scripts/ib_local/alif_executive.py) 与 [root_latent_planning.py](../../../scripts/ib_local/root_latent_planning.py) 中使用全局残差解释率 $\kappa$ 压低整体优化器学习率及拉长校准步长的机制，避免局部规律解释某一场景（如母亲对话）时压制其余域（如书页与工具）的正常可塑性。
+   - 保留局部 `open_mass * ln 2` 的未知信息探索价值与单对象 `object_net_worth` 成本对比；[root_latent_planning.py](../../../scripts/ib_local/root_latent_planning.py) 的 `teacher_budget` 仅扫描 `residency == 'hot'` 未知对象。
+
+3. **消元 `relation_discovery` 6-slice 宿主原语与二套发现器合流**：
+   - 删除 `_eval_legacy_rec`、`_disc_eval_legacy`、`_disc_eval_masked` 与 `_disc_parents_ok` 等固定 6-slice 宿主原语及独立的 `_propose_higher_order_regime_law` 分叉。
+   - [lifecore_exec.py](../../../scripts/ib_local/lifecore_exec.py) 补全批量感知 `Guard` 混选与一般张量代数原语（`has_key`、`ctx_field`、`zeros_like_field`、`cone_halfspace_mask`、`lowrank_bottleneck`、`linear_lift`、`even_zeta`、`tanh_vec`、`gate_mul`、`outcome_vec`），`compile_discovered_record_to_dexec` 将历史 6-slice 记录直接编译为纯 `D_exec` 张量 AST 闭包。
+   - 诚实区分阶次标签与统一发现器 `_propose_from_dexec_grammar`：一阶半空间分段律实事求是标为 `'piecewise_guard'`；仅当闭包真正以 `Apply(VersionRef(parent_id), ...)` 复合既有可执行规律作为高阶输入并构造新效应时才标为 `'higher_order_combinator'`（测试与发现器不再混称一阶分裂为高阶）。
+
+4. **连续在线、可收紧亦可放松的元学习闭环**：
+   - 删除 [relation_discovery.py](../../../scripts/ib_local/relation_discovery.py) 中 `if int(learner_obj.version) == 1:` 的单次门槛；[lifecore_change.py](../../../scripts/ib_local/lifecore_change.py) 的 `_lc_should_meta_adapt` 与 `_lc_propose_meta_edit` 按累计使用窗口的实测反例数与退槽误伤悔恨（`window_reversals` / `window_false_deferrals`，`include_deferred=True` 影子反事实探针）持续驱动 `L_1 -> L_2 -> L_3 -> ...` 在有界范围内收紧与放松。
+
+5. **提交优先（Commit-First）、`16025 -> S04` 显式迁移与有界热驻留（Bounded Hot Residency）**：
+   - [generative_relations.py](../../../scripts/ib_local/generative_relations.py) 将 `GenerativeBank.commit` 改写为**先提交 `_commit_relation_edit` 与 `SAVEPOINT lifecore_tx`、后具象化内存张量槽（`_materialize_slot_from_lifecore`）**；若事务验证失败则内存中 `GenerativeBank` 张量保持零修改。
+   - [lifecore_change.py](../../../scripts/ib_local/lifecore_change.py) 新增 `migrate_archive_to_s04`、`migrate_checkpoint_to_s04`、`hydrate_lifecore_object` 与 `rebuild_projections_from_lifecore`。在大规模老档（`16025` 含 `5,149` 条 `rel_prog:*` 与 `7,554` 条 `unknown:*`，合计 `12,725` 对象）迁移时，仅对 `lifecore:*`、`disc_rel:*`、当前存活 `bank` 关系及最近 `16` 条 `unknown:*` 标记 `residency='hot'`（`get_lifecore_store(include_warm=False)` 超过 `500` 条时按头节点 `residency='hot'` 有界加载），其余历史节点维持 `warm` 驻留于 SQLite，并在使用或提交时按需 `hydrate_lifecore_object`；实盘进程内存自 `7,303.7 MB` 降至 `1,301.6 MB` 量级，VRAM 维持 `2.147 GiB`。
+
+6. **实证验收与环世界（Umwelt）连续运行边界（最终修改后全部重跑）**：
+   - AST 合约核验：[audit_shared_relation_contract.py](../../../scripts/audit_shared_relation_contract.py) 的 `function_source` 解析 `7/7` 现役合约函数正常（`organization_features`、`organization_evidence`、`organization`、`prediction_features`、`revision`、`composition`、`unknown_commit`）。
+   - 核心回归测试：全部 `16` 套（含 [test_lifecore_s04_elimination.py](../../../tests/test_lifecore_s04_elimination.py) 新增 5 项 S04 专项检验）共 **`140 passed, 1 warning`**（`120.02s`）。
+   - 硬化界膜（Membrane）`G0`：`CUBLAS_WORKSPACE_CONFIG=':4096:8'` 下 [test_lifecore_g0_shadow_gate.py](../../../tests/test_lifecore_g0_shadow_gate.py) 含真实存盘重载 `2 passed, 1 warning`（`218.66s`）；原档 `F:\mengli-context-compositional-15957-20261205\body\last.pt.gz` 全程未动（`SHA-256: 9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83`）。
+   - 迁移与活环世界（Umwelt）连续切片：`migrate_checkpoint_to_s04` 生成 `D:\mengli-s04-seed-16025\body\last.pt.gz`（`schema=4`、`SHA-256: 2a9121d334b5ca56d658d1b4c83f55d55eba55e020572311767a3bcd244b0504`）；随后于 `D:\mengli-s04-live-16025-20261206` 执行 90 秒预算活环世界切片（`cyc=16025 -> 16026`、`175.59s`、`+1600B`、`9.11 B/s`、`VRAM=2.147 GiB`，摘要见 [cgb_s04_nativized_live_16025_20261206.json](../../../results/published/cgb_s04_nativized_live_16025_20261206.json)）。实测 `PastPresentField` 稳定驻留 `8` 个负 `lifecore_uid` 锚点（`[-11, -14, -16, -17, -18, -19, -20, -3]`）并完成 `read_credit` 结算（`28` 条零陈旧），`shared_unknown.revision` 在真实交互下触发 `disc_rel:18/19` 反例分裂（`v2`）、`lifecore:learner:consequence` 在线元学习调紧（`v2`）与 `disc_rel:21`（`composed_parents` / `composed_even`、`rank=2`、`lifecore_uid=12726`）新规律承认；`12,726` 个 head 对象全部持有双射 `lifecore_uid`。

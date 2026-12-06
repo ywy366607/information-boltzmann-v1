@@ -189,8 +189,8 @@ def refresh_workset(engine):
             and max(revision_of(engine), revision_of(owner), inherited_model_revision(owner)) >= Revision.GENERATIVE_DISCOVERY
         )
         if use_lifecore:
-            from scripts.ib_local.lifecore_change import get_lifecore_store
-            from scripts.ib_local.relation_discovery import _body_mother_prior, predict_discovered
+            from scripts.ib_local.lifecore_change import get_lifecore_store, object_net_worth
+            from scripts.ib_local.relation_discovery import _body_mother_prior, evaluate_single_law, predict_discovered
 
             store = get_lifecore_store(archive)
             active_laws = [
@@ -199,7 +199,9 @@ def refresh_workset(engine):
                 and o.lifecycle.call_worth == 'callable'
                 and o.lifecycle.support_state in ('supported', 'scoped')
                 and o.lifecycle.residency == 'hot'
+                and not (int(store.usage_stats.get(rid, {}).get('post_uses', 0)) >= 4 and object_net_worth(store, rid) < 0.0)
             ]
+            active_laws.sort(key=lambda o: object_net_worth(store, o.obj_id), reverse=True)
             free_from_base = 0
             if active_laws and len(baseline) > 0:
                 b_occ = memory.occupied[baseline]
@@ -235,9 +237,6 @@ def refresh_workset(engine):
                 uncompressed_base = max(0, int(len(baseline)) - free_from_base)
                 room = max(0, min(8, field.slots - uncompressed_base))
                 selected_laws = active_laws[:room]
-                # Ephemeral slot map for GDN backward settle_read_credit routing
-                law_map = {}
-                memory._lifecore_law_slot_map = law_map
                 memory._lifecore_store_ref = store
                 memory._lifecore_archive_ref = archive
                 if selected_laws and hasattr(owner.encoder, 'weight'):
@@ -253,20 +252,33 @@ def refresh_workset(engine):
                         pinv = pc[1]
                     q_s0 = owner.encoder(memory.source[:1])
                     q_a0 = owner.encoder(memory.action[:1])
-                    for idx_l, law_obj in enumerate(selected_laws):
-                        slot_id = -(idx_l + 1)
-                        law_map[slot_id] = law_obj.obj_id
-                        # Canonical lifted 4-tuple anchors representing this law across GDN layers
-                        mu = law_obj.metadata.get('mu_in')
-                        if mu is not None and len(mu) >= q_s0.shape[-1]:
-                            z_s = q_s0.new_tensor(mu[:q_s0.shape[-1]]).reshape(1, -1)
+                    for law_obj in selected_laws:
+                        uid = store.ensure_uid(law_obj.obj_id, preferred_uid=law_obj.metadata.get('lifecore_uid'))
+                        slot_id = -int(uid)
+                        # Canonical lifted 4-tuple anchors computed strictly for THIS individual law
+                        d_lat = int(q_s0.shape[-1])
+                        mu = law_obj.metadata.get('mu_in') or law_obj.closure.captured_env.get('mu_in')
+                        lg_sa = law_obj.metadata.get('last_good_sa')
+                        if mu is not None and len(mu) >= d_lat:
+                            z_s = q_s0.new_tensor(mu[:d_lat]).reshape(1, -1)
+                        elif lg_sa is not None and len(lg_sa) >= d_lat:
+                            z_s = q_s0.new_tensor(lg_sa[:d_lat]).reshape(1, -1)
                         else:
                             z_s = q_s0
-                        z_shift = predict_discovered(owner, archive, z_s, q_a0)
+                        if lg_sa is not None and len(lg_sa) >= 2 * d_lat:
+                            z_a = q_a0.new_tensor(lg_sa[d_lat:2 * d_lat]).reshape(1, -1)
+                        elif law_obj.metadata.get('action_probe_delta') is not None:
+                            d_raw = law_obj.metadata['action_probe_delta']
+                            if len(d_raw) == memory.action.shape[-1]:
+                                z_a = z_s + owner.encoder(memory.action.new_tensor(d_raw).reshape(1, -1))
+                            else:
+                                z_a = q_a0
+                        else:
+                            z_a = q_a0
+                        z_shift = evaluate_single_law(owner, store, law_obj, z_s, z_a)
                         z_y = z_s + z_shift
-                        anc = torch.cat([z_s @ pinv.T, q_a0 @ pinv.T, z_y @ pinv.T, z_y @ pinv.T], dim=0)
-                        st_u = store.usage_stats.get(law_obj.obj_id, {})
-                        pref_v = float(math.tanh(float(st_u.get('cumulative_post_gain', 0.0)) + float(st_u.get('gdn_read_credit', 0.0))))
+                        anc = torch.cat([z_s @ pinv.T, z_a @ pinv.T, z_y @ pinv.T, z_y @ pinv.T], dim=0)
+                        pref_v = float(math.tanh(object_net_worth(store, law_obj.obj_id)))
                         law_slot_specs.append((slot_id, int(law_obj.version), anc, pref_v))
 
         ep_cap = field.slots - len(law_slot_specs)
