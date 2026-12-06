@@ -1,0 +1,5 @@
+import CGBAxioms
+open CGB.GenerativeCausalDomain.V12
+#print axioms success_is_observed_scoped_and_paid
+#print axioms certificate_gives_success
+#print axioms first_action_outside_scope_never_invoked
