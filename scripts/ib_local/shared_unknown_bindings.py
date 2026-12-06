@@ -997,6 +997,17 @@ def commit(engine, row):
     if admitted:
         archive._unknown_evidence_cache[identity] = tuple(ids)
         archive._relation_vars_cache.clear()
+        from scripts.ib_local.lifecore_change import record_external_structural_edit
+        record_external_structural_edit(
+            archive,
+            target_id=f'unknown:{identity}',
+            edit_kind='admit_unknown_binding',
+            clock=int(engine.model.memory.clock),
+            source_version=int(engine._shared_question_receipt['version']),
+            target_version=int(engine._shared_question_receipt['version']) + 1,
+            payload={'observed_episode': int(eid), 'support': len(ids)},
+            learner_id='shared_unknown_bindings',
+        )
     q=_row(archive,identity)
     receipt=dict(identity=identity,committed=admitted,version_before=engine._shared_question_receipt['version'],
                 version_after=q['version'],support=len(ids),observed_episode=eid,

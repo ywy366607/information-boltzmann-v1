@@ -795,6 +795,18 @@ class GenerativeBank(RelationBank):
                 self.reorganizations[i, 0] += 1
                 if archive is not None and hasattr(archive, '_law_family_cache'):
                     archive._law_family_cache.clear()
+                if archive is not None:
+                    from scripts.ib_local.lifecore_change import record_external_structural_edit
+                    record_external_structural_edit(
+                        archive,
+                        target_id=f'rel_prog:{int(state.identity)}',
+                        edit_kind='split_relation',
+                        clock=int(m.clock),
+                        source_version=max(1, int(self.version[i]) - 1),
+                        target_version=int(self.version[i]),
+                        payload={'child_identity': int(self.identity[j]), 'axis': int(plan['axis'])},
+                        learner_id='generative_relation_bank',
+                    )
             else:
                 # Every candidate is causally pinned. Keep all evidence in the
                 # current relation until a child can be materialized safely.
@@ -850,6 +862,18 @@ class GenerativeBank(RelationBank):
                     if getattr(model, 'joint_relation_update_revision', 1) >= 2:
                         from scripts.ib_local.joint_relation_update import share_variables
                         share_variables(model, state.identity, plan['other_identity'])
+                    if archive is not None:
+                        from scripts.ib_local.lifecore_change import record_external_structural_edit
+                        record_external_structural_edit(
+                            archive,
+                            target_id=f'rel_prog:{int(state.identity)}',
+                            edit_kind='share_relation',
+                            clock=int(m.clock),
+                            source_version=max(1, int(self.version[i]) - 1),
+                            target_version=int(self.version[i]),
+                            payload={'other_identity': int(plan['other_identity']), 'family': int(fam)},
+                            learner_id='generative_relation_bank',
+                        )
                 else:
                     if canonical:install_episode_ids(self,model,j,identities)
                     else:self._install_refs(j, refs)
@@ -859,6 +883,19 @@ class GenerativeBank(RelationBank):
                     if getattr(model,'joint_relation_update_revision',1)>=2:
                         from scripts.ib_local.joint_relation_update import share_variables
                         share_variables(model,state.identity,plan['other_identity'])
+                    archive = getattr(model, '_causal_archive', None)
+                    if archive is not None:
+                        from scripts.ib_local.lifecore_change import record_external_structural_edit
+                        record_external_structural_edit(
+                            archive,
+                            target_id=f'rel_prog:{int(state.identity)}',
+                            edit_kind='share_relation',
+                            clock=int(m.clock),
+                            source_version=max(1, int(self.version[i]) - 1),
+                            target_version=int(self.version[i]),
+                            payload={'other_identity': int(plan['other_identity']), 'family': int(self.family[i])},
+                            learner_id='generative_relation_bank',
+                        )
         if canonical:
             from scripts.ib_local.relation_retention_use import commit as commit_use, filtered
             use=getattr(updated,'retention_use',None)

@@ -1,3 +1,17 @@
+## 2026-12-06　Lifecore `S02` 完成：严格词法/Kleisli 生成核、可持久化自修改学习闭包与 `G0` 逐字节重载加固
+
+- **完成内容**：在保持原 `cycle=16025` 只读存档零写入的前提下，将上一轮 `350195e` 评审的全部 7 项结构缺口闭合为单一「生成—变化—学习」闭环，并同步加固 [S01–S03 身体综合设计 §8](lifecore_atlas/S01_BODY_SYNTHESIS.md)：
+  1. **严格词法闭包与 Kleisli 子分布单子（[lifecore_exec.py](../../scripts/ib_local/lifecore_exec.py)）**：`Apply` 改为严格词法作用域（只读 `fn_val.captured_env` + 形参，未捕获自由变量返回 `OPEN_PREMISE`，且在 `Lambda` 捕获期通过 `_freeze_captured_value` 克隆张量/容器防原地篡改）；补齐 `free_vars` 与避捕获替换 `subst_term`；原生实现保留缺损质量 `defect_mass` 的有限分布 `WeightedDist`（`Weighted(..., mode='dist')` + 逐点 Kleisli `Bind` 不丢弃存活分支 + `dist_expectation`/`dist_atoms`/`dist_defect`）；完善 `RetractionTransport`、`patch_value` 与 `eval_incremental_patch`；新增 `LifecoreObject.compiled_cache` 传递依赖选择性失效、共享单外层 `Budget` 与根级单次 `wall_ms` 计时。
+  2. **SQLite 持久化变化引擎与可自编辑学习规则闭包（[lifecore_change.py](../../scripts/ib_local/lifecore_change.py)、[relation_discovery.py](../../scripts/ib_local/relation_discovery.py)、[generative_relations.py](../../scripts/ib_local/generative_relations.py)、[shared_unknown_bindings.py](../../scripts/ib_local/shared_unknown_bindings.py)）**：
+     - 落地 `lifecore_object_versions` 与 `lifecore_change_log`（兼容 `?mode=ro` 只读库），并持久化一等 `D_exec` 学习闭包 `lifecore:learner:consequence`（执行 `E_t -> EditSpec`，支持无 `mu_in` 的原生高阶闭包通过 `latent_halfspace_allow` 做 `Guard` 精化）与元学习闭包 `lifecore:learner:meta_consequence`（执行 $L_{t+1} = L_t \oplus \delta L_t$）。
+     - 将 `strict_legacy_revocation` 默认设为 `False`，保留历史负收益退槽 `unverified_legacy_revoked` 而不连坐真规律，负后用收益默认降级为 `call_worth='deferred_uneconomical'`（`status='deferred'`，保留 `support_state`；同步更新 [test_generative_relation_discovery.py](../../tests/test_generative_relation_discovery.py)）；在 `overwrite_zero_out_of_scope` 下显式清零被阻断/退槽/证伪父依赖的 `comp_buf` 槽位；将 `GenerativeRelationBank.commit`（分裂/共享）与 `shared_unknown_bindings.commit`（未知条件吸纳）记入 `lifecore_change_log`。
+  3. **界膜 `G0` 逐字节校验与真实重载加固（[lifecore_shadow_gate.py](../../scripts/ib_local/lifecore_shadow_gate.py)、[test_lifecore_g0_shadow_gate.py](../../tests/test_lifecore_g0_shadow_gate.py)）**：改用显式 `byte_budget` 替代候选数误读；移除到达时隐式构造兜底 `Ticket`（对未事先登记行动返回 `reject:unregistered-ticket`，仅在 `_snapshot_pending_actions` 预锁原档在途 `action:1192`）；将 `16025` 副本回放升级为 **全量 `31,574,872` 参数字节 SHA-256 + 全部优化器状态张量 SHA-256**，并在第 2 步后实际关闭并用 `load_strict_engine` 从 `last.pt.gz` 重加载续跑第 3 步。
+- **验证结果（全部于最终代码编辑后串行实测通过）**：
+  - `tests/test_lifecore_s01_synthesis.py` + [test_lifecore_s02_change_synthesis.py](../../tests/test_lifecore_s02_change_synthesis.py) + 全部 12 套核心回归：**`131 passed`、`0 failed`**（`121.23s`）。
+  - 加固 `G0` `16025` 副本全量 `A/A == A/B` 含存盘重加载回放（`CUBLAS_WORKSPACE_CONFIG=:4096:8`）：**`2 passed`、`0 failed`**（`316.51s`，`param_count=31574872` 逐字节 `param_bytes_sha256`、`opt_state_bytes_sha256`、`reloaded_step3=True` 全致，`peak_vram_gib <= 2.8`，临时目录已清理）。
+  - `audit_shared_relation_contract.function_source` 全部 7 项 AST 提取通过；`16025` 原档 `F:\mengli-context-compositional-15957-20261205\body\last.pt.gz` SHA-256 保持 `9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83` 未动。
+- **下一步**：进入 **`S03`**（将连续 GDN、Gaze、ALIF 节律、主动提问、Root Latent Planning、工作集驻留与 `BudgetedAdamW` 收敛至同一有限自由度/多维资源与行动共演化契约）。
+
 ## 2026-12-06　第二时代 Lifecore 启动：合入双层图谱、完成 `G0` 零扰动回放与 `S01` 三套规律系统实质替换
 
 - **完成内容**：

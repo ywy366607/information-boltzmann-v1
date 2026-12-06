@@ -237,9 +237,23 @@ def test_negative_post_gain_revokes_without_reversals(tmp_path):
     for _ in range(4):
         evs = observe_consequence(engine, q_s, q_s, y_weak)
         all_events.extend(evs)
-    assert any(ev['event'] == 'revoked_negative_post_gain' and ev['status'] == 'revoked' for ev in all_events)
+    assert any(
+        ev['event'] == 'deferred_negative_post_gain'
+        and ev['status'] == 'deferred'
+        and ev['support_state'] == 'supported'
+        for ev in all_events
+    )
     row = archive.db.execute("SELECT status FROM discovered_relations WHERE id=?", ('disc_rel:1',)).fetchone()
-    assert row is not None and row[0] == 'revoked'
+    assert row is not None and row[0] == 'deferred'
+    vrow = archive.db.execute(
+        "SELECT lifecycle_json FROM lifecore_object_versions WHERE obj_id=? AND is_head=1",
+        ('disc_rel:1',),
+    ).fetchone()
+    assert vrow is not None
+    import json as _json
+    lc_data = _json.loads(vrow[0])
+    assert lc_data['support_state'] == 'supported'
+    assert lc_data['call_worth'] == 'deferred_uneconomical'
     assert float(predict_discovered(model, archive, q_s, q_s).norm()) == 0.0
     archive.close()
 

@@ -232,9 +232,9 @@ class LifecycleState:
 class EditSpec:
     target_id: str
     source_version: int
-    edit_kind: str  # replace_body | refine_guard | update_env | rebind_parent | migrate_interface | update_lifecycle
+    edit_kind: str  # replace_body | replace_subterm | refine_guard | update_env | rebind_parent | migrate_interface | update_lifecycle
     payload: dict[str, Any] = field(default_factory=dict)
-    transport: dict[str, Any] | None = None
+    transport: dict[str, Any] | RetractionTransport | None = None
     preconditions: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -247,6 +247,81 @@ class EditSpec:
             "transport": None if self.transport is None else value_to_dict(self.transport),
             "preconditions": None if self.preconditions is None else value_to_dict(self.preconditions),
         }
+
+
+@dataclass(frozen=True)
+class RetractionTransport:
+    """Typed transport / incremental output patch between versions (V10)."""
+
+    in_adapter: Term | None = None
+    out_patch: Term | None = None
+    wrapper_param: str | None = None
+    source_version: int | None = None
+    target_version: int | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "__transport__": True,
+            "in_adapter": None if self.in_adapter is None else self.in_adapter.to_dict(),
+            "out_patch": None if self.out_patch is None else self.out_patch.to_dict(),
+            "wrapper_param": self.wrapper_param,
+            "source_version": self.source_version,
+            "target_version": self.target_version,
+        }
+
+
+@dataclass(frozen=True)
+class WeightedAtom:
+    value: Any
+    weight: float
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"__watom__": True, "value": value_to_dict(self.value), "weight": float(self.weight)}
+
+
+@dataclass(frozen=True)
+class WeightedDist:
+    """First-class finite unnormalized sub-distribution preserving defect mass."""
+
+    atoms: tuple[WeightedAtom, ...] = ()
+    defect_mass: float = 0.0
+
+    def surviving_mass(self) -> float:
+        return float(sum(float(a.weight) for a in self.atoms))
+
+    def expectation(self) -> Any:
+        surv = self.surviving_mass()
+        if surv <= 0.0 or not self.atoms:
+            return None
+        norms = [float(a.weight) / surv for a in self.atoms]
+        return _mix_arm_outcomes([a.value for a in self.atoms], norms)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "__wdist__": True,
+            "atoms": [a.to_dict() for a in self.atoms],
+            "defect_mass": float(self.defect_mass),
+        }
+
+
+def _freeze_captured_value(val: Any) -> Any:
+    """Snapshot mutable structures (tensors, dicts, lists) so captured environments are immutable."""
+    if torch.is_tensor(val):
+        return val.detach().clone()
+    if isinstance(val, WeightedAtom):
+        return WeightedAtom(value=_freeze_captured_value(val.value), weight=float(val.weight))
+    if isinstance(val, WeightedDist):
+        return WeightedDist(
+            atoms=tuple(_freeze_captured_value(a) for a in val.atoms),
+            defect_mass=float(val.defect_mass),
+        )
+    if isinstance(val, dict):
+        return {k: _freeze_captured_value(v) for k, v in val.items()}
+    if isinstance(val, list):
+        return [_freeze_captured_value(v) for v in val]
+    if isinstance(val, tuple):
+        return tuple(_freeze_captured_value(v) for v in val)
+    return val
 
 
 @dataclass(frozen=True)
@@ -456,7 +531,7 @@ def value_to_dict(val: Any) -> Any:
         return val
     if isinstance(val, Term):
         return {"__term__": True, "term": val.to_dict()}
-    if isinstance(val, (ClosureVal, VersionRef, EditSpec)):
+    if isinstance(val, (ClosureVal, VersionRef, EditSpec, RetractionTransport, WeightedAtom, WeightedDist)):
         return val.to_dict()
     if isinstance(val, LifecycleState):
         return {"__lifecycle__": True, **val.to_dict()}
@@ -500,6 +575,23 @@ def value_from_dict(raw: Any) -> Any:
                 payload=value_from_dict(raw.get("payload", {})),
                 transport=value_from_dict(raw.get("transport")),
                 preconditions=value_from_dict(raw.get("preconditions")),
+            )
+        if raw.get("__transport__"):
+            ia = raw.get("in_adapter")
+            op = raw.get("out_patch")
+            return RetractionTransport(
+                in_adapter=None if ia is None else term_from_dict(ia),
+                out_patch=None if op is None else term_from_dict(op),
+                wrapper_param=raw.get("wrapper_param"),
+                source_version=raw.get("source_version"),
+                target_version=raw.get("target_version"),
+            )
+        if raw.get("__watom__"):
+            return WeightedAtom(value=value_from_dict(raw["value"]), weight=float(raw["weight"]))
+        if raw.get("__wdist__"):
+            return WeightedDist(
+                atoms=tuple(value_from_dict(a) for a in raw.get("atoms", ())),
+                defect_mass=float(raw.get("defect_mass", 0.0)),
             )
         if raw.get("__closure__"):
             return ClosureVal(
@@ -583,7 +675,131 @@ def term_from_dict(raw: dict[str, Any]) -> Term:
 
 
 # ---------------------------------------------------------------------------
-# Versioned Object Store & Edit Application (S01 -> S02 foundation)
+# Free variables & capture-avoiding substitution (V10 transport / safety)
+# ---------------------------------------------------------------------------
+def free_vars(term: Term) -> set[str]:
+    if isinstance(term, Value):
+        return set()
+    if isinstance(term, Var):
+        return {term.name}
+    if isinstance(term, Pair):
+        return free_vars(term.left) | free_vars(term.right)
+    if isinstance(term, Project):
+        return free_vars(term.pair_term)
+    if isinstance(term, Lambda):
+        return free_vars(term.body) - {term.param}
+    if isinstance(term, Apply):
+        return free_vars(term.fn_term) | free_vars(term.arg_term)
+    if isinstance(term, Guard):
+        out = free_vars(term.pred_term) | free_vars(term.then_term)
+        if term.else_term is not None:
+            out |= free_vars(term.else_term)
+        return out
+    if isinstance(term, Weighted):
+        out = free_vars(term.weights_term)
+        for a in term.arms:
+            out |= free_vars(a)
+        if term.continuation_term is not None:
+            bound = "consensus" if term.mode == "consensus" else "arm_outcome"
+            out |= free_vars(term.continuation_term) - {bound}
+        return out
+    if isinstance(term, Bind):
+        return free_vars(term.first_term) | (free_vars(term.next_term) - {term.var_name})
+    if isinstance(term, BoundedLoop):
+        return free_vars(term.step_lambda) | free_vars(term.init_term) | free_vars(term.items_term)
+    if isinstance(term, Primitive):
+        out: set[str] = set()
+        for a in term.args:
+            out |= free_vars(a)
+        return out
+    raise TypeError(f"unsupported Term in free_vars: {type(term).__name__}")
+
+
+def _fresh_var(base: str, avoid: set[str]) -> str:
+    idx = 0
+    cand = f"{base}_{idx}"
+    while cand in avoid:
+        idx += 1
+        cand = f"{base}_{idx}"
+    return cand
+
+
+def subst_term(term: Term, var_name: str, replacement: Term) -> Term:
+    """Capture-avoiding substitution term[var_name := replacement]."""
+    if isinstance(term, Value):
+        return term
+    if isinstance(term, Var):
+        return replacement if term.name == var_name else term
+    if isinstance(term, Pair):
+        return Pair(subst_term(term.left, var_name, replacement), subst_term(term.right, var_name, replacement))
+    if isinstance(term, Project):
+        return replace(term, pair_term=subst_term(term.pair_term, var_name, replacement))
+    if isinstance(term, Lambda):
+        if term.param == var_name:
+            return term
+        rep_fv = free_vars(replacement)
+        if term.param in rep_fv:
+            avoid = free_vars(term.body) | rep_fv | {var_name, term.param}
+            fresh = _fresh_var(term.param, avoid)
+            renamed_body = subst_term(term.body, term.param, Var(fresh))
+            ck = (
+                None
+                if term.capture_keys is None
+                else tuple(fresh if k == term.param else k for k in term.capture_keys)
+            )
+            return Lambda(
+                param=fresh,
+                body=subst_term(renamed_body, var_name, replacement),
+                param_ty=term.param_ty,
+                version_refs=term.version_refs,
+                capture_keys=ck,
+            )
+        return replace(term, body=subst_term(term.body, var_name, replacement))
+    if isinstance(term, Apply):
+        return Apply(subst_term(term.fn_term, var_name, replacement), subst_term(term.arg_term, var_name, replacement))
+    if isinstance(term, Guard):
+        return Guard(
+            pred_term=subst_term(term.pred_term, var_name, replacement),
+            then_term=subst_term(term.then_term, var_name, replacement),
+            else_term=None if term.else_term is None else subst_term(term.else_term, var_name, replacement),
+        )
+    if isinstance(term, Weighted):
+        bound = "consensus" if term.mode == "consensus" else "arm_outcome"
+        cont = term.continuation_term
+        if cont is not None and bound != var_name:
+            if bound not in free_vars(replacement):
+                cont = subst_term(cont, var_name, replacement)
+        return replace(
+            term,
+            arms=tuple(subst_term(a, var_name, replacement) for a in term.arms),
+            weights_term=subst_term(term.weights_term, var_name, replacement),
+            continuation_term=cont,
+        )
+    if isinstance(term, Bind):
+        first2 = subst_term(term.first_term, var_name, replacement)
+        if term.var_name == var_name:
+            return replace(term, first_term=first2)
+        rep_fv = free_vars(replacement)
+        if term.var_name in rep_fv:
+            avoid = free_vars(term.next_term) | rep_fv | {var_name, term.var_name}
+            fresh = _fresh_var(term.var_name, avoid)
+            renamed_next = subst_term(term.next_term, term.var_name, Var(fresh))
+            return replace(term, first_term=first2, next_term=subst_term(renamed_next, var_name, replacement))
+        return replace(term, first_term=first2, next_term=subst_term(term.next_term, var_name, replacement))
+    if isinstance(term, BoundedLoop):
+        return replace(
+            term,
+            step_lambda=subst_term(term.step_lambda, var_name, replacement),
+            init_term=subst_term(term.init_term, var_name, replacement),
+            items_term=subst_term(term.items_term, var_name, replacement),
+        )
+    if isinstance(term, Primitive):
+        return replace(term, args=tuple(subst_term(a, var_name, replacement) for a in term.args))
+    raise TypeError(f"unsupported Term in subst_term: {type(term).__name__}")
+
+
+# ---------------------------------------------------------------------------
+# Versioned Object Store & Edit Application (S01 -> S02 synthesis)
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class LifecoreObject:
@@ -592,14 +808,45 @@ class LifecoreObject:
     closure: ClosureVal
     lifecycle: LifecycleState = field(default_factory=LifecycleState)
     metadata: dict[str, Any] = field(default_factory=dict)
+    compiled_cache: dict[Any, Any] = field(default_factory=dict, repr=False, compare=False)
 
 
 class LifecoreStore:
-    """In-memory versioned store for Closures + 4-axis Lifecycles + PINNED snapshots."""
+    """Versioned store for Closures + 4-axis Lifecycles + PINNED snapshots + selective cache."""
 
     def __init__(self):
         self.records: dict[str, LifecoreObject] = {}
         self.history: dict[tuple[str, int], LifecoreObject] = {}
+        self._dependents: dict[str, set[str]] = {}
+        self.last_invalidated_ids: set[str] = set()
+
+    def _index_dependencies(self, obj: LifecoreObject) -> None:
+        parent_ids = {r.obj_id for r in obj.closure.version_refs} | {r.obj_id for r in obj.lifecycle.parent_refs}
+        for pid in list(self._dependents.keys()):
+            if obj.obj_id in self._dependents[pid] and pid not in parent_ids:
+                self._dependents[pid].discard(obj.obj_id)
+        for pid in parent_ids:
+            self._dependents.setdefault(pid, set()).add(obj.obj_id)
+
+    def transitive_dependents(self, obj_id: str) -> set[str]:
+        visited: set[str] = set()
+        queue = list(self._dependents.get(obj_id, ()))
+        while queue:
+            cur = queue.pop(0)
+            if cur in visited or cur == obj_id:
+                continue
+            visited.add(cur)
+            queue.extend(self._dependents.get(cur, ()))
+        return visited
+
+    def invalidate_compiled(self, obj_id: str) -> set[str]:
+        affected = {obj_id} | self.transitive_dependents(obj_id)
+        for aid in affected:
+            obj = self.records.get(aid)
+            if obj is not None:
+                obj.compiled_cache.clear()
+        self.last_invalidated_ids = affected
+        return affected
 
     def register(
         self,
@@ -621,6 +868,8 @@ class LifecoreStore:
         )
         self.records[obj_id] = obj
         self.history[(obj_id, int(version))] = obj
+        self._index_dependencies(obj)
+        self.invalidate_compiled(obj_id)
         return obj
 
     def resolve(
@@ -670,6 +919,11 @@ def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
         raw_body = p["body"]
         new_body = raw_body if isinstance(raw_body, Term) else term_from_dict(raw_body)
         cl = replace(cl, param=str(p.get("param", cl.param)), body=new_body)
+    elif edit.edit_kind == "replace_subterm":
+        target_var = str(p["var_name"])
+        rep_raw = p["replacement"]
+        rep_term = rep_raw if isinstance(rep_raw, Term) else term_from_dict(rep_raw)
+        cl = replace(cl, body=subst_term(cl.body, target_var, rep_term))
     elif edit.edit_kind == "refine_guard":
         raw_pred = p["predicate"]
         pred = raw_pred if isinstance(raw_pred, Term) else term_from_dict(raw_pred)
@@ -684,7 +938,7 @@ def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
     elif edit.edit_kind == "update_env":
         new_env = dict(cl.captured_env)
         for k, v in dict(p.get("updates", {})).items():
-            new_env[k] = v
+            new_env[k] = _freeze_captured_value(v)
         cl = replace(cl, captured_env=new_env)
     elif edit.edit_kind == "rebind_parent":
         refs = tuple(
@@ -694,20 +948,31 @@ def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
         cl = replace(cl, version_refs=refs)
         lc = replace(lc, parent_refs=refs)
     elif edit.edit_kind == "migrate_interface":
-        wrapper_param = str(p.get("wrapper_param", cl.param))
-        in_map_raw = p.get("input_adapter")
-        out_map_raw = p.get("output_adapter")
+        tr = edit.transport
+        tr_obj = tr if isinstance(tr, RetractionTransport) else None
+        wrapper_param = str(
+            p.get("wrapper_param")
+            or (tr_obj.wrapper_param if tr_obj is not None and tr_obj.wrapper_param else None)
+            or cl.param
+        )
+        in_map_raw = p.get("input_adapter", tr_obj.in_adapter if tr_obj is not None else (tr.get("input_adapter") if isinstance(tr, dict) else None))
+        out_map_raw = p.get("output_adapter", tr.get("output_adapter") if isinstance(tr, dict) else None)
         in_term = (
             Var(wrapper_param)
             if in_map_raw is None
             else (in_map_raw if isinstance(in_map_raw, Term) else term_from_dict(in_map_raw))
         )
-        call_inner = Apply(Value(replace(cl, version=cur.version)), in_term)
+        if p.get("inline_transport", False):
+            # Capture-avoiding V10 substitution into inner body directly
+            base_body = subst_term(cl.body, cl.param, in_term)
+        else:
+            base_body = Apply(Value(replace(cl, version=cur.version)), in_term)
         if out_map_raw is None:
-            new_body = call_inner
+            new_body = base_body
         else:
             out_term = out_map_raw if isinstance(out_map_raw, Term) else term_from_dict(out_map_raw)
-            new_body = Bind(call_inner, str(p.get("out_var", "_inner_out")), out_term, bind_mode="monadic")
+            out_var = str(p.get("out_var", "_inner_out"))
+            new_body = Bind(base_body, out_var, out_term, bind_mode="monadic")
         cl = replace(cl, param=wrapper_param, body=new_body)
     elif edit.edit_kind == "update_lifecycle":
         lc = replace(
@@ -765,17 +1030,86 @@ class PrimitiveRegistry:
         self.register("emit_dict", lambda **kw: dict(kw))
         self.register(
             "make_edit",
-            lambda target_id, source_version, edit_kind, payload: EditSpec(
+            lambda target_id, source_version, edit_kind, payload, transport=None, preconditions=None: EditSpec(
                 target_id=str(target_id),
                 source_version=int(source_version),
                 edit_kind=str(edit_kind),
                 payload=dict(payload),
+                transport=transport,
+                preconditions=preconditions,
             ),
         )
+        self.register("dist_expectation", lambda d: d.expectation() if isinstance(d, WeightedDist) else d)
+        self.register(
+            "dist_atoms",
+            lambda d: [(a.value, float(a.weight)) for a in d.atoms] if isinstance(d, WeightedDist) else [],
+        )
+        self.register("dist_defect", lambda d: float(d.defect_mass) if isinstance(d, WeightedDist) else 0.0)
+        self.register("latent_halfspace_allow", _primitive_latent_halfspace_allow)
         self.register(
             "consensus_reconcile",
             lambda arms, weights, use_coordinate=False: _default_consensus_reconcile(arms, weights, bool(use_coordinate)),
         )
+
+
+def _extract_flat_tensor(x: Any) -> torch.Tensor:
+    if torch.is_tensor(x):
+        return x.reshape(-1).to(dtype=torch.float32)
+    if isinstance(x, dict):
+        for key in ("x", "vec", "z", "q_a", "q_s"):
+            if key in x:
+                return _extract_flat_tensor(x[key])
+        if "mean" in x:
+            return _extract_flat_tensor(x["mean"])
+    if isinstance(x, (tuple, list)):
+        if len(x) == 0:
+            return torch.zeros(0, dtype=torch.float32)
+        return torch.cat([_extract_flat_tensor(v) for v in x], dim=0)
+    return torch.tensor([float(x)], dtype=torch.float32)
+
+
+def _primitive_latent_halfspace_allow(
+    x: Any, center: Any, normal: Any, threshold: float = 0.0
+) -> bool:
+    """Native latent half-space guard predicate (S02 learning-rule refinement)."""
+    vc_raw = center if torch.is_tensor(center) else torch.as_tensor(center, dtype=torch.float32)
+    vc = vc_raw.reshape(-1).to(dtype=torch.float32)
+    vn_raw = normal if torch.is_tensor(normal) else torch.as_tensor(normal, dtype=torch.float32)
+    vn = vn_raw.reshape(-1).to(dtype=torch.float32)
+    vx = None
+    if isinstance(x, dict):
+        cands = []
+        if "x" in x:
+            cands.append(_extract_flat_tensor(x["x"]))
+        if "source_enc" in x and "action_enc" in x:
+            cands.append(
+                torch.cat(
+                    (_extract_flat_tensor(x["source_enc"]), _extract_flat_tensor(x["action_enc"])),
+                    dim=0,
+                )
+            )
+        if "psi" in x:
+            cands.append(_extract_flat_tensor(x["psi"]))
+        if "source_enc" in x:
+            cands.append(_extract_flat_tensor(x["source_enc"]))
+        for c in cands:
+            if c.numel() == vc.numel():
+                vx = c
+                break
+        if vx is None and cands:
+            vx = cands[0]
+    if vx is None:
+        vx = _extract_flat_tensor(x)
+    if vx.numel() != vc.numel() and isinstance(x, (tuple, list)):
+        for item in x:
+            cand = _extract_flat_tensor(item)
+            if cand.numel() == vc.numel():
+                vx = cand
+                break
+    vc = vc.to(device=vx.device, dtype=vx.dtype)
+    vn = vn.to(device=vx.device, dtype=vx.dtype)
+    score = float(((vx[: vc.numel()] - vc) * vn).sum().item())
+    return bool(score >= float(threshold))
 
 
 def _default_consensus_reconcile(arms: tuple[Any, ...], weights: Any, use_coordinate: bool) -> dict[str, Any]:
@@ -836,6 +1170,147 @@ def _mix_arm_outcomes(outcomes: list[Any], rel_weights: list[float]) -> Any:
     return {"arms": outcomes, "weights": rel_weights}
 
 
+def _eval_weighted_dist(
+    term: Weighted,
+    w_list: list[float],
+    work_env: dict[str, Any],
+    *,
+    primitives: PrimitiveRegistry,
+    store: LifecoreStore | None,
+    budget: Budget,
+    strict_legacy_revocation: bool,
+) -> EvalResult:
+    """Evaluate Weighted(mode='dist') into a finite sub-distribution WeightedDist."""
+    atoms: list[WeightedAtom] = []
+    defect_mass = 0.0
+    spent = ResourceSpend()
+    trace: list[tuple[str, Any]] = []
+
+    def _emit_value(val: Any, wi: float) -> None:
+        nonlocal defect_mass
+        if isinstance(val, WeightedDist):
+            for inner in val.atoms:
+                atoms.append(WeightedAtom(value=inner.value, weight=float(wi) * float(inner.weight)))
+            defect_mass += float(wi) * float(val.defect_mass)
+        else:
+            atoms.append(WeightedAtom(value=val, weight=float(wi)))
+
+    for arm, wi in zip(term.arms, w_list):
+        wi = float(wi)
+        if wi <= 0.0:
+            continue
+        ares = eval_term(
+            arm,
+            work_env,
+            primitives=primitives,
+            store=store,
+            budget=budget,
+            strict_legacy_revocation=strict_legacy_revocation,
+            _is_root=False,
+        )
+        spent = spent + ares.spent
+        trace.extend(ares.trace)
+        if ares.status == OutcomeStatus.BUDGET_EXHAUSTED:
+            return EvalResult(
+                outcome=WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass + wi)),
+                status=OutcomeStatus.BUDGET_EXHAUSTED,
+                trace=tuple(trace),
+                spent=spent,
+                failure_mass=float(defect_mass + wi),
+            )
+        if ares.status == OutcomeStatus.OK or (
+            ares.status == OutcomeStatus.PARTIAL_FAILURE
+            and isinstance(ares.outcome, WeightedDist)
+            and len(ares.outcome.atoms) > 0
+        ):
+            if term.continuation_term is not None:
+                # Pointwise Kleisli continuation over surviving outcomes
+                if isinstance(ares.outcome, WeightedDist):
+                    defect_mass += wi * float(ares.outcome.defect_mass)
+                    for inner in ares.outcome.atoms:
+                        w_sub = wi * float(inner.weight)
+                        if w_sub <= 0.0:
+                            continue
+                        c_env = dict(work_env, arm_outcome=inner.value)
+                        cres = eval_term(
+                            term.continuation_term,
+                            c_env,
+                            primitives=primitives,
+                            store=store,
+                            budget=budget,
+                            strict_legacy_revocation=strict_legacy_revocation,
+                            _is_root=False,
+                        )
+                        spent = spent + cres.spent
+                        trace.extend(cres.trace)
+                        if cres.status == OutcomeStatus.OK or (
+                            cres.status == OutcomeStatus.PARTIAL_FAILURE
+                            and isinstance(cres.outcome, WeightedDist)
+                            and len(cres.outcome.atoms) > 0
+                        ):
+                            _emit_value(cres.outcome, w_sub)
+                        elif cres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                            return EvalResult(
+                                outcome=WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass + w_sub)),
+                                status=OutcomeStatus.BUDGET_EXHAUSTED,
+                                trace=tuple(trace),
+                                spent=spent,
+                                failure_mass=float(defect_mass + w_sub),
+                            )
+                        else:
+                            defect_mass += w_sub * (cres.failure_mass if cres.failure_mass > 0 else 1.0)
+                else:
+                    c_env = dict(work_env, arm_outcome=ares.outcome)
+                    cres = eval_term(
+                        term.continuation_term,
+                        c_env,
+                        primitives=primitives,
+                        store=store,
+                        budget=budget,
+                        strict_legacy_revocation=strict_legacy_revocation,
+                        _is_root=False,
+                    )
+                    spent = spent + cres.spent
+                    trace.extend(cres.trace)
+                    if cres.status == OutcomeStatus.OK or (
+                        cres.status == OutcomeStatus.PARTIAL_FAILURE
+                        and isinstance(cres.outcome, WeightedDist)
+                        and len(cres.outcome.atoms) > 0
+                    ):
+                        _emit_value(cres.outcome, wi)
+                    elif cres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                        return EvalResult(
+                            outcome=WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass + wi)),
+                            status=OutcomeStatus.BUDGET_EXHAUSTED,
+                            trace=tuple(trace),
+                            spent=spent,
+                            failure_mass=float(defect_mass + wi),
+                        )
+                    else:
+                        defect_mass += wi * (cres.failure_mass if cres.failure_mass > 0 else 1.0)
+            else:
+                _emit_value(ares.outcome, wi)
+        else:
+            defect_mass += wi * (ares.failure_mass if ares.failure_mass > 0 else 1.0)
+
+    dist = WeightedDist(atoms=tuple(atoms), defect_mass=float(defect_mass))
+    if not atoms:
+        return EvalResult(
+            outcome=dist,
+            status=OutcomeStatus.PARTIAL_FAILURE,
+            trace=tuple(trace),
+            spent=spent,
+            failure_mass=max(1.0, float(defect_mass)),
+        )
+    return EvalResult(
+        outcome=dist,
+        status=OutcomeStatus.OK,
+        trace=tuple(trace),
+        spent=spent,
+        failure_mass=float(defect_mass),
+    )
+
+
 def eval_term(
     term: Term,
     env: dict[str, Any] | None = None,
@@ -844,8 +1319,9 @@ def eval_term(
     store: LifecoreStore | None = None,
     budget: Budget | None = None,
     strict_legacy_revocation: bool = True,
+    _is_root: bool = True,
 ) -> EvalResult:
-    """Evaluate a D_exec term under explicit resource budget, provenance, and partiality."""
+    """Evaluate a D_exec term under explicit resource budget, provenance, lexical scoping, and partiality."""
     t0 = time.perf_counter()
     work_env = dict(env or {})
     reg = primitives if primitives is not None else PrimitiveRegistry()
@@ -856,11 +1332,11 @@ def eval_term(
         return EvalResult(
             outcome=None,
             status=OutcomeStatus.BUDGET_EXHAUSTED,
-            spent=ResourceSpend(eval_steps=0, wall_ms=(time.perf_counter() - t0) * 1000.0),
+            spent=ResourceSpend(eval_steps=0, wall_ms=(time.perf_counter() - t0) * 1000.0 if _is_root else 0.0),
         )
 
     def _finish(res: EvalResult) -> EvalResult:
-        dt = (time.perf_counter() - t0) * 1000.0
+        dt = (time.perf_counter() - t0) * 1000.0 if _is_root else 0.0
         return replace(res, spent=res.spent + ResourceSpend(eval_steps=1, wall_ms=dt))
 
     if isinstance(term, Value):
@@ -872,10 +1348,10 @@ def eval_term(
         return _finish(EvalResult(outcome=work_env[term.name], status=OutcomeStatus.OK))
 
     if isinstance(term, Pair):
-        lres = eval_term(term.left, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        lres = eval_term(term.left, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         if lres.status != OutcomeStatus.OK:
             return _finish(lres)
-        rres = eval_term(term.right, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        rres = eval_term(term.right, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(lres.trace)
         trace.extend(rres.trace)
         spent = lres.spent + rres.spent
@@ -884,21 +1360,21 @@ def eval_term(
         return _finish(EvalResult(outcome=(lres.outcome, rres.outcome), status=OutcomeStatus.OK, trace=tuple(trace), spent=spent))
 
     if isinstance(term, Project):
-        pres = eval_term(term.pair_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        pres = eval_term(term.pair_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         if pres.status != OutcomeStatus.OK:
             return _finish(pres)
         return _finish(EvalResult(outcome=pres.outcome[term.index], status=OutcomeStatus.OK, trace=pres.trace, spent=pres.spent))
 
     if isinstance(term, Lambda):
-        keys = work_env.keys() if term.capture_keys is None else (k for k in term.capture_keys if k in work_env)
+        needed = free_vars(term.body) - {term.param} if term.capture_keys is None else term.capture_keys
         captured = {}
-        for k in keys:
-            if k == term.param:
+        for k in needed:
+            if k == term.param or k not in work_env:
                 continue
             v = work_env[k]
             try:
                 value_to_dict(v)
-                captured[k] = v
+                captured[k] = _freeze_captured_value(v)
             except TypeError:
                 pass
         closure = ClosureVal(
@@ -911,7 +1387,7 @@ def eval_term(
         return _finish(EvalResult(outcome=closure, status=OutcomeStatus.OK))
 
     if isinstance(term, Apply):
-        fres = eval_term(term.fn_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        fres = eval_term(term.fn_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         if fres.status != OutcomeStatus.OK:
             return _finish(fres)
         fn_val = fres.outcome
@@ -934,37 +1410,100 @@ def eval_term(
             if rstatus != OutcomeStatus.OK:
                 return _finish(EvalResult(outcome={"blocked_parent": ref.to_dict(), "obj_id": fn_val.obj_id}, status=rstatus, trace=tuple(trace), spent=spent))
 
-        ares = eval_term(term.arg_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        ares = eval_term(term.arg_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         spent = spent + ares.spent
         trace.extend(ares.trace)
         if ares.status != OutcomeStatus.OK:
             return _finish(replace(ares, trace=tuple(trace), spent=spent))
 
-        call_env = dict(work_env)
-        call_env.update(fn_val.captured_env)
+        # Strict lexical scope: body only sees captured closure env + formal parameter
+        call_env = dict(fn_val.captured_env)
         call_env[fn_val.param] = ares.outcome
-        bres = eval_term(fn_val.body, call_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        bres = eval_term(fn_val.body, call_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(bres.trace)
         return _finish(replace(bres, trace=tuple(trace), spent=spent + bres.spent))
 
     if isinstance(term, Guard):
-        pres = eval_term(term.pred_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        pres = eval_term(term.pred_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(pres.trace)
         if pres.status != OutcomeStatus.OK:
             return _finish(replace(pres, trace=tuple(trace)))
         if _as_bool_scalar(pres.outcome):
-            tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+            tres = eval_term(term.then_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
             trace.extend(tres.trace)
             return _finish(replace(tres, trace=tuple(trace), spent=pres.spent + tres.spent))
         if term.else_term is not None:
-            eres = eval_term(term.else_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+            eres = eval_term(term.else_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
             trace.extend(eres.trace)
             return _finish(replace(eres, trace=tuple(trace), spent=pres.spent + eres.spent))
         return _finish(EvalResult(outcome=None, status=OutcomeStatus.PARTIAL_FAILURE, trace=tuple(trace), spent=pres.spent, failure_mass=1.0))
 
     if isinstance(term, Bind):
-        fres = eval_term(term.first_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        fres = eval_term(term.first_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(fres.trace)
+        # Pointwise Kleisli extension when first_term yields a finite sub-distribution WeightedDist
+        if isinstance(fres.outcome, WeightedDist) and (
+            fres.status == OutcomeStatus.OK or (fres.status == OutcomeStatus.PARTIAL_FAILURE and len(fres.outcome.atoms) > 0)
+        ):
+            dist_in = fres.outcome
+            new_atoms: list[WeightedAtom] = []
+            defect_mass = float(dist_in.defect_mass)
+            spent = fres.spent
+            for atom in dist_in.atoms:
+                wi = float(atom.weight)
+                if wi <= 0.0:
+                    continue
+                trace.append((term.var_name, atom.value))
+                next_env = dict(work_env)
+                if term.bind_mode == "preserve_prior":
+                    next_env.setdefault(term.var_name, atom.value)
+                else:
+                    next_env[term.var_name] = atom.value
+                nres = eval_term(term.next_term, next_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
+                spent = spent + nres.spent
+                trace.extend(nres.trace)
+                if nres.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                    return _finish(
+                        EvalResult(
+                            outcome=WeightedDist(atoms=tuple(new_atoms), defect_mass=float(defect_mass + wi)),
+                            status=OutcomeStatus.BUDGET_EXHAUSTED,
+                            trace=tuple(trace),
+                            spent=spent,
+                            failure_mass=float(defect_mass + wi),
+                        )
+                    )
+                if nres.status == OutcomeStatus.OK or (
+                    nres.status == OutcomeStatus.PARTIAL_FAILURE and isinstance(nres.outcome, WeightedDist)
+                ):
+                    if isinstance(nres.outcome, WeightedDist):
+                        for inner in nres.outcome.atoms:
+                            new_atoms.append(WeightedAtom(value=inner.value, weight=wi * float(inner.weight)))
+                        defect_mass += wi * float(nres.outcome.defect_mass)
+                    else:
+                        new_atoms.append(WeightedAtom(value=nres.outcome, weight=wi))
+                else:
+                    defect_mass += wi * (nres.failure_mass if nres.failure_mass > 0 else 1.0)
+            out_dist = WeightedDist(atoms=tuple(new_atoms), defect_mass=float(defect_mass))
+            if not new_atoms:
+                return _finish(
+                    EvalResult(
+                        outcome=out_dist,
+                        status=OutcomeStatus.PARTIAL_FAILURE,
+                        trace=tuple(trace),
+                        spent=spent,
+                        failure_mass=max(1.0, float(defect_mass)),
+                    )
+                )
+            return _finish(
+                EvalResult(
+                    outcome=out_dist,
+                    status=OutcomeStatus.OK,
+                    trace=tuple(trace),
+                    spent=spent,
+                    failure_mass=float(defect_mass),
+                )
+            )
+
         if fres.status != OutcomeStatus.OK:
             return _finish(replace(fres, trace=tuple(trace)))
         trace.append((term.var_name, fres.outcome))
@@ -974,12 +1513,12 @@ def eval_term(
             next_env.setdefault(term.var_name, fres.outcome)
         else:
             next_env[term.var_name] = fres.outcome
-        nres = eval_term(term.next_term, next_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        nres = eval_term(term.next_term, next_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(nres.trace)
         return _finish(replace(nres, trace=tuple(trace), spent=fres.spent + nres.spent))
 
     if isinstance(term, Weighted):
-        wres = eval_term(term.weights_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        wres = eval_term(term.weights_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(wres.trace)
         if wres.status != OutcomeStatus.OK:
             return _finish(replace(wres, trace=tuple(trace)))
@@ -992,7 +1531,7 @@ def eval_term(
         if term.mode == "consensus":
             arm_outcomes = []
             for idx, arm in enumerate(term.arms):
-                ares = eval_term(arm, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+                ares = eval_term(arm, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
                 spent = spent + ares.spent
                 trace.extend(ares.trace)
                 if ares.status != OutcomeStatus.OK:
@@ -1002,23 +1541,35 @@ def eval_term(
             trace.append(("consensus_reconciled", reconciled))
             if term.continuation_term is not None:
                 c_env = dict(work_env, consensus=reconciled)
-                cres = eval_term(term.continuation_term, c_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+                cres = eval_term(term.continuation_term, c_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
                 trace.extend(cres.trace)
                 return _finish(replace(cres, trace=tuple(trace), spent=spent + cres.spent))
             return _finish(EvalResult(outcome=reconciled, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent))
+
+        if term.mode == "dist":
+            dres = _eval_weighted_dist(
+                term,
+                w_list,
+                work_env,
+                primitives=reg,
+                store=store,
+                budget=bgt,
+                strict_legacy_revocation=strict_legacy_revocation,
+            )
+            return _finish(replace(dres, trace=tuple(trace) + dres.trace, spent=spent + dres.spent))
 
         # mixture mode: evaluate each arm independently; preserve failed probability mass without silent renormalization
         surviving_outcomes: list[Any] = []
         surviving_weights: list[float] = []
         failure_mass = 0.0
         for arm, wi in zip(term.arms, w_list):
-            ares = eval_term(arm, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+            ares = eval_term(arm, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
             spent = spent + ares.spent
             trace.extend(ares.trace)
             if ares.status == OutcomeStatus.OK:
                 if term.continuation_term is not None:
                     c_env = dict(work_env, arm_outcome=ares.outcome)
-                    cres = eval_term(term.continuation_term, c_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+                    cres = eval_term(term.continuation_term, c_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
                     spent = spent + cres.spent
                     trace.extend(cres.trace)
                     if cres.status == OutcomeStatus.OK:
@@ -1048,22 +1599,19 @@ def eval_term(
         mixed = _mix_arm_outcomes(surviving_outcomes, norm_ok)
         if isinstance(mixed, dict):
             mixed = dict(mixed, surviving_mass=total_ok, failure_mass=failure_mass)
-        out_status = OutcomeStatus.PARTIAL_FAILURE if failure_mass > 0.0 and isinstance(mixed, (int, float)) else OutcomeStatus.OK
-        # Note: if mixed is a distribution/outcome dict, surviving_mass & failure_mass carry explicit unnormalized mass
-        if failure_mass > 0.0:
-            out_status = OutcomeStatus.PARTIAL_FAILURE
+        out_status = OutcomeStatus.PARTIAL_FAILURE if failure_mass > 0.0 else OutcomeStatus.OK
         return _finish(EvalResult(outcome=mixed, status=out_status, trace=tuple(trace), spent=spent, failure_mass=failure_mass))
 
     if isinstance(term, BoundedLoop):
-        ires = eval_term(term.init_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        ires = eval_term(term.init_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(ires.trace)
         if ires.status != OutcomeStatus.OK:
             return _finish(replace(ires, trace=tuple(trace)))
-        it_res = eval_term(term.items_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        it_res = eval_term(term.items_term, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(it_res.trace)
         if it_res.status != OutcomeStatus.OK:
             return _finish(replace(it_res, trace=tuple(trace), spent=ires.spent + it_res.spent))
-        fres = eval_term(term.step_lambda, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+        fres = eval_term(term.step_lambda, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
         trace.extend(fres.trace)
         spent = ires.spent + it_res.spent + fres.spent
         if fres.status != OutcomeStatus.OK:
@@ -1081,6 +1629,7 @@ def eval_term(
                 store=store,
                 budget=bgt,
                 strict_legacy_revocation=strict_legacy_revocation,
+                _is_root=False,
             )
             spent = spent + sres.spent
             trace.extend(sres.trace)
@@ -1093,7 +1642,7 @@ def eval_term(
         arg_vals = []
         spent = ResourceSpend()
         for a in term.args:
-            ares = eval_term(a, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation)
+            ares = eval_term(a, work_env, primitives=reg, store=store, budget=bgt, strict_legacy_revocation=strict_legacy_revocation, _is_root=False)
             spent = spent + ares.spent
             trace.extend(ares.trace)
             if ares.status != OutcomeStatus.OK:
@@ -1105,3 +1654,67 @@ def eval_term(
         return _finish(EvalResult(outcome=out, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent + ResourceSpend(tensor_ops=1)))
 
     raise TypeError(f"unsupported Term: {type(term).__name__}")
+
+
+def patch_value(
+    old_val: Any,
+    transport: RetractionTransport | dict[str, Any] | None,
+    *,
+    x_old: Any = None,
+    x_new: Any = None,
+    primitives: PrimitiveRegistry | None = None,
+    store: LifecoreStore | None = None,
+    budget: Budget | None = None,
+) -> EvalResult:
+    """Apply a transported output patch directly to an existing evaluation result (eval(r', x') = patch(eval(r, x), dy))."""
+    if transport is None:
+        return EvalResult(outcome=old_val, status=OutcomeStatus.OK)
+    if isinstance(transport, dict) and "out_patch" not in transport and "output_adapter" not in transport:
+        if "delta" in transport:
+            return EvalResult(outcome=old_val + transport["delta"], status=OutcomeStatus.OK)
+        return EvalResult(outcome=old_val, status=OutcomeStatus.OK)
+
+    patch_term = (
+        transport.out_patch
+        if isinstance(transport, RetractionTransport)
+        else transport.get("out_patch", transport.get("output_adapter"))
+    )
+    if patch_term is None:
+        return EvalResult(outcome=old_val, status=OutcomeStatus.OK)
+    if isinstance(patch_term, dict):
+        patch_term = term_from_dict(patch_term)
+    patch_env = {
+        "_old_out": old_val,
+        "_inner_out": old_val,
+        "old_y": old_val,
+        "y_old": old_val,
+        "x_old": x_old,
+        "x_new": x_new,
+    }
+    res = eval_term(patch_term, patch_env, primitives=primitives, store=store, budget=budget)
+    if res.status == OutcomeStatus.OK and isinstance(res.outcome, ClosureVal):
+        return eval_term(Apply(Value(res.outcome), Value(old_val)), patch_env, primitives=primitives, store=store, budget=budget)
+    return res
+
+
+def eval_incremental_patch(
+    old_result: EvalResult | Any,
+    edit: EditSpec,
+    *,
+    x_old: Any = None,
+    x_new: Any = None,
+    primitives: PrimitiveRegistry | None = None,
+    store: LifecoreStore | None = None,
+    budget: Budget | None = None,
+) -> EvalResult:
+    """Compute transported incremental result patch(eval(r, x), dy) from a previous EvalResult and EditSpec."""
+    old_val = old_result.outcome if isinstance(old_result, EvalResult) else old_result
+    return patch_value(
+        old_val,
+        edit.transport,
+        x_old=x_old,
+        x_new=x_new,
+        primitives=primitives,
+        store=store,
+        budget=budget,
+    )

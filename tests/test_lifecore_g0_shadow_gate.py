@@ -154,6 +154,14 @@ def test_g0_matches_v13_contract_and_enforces_membrane_provenance():
     assert set(vars(eng).keys()) == before_keys
     assert "action:1192" in gate.pinned_pending_actions
     assert gate.pinned_pending_actions["action:1192"]["concern_id"] == "unknown:7554"
+    # Reject unannounced arriving action_id without fallback Ticket synthesis
+    unreg = gate.record_post_receive(
+        eng,
+        shared_targets=[(("event:9999", "action:unregistered", "mother", 1), {"recipients": ("mother",)}, "mother", b"hello")],
+        pending_list=[],
+    )
+    assert len(unreg) == 1
+    assert unreg[0]["accepted"] is False and unreg[0]["reason"] == "reject:unregistered-ticket"
     detach_shadow_gate(eng)
     assert get_shadow_gate(eng) is None
 
@@ -177,31 +185,32 @@ def _run_16025_offline_slice(run_dir: Path, src_ckpt: Path, *, enable_shadow: bo
 
     loaded = load_strict_engine(src_ckpt, work, temp_dir=temp, warm_runtime=True)
     engine, config = loaded.engine, loaded.config
-    engine.training_chunk_bytes = 480
-    alif.configure(engine, config, piece_bytes=1600, calm_lr_scale=1.0, extra_hippocampal_steps=1)
-    lar.configure(engine, config)
-    psb.configure(engine, config, initialize=not psb.enabled(engine))
-    rlp.configure(engine, config)
-    hnet_mod.configure(engine, config, enc_layers=4, dec_layers=4, target_ratio=4.0, ratio_loss_weight=0.25)
-    gaze_mod.configure(engine, config, enable_other_world=False)
-    qchain_mod.configure(engine, config)
+    def _configure_loaded(cur_engine, cur_config):
+        cur_engine.training_chunk_bytes = 480
+        alif.configure(cur_engine, cur_config, piece_bytes=1600, calm_lr_scale=1.0, extra_hippocampal_steps=1)
+        lar.configure(cur_engine, cur_config)
+        psb.configure(cur_engine, cur_config, initialize=not psb.enabled(cur_engine))
+        rlp.configure(cur_engine, cur_config)
+        hnet_mod.configure(cur_engine, cur_config, enc_layers=4, dec_layers=4, target_ratio=4.0, ratio_loss_weight=0.25)
+        gaze_mod.configure(cur_engine, cur_config, enable_other_world=False)
+        qchain_mod.configure(cur_engine, cur_config)
 
-    eng_corpus = ROOT / "data/cgb_english_clean_prose_20261125/train.bin"
-    dlg_corpus = ROOT / "data/cgb_english_dialogue_20261128/dialogues.jsonl"
-    port = UnifiedWorldPort(
-        engine.world,
-        caregiver=None,
-        english_corpus=eng_corpus if eng_corpus.exists() else None,
-        dialogue_demo_corpus=dlg_corpus if dlg_corpus.exists() else None,
-        dialogue_demo_ratio=0.3 if dlg_corpus.exists() else 0.0,
-    )
-    port.attach_engine(engine)
-    event_adapter = port.attach_event_world_v21()
-    event_adapter.store.clocks.mode = "explicit"
-    engine.world = port
+        eng_corpus = ROOT / "data/cgb_english_clean_prose_20261125/train.bin"
+        dlg_corpus = ROOT / "data/cgb_english_dialogue_20261128/dialogues.jsonl"
+        port = UnifiedWorldPort(
+            cur_engine.world,
+            caregiver=None,
+            english_corpus=eng_corpus if eng_corpus.exists() else None,
+            dialogue_demo_corpus=dlg_corpus if dlg_corpus.exists() else None,
+            dialogue_demo_ratio=0.3 if dlg_corpus.exists() else 0.0,
+        )
+        port.attach_engine(cur_engine)
+        event_adapter = port.attach_event_world_v21()
+        event_adapter.store.clocks.mode = "explicit"
+        cur_engine.world = port
 
+    _configure_loaded(engine, config)
     gate = attach_shadow_gate(engine) if enable_shadow else None
-    before_vars = sorted(vars(engine).keys())
 
     import os
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
@@ -215,7 +224,7 @@ def _run_16025_offline_slice(run_dir: Path, src_ckpt: Path, *, enable_shadow: bo
         torch.cuda.reset_peak_memory_stats()
 
     rows = []
-    # 1 calm step + 2 forced executive spikes (guaranteeing express selection) + 1 calm post-save step
+    # 1 calm step + 2 forced executive spikes -> save & real reload -> 1 post-reload step
     for step_idx in range(4):
         if step_idx in (1, 2):
             engine.alif_executive_state["pending_spike"] = True
@@ -233,25 +242,61 @@ def _run_16025_offline_slice(run_dir: Path, src_ckpt: Path, *, enable_shadow: bo
             }
         )
         if step_idx == 2:
-            # Verify save–reload preserves parity & leaves vars(engine) untouched
             body_out = work / "ckpt_out"
             save_ckpt(engine, body_out, loaded.cycle + 3, config)
+            # Capture pre-reload shadow observations across reload boundary
+            prev_shadow_log_len = len(gate.shadow_log) if gate is not None else 0
+            prev_pinned_1192 = gate.pinned_pending_actions.get("action:1192") if gate is not None else None
+            engine.model._causal_archive.close()
+            if gate is not None:
+                detach_shadow_gate(engine)
+            work_reload = run_dir / "work_reload"
+            temp_reload = run_dir / "tmp_reload"
+            work_reload.mkdir(parents=True, exist_ok=True)
+            temp_reload.mkdir(parents=True, exist_ok=True)
+            if (work / "causal").exists():
+                shutil.copytree(work / "causal", work_reload / "causal", dirs_exist_ok=True)
+            loaded = load_strict_engine(body_out / "last.pt.gz", work_reload, temp_dir=temp_reload, warm_runtime=True)
+            engine, config = loaded.engine, loaded.config
+            _configure_loaded(engine, config)
+            gate = attach_shadow_gate(engine) if enable_shadow else None
+            reloaded_step3 = True
+
+    param_hash = hashlib.sha256()
+    param_count = 0
+    for pname, ptensor in sorted(engine.model.named_parameters()):
+        param_hash.update(pname.encode("utf-8"))
+        param_hash.update(ptensor.detach().contiguous().cpu().numpy().tobytes())
+        param_count += int(ptensor.numel())
+
+    opt_hash = hashlib.sha256()
+    for gid, group in enumerate(engine.optimizer.param_groups):
+        for pidx, p in enumerate(group["params"]):
+            st = engine.optimizer.state.get(p)
+            if not isinstance(st, dict):
+                continue
+            opt_hash.update(f"g{gid}:p{pidx}".encode("utf-8"))
+            for sk in sorted(st.keys()):
+                sv = st[sk]
+                opt_hash.update(str(sk).encode("utf-8"))
+                if torch.is_tensor(sv):
+                    opt_hash.update(sv.detach().contiguous().cpu().numpy().tobytes())
+                else:
+                    opt_hash.update(str(sv).encode("utf-8"))
 
     after_vars = sorted(vars(engine).keys())
     snap = {
         "after_vars": after_vars,
+        "reloaded_step3": locals().get("reloaded_step3", False),
+        "param_count": param_count,
+        "param_bytes_sha256": param_hash.hexdigest(),
+        "opt_state_bytes_sha256": opt_hash.hexdigest(),
         "rows": rows,
-        "param_sum": sum(float(p.detach().double().sum().cpu()) for p in engine.model.parameters()),
         "opt_steps": [
             int(st.get("step", 0))
             for st in engine.optimizer.state.values()
             if isinstance(st, dict)
         ],
-        "opt_moment_sum": sum(
-            float(st["exp_avg"].detach().double().sum().cpu())
-            for st in engine.optimizer.state.values()
-            if isinstance(st, dict) and "exp_avg" in st
-        ),
         "torch_rng": hashlib.sha256(torch.get_rng_state().numpy().tobytes()).hexdigest(),
         "np_rng": json.dumps(engine.rng.bit_generator.state, sort_keys=True, default=str),
         "cursor": int(engine.world.base.cursor) if hasattr(engine.world.base, "cursor") else -1,
@@ -267,8 +312,13 @@ def _run_16025_offline_slice(run_dir: Path, src_ckpt: Path, *, enable_shadow: bo
         "peak_vram_gib": (
             torch.cuda.max_memory_allocated() / (1024 ** 3) if torch.cuda.is_available() else 0.0
         ),
-        "shadow_log_len": len(gate.shadow_log) if gate is not None else 0,
-        "pinned_1192": (gate.pinned_pending_actions.get("action:1192") if gate is not None else None),
+        "shadow_log_len": (
+            locals().get("prev_shadow_log_len", 0) + (len(gate.shadow_log) if gate is not None else 0)
+        ),
+        "pinned_1192": (
+            (gate.pinned_pending_actions.get("action:1192") if gate is not None else None)
+            or locals().get("prev_pinned_1192")
+        ),
     }
     engine.model._causal_archive.close()
     if gate is not None:
@@ -294,9 +344,24 @@ def test_g0_16025_copy_aa_and_ab_shadow_exact_parity(tmp_path):
     b1 = _run_16025_offline_slice(tmp_path / "run_b1", src_ckpt, enable_shadow=True)
 
     # A/A deterministic reproducibility check, then A/B shadow equivalence check
-    for key in ("after_vars", "rows", "param_sum", "opt_steps", "opt_moment_sum", "torch_rng", "np_rng", "cursor", "pending_1192", "archive_counts"):
+    for key in (
+        "after_vars",
+        "reloaded_step3",
+        "param_count",
+        "param_bytes_sha256",
+        "opt_state_bytes_sha256",
+        "rows",
+        "opt_steps",
+        "torch_rng",
+        "np_rng",
+        "cursor",
+        "pending_1192",
+        "archive_counts",
+    ):
         assert a1[key] == a2[key], f"A/A mismatch on {key}"
         assert a1[key] == b1[key], f"A/B shadow perturbation on {key}"
+    assert a1["reloaded_step3"] is True
+    assert a1["param_count"] == 31574872
     assert b1["peak_vram_gib"] <= 2.8
     assert b1["shadow_log_len"] + (1 if b1["pinned_1192"] else 0) >= 1
     assert b1["pinned_1192"] is not None and b1["pinned_1192"]["concern_id"] == "unknown:7554"

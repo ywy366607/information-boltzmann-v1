@@ -94,6 +94,20 @@ def _save_record(archive, record: dict) -> None:
             (rid, created, touched, status, blob),
         )
     archive._discovered_relations_cache = None
+    # Keep cached LifecoreStore + SQLite version store synchronized on direct _save_record calls
+    from scripts.ib_local.lifecore_change import persist_lifecore_object
+
+    store = getattr(archive, '_lifecore_store', None)
+    ver = int(record.get('version', 1))
+    cl = compile_discovered_record_to_dexec(record)
+    lc = record_lifecycle_from_dict(record)
+    if store is not None:
+        obj = store.register(rid, cl, lifecycle=lc, version=ver, metadata=record)
+    else:
+        from scripts.ib_local.lifecore_exec import LifecoreObject
+
+        obj = LifecoreObject(obj_id=rid, version=ver, closure=cl, lifecycle=lc, metadata=dict(record))
+    persist_lifecore_object(archive, obj, clock=touched)
 
 
 def even_tangent_features(model, source_enc: torch.Tensor) -> torch.Tensor:
@@ -176,16 +190,21 @@ def record_lifecycle_from_dict(rec: dict):
         return LifecycleState.from_dict(raw_lc)
     legacy_status = str(rec.get('status', 'active'))
     rev_count = int(rec.get('reversal_count', 0))
+    cum_gain = float(rec.get('cumulative_post_gain', 0.0))
+    post_uses = int(rec.get('post_uses', 0))
     if legacy_status == 'revoked' and rev_count >= 3:
         support = 'falsified'
-    elif legacy_status == 'revoked':
+    elif legacy_status == 'revoked' and (cum_gain < 0.0 or post_uses > 0):
+        # Historical unverified negative-post-gain revocations preserved as zombie diagnostic, not falsified
         support = 'unverified_legacy_revoked'
+    elif legacy_status == 'revoked':
+        support = 'falsified'
     elif rec.get('scope_cuts'):
         support = 'scoped'
     else:
         support = 'supported'
-    call_worth = 'deferred_uneconomical' if (legacy_status == 'revoked' and rev_count < 3) else 'callable'
-    residency = 'warm' if legacy_status == 'revoked' else 'hot'
+    call_worth = 'deferred_uneconomical' if legacy_status in ('revoked', 'deferred') else 'callable'
+    residency = 'warm' if legacy_status in ('revoked', 'deferred') else 'hot'
     refs = tuple(VersionRef(str(pid), 1, pin_mode='tracking') for pid in (rec.get('parent_ids') or ()))
     return LifecycleState(
         support_state=support,
@@ -254,14 +273,20 @@ def register_dexec_law(
     touched_clock: int | None = None,
     metadata: dict | None = None,
 ) -> dict:
-    """Persist a native higher-order D_exec ClosureVal into discovered_relations."""
+    """Persist a native higher-order D_exec ClosureVal into discovered_relations + lifecore_object_versions."""
     from scripts.ib_local.lifecore_exec import LifecycleState, value_to_dict
 
     lc = lifecycle or LifecycleState()
-    status = 'revoked' if lc.support_state == 'falsified' else 'active'
+    if lc.support_state == 'falsified':
+        status = 'revoked'
+    elif lc.call_worth == 'deferred_uneconomical':
+        status = 'deferred'
+    else:
+        status = 'active'
     rec = dict(metadata or {})
     rec.update(
         id=str(obj_id),
+        version=int(closure.version),
         created_clock=int(created_clock),
         touched_clock=int(created_clock if touched_clock is None else touched_clock),
         status=status,
@@ -289,8 +314,10 @@ def run_discovered_dexec_fold(
     Preserves the two explicitly verified legacy carry write policies:
       - 'overwrite_zero_out_of_scope': evaluate_relations writes coords * mask to comp_buf
       - 'skip_out_of_scope': propose_unknown_binding leaves comp_buf untouched when out of scope
-    while executing native D_exec ClosureVals with 4-axis lifecycle & PINNED/TRACKING resolution.
+    while executing native D_exec ClosureVals with 4-axis lifecycle, selective cache
+    invalidation, single shared Budget, and PINNED/TRACKING resolution.
     """
+    from scripts.ib_local.lifecore_change import get_lifecore_store
     from scripts.ib_local.lifecore_exec import (
         Apply,
         BoundedLoop,
@@ -300,14 +327,15 @@ def run_discovered_dexec_fold(
         OutcomeStatus,
         Primitive,
         PrimitiveRegistry,
-        Project,
         Value,
         Var,
+        WeightedDist,
         eval_term,
     )
 
+    # S02 default: 4-axis lifecycle distinguishes truth falsification from economic deferral
     if strict_legacy_revocation is None:
-        strict_legacy_revocation = not bool(getattr(model, 'lifecore_four_axis_lifecycle', False))
+        strict_legacy_revocation = bool(getattr(model, 'strict_legacy_revocation', False))
 
     f_mod = relation_features(model, source_enc, action_enc)
     f_even = even_tangent_features(model, source_enc)
@@ -316,25 +344,53 @@ def run_discovered_dexec_fold(
     comp_buf = source_enc.new_zeros((n, COMP_WIDTH))
     delta_total = torch.zeros_like(source_enc)
 
-    # Populate versioned LifecoreStore for TRACKING/PINNED resolution across all known records.
-    store = LifecoreStore()
     archive = getattr(model, '_causal_archive', None)
-    all_store_recs = _load_records(archive, active_only=False) if archive is not None else []
-    seen_ids = set()
-    for r in (*all_store_recs, *records):
-        rid = str(r['id'])
-        if exclude_id is not None and rid == exclude_id:
-            continue
-        if rid in seen_ids:
-            continue
-        seen_ids.add(rid)
-        store.register(
-            rid,
-            compile_discovered_record_to_dexec(r),
-            lifecycle=record_lifecycle_from_dict(r),
-            version=int(r.get('version', 1)),
-            metadata=r,
-        )
+    if archive is not None and exclude_id is None:
+        store = get_lifecore_store(archive, discovered_records=records)
+        for r in records:
+            rid = str(r['id'])
+            existing = store.records.get(rid)
+            r_ver = int(r.get('version', 1))
+            if existing is not None and int(existing.version) > r_ver:
+                # Never overwrite a newer committed store head with a stale in-memory record copy
+                continue
+            r_sig = (r_ver, str(r.get('status', 'active')), len(r.get('scope_cuts', ())), int(r.get('touched_clock', 0)))
+            e_sig = (
+                None
+                if existing is None
+                else (
+                    int(existing.version),
+                    str(existing.metadata.get('status', 'active')),
+                    len(existing.metadata.get('scope_cuts', ())),
+                    int(existing.metadata.get('touched_clock', 0)),
+                )
+            )
+            if existing is None or r_sig != e_sig:
+                store.register(
+                    rid,
+                    compile_discovered_record_to_dexec(r),
+                    lifecycle=record_lifecycle_from_dict(r),
+                    version=r_ver,
+                    metadata=r,
+                )
+    else:
+        store = LifecoreStore()
+        all_store_recs = _load_records(archive, active_only=False) if archive is not None else []
+        seen_ids = set()
+        for r in (*all_store_recs, *records):
+            rid = str(r['id'])
+            if exclude_id is not None and rid == exclude_id:
+                continue
+            if rid in seen_ids:
+                continue
+            seen_ids.add(rid)
+            store.register(
+                rid,
+                compile_discovered_record_to_dexec(r),
+                lifecycle=record_lifecycle_from_dict(r),
+                version=int(r.get('version', 1)),
+                metadata=r,
+            )
 
     filtered = [r for r in records if exclude_id is None or r['id'] != exclude_id]
     traces: list[dict] = []
@@ -354,11 +410,23 @@ def run_discovered_dexec_fold(
             in_scope = torch.zeros(n, device=psi.device, dtype=torch.bool)
         else:
             in_scope = _scope_mask(psi, rec_meta)
-        mu_in = psi.new_tensor(rec_meta['mu_in']).reshape(1, -1)
-        u_in = psi.new_tensor(rec_meta['u_in'])
-        theta = psi.new_tensor(rec_meta['theta'])
-        b_out = psi.new_tensor(rec_meta['b_out']).reshape(1, -1)
-        v_out = psi.new_tensor(rec_meta['v_out'])
+        rid = str(rec_meta['id'])
+        obj = store.records.get(rid)
+        cache_key = (str(psi.device), str(psi.dtype))
+        cached = obj.compiled_cache.get(cache_key) if obj is not None else None
+        if cached is None:
+            tensors = (
+                psi.new_tensor(rec_meta['mu_in']).reshape(1, -1),
+                psi.new_tensor(rec_meta['u_in']),
+                psi.new_tensor(rec_meta['theta']),
+                psi.new_tensor(rec_meta['b_out']).reshape(1, -1),
+                psi.new_tensor(rec_meta['v_out']),
+            )
+            if obj is not None:
+                obj.compiled_cache[cache_key] = tensors
+        else:
+            tensors = cached
+        mu_in, u_in, theta, b_out, v_out = tensors
         z = (psi[:, :mu_in.shape[-1]] - mu_in) @ u_in
         coords = z @ theta + b_out
         mask_f = in_scope[:, None].to(source_enc.dtype)
@@ -377,6 +445,16 @@ def run_discovered_dexec_fold(
     reg.register('_disc_eval_legacy', lambda ctx, rec_meta: _eval_legacy_rec(ctx, rec_meta, masked=False))
     reg.register('_disc_eval_masked', lambda ctx, rec_meta: _eval_legacy_rec(ctx, rec_meta, masked=True))
 
+    fold_budget = Budget(max_steps=max(256, len(filtered) * 16 + 64))
+
+    def _zero_comp_slot(buf: torch.Tensor, slot: int) -> torch.Tensor:
+        if write_policy == 'overwrite_zero_out_of_scope' and 0 <= slot < COMP_WIDTH:
+            r_dim = min(COMP_RANK, COMP_WIDTH - slot)
+            if r_dim > 0:
+                buf = buf.clone()
+                buf[:, slot:slot + r_dim] = 0.0
+        return buf
+
     def _fold_step(acc, rec):
         cur_comp, cur_delta = acc['comp_buf'], acc['delta_total']
         psi = _compose_features(base_feat, cur_comp, cur_delta, source_enc, action_enc)
@@ -390,55 +468,84 @@ def run_discovered_dexec_fold(
         rid = str(rec['id'])
         obj = store.records[rid]
         cl = obj.closure
-        step_res = eval_term(
-            Apply(Value(cl), Var('ctx')),
-            {'ctx': ctx},
-            primitives=reg,
-            store=store,
-            budget=Budget(max_steps=64),
-            strict_legacy_revocation=strict_legacy_revocation,
-        )
-        if step_res.status == OutcomeStatus.FALSIFIED_PREMISE:
-            # Parent falsification blocks dependent children without corrupting store
+        comp_slot = int(rec.get('comp_slot', cl.captured_env.get('comp_slot', -1)))
+        # Skip economically deferred or locally falsified rules without corrupting comp_buf
+        if obj.lifecycle.call_worth == 'deferred_uneconomical' or obj.lifecycle.support_state == 'falsified':
             shift = torch.zeros_like(source_enc)
             in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
-            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
-        elif step_res.status != OutcomeStatus.OK:
-            shift = torch.zeros_like(source_enc)
-            in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
-            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
-            if step_res.status == OutcomeStatus.OPEN_PREMISE and isinstance(step_res.outcome, dict):
-                out_dict['open_premise'] = step_res.outcome
-        elif isinstance(step_res.outcome, dict) and 'shift' in step_res.outcome:
-            out_dict = dict(step_res.outcome)
-            shift = out_dict['shift']
-            in_scope = out_dict.get('in_scope', torch.ones(n, device=source_enc.device, dtype=torch.bool))
-            comp_slot = int(out_dict.get('comp_slot', rec.get('comp_slot', -1)))
-            coords_m = out_dict.get('coords_masked')
-            if coords_m is not None and 0 <= comp_slot < COMP_WIDTH:
-                r_dim = min(COMP_RANK, coords_m.shape[-1])
-                if comp_slot + r_dim <= COMP_WIDTH:
-                    if write_policy == 'overwrite_zero_out_of_scope':
-                        cur_comp = cur_comp.clone()
-                        cur_comp[:, comp_slot:comp_slot + r_dim] = coords_m[:, :r_dim]
-                    elif bool(in_scope.any().item()):
-                        cur_comp = cur_comp.clone()
-                        cur_coords = out_dict.get('coords', coords_m)
-                        cur_comp[:, comp_slot:comp_slot + r_dim] = torch.where(
-                            in_scope[:, None],
-                            cur_coords[:, :r_dim],
-                            cur_comp[:, comp_slot:comp_slot + r_dim],
-                        )
-        elif torch.is_tensor(step_res.outcome):
-            shift = step_res.outcome.to(source_enc)
-            if shift.ndim == 1:
-                shift = shift.unsqueeze(0).expand_as(source_enc)
-            in_scope = shift.abs().sum(dim=-1) > 0.0
-            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
+            cur_comp = _zero_comp_slot(cur_comp, comp_slot)
+            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': OutcomeStatus.FALSIFIED_PREMISE}
         else:
-            shift = torch.zeros_like(source_enc)
-            in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
-            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'raw_outcome': step_res.outcome}
+            step_res = eval_term(
+                Apply(Value(cl), Var('ctx')),
+                {'ctx': ctx},
+                primitives=reg,
+                store=store,
+                budget=fold_budget,
+                strict_legacy_revocation=strict_legacy_revocation,
+                _is_root=False,
+            )
+            if step_res.status == OutcomeStatus.FALSIFIED_PREMISE:
+                shift = torch.zeros_like(source_enc)
+                in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+                cur_comp = _zero_comp_slot(cur_comp, comp_slot)
+                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
+            elif step_res.status != OutcomeStatus.OK:
+                shift = torch.zeros_like(source_enc)
+                in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+                cur_comp = _zero_comp_slot(cur_comp, comp_slot)
+                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
+                if step_res.status == OutcomeStatus.OPEN_PREMISE and isinstance(step_res.outcome, dict):
+                    out_dict['open_premise'] = step_res.outcome
+            elif isinstance(step_res.outcome, dict) and 'shift' in step_res.outcome:
+                out_dict = dict(step_res.outcome)
+                shift = out_dict['shift']
+                in_scope = out_dict.get('in_scope', torch.ones(n, device=source_enc.device, dtype=torch.bool))
+                comp_slot = int(out_dict.get('comp_slot', comp_slot))
+                coords_m = out_dict.get('coords_masked')
+                if coords_m is not None and 0 <= comp_slot < COMP_WIDTH:
+                    r_dim = min(COMP_RANK, coords_m.shape[-1])
+                    if comp_slot + r_dim <= COMP_WIDTH:
+                        if write_policy == 'overwrite_zero_out_of_scope':
+                            cur_comp = cur_comp.clone()
+                            cur_comp[:, comp_slot:comp_slot + r_dim] = coords_m[:, :r_dim]
+                        elif bool(in_scope.any().item()):
+                            cur_comp = cur_comp.clone()
+                            cur_coords = out_dict.get('coords', coords_m)
+                            cur_comp[:, comp_slot:comp_slot + r_dim] = torch.where(
+                                in_scope[:, None],
+                                cur_coords[:, :r_dim],
+                                cur_comp[:, comp_slot:comp_slot + r_dim],
+                            )
+            elif isinstance(step_res.outcome, WeightedDist):
+                exp_val = step_res.outcome.expectation()
+                if torch.is_tensor(exp_val):
+                    shift = exp_val.to(source_enc)
+                    if shift.ndim == 1:
+                        shift = shift.unsqueeze(0).expand_as(source_enc)
+                    in_scope = shift.abs().sum(dim=-1) > 0.0
+                else:
+                    shift = torch.zeros_like(source_enc)
+                    in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+                out_dict = {
+                    'record': rec,
+                    'psi': psi,
+                    'in_scope': in_scope,
+                    'shift': shift,
+                    'native_dexec': True,
+                    'defect_mass': step_res.outcome.defect_mass,
+                }
+            elif torch.is_tensor(step_res.outcome):
+                shift = step_res.outcome.to(source_enc)
+                if shift.ndim == 1:
+                    shift = shift.unsqueeze(0).expand_as(source_enc)
+                in_scope = shift.abs().sum(dim=-1) > 0.0
+                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
+            else:
+                shift = torch.zeros_like(source_enc)
+                in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
+                cur_comp = _zero_comp_slot(cur_comp, comp_slot)
+                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'raw_outcome': step_res.outcome}
 
         if return_all:
             trace_entry = dict(
@@ -466,7 +573,7 @@ def run_discovered_dexec_fold(
         {},
         primitives=reg,
         store=store,
-        budget=Budget(max_steps=max(256, len(filtered) * 16 + 32)),
+        budget=fold_budget,
         strict_legacy_revocation=strict_legacy_revocation,
     )
     final_acc = fold_res.outcome
@@ -798,7 +905,14 @@ def propose_and_validate(
 @torch.no_grad()
 def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tensor,
                       outcome_raw: torch.Tensor) -> list[dict]:
-    """Verify active discovered relations against an actual observation; cut counterexamples locally."""
+    """Verify active discovered relations (both legacy & native D_exec) via persisted learner closures."""
+    from scripts.ib_local.lifecore_change import (
+        CONSEQUENCE_LEARNER_ID,
+        commit_lifecore_change,
+        get_lifecore_store,
+        run_learner_closure,
+    )
+
     model = engine.model
     archive = getattr(model, '_causal_archive', None)
     if archive is None:
@@ -812,12 +926,15 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
     prior_body = _body_mother_prior(model, s, a)
     _, _, _, _, traces = evaluate_relations(model, records, s, a, return_all=True)
 
-    events = []
+    store = get_lifecore_store(archive, discovered_records=records)
+    strict_legacy = bool(getattr(model, 'strict_legacy_revocation', False))
+    events: list[dict] = []
     clock = int(model.memory.clock)
     for item in traces:
         if not bool(item['in_scope'][0].item()):
             continue
-        rec = item['record']
+        rec = dict(item['record'])
+        rid = str(rec['id'])
         shift = item['shift'][0]
         shift_norm2 = float(shift.square().sum().item())
         if shift_norm2 <= 1e-6:
@@ -830,8 +947,13 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
         rec['post_uses'] = int(rec.get('post_uses', 0)) + 1
         rec['cumulative_post_gain'] = float(rec.get('cumulative_post_gain', 0.0)) + gain
         rec['touched_clock'] = clock
-        # Real consequence reversed against the relation's prediction: add half-space cut.
-        if proj < -0.25 * shift_norm2:
+        if gain > 0.0:
+            rec['last_good_sa'] = torch.cat((s[0], a[0]), dim=-1).detach().cpu().tolist()
+
+        has_mu_in = 'mu_in' in rec and rec['mu_in'] is not None
+        center_list = None
+        normal_list = None
+        if has_mu_in:
             psi_star = item['psi'][0].detach().cpu()
             dim = len(rec['mu_in'])
             psi_sub = psi_star[:dim]
@@ -839,31 +961,83 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
             diff = mu_sup - psi_sub
             norm_d = float(diff.norm().item())
             if norm_d > 1e-6:
-                center = (0.5 * (psi_sub + mu_sup)).tolist()
-                normal = (diff / norm_d).tolist()
-                rec.setdefault('scope_cuts', []).append(dict(center=center, normal=normal, clock=clock))
-                rec['reversal_count'] = int(rec.get('reversal_count', 0)) + 1
-                if rec['reversal_count'] >= 3 and rec['cumulative_post_gain'] < 0.0:
-                    rec['status'] = 'revoked'
-                events.append(dict(
-                    id=rec['id'], event='counterexample_split',
-                    reversal_count=rec['reversal_count'], status=rec['status'],
-                ))
+                center_list = (0.5 * (psi_sub + mu_sup)).tolist()
+                normal_list = (diff / norm_d).tolist()
         else:
-            mse_gain_val = max(1e-4, float(rec.get('val_mse_before', 0.0)) - float(rec.get('val_mse_after', 0.0)))
-            if rec.get('status') == 'active' and (
-                (rec['post_uses'] >= 4 and rec['cumulative_post_gain'] < 0.0)
-                or rec['cumulative_post_gain'] < -mse_gain_val
-            ):
-                rec['status'] = 'revoked'
-                events.append(dict(
-                    id=rec['id'],
-                    event='revoked_negative_post_gain',
-                    post_uses=rec['post_uses'],
-                    cumulative_post_gain=rec['cumulative_post_gain'],
-                    status='revoked',
-                ))
+            x_bad = torch.cat((s[0], a[0]), dim=-1).detach().cpu()
+            if 'last_good_sa' in rec:
+                anchor = torch.tensor(rec['last_good_sa'], dtype=x_bad.dtype)
+            else:
+                anchor = torch.zeros_like(x_bad)
+            diff = anchor - x_bad
+            norm_d = float(diff.norm().item())
+            if norm_d <= 1e-6:
+                diff = -torch.ones_like(x_bad)
+                norm_d = float(diff.norm().item())
+            if norm_d > 1e-6:
+                center_list = (0.5 * (x_bad + anchor)).tolist()
+                normal_list = (diff / norm_d).tolist()
+
+        # Persist counters before applying structural / lifecycle edits
         _save_record(archive, rec)
+
+        cur_obj = store.records.get(rid)
+        cur_ver = int(cur_obj.version) if cur_obj is not None else int(rec.get('version', 1))
+        cur_lc = cur_obj.lifecycle if cur_obj is not None else record_lifecycle_from_dict(rec)
+        obs = {
+            'target_id': rid,
+            'source_version': cur_ver,
+            'clock': clock,
+            'proj': proj,
+            'shift_norm2': shift_norm2,
+            'gain': gain,
+            'post_uses': rec['post_uses'],
+            'cumulative_post_gain': rec['cumulative_post_gain'],
+            'mse_gain_val': float(rec.get('val_mse_before', 0.0)) - float(rec.get('val_mse_after', 0.0)),
+            'reversal_count': int(cur_lc.reversal_count),
+            'support_state': cur_lc.support_state,
+            'status': str(rec.get('status', 'active')),
+            'strict_legacy_revocation': strict_legacy,
+            'has_mu_in': has_mu_in,
+            'has_dexec_closure': bool(rec.get('dexec_closure') is not None),
+            'center': center_list,
+            'normal': normal_list,
+        }
+        edit, learner_obj = run_learner_closure(
+            store,
+            CONSEQUENCE_LEARNER_ID,
+            obs,
+            strict_legacy_revocation=strict_legacy,
+        )
+        if edit is not None:
+            new_obj = commit_lifecore_change(
+                archive,
+                store,
+                edit,
+                clock=clock,
+                learner_id=None if learner_obj is None else learner_obj.obj_id,
+                learner_version=None if learner_obj is None else learner_obj.version,
+                outcome_info={
+                    'proj': proj,
+                    'gain': gain,
+                    'post_uses': rec['post_uses'],
+                    'cumulative_post_gain': rec['cumulative_post_gain'],
+                },
+            )
+            ev_name = str(edit.payload.get('event_name', edit.edit_kind))
+            ev_status = str(edit.payload.get('status', 'revoked' if new_obj.lifecycle.support_state == 'falsified' else ('deferred' if new_obj.lifecycle.call_worth == 'deferred_uneconomical' else 'active')))
+            ev = dict(
+                id=rid,
+                event=ev_name,
+                status=ev_status,
+                support_state=new_obj.lifecycle.support_state,
+                call_worth=new_obj.lifecycle.call_worth,
+                version=int(new_obj.version),
+                reversal_count=int(new_obj.lifecycle.reversal_count),
+                post_uses=rec['post_uses'],
+                cumulative_post_gain=rec['cumulative_post_gain'],
+            )
+            events.append(ev)
     return events
 
 

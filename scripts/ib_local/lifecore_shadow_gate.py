@@ -133,14 +133,26 @@ class LifecoreShadowGate:
                 continue
             aid = str(action_id)
             if aid not in self.pinned_pending_actions:
+                rec_tuple = tuple(str(r) for r in entry.get("recipients", ()))
+                ver = int(entry.get("version", 1))
                 self.pinned_pending_actions[aid] = dict(
                     action_id=aid,
                     concern_id=str(entry.get("concern_id") or ""),
-                    recipients=tuple(str(r) for r in entry.get("recipients", ())),
+                    recipients=rec_tuple,
                     body_sequence=int(entry.get("body_sequence", 0)),
                     issued_ext_bytes=int(entry.get("issued_ext_bytes", 0)),
                     pinned=True,
                 )
+                ticket_key = aid if aid.startswith("action:") else f"action:{aid}"
+                if ticket_key not in self.open_tickets:
+                    rec_cap = f"{rec_tuple[0]}/v{ver}" if rec_tuple else f"pending/v{ver}"
+                    self.open_tickets[ticket_key] = Ticket(
+                        session=ticket_key,
+                        version=ver,
+                        offer_key=ticket_key,
+                        receipt=rec_cap,
+                        lane="shadow-preexisting-pending",
+                    )
 
     def _selection_session(self, engine) -> tuple[str, int]:
         sel = getattr(engine, "_joint_selection", None)
@@ -160,7 +172,8 @@ class LifecoreShadowGate:
         drafts = list(out_dec.get("conditioned_drafts", {}).get("candidates", ()))
         intended = tuple(str(r) for r in out_dec.get("intended_recipients", ()))
         session, version = self._selection_session(engine)
-        budget = max(1, int(sel.get("budget", self.default_budget)))
+        # Never confuse candidate slate count with membrane byte budget: use explicit byte_budget or default
+        budget = max(1, int(sel.get("byte_budget") or out_dec.get("byte_budget") or self.default_budget))
 
         offers: list[Offer] = []
         for idx, cand in enumerate(drafts):
@@ -313,14 +326,20 @@ class LifecoreShadowGate:
             recipients = tuple(str(r) for r in issued.get("recipients", ()))
             span = first_spans.get(event_id)
             consumed_ok = span is not None or bool(payload_bytes)
-            session = f"action:{action_id}"
-            ticket = self.open_tickets.get(f"action:{action_id}") or Ticket(
-                session=session,
-                version=int(key[3]) if len(key) > 3 else 1,
-                offer_key=f"action:{action_id}",
-                receipt=f"{responder}/v{int(key[3]) if len(key) > 3 else 1}",
-                lane="shadow-membrane-observed",
-            )
+            ticket_key = action_id if action_id.startswith("action:") else f"action:{action_id}"
+            ticket = self.open_tickets.get(ticket_key) or self.open_tickets.get(action_id)
+            if ticket is None:
+                rej = {
+                    "reason": "reject:unregistered-ticket",
+                    "event_id": event_id,
+                    "action_id": action_id,
+                    "responder": str(responder),
+                    "nonce": f"{action_id}|{event_id}|{responder}",
+                    "internal_committed": True,
+                }
+                self.rejected_receipts.append(rej)
+                results.append({"accepted": False, **rej})
+                continue
             results.append(
                 self.verify_and_settle_receipt(
                     ticket,
