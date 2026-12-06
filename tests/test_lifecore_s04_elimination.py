@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -551,3 +552,98 @@ def test_local_law_compression_preserves_global_optimizer_plasticity(tmp_path):
     assert observed_lrs == [[pytest.approx(0.0123, abs=1e-8)]]
     assert "metabolic_compression" not in ev["alif_executive"]
     arch.db.close()
+
+
+def test_schema4_reopens_canonical_law_and_pinned_history_without_discovery_table(tmp_path):
+    from scripts.ib_local.lifecore_exec import OutcomeStatus, VersionRef
+    from scripts.ib_local.relation_discovery import register_dexec_law
+
+    e, arch = _s04_engine(tmp_path)
+    arch._set_meta("lifecore_schema", 4)
+    # The real archive helper leaves a transaction open for its caller.
+    arch._set_meta = lambda name, value: CausalArchive._set_meta(arch, name, value)
+    rec = register_dexec_law(arch, None, ClosureVal("ctx", Value(1)), created_clock=200)
+    assert rec["id"] == "disc_rel:1" and arch._meta("next_discovered_relation_id") == 2
+    assert not arch.db.in_transaction
+    store = get_lifecore_store(arch)
+    commit_lifecore_change(
+        arch, store, EditSpec("disc_rel:1", 1, "replace_body", {"body": Value(2)}), clock=201,
+    )
+    with arch.db:
+        arch.db.execute("DROP TABLE IF EXISTS discovered_relations")
+    del arch._lifecore_store
+
+    store = get_lifecore_store(arch)
+    rec, = _load_records(arch)
+    assert rec["version"] == 2 and rec["dexec_closure"].body.data == 2
+    pinned, status = store.resolve(VersionRef("disc_rel:1", 1, "pinned"))
+    assert status == OutcomeStatus.OK and pinned.closure.body.data == 1
+    assert store.records["disc_rel:1"].version == 2
+    register_dexec_law(
+        arch, "disc_rel:2", ClosureVal("ctx", Value(torch.ones(6)),
+            version_refs=(VersionRef("disc_rel:1", 1, "pinned"),)), created_clock=201,
+    )
+    s = a = torch.zeros((1, 6))
+    records = _load_records(arch)
+    use_before = store.usage_stats.get("disc_rel:1")
+    # A scoped withdrawal withholds even pinned uses of that object for the
+    # query. The immutable v1 remains available to unrelated queries.
+    _, _, _, _, trace = evaluate_relations(e.model, records, s, a, exclude_id="disc_rel:1", return_all=True)
+    assert trace[0]["status"] == OutcomeStatus.OPEN_PREMISE
+    assert store.resolve(VersionRef("disc_rel:1", 1, "pinned"))[0].version == 1
+    assert store.usage_stats.get("disc_rel:1") == use_before
+    assert not arch.db.execute("SELECT 1 FROM sqlite_master WHERE name='discovered_relations'").fetchone()
+
+    # A clean projection must still finish pending semantic writes before backup.
+    arch._set_meta("checkpoint_boundary", 201)
+    assert arch.db.in_transaction
+    snapshot = arch.checkpoint(tmp_path / "saved")
+    assert not arch.db.in_transaction
+    with sqlite3.connect(Path(snapshot["snapshot"]).as_uri() + "?mode=ro", uri=True) as saved:
+        assert saved.execute("SELECT value FROM meta WHERE key='checkpoint_boundary'").fetchone() == ("201",)
+
+
+def test_guard_edit_keeps_other_tensor_work_on_same_inputs(tmp_path, monkeypatch):
+    from scripts.ib_local import lifecore_exec
+    from scripts.ib_local.lifecore_exec import Bind, Guard, Primitive, Var
+    from scripts.ib_local.preview_runtime import preview_scope
+    from scripts.ib_local.relation_discovery import register_dexec_law
+
+    engine, archive = _s04_engine(tmp_path)
+    model = engine.model
+    archive._set_meta("lifecore_schema", 4)
+    source = Primitive("ctx_field", (Var("ctx"), Value("source_enc")))
+    # An independent lift occurs before a guard whose scope will be revised.
+    lift = Primitive("linear_lift", (source, Value(torch.eye(6))))
+    body = Bind(lift, "lifted", Var("lifted"))
+    register_dexec_law(archive, "disc_rel:1", ClosureVal("ctx", body), created_clock=200)
+    store = get_lifecore_store(archive)
+    original = lifecore_exec._primitive_linear_lift
+    calls = []
+
+    def counted(*args):
+        calls.append(1)
+        return original(*args)
+
+    monkeypatch.setattr(lifecore_exec, "_primitive_linear_lift", counted)
+    s = torch.eye(6)[:2]
+    a = s.clone()
+    gate = Primitive("latent_halfspace_allow", (
+        source, Value(torch.zeros(6)), Value(torch.tensor([1., -1., 0., 0., 0., 0.])),
+    ))
+    scoped = Guard(gate, Var("lifted"), Value(torch.zeros(6)))
+    lift = store.records["disc_rel:1"].closure.body.first_term
+    with torch.no_grad(), preview_scope(model):
+        before = evaluate_relations(model, _load_records(archive), s, a)
+        commit_lifecore_change(
+            archive, store, EditSpec("disc_rel:1", 1, "replace_body", {
+                "body": Bind(lift, "lifted", scoped),
+            }), clock=201,
+        )
+        after = evaluate_relations(model, _load_records(archive), s, a)
+        assert len(calls) == 1
+        assert torch.equal(before, s)
+        assert torch.equal(after[0], before[0]) and not after[1].any()
+    with torch.no_grad():
+        assert torch.equal(evaluate_relations(model, _load_records(archive), s, a), after)
+        assert len(calls) == 2

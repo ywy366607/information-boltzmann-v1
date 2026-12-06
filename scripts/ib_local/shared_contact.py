@@ -79,9 +79,7 @@ def context(engine, store, actor='mengli'):
     budget = width(engine)
     observed = observed_context(store, event_participation(engine)['last_consumed'], actor, budget)
     field = getattr(engine.model.body, 'coevolution', None)
-    anchors = () if field is None else tuple(
-        (int(slot), int(version)) for slot, version, valid in
-        zip(field.slots_id.tolist(), field.versions.tolist(), field.valid.tolist(), strict=True) if valid)
+    anchors = () if field is None else field.identities()
     return dict(observed=observed, anchors=anchors)
 
 

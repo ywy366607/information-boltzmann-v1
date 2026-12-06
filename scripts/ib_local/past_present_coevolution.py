@@ -53,6 +53,14 @@ class PastPresentField(nn.Module):
     def state_size(self):
         return self.slots*self.rank
 
+    def identities(self):
+        """Versioned workset inputs, including both episodes and executable laws."""
+        return tuple(
+            (slot, version) for slot, version, valid in
+            zip(self.slots_id.tolist(), self.versions.tolist(), self.valid.tolist(), strict=True)
+            if valid
+        )
+
     def prepare(self, owner, batch, length):
         cached = getattr(self, '_decode_projection_cache', None) if not torch.is_grad_enabled() else None
         if cached is None:
@@ -160,15 +168,18 @@ def refresh_workset(engine):
         query = memory.pending[-1:]
     else:
         query = memory.source[:1]*0
+    law_slot_specs = []
     if field.admission == 'legacy':
         read = memory.read(query, owner.encoder)
         slots = read.slots[0, :field.slots]
         valid = memory.occupied[slots]
+        versions = memory.read_credit_version[slots]
     else:
         from scripts.ib_local.preview_runtime import preview_scope
         with preview_scope(owner):
-            base = memory.read_encoded(owner.encoder(query), owner.encoder, topk=field.baseline_slots)
-            pool = memory.read_encoded(owner.encoder(query), owner.encoder, topk=field.candidate_limit)
+            latent_query = owner.encoder(query)
+            base = memory.read_encoded(latent_query, owner.encoder, topk=field.baseline_slots)
+            pool = memory.read_encoded(latent_query, owner.encoder, topk=field.candidate_limit)
         baseline = base.slots[0]
         candidates = pool.slots[0]
         # Signed dose credit is estimated from actual predictive derivatives.
@@ -182,7 +193,6 @@ def refresh_workset(engine):
 
         # S03 finite-degree-of-freedom metabolism: inject hot D_exec laws into freed workspace slots
         archive = getattr(owner, '_causal_archive', None)
-        law_slot_specs = []
         from scripts.ib_local.revision_rules import Revision, revision_of, inherited_model_revision
         use_lifecore = (
             archive is not None
@@ -190,6 +200,7 @@ def refresh_workset(engine):
         )
         if use_lifecore:
             from scripts.ib_local.lifecore_change import get_lifecore_store, object_net_worth
+            from scripts.ib_local.native_retention_feedback import law_preference
             from scripts.ib_local.relation_discovery import _body_mother_prior, evaluate_single_law, predict_discovered
 
             store = get_lifecore_store(archive)
@@ -258,7 +269,8 @@ def refresh_workset(engine):
                         # Canonical lifted 4-tuple anchors computed strictly for THIS individual law
                         d_lat = int(q_s0.shape[-1])
                         mu = law_obj.metadata.get('mu_in') or law_obj.closure.captured_env.get('mu_in')
-                        lg_sa = law_obj.metadata.get('last_good_sa')
+                        last_use = store.usage_stats.get(law_obj.obj_id, {})
+                        lg_sa = last_use.get('last_good_sa', law_obj.metadata.get('last_good_sa'))
                         if mu is not None and len(mu) >= d_lat:
                             z_s = q_s0.new_tensor(mu[:d_lat]).reshape(1, -1)
                         elif lg_sa is not None and len(lg_sa) >= d_lat:
@@ -278,7 +290,9 @@ def refresh_workset(engine):
                         z_shift = evaluate_single_law(owner, store, law_obj, z_s, z_a)
                         z_y = z_s + z_shift
                         anc = torch.cat([z_s @ pinv.T, z_a @ pinv.T, z_y @ pinv.T, z_y @ pinv.T], dim=0)
-                        pref_v = float(math.tanh(object_net_worth(store, law_obj.obj_id)))
+                        pref_v = law_preference(
+                            memory, law_obj, fallback=math.tanh(object_net_worth(store, law_obj.obj_id)),
+                        )
                         law_slot_specs.append((slot_id, int(law_obj.version), anc, pref_v))
 
         ep_cap = field.slots - len(law_slot_specs)

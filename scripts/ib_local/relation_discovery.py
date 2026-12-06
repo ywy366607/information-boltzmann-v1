@@ -48,37 +48,31 @@ def ensure_tables(archive) -> None:
 def _load_records(archive, *, active_only: bool = True) -> list[dict]:
     if archive is None:
         return []
-    if getattr(archive, '_meta', None) is not None:
-        try:
-            if int(archive._meta('lifecore_schema', 0) or 0) >= 4:
-                from scripts.ib_local.lifecore_change import get_lifecore_store
+    from scripts.ib_local.lifecore_change import canonical_lifecore, get_lifecore_store
 
-                store = get_lifecore_store(archive)
-                out = []
-                for rid, obj in sorted(store.records.items()):
-                    if not rid.startswith('disc_rel:'):
-                        continue
-                    rec = dict(obj.metadata or {})
-                    rec.setdefault('id', rid)
-                    rec.setdefault('version', int(obj.version))
-                    lc = obj.lifecycle
-                    if lc.support_state == 'falsified' or lc.legacy_status == 'revoked':
-                        st_str = 'revoked'
-                    elif lc.call_worth == 'deferred_uneconomical':
-                        st_str = 'deferred'
-                    else:
-                        st_str = 'active'
-                    rec['status'] = st_str
-                    rec['lifecycle'] = lc.to_dict()
-                    if obj.closure is not None and 'dexec_closure' not in rec:
-                        rec['dexec_closure'] = obj.closure.to_dict()
-                    if active_only and st_str != 'active':
-                        continue
-                    out.append(rec)
-                out.sort(key=lambda r: (int(r.get('created_clock', 0)), str(r['id'])))
-                return out
-        except Exception:
-            pass
+    if canonical_lifecore(archive):
+        store = get_lifecore_store(archive)
+        out = []
+        for rid, obj in store.records.items():
+            if not rid.startswith("disc_rel:"):
+                continue
+            lc = obj.lifecycle
+            if lc.support_state == "falsified" or lc.legacy_status == "revoked":
+                status = "revoked"
+            elif lc.call_worth == "deferred_uneconomical":
+                status = "deferred"
+            else:
+                status = "active"
+            if active_only and status != "active":
+                continue
+            rec = dict(obj.metadata, id=rid, version=obj.version, status=status,
+                       lifecycle=lc.to_dict(), dexec_closure=obj.closure)
+            usage = store.usage_stats.get(rid, {})
+            for key in ("post_uses", "cumulative_post_gain", "last_good_sa", "touched_clock"):
+                if key in usage:
+                    rec[key] = usage[key]
+            out.append(rec)
+        return sorted(out, key=lambda r: (int(r.get("created_clock", 0)), str(r["id"])))
     ensure_tables(archive)
     changes = int(archive.db.total_changes)
     cache = getattr(archive, '_discovered_relations_cache', None)
@@ -103,7 +97,30 @@ def _load_records(archive, *, active_only: bool = True) -> list[dict]:
     return list(all_rows)
 
 
-def _save_record(archive, record: dict) -> None:
+def _save_record(archive, record: dict, *, next_id: int | None = None) -> None:
+    from scripts.ib_local.lifecore_change import (
+        canonical_lifecore, get_lifecore_store, persist_lifecore_object, update_lifecore_usage,
+    )
+
+    if canonical_lifecore(archive):
+        from scripts.ib_local.lifecore_exec import LifecoreObject
+
+        store = get_lifecore_store(archive)
+        rid, ver = str(record["id"]), int(record.get("version", 1))
+        uid = store.ensure_uid(rid)
+        metadata = dict(record, lifecore_uid=uid)
+        metadata.pop("dexec_closure", None)
+        cl = compile_discovered_record_to_dexec(record)
+        lc = record_lifecycle_from_dict(record)
+        obj = LifecoreObject(rid, ver, cl, lc, metadata)
+        with archive.db:
+            if next_id is not None:
+                archive._set_meta("next_discovered_relation_id", next_id)
+            if not persist_lifecore_object(archive, obj, clock=int(record.get("touched_clock", 0))):
+                raise RuntimeError(f"cannot persist discovered law {rid}")
+        store.register(rid, cl, lifecycle=lc, version=ver, metadata=metadata)
+        return
+
     ensure_tables(archive)
     rid = str(record['id'])
     created = int(record.get('created_clock', 0))
@@ -111,6 +128,8 @@ def _save_record(archive, record: dict) -> None:
     status = str(record.get('status', 'active'))
     blob = json.dumps(record, allow_nan=False)
     with archive.db:
+        if next_id is not None:
+            archive._set_meta("next_discovered_relation_id", next_id)
         if archive.db.execute('SELECT 1 FROM discovered_relations WHERE id=?', (rid,)).fetchone() is None:
             cnt = int(archive.db.execute('SELECT COUNT(*) FROM discovered_relations').fetchone()[0])
             if cnt >= MAX_DISCOVERED_RELATIONS:
@@ -151,8 +170,6 @@ def _save_record(archive, record: dict) -> None:
         from scripts.ib_local.lifecore_exec import LifecoreObject
 
         obj = LifecoreObject(obj_id=rid, version=ver, closure=cl, lifecycle=lc, metadata=dict(record))
-    from scripts.ib_local.lifecore_change import persist_lifecore_object, update_lifecore_usage
-
     persist_lifecore_object(archive, obj, clock=touched)
     if 'post_uses' in record or 'cumulative_post_gain' in record:
         update_lifecore_usage(
@@ -346,7 +363,7 @@ def compile_discovered_record_to_dexec(rec: dict):
 
 def register_dexec_law(
     archive,
-    obj_id: str,
+    obj_id: str | None,
     closure,
     *,
     lifecycle=None,
@@ -358,6 +375,9 @@ def register_dexec_law(
     from dataclasses import replace as _dc_replace
     from scripts.ib_local.lifecore_exec import LifecycleState, value_to_dict
 
+    counter = int(archive._meta("next_discovered_relation_id", 1)) if obj_id is None else None
+    if counter is not None:
+        obj_id = f"disc_rel:{counter}"
     bound_closure = _dc_replace(closure, obj_id=str(obj_id), version=int(closure.version))
     lc = lifecycle or LifecycleState()
     if lc.support_state == 'falsified':
@@ -377,7 +397,7 @@ def register_dexec_law(
         parent_ids=[r.obj_id for r in lc.parent_refs] if lc.parent_refs else [r.obj_id for r in bound_closure.version_refs],
         dexec_closure=value_to_dict(bound_closure),
     )
-    _save_record(archive, rec)
+    _save_record(archive, rec, next_id=None if counter is None else counter + 1)
     return rec
 
 
@@ -392,6 +412,7 @@ def run_discovered_dexec_fold(
     write_policy: str = 'overwrite_zero_out_of_scope',
     strict_legacy_revocation: bool | None = None,
     return_all: bool = False,
+    version_store=None,
 ):
     """Single shared D_exec BoundedLoop fold replacing duplicate matrix evaluators.
 
@@ -401,7 +422,7 @@ def run_discovered_dexec_fold(
     while executing native D_exec ClosureVals with 4-axis lifecycle, selective cache
     invalidation, single shared Budget, and PINNED/TRACKING resolution.
     """
-    from scripts.ib_local.lifecore_change import get_lifecore_store
+    from scripts.ib_local.lifecore_change import canonical_lifecore, get_lifecore_store
     from scripts.ib_local.lifecore_exec import (
         Apply,
         BoundedLoop,
@@ -421,15 +442,36 @@ def run_discovered_dexec_fold(
     if strict_legacy_revocation is None:
         strict_legacy_revocation = bool(getattr(model, 'strict_legacy_revocation', False))
 
-    f_mod = relation_features(model, source_enc, action_enc)
-    f_even = even_tangent_features(model, source_enc)
-    base_feat = torch.cat((f_mod, f_even), dim=-1)
-    n, d_lat = source_enc.shape
-    comp_buf = source_enc.new_zeros((n, COMP_WIDTH))
-    delta_total = torch.zeros_like(source_enc)
+    from scripts.ib_local.preview_runtime import read, read_scope_active, tensor_key
+
+    def chart():
+        f_mod = relation_features(model, source_enc, action_enc)
+        f_even = even_tangent_features(model, source_enc)
+        return (torch.cat((f_mod, f_even), dim=-1), f_mod.shape[-1], f_even.shape[-1],
+                source_enc.new_zeros((source_enc.shape[0], COMP_WIDTH)), torch.zeros_like(source_enc))
+
+    share = read_scope_active(model)
+    if share:
+        chart_params = tuple(
+            param for module in (getattr(model, "long_predictor", None), getattr(model, "relation_basis", None))
+            if module is not None for param in module.parameters()
+        )
+        inputs = (source_enc, action_enc, *chart_params)
+        chart_values = read(
+            model, "lifecore_input_chart", tuple(tensor_key(x) for x in inputs), chart, anchors=inputs,
+        )
+    else:
+        chart_values = chart()
+    base_feat, mod_w, even_w, comp_buf, delta_total = chart_values
+    n = source_enc.shape[0]
 
     archive = getattr(model, '_causal_archive', None)
-    if archive is not None and exclude_id is None:
+    canonical = canonical_lifecore(archive)
+    if version_store is not None:
+        store = version_store
+    elif canonical:
+        store = get_lifecore_store(archive)
+    elif archive is not None and exclude_id is None:
         store = get_lifecore_store(archive, discovered_records=records)
         for r in records:
             rid = str(r['id'])
@@ -479,8 +521,20 @@ def run_discovered_dexec_fold(
     filtered = [r for r in records if exclude_id is None or r['id'] != exclude_id]
     traces: list[dict] = []
 
-    reg = PrimitiveRegistry()
-    fold_budget = Budget(max_steps=max(256, len(filtered) * 32 + 64))
+    def reuse_primitive(fn, args):
+        # A revision can change a mask without changing the coordinates it reads.
+        # Reuse is over evaluated operands; it never reuses a prior Guard decision.
+        keys = tuple(
+            tensor_key(x) if torch.is_tensor(x) else id(x) for x in args
+        )
+        return read(model, fn, keys, lambda: fn(*args), anchors=args)
+
+    reg = PrimitiveRegistry(reuse=reuse_primitive if share else None)
+    fold_budget = Budget(
+        max_steps=max(256, len(filtered) * 32 + 64),
+        withheld_refs=frozenset((exclude_id,)) if canonical and exclude_id is not None else frozenset(),
+    )
+    track_usage = exclude_id is None
     needed_by_active_child: set[str] = set()
     for r in filtered:
         r_obj = store.records.get(str(r['id']))
@@ -500,14 +554,16 @@ def run_discovered_dexec_fold(
 
     def _fold_step(acc, rec):
         cur_comp, cur_delta = acc['comp_buf'], acc['delta_total']
-        psi = _compose_features(base_feat, cur_comp, cur_delta, source_enc, action_enc)
-        ctx = {
-            'source_enc': source_enc,
-            'action_enc': action_enc,
-            'psi': psi,
-            'comp_buf': cur_comp,
-            'delta_total': cur_delta,
-        }
+        carry = (base_feat, cur_comp, cur_delta, source_enc, action_enc)
+
+        def projection():
+            if not share:
+                return _compose_features(*carry)
+            return read(
+                model, "lifecore_carry_projection", tuple(tensor_key(x) for x in carry),
+                lambda: _compose_features(*carry), anchors=carry,
+            )
+
         rid = str(rec['id'])
         obj = store.records[rid]
         cl = obj.closure
@@ -519,8 +575,12 @@ def run_discovered_dexec_fold(
             shift = torch.zeros_like(source_enc)
             in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
             cur_comp = _zero_comp_slot(cur_comp, comp_slot)
-            out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': OutcomeStatus.FALSIFIED_PREMISE if is_falsified else OutcomeStatus.OK}
+            out_dict = {'record': rec, 'in_scope': in_scope, 'shift': shift, 'status': OutcomeStatus.FALSIFIED_PREMISE if is_falsified else OutcomeStatus.OK}
+            psi = projection() if return_all else None
         else:
+            psi = projection()
+            ctx = dict(source_enc=source_enc, action_enc=action_enc, psi=psi,
+                       comp_buf=cur_comp, delta_total=cur_delta)
             step_res = eval_term(
                 Apply(Value(cl), Var('ctx')),
                 {'ctx': ctx},
@@ -534,12 +594,12 @@ def run_discovered_dexec_fold(
                 shift = torch.zeros_like(source_enc)
                 in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
                 cur_comp = _zero_comp_slot(cur_comp, comp_slot)
-                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
+                out_dict = {'record': rec, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
             elif step_res.status != OutcomeStatus.OK:
                 shift = torch.zeros_like(source_enc)
                 in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
                 cur_comp = _zero_comp_slot(cur_comp, comp_slot)
-                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
+                out_dict = {'record': rec, 'in_scope': in_scope, 'shift': shift, 'status': step_res.status}
                 if step_res.status == OutcomeStatus.OPEN_PREMISE and isinstance(step_res.outcome, dict):
                     out_dict['open_premise'] = step_res.outcome
             elif (
@@ -570,7 +630,7 @@ def run_discovered_dexec_fold(
                 if is_deferred:
                     shift = torch.zeros_like(source_enc)
                     in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
-                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
+                out_dict = {'record': rec, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
             elif isinstance(step_res.outcome, dict) and 'shift' in step_res.outcome:
                 out_dict = dict(step_res.outcome)
                 shift = out_dict['shift']
@@ -618,14 +678,12 @@ def run_discovered_dexec_fold(
                     'conditional_mean': wdist.conditional_mean(),
                     'variance': wdist.variance(),
                 }
-                store.record_usage(
-                    rid,
-                    last_open_mass=float(wdist.open_mass),
-                    last_defect_mass=float(wdist.defect_mass),
-                )
+                if track_usage:
+                    store.record_usage(
+                        rid, last_open_mass=float(wdist.open_mass), last_defect_mass=float(wdist.defect_mass),
+                    )
                 out_dict = {
                     'record': rec,
-                    'psi': psi,
                     'in_scope': in_scope,
                     'shift': shift,
                     'native_dexec': True,
@@ -640,14 +698,14 @@ def run_discovered_dexec_fold(
                 if is_deferred:
                     shift = torch.zeros_like(source_enc)
                     in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
-                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
+                out_dict = {'record': rec, 'in_scope': in_scope, 'shift': shift, 'native_dexec': True}
             else:
                 shift = torch.zeros_like(source_enc)
                 in_scope = torch.zeros(n, device=source_enc.device, dtype=torch.bool)
                 cur_comp = _zero_comp_slot(cur_comp, comp_slot)
-                out_dict = {'record': rec, 'psi': psi, 'in_scope': in_scope, 'shift': shift, 'raw_outcome': step_res.outcome}
+                out_dict = {'record': rec, 'in_scope': in_scope, 'shift': shift, 'raw_outcome': step_res.outcome}
 
-            if not is_deferred:
+            if track_usage and not is_deferred:
                 st_u = store.usage_stats.get(rid, {})
                 n_ex = int(st_u.get('exec_count', 0)) + 1
                 s_tot = int(st_u.get('total_eval_steps', 0)) + int(step_res.spent.eval_steps)
@@ -697,7 +755,7 @@ def run_discovered_dexec_fold(
     delta_total = final_acc['delta_total']
     if return_all:
         psi_next = _compose_features(base_feat, comp_buf, delta_total, source_enc, action_enc)
-        return delta_total, psi_next, f_mod.shape[-1], f_even.shape[-1], traces
+        return delta_total, psi_next, mod_w, even_w, traces
     return delta_total
 
 
@@ -776,6 +834,7 @@ def evaluate_single_law(
         force_eval_id=(str(law_obj.obj_id) if include_deferred else None),
         write_policy='overwrite_zero_out_of_scope',
         return_all=True,
+        version_store=store,
     )
     if not traces:
         return torch.zeros_like(source_enc)
@@ -1330,10 +1389,13 @@ def _propose_from_dexec_grammar(
             sa_va = torch.cat((s[va_idx], a[va_idx]), dim=-1)
             ctx_tr = {'source_enc': s[tr_idx], 'action_enc': a[tr_idx], 'psi': psi_all[tr_idx]}
             ctx_va = {'source_enc': s[va_idx], 'action_enc': a[va_idx], 'psi': psi_all[va_idx]}
-            law_preds = {
-                lo.obj_id: evaluate_single_law(model, store, lo, s, a)
-                for lo in existing_laws
-            }
+            from scripts.ib_local.preview_runtime import preview_scope
+
+            with preview_scope(model):
+                law_preds = {
+                    law.obj_id: evaluate_single_law(model, store, law, s, a)
+                    for law in existing_laws
+                }
             for fa in existing_laws:
                 pa_tr = law_preds[fa.obj_id][tr_idx]
                 pa_norm2 = pa_tr.square().sum(dim=-1)
@@ -1444,7 +1506,6 @@ def propose_and_validate(
     archive = getattr(model, '_causal_archive', None)
     if archive is None:
         return None
-    ensure_tables(archive)
     if episodes is None:
         episodes = _recent_valid_episodes(archive, limit=64)
     if len(episodes) < 6:
@@ -1502,10 +1563,7 @@ def propose_and_validate(
     if chosen is None:
         return None
 
-    counter = int(archive._meta('next_discovered_relation_id', 1))
-    rid = f'disc_rel:{counter}'
     clock = int(model.memory.clock)
-    archive._set_meta('next_discovered_relation_id', counter + 1)
 
     closure_chosen = chosen['closure']
     deltas = (a_raw[tr_idx] - s_raw[tr_idx]).detach()
@@ -1531,7 +1589,7 @@ def propose_and_validate(
     meta.update(chosen.get('extra_metadata') or {})
     return register_dexec_law(
         archive,
-        rid,
+        None,
         closure_chosen,
         created_clock=clock,
         touched_clock=clock,
@@ -1545,6 +1603,7 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
     """Verify active discovered relations (both legacy & native D_exec) via persisted learner & meta-learner closures."""
     from scripts.ib_local.lifecore_change import (
         CONSEQUENCE_LEARNER_ID,
+        canonical_lifecore,
         META_LEARNER_ID,
         commit_lifecore_change,
         get_lifecore_store,
@@ -1589,8 +1648,9 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
         if gain > 0.0:
             rec['last_good_sa'] = torch.cat((s[0], a[0]), dim=-1).detach().cpu().tolist()
 
-        # Persist telemetry counters in usage table + record without rewriting semantic versions
-        _save_record(archive, rec)
+        # Store mutable use and the last useful example apart from the semantic edit.
+        if not canonical_lifecore(archive):
+            _save_record(archive, rec)
         update_lifecore_usage(
             archive,
             store,
@@ -1598,6 +1658,7 @@ def observe_consequence(engine, source_raw: torch.Tensor, action_raw: torch.Tens
             clock=clock,
             post_uses=rec['post_uses'],
             cumulative_post_gain=rec['cumulative_post_gain'],
+            extra_updates={'last_good_sa': rec['last_good_sa']} if gain > 0.0 else None,
         )
         cur_obj = store.records.get(rid)
         cur_ver = int(cur_obj.version) if cur_obj is not None else int(rec.get('version', 1))

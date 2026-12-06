@@ -705,7 +705,10 @@ class CausalArchive:
             raise
 
     def checkpoint(self, output):
-        self.sync()
+        # A clean tensor projection may make sync a no-op. Finish the same
+        # live boundary's semantic writes before backing up this connection.
+        with self.db:
+            self.sync()
         output = Path(output).resolve()
         output.mkdir(parents=True, exist_ok=True)
         temporary = output / ('causal_archive_'+uuid.uuid4().hex+'.tmp.sqlite')

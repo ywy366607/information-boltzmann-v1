@@ -20,6 +20,20 @@ class ReadParticipation:
     valid: torch.Tensor
 
 
+def current_law(memory, slot: int, version: int):
+    """Resolve the signed workset address against the current semantic version."""
+    if slot >= 0:
+        return None
+    store = getattr(memory, "_lifecore_store_ref", None)
+    if store is None:
+        return None
+    oid = store.obj_by_uid.get(-slot)
+    obj = store.records.get(oid)
+    if obj is None or obj.version != version or obj.lifecycle.support_state == "falsified":
+        return None
+    return obj
+
+
 def configure_read_credit(memory, rule, optimizer_group=None):
     """Use the existing optimizer's settings; preserve stored evidence/contents."""
     if rule not in ('off', 'mean', 'adam'):
@@ -79,8 +93,8 @@ def settle_read_credit(memory):
     for receipt in receipts:
         if receipt.bias.grad is None:
             continue  # This read did not participate in this backward's loss.
-        ep_mask = receipt.valid & (receipt.slots >= 0)
-        ep_slots = receipt.slots.clamp_min(0)
+        ep_mask = receipt.valid & (receipt.slots >= 0) & (receipt.slots < memory.capacity)
+        ep_slots = torch.where(ep_mask, receipt.slots, 0)
         same = memory.read_credit_version[ep_slots] == receipt.versions
         valid = ep_mask & same & memory.occupied[ep_slots]
         stale += int((ep_mask & ~same).sum())
@@ -93,20 +107,11 @@ def settle_read_credit(memory):
             l_vers = receipt.versions[law_mask].reshape(-1).tolist()
             l_grads = credit.reshape_as(receipt.slots)[law_mask].reshape(-1).tolist()
             for l_sid, l_ver, l_val in zip(l_slots, l_vers, l_grads):
-                uid = -int(l_sid)
-                oid = store.obj_by_uid.get(uid) if store is not None else law_map.get(int(l_sid))
+                obj = current_law(memory, int(l_sid), int(l_ver))
+                oid = obj.obj_id if obj is not None else law_map.get(int(l_sid)) if store is None else None
                 if oid is None:
                     stale += 1
                     continue
-                if store is not None:
-                    cur_obj = store.records.get(oid)
-                    if (
-                        cur_obj is None
-                        or int(cur_obj.version) != int(l_ver)
-                        or cur_obj.lifecycle.support_state == 'falsified'
-                    ):
-                        stale += 1
-                        continue
                 law_credits[oid] = law_credits.get(oid, 0.0) + float(l_val)
         index = ep_slots[valid]
         if index.numel():

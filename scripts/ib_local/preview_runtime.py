@@ -28,6 +28,11 @@ def preview_scope(model):
         _scope.reset(token)
 
 
+def read_scope_active(model):
+    active = _scope.get()
+    return not torch.is_grad_enabled() and active is not None and active[0] is model
+
+
 def read(model, namespace, key, compute, *, anchors=()):
     active = _scope.get()
     if torch.is_grad_enabled() or active is None or active[0] is not model:

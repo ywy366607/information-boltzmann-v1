@@ -53,6 +53,13 @@ def utility_preference(memory):
     return torch.where(steps > 0, ratio.tanh(), torch.zeros_like(ratio)).detach()
 
 
+def retention_moments(first, second, value, betas):
+    b1, b2 = betas
+    if torch.is_tensor(value):
+        return first.mul(b1).add(value, alpha=1-b1), second.mul(b2).add(value.square(), alpha=1-b2)
+    return b1 * first + (1 - b1) * value, b2 * second + (1 - b2) * (value * value)
+
+
 @torch.no_grad()
 def settle_retention_utility(memory, observations):
     """Settle observed L(without record)-L(with record) before overwriting.
@@ -60,7 +67,6 @@ def settle_retention_utility(memory, observations):
 Reuse actual read-optimizer EMA timescales. Three fixed-size buffers keep this
 question separate from the existing gradient estimate controlling read dose.
 """
-    b1,b2 = memory.read_credit_betas
     accepted, stale = 0, 0
     for item in observations:
         slot, version, value = item['slot'], item['version'], item['benefit']
@@ -73,8 +79,10 @@ question separate from the existing gradient estimate controlling read dose.
             raise FloatingPointError('nonfinite observed retention utility')
         if memory.retention_utility_steps[slot] == torch.iinfo(torch.long).max:
             raise OverflowError('retention utility count exhausted')
-        first = memory.retention_utility_first[slot].mul(b1).add(value, alpha=1-b1)
-        second = memory.retention_utility_second[slot].mul(b2).add(value.square(), alpha=1-b2)
+        first, second = retention_moments(
+            memory.retention_utility_first[slot], memory.retention_utility_second[slot],
+            value, memory.read_credit_betas,
+        )
         if not bool(torch.isfinite(first) & torch.isfinite(second)):
             raise FloatingPointError('nonfinite retention utility moments')
         memory.retention_utility_first[slot].copy_(first)

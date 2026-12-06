@@ -56,6 +56,7 @@ class Budget:
     max_tensor_ops: int = 65536
     remaining_steps: int | None = None
     remaining_tensor_ops: int | None = None
+    withheld_refs: frozenset[str] = frozenset()
 
     def __post_init__(self):
         if self.remaining_steps is None:
@@ -875,13 +876,14 @@ def _semantic_snapshot_key(closure: ClosureVal, lifecycle: LifecycleState) -> tu
 class LifecoreStore:
     """Versioned store for Closures + 4-axis Lifecycles + PINNED snapshots + mutable usage stats."""
 
-    def __init__(self):
+    def __init__(self, *, load_version=None, next_uid: int = 1):
+        self._load_version = load_version
         self.records: dict[str, LifecoreObject] = {}
         self.history: dict[tuple[str, int], LifecoreObject] = {}
         self.usage_stats: dict[str, dict[str, Any]] = {}
         self.uid_by_obj: dict[str, int] = {}
         self.obj_by_uid: dict[int, str] = {}
-        self._next_uid: int = 1
+        self._next_uid = next_uid
         self._dependents: dict[str, set[str]] = {}
         self.last_invalidated_ids: set[str] = set()
 
@@ -976,27 +978,38 @@ class LifecoreStore:
             self.records[obj_id] = head_obj
             self._index_dependencies(head_obj)
             return head_obj
+        previous_head = self.records.get(obj_id)
         self.records[obj_id] = obj
         self.history[(obj_id, int(version))] = obj
+        if self._load_version is not None and previous_head is not None:
+            # Exact historical versions live on disk. Only current heads need RAM.
+            self.history.pop((obj_id, previous_head.version), None)
         self._index_dependencies(obj)
         self.invalidate_compiled(obj_id)
         return obj
 
     def resolve(
-        self, ref: VersionRef, *, strict_legacy_revocation: bool = True
+        self, ref: VersionRef, *, strict_legacy_revocation: bool = True,
+        withheld_refs: frozenset[str] = frozenset(),
     ) -> tuple[LifecoreObject | None, OutcomeStatus]:
+        if ref.obj_id in withheld_refs:
+            return None, OutcomeStatus.OPEN_PREMISE
         if ref.pin_mode == "pinned":
             snap = self.history.get((ref.obj_id, int(ref.version)))
             if snap is None:
                 cur = self.records.get(ref.obj_id)
                 if cur is not None and cur.version == int(ref.version):
                     snap = cur
+            if snap is None and self._load_version is not None:
+                snap = self._load_version(ref.obj_id, int(ref.version))
             if snap is None:
                 return None, OutcomeStatus.OPEN_PREMISE
             return snap, OutcomeStatus.OK
 
         # TRACKING mode follows the live epistemic head.
         cur = self.records.get(ref.obj_id)
+        if cur is None and self._load_version is not None:
+            cur = self._load_version(ref.obj_id, None)
         if cur is None:
             return None, OutcomeStatus.OPEN_PREMISE
         lc = cur.lifecycle
@@ -1308,8 +1321,9 @@ def apply_edit(store: LifecoreStore, edit: EditSpec) -> LifecoreObject:
 # Evaluator + PrimitiveRegistry
 # ---------------------------------------------------------------------------
 class PrimitiveRegistry:
-    def __init__(self):
+    def __init__(self, *, reuse=None):
         self._ops: dict[str, Callable[..., Any]] = {}
+        self._reuse = reuse
         self.register_defaults()
 
     def register(self, name: str, fn: Callable[..., Any]) -> None:
@@ -1318,12 +1332,21 @@ class PrimitiveRegistry:
     def clone(self) -> PrimitiveRegistry:
         reg = PrimitiveRegistry.__new__(PrimitiveRegistry)
         reg._ops = dict(self._ops)
+        reg._reuse = self._reuse
         return reg
 
     def call(self, name: str, args: tuple[Any, ...], params: dict[str, Any]) -> Any:
         fn = self._ops.get(name)
         if fn is None:
             raise KeyError(f"unregistered D_exec primitive: {name}")
+        if self._reuse is not None and not params and fn in (
+            _primitive_cone_halfspace_mask,
+            _primitive_lowrank_bottleneck,
+            _primitive_linear_lift,
+        ):
+            # All dependencies of these primitives are explicit argument values.
+            # Guard selection and VersionRef resolution still run in the interpreter.
+            return self._reuse(fn, args)
         return fn(*args, **params) if params else fn(*args)
 
     def register_defaults(self) -> None:
@@ -2035,7 +2058,9 @@ def eval_term(
         if isinstance(fn_val, VersionRef):
             if store is None:
                 return _finish(EvalResult(outcome={"unresolved_ref": fn_val}, status=OutcomeStatus.OPEN_PREMISE, trace=tuple(trace), spent=spent))
-            obj, rstatus = store.resolve(fn_val, strict_legacy_revocation=strict_legacy_revocation)
+            obj, rstatus = store.resolve(
+                fn_val, strict_legacy_revocation=strict_legacy_revocation, withheld_refs=bgt.withheld_refs,
+            )
             if rstatus != OutcomeStatus.OK or obj is None:
                 return _finish(EvalResult(outcome={"blocked_ref": fn_val.to_dict()}, status=rstatus, trace=tuple(trace), spent=spent))
             fn_val = obj.closure
@@ -2045,7 +2070,9 @@ def eval_term(
         for ref in fn_val.version_refs:
             if store is None:
                 return _finish(EvalResult(outcome={"unresolved_ref": ref}, status=OutcomeStatus.OPEN_PREMISE, trace=tuple(trace), spent=spent))
-            _, rstatus = store.resolve(ref, strict_legacy_revocation=strict_legacy_revocation)
+            _, rstatus = store.resolve(
+                ref, strict_legacy_revocation=strict_legacy_revocation, withheld_refs=bgt.withheld_refs,
+            )
             if rstatus != OutcomeStatus.OK:
                 return _finish(EvalResult(outcome={"blocked_parent": ref.to_dict(), "obj_id": fn_val.obj_id}, status=rstatus, trace=tuple(trace), spent=spent))
 

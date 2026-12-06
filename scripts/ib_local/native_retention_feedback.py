@@ -5,10 +5,13 @@ then replay the same finite observation from its same physical start. This is
 current read-use credit, not original-write return or a new actor reward.
 """
 from contextlib import contextmanager, nullcontext
+import math
 import time
 
 import torch
 from torch.nn import functional as F
+
+from scripts.ib_local.navigation_read_credit import current_law
 
 
 MODES = ('off', 'observe', 'apply')
@@ -62,10 +65,15 @@ def measure(engine, ids, targets, start, logp, diagnostics, mask=None, *, stream
         return
     model, m = engine.model, engine.model.memory
     field = model.body.coevolution
-    candidates = [(int(s), int(v)) for s,v,ok in
-        zip(field.slots_id, field.versions, field.valid) if bool(ok) and
-        bool(m.occupied[s]) and int(m.read_credit_version[s]) == int(v)]
-    candidates = list(dict.fromkeys(candidates))
+    candidates = {}
+    for slot, version in field.identities():
+        if slot >= 0:
+            if slot < m.capacity and bool(m.occupied[slot]) and int(m.read_credit_version[slot]) == version:
+                candidates[slot, version] = int(m.clock - m.last_write[slot])
+        else:
+            obj = current_law(m, slot, version)
+            if obj is not None:
+                candidates[slot, version] = int(m.clock) - int(obj.metadata.get("created_clock", m.clock))
     if ids.is_cuda:
         torch.cuda.synchronize(ids.device)
     began = time.perf_counter()
@@ -118,13 +126,13 @@ def measure(engine, ids, targets, start, logp, diagnostics, mask=None, *, stream
                 yield cut
         if width > 1 and reuse:
             from scripts.ib_local.native_replay_batch import logits as replay_logits
-            cuts = replay_logits(engine, ids, start, logp, candidates, batch_size=width)
+            cuts = replay_logits(engine, ids, start, logp, list(candidates), batch_size=width)
         elif width <= 1:
             cuts = serial()
         for (slot,version), cut in zip(candidates, cuts):
             without = float(language_loss(cut, targets, mask))
             observations.append(dict(slot=slot, version=version, benefit=without-factual,
-                age_bytes=int(m.clock-m.last_write[slot])))
+                age_bytes=candidates[slot, version]))
     if ids.is_cuda:
         torch.cuda.synchronize(ids.device)
     diagnostics['retention_feedback'] = dict(mode=mode, observations=observations,
@@ -152,22 +160,69 @@ def combine(receipts):
                 seconds=sum(r['seconds'] for r, _ in receipts))
 
 
+def _law_retention(memory, obj):
+    store = memory._lifecore_store_ref
+    stats = store.usage_stats.get(obj.obj_id, {})
+    if stats.get("retention_version") == obj.version:
+        return stats.get("retention_moments", (0.0, 0.0, 0))
+    return 0.0, 0.0, 0
+
+
+def law_preference(memory, obj, *, fallback=0.0):
+    first, second, steps = _law_retention(memory, obj)
+    if not steps:
+        return fallback
+    b1, b2 = memory.read_credit_betas
+    eps = memory.read_credit_eps
+    unbiased_first = first / max(eps, 1 - b1 ** steps)
+    unbiased_second = second / max(eps, 1 - b2 ** steps)
+    return math.tanh(unbiased_first / (math.sqrt(unbiased_second) + eps))
+
+
 def settle(engine, diagnostics):
     receipt = diagnostics.get('retention_feedback')
     if receipt is None:
         return
     if receipt['settled']:
         raise RuntimeError('native retention feedback already settled')
-    from scripts.ib_local.experience_consolidation import bounded_preference, settle_retention_utility
+    from scripts.ib_local.experience_consolidation import (
+        bounded_preference, retention_moments, settle_retention_utility,
+    )
+    from scripts.ib_local.lifecore_change import update_lifecore_usage
+
     m = engine.model.memory
-    before = bounded_preference(m)
     observations = receipt['observations']
-    if receipt['mode'] == 'apply':
-        result = settle_retention_utility(m, observations)
-    else:
-        result = dict(records=0, stale=0, diagnostic_only=True)
+    episodes = [item for item in observations if item["slot"] >= 0]
+    before = bounded_preference(m)
+    apply = receipt['mode'] == 'apply'
+    result = settle_retention_utility(m, episodes) if apply else dict(records=0, stale=0, diagnostic_only=True)
     after = bounded_preference(m)
-    for item in observations:
+    for item in episodes:
         slot = item['slot']
         item.update(preference_before=float(before[slot]), preference_after=float(after[slot]))
-    receipt.update(result, settled=True)
+    accepted_laws = 0
+    for item in observations:
+        slot, version = item["slot"], item["version"]
+        if slot >= 0:
+            continue
+        obj = current_law(m, slot, version)
+        if obj is None:
+            result["stale"] += 1
+            continue
+        before_law = law_preference(m, obj)
+        if apply:
+            value = float(item["benefit"])
+            if not math.isfinite(value):
+                raise FloatingPointError("nonfinite observed law retention utility")
+            first, second, steps = _law_retention(m, obj)
+            first, second = retention_moments(first, second, value, m.read_credit_betas)
+            update_lifecore_usage(
+                getattr(m, "_lifecore_archive_ref", None), m._lifecore_store_ref, obj.obj_id,
+                clock=int(m.clock), extra_updates={
+                    "retention_version": version, "retention_moments": (first, second, steps + 1),
+                },
+            )
+            accepted_laws += 1
+        item.update(law_id=obj.obj_id, preference_before=before_law,
+                    preference_after=law_preference(m, obj))
+    receipt.update(result, law_records=accepted_laws, settled=True)

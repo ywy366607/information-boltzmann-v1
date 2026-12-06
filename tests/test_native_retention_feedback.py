@@ -136,3 +136,30 @@ def test_off_has_no_forward_or_retention_effect():
     measure(e, None, None, None, None, {})
     settle(e, {})
     assert not bool(e.model.memory.retention_utility_steps.any())
+
+
+def test_workset_retention_uses_the_same_loss_for_a_versioned_law():
+    from scripts.ib_local.lifecore_exec import ClosureVal, LifecoreStore, Value
+
+    e = body()
+    m, f = e.model.memory, e.model.body.coevolution
+    store = LifecoreStore()
+    obj = store.register("disc_rel:1", ClosureVal("ctx", Value(None)),
+                         metadata={"lifecore_uid": 12726})
+    m._lifecore_store_ref = store
+    f.slots_id[0] = -12726
+    f.versions[0] = obj.version
+    ids, targets, lp, diag = packet(e)
+    measure(e, ids, targets, e.recurrent, lp, diag)
+    settle(e, diag)
+    receipt = diag["retention_feedback"]
+    law, = [item for item in receipt["observations"] if item["slot"] < 0]
+    assert law["law_id"] == obj.obj_id and receipt["law_records"] == 1
+    assert store.usage_stats[obj.obj_id]["retention_moments"][2] == 1
+    assert int(m.retention_utility_steps.sum()) == SPEC["slots"] - 1
+
+    store.register(obj.obj_id, obj.closure, version=2)
+    prior = copy.deepcopy(store.usage_stats[obj.obj_id])
+    receipt.update(settled=False, observations=[law])
+    settle(e, diag)
+    assert receipt["stale"] == 1 and store.usage_stats[obj.obj_id] == prior

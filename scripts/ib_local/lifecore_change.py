@@ -8,6 +8,7 @@ atomic commits (SAVEPOINT lifecore_tx) across versioned objects and projections.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 import sqlite3
 from typing import Any
 
@@ -43,6 +44,11 @@ def _archive_is_writable(archive) -> bool:
     if flag is not None:
         return bool(flag)
     return True
+
+
+def canonical_lifecore(archive) -> bool:
+    meta = getattr(archive, "_meta", None)
+    return meta is not None and int(meta("lifecore_schema", 0) or 0) >= 4
 
 
 def ensure_lifecore_change_tables(archive) -> bool:
@@ -516,7 +522,7 @@ def update_lifecore_usage(
 
 
 def _sync_projection_tables_tx(
-    db: sqlite3.Connection, obj: LifecoreObject, edit: EditSpec, *, clock: int
+    db: sqlite3.Connection, obj: LifecoreObject, edit: EditSpec, *, clock: int, canonical: bool
 ) -> LifecoreObject:
     """Sync legacy SQLite projection tables atomically inside the active SAVEPOINT."""
     p = dict(edit.payload)
@@ -550,6 +556,15 @@ def _sync_projection_tables_tx(
             "INSERT OR REPLACE INTO unknown_turns VALUES (?,?,?)",
             (int(p["observed_episode"]), u_id, int(p["question_version"])),
         )
+
+    if canonical:
+        if obj.obj_id.startswith("disc_rel:"):
+            meta = dict(obj.metadata, touched_clock=int(clock))
+            meta.pop("dexec_closure", None)
+            if "scope_cut" in p:
+                meta["scope_cuts"] = [*meta.get("scope_cuts", ()), p["scope_cut"]]
+            obj = replace(obj, metadata=meta)
+        return obj
 
     row = db.execute(
         "SELECT created_clock, status, payload FROM discovered_relations WHERE id=?",
@@ -636,7 +651,7 @@ def commit_lifecore_change(
         db.execute("SAVEPOINT lifecore_tx")
         committed_obj = clean_staged
         try:
-            committed_obj = _sync_projection_tables_tx(db, clean_staged, edit, clock=clock)
+            committed_obj = _sync_projection_tables_tx(db, clean_staged, edit, clock=clock, canonical=canonical_lifecore(archive))
             _persist_object_row(db, committed_obj, clock=clock)
             if spawned is not None:
                 _persist_object_row(db, spawned, clock=clock)
@@ -724,29 +739,38 @@ def _ensure_builtin_learners(archive, store: LifecoreStore) -> None:
                 persist_lifecore_object(archive, obj, clock=0)
 
 
-def hydrate_lifecore_object(archive, store: LifecoreStore, obj_id: str):
-    """Load an individual warm/cold LifecoreObject from SQLite into store if absent in memory."""
-    oid = str(obj_id)
-    if oid in store.records:
-        return store.records[oid]
-    if archive is None or getattr(archive, "db", None) is None:
-        return None
-    if not ensure_lifecore_change_tables(archive):
-        return None
+def _read_lifecore_version(archive, obj_id: str, version: int | None) -> LifecoreObject | None:
+    selector = "is_head=1" if version is None else "version=?"
+    args = (obj_id,) if version is None else (obj_id, version)
     row = archive.db.execute(
-        "SELECT version, closure_json, lifecycle_json, metadata_json "
-        "FROM lifecore_object_versions WHERE obj_id=? ORDER BY version DESC LIMIT 1",
-        (oid,),
+        f"SELECT version, closure_json, lifecycle_json, metadata_json "
+        f"FROM lifecore_object_versions WHERE obj_id=? AND {selector}",
+        args,
     ).fetchone()
     if row is None:
         return None
-    ver, c_raw, l_raw, m_raw = row
-    return store.register(
-        oid,
-        value_from_dict(json.loads(c_raw)),
-        lifecycle=LifecycleState.from_dict(json.loads(l_raw)),
+    ver, closure, lifecycle, metadata = row
+    return LifecoreObject(
+        obj_id=obj_id,
         version=int(ver),
-        metadata=value_from_dict(json.loads(m_raw)),
+        closure=value_from_dict(json.loads(closure)),
+        lifecycle=LifecycleState.from_dict(json.loads(lifecycle)),
+        metadata=value_from_dict(json.loads(metadata)),
+    )
+
+
+def hydrate_lifecore_object(archive, store: LifecoreStore, obj_id: str):
+    """Make a cold head available for an explicit edit."""
+    oid = str(obj_id)
+    if oid in store.records:
+        return store.records[oid]
+    if not ensure_lifecore_change_tables(archive):
+        return None
+    obj = _read_lifecore_version(archive, oid, None)
+    if obj is None:
+        return None
+    return store.register(
+        oid, obj.closure, lifecycle=obj.lifecycle, version=obj.version, metadata=obj.metadata,
     )
 
 
@@ -757,12 +781,13 @@ def get_lifecore_store(
     force_reload: bool = False,
     include_warm: bool = False,
 ) -> LifecoreStore:
-    """Return cached LifecoreStore hydrated from immutable SQLite versions + usage stats + discovered_relations."""
+    """Open the immutable version store and its mutable usage records."""
+    canonical = canonical_lifecore(archive)
     if archive is not None and not force_reload and not include_warm:
         cached = getattr(archive, "_lifecore_store", None)
         if cached is not None:
             _ensure_builtin_learners(archive, cached)
-            if discovered_records:
+            if discovered_records and not canonical:
                 _hydrate_discovered_into_store(archive, cached, discovered_records, persist_new=False)
             return cached
 
@@ -787,22 +812,30 @@ def get_lifecore_store(
             has_usage_table = False
 
         if has_ver_table:
-            total_rows = int(archive.db.execute("SELECT COUNT(*) FROM lifecore_object_versions").fetchone()[0])
-            if include_warm or total_rows <= 500:
-                rows = archive.db.execute(
+            if canonical:
+                last_uid = archive.db.execute(
+                    "SELECT coalesce(max(CAST(json_extract(metadata_json, '$.lifecore_uid') AS INTEGER)), 0) "
+                    "FROM lifecore_object_versions WHERE is_head=1"
+                ).fetchone()[0]
+                store = LifecoreStore(
+                    load_version=lambda oid, ver: _read_lifecore_version(archive, oid, ver),
+                    next_uid=int(last_uid) + 1,
+                )
+                sql = (
                     "SELECT obj_id, version, closure_json, lifecycle_json, metadata_json, is_head "
-                    "FROM lifecore_object_versions ORDER BY obj_id ASC, version ASC"
-                ).fetchall()
+                    "FROM lifecore_object_versions WHERE is_head=1"
+                )
+                if not include_warm:
+                    sql += (
+                        " AND (obj_id LIKE 'lifecore:%' OR obj_id LIKE 'disc_rel:%' "
+                        "OR json_extract(lifecycle_json, '$.residency')='hot')"
+                    )
             else:
-                # Bounded working-set hydration on large archives: keep all learners, discovered laws,
-                # and hot objects in memory; cold warm/archived objects stay in SQLite until referenced.
-                rows = archive.db.execute(
+                sql = (
                     "SELECT obj_id, version, closure_json, lifecycle_json, metadata_json, is_head "
-                    "FROM lifecore_object_versions "
-                    "WHERE obj_id LIKE 'lifecore:%' OR obj_id LIKE 'disc_rel:%' "
-                    "OR (is_head=1 AND json_extract(lifecycle_json, '$.residency')='hot') "
-                    "ORDER BY obj_id ASC, version ASC"
-                ).fetchall()
+                    "FROM lifecore_object_versions"
+                )
+            rows = archive.db.execute(sql + " ORDER BY obj_id, version")
             for obj_id, ver, c_raw, l_raw, m_raw, _is_head in rows:
                 cl = value_from_dict(json.loads(c_raw))
                 lc = LifecycleState.from_dict(json.loads(l_raw))
@@ -825,14 +858,14 @@ def get_lifecore_store(
                     **ex,
                 )
 
-        if discovered_records is None:
+        if not canonical and discovered_records is None:
             try:
                 from scripts.ib_local.relation_discovery import _load_records
 
                 discovered_records = _load_records(archive, active_only=False)
             except Exception:
                 discovered_records = []
-        if discovered_records:
+        if discovered_records and not canonical:
             _hydrate_discovered_into_store(archive, store, discovered_records, persist_new=writable)
 
     elif discovered_records:
@@ -840,7 +873,7 @@ def get_lifecore_store(
 
     _ensure_builtin_learners(archive if _archive_is_writable(archive) else None, store)
 
-    if archive is not None:
+    if archive is not None and not include_warm:
         archive._lifecore_store = store
     return store
 
