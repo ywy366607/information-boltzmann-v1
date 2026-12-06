@@ -188,8 +188,9 @@ def settle(engine, diagnostics):
     from scripts.ib_local.experience_consolidation import (
         bounded_preference, retention_moments, settle_retention_utility,
     )
-    from scripts.ib_local.lifecore_change import update_lifecore_usage
+    from scripts.ib_local.lifecore_change import active_causal_lineage, record_lineage_event, update_lifecore_usage
 
+    lin = active_causal_lineage()
     m = engine.model.memory
     observations = receipt['observations']
     episodes = [item for item in observations if item["slot"] >= 0]
@@ -220,9 +221,16 @@ def settle(engine, diagnostics):
                 getattr(m, "_lifecore_archive_ref", None), m._lifecore_store_ref, obj.obj_id,
                 clock=int(m.clock), extra_updates={
                     "retention_version": version, "retention_moments": (first, second, steps + 1),
+                    **({"last_experience_id": lin["experience_id"]} if lin is not None else {}),
                 },
             )
             accepted_laws += 1
         item.update(law_id=obj.obj_id, preference_before=before_law,
                     preference_after=law_preference(m, obj))
     receipt.update(result, law_records=accepted_laws, settled=True)
+    if lin is not None:
+        record_lineage_event(
+            m,
+            kind="retention_feedback",
+            detail={"law_records": accepted_laws, "episode_records": len(episodes)},
+        )

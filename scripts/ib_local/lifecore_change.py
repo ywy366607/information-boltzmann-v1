@@ -7,6 +7,8 @@ atomic commits (SAVEPOINT lifecore_tx) across versioned objects and projections.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 from dataclasses import replace
 import sqlite3
@@ -35,6 +37,57 @@ from scripts.ib_local.lifecore_exec import (
 
 CONSEQUENCE_LEARNER_ID = "lifecore:learner:consequence"
 META_LEARNER_ID = "lifecore:learner:meta_consequence"
+_CAUSAL_LINEAGE_CTX: ContextVar[dict[str, Any] | None] = ContextVar("cgb_causal_lineage", default=None)
+
+
+def active_causal_lineage() -> dict[str, Any] | None:
+    """Return active causal lineage metadata if executing inside causal_lineage_scope."""
+    return _CAUSAL_LINEAGE_CTX.get()
+
+
+@contextmanager
+def causal_lineage_scope(
+    engine,
+    *,
+    experience_id: str,
+    participating_versions: tuple[tuple[str, int], ...] = (),
+):
+    """Associate continuous optimizer steps, read credits, retention feedback, and discrete edits with one experience."""
+    model = getattr(engine, "model", engine)
+    payload = {
+        "experience_id": str(experience_id),
+        "participating_versions": [(str(o), int(v)) for o, v in participating_versions],
+        "model": model,
+    }
+    token = _CAUSAL_LINEAGE_CTX.set(payload)
+    try:
+        yield payload
+    finally:
+        _CAUSAL_LINEAGE_CTX.reset(token)
+
+
+def record_lineage_event(target, *, kind: str, detail: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """Append a bounded causal lineage record without touching nn.Module parameters or buffers."""
+    lin = _CAUSAL_LINEAGE_CTX.get()
+    if lin is None:
+        return None
+    owner = lin.get("model") if lin.get("model") is not None else target
+    if owner is None:
+        return None
+    log = getattr(owner, "_causal_lineage", None)
+    if log is None:
+        log = []
+        object.__setattr__(owner, "_causal_lineage", log)
+    entry = {
+        "experience_id": lin["experience_id"],
+        "kind": str(kind),
+        "participating_versions": list(lin["participating_versions"]),
+        "detail": dict(detail or {}),
+    }
+    log.append(entry)
+    if len(log) > 64:
+        del log[:-64]
+    return entry
 
 
 def _archive_is_writable(archive) -> bool:
@@ -646,6 +699,15 @@ def commit_lifecore_change(
         metadata=parent_meta,
     )
 
+    lin = active_causal_lineage()
+    eff_outcome = dict(outcome_info or {})
+    if lin is not None:
+        eff_outcome.setdefault("experience_id", lin["experience_id"])
+        eff_outcome.setdefault(
+            "participating_versions",
+            [[str(o), int(v)] for o, v in lin["participating_versions"]],
+        )
+
     if ensure_lifecore_change_tables(archive):
         db = archive.db
         db.execute("SAVEPOINT lifecore_tx")
@@ -668,7 +730,7 @@ def commit_lifecore_change(
                     None if learner_version is None else int(learner_version),
                     edit.edit_kind,
                     json.dumps(edit.to_dict(), allow_nan=False),
-                    json.dumps(value_to_dict(outcome_info or {}), allow_nan=False),
+                    json.dumps(value_to_dict(eff_outcome), allow_nan=False),
                 ),
             )
             db.execute("RELEASE SAVEPOINT lifecore_tx")
@@ -680,6 +742,18 @@ def commit_lifecore_change(
             archive._discovered_relations_cache = None
     else:
         committed_obj = clean_staged
+
+    if lin is not None:
+        record_lineage_event(
+            getattr(archive, "engine", archive),
+            kind="discrete_edit",
+            detail={
+                "target_id": edit.target_id,
+                "source_version": int(edit.source_version),
+                "target_version": int(committed_obj.version),
+                "edit_kind": edit.edit_kind,
+            },
+        )
 
     if spawned is not None:
         store.register(

@@ -122,16 +122,29 @@ def settle_read_credit(memory):
             reduced = torch.segment_reduce(credit[valid][order], 'sum', lengths=lengths)
             total[unique] += reduced
             count[unique] += lengths
+    from scripts.ib_local.lifecore_change import active_causal_lineage, record_lineage_event, update_lifecore_usage
+
+    lin = active_causal_lineage()
     if law_credits:
         store = getattr(memory, '_lifecore_store_ref', None)
         if store is not None:
-            from scripts.ib_local.lifecore_change import update_lifecore_usage
-
             arch_ref = getattr(memory, '_lifecore_archive_ref', None)
             clk = int(getattr(memory, 'clock', 0))
+            ex_upd = {'last_experience_id': lin['experience_id']} if lin is not None else None
             for oid, g_delta in law_credits.items():
-                update_lifecore_usage(arch_ref, store, oid, clock=clk, gdn_read_credit_delta=g_delta)
+                update_lifecore_usage(
+                    arch_ref, store, oid, clock=clk, gdn_read_credit_delta=g_delta, extra_updates=ex_upd,
+                )
     touched = count > 0
+    if lin is not None:
+        record_lineage_event(
+            memory,
+            kind='gdn_read_credit',
+            detail={
+                'law_credits': {k: float(v) for k, v in law_credits.items()},
+                'episode_touches': int(touched.sum().item()),
+            },
+        )
     new_count = memory.read_credit_count[touched] + count[touched]
     if bool((new_count <= memory.read_credit_count[touched]).any()):
         raise OverflowError('retrieved-record credit count exhausted')

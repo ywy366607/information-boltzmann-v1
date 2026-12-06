@@ -70,6 +70,13 @@ def step_optimizer(engine, *, before=None):
     # existing AdamW instance. Some such steps bypass PyTorch's hook wrapper.
     if counter is not None and counter.value == count_before:
         counter.value += 1
+    from scripts.ib_local.lifecore_change import active_causal_lineage, record_lineage_event
+    if active_causal_lineage() is not None:
+        record_lineage_event(
+            getattr(engine, "model", engine),
+            kind="continuous_optimizer",
+            detail={"update_count": int(counter.value) if counter is not None else 0},
+        )
     return result
 
 
