@@ -482,14 +482,23 @@ def object_net_worth(
     *,
     step_cost: float = 1e-4,
     op_cost: float = 2e-4,
+    reopen_cost: float = 1e-4,
+    verify_cost: float = 1e-4,
 ) -> float:
-    """Local metabolic value minus measured D_exec execution cost for one object."""
+    """Local metabolic value minus measured D_exec execution, reopen, and verification cost."""
     st = store.usage_stats.get(str(obj_id), {})
     post_uses = max(1, int(st.get("post_uses", 0)))
     gain = float(st.get("cumulative_post_gain", 0.0)) + float(st.get("gdn_read_credit", 0.0))
     mean_steps = float(st.get("mean_eval_steps", 0.0))
     mean_ops = float(st.get("mean_tensor_ops", 0.0))
-    return (gain / float(post_uses)) - (float(step_cost) * mean_steps + float(op_cost) * mean_ops)
+    mean_reopen = float(st.get("mean_reopen_ms", 0.0))
+    mean_verify = float(st.get("mean_verify_ms", 0.0))
+    return (gain / float(post_uses)) - (
+        float(step_cost) * mean_steps
+        + float(op_cost) * mean_ops
+        + float(reopen_cost) * mean_reopen
+        + float(verify_cost) * mean_verify
+    )
 
 
 def update_lifecore_usage(
@@ -901,7 +910,7 @@ def get_lifecore_store(
                 )
                 if not include_warm:
                     sql += (
-                        " AND (obj_id LIKE 'lifecore:%' OR obj_id LIKE 'disc_rel:%' "
+                        " AND ((obj_id LIKE 'lifecore:%' AND obj_id NOT LIKE 'lifecore:comb:%') "
                         "OR json_extract(lifecycle_json, '$.residency')='hot')"
                     )
             else:

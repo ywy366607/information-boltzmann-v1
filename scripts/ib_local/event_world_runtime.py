@@ -842,6 +842,8 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                     if eid in adapter.store.events
                 ]
                 observe_consumed_batch(engine, adapter, consumed_events)
+                from scripts.ib_local.lifecore_metabolism import observe_metabolism_step
+                observe_metabolism_step(engine, adapter, consumed_events)
     except BaseException:
         vars(engine).pop('_boundary_recipient_observed', None)
         raise

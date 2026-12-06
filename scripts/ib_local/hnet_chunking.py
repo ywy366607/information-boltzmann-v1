@@ -145,6 +145,8 @@ class HNetDynamicChunker(nn.Module):
 
         # Ephemeral per-forward ratio loss (consumed by model.objective, not persisted).
         self._pending_ratio_loss: torch.Tensor | None = None
+        self._last_fold_stats: dict[str, int | float] | None = None
+        self._total_saved_core_steps: int = 0
 
     def active_for(self, seq_len: int) -> bool:
         return (not self._bypass) and (int(seq_len) >= self.min_seq_len) and (self.target_ratio > 1.0)
@@ -265,6 +267,20 @@ class HNetDynamicChunker(nn.Module):
         b_bool = b > 0.5
         counts = b_bool.sum(dim=1)  # [B] >= 1
         M_max = int(counts.max().item())
+
+        m_mean = float(counts.float().mean().item())
+        num_layers = int(getattr(self, '_num_layers', 32))
+        core_layers = max(0, num_layers - self.enc_layers - self.dec_layers)
+        saved = max(0.0, core_layers * (float(T) - m_mean))
+        self._last_fold_stats = {
+            'seq_len': int(T),
+            'chunks_max': int(M_max),
+            'chunks_mean': round(m_mean, 4),
+            'raw_layer_steps': int(num_layers * T),
+            'folded_layer_steps': round((self.enc_layers + self.dec_layers) * float(T) + core_layers * m_mean, 2),
+            'saved_core_steps': round(saved, 2),
+        }
+        self._total_saved_core_steps += int(round(saved))
 
         # Causal chunk index c_t in [0, M_b - 1] (Theorem 4).
         chunk_idx = b_bool.long().cumsum(dim=1) - 1  # [B, T]

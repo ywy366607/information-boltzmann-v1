@@ -51,7 +51,7 @@ def _load_records(archive, *, active_only: bool = True) -> list[dict]:
     from scripts.ib_local.lifecore_change import canonical_lifecore, get_lifecore_store
 
     if canonical_lifecore(archive):
-        store = get_lifecore_store(archive)
+        store = get_lifecore_store(archive, include_warm=(not active_only))
         out = []
         for rid, obj in store.records.items():
             if not rid.startswith("disc_rel:"):

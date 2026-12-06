@@ -663,7 +663,7 @@ def value_to_dict(val: Any) -> Any:
         return {"__term__": True, "term": val.to_dict()}
     if isinstance(val, (ClosureVal, ContinuationFrame, ContinuationVal, VersionRef, EditSpec, RetractionTransport, WeightedAtom, WeightedDist)):
         return val.to_dict()
-    if type(val).__name__ in ("CarrierContract", "CausalCarrierState", "OpenPortSpec", "OpenInterfaceSchema", "ProtocolTransitionCarrier", "PlanCommitment") and hasattr(val, "to_dict"):
+    if type(val).__name__ in ("CarrierContract", "CausalCarrierState", "OpenPortSpec", "OpenInterfaceSchema", "ProtocolTransitionCarrier", "PlanCommitment", "AffineModFold", "FullCostVector") and hasattr(val, "to_dict"):
         return val.to_dict()
     if isinstance(val, LifecycleState):
         return {"__lifecycle__": True, **val.to_dict()}
@@ -782,6 +782,12 @@ def value_from_dict(raw: Any) -> Any:
         if raw.get("__plan_commit__"):
             from scripts.ib_local.lifecore_open_world import PlanCommitment
             return PlanCommitment.from_dict(raw)
+        if raw.get("__afold__"):
+            from scripts.ib_local.lifecore_metabolism import AffineModFold
+            return AffineModFold.from_dict(raw)
+        if raw.get("__cost_vec__"):
+            from scripts.ib_local.lifecore_metabolism import FullCostVector
+            return FullCostVector.from_dict(raw)
         if raw.get("__tensor__"):
             dtype = getattr(torch, str(raw.get("dtype", "float32")))
             return torch.tensor(raw["data"], dtype=dtype)
@@ -1556,6 +1562,14 @@ class PrimitiveRegistry:
                 carrier.predict(req[0], req[1][0], req[1][1])
                 if isinstance(req, tuple)
                 else carrier.predict(req["state"], req["port_id"], req["op"])
+            ),
+        )
+        self.register(
+            "time_fold_affine",
+            lambda afold, req: (
+                afold.fold(int(req["steps"]))[0].eval(int(req["x"]))
+                if isinstance(req, dict)
+                else afold.fold(int(req[0]))[0].eval(int(req[1]))
             ),
         )
 
