@@ -19,8 +19,8 @@ def contact_velocity(r, p, k, z, beta, offset, alignment):
 
 @triton.jit
 def contact_tangent(k, a, beta, r, u, nr0, nu0, nr, nu, cosine, gain, alignment, z,
-                    es, ep, proposal, direct, BUDGET: tl.constexpr):
-    dr = -a * tl.sum(es * k[:, None], axis=0)
+                    es, ep, proposal, direct, BUDGET: tl.constexpr, MEMORY: tl.constexpr):
+    dr = -MEMORY * a * tl.sum(es * k[:, None], axis=0)
     du = tl.sum((ep / z) * k[:, None], axis=0)
     dc = tl.sum(dr * u + r * du, axis=0) / (nr * nu) - cosine * (
         tl.where(nr0 > 1.e-8, tl.sum(r * dr, axis=0) / (nr * nr), 0.) +
@@ -45,7 +45,7 @@ def contact_tangent(k, a, beta, r, u, nr0, nu0, nr, nu, cosine, gain, alignment,
 
 @triton.jit(do_not_specialize=['T'])
 def _scan(K,V,A,B,S,P,ES,EP,Z,PHI,OS,OP,OES,OEP,C,T,
-          NH:tl.constexpr,D:tl.constexpr,BUDGET:tl.constexpr):
+          NH:tl.constexpr,D:tl.constexpr,BUDGET:tl.constexpr,MEMORY:tl.constexpr):
     head=tl.program_id(0); direction=tl.program_id(1)
     d=tl.arange(0,D); ix=d[:,None]*D+d[None,:]
     s=tl.load(S+head*D*D+ix); p=tl.load(P+head*D*D+ix)
@@ -57,11 +57,11 @@ def _scan(K,V,A,B,S,P,ES,EP,Z,PHI,OS,OP,OES,OEP,C,T,
         k=tl.load(K+(head*T+t)*D+d); v=tl.load(V+(head*T+t)*D+d)
         a=tl.load(A+head*T+t); beta=tl.load(B+head*T+t)
         prior=a*s
-        r=v-tl.sum(prior*k[:,None],axis=0)
+        r=v-MEMORY*tl.sum(prior*k[:,None],axis=0)
         p,u,nr0,nu0,nr,nu,cosine,g=contact_velocity(r,p,k,z,beta,offset,alignment)
         proposed=prior+beta*k[:,None]*r[None,:]
         es,ep=contact_tangent(k,a,beta,r,u,nr0,nu0,nr,nu,cosine,g,alignment,z,
-            es,ep,proposed,tl.where(direction==0,1.,cosine),BUDGET)
+            es,ep,proposed,tl.where(direction==0,1.,cosine),BUDGET,MEMORY)
         s=proposed
         if BUDGET>0:
             mag=tl.abs(proposed)
@@ -78,7 +78,7 @@ def _scan(K,V,A,B,S,P,ES,EP,Z,PHI,OS,OP,OES,OEP,C,T,
 
 
 @torch.no_grad()
-def capture(k,v,alpha,beta,s,p,es,ep,impedance,phi,budget):
+def capture(k,v,alpha,beta,s,p,es,ep,impedance,phi,budget,*,memory=1.0):
     batch,length,heads,d=k.shape
     if s.dtype!=torch.float32 or s.shape[-1]!=d:
         raise ValueError('contact fused capture requires square FP32 states')
@@ -89,5 +89,5 @@ def capture(k,v,alpha,beta,s,p,es,ep,impedance,phi,budget):
     sn,pn,dsn,dpn=[torch.empty_like(x) for x in (s,p,es,ep)]
     correction=torch.empty(batch*heads,device=s.device)
     _scan[(batch*heads,2)](k,v,alpha,beta,s,p,es,ep,z,phi,sn,pn,dsn,dpn,correction,
-        T=length,NH=batch*heads,D=d,BUDGET=float(budget),num_warps=4,enable_fp_fusion=False)
+        T=length,NH=batch*heads,D=d,BUDGET=float(budget),MEMORY=memory,num_warps=4,enable_fp_fusion=False)
     return sn,pn,dsn,dpn,correction.sum().sqrt()

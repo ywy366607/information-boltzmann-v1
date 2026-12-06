@@ -25,7 +25,7 @@ def _project(X, N, W, Bias, Y, D: tl.constexpr, O: tl.constexpr,
 @triton.jit
 def _recur(P, CW, S0, S1, O, A, DT, D: tl.constexpr, H: tl.constexpr,
            K: tl.constexpr, C: tl.constexpr, BUDGET: tl.constexpr,
-           LOG_DECAY: tl.constexpr):
+           LOG_DECAY: tl.constexpr, MEMORY: tl.constexpr):
     h = tl.program_id(0)
     i = tl.arange(0, K)
     index = h*K+i
@@ -66,7 +66,7 @@ def _recur(P, CW, S0, S1, O, A, DT, D: tl.constexpr, H: tl.constexpr,
     beta = tl.sigmoid(tl.load(P+4*D+H+h))
     grid = i[:, None]*K+i[None, :]
     s = tl.load(S0+h*K*K+grid)
-    residual = v-alpha*tl.sum(s*k[:, None], 0)
+    residual = v-MEMORY*alpha*tl.sum(s*k[:, None], 0)
     nxt = alpha*s+beta*k[:, None]*residual[None, :]
     if BUDGET > 0:
         mag = tl.abs(nxt)
@@ -207,7 +207,7 @@ def step(layer, x, state, bundle):
     _recur[(h,)](projected, layer.qkv_conv.weight if layer.conv_kernel else projected,
         state, nxt, value, getattr(layer, 'A_log', projected), getattr(layer, 'dt_bias', projected),
         d, h, k, layer.conv_kernel, layer.content_budget, layer.decay_init == 'log_timescale',
-        enable_fp_fusion=False)
+        MEMORY=layer.association_gain, enable_fp_fusion=False)
     _residual[(triton.cdiv(d, 8),)](x, layer.o_proj.weight, value, after, d, d, d, 8,
                                     enable_fp_fusion=False)
     if layer.mlp is None:

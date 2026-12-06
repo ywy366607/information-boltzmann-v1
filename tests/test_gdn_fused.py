@@ -26,6 +26,47 @@ CASES = [
 ]
 
 
+def test_edited_association_lowers_the_same_term_and_terminal_demand():
+    from scripts.ib_local.gdn_fused import fused_delta
+    from scripts.ib_local.gdn_process import OBJECT_ID, initial_closure, lower, primitive_registry, proposal
+    from scripts.ib_local.lifecore_exec import Apply, LifecoreStore, Value, eval_term, stage_edit
+
+    torch.manual_seed(34)
+    d = 32
+    s = torch.randn(1, 2, d, d, device='cuda').mul_(.2).requires_grad_()
+    q, k, v = [torch.randn(1, 2, d, 1, device='cuda') for _ in range(3)]
+    k = torch.nn.functional.normalize(k, dim=-2)
+    a, b = [torch.rand(1, 2, 1, 1, device='cuda') for _ in range(2)]
+    cap = torch.tensor(2., device='cuda')
+    x = (s, (a, (b, (k, (v, (q, cap))))))
+    zero = s.new_zeros(2)
+    store = LifecoreStore()
+    old = store.register(OBJECT_ID, initial_closure())
+    equivalent = stage_edit(store, proposal(old.version, 1., equivalent=True))
+    edited = stage_edit(store, proposal(old.version, .75))
+    zs = []
+    for obj in (old, equivalent, edited):
+        typed = eval_term(Apply(Value(obj.closure), Value(x)), primitives=primitive_registry()).outcome
+        o, nxt, *_ = fused_delta(q.transpose(-1, -2), k.transpose(-1, -2), v.transpose(-1, -2),
+            a[..., 0], b[..., 0], zero, zero, s, float(cap), False, memory=lower(obj.closure))
+        torch.testing.assert_close(nxt, typed[1][0])
+        torch.testing.assert_close(o.transpose(-1, -2), typed[0])
+        grad, = torch.autograd.grad(o.square().sum() + nxt.square().sum(), s, retain_graph=True)
+        ref, = torch.autograd.grad(typed[0].square().sum() + typed[1][0].square().sum(), s)
+        torch.testing.assert_close(grad, ref, atol=2e-5, rtol=2e-4)
+        zs.append(nxt.detach())
+    torch.testing.assert_close(zs[0], zs[1], rtol=0, atol=0)
+    assert not torch.allclose(zs[0], zs[2])
+    with torch.no_grad():
+        inputs = (q.transpose(-1, -2).expand(-1, -1, 5, -1), k.transpose(-1, -2).expand(-1, -1, 5, -1),
+                  v.transpose(-1, -2).expand(-1, -1, 5, -1), a[..., 0].expand(-1, -1, 5),
+                  b[..., 0].expand(-1, -1, 5), zero, zero, s.detach(), float(cap), False)
+        whole = fused_delta(*inputs, memory=.75)
+        terminal = fused_delta(*inputs, memory=.75, terminal=True)
+    torch.testing.assert_close(terminal[0], whole[0][:, :, -1:], rtol=0, atol=0)
+    torch.testing.assert_close(terminal[1], whole[1], rtol=0, atol=0)
+
+
 def run(layer, x, state):
     out, nxt, diag = layer(x, state)
     loss = (out * torch.linspace(-1, 1, out.shape[-1], device=out.device)).square().mean() \

@@ -656,6 +656,9 @@ def freeze_open_action_call(
 
     pinned_refs: list[VersionRef] = []
     model = getattr(engine, 'model', None)
+    association = getattr(model, '_association_ref', None)
+    if association is not None:
+        pinned_refs.append(association)
     archive = None if model is None else getattr(model, '_causal_archive', None)
     lc_store = None
     if archive is not None:

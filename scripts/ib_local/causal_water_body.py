@@ -353,6 +353,9 @@ def build(checkpoint, device='cuda', *, table_storage=None, allow_external_archi
     # table may safely own its loaded arrays, avoiding a full duplicate.
     table_dir = None if table_storage is None else Path(table_storage) / uuid.uuid4().hex
     restore(engine, state, take_table_ownership=True, table_storage=table_dir)
+    if 'gdn_association_binding' in cfg:
+        from scripts.ib_local.gdn_process import restore as restore_association
+        restore_association(engine, cfg)
     if cfg.get('body_growth') is not None or cfg.get('native_body') is not None:
         from scripts.ib_local.navigation_body_growth import validate_pending_participation
         validate_pending_participation(engine)

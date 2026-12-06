@@ -72,10 +72,13 @@ def step_optimizer(engine, *, before=None):
         counter.value += 1
     from scripts.ib_local.lifecore_change import active_causal_lineage, record_lineage_event
     if active_causal_lineage() is not None:
+        model = getattr(engine, 'model', engine)
+        detail = {"update_count": int(counter.value) if counter is not None else 0}
+        association = getattr(model, '_association_ref', None)
+        if association is not None:
+            detail['association'] = {'id': association.obj_id, 'version': association.version}
         record_lineage_event(
-            getattr(engine, "model", engine),
-            kind="continuous_optimizer",
-            detail={"update_count": int(counter.value) if counter is not None else 0},
+            model, kind="continuous_optimizer", detail=detail,
         )
     return result
 

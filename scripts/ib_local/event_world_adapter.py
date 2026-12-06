@@ -44,6 +44,7 @@ from scripts.ib_local.event_world_ledger import (
     WorldEvent,
 )
 from scripts.ib_local.world_dialogue import parse_mother_direction
+from scripts.ib_local.mengli_harness.mengli_world_client import DeliveryUnconfirmed
 
 
 class EventWorldAdapter:
@@ -323,6 +324,8 @@ class EventWorldAdapter:
                     self.store.append_speech(speech['event_id'], b'', 'transport_error')
                 ctx['job'].status = 'needs_reconciliation'
                 ctx['job'].error = str(value)
+                if isinstance(value, DeliveryUnconfirmed):
+                    return list(dict.fromkeys(arrived))
                 raise value
             arrived.extend(self._finish_caregiver_turn(value, **ctx, speech=speech))
         return list(dict.fromkeys(arrived))
@@ -824,6 +827,10 @@ class EventWorldAdapter:
             return []
         try:
             raw_reply = self.port.caregiver.reply(turn)
+        except DeliveryUnconfirmed as exc:
+            job.status = 'needs_reconciliation'
+            job.error = str(exc)
+            return []
         except Exception as exc:
             job.status = 'needs_reconciliation'
             job.error = str(exc)

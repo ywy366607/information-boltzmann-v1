@@ -167,6 +167,8 @@ def main():
     parser.add_argument('--shared-revision-learning-schema', type=int, choices=range(Revision.FORWARD_ADAPTATION, SUPPORTED_REVISIONS.stop),
                         help='select the shared revision rule at this continuation boundary')
     parser.add_argument('--source', type=Path, default=DEFAULT_CHAMPION)
+    parser.add_argument('--gdn-association', choices=('bind', 'equivalent', 'probe'),
+                        help='stage and publish one reviewed terminal GDN term in this copied life')
     parser.add_argument('--native-process-state', action='store_true',
                         help='replace the parallel working recurrence with conditional inputs to the physical body')
     parser.add_argument('--work', type=Path, default=Path('D:/mengli-unified-life-20261124'))
@@ -330,6 +332,11 @@ def main():
                                 revision_schema=revision_schema)
     source_sha = loaded.source_sha
     engine, config = loaded.engine, loaded.config
+    if args.gdn_association:
+        from scripts.ib_local.gdn_process import publish
+        gain = {'bind': None, 'equivalent': 1.0, 'probe': 0.75}[args.gdn_association]
+        version = publish(engine, config, gain=gain, equivalent=args.gdn_association == 'equivalent')
+        print(f'[UNIFIED] Terminal GDN uses association version {version}', flush=True)
     engine.training_chunk_bytes = args.training_chunk_bytes
     requested_feedback = args.expression_feedback
     if requested_feedback is None:

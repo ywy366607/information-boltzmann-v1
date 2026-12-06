@@ -54,3 +54,23 @@ def test_single_event_optimization_leaves_training_derivatives_live():
     assert x.grad.norm() > 0
     assert layer.q_proj.weight.grad.norm() > 0
     assert layer.mlp['gate'].weight.grad.norm() > 0
+
+
+@pytest.mark.parametrize('gain', [0.5, 0.75])
+@torch.no_grad()
+def test_single_event_decoder_uses_the_published_generation_term(gain):
+    from scripts.ib_local.gdn_process import OBJECT_ID, _bind_layer, initial_closure, proposal
+    from scripts.ib_local.lifecore_exec import LifecoreStore, stage_edit
+
+    store = LifecoreStore()
+    store.register(OBJECT_ID, initial_closure())
+    change = stage_edit(store, proposal(1, gain))
+    layer = GatedDeltaNetLayer(32, 2, 'decay_then_delta', 64, 4, 0.6).cuda()
+    _bind_layer(layer, change.closure)
+    x = torch.randn(1, 1, 32, device='cuda')
+    start = torch.randn_like(initial_state(layer)) * 0.05
+    expected, expected_state, _ = gdn_fused.fused_forward(layer, x, start)
+    layer._decode_step_bundle = make_bundle(layer)
+    actual, actual_state, _ = gdn_fused.fused_forward(layer, x, start)
+    torch.testing.assert_close(actual, expected, atol=3e-5, rtol=5e-5)
+    torch.testing.assert_close(actual_state, expected_state, atol=3e-5, rtol=5e-5)

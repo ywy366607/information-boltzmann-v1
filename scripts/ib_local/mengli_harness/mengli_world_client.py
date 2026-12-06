@@ -104,6 +104,10 @@ def migration_turns(context=None, transcript=()):
     return turns
 
 
+class DeliveryUnconfirmed(RuntimeError):
+    """No factual response has been confirmed by the existing world port."""
+
+
 class DshMother:
     def __init__(self, *, endpoint_url=DEFAULT_ENDPOINT, branch_id,
                  policy='responsive_v3', settings=None, provenance=None, transport=None,
@@ -166,11 +170,12 @@ class DshMother:
             except urllib.error.HTTPError as error:
                 code = _bridge_error_code(error)
                 suffix = f' [{code}]' if code else ''
-                last_err = RuntimeError(f'caregiver harness HTTP {error.code}{suffix}; delivery not confirmed')
+                error_type = DeliveryUnconfirmed if error.code in (409, 502, 503, 504) else RuntimeError
+                last_err = error_type(f'caregiver harness HTTP {error.code}{suffix}; delivery not confirmed')
                 if error.code not in (429, 500, 502, 503, 504) or attempt >= self._max_retries:
                     raise last_err from None
             except urllib.error.URLError:
-                last_err = RuntimeError('caregiver harness unavailable; delivery not confirmed')
+                last_err = DeliveryUnconfirmed('caregiver harness unavailable; delivery not confirmed')
                 if attempt >= self._max_retries:
                     raise last_err from None
             time.sleep(min(20.0, 3.0 * (2 ** attempt)))

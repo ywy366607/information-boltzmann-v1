@@ -273,6 +273,9 @@ def attach_persistent_archive(engine, config, args):
         attach_archive(engine, archive_directory or args.output/'causal_work', manifest=archive_manifest,
                        episode_capacity=budgets['episodes'], relation_capacity=budgets['relations'],
                        max_bytes=budgets['max_bytes'])
+        if 'gdn_association_binding' in config:
+            from scripts.ib_local.gdn_process import validate_archive_binding
+            validate_archive_binding(engine, config)
 
 
 def configure_relation_state(engine, config, args, start_cycle, *, revision_schema=None):

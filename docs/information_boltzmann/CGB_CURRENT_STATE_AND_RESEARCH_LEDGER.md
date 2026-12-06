@@ -1,3 +1,14 @@
+## 2026-12-07　共同生成项接管末层 GDN
+
+- **共同规律。** 最后一层普通 GDN 的条件读、预测残差、写入、准入和后继由同一个带类型的 Lifecore 闭包表示。参考求值和原生执行共享编辑语义。预测增益只从归档版本派生，一次合法编辑贯穿 CPU 参考、CUDA 前向与反向、单字节解码、接触动量及 BFSS 观察。结构发布使用既有 `stage_edit` 和 `commit_lifecore_change`。优化器和连续状态沿同一坐标继承。已有经历键保持原值，后续键由实际激活产生。 [执行与结构发布](../../scripts/ib_local/gdn_process.py)
+- **数学。** 对单位键和已给定的保持率、写率，准入前沿键的生成是 `α(1−βγ)y+βv`。Lean 证明读与衰减可交换、编辑前后拟议写入的差、沿键收缩及其不动点、末端读出保留后继，以及末端准入正常无法推出中途准入从未改变状态。 [Lean 六条定理](../../lean/CGBAxioms/reviews/EditableAssociation.lean)
+- **历史。** 16064 的原始检查点和它绑定的 SQLite 快照 SHA-256 保持一致。快照含 12,749 个头对象、12,801 个版本。与此前记录的 12,752 对照，R5 后继库相对于原快照在时钟 0 多出 `lifecore:prog:mediated`、`lifecore:prog:direct` 和 `lifecore:graph:causal_response:1:0:0`。两条研究副本完整保留了原来的 UID 和全部版本，各自保存了 12,759 个头对象和 12,818 个版本。
+- **真实转移与后继学习。** 同一 480 字节、同一 16064 状态下，等价重写的递归状态最大差为 0，端点差为 3.58e−7。研究者发布 `γ=0.75` 后，末层状态最大差为 1.1493，其余 31 层该次状态逐位一致。两个副本从 16064 跑至 16069，分别读入 6,436 字节。两臂都从实际收到的妈妈回信 `event:2876` 关联到原行动 `action:1199` 并更新主干。两臂峰值显存约 1.33 GiB。编辑臂重载后进到 16071，继续读入 3,200 字节并保存。身体有 31,574,872 个神经参数。 [同源记录与原始存档](../../results/published/cgb_gdn_generative_association_16064_20261207.json)
+- **同源学习合同。** 在 16064 的 64 字节末层输入上，等价重写保住读出、状态、接触动量、两份敏度及被抽查的输入与参数梯度。非等价编辑改变了这些量。绑定前后权重哈希一致，模型状态包含 735 个张量键、48,204,863 个张量元素。同一 480 字节输入中，`γ=0.75` 将末层最后一步预算校正 RMS 从 0.00139 提到 0.00620。
+- **开放条件。** 研究副本用身体在真实读入片段上的实际后继区分两个候选机制。新发出的 `action:1200` 将生成项 v2 钉在续体中，并通过重载保存。配送未确认会保留原行动、拒绝重发同一请求，界膜还能继续供给书页。实盘里的新续体仍等待相应回应，根规划及三档裁决仍管理一般环世界选择。
+- **执行代谢。** 端点候选省去 479 次末层中间读出，保持全部递归状态，端点最大差为 4.77e−7。8 次交替计时的全路径中位数为完整实现 91.68 ms、末端实现 99.68 ms，常规路径据此继续使用完整实现。任意 H-Net 时间折叠、由经历自主生成身体编辑，以及跨器官横向吸收仍是开放工作。
+- **回归。** 受影响的生成、解码、动量、R1–R5 和界膜共 125 项测试通过。另在 `f846586` 的独立检出与当前工作区重跑 schema 23 的事件引用估值专项，两边都给出 2.6021075，均未达到预期区分。这是旧基线可复现的问题。
+
 ## 2026-12-07　R5：H-Net 时间折叠、Hot/Warm/Cold 分级驻留与 Block D 完整成本代谢
 
 - **1. 数学构造。** 新增 [lifecore_metabolism.py](../../scripts/ib_local/lifecore_metabolism.py)（626 行）接通三项核心构造：（1）依 `BlockB_TimeCompression.lean` 建立精确二分幂时间折叠 `monoid_pow_fold`（`O(log n)` 步上限 `<= 2*floor(log2(n)) + 2`）、`AffineModFold` 与 FP64 `LinearCarrierFold`，并在 [hnet_chunking.py](../../scripts/ib_local/hnet_chunking.py) 增加零张量开销的逐次动态分块折叠遥测 `_last_fold_stats` / `_total_saved_core_steps`（由 `hnet_temporal_folding_summary` 统一汇总）；（2）依「真实性 != 经济性 != 驻留状态」原则实现 `offload_cold_objects` 与 `rehydrate_lifecore_object`，支持按局部净价值与活跃时钟从 `hot` 降至 `warm` 及从闲置 `warm` 降至 `cold`（仅更新 JSON `$.residency`，绝不篡改 `support_state`、`call_worth`、闭包或不可变历史版本），同时在按需重激活时把 `reopen_count` / `mean_reopen_ms` 计入 [lifecore_change.py](../../scripts/ib_local/lifecore_change.py) `object_net_worth`；（3）依 `BlockD_RealizationAndLifeBridge.lean` 与 `CGB_CAUSAL_MATTER_AND_GENERATIVE_METABOLISM_20261207.md` 建立七通道不乱并量纲的 `FullCostVector`（`discovery` / `execution` / `migration` / `maintenance` / `verification` / `reopen` / `interaction`）与 `can_replace_realization`（显式执行 B8 预算底线、B13 无外部见证一致非真以及 Pareto/显式权重净成本替换门）。

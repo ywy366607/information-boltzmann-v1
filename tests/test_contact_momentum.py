@@ -48,7 +48,8 @@ def test_local_eligibility_equals_unrolled_gate_derivative():
 
 
 @pytest.mark.parametrize('budget', [0., 2.])
-def test_native_scan_shares_contact_force_and_preserves_pullback(budget):
+@pytest.mark.parametrize('memory', [1.0, 0.75])
+def test_native_scan_shares_contact_force_and_preserves_pullback(budget, memory):
     if not torch.cuda.is_available():
         pytest.skip('CUDA kernel contract')
     from scripts.ib_local.gdn_fused import fused_delta
@@ -72,11 +73,12 @@ def test_native_scan_shares_contact_force_and_preserves_pullback(budget):
     record = {'input': tuple(x.detach().cuda() for x in
                             (p, cpu.sensitivity_s[:, 0], cpu.sensitivity_p[:, 0], z, cpu.phi[0]))}
     expected_s, expected_p, expected_work = cpu.observe(
-        0, k.transpose(1, 2), v.transpose(1, 2), a.transpose(1, 2), beta.transpose(1, 2), state, p, z, budget)
+        0, k.transpose(1, 2), v.transpose(1, 2), a.transpose(1, 2), beta.transpose(1, 2),
+        state, p, z, budget, memory=memory)
 
     def run(contact):
         xs = [x.cuda().requires_grad_() for x in (q, k, v, a, beta, zero, zero, state)]
-        out = fused_delta(*xs, budget, False, contact=contact)
+        out = fused_delta(*xs, budget, False, contact=contact, memory=memory)
         gradients = torch.autograd.grad(out[0].square().mean() + out[1].square().mean(),
                                         [*xs[:5], xs[-1]])
         return (*out, *gradients)

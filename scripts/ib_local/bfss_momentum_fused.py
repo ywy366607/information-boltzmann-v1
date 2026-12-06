@@ -13,7 +13,7 @@ import triton.language as tl
 
 @triton.jit(do_not_specialize=['T'])
 def _capture(kp, vp, ap, bp, sp, pp, so, po, co, T,
-             D: tl.constexpr, BUDGET: tl.constexpr):
+             D: tl.constexpr, BUDGET: tl.constexpr, MEMORY: tl.constexpr):
     bh = tl.program_id(0)
     z = tl.arange(0, D)
     ij = z[:, None] * D + z[None, :]
@@ -26,7 +26,7 @@ def _capture(kp, vp, ap, bp, sp, pp, so, po, co, T,
         a = tl.load(ap + bh * T + t)
         b = tl.load(bp + bh * T + t)
         prior = a * s
-        error = v - tl.sum(prior * k[:, None], axis=0)
+        error = v - MEMORY * tl.sum(prior * k[:, None], axis=0)
         innovation = b * (k[:, None] * error[None, :])
         p = a * p + innovation
         proposed = prior + innovation
@@ -45,7 +45,7 @@ def _capture(kp, vp, ap, bp, sp, pp, so, po, co, T,
 
 
 @torch.no_grad()
-def capture(k, v, alpha, beta, s, p, budget):
+def capture(k, v, alpha, beta, s, p, budget, *, memory=1.0):
     """Inputs [B,T,H,D], [B,T,H]; output matrices and total correction norm."""
     if s.dtype != torch.float32 or s.shape[-1] != s.shape[-2]:
         raise ValueError('fused observation replay requires square FP32 states')
@@ -56,6 +56,6 @@ def capture(k, v, alpha, beta, s, p, budget):
     out_s, out_p = torch.empty_like(s), torch.empty_like(p)
     corr = torch.empty(b*h, device=s.device, dtype=torch.float32)
     _capture[(b*h,)](k, v, alpha, beta, s, p, out_s, out_p, corr,
-                      T=t, D=d, BUDGET=float(budget), num_warps=4,
+                      T=t, D=d, BUDGET=float(budget), MEMORY=memory, num_warps=4,
                       enable_fp_fusion=False)
     return out_s, out_p, corr.sum().sqrt()

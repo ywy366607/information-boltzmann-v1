@@ -61,7 +61,8 @@ def test_r2_carrier_contract_and_certified_transport():
     cert = RetractionTransport(certified=True)
     target = replace(base, coord_version="cv2")
     assert can_substitute(base, target, uncert) == (False, "coord_version_mismatch")
-    assert can_substitute(base, target, cert) == (True, "ok_transported")
+    assert can_substitute(base, target, cert) == (False, "coord_version_mismatch")
+    assert can_substitute(base, replace(base, horizon=2), cert) == (False, "horizon_mismatch")
 
     gen = torch.Generator().manual_seed(2026)
     n, d_f, d_y, h_q = 14, 5, 4, 6

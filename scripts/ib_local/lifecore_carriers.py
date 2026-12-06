@@ -92,10 +92,9 @@ def can_substitute(
     target: CarrierContract,
     transport: Any = None,
 ) -> tuple[bool, str]:
-    """Check whether source carrier legally substitutes for target under V10 transport."""
+    """Check an already realized carrier. A certificate alone applies no adapter."""
     if target.requires_grad and not source.requires_grad:
         return False, "requires_grad_mismatch"
-    cert = transport is not None and bool(getattr(transport, "certified", False))
     mismatches: list[str] = []
     if source.obs_kind != target.obs_kind:
         mismatches.append("obs_kind_mismatch")
@@ -106,8 +105,6 @@ def can_substitute(
     if source.coord_version != target.coord_version:
         mismatches.append("coord_version_mismatch")
     if mismatches:
-        if cert:
-            return True, "ok_transported"
         return False, mismatches[0]
     return True, "ok"
 
@@ -620,7 +617,13 @@ def transport_primal_carrier(
     transport: Any,
 ) -> CausalCarrierState:
     """Linearly transport a primal carrier across coordinates under a certified V10 transport."""
-    ok, reason = can_substitute(carrier.contract, target_contract, transport)
+    source = carrier.contract
+    if transport is not None and getattr(transport, 'certified', False):
+        # This routine actually applies the supplied matrix. It transports
+        # coordinates only. Query, horizon, observation and gradient contracts
+        # still have to agree independently.
+        source = replace(source, coord_version=target_contract.coord_version)
+    ok, reason = can_substitute(source, target_contract)
     if not ok:
         raise ValueError(f"cannot transport carrier: {reason}")
     if carrier.mode != "primal":
@@ -800,7 +803,7 @@ class CalibratedPreviewCarrier:
         if not math.isfinite(lev) or lev > self.max_leverage:
             return None, "leverage_above_bound"
 
-        if (self.hits + 1) % max(1, int(self.spot_check_period)) == 0:
+        if (self.hits + self.spot_checks + 1) % max(1, int(self.spot_check_period)) == 0:
             return None, "spot_check"
 
         pred = ro["mean"].to(device=device, dtype=dtype)

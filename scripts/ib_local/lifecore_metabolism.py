@@ -601,7 +601,7 @@ def observe_metabolism_step(
             ledger.add_channel("execution", saved_core_steps=float(cur_saved - prev_saved))
             ledger._seen_hnet_saved = cur_saved
 
-    pc = getattr(engine, "_r2_preview_carrier", None)
+    pc = getattr(model, "_r2_contact_carrier", None)
     if pc is not None:
         cur_hits = int(getattr(pc, "hits", 0))
         prev_hits = int(getattr(ledger, "_seen_preview_hits", 0))

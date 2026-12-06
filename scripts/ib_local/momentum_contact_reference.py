@@ -10,7 +10,7 @@ import torch
 from scripts.ib_local.gated_deltanet import admit_association_content
 
 
-def contact_write(s, p, key, value, alpha, beta, impedance, *, gain=None, budget=0.):
+def contact_write(s, p, key, value, alpha, beta, impedance, *, gain=None, budget=0., memory=1.0):
     """Return S+, P+, and quantities used for identity/energy audits.
 
     Preconditions: unit key, 0<=gain<=1, impedance>0. Actual production keys
@@ -19,7 +19,7 @@ def contact_write(s, p, key, value, alpha, beta, impedance, *, gain=None, budget
     """
     gain = beta if gain is None else gain
     prior = alpha[..., None, None]*s
-    residual = value-torch.einsum('...kv,...k->...v', prior, key)
+    residual = value-memory*torch.einsum('...kv,...k->...v', prior, key)
     innovation = beta[..., None, None]*key[..., :, None]*residual[..., None, :]
     proposed = prior+innovation
     next_s = admit_association_content(proposed, budget) if budget else proposed

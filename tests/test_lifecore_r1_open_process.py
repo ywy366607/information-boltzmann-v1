@@ -56,6 +56,7 @@ from scripts.ib_local.lifecore_exec import (
     eval_term,
     propagate,
     resume,
+    stage_edit,
     value_from_dict,
     value_to_dict,
 )
@@ -64,6 +65,64 @@ from scripts.ib_local.shared_contact import load_open_action_call
 
 def _roundtrip_json(val):
     return value_from_dict(json.loads(json.dumps(value_to_dict(val))))
+
+
+def test_body_association_validates_the_pinned_version_even_after_a_new_commit(tmp_path):
+    from scripts.ib_local.gdn_process import OBJECT_ID, initial_closure, proposal, validate_archive_binding
+    from scripts.ib_local.lifecore_change import persist_lifecore_object
+
+    with sqlite3.connect(tmp_path / 'body.sqlite') as db:
+        archive = SimpleNamespace(db=db)
+        store = get_lifecore_store(archive)
+        first = store.register(OBJECT_ID, initial_closure())
+        assert persist_lifecore_object(archive, first)
+        edit = proposal(first.version, 0.75)
+        pending = stage_edit(store, edit)
+        model = SimpleNamespace(_causal_archive=archive)
+        engine = SimpleNamespace(model=model)
+
+        def validate(closure):
+            model._association_ref = VersionRef(OBJECT_ID, closure.version, 'pinned')
+            validate_archive_binding(engine, {'gdn_association_binding': closure.to_dict()})
+
+        validate(first.closure)
+        with pytest.raises(ValueError, match='archived association version'):
+            validate(pending.closure)
+        committed = commit_lifecore_change(archive, store, edit, clock=1)
+        get_lifecore_store(archive, force_reload=True)
+        validate(first.closure)
+        validate(committed.closure)
+
+
+def test_body_association_open_evidence_closes_on_the_actual_state_without_publishing():
+    import numpy as np
+    from scripts.ib_local.gated_deltanet import GatedDeltaNetLayer
+    from scripts.ib_local.gdn_process import OBJECT_ID, initial_closure, observe_alternatives, proposal
+
+    torch.manual_seed(11)
+    layer = GatedDeltaNetLayer(32, 2, 'decay_then_delta', 48, 4, 0.6)
+    byte_values = torch.nn.Embedding(256, 32)
+    state = 0.1 * torch.randn(1, layer.state_size)
+
+    def predict(ids, state, table_logp, *, decode, endpoint):
+        assert not decode and endpoint
+        return layer(byte_values(ids), state)
+
+    model = SimpleNamespace(base=SimpleNamespace(layers=[layer]),
+                            body=SimpleNamespace(predict=predict), encoder=byte_values)
+    world = SimpleNamespace(cursor=0, data=np.frombuffer(
+        b'The first line remains available for a second reading.', dtype=np.uint8))
+    engine = SimpleNamespace(model=model, world=world, recurrent=state, pending=32, device='cpu')
+    store = LifecoreStore()
+    baseline = store.register(OBJECT_ID, initial_closure())
+    alternative = stage_edit(store, proposal(baseline.version, 0.75))
+
+    result = observe_alternatives(engine, baseline.closure, alternative.closure)
+
+    assert result['baseline_error'] == 0
+    assert result['alternative_error'] > 0
+    assert world.cursor == 0 and layer.association_gain == 1.0
+    assert store.records[OBJECT_ID].version == baseline.version
 
 
 def test_r1_resumable_statuses_and_hard_failures():

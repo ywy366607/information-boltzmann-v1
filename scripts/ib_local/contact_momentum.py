@@ -6,15 +6,15 @@ from torch.nn import functional as F
 from scripts.ib_local.momentum_contact_reference import contact_write
 
 
-def transition(s, p, key, value, alpha, beta, impedance, phi, budget):
-    residual = value-torch.einsum('bhkv,bhk->bhv', alpha[..., None, None]*s, key)
+def transition(s, p, key, value, alpha, beta, impedance, phi, budget, *, memory=1.0):
+    residual = value-memory*torch.einsum('bhkv,bhk->bhv', alpha[..., None, None]*s, key)
     trend = torch.einsum('bhkv,bhk->bhv', p/impedance[..., None, None], key)
     cosine = F.cosine_similarity(residual, trend, dim=-1, eps=1e-8)
     # Production beta is sigmoid; clamps only cover rounded endpoint values.
     logit = torch.logit(beta.clamp(1e-7, 1-1e-7))
     gain = (logit+phi[0]+phi[1]*cosine).sigmoid()
     sn, pn, _ = contact_write(s, p, key, value, alpha, beta, impedance,
-                             gain=gain, budget=budget)
+                             gain=gain, budget=budget, memory=memory)
     return sn, pn
 
 
@@ -30,21 +30,21 @@ class ContactMomentum(nn.Module):
         self.register_buffer('observations', torch.zeros(layers, dtype=torch.long, device=device))
 
     @torch.no_grad()
-    def observe(self, index, k, v, alpha, beta, s, p, impedance, budget):
+    def observe(self, index, k, v, alpha, beta, s, p, impedance, budget, *, memory=1.0):
         if s.is_cuda and s.dtype == torch.float32:
             from scripts.ib_local.contact_momentum_fused import capture
             sn, pn, es, ep, correction = capture(k, v, alpha, beta, s, p,
                 self.sensitivity_s[:, index], self.sensitivity_p[:, index],
-                impedance, self.phi[index].detach(), budget)
+                impedance, self.phi[index].detach(), budget, memory=memory)
         else:
             es, ep = self.sensitivity_s[:, index], self.sensitivity_p[:, index]
             directions = torch.eye(2, device=s.device, dtype=s.dtype)
             correction = s.new_zeros(())
             for t in range(k.shape[1]):
-                residual = v[:, t]-torch.einsum('bhkv,bhk->bhv', alpha[:, t, :, None, None]*s, k[:, t])
+                residual = v[:, t]-memory*torch.einsum('bhkv,bhk->bhv', alpha[:, t, :, None, None]*s, k[:, t])
                 proposed = alpha[:, t, :, None, None]*s+beta[:, t, :, None, None]*k[:, t, :, :, None]*residual[..., None, :]
                 fn = lambda x, y, param: transition(x, y, k[:, t], v[:, t],
-                    alpha[:, t], beta[:, t], impedance, param, budget)
+                    alpha[:, t], beta[:, t], impedance, param, budget, memory=memory)
                 values, tangents = torch.vmap(lambda ds, dp, dphi: torch.func.jvp(
                     fn, (s, p, self.phi[index].detach()), (ds, dp, dphi)))(es, ep, directions)
                 s, p = values[0][0], values[1][0]

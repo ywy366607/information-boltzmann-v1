@@ -247,6 +247,11 @@ class GatedDeltaNetLayer(nn.Module):
             self.qkv_conv = nn.Conv1d(3 * d, 3 * d, conv_kernel,
                                       groups=3 * d, bias=False)
 
+    @property
+    def association_gain(self) -> float:
+        """The native coefficient or the value derived from a bound generation term."""
+        return getattr(self, '_association_gain', 1.0)
+
     def retention(self, x_norm: torch.Tensor) -> torch.Tensor:
         """Per-event, per-head retention alpha in (0, 1), shape [B, T, H]."""
         if self.decay_init == "constant":
@@ -356,6 +361,8 @@ class GatedDeltaNetLayer(nn.Module):
             else:
                 prior = a_t * S if self.recurrence == "decay_then_delta" else S
                 v_hat = torch.matmul(prior.transpose(-1, -2), kt)
+                if self.recurrence == 'decay_then_delta':
+                    v_hat = self.association_gain * v_hat
                 e_t = vt - v_hat  # [B, H, dv, 1]
                 delta = torch.matmul(kt, e_t.transpose(-1, -2))
                 S = a_t * S + b_t * delta

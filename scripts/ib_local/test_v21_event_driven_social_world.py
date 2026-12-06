@@ -1619,6 +1619,30 @@ def test_external_result_local_failure_is_reconciled_once(tmp_path, monkeypatch)
     assert len(transport.calls) == calls
 
 
+def test_unconfirmed_delivery_preserves_the_action_and_other_real_reading(tmp_path, monkeypatch):
+    from scripts.ib_local.mengli_harness.mengli_world_client import DeliveryUnconfirmed
+
+    port, adapter, _, _ = _make_v21_port(tmp_path)
+    attempts = []
+
+    def disconnected(turn):
+        attempts.append(turn)
+        raise DeliveryUnconfirmed('delivery not confirmed')
+
+    monkeypatch.setattr(port.caregiver, 'reply', disconnected)
+    action = ActionPlan(operation='speak', intended_recipients=('mother',), payload_bytes=b'hi')
+    sent = adapter.dispatch(action, idempotency_key='one-call', now=1)
+    job, = adapter.store.jobs.values()
+    assert job.action_id == sent['action_id']
+    assert job.status == 'needs_reconciliation' and job.result_event_ids == ()
+    assert adapter.dispatch(action, idempotency_key='one-call', now=2)['duplicate']
+    assert len(attempts) == 1
+    adapter.replenish_ambient_book(now=2)
+    reading = adapter.consume(AttentionPlan(selected_object_ids=('book',)), budget_bytes=32, now=2)
+    assert reading.consumed_bytes > 0
+    assert job.result_event_ids == ()
+
+
 def test_action_credit_requires_actual_new_delivery(tmp_path):
     from types import SimpleNamespace
     port, adapter, _, _ = _make_v21_port(tmp_path)

@@ -7,10 +7,18 @@ from scripts.ib_local.gated_deltanet import GatedDeltaNetLayer
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason='CUDA observation replay')
 @pytest.mark.parametrize('budget', [0., 3., 32.])
-def test_fused_actual_innovation_and_capacity_correction(monkeypatch, budget):
+@pytest.mark.parametrize('gain', [1.0, 0.75])
+def test_fused_actual_innovation_and_capacity_correction(monkeypatch, budget, gain):
     torch.manual_seed(714)
     layer = GatedDeltaNetLayer(128, 4, 'decay_then_delta', 256, 4,
                               budget, decay_init='log_timescale').cuda()
+    if gain != 1.0:
+        from scripts.ib_local.gdn_process import OBJECT_ID, _bind_layer, initial_closure, proposal
+        from scripts.ib_local.lifecore_exec import LifecoreStore, stage_edit
+
+        store = LifecoreStore()
+        store.register(OBJECT_ID, initial_closure())
+        _bind_layer(layer, stage_edit(store, proposal(1, gain)).closure)
     state = torch.randn(1, layer.matrix_size + 3*128*3, device='cuda')*.1
     p = torch.randn_like(matrix_view(layer, state))*.1
     x = torch.randn(1, 137, 128, device='cuda')

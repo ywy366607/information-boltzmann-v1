@@ -1,0 +1,311 @@
+{
+  "archives": {
+    "source": {
+      "cycle": 16064,
+      "checkpoint": "E:\\mengli-shared-innovation-16060-20261206\\body\\last.pt.gz",
+      "sha256": "7eadf1bf0e9f8c3b38bd32401243004db8cc088364aebe0d5033dc4eae971dee",
+      "archive": "E:\\mengli-shared-innovation-16060-20261206\\body\\causal_archive_6f28d6967200b679b5623c8e1d7cef102b811ca9c219ec4491c55c08ac0fd6d5.sqlite",
+      "archive_sha256": "6f28d6967200b679b5623c8e1d7cef102b811ca9c219ec4491c55c08ac0fd6d5",
+      "heads": 12749,
+      "versions": 12801,
+      "pinned_open_calls": [],
+      "changes": [],
+      "sqlite_quick_check": "ok"
+    },
+    "equivalent": {
+      "cycle": 16069,
+      "checkpoint": "E:\\mengli-association-equivalent-16064-20261207\\body\\last.pt.gz",
+      "sha256": "cb790a86d1a09d340c6e2754e41edb2e427fd4733755bb6d8ddf33d228e82e24",
+      "archive": "E:\\mengli-association-equivalent-16064-20261207\\body\\causal_archive_6f57c37ec2b341c99709106bc7d4884fffc9134520eb5c483f8342b566b4aa27.sqlite",
+      "archive_sha256": "6f57c37ec2b341c99709106bc7d4884fffc9134520eb5c483f8342b566b4aa27",
+      "heads": 12759,
+      "versions": 12818,
+      "pinned_open_calls": [
+        [
+          "open_call:action:1200",
+          1
+        ]
+      ],
+      "changes": [
+        {}
+      ],
+      "sqlite_quick_check": "ok",
+      "reload_passed": true,
+      "gain": 1.0,
+      "recurrent_shape": [
+        32,
+        1,
+        10496
+      ],
+      "full_life_report": "E:\\mengli-association-equivalent-16064-20261207\\report.json",
+      "timings": {
+        "full_wall_seconds": 198.04403509999975,
+        "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+        "life_seconds": 148.94,
+        "save_seconds": 12.441,
+        "peak_vram_gib": 1.3243,
+        "run_external_bytes": 6436,
+        "bytes_per_second": 43.21,
+        "run_calm_pieces": 4,
+        "run_executive_spikes": 3,
+        "mean_calm_seconds": 2.6951,
+        "mean_exec_seconds": 27.6244
+      },
+      "receipt_learning": [
+        {
+          "event_id": "event:2876",
+          "action_id": "action:1199",
+          "responder": "mother",
+          "trunk_grad_norm": 0.0009571739082066595,
+          "activation_chunks": 2
+        }
+      ],
+      "actual_mother_bytes": 679,
+      "logged_updates": 9
+    },
+    "edited": {
+      "cycle": 16069,
+      "checkpoint": "E:\\mengli-association-edited-16064-20261207\\body\\last.pt.gz",
+      "sha256": "f7caedbebc43db20bb4b987d57630075face38f422dcbc00f17675afbbcdfda8",
+      "archive": "E:\\mengli-association-edited-16064-20261207\\body\\causal_archive_d0052f56dd2f7982defeb5f34eea0112ee4204d11f9dcfa3e12c5f4812d674bc.sqlite",
+      "archive_sha256": "d0052f56dd2f7982defeb5f34eea0112ee4204d11f9dcfa3e12c5f4812d674bc",
+      "heads": 12759,
+      "versions": 12818,
+      "pinned_open_calls": [
+        [
+          "open_call:action:1200",
+          1
+        ]
+      ],
+      "changes": [
+        {
+          "witness_id": "corpus:55959287:679a6db04ddaaf8d2f568aa7af1a095b27e327f089cff8d7cbcf64c32eebc23e",
+          "source_version": 1,
+          "candidate_version": 2,
+          "baseline_error": 0.0,
+          "alternative_error": 1.003983497619629,
+          "authority": "controlled internal observation on the copied body",
+          "consumed_bytes": 31
+        }
+      ],
+      "sqlite_quick_check": "ok",
+      "reload_passed": true,
+      "gain": 0.75,
+      "recurrent_shape": [
+        32,
+        1,
+        10496
+      ],
+      "full_life_report": "E:\\mengli-association-edited-16064-20261207\\report.json",
+      "timings": {
+        "full_wall_seconds": 186.19578199999523,
+        "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+        "life_seconds": 144.937,
+        "save_seconds": 6.311,
+        "peak_vram_gib": 1.3263,
+        "run_external_bytes": 6436,
+        "bytes_per_second": 44.41,
+        "run_calm_pieces": 4,
+        "run_executive_spikes": 3,
+        "mean_calm_seconds": 2.4401,
+        "mean_exec_seconds": 27.0277
+      },
+      "receipt_learning": [
+        {
+          "event_id": "event:2876",
+          "action_id": "action:1199",
+          "responder": "mother",
+          "trunk_grad_norm": 0.0009606936893849415,
+          "activation_chunks": 2
+        }
+      ],
+      "actual_mother_bytes": 679,
+      "logged_updates": 9
+    },
+    "resumed": {
+      "full_life_report": "E:\\mengli-association-resumed-16069-20261207\\report.json",
+      "checkpoint": "E:\\mengli-association-resumed-16069-20261207\\body\\last.pt.gz",
+      "cycle": 16071,
+      "sha256": "191422b4ad900e62186f7dcff850d6030e5996aa10b769eedb1fade2626e0464",
+      "timings": {
+        "full_wall_seconds": 264.8829057000039,
+        "full_wall_scope": "entry_through_load_life_waits_saves_and_final_evaluation",
+        "life_seconds": 157.886,
+        "save_seconds": 6.553,
+        "peak_vram_gib": 1.2143,
+        "run_external_bytes": 3200,
+        "bytes_per_second": 20.27,
+        "run_calm_pieces": 0,
+        "run_executive_spikes": 2,
+        "mean_calm_seconds": null,
+        "mean_exec_seconds": 78.9367
+      },
+      "receipt_learning": [],
+      "actual_mother_bytes": 0,
+      "logged_updates": 6,
+      "restore_exact": true,
+      "open_call_action_1200_version": 1,
+      "evaluation": {
+        "combined_16384_mean_nll": 1.525143675506115,
+        "fresh_64_facts": {
+          "mean_score": -0.5122638092725538,
+          "mean_mse": 0.1879153933841735
+        }
+      }
+    }
+  },
+  "matched_transition": {
+    "input_bytes": 480,
+    "input_corpus_cursor": 55959287,
+    "input_sha256": "58172425d1e5d0b3054277058470d4333f764e2f37943ee60c3d557fe5e7f334",
+    "state_shape": [
+      32,
+      1,
+      10496
+    ],
+    "parameters": 31574872,
+    "repeat_A_exact": true,
+    "equivalent_state_max_abs": 0.0,
+    "equivalent_readout_max_abs": 3.5762786865234375e-07,
+    "edited_state_max_abs": 1.1493067741394043,
+    "edited_readout_max_abs": 0.05649811029434204,
+    "full_vs_terminal_state_max_abs": 0.0,
+    "full_vs_terminal_readout_max_abs": 4.76837158203125e-07,
+    "terminal_reads_saved": 479,
+    "full_timing_ms": [
+      117.08179999550339,
+      103.56309999770019,
+      92.962599999737,
+      88.97490000526886,
+      87.35770000203047,
+      103.96860000037123,
+      89.41590000176802,
+      90.38819999841508
+    ],
+    "endpoint_timing_ms": [
+      92.8222000002279,
+      310.6876999954693,
+      95.70919999532634,
+      103.13719999976456,
+      96.68320000491804,
+      105.79520000464981,
+      89.45649999805028,
+      102.67140000360087
+    ],
+    "benchmark_scope": "read-only 480-byte full-body endpoint query on original body after warmup",
+    "full_median_ms": 91.67539999907603,
+    "terminal_median_ms": 99.67730000425945,
+    "terminal_candidate_enabled_in_default_execution": false
+  },
+  "held_same_body_real_bytes": [
+    {
+      "gain": 1.0,
+      "actual_next_byte_nll": 1.56148099899292,
+      "terminal_layer_scalars": {
+        "alpha_mean": 0.9977244734764099,
+        "beta_mean": 0.904960036277771,
+        "error_norm": 0.4952738583087921,
+        "state_norm": 0.6470609307289124,
+        "budget_correction_rms": 0.001391690457239747,
+        "content_mass_max": 32.000003814697266
+      },
+      "natural_bytes": 480
+    },
+    {
+      "gain": 0.75,
+      "actual_next_byte_nll": 1.561024785041809,
+      "terminal_layer_scalars": {
+        "alpha_mean": 0.9977244734764099,
+        "beta_mean": 0.904960036277771,
+        "error_norm": 0.47594332695007324,
+        "state_norm": 0.717217206954956,
+        "budget_correction_rms": 0.006202455144375563,
+        "content_mass_max": 32.000003814697266
+      },
+      "natural_bytes": 480
+    }
+  ],
+  "real_body_derivative_comparison": {
+    "weights_unchanged_by_binding": true,
+    "model_state_tensor_keys": 735,
+    "model_state_tensor_elements": 48204863,
+    "drive_bytes": 64,
+    "equivalent_read_state_input_and_parameter_gradient_max_abs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "edited_read_state_input_and_parameter_gradient_max_abs": [
+      0.39937782287597656,
+      0.9583454132080078,
+      0.0003988830139860511,
+      0.06159193441271782
+    ],
+    "equivalent_observed_S_P_correction_and_sensitivity_max_abs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "edited_observed_S_P_correction_and_sensitivity_max_abs": [
+      0.9583454132080078,
+      0.5408294200897217,
+      2.0311760902404785,
+      0.06545791774988174,
+      0.08189621567726135
+    ],
+    "includes_contact_sensitivities": true,
+    "final_witness": {
+      "witness_id": "corpus:55959287:679a6db04ddaaf8d2f568aa7af1a095b27e327f089cff8d7cbcf64c32eebc23e",
+      "source_version": 1,
+      "candidate_version": 2,
+      "baseline_error": 0.0,
+      "alternative_error": 1.003983497619629,
+      "authority": "controlled internal observation on the copied body",
+      "consumed_bytes": 31
+    }
+  },
+  "scope": "An editable, version-pinned ordinary final-layer GDN association in a 16064 research copy",
+  "design_commit": "1a0d7853a427b5d35cd8e22f4a07800b4851d055",
+  "implementation_route_commit": "16d92b52b06ca2a2b290f68644c863cc9b0c879e",
+  "source_comparison": {
+    "before_resume_heads": 12749,
+    "prior_total_after_installing_three_generators": 12752,
+    "newly_materialized_at_clock_zero_vs_source": [
+      "lifecore:prog:mediated",
+      "lifecore:prog:direct",
+      "lifecore:graph:causal_response:1:0:0"
+    ],
+    "all_original_head_uids_and_versions_preserved_in_both_arms": true
+  },
+  "generative_term": {
+    "symbol": "lifecore:body:gdn:terminal-association",
+    "layer_index": 31,
+    "inherited_experience_index_preserved": true,
+    "tested_memory_gain": 0.75,
+    "equivalent_memory_gain": 1.0,
+    "new_neural_parameters": 0,
+    "permission": "researcher-published research copy",
+    "archive_reload": "pin semantic term by object version; check against the immutable source archive"
+  },
+  "status": {
+    "a": "the term and structural edit govern actual last-layer recurrence and its learned downstream execution",
+    "b": "local, controlled real-body evidence discriminates two mechanisms; edit choice is explicit research intervention",
+    "c": "actual response attached to original action and updated trunk; new continuation pins generation version; unconfirmed delivery permits ordinary reading while action remains pending",
+    "d": "terminal-only structural realization matches state and endpoint within tolerance; whole-query median was worse, so full realization is selected; no temporal folding or general world replanning claim"
+  },
+  "regressions": {
+    "focused_python_passed": 125,
+    "lean_theorems_compiled": 6,
+    "all_inherited_closures_and_parent_references_preserved": true,
+    "known_schema23_in_both_baseline_and_current": {
+      "baseline": "f84658606672aa0770b601b76851ae5da92f968b",
+      "test": "test_schema23_event_reference_valued_in_joint_condition_use",
+      "expected_difference_above": 0.0001,
+      "actual_difference": 0.0,
+      "reference_value": 2.602107524871826
+    }
+  }
+}

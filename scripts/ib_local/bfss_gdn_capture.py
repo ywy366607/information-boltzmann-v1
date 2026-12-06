@@ -56,20 +56,21 @@ def observed_momentum(layer, x, packed_before, momentum, *, contact=None, layer_
     k = F.normalize(k, dim=-1)
     alpha = layer.retention(normalized)
     beta = layer.beta_proj(normalized).sigmoid()
+    memory = layer.association_gain
     if contact is not None:
         return contact.observe(layer_index, k, v, alpha, beta, s, p,
-                               impedance, layer.content_budget)
-    if (x.is_cuda and s.dtype == torch.float32 and layer.dk == layer.dv and
-            os.environ.get('CGB_MOMENTUM_BACKEND', 'fused') != 'reference'):
+                               impedance, layer.content_budget, memory=memory)
+    if (x.is_cuda and s.dtype == torch.float32 and layer.dk == layer.dv
+            and os.environ.get('CGB_MOMENTUM_BACKEND', 'fused') != 'reference'):
         from scripts.ib_local.bfss_momentum_fused import capture
-        return capture(k, v, alpha, beta, s, p, layer.content_budget)
+        return capture(k, v, alpha, beta, s, p, layer.content_budget, memory=memory)
     correction_sq = s.new_zeros(())
     for t in range(length):
         a = alpha[:, t, :, None, None]
         b = beta[:, t, :, None, None]
         key = k[:, t, :, :, None]
         prior = a*s
-        residual = v[:, t, :, :, None] - prior.transpose(-1, -2) @ key
+        residual = v[:, t, :, :, None] - memory * (prior.transpose(-1, -2) @ key)
         innovation = b * (key @ residual.transpose(-1, -2))
         proposed = prior + innovation
         p = a*p + innovation

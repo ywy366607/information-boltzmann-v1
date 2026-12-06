@@ -49,13 +49,13 @@ FUSED = ("decay_then_delta", "feedback_delta")
 
 @triton.jit
 def _state_step(S, kt, vt, at, bt, eta, gain, budget,
-                FEEDBACK: tl.constexpr, BUDGET: tl.constexpr):
+                FEEDBACK: tl.constexpr, BUDGET: tl.constexpr, MEMORY: tl.constexpr):
     r = tl.sum(S * kt[:, None], axis=0)
     target = vt
     if FEEDBACK:
         z = gain * r + vt
         target = vt + eta * (z / (1.0 + tl.abs(z)) - vt)
-    e = target - at * r
+    e = target - MEMORY * at * r
     P = at * S + bt * kt[:, None] * e[None, :]
     S = P
     if BUDGET:
@@ -72,7 +72,8 @@ def _forward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, s0_ptr
                     o_ptr, states_ptr, esq_ptr, corr_ptr, p0_ptr, es0_ptr, ep0_ptr, z_ptr, phi_ptr,
                     p_out, es_out, ep_out, work_out, T, H, budget,
                     D: tl.constexpr, FEEDBACK: tl.constexpr, BUDGET: tl.constexpr,
-                    STRIDE: tl.constexpr, CONTACT: tl.constexpr, CONTACT_BUDGET: tl.constexpr):
+                    STRIDE: tl.constexpr, CONTACT: tl.constexpr, CONTACT_BUDGET: tl.constexpr,
+                    MEMORY: tl.constexpr, TERMINAL: tl.constexpr):
     bh = tl.program_id(0)
     h = bh % H
     offs = tl.arange(0, D)
@@ -103,20 +104,24 @@ def _forward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, s0_ptr
         qt = tl.load(q_ptr + row + offs)
         at = tl.load(a_ptr + bh * T + t)
         bt = tl.load(b_ptr + bh * T + t)
-        S, e, P = _state_step(S, kt, vt, at, bt, eta, gain, budget, FEEDBACK, BUDGET)
+        S, e, P = _state_step(S, kt, vt, at, bt, eta, gain, budget, FEEDBACK, BUDGET, MEMORY)
         if CONTACT:
             p, u, nr0, nu0, nr, nu, cosine, contact_gain = contact_velocity(e, p, kt, z, bt, offset, alignment)
             es0, ep0 = contact_tangent(kt, at, bt, e, u, nr0, nu0, nr, nu, cosine, contact_gain,
-                alignment, z, es0, ep0, P, 1., CONTACT_BUDGET)
+                alignment, z, es0, ep0, P, 1., CONTACT_BUDGET, MEMORY)
             es1, ep1 = contact_tangent(kt, at, bt, e, u, nr0, nu0, nr, nu, cosine, contact_gain,
-                alignment, z, es1, ep1, P, cosine, CONTACT_BUDGET)
+                alignment, z, es1, ep1, P, cosine, CONTACT_BUDGET, MEMORY)
         if BUDGET:
             diff = S - P
             corr = tl.sum(tl.sum(diff * diff, axis=1), axis=0)
             if CONTACT:
                 work += corr
         tl.store(esq_ptr + bh * T + t, tl.sum(e * e, axis=0))
-        tl.store(o_ptr + row + offs, tl.sum(S * qt[:, None], axis=0))
+        if TERMINAL:
+            if t + 1 == T:
+                tl.store(o_ptr + bh * D + offs, tl.sum(S * qt[:, None], axis=0))
+        else:
+            tl.store(o_ptr + row + offs, tl.sum(S * qt[:, None], axis=0))
         if STRIDE == 1:
             tl.store(states_ptr + (bh * slots + t + 1) * D * D + grid, S)
         elif STRIDE > 1:
@@ -140,7 +145,7 @@ def _backward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, state
                      do_ptr, dsT_ptr, dq_ptr, dk_ptr, dv_ptr, da_ptr, db_ptr,
                      deta_ptr, dgain_ptr, ds0_ptr, scratch_ptr, T, H, budget,
                      D: tl.constexpr, FEEDBACK: tl.constexpr, BUDGET: tl.constexpr,
-                     BLOCK: tl.constexpr):
+                     BLOCK: tl.constexpr, MEMORY: tl.constexpr):
     bh = tl.program_id(0)
     h = bh % H
     offs = tl.arange(0, D)
@@ -177,7 +182,7 @@ def _backward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, state
                     vj = tl.load(v_ptr + index * D + offs)
                     aj = tl.load(a_ptr + index)
                     bj = tl.load(b_ptr + index)
-                    S, _, _ = _state_step(S, kj, vj, aj, bj, eta, gain, budget, FEEDBACK, BUDGET)
+                    S, _, _ = _state_step(S, kj, vj, aj, bj, eta, gain, budget, FEEDBACK, BUDGET, MEMORY)
                     tl.store(scratch + (j + 1) * D * D, S)
             S_old = tl.load(scratch + local * D * D)
             S_new = tl.load(scratch + (local + 1) * D * D)
@@ -196,7 +201,7 @@ def _backward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, state
             z = gain * r + vt
             soft = z / (1.0 + tl.abs(z))
             target = vt + eta * (soft - vt)
-        e = target - at * r
+        e = target - MEMORY * at * r
         P = at * S_old + bt * kt[:, None] * e[None, :]
         dP = dS
         if BUDGET:
@@ -221,8 +226,8 @@ def _backward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, state
         de = bt * tl.sum(dP * kt[:, None], axis=0)
         dS_old = at * dP
         # e = target - a r
-        da -= tl.sum(de * r, axis=0)
-        dr = -at * de
+        da -= MEMORY * tl.sum(de * r, axis=0)
+        dr = -MEMORY * at * de
         dv = de
         if FEEDBACK:
             slope = 1.0 / ((1.0 + tl.abs(z)) * (1.0 + tl.abs(z)))
@@ -244,9 +249,10 @@ def _backward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, state
     tl.store(dgain_ptr + bh, dgain)
 
 
-def _run_forward(q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride, contact=None):
+def _run_forward(q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride, contact=None,
+                 memory=1.0, terminal=False):
     B, H, T, D = q.shape
-    out = torch.empty_like(v)
+    out = q.new_empty((B, H, 1, D)) if terminal else torch.empty_like(v)
     shape = (B, H, triton.cdiv(T, stride) + 1, D, D) if stride else (B, H, D, D)
     states = q.new_empty(shape)
     esq, corr = q.new_empty((B, H, T)), q.new_empty((B, H))
@@ -263,33 +269,39 @@ def _run_forward(q, k, v, alpha, beta, eta, gain, state, budget, feedback, strid
                               *operands,
                               T, H, float(budget), D=D, FEEDBACK=feedback,
                               BUDGET=bool(budget), STRIDE=stride, CONTACT=contact is not None,
-                              CONTACT_BUDGET=float(budget) if contact is not None else 0., num_warps=4)
+                              CONTACT_BUDGET=float(budget) if contact is not None else 0.,
+                              MEMORY=memory, TERMINAL=terminal, num_warps=4)
     if contact is not None:
         contact['result'] = (new_p, new_es, new_ep, work.sum().sqrt())
     return out, states, esq, corr
 
 
-def fused_delta(q, k, v, alpha, beta, eta, gain, state, budget, feedback, *, block=16, contact=None):
+def fused_delta(q, k, v, alpha, beta, eta, gain, state, budget, feedback, *, block=16, contact=None,
+                memory=1.0, terminal=False):
     if not torch.is_grad_enabled():
         return _run_forward(q.contiguous(), k.contiguous(), v.contiguous(), alpha.contiguous(),
-                            beta.contiguous(), eta, gain, state.contiguous(), budget, feedback, 0, contact)
-    return FusedDelta.apply(q, k, v, alpha, beta, eta, gain, state, budget, feedback, block, contact)
+                            beta.contiguous(), eta, gain, state.contiguous(), budget, feedback, 0,
+                            contact, memory, terminal)
+    if terminal:
+        raise ValueError('terminal lowering is for read-only endpoint queries')
+    return FusedDelta.apply(q, k, v, alpha, beta, eta, gain, state, budget, feedback, block, contact, memory)
 
 
 class FusedDelta(torch.autograd.Function):
     """Inputs [B,H,T,D] for q/k/v, [B,H,T] for alpha/beta, [H] for eta/gain, [B,H,D,D] state."""
 
     @staticmethod
-    def forward(ctx, q, k, v, alpha, beta, eta, gain, state, budget, feedback, block=1, contact=None):
+    def forward(ctx, q, k, v, alpha, beta, eta, gain, state, budget, feedback, block=1, contact=None, memory=1.0):
         q, k, v = q.contiguous(), k.contiguous(), v.contiguous()
         alpha, beta, state = alpha.contiguous(), beta.contiguous(), state.contiguous()
         # Narrow dtypes would round the saved boundary while the scan itself
         # carries wider accumulators. Keep their existing backward contract.
         stride = block if q.dtype == torch.float32 and q.shape[2] > block else 1
         out, states, esq, corr = _run_forward(
-            q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride, contact)
+            q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride, contact, memory)
         ctx.save_for_backward(q, k, v, alpha, beta, eta, gain, states)
         ctx.budget, ctx.feedback, ctx.stride = float(budget), feedback, stride
+        ctx.memory = memory
         ctx.mark_non_differentiable(esq, corr)
         return out, states[:, :, -1].clone(), esq, corr
 
@@ -309,10 +321,10 @@ class FusedDelta(torch.autograd.Function):
         _backward_kernel[(B * H,)](q, k, v, alpha, beta, eta, gain, states, d_out, d_final,
                                    dq, dk, dv, da, db, deta, dgain, ds0, scratch, T, H, ctx.budget,
                                    D=D, FEEDBACK=ctx.feedback, BUDGET=bool(ctx.budget),
-                                   BLOCK=ctx.stride, num_warps=4)
+                                   BLOCK=ctx.stride, MEMORY=ctx.memory, num_warps=4)
         deta = deta.view(B, H).sum(0) if ctx.feedback else None
         dgain = dgain.view(B, H).sum(0) if ctx.feedback else None
-        return (dq, dk, dv, da, db, deta, dgain, ds0, None, None, None, None)[:len(ctx.needs_input_grad)]
+        return (dq, dk, dv, da, db, deta, dgain, ds0, None, None, None, None, None)[:len(ctx.needs_input_grad)]
 
 
 _reference_forward = gated_deltanet.GatedDeltaNetLayer.forward
@@ -326,6 +338,7 @@ def fused_forward(self, x, state):
     if T == 0:
         raise ValueError("at least one input event is required")
     bundle = getattr(self, '_decode_step_bundle', None)
+    memory = self.association_gain
     if bundle is not None and B == T == 1 and not torch.is_grad_enabled():
         from scripts.ib_local.gdn_decode_step import step
         return step(self, x, state, bundle)
@@ -357,7 +370,8 @@ def fused_forward(self, x, state):
     out, S, esq, corr = fused_delta(
         q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2),
         alpha.transpose(1, 2), beta.transpose(1, 2), strength, feedback_gain, S,
-        self.content_budget, feedback, block=getattr(self, '_gdn_state_block', 16), contact=contact)
+        self.content_budget, feedback, block=getattr(self, '_gdn_state_block', 16), contact=contact,
+        memory=memory)
     out = out.transpose(1, 2).reshape(B, T, d)
     result = x + self.o_proj(out * F.silu(g))
     if self.mlp is not None:
