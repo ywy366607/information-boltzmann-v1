@@ -1,3 +1,11 @@
+## 2026-12-06　共用接触残差：一次观测产生记忆与动量的不同变化
+
+- **判据。** `InformationEconomics.causal_carrier_contract_iff` 要求压缩同时保存读出与后继。用 `ρ` 将原状态送到有效状态，读出分解为 `O = Ō ∘ ρ`，合法输入的转移满足 `ρ ∘ Φ_e = Φ̄_e ∘ ρ`。`LanguageLifeKernel.CausalState` 以所有允许的后续读出定义最小确定性状态，Block B 的时间折叠进一步需要生成元的运算可以闭合。由此检查规律能替代的工作，不能仅比较它与慢过程的一次预测。[载体判据](../../lean/CGBAxioms/CGBAxioms/InformationEconomics.lean) · [时间折叠](../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean)
+- **共同驱动。** 现役 `S` 与归一化动量 `M=P/Z` 共用 `r=v−αSᵀk`。记忆按 `admit(αS+βkrᵀ)` 写入，动量按 `M+gk(r−Mᵀk)ᵀ` 写入，学习到的对齐增益仍参与。当 `r=0` 且 `Mᵀk` 非零时，动量修订仍可发生。实收 CUDA 路径从同一次 GDN 扫描给出两者的后继及两条动量参数敏度，退出原来额外的 QKV 投影和状态重放。时间轴保存和语言梯度沿原有精确合同验证。两个 Lean 定理编译通过，25 项 CUDA 和相关回归通过。[方程](../../lean/CGBAxioms/reviews/SharedContactInnovation.lean) · [原生联合执行](../../scripts/ib_local/gdn_fused.py)
+- **同源执行与连续性。** 对同一 `16064` 存档和 551 字节真实回信片段，对照显示 32 层使用联合路径，`S/P`、局部敏度和损失在 FP32 容差内等价。相互交错、预热后各六次的同一身体目标执行中位时间为重放 `0.346 s`、联合 `0.228 s`，只计目标前向执行。自然运行从 `16060` 保存至 `16064`，在这部分已保存历史读入 4,836 字节（含妈妈回应 561 字节），12,748 个原有对象身份和全部历史版本保留，另有 5 条新版本记录。实收轨迹写到 `16067`，随后妈妈服务返回 HTTP 409，保存边界停在 `16064`。存档 `E:/mengli-shared-innovation-16060-20261206/body/last.pt.gz`（SHA-256 `7eadf1bf0e9f8c3b38bd32401243004db8cc088364aebe0d5033dc4eae971dee`）。
+
+---
+
 ## 2026-12-06　开放过程的原生实现：条件作用进入唯一的递归身体
 
 - **换掉执行形态。** 旧工作场将显式规律求值后反投影为类似经历的四元锚点，再用每层 `slots × rank` 的独立递归解释这些锚点。新实现让真实经历与已适用的规律作用竞争同一个有界输入集合。规律提供当前处境、条件行动和预期改变，持续区分已观察经历与计算出的后果。输入先改变共同的物理计算，随后经过 GDN 和 H-Net。工作集保留地址、版本和可撤回的参与，32 层连续更新只携带原生状态。[原生输入](../../scripts/ib_local/past_present_coevolution.py) · [共用转移](../../scripts/ib_local/table_gdn.py)

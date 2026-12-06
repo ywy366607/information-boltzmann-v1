@@ -47,6 +47,50 @@ def test_local_eligibility_equals_unrolled_gate_derivative():
     torch.testing.assert_close(derivative,module.sensitivity_p[:,0])
 
 
+@pytest.mark.parametrize('budget', [0., 2.])
+def test_native_scan_shares_contact_force_and_preserves_pullback(budget):
+    if not torch.cuda.is_available():
+        pytest.skip('CUDA kernel contract')
+    from scripts.ib_local.gdn_fused import fused_delta
+
+    torch.manual_seed(17)
+    heads, length, width = 2, 33, 32
+    q = F.normalize(torch.randn(1, heads, length, width), dim=-1)
+    k = F.normalize(torch.randn_like(q), dim=-1)
+    v = torch.randn_like(q)
+    a = .8 + .19 * torch.rand(1, heads, length)
+    beta = torch.rand_like(a)
+    state = .2 * torch.randn(1, heads, width, width)
+    p = torch.randn_like(state)
+    z = torch.rand(1, heads) + .3
+    zero = torch.zeros(heads)
+    cpu = ContactMomentum(1, heads, width, width)
+    with torch.no_grad():
+        cpu.phi.copy_(torch.tensor([[.2, -.4]]))
+        cpu.sensitivity_s.normal_(0, .1)
+        cpu.sensitivity_p.normal_(0, .1)
+    record = {'input': tuple(x.detach().cuda() for x in
+                            (p, cpu.sensitivity_s[:, 0], cpu.sensitivity_p[:, 0], z, cpu.phi[0]))}
+    expected_s, expected_p, expected_work = cpu.observe(
+        0, k.transpose(1, 2), v.transpose(1, 2), a.transpose(1, 2), beta.transpose(1, 2), state, p, z, budget)
+
+    def run(contact):
+        xs = [x.cuda().requires_grad_() for x in (q, k, v, a, beta, zero, zero, state)]
+        out = fused_delta(*xs, budget, False, contact=contact)
+        gradients = torch.autograd.grad(out[0].square().mean() + out[1].square().mean(),
+                                        [*xs[:5], xs[-1]])
+        return (*out, *gradients)
+
+    baseline = run(None)
+    combined = run(record)
+    for a, b in zip(baseline, combined, strict=True):
+        torch.testing.assert_close(b, a, atol=2e-6, rtol=3e-5)
+    torch.testing.assert_close(combined[1].cpu(), expected_s, atol=3e-5, rtol=3e-5)
+    for got, expected in zip(record['result'],
+            (expected_p, cpu.sensitivity_s[:, 0], cpu.sensitivity_p[:, 0], expected_work), strict=True):
+        torch.testing.assert_close(got.cpu(), expected, atol=4e-5, rtol=4e-5)
+
+
 def test_complete_loop_delivers_contact_credit_and_restores(tmp_path):
     from test_joint_relation_update import body
     from scripts.ib_local.adaptive_hamiltonian import configure as adaptive

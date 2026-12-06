@@ -796,6 +796,7 @@ def calm_sensory_piece(engine, directions) -> dict:
             state_change=state_change,
             momentum_norms=[float(p.norm()) for p in engine.bfss_momenta],
             event_replay_max_error=max(engine._bfss_event_errors, default=0.0),
+            shared_observation_layers=diag.get('bfss_shared_observation_layers', 0),
         ),
         alif_executive=dict(
             regime='calm_flow',

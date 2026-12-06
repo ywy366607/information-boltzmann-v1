@@ -1,9 +1,8 @@
 """Explicit opt-in S/P migration for the existing continuous navigation body.
 
-Every actual objective captures the actual post-hook layer input. A bounded
-replay computes the corresponding P kick before optimizer.step; imagined and
-diagnostic forward passes cannot write P. Internal evolution happens once at
-the existing decision boundary, before the whole turn takes its start state.
+The observed CUDA recurrence evaluates memory and contact momentum from the
+same residual. Reference layers use their bounded replay. Imagined forwards
+cannot write P. Internal evolution happens at the decision boundary.
 """
 from __future__ import annotations
 
@@ -22,12 +21,30 @@ class MomentumBody(InternalRolloutBody):
             args = (*args[:2], bridge_state(self, args[2]), *args[3:])
         layers = self.body.base.layers
         captured = [None] * len(layers)
+        native = {}
         handles = []
+        adaptive = getattr(self, 'head_coupling', None)
+        contact = getattr(adaptive, 'contact', None)
         for i, layer in enumerate(layers):
+            impedance = adaptive.impedance[i, ..., 0, 0] if contact is not None else None
+            if contact is not None and args[0].is_cuda:
+                entry = dict(input=(self._momentum_current[i], contact.sensitivity_s[:, i],
+                                   contact.sensitivity_p[:, i], impedance, contact.phi[i].detach()))
+                layer._observed_contact = native[i] = entry
+
             def capture(module, inputs, output, index=i):
                 x, before = inputs
-                adaptive = getattr(self, 'head_coupling', None)
-                contact = getattr(adaptive, 'contact', None)
+                entry = native.get(index)
+                joint = entry.pop('result', None) if entry is not None else None
+                if joint is not None:
+                    p, es, ep, correction = joint
+                    contact.sensitivity_s[:, index].copy_(es)
+                    contact.sensitivity_p[:, index].copy_(ep)
+                    contact.observations[index].add_(x.shape[1])
+                    entry['used'] = True
+                    zero = p.new_zeros(())
+                    captured[index] = (p, zero, correction, zero)
+                    return
                 impedance = adaptive.impedance[index, ..., 0, 0] if contact is not None else None
                 s, p, correction = observed_momentum(module, x.detach(), before.detach(),
                     self._momentum_current[index], contact=contact, layer_index=index,
@@ -42,6 +59,8 @@ class MomentumBody(InternalRolloutBody):
         finally:
             for handle in handles:
                 handle.remove()
+            for index in native:
+                del layers[index]._observed_contact
         if result[3].get('hnet_core_empty'):
             for i, item in enumerate(captured):
                 if item is None:
@@ -57,6 +76,7 @@ class MomentumBody(InternalRolloutBody):
                 raise RuntimeError(f'S/P observed replay disagrees at layer {index}: {error}')
             captured[index]=(captured[index][0],error,correction)
         self._momentum_captured = captured
+        result[3]['bfss_shared_observation_layers'] = sum(bool(entry.get('used')) for entry in native.values())
         return result
 
 

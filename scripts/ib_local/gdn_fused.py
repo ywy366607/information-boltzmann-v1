@@ -37,6 +37,8 @@ import torch.nn.functional as F
 import triton
 import triton.language as tl
 
+from scripts.ib_local.contact_momentum_fused import contact_tangent, contact_velocity
+
 try:  # the trainers import the package path; tests may import the flat module
     from scripts.ib_local import gated_deltanet
 except ImportError:
@@ -67,9 +69,10 @@ def _state_step(S, kt, vt, at, bt, eta, gain, budget,
 
 @triton.jit
 def _forward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, s0_ptr,
-                    o_ptr, states_ptr, esq_ptr, corr_ptr, T, H, budget,
+                    o_ptr, states_ptr, esq_ptr, corr_ptr, p0_ptr, es0_ptr, ep0_ptr, z_ptr, phi_ptr,
+                    p_out, es_out, ep_out, work_out, T, H, budget,
                     D: tl.constexpr, FEEDBACK: tl.constexpr, BUDGET: tl.constexpr,
-                    STRIDE: tl.constexpr):
+                    STRIDE: tl.constexpr, CONTACT: tl.constexpr, CONTACT_BUDGET: tl.constexpr):
     bh = tl.program_id(0)
     h = bh % H
     offs = tl.arange(0, D)
@@ -83,6 +86,15 @@ def _forward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, s0_ptr
     if FEEDBACK:
         eta = tl.load(eta_ptr + h)
         gain = tl.load(gain_ptr + h)
+    if CONTACT:
+        base = bh * D * D + grid
+        second = base + tl.num_programs(0) * D * D
+        p = tl.load(p0_ptr + base)
+        es0, es1 = tl.load(es0_ptr + base), tl.load(es0_ptr + second)
+        ep0, ep1 = tl.load(ep0_ptr + base), tl.load(ep0_ptr + second)
+        z = tl.load(z_ptr + bh)
+        offset, alignment = tl.load(phi_ptr), tl.load(phi_ptr + 1)
+        work = tl.full((), 0., tl.float32)
     corr = tl.sum(tl.sum(S * 0.0, axis=1), axis=0)
     for t in range(T):
         row = (bh * T + t) * D
@@ -92,9 +104,17 @@ def _forward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, s0_ptr
         at = tl.load(a_ptr + bh * T + t)
         bt = tl.load(b_ptr + bh * T + t)
         S, e, P = _state_step(S, kt, vt, at, bt, eta, gain, budget, FEEDBACK, BUDGET)
+        if CONTACT:
+            p, u, nr0, nu0, nr, nu, cosine, contact_gain = contact_velocity(e, p, kt, z, bt, offset, alignment)
+            es0, ep0 = contact_tangent(kt, at, bt, e, u, nr0, nu0, nr, nu, cosine, contact_gain,
+                alignment, z, es0, ep0, P, 1., CONTACT_BUDGET)
+            es1, ep1 = contact_tangent(kt, at, bt, e, u, nr0, nu0, nr, nu, cosine, contact_gain,
+                alignment, z, es1, ep1, P, cosine, CONTACT_BUDGET)
         if BUDGET:
             diff = S - P
             corr = tl.sum(tl.sum(diff * diff, axis=1), axis=0)
+            if CONTACT:
+                work += corr
         tl.store(esq_ptr + bh * T + t, tl.sum(e * e, axis=0))
         tl.store(o_ptr + row + offs, tl.sum(S * qt[:, None], axis=0))
         if STRIDE == 1:
@@ -106,6 +126,13 @@ def _forward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, s0_ptr
     if STRIDE == 0:
         tl.store(states_ptr + bh * D * D + grid, S)
     tl.store(corr_ptr + bh, corr)
+    if CONTACT:
+        tl.store(p_out + base, p)
+        tl.store(es_out + base, es0)
+        tl.store(es_out + second, es1)
+        tl.store(ep_out + base, ep0)
+        tl.store(ep_out + second, ep1)
+        tl.store(work_out + bh, work)
 
 
 @triton.jit
@@ -217,37 +244,50 @@ def _backward_kernel(q_ptr, k_ptr, v_ptr, a_ptr, b_ptr, eta_ptr, gain_ptr, state
     tl.store(dgain_ptr + bh, dgain)
 
 
-def _run_forward(q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride):
+def _run_forward(q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride, contact=None):
     B, H, T, D = q.shape
     out = torch.empty_like(v)
     shape = (B, H, triton.cdiv(T, stride) + 1, D, D) if stride else (B, H, D, D)
     states = q.new_empty(shape)
     esq, corr = q.new_empty((B, H, T)), q.new_empty((B, H))
+    if contact is None:
+        operands = (state,) * 9  # Unused for the language-only kernel specialization.
+    else:
+        p, es, ep, impedance, phi = contact['input']
+        p, es, ep = (value.contiguous() for value in (p, es, ep))
+        z = impedance.expand(B, H).contiguous()
+        new_p, new_es, new_ep = (torch.empty_like(value) for value in (p, es, ep))
+        work = q.new_empty((B, H))
+        operands = (p, es, ep, z, phi, new_p, new_es, new_ep, work)
     _forward_kernel[(B * H,)](q, k, v, alpha, beta, eta, gain, state, out, states, esq, corr,
+                              *operands,
                               T, H, float(budget), D=D, FEEDBACK=feedback,
-                              BUDGET=bool(budget), STRIDE=stride, num_warps=4)
+                              BUDGET=bool(budget), STRIDE=stride, CONTACT=contact is not None,
+                              CONTACT_BUDGET=float(budget) if contact is not None else 0., num_warps=4)
+    if contact is not None:
+        contact['result'] = (new_p, new_es, new_ep, work.sum().sqrt())
     return out, states, esq, corr
 
 
-def fused_delta(q, k, v, alpha, beta, eta, gain, state, budget, feedback, *, block=16):
+def fused_delta(q, k, v, alpha, beta, eta, gain, state, budget, feedback, *, block=16, contact=None):
     if not torch.is_grad_enabled():
         return _run_forward(q.contiguous(), k.contiguous(), v.contiguous(), alpha.contiguous(),
-                            beta.contiguous(), eta, gain, state.contiguous(), budget, feedback, 0)
-    return FusedDelta.apply(q, k, v, alpha, beta, eta, gain, state, budget, feedback, block)
+                            beta.contiguous(), eta, gain, state.contiguous(), budget, feedback, 0, contact)
+    return FusedDelta.apply(q, k, v, alpha, beta, eta, gain, state, budget, feedback, block, contact)
 
 
 class FusedDelta(torch.autograd.Function):
     """Inputs [B,H,T,D] for q/k/v, [B,H,T] for alpha/beta, [H] for eta/gain, [B,H,D,D] state."""
 
     @staticmethod
-    def forward(ctx, q, k, v, alpha, beta, eta, gain, state, budget, feedback, block=1):
+    def forward(ctx, q, k, v, alpha, beta, eta, gain, state, budget, feedback, block=1, contact=None):
         q, k, v = q.contiguous(), k.contiguous(), v.contiguous()
         alpha, beta, state = alpha.contiguous(), beta.contiguous(), state.contiguous()
         # Narrow dtypes would round the saved boundary while the scan itself
         # carries wider accumulators. Keep their existing backward contract.
         stride = block if q.dtype == torch.float32 and q.shape[2] > block else 1
         out, states, esq, corr = _run_forward(
-            q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride)
+            q, k, v, alpha, beta, eta, gain, state, budget, feedback, stride, contact)
         ctx.save_for_backward(q, k, v, alpha, beta, eta, gain, states)
         ctx.budget, ctx.feedback, ctx.stride = float(budget), feedback, stride
         ctx.mark_non_differentiable(esq, corr)
@@ -272,7 +312,7 @@ class FusedDelta(torch.autograd.Function):
                                    BLOCK=ctx.stride, num_warps=4)
         deta = deta.view(B, H).sum(0) if ctx.feedback else None
         dgain = dgain.view(B, H).sum(0) if ctx.feedback else None
-        return (dq, dk, dv, da, db, deta, dgain, ds0, None, None, None)[:len(ctx.needs_input_grad)]
+        return (dq, dk, dv, da, db, deta, dgain, ds0, None, None, None, None)[:len(ctx.needs_input_grad)]
 
 
 _reference_forward = gated_deltanet.GatedDeltaNetLayer.forward
@@ -313,10 +353,11 @@ def fused_forward(self, x, state):
         feedback_gain = F.softplus(self.feedback_gain_raw)
     else:
         strength = feedback_gain = torch.zeros(self.heads, device=x.device, dtype=x.dtype)
+    contact = getattr(self, '_observed_contact', None) if q.dtype == torch.float32 and not feedback else None
     out, S, esq, corr = fused_delta(
         q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2),
         alpha.transpose(1, 2), beta.transpose(1, 2), strength, feedback_gain, S,
-        self.content_budget, feedback, block=getattr(self, '_gdn_state_block', 16))
+        self.content_budget, feedback, block=getattr(self, '_gdn_state_block', 16), contact=contact)
     out = out.transpose(1, 2).reshape(B, T, d)
     result = x + self.o_proj(out * F.silu(g))
     if self.mlp is not None:
