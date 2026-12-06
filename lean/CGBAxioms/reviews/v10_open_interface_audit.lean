@@ -1,0 +1,54 @@
+import CGBAxioms
+open CGB.GenerativeCausalDomain.V10
+#print axioms eval_rename
+#print axioms eval_rewrite
+#print axioms eval_inline
+#print axioms cheapest_spec
+#print axioms invent_minimum
+#print axioms invent_defer_iff
+#print axioms legacy_collision
+#print axioms fingerprints_pack
+#print axioms invented_breaks_collisions
+#print axioms Retraction.then
+#print axioms Retraction.prod
+#print axioms Retraction.arrow
+#print axioms Retraction.weighted
+#print axioms run_weightedAdapt
+#print axioms migrate_roundtrip
+#print axioms rewrittenClient_on_new_provider
+#print axioms discoverObject_compat
+#print axioms invoke_install_here
+#print axioms invoke_install_other
+#print axioms invoke_absent
+#print axioms install_commute
+#print axioms migrate_registered_client
+#print axioms invented_key_determines_labels
+#print axioms run_matchKey
+#print axioms run_compile
+#print axioms induced_fits
+#print axioms wires_route_env
+#print axioms emit_read
+#print axioms generated_step
+#print axioms bounded_spec
+#print axioms inventBounded_success
+#print axioms inventBounded_defer_iff
+#print axioms generatedLaw_run
+#print axioms lookupD_absent
+#print axioms lookupD_install
+#print axioms lookupD_install_other
+#print axioms synthesized_port_published_in_D
+#print axioms induced_call_expectation
+#print axioms resolve_registered
+#print axioms resolve_wrong_type
+#print axioms call_disjoint_registration
+#print axioms synthesize_fit_and_keep
+#print axioms Validation.cannot_invent_from_only_primitive_observers
+#print axioms Validation.compiled_signature_invents_one_composition
+#print axioms Validation.calibrated_cap_controls_schema_repair
+#print axioms Validation.held_out_duration_with_legacy_and_prediction
+#print axioms Validation.migrated_higher_order_weighted_same_seed
+#print axioms Validation.growth_preserves_objects_above_inserted_range
+#print axioms Validation.heterogeneous_capability_compatibility
+#print axioms Validation.real_input_and_result_signature_migration
+#eval Validation.loadCheck
+#eval Validation.wideBudgetCheck
