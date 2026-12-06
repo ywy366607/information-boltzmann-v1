@@ -194,18 +194,112 @@ def decide_tier(
     vop = (float(vop_estimate) if vop_estimate is not None and math.isfinite(vop_estimate)
            else (vor if support_count == 0 else vor / math.sqrt(1.0 + support_count)))
 
-    if not veto_active and vor <= cm and vop <= ca:
+    from scripts.ib_local.lifecore_open_world import (
+        OpenInterfaceSchema,
+        OpenPortSpec,
+        compare_open_candidates,
+    )
+
+    iface = getattr(engine, '_r4_interface', None)
+    if not isinstance(iface, OpenInterfaceSchema):
+        iface = OpenInterfaceSchema(
+            ports={
+                'body:slow_weights': OpenPortSpec(
+                    port_id='body:slow_weights', label='Slow Weights',
+                    kind='body_realization', presence='present',
+                    capabilities=('direct_slow', 'predict'), read_only=True, boundary_side='body',
+                ),
+                'body:memory_recall': OpenPortSpec(
+                    port_id='body:memory_recall', label='Causal Recall',
+                    kind='body_realization', presence='present',
+                    capabilities=('memory_recall', 'recall'), read_only=True, boundary_side='body',
+                ),
+                'world:external': OpenPortSpec(
+                    port_id='world:external', label='External World',
+                    kind='world_participant', presence='present',
+                    capabilities=('external_probe', 'probe', 'contact'), read_only=False, boundary_side='external',
+                ),
+            }
+        )
+    else:
+        for req_spec in (
+            OpenPortSpec(port_id='body:slow_weights', label='Slow Weights', kind='body_realization',
+                         capabilities=('direct_slow', 'predict'), read_only=True, boundary_side='body'),
+            OpenPortSpec(port_id='body:memory_recall', label='Causal Recall', kind='body_realization',
+                         capabilities=('memory_recall', 'recall'), read_only=True, boundary_side='body'),
+            OpenPortSpec(port_id='world:external', label='External World', kind='world_participant',
+                         capabilities=('external_probe', 'probe', 'contact'), read_only=False, boundary_side='external'),
+        ):
+            if iface.port(req_spec.port_id) is None:
+                iface = iface.with_port(req_spec)
+
+    if veto_active:
+        probe_gain = max(vop, ca + sigma_eff)
+        probe_cost = ca
+    elif support_count > 0:
+        probe_gain = max(0.0, vor - cm) + vop
+        probe_cost = ca
+    else:
+        probe_gain = vop if (vop > ca or vor <= cm) else (ca + (vor - cm))
+        probe_cost = ca
+
+    candidates = [
+        {
+            'tier': 'direct_slow',
+            'port_id': 'body:slow_weights',
+            'op': 'direct_slow',
+            'skip_memory': True,
+            'skip_external_probe': True,
+            'feasible': True,
+            'value_gain': 0.0,
+            'cost': 0.0,
+            'veto_penalty': (max(vor, vop, ca) + sigma_eff) if veto_active else 0.0,
+            'tie_order': 0,
+        },
+        {
+            'tier': 'memory_recall',
+            'port_id': 'body:memory_recall',
+            'op': 'memory_recall',
+            'skip_memory': False,
+            'skip_external_probe': True,
+            'feasible': bool(support_count > 0 and not veto_active),
+            'value_gain': vor,
+            'cost': cm,
+            'veto_penalty': 0.0,
+            'tie_order': 1,
+        },
+        {
+            'tier': 'external_probe',
+            'port_id': 'world:external',
+            'op': 'external_probe',
+            'skip_memory': False,
+            'skip_external_probe': False,
+            'feasible': True,
+            'value_gain': probe_gain,
+            'cost': probe_cost,
+            'veto_penalty': 0.0,
+            'tie_order': 2,
+        },
+    ]
+
+    proto = getattr(engine, '_r4_protocol', None)
+    best, ranked = compare_open_candidates(
+        candidates,
+        iface,
+        protocol=proto,
+        authorized_ports=getattr(engine, '_r4_authorized_ports', None),
+        exploration_weight=float(getattr(engine, '_r4_explore_weight', 0.0)),
+    )
+    if best is None:
         tier = 'direct_slow'
         skip_memory = True
         skip_external_probe = True
-    elif support_count > 0 and not veto_active and vop <= ca:
-        tier = 'memory_recall'
-        skip_memory = False
-        skip_external_probe = True
+        chosen_action = 'membrane_blocked_defer'
     else:
-        tier = 'external_probe'
-        skip_memory = False
-        skip_external_probe = False
+        tier = str(best['tier'])
+        skip_memory = bool(best['skip_memory'])
+        skip_external_probe = bool(best['skip_external_probe'])
+        chosen_action = f"{best['port_id']}:{best['op']}"
 
     if record_stats:
         sk.counts[tier] = sk.counts.get(tier, 0) + 1
@@ -217,6 +311,8 @@ def decide_tier(
         tier=tier,
         skip_memory=skip_memory,
         skip_external_probe=skip_external_probe,
+        chosen_action=chosen_action,
+        candidate_count=len(ranked),
         delta_v_slow=round(delta_v, 6),
         sigma_eff=round(sigma_eff, 6),
         vor=round(vor, 6),

@@ -831,6 +831,17 @@ def step(engine, directions, *, now=None, budget_bytes=None):
                         store=adapter.store,
                     )
             row = express(engine, directions) if phase == 'express' else engine.step(directions)
+            if phase == 'receive' and batch is not None and getattr(batch, 'spans', None):
+                from scripts.ib_local.lifecore_open_world import observe_consumed_batch
+                consumed_events = [
+                    adapter.store.events[eid]
+                    for eid in dict.fromkeys(
+                        sp.event_id for sp in batch.spans
+                        if getattr(sp, 'exposure_kind', None) == 'first_exposure'
+                    )
+                    if eid in adapter.store.events
+                ]
+                observe_consumed_batch(engine, adapter, consumed_events)
     except BaseException:
         vars(engine).pop('_boundary_recipient_observed', None)
         raise

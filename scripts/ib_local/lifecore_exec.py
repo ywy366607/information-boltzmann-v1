@@ -663,7 +663,7 @@ def value_to_dict(val: Any) -> Any:
         return {"__term__": True, "term": val.to_dict()}
     if isinstance(val, (ClosureVal, ContinuationFrame, ContinuationVal, VersionRef, EditSpec, RetractionTransport, WeightedAtom, WeightedDist)):
         return val.to_dict()
-    if type(val).__name__ in ("CarrierContract", "CausalCarrierState") and hasattr(val, "to_dict"):
+    if type(val).__name__ in ("CarrierContract", "CausalCarrierState", "OpenPortSpec", "OpenInterfaceSchema", "ProtocolTransitionCarrier", "PlanCommitment") and hasattr(val, "to_dict"):
         return val.to_dict()
     if isinstance(val, LifecycleState):
         return {"__lifecycle__": True, **val.to_dict()}
@@ -770,6 +770,18 @@ def value_from_dict(raw: Any) -> Any:
         if raw.get("__carrier__"):
             from scripts.ib_local.lifecore_carriers import CausalCarrierState
             return CausalCarrierState.from_dict(raw)
+        if raw.get("__port__"):
+            from scripts.ib_local.lifecore_open_world import OpenPortSpec
+            return OpenPortSpec.from_dict(raw)
+        if raw.get("__iface__"):
+            from scripts.ib_local.lifecore_open_world import OpenInterfaceSchema
+            return OpenInterfaceSchema.from_dict(raw)
+        if raw.get("__proto__"):
+            from scripts.ib_local.lifecore_open_world import ProtocolTransitionCarrier
+            return ProtocolTransitionCarrier.from_dict(raw)
+        if raw.get("__plan_commit__"):
+            from scripts.ib_local.lifecore_open_world import PlanCommitment
+            return PlanCommitment.from_dict(raw)
         if raw.get("__tensor__"):
             dtype = getattr(torch, str(raw.get("dtype", "float32")))
             return torch.tensor(raw["data"], dtype=dtype)
@@ -1537,6 +1549,14 @@ class PrimitiveRegistry:
         self.register(
             "carrier_advance",
             lambda carrier, delta: carrier.advance(**delta),
+        )
+        self.register(
+            "protocol_predict",
+            lambda carrier, req: (
+                carrier.predict(req[0], req[1][0], req[1][1])
+                if isinstance(req, tuple)
+                else carrier.predict(req["state"], req["port_id"], req["op"])
+            ),
         )
 
 
