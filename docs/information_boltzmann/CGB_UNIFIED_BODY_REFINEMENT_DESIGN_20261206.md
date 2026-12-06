@@ -1,5 +1,8 @@
 # 梦漓：统一身体精化设计书（第二步：现役 32 层身体源码审计与收敛方案）
 
+> [!IMPORTANT] 架构收口说明（2026-12-06）
+> 本文的四支柱/四切刀协调骨架已由第二时代**实质性生成替换主线** [lifecore_atlas/FUSION.md](lifecore_atlas/FUSION.md) 与 [lifecore_atlas/S01_BODY_SYNTHESIS.md](lifecore_atlas/S01_BODY_SYNTHESIS.md)（配双层图谱 [lifecore_atlas/README.md](lifecore_atlas/README.md)）全面替代。本文**仅保留作为 `cycle=16025` 张量盘点、WDDM 4 GiB 显存约束与 SQLite 基线实测附录**，不再作为施工排期依据。
+
 > **设计红线**：理论指导身体怎样消掉割裂，但绝不机械翻译成“一比一外挂新神经网络模块”。严守 `2026-11-28` 五行闭环回退边界，从现役 `cycle=16025` 活身体出发，在复用已有 `31,574,872` 参数主干与零额外结构割裂的前提下完成统一精化。
 
 ---

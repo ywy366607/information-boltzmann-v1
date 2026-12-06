@@ -1,5 +1,5 @@
 # 梦漓 Lifecore 身体综合设计 · S01
-**这是身体替换方案，不是新数学版本，也不是交互剧本。** 基线：身体 [`c0cb53f`](https://github.com/ywy366607/information-boltzmann-v1/commit/c0cb53fdd8741eaa951aad2693b5aca3b582fb4f)，上层与身体事实见 [Lifecore 双层图谱](README.md) 和 [U/B/X 索引](crosswalk.csv)。本施工稿与 [融合矩阵](fusion-crosswalk.csv) 是实施入口；此前草稿留作过程证据。未取得 16025 配套存档、未回放、未改现役代码。
+**这是身体替换方案，不是新数学版本，也不是交互剧本。** 基线：身体 [`c0cb53f`](https://github.com/ywy366607/information-boltzmann-v1/commit/c0cb53fdd8741eaa951aad2693b5aca3b582fb4f)，上层与身体事实见 [Lifecore 双层图谱](README.md) 和 [U/B/X 索引](crosswalk.csv)。本施工稿与 [融合矩阵](fusion-crosswalk.csv) 以及完整综合蓝图 [S01–S03 身体综合设计](S01_BODY_SYNTHESIS.md) 同为唯一实施入口；此前草稿留作过程证据。已补齐本地 `16025` 配套存档只读核实（见 `S01_BODY_SYNTHESIS.md §8`），进入 `G0` 与 `S01` 实质替换。
 
 ## 决策：先替换三套独立的规律执行路径
 S01 最有价值的发现不是新增一套语法，而是找到了会被它**实际替掉**的三套身体结构：固定因果接线、两个固定关系程序、顺序发现规律。三者的共同点是“以条件与环境求值一条规律，并产生可追溯的结果”；各自的配接、概率和状态效果并不自动等价。先把学习成果编译进一个有限、有类型、可编辑的执行语言，再让新的生成与变化路径接管生产裁决。不能把三个解释器原封不动藏在三个 Primitive 中。

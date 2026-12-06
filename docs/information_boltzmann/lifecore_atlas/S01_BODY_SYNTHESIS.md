@@ -1,0 +1,143 @@
+# 梦漓 Lifecore 身体综合设计 · S01
+
+基准：身体 `c0cb53fdd8741eaa951aad2693b5aca3b582fb4f`，图谱 `3b6a5b38799501755ae9fe0c452a3119cc01a599`。这是身体改造设计，不是新增数学版本、实盘证明或已实施补丁。保留 U/B/X 作为检索编号，以下 S 为替代方案，不是新器官划分。现役 16025 存档未取得；源码路径存在不等于已启用。V14/V15 不计入 Git 基准。
+
+## 1. 综合结果：身体不再由独立功能的集合构成
+
+从“负责预测的网络、负责显式规律的库、负责发现的机制、负责问题的机制、负责优化的机制”转为一个可变化的生成过程网络。物理状态可以仍然分布在张量、持久化记录及有效程序上，但只对同一个认知对象保存一套可追溯的身份/版本与语义权威；不要求所有张量语义等同，也不要求所有学习使用一个优化器。
+
+设身体状态 X=(h,θ,R,E,q,b)。h 为实际递归态与短期状态，θ 为连续可塑参数，R 为有限可执行生成结构及其环境，E 为证据与历史引用，q 为未完成关系/当前承诺，b 为资源与可塑性状态。这里是坐标，不是六个数据库。联合演化由以下三个相互嵌套的规律描述：
+
+1. **生成：** `eval(r, x; ξ, b) → (outcome, continuation, trace, spent)`；`r` 可是值、闭包或带状态的受约束过程。可执行项解释到共同语义域 D 的相应片段；连续张量原语只在其自身合同内使用。
+2. **变化：** `X' = X ⊕ δX`，合法变化由真实证据及内部目标产生候选，并以实际用途、误差合同与成本选择；同一变化通过依赖图传播，连续梯度、统计更新、结构编辑、跨类型迁移是不同实现。
+3. **代谢：** 在有限计算、存储、交互预算下，动态决定哪些表示、求值、编辑与接触值得维持；保留可存活与未来可塑的路径。资源选择不等于命题真假。真实外界行动经过既有界膜授权与因果提交，不是内部 eval 的可交换特例。
+
+三者不互相调用三个中央服务：生成项包含可编辑的生成项，变化本身可表示为生成项，代谢调整生成和变化的执行精度与资源。身体内实际执行的是局部过程之间的组合与反馈。不可由现有定理推出普遍有效的发现算法、统一全局势函数或稳定性保证，这些不设为实现前提。
+
+## 2. S01：统一生成表示及求值（吸收现役三套规律执行）
+
+### 2.1 实际被替代的东西
+
+| 源码锚点（scripts/ib_local/） | 现役机制 | 目标处置 |
+|---|---|---|
+| causal_relation_program.py:21–109,842–925 | Port/Operation/Variable/Call/PortValue；execute；_compose_fixed 生成固定接线 | 保留共享变量约束及实际绑定优先；迁移接线为普通项。替代 _compose_fixed 与 execute 的专用路径，不保留第二个解释器 |
+| generative_relations.py:48–87,141–194,353–576 | 两个 PROGRAMS；程序概率权重；证据数据集/组织分裂 | 两个 PROGRAMS 成为初始可执行项；概率混合与共识作为明确不同构造；组织分裂转为普通编辑候选，退役固定 PROGRAMS 分支（等价验证后） |
+| relation_discovery.py:114–233,262–411,423–519 | 固定六角色切片、COMP_WIDTH/COMP_RANK、串行 residual deflation、低秩 SVD | 低秩函数成为捕获参数的生成项；固定六角色为旧项迁移编码；新发现生成实际子项与依赖，而非新槽编号；退役固定切片求值路径（旧项迁完后） |
+| relation_discovery.py:593–653 | propose_unknown_binding 重新实现一次规律扫描、按 shift.norm 选问题 | 从同一求值轨迹获得未绑定端口、分歧及影响；删除重复扫描，探索不限定最大位移 |
+| shared_contact.py:305–383 | GDN forecast/expression_logp | 保留实际递归计算；作为有版本状态与明确作用域的连续原语；不强行离散化权重 |
+| causal_relation_program.py:248–310,705–839 | 统计后验及机制求值 | 后验作为有证据支撑的分布原语；模型输出与观测分开；同合同可替换实现，不将所有分布混为一种 |
+
+### 2.2 身体原生表示（不是 ProcessObject 再包装一层）
+
+最小项语法：`Value | Var | Pair | Project | Lambda | Apply | Guard | Weighted | Bind | BoundedLoop | Primitive`。类型包括地基标量、向量/张量（shape、坐标版本）、积、函数及效应；注册的连续原语持有参数和真实作用域合同。带预算的失败、未完成、模型预测失败和未到达证据分开。外部真实调用有独立效果许可，不允许学习出的闭包自行扩权。可持久化闭包 = 项 + 可序列化捕获环境 + 对象版本引用，而非 Python callable 的 ID。
+
+V8_GenerativeChange.lean 的 Ty/Term/derive_correct 是整数、积、函数、共享 Fin4 加权情景的精确核；V9_StructuralEdit.propagate_correct 是同类型结构编辑核；V10_TypedMigration.eval_rewrite 是捕获避免的语义运输核。将 tensor/GDN 接进此语言必须新增原语合同及对应变化实现，不声称上述定理直接涵盖 PyTorch 或浮点误差。对不可增量的原语允许重算，保留代价；对递归生成对象不要求整个 D 可计算。
+
+### 2.3 不是重新造一套规律，而是把已学规律编进去
+
+现役发现器中每个记录 r 的实际计算是：
+
+`z=(ψ−μ)U; c=zΘ+b; shift=guard(ψ)·cVᵀ`。
+
+现役 `evaluate_relations` 的顺序状态为 `(comp_buf, delta_total)`，后继 ψ 依赖这个状态，而不只是 `parent_ids`。迁移必须忠实保存这一隐式依赖：旧记录按现役顺序编为 `fold` 中的一系列闭包；捕获旧 comp_slot、父存活判断、scope_cuts 和所有矩阵。旧闭包运行与旧函数比较时必须保持 exclude_id、scope 半径/余弦、半空间切割、坐标前缀、mask、COMP_RANK 及浮点顺序。不能把 parent_ids 直接当成完整 DAG 后宣布语义等价。新发现则直接使用显式依赖及有类型函数参数，不再依赖固定 comp_buf。
+
+```
+legacy_law = λ(context, carry).
+  let ψ = old_features(context, carry) in
+  let c = ((ψ[:dim]-μ) @ U) @ Θ + b in
+  let g = old_scope(ψ) ∧ parents_available in
+  (update_legacy_carry(carry, g*c, g*c @ V.T), trace)
+
+new_law = λ(parent_law, context).
+  λ(x). bind(apply(parent_law, x), λy. local_transform(context, x, y))
+```
+
+第一段是旧规律的运输，第二段才是新结构的生成路径。`parent_law` 是实际函数值，替换它会改变闭包行为；不是按名称找固定宿主函数。对旧路径使用兼容编译器而非永久 `LegacyLaw` 特殊器官；迁移完成并验旧作用域、后验与失败后，关闭旧默认 evaluator。老实验作为隔离对照。
+
+### 2.4 GDN 与生成结构真正耦合
+
+保留 GDN 作为高带宽连续同化实现，但不以 32 层、32 槽、四锚点为语义边界。现有 PastPresentField 的 anchors 是可替换局部读出；只要语义接口兼容，可动态改变工作区形状。采用对象局部视图 `view(r, h, ξ)` 和有版本的读参与轨迹，GDN 可以读取 r 的执行结果/局部摘要；GDN 的真实条件残差和可学习特征反向进入 r 的候选原语与结构变化。驻留梯度不能替代结构信用。新关系可在相同质量下替代部分 GDN 重算；这是真正的认知卸载而非再增加独立预测器。
+
+## 3. S02：统一变化与发现（吸收现役学习分叉）
+
+### 3.1 以同一个版本化变化代数为实际更新路径
+
+`δ` 是源类型/目标类型、源版本、目标结构、前置合法性、依赖及运输的组合。运行时需要保存真实的 edit/patch，而非仅保存更新日志。连续更新可仍用 BudgetedAdamW；结构更新使用 V8/V9 的差分变换、V10 的类型运输；原语变化可通过精确差分或完整重算实现。对 `r` 及其输入同时变化，满足 `patch(eval(r,x), Δeval(r,δr,x,δx)) = eval(r',x')`（离散核精确；张量合同给误差和数值条件）。不要求每次更新都比重算便宜。
+
+不同机制共享的是候选变化生成、实收证据、语义验证与依赖传播；不把连续梯度、统计置信度与行动收益加成一个标量。证据来源与消费归属唯一，同一证据可合法更新不同对象。真实观察本身不可被候选更新改写。未发出的影子行动不能认领已发出行动的回执。下游调用捕获旧版本时不因新编辑被静默改义。
+
+| 旧机制 | 新变化族 / 吸收方式 | 可以撤掉什么 |
+|---|---|---|
+| shared_unknown_bindings.commit (917–1030)、question_evidence_chain.evaluate_evidence_admission (203–379)、causal_relation_program.revise (154–218) | 证据支持的环境绑定/约束变化，记录旧版本与实际入证 | 重复的版本裁决/回填路径；保留已有证据准入判断及参与记录语义 |
+| generative_relations.organize (353–576) | 结构分裂、重组和模型候选，沿同一 edit 语义验证 | 专用重组提交器；保留统计证据分数与 SVD 候选算法 |
+| relation_discovery.observe_consequence (521–589) | 作用域守卫或生成项变化、证据状态修改 | 独立的累计负增益撤销裁决，避免经济性冒充证伪；保留旧 status 和反例记录 |
+| relation_discovery.propose_and_validate (423–519) 与 shared_unknown_bindings.publish_discovery (1032–1060) | 有限搜索产生新项、新条件、新端口的 edit | 固定角色模板与“问题提交后额外发现”作为唯一触发路径；已有拟合过程先成为候选产生原语 |
+| navigation_read_credit.settle_read_credit (68–148)、relation_retention_use (18–245)、experience_consolidation (26–118) | 同一对象身份/版本下对不同表示的驻留更新与证据支持变化 | 对同一职责的平行生命周期裁决；梯度偏好和证据贡献不能直接等值合并 |
+| body_weight_update (57–96)、gaze_pointer (1159–1178)、learnable_alif_rhythm (235–286) | 连续参数变化事务，保留各自学习率、矩、步钟及局部信用 | 裸 optimizer.step 的绕行；不要强制统一成一种 optimizer |
+
+### 3.2 如何从一个错误产生真正的结构改变
+
+对同一证据 e 和已有执行轨迹 τ，构造有限合法候选集合 `Cand(R,e,τ,b)`，包括：局部参数更新、捕获环境更新、guard 细化、替换子项、加入一个可观测参数、组合已有闭包、保留未知。用现役后验、留出证据、SVD 和连续残差提供提案，不把它们视为普遍发现算法。对每个候选在同一事实来源和可比条件下求值，按用途/可靠性/完整资源成本选择；不可辨识则保留不同假设并允许受约束探测。V9_EvidenceEdit.generate_exact 的有限叶编辑和选择最优性、V1E 的精确价值回拉、V10 的捕获避免迁移支持这个设计的部分环节，不证明这里的开放候选生成器完备。低阶原语可以从旧机制继承；新原语由连续特征和组合搜索提议，经类型、可观测性和后续实证接纳。
+
+区别三个变化：事实支持改变、调用经济性改变、驻留改变。它们可以共同发生，但不自动互相推出。一次修订产生新的对象版本，并使实际依赖项失效/重新求值；不必全表重算。必须在下一次真实计算使用新版项，不把结构信用仅写入诊断。
+
+## 4. S03：统一有限资源下的选择与持存（不是另一个中央控制器）
+
+选择工作集、预测实现、参数可塑性、行动路径与等待节律都使用“给定合法可行集合，按风险与完整资源约束选择局部变化”的共同形式。保留它们各自的可行域、单位、局部动力学及时间尺度，拒绝把所有目标混成单一奖励。采用明确误差/成功合同、多维资源向量、局部资源价格或 Pareto 比较。真值/调用资格/驻留分开，资源紧张时优先改变实现、精度与驻留，而非抹去历史证据。
+
+- 预测选择：`shared_contact.act_gate`、`event_world_runtime._condition_use_values`、`three_tier_gate.decide_tier`、`root_latent_planning.teacher_budget` 中同合同的重复预测选择改为局部实现选择；旧 root planner 是否活跃待存档确认。不把动作选择、观察、反事实混同成一类预测。估计相关误差时保存偏差和配对冻结预测、选择偏差与坐标版本。
+- 工作集和记忆：PastPresentField.refresh_workset、experience_consolidation.replacement_slot 和 relation_retention_use 的选择逻辑共享对象资源合同，但保存各自证据、不同时间尺度与物理载体；热缓存不是认知本体。固定 24+8 只可作早期策略。
+- 接触与节律：Gaze、ALIF 保留可用的连续实现与真实历史；候选生成/接触排序逐渐使用同一可执行生成结构，不永久硬编码按对象种类的认知器官。授权、作用域和实收始终走既有界膜；实际外部效果不可在纯 eval 内发生。V11 未探索零质量不等于禁探索；等待可行不等于有效存活。
+- 物理资源成本与决策价值不天然同单位。按实际发生计发现、调用、维护、重编译、失败重开、复核、人类打扰；旧发现成本未知不能报零。只有在同可靠性/任务质量下比较净成本。历史不丢失并不要求跨新旧架构逐位相同，需报告不可运输状态。
+
+## 5. 融合后的身体（职责图，而非三层管理器）
+
+```
+              原有界膜 / 实际外界事件与授权
+                        ↕
+    连续动态介质 h,θ ↔  有效生成项 r + 捕获环境
+             ↘         ↕         ↙
+        同一证据支撑的局部变化及依赖传播
+                        ↕
+           多尺度有限资源分配 / 状态持存
+```
+
+这是对现役实现的替换：规律从固定接线与低秩记录升级为可执行值，学习从多处各自定义的结构修订升级为共同变化语义，资源选择从多套特殊策略升级为局部合同下的可替换实现。实际计算可并行、分布、多时间尺度；不是按图新增三个模块。接口可以薄，但最终每一项被吸收的旧路径必须失去默认裁决权，不能永远双轨。
+
+## 6. 实施不是另一个测量计划：按替代关系提交
+
+**提交 A（生成结构替换）：** 在现役副本上扩展现有 typed execute，而非另做独立 demo 项目。实现项和闭包、明确效果与预算，编译 `_compose_fixed`、两个 PROGRAMS 与现役 `discovered_relations`。旧 evaluator 作为冻结对照。先把 `_compose_fixed` 和重复 `propose_unknown_binding` 扫描替换为共同求值/轨迹；有约束重复绑定仍保留其证据语义。最低功能验收：全部旧活跃规律和历史可用版本的旧调用相容；生成一个真正可传入另一闭包的结构值，调用并修改其内部，区别加一条宿主函数。使用原始身体实际张量而非另造任务。若实际输入缺失，先在原有测试合同跑迁移对照，不宣称实盘。
+
+**提交 B（变化替换）：** 同一项的结构变化接入实际证据和连续残差，保留旧修订器作为候选生成器而非最终提交者；版本、证据与依赖变化原子化；移除固定结构的专用修订裁决，至少有一个真实旧机制被新变化路径替代。构造同类型及一次真实跨类型运输；实际下游调用消费新版项。对照全量重算，保留重算回退和费用。驻留更新与结构变化的因果链分别记录，不将梯度偏好当结构修改。
+
+**提交 C（资源与连续介质共演化）：** 把生成结构接进连续计算及残差反馈，用真实比较替代固定师徒、重复选择与错误的经济性撤销；不先规定 32 槽/四锚点/参数量永远不变。只有实际关闭旧路径后仍保留能力且不丢失历史，才算一次融合完成。然后以自然信息流中失败提出下一轮身体或理论改进。
+
+每个提交的测试应短、可重放、直接验证迁移/删除所需合同；不是新的长期影子研究。原始存档不改，先 A/A 后只读接入 A/B，检查待结算回执和真实身份。独立原语或旧状态尚无法运输时保留并说明理由，不因追求三条公式而删除独占能力。优先比较实际能力增长和独立特殊规则的减少；代码行数与参数规模不作为目标函数。无需等所有理论义务完成再开身体改造，也不允许以实盘 NLL 微降替代高阶生成能力。
+
+## 7. 可追溯的理论索引与边界
+
+S01: U01/U02/U06/U07/U09；V5_MixedRecursiveSolution.mixed_recursive_solution；V8_GenerativeChange.Term/derive_correct；V9_StructuralEdit.propagate_correct；V10_TypedMigration.eval_rewrite；V10_DomainBridge.synthesized_port_published_in_D。一般 D 的非可计算边界仍由 V9 限制；高阶语义不是任意张量的既成解释。
+
+S02: U03/U04/U05/U08/U09；V1E.TypedEditCategory/changePullback_comp/omegaQbs_lfp_change_propagation；V9_EvidenceEdit.generate_exact/indistinguishable_no_universal_discovery；V9_StructuralEdit；V10 运输。反向表格优势为有限链 Lk+m<mL 条件，不是一般指数加速。没有证明现役发现器自动生成任意编辑，也不承诺普遍增量加速。
+
+S03: U02/U03/U06/U07/U08；V9_ChangeCost；V11 协议桥；V12 目标工具；V13 影子合同；BlockD 存活核。独立概率交换不等于有因果依赖的动作交换；非空后继不等于无限实盘进展。
+
+源路径一律以固定提交为准：https://github.com/ywy366607/information-boltzmann-v1/tree/c0cb53fdd8741eaa951aad2693b5aca3b582fb4f 。上层检索图谱：https://github.com/ywy366607/information-boltzmann-v1/tree/3b6a5b38799501755ae9fe0c452a3119cc01a599/docs/information_boltzmann/lifecore_atlas 。
+
+**本次交付的边界：** 对上述关键源码与数学模块作了定向读取；不是 200 个模块的完整动态 CT，不含本地另一个 AI 未推送的工作。未取得 16025 checkpoint、绑定 SQLite、世界流、运行配置；未运行 Lean 或新身体，未提交或修改远端。不把设计中的 S01–S03 标记为现役能力。
+
+---
+
+## 8. 实施方向约束与 `cycle=16025` 本地存档实证补遗（2026-12-06 定稿）
+
+1. **五项总方向约束（贯穿 S01–S03 每一刀）**：
+   - **`S01` 原生高阶生成结构**：直接以可序列化闭包（项 + 捕获环境 + 明确版本引用）替换 `_compose_fixed`、固定 `PROGRAMS` 与 `relation_discovery` 双重矩阵扫描，不为旧解释器包壳。
+   - **`S02` 统一变化生成与提交**：不仅统一 `X ⊕ δX` 提交事务，更让学习规则 `L : (X, E) → T(ΔX)` 作为高阶认知对象进入同一生成域，并支持元编辑 `L' = L ⊕ δL`；SVD、NIG 分裂、半空间切割与梯度仅作初始原语。
+   - **四维生命周期分离与双模版本闭包**：彻底拆开「事实支持（`supported / scoped / falsified / unverified_legacy_revoked`）」「适用条件（显式 `Guard`）」「调用经济性（`callable / deferred_uneconomical`）」与「热冷驻留（`hot / warm / dormant`）」；区分历史/在途专用的 **`PINNED` 版本引用**与活认知依赖专用的 **`TRACKING` 版本引用**——既保住历史与在途行动不被改义，也允许上游真正证伪沿依赖传播，而不因经济退槽制造僵尸子节点。
+   - **`S03` 全身体资源与接触动力学**：不只连接 GDN 与显式规律，同步收敛 Gaze、ALIF 节律、主动提问、Root Latent Planning、工作集驻留、计算路由与 `BudgetedAdamW` 的共同有限自由度/多维成本契约。
+   - **双向进化验收**：每次融合同时检验**减法吸收**（旧重复裁决实际退场）与**生成性扩张**（不改宿主 Python 即可组合产生此前没有的新认知行为）。
+
+2. **本机 `cycle=16025` 原档与 SQLite 只读核实补遗（填补远端 `?` 项，不改原件）**：
+   - 源存档 `F:\mengli-context-compositional-15957-20261205\body\last.pt.gz`（`SHA-256: 9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83`）：实测现役隐藏开关 `joint_relation_update_schema=1`、`joint_relation_update_revision=4`、`epistemic_value_schema=5`、`root_latent_planning_schema=1`、`identity_preview_revision=1`、`relation_retention_use_schema=2`、`causal_use_arm='C2'`、`settlement_kind='finite_relation_use_v5'`、`config.encoder_subspace_metric=False`；**确认 `execute_programs` 实际运行重叠共识协调分支且旧 `root_latent_planning` 处于启用态**。
+   - 实盘跨拍在途行动锚点：`event_horizon_ledger.pending['action:1192']` 绑定未决问题 `unknown:7554`（受众 `['book', 'mother', 'tool:calculator']`），作为 `G0` 与 `PINNED` 版本保持的真实检验标尺。
+   - `working_7bcb1878eed744af9b26a282c832a001.sqlite` 全部 `20` 条 `discovered_relations` 实况：名义 `12` 条 `revoked` 中仅 `4` 条（`disc_rel:2/4/6/9`）达到反例阈值 `reversal_count >= 3`，其余 `8` 条均由 `revoked_negative_post_gain` 经济分支直接撤销（`disc_rel:8` 与 `disc_rel:15` 甚至 `reversal_count=0`）；名义 `8` 条 `active` 中，`disc_rel:11`（`uses=10, gain=+0.0449`）与 `disc_rel:14` 因上游父节点 `revoked` 被 `active_ids` 连坐置零而实际僵尸化，真正可执行仅剩 `6` 条（`3, 16, 17, 18, 19, 20`）。
