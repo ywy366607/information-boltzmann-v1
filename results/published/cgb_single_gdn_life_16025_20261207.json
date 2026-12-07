@@ -1,0 +1,198 @@
+{
+  "source": {
+    "checkpoint": "F:\\mengli-context-compositional-15957-20261205\\body\\last.pt.gz",
+    "sha256": "9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83",
+    "cycle": 16025,
+    "legacy_archive": {
+      "schema": 1,
+      "snapshot": "F:\\mengli-context-compositional-15957-20261205\\body\\causal_archive_696bf163ff9d141578d68ef94602d368cd135ac75bc6b8411446b06889477738.sqlite",
+      "sha256": "696bf163ff9d141578d68ef94602d368cd135ac75bc6b8411446b06889477738",
+      "budgets": {
+        "episodes": 65536,
+        "relations": 65536,
+        "max_bytes": 536870912
+      },
+      "role": "unified episodes, utterance attachments, versioned relations"
+    },
+    "prior_outbox": {
+      "path": "F:\\mengli-context-compositional-15957-20261205\\event_outbox.jsonl",
+      "sha256": "56a28efbc054f193fb59cd6686b1f6005a7a0f0b58296d9a684f2e76575c794c",
+      "pairs": 13
+    }
+  },
+  "outbox": {
+    "path": "F:\\mengli-longrun-16025-20261207\\event_outbox.jsonl",
+    "sha256": "2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb",
+    "pairs": 59
+  },
+  "train_replies": 16,
+  "train_reply_bytes": 8468,
+  "holdout_before": [
+    {
+      "action": "action:1260",
+      "reply_bytes": 1069,
+      "actual_nll": 6.177993297576904,
+      "swapped_expression_nll": 6.181644916534424
+    },
+    {
+      "action": "action:1261",
+      "reply_bytes": 1096,
+      "actual_nll": 6.1659321784973145,
+      "swapped_expression_nll": 6.160892963409424
+    },
+    {
+      "action": "action:1262",
+      "reply_bytes": 661,
+      "actual_nll": 6.166046619415283,
+      "swapped_expression_nll": 6.17488431930542
+    },
+    {
+      "action": "action:1263",
+      "reply_bytes": 673,
+      "actual_nll": 6.244420528411865,
+      "swapped_expression_nll": 6.227193355560303
+    },
+    {
+      "action": "action:1264",
+      "reply_bytes": 871,
+      "actual_nll": 6.241843223571777,
+      "swapped_expression_nll": 6.2428364753723145
+    },
+    {
+      "action": "action:1265",
+      "reply_bytes": 956,
+      "actual_nll": 6.2439422607421875,
+      "swapped_expression_nll": 6.251649379730225
+    },
+    {
+      "action": "action:1266",
+      "reply_bytes": 831,
+      "actual_nll": 6.271481513977051,
+      "swapped_expression_nll": 6.272518634796143
+    },
+    {
+      "action": "action:1267",
+      "reply_bytes": 1121,
+      "actual_nll": 6.2406158447265625,
+      "swapped_expression_nll": 6.232443332672119
+    }
+  ],
+  "holdout_after": [
+    {
+      "action": "action:1260",
+      "reply_bytes": 1069,
+      "actual_nll": 4.241522312164307,
+      "swapped_expression_nll": 4.2487311363220215
+    },
+    {
+      "action": "action:1261",
+      "reply_bytes": 1096,
+      "actual_nll": 4.276559352874756,
+      "swapped_expression_nll": 4.2739033699035645
+    },
+    {
+      "action": "action:1262",
+      "reply_bytes": 661,
+      "actual_nll": 4.263637065887451,
+      "swapped_expression_nll": 4.261554718017578
+    },
+    {
+      "action": "action:1263",
+      "reply_bytes": 673,
+      "actual_nll": 4.298855304718018,
+      "swapped_expression_nll": 4.296744346618652
+    },
+    {
+      "action": "action:1264",
+      "reply_bytes": 871,
+      "actual_nll": 4.285879135131836,
+      "swapped_expression_nll": 4.2919840812683105
+    },
+    {
+      "action": "action:1265",
+      "reply_bytes": 956,
+      "actual_nll": 4.246284484863281,
+      "swapped_expression_nll": 4.248810291290283
+    },
+    {
+      "action": "action:1266",
+      "reply_bytes": 831,
+      "actual_nll": 4.250686168670654,
+      "swapped_expression_nll": 4.253403186798096
+    },
+    {
+      "action": "action:1267",
+      "reply_bytes": 1121,
+      "actual_nll": 4.2896294593811035,
+      "swapped_expression_nll": 4.272002696990967
+    }
+  ],
+  "updates": 16,
+  "processed_events": 58,
+  "saved_with_reply_pending": {
+    "action": "action:1194",
+    "state_equal": true
+  },
+  "restored_exact": true,
+  "gdn_parameters": 29672448,
+  "state_shape": [
+    32,
+    1,
+    10496
+  ],
+  "chunk": 128,
+  "context_bytes": 384,
+  "layer_input_norm_l2": [
+    0.001558707095682621,
+    0.0017445067642256618,
+    0.0019750939682126045,
+    0.0019314176170155406,
+    0.0019000080646947026,
+    0.0017955898074433208,
+    0.0018007350154221058,
+    0.0017676061252132058,
+    0.0018157465383410454,
+    0.0018564750207588077,
+    0.0018010527128353715,
+    0.001772891846485436,
+    0.001986348070204258,
+    0.0021695024333894253,
+    0.0019447671948000789,
+    0.001885978621430695,
+    0.001940583810210228,
+    0.0018286562990397215,
+    0.0017753916326910257,
+    0.0021082223393023014,
+    0.001924967858940363,
+    0.0016691830242052674,
+    0.0017521767877042294,
+    0.0018476435216143727,
+    0.001857852446846664,
+    0.0019069245317950845,
+    0.0019574398174881935,
+    0.0020269404631108046,
+    0.0019212198676541448,
+    0.001941574621014297,
+    0.0019018173916265368,
+    0.0019335976103320718
+  ],
+  "journal_integrity": "ok",
+  "checkpoint": {
+    "path": "F:\\mengli-single-gdn-16025-native-20261207\\body.pt",
+    "sha256": "43bc0ff045ecc920c1a1006cf9d0a1d25812e8c1e2962fa16c29710895c80489"
+  },
+  "peak_gpu_bytes": 861077504,
+  "choice_example": {
+    "choice": 0,
+    "probabilities": [
+      0.43911853432655334,
+      0.18328973650932312,
+      0.37759172916412354
+    ],
+    "predicted_replies": [
+      "\"\"y\"�y\"�",
+      "\"\"y\"�y\"�"
+    ]
+  },
+  "seconds": 198.18799999999464
+}
