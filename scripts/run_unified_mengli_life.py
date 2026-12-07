@@ -32,7 +32,7 @@ os.environ.setdefault('PYTORCH_CUDA_ALLOC_CONF', 'max_split_size_mb:128')
 import numpy as np
 import torch
 
-PROJECT = Path('D:/information-boltzmann-v1').resolve()
+PROJECT = Path(__file__).resolve().parents[1]
 if str(PROJECT) not in sys.path:
     sys.path.insert(0, str(PROJECT))
 
