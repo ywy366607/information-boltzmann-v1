@@ -37,8 +37,24 @@ SQLite 是落盘方式。真正编译的是规律的作用域、转移与证据�
 
 在离线原生解释器里跳过这三条旧数值路径，保留实际排序、其他规律与事实修订行为；整段预测前后误差最大 5.96e−7。归档 episode:24 的同一真实结果，照旧给 :45 和 :47 各生成一条新切面。两条的新法向量在旧线性观测子空间外的分量约为 0.90、0.87；不是从原来的三个数直接重参数化出来。对环境特征空间，可沿正交方向构造同范数、同旧线性读出但新线性读出不同的两个点；没证明那两个点属于身体的实际可达域。8,100 个真实输入上的新旧范围变化独立测出。
 
-1056→3 指局部读坐标，不代表上游特征已删、整身省算或 GDN 已接通。真实回放从终点再执行历史证据，不恢复当时现场；浮点对照不宣称全域边界无误差。没有对现役、GitHub 或知识库事实做外部写入。
+1056→3 指局部读坐标，不代表上游特征已删、整身省算或 GDN 已接通。真实回放从终点再执行历史证据，不恢复当时现场；浮点对照不宣称全域边界无误差。实验不写入现役身体或知识库；发布到 GitHub 的只有代码、证明和汇总结果。
 
 ## 复现
 
-本目录检查 PredictiveCarrier.lean（核心 Lean，无额外依赖）及 test_finite_latent.py。真身脚本从 16351 的 experiment/causal-cut-16351 源码目录调用本目录 replay_rule_chart.py，以 PYTHONPATH=. 加载旧身体；传 --checkpoint（解压后）、--archive、--logs、--out。自动校验 [16351 公开发布件](https://github.com/ywy366607/information-boltzmann-v1/releases/tag/checkpoint-old-body-16351-20261207) 三个哈希；数据库只读，回写截在内存。
+先运行 `lean experiments/predictive-carrier/PredictiveCarrier.lean`（核心 Lean，无额外依赖）和 `python -m pytest -q experiments/predictive-carrier`。
+
+真身回放不依赖未公开的实验分支。另建一个固定的旧版源码 worktree，在该检出中应用随附的最小数值解释器补丁，再运行回放：
+
+```sh
+carrier="$PWD/experiments/predictive-carrier"
+git worktree add --detach ../mengli-replay-16351 731365146bdf95359a62cb24a5fd50581545a800
+cd ../mengli-replay-16351
+git apply "$carrier/16351-native-evaluator.patch"
+PYTHONPATH=. python "$carrier/replay_rule_chart.py" \
+  --checkpoint /path/to/last.pt \
+  --archive /path/to/causal_archive.sqlite \
+  --logs /path/to/mengli_16351_logs_and_metadata.zip \
+  --out /tmp/predictive-carrier-16351.json
+```
+
+用安装了旧身体依赖（包括 NumPy 和 PyTorch）的 Python，解压 [16351 公开发布件](https://github.com/ywy366607/information-boltzmann-v1/releases/tag/checkpoint-old-body-16351-20261207) 的权重文件。脚本自动校验三个文件的哈希；数据库只读，回写截在内存。补丁让原生评估器在不适用时不写共享槽，并让求证复用同一评估器；两组共享这项前置改动，而非将新潜图与未经修改的旧解释器直接相比。
