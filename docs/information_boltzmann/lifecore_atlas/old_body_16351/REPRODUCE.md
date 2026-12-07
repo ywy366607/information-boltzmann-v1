@@ -55,3 +55,14 @@ PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" MENGLI_CHECKPOINT=/path/to/last.pt 
 ```
 
 复算对照：8,100 条 / 2,917 作用域差异 / 2,917 逐规律偏移差异 / 148 首选差异 / 103 原求证入口点验；事实见证分别核对写入 ID、切域事件与收益容差，而不是只比一个事件列表。张量复算的慢预测头按照锁定源码 [LatentNavigationV2](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/latent_navigation_v2.py#L234-L247) 恢复线性→SiLU→线性。副本时钟仅填入本地切域记录，不纳入跨实现比较。
+
+## 5. 参与者标签与未知来路的反例
+
+另开空目录，从上述锁定版本的 `scripts/ib_local/` 复制 `causal_relation_program.py`、`relation_discovery.py` 和 `shared_unknown_bindings.py`。脚本先校验这三个文件的 SHA-256，再抽取实际源码函数；依赖 CPU PyTorch，不用权重、不接通信环境。反例只写隔离的内存 SQLite。
+
+```bash
+python /path/to/old_body_16351/tools/verify_identity_16351.py \
+  --archive /path/to/archive.sqlite --logs /path/to/mengli_16351_logs_and_metadata.zip
+```
+
+不传两个参数即可只运行受控反例；同时传入则连同只读历史扫描一起运行。摘要见 [identity_provenance.json](evidence/identity_provenance.json)；不能从历史数据的缺项判断没有发生碰撞。

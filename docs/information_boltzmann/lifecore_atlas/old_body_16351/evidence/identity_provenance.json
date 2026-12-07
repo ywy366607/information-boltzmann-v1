@@ -1,0 +1,37 @@
+{
+  "cycle": 16351,
+  "source_commit": "731365146bdf95359a62cb24a5fd50581545a800",
+  "controlled": {
+    "prediction_both": [
+      [
+        1,
+        0
+      ]
+    ],
+    "revision_unchanged": true,
+    "post_uses": 1,
+    "proposed_participants": [
+      "object:A",
+      "object:B"
+    ],
+    "same_signature": true,
+    "second_origin_skipped_in_same_round": true,
+    "existing_row_only_touched": true,
+    "changing_receiver_or_known_action_changes_signature": true
+  },
+  "history": {
+    "active_rule_participant_labels": {
+      "open": 14,
+      "book": 5
+    },
+    "unknown_rows": 7633,
+    "unknown_rows_with_discovery_tag": 19,
+    "tagged_rows_participant": {
+      "open": 19
+    },
+    "distinct_tagged_rules": 5,
+    "distinct_unknown_ids_with_origin_in_revision_logs": 5,
+    "observed_multi_origin_unknown_ids": 0,
+    "limitation": "Published storage and committed telemetry do not enumerate suppressed candidates before deduplication."
+  }
+}

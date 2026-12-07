@@ -77,6 +77,21 @@
 
 [来源方核算](evidence/inquiry_followup_native_supplied.json) · [独立张量核算](evidence/inquiry_followup_tensor_only.json) · [求证写槽源码](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/relation_discovery.py#L608-L635) · [真实后果修订源码](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/relation_discovery.py#L521-L589)
 
+<a id="scope-provenance-witness"></a>
+
+### 3.2 补充反例：规律的参与对象与未知的来路
+
+这是独立的**受控代码语义检查**。测试提取 `7313651` 的原函数及提案分支，使用固定的小张量和独立的内存 SQLite；不是 16351 权重或实况的反事实回放。真实历史另按发布资产只读检查。测试没有发送任何求证或改写真实档案。
+
+| 问题 | 控制与结果 | 不应外推 |
+|---|---|---|
+| **参与者标签约束了什么？** | 同一规律 ID、同一输入、行动和后果，只将 `participant_id` 从 A 换成 B：预测仍为 `[1,0]`，事实修订及后用收益相同；原求证函数产生的提案对象随之从 A 变成 B。默认发现取样也没有按该标签显式过滤 | 这里未发现通过该标签的作用域或反证准入；不排除参与者信息存在于连续编码内，也不证明实盘有跨对象污染 |
+| **归并未知会不会留住不同来路？** | 两条不同规律及父级，产生同样的已知前提与接收者。原签名相同：同轮提案分支跳过第二条；单独在后续提交时原 `_open` 返回旧 ID，原规律及父级仍留在负载里，只刷新触达时间。单改接收者或已知行动，签名则不同 | 共用未知身份有可能是有效压缩。测试证实的是这个归并入口未保留第二条来路，不是所有未知归并错误 |
+
+**历史边界。** 16351 终点有 7,633 条未知，19 条保留发现规律标签，涉及 5 个发现规律 ID，这 19 条参与对象均为 `open`；19 条活跃规律的标签是 `open` 14、`book` 5。发布修订日志中，带发现规律来路的 5 个不同未知 ID 未检出多来路。但归并前被丢弃的候选不进入这批记录，所以**未观察到历史碰撞，不等于碰撞未发生**。对未知保留可共享的身份是合理的；能否保留不同认识对它发起的不同求证义务，是独立验收项。
+
+[发现取样、预测](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/relation_discovery.py#L225-L259) · [求证标签](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/relation_discovery.py#L638-L653) · [签名](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/shared_unknown_bindings.py#L76-L102) · [候选去重](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/shared_unknown_bindings.py#L747-L764) · [复用旧记录](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/shared_unknown_bindings.py#L548-L555) · [脚本](tools/verify_identity_16351.py) · [核验摘要](evidence/identity_provenance.json)
+
 ## 4. 身体学习：经历有共同身份，修订还不能一般地跨载体发生
 
 **保留已有闭环。** 我核到 85 次真实实证接纳与提交，35 条后用绑定，20 条冻结后用兑现且记录调用了优化器。真实与预演已共用关系层的 `revise`，持久提交只收实证；真反馈绝不只是在打印日志。连续身体也有跨层的过去/现在共演场，以及专门将反例转为受保护慢读出修正的桥。需要继承这种真／影子区分、事件和版本身份、待回执续接，以及已学会的经验。
