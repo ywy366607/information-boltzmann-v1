@@ -1,0 +1,155 @@
+{
+  "cycle": 16351,
+  "controlled": {
+    "credit_eviction": {
+      "out_unsettled": {
+        "previous_input_retained": false,
+        "new_input_retained": true,
+        "closed_kind": [
+          "in"
+        ]
+      },
+      "out_settled_control": {
+        "previous_input_retained": true,
+        "new_input_retained": true,
+        "closed_kind": [
+          "out"
+        ]
+      }
+    },
+    "physical_retirement": {
+      "limit": 32,
+      "parent_evicted": true,
+      "child_keeps_reference": [
+        "parent"
+      ],
+      "nonzero_fallback_control": 2
+    },
+    "numerical_gate": {
+      "buffer_delta": 1e-07,
+      "p_cond_cross_delta": 0.09999999999999967,
+      "first_scope": false,
+      "second_scope": true
+    }
+  },
+  "credit": [
+    {
+      "status": "applied",
+      "current": true,
+      "kind": "dec_in",
+      "n": 98
+    },
+    {
+      "status": "missing_decision",
+      "current": false,
+      "kind": "dec_in",
+      "n": 338
+    }
+  ],
+  "missing_id_distance": {
+    "min": 1,
+    "median": 4.0,
+    "max": 13
+  },
+  "checkpoint_pending_rows": 64,
+  "checkpoint_pending": [
+    {
+      "kind": "in",
+      "settled": true,
+      "operation": null,
+      "n": 1
+    },
+    {
+      "kind": "out",
+      "settled": false,
+      "operation": "speak",
+      "n": 58
+    },
+    {
+      "kind": "out",
+      "settled": true,
+      "operation": "speak",
+      "n": 5
+    }
+  ],
+  "oldest_unsettled_out_decision_sequence_distance": 501,
+  "receive": {
+    "n": 98,
+    "span_counts": {
+      "3": 11,
+      "1": 33,
+      "2": 54
+    },
+    "logged_shared_support": 0
+  },
+  "receive_with_mother": {
+    "n": 60,
+    "span_counts": {
+      "3": 10,
+      "2": 50
+    },
+    "logged_shared_support": 0
+  },
+  "horizon_retained_lengths": {
+    "reconciled": 64,
+    "last_donor": 32
+  },
+  "active_slots": {
+    "0": 12,
+    "2": 1,
+    "4": 1,
+    "6": 1,
+    "8": 1,
+    "10": 1,
+    "12": 1,
+    "14": 1
+  },
+  "slot_zero_blocked_count": 6,
+  "disc_rel_22_present_at_endpoint": false,
+  "slot_replay_sensitivity": {
+    "local_variants": [
+      {
+        "cycle": 16351,
+        "episodes": 8100,
+        "blocked": 10,
+        "threads": 1,
+        "torch": "2.8.0+cpu",
+        "mode": "float64",
+        "paired_results": {
+          "cohort_batch_256": {
+            "changed": {
+              "0.0": 3413,
+              "1e-07": 3413,
+              "1e-06": 3413,
+              "0.001": 3405
+            },
+            "maximum": 1.5938616191474404,
+            "worst_episode": 9602
+          }
+        }
+      },
+      {
+        "cycle": 16351,
+        "episodes": 8100,
+        "blocked": 10,
+        "threads": 1,
+        "torch": "2.8.0+cpu",
+        "mode": "source_axis_plus_1e-6",
+        "paired_results": {
+          "cohort_batch_256": {
+            "changed": {
+              "0.0": 3373,
+              "1e-07": 3373,
+              "1e-06": 3373,
+              "0.001": 3366
+            },
+            "maximum": 1.5938613414764404,
+            "worst_episode": 9602
+          }
+        }
+      }
+    ],
+    "baseline_reference": "slot_replay_tensor_only.json",
+    "assumptions": "source perturbation changes only encoded source coordinate 0 by +1e-6; action stays fixed. Baseline intervention still suppresses only the ten parent-blocked rules. This is not a diagnosis of the 11-row native-versus-tensor count discrepancy."
+  }
+}

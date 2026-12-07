@@ -48,6 +48,11 @@ def defs(path,names,env):
 def main():
  torch.set_num_threads(int(os.environ.get('MENGLI_THREADS','1')))
  d=load(); w=d['model']; assert d['cycle']==16351
+ mode=os.environ.get('MENGLI_SLOT_CASE','baseline')
+ if mode not in ('baseline','float64','source_axis_plus_1e-6'): raise ValueError('unknown sensitivity case')
+ tdtype=torch.float64 if mode=='float64' else torch.float32
+ if mode!='baseline':
+  w={k:v.to(dtype=tdtype) for k,v in w.items() if k.startswith(('encoder.','long_predictor.0.','relation_basis.'))}
  scope=dict(torch=torch,F=F,COMP_WIDTH=16,COMP_RANK=2,Revision=SimpleNamespace(OPERATOR_GEOMETRY=14),revision_of=lambda m:d['config']['shared_revision_learning']['schema'])
  defs('causal_relation_program.py',['relation_features','_modulated_basis_active'],scope)
  defs('relation_discovery.py',['even_tangent_features','_scope_mask','_compose_features','evaluate_relations','_body_mother_prior'],scope)
@@ -57,7 +62,7 @@ def main():
   return lambda x:F.linear(x,w[p+'.weight'],w.get(p+'.bias'))
  # Only even_tangent_features uses the first layer; it reads its saved weight directly.
  M.long_predictor=[SimpleNamespace(weight=w['long_predictor.0.weight'],bias=w['long_predictor.0.bias'])]
- M.relation_basis=NativeRelationBasis(128)
+ M.relation_basis=NativeRelationBasis(128).to(dtype=tdtype)
  M.relation_basis.load_state_dict({k.removeprefix('relation_basis.'):v for k,v in w.items() if k.startswith('relation_basis.')})
  archives=glob.glob('*.sqlite')
  if len(archives)!=1: raise ValueError('place exactly one SQLite archive in the current folder')
@@ -84,20 +89,22 @@ def main():
  alt=[dict(r,comp_slot=-1) if r['id'] in disabled else r for r in R]
  results={}
  keep={p[0] for p in P}
- for dataset,batch,label in ((P,len(P),'cohort_all_at_once'),(P,256,'cohort_batch_256'),
-                              (archived,256,'full_archive_batch_256_then_filter')):
-  X=[torch.from_numpy(np.stack([p[i] for p in dataset])) for i in (2,3)]
+ cases=((P,len(P),'cohort_all_at_once'),(P,256,'cohort_batch_256'),(archived,256,'full_archive_batch_256_then_filter')) if mode=='baseline' else ((P,256,'cohort_batch_256'),)
+ for dataset,batch,label in cases:
+  X=[torch.from_numpy(np.stack([p[i] for p in dataset])).to(dtype=tdtype) for i in (2,3)]
   deltas=[]
   for j in range(0,len(dataset),batch):
    s,a=[M.encoder(x[j:j+batch]) for x in X]
+   if mode=='source_axis_plus_1e-6': s[:,0] += 1e-6
    old=ev(M,R,s,a); new=ev(M,alt,s,a)
    deltas.append((old-new).abs().amax(-1).cpu())
   delta=torch.cat(deltas)[torch.tensor([p[0] in keep for p in dataset])]
   assert len(delta)==len(P) and bool(torch.isfinite(delta).all())
   results[label]={'changed':{str(t):int((delta>t).sum()) for t in (0.,1e-7,1e-6,1e-3)},
                        'maximum':float(delta.max()),'worst_episode':P[int(delta.argmax())][0]}
- print(json.dumps({'cycle':16351,'episodes':len(P),'blocked':len(disabled),
-                   'threads':torch.get_num_threads(),'torch':str(torch.__version__),
-                   'paired_results':results},indent=2))
+ out={'cycle':16351,'episodes':len(P),'blocked':len(disabled),
+      'threads':torch.get_num_threads(),'torch':str(torch.__version__),'paired_results':results}
+ if mode!='baseline':out['mode']=mode
+ print(json.dumps(out,indent=2))
 
 if __name__=='__main__': main()

@@ -66,3 +66,18 @@ python /path/to/old_body_16351/tools/verify_identity_16351.py \
 ```
 
 不传两个参数即可只运行受控反例；同时传入则连同只读历史扫描一起运行。摘要见 [identity_provenance.json](evidence/identity_provenance.json)；不能从历史数据的缺项判断没有发生碰撞。
+
+
+## 6. 信用生命周期与数值门收尾复核
+
+沿用第 2 节的精确解压检查点、CPU PyTorch、NumPy 和源码目录，再从锁定提交复制 `gaze_pointer.py`。脚本依赖同目录的 `replay_slots_tensor_only.py`，后者以受限方式加载检查点；不执行模型训练或实际接触，从中读取视线账本。还用原局部函数分别做满账本驱逐、退休父级、近零硬门三个受控小反例；写入只发生在内存夹具。
+
+```bash
+cd /path/to/replay-inputs
+PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" MENGLI_CHECKPOINT=/path/to/last.pt \
+  python /path/to/old_body_16351/tools/verify_lifecycle_16351.py /path/to/logs.zip /path/to/archive.sqlite
+```
+
+[evidence/lifecycle_review.json](evidence/lifecycle_review.json) 不含原始对话或权重。注意决策序号不是物理时间；检查点的留存组成也不是整个运行的逐事件驱逐历史。
+
+精度支线复现：沿用第 2 节的命令和环境，在 `replay_slots_tensor_only.py` 前分别设置 `MENGLI_SLOT_CASE=float64` 或 `MENGLI_SLOT_CASE=source_axis_plus_1e-6`，并设 `MENGLI_THREADS=1`。第二种只改 source 编码第 0 坐标，action 不动。这两项是敏感性探针，不是对 3,409 / 3,420 差异样本的归因。
