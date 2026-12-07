@@ -84,14 +84,14 @@
 
 设离散节律拍 $t \in \mathbb N$ 上的**界膜（Membrane）**事件为 $e_t = (x_t, \xi_t)$，其中字节 $x_t \in \Sigma_{\mathrm{UTF8}} \cup \{\varnothing\}$，不可由模型内部伪造的界膜元标签 $\xi_t \in \{\mathrm{OBS}(r),\, \mathrm{ACT}(id, r),\, \mathrm{DO}(re{=}id, r),\, \mathrm{IDLE}\}$。
 
-#### 方程 (1)：同质关联矩阵递推与内生多跳重入（水）
-原生 GDN 各层各头维护连续关联算子 $S_t \in \mathbb R^{d_k \times d_v}$。无论外部字节到达（$x_t \in \Sigma_{\mathrm{UTF8}}$）还是空白节律拍推进（$x_t = \varnothing$，由内部残差状态与时间增量 $\Delta\tau_t$ 驱动），均服从同一增量更新与多跳重入读出：
+#### 方程 (1)：同质关联矩阵递推与有界内生多跳重入（水）
+原生 GDN 各层各头维护固定维度的连续关联算子 $S_t \in \mathbb R^{d_k \times d_v}$。无论外部字节到达（$x_t \in \Sigma_{\mathrm{UTF8}}$）还是空白节律拍推进（$x_t = \varnothing$，由内部残差状态与时间增量 $\Delta\tau_t$ 驱动），均服从同一 $O(1)$ 增量更新与有界步数（$M \le M_{\max}$）的多跳重入读出：
 
 $$
 S_{t+1}^{-} = \alpha_t S_t + \beta_t k_t \big(v_t - \alpha_t S_t^\top k_t\big)^\top, \qquad z_t^{(0)} = q_t,\quad z_t^{(m+1)} = S_t^\top \phi\!\big(z_t^{(m)}\big) \;\; (m = 0,\dots,M-1)
 $$
 
-原生下一字节先验分布 $p_0(w \mid S_t, r)$、竞争假设预测核 $\hat p(E \mid S_t, H, r, \ell)$ 与前缀求证势函数 $\psi_c(S_t, r)$ 均为同一状态族 $S_t$ 的读出。
+原生下一字节先验分布 $p_0(w \mid S_t, r)$、竞争假设预测核 $\hat p(E \mid S_t, H, r, \ell)$ 与前缀求证势函数 $\psi_c(S_t, r)$ 均为同一状态族 $S_t$ 的轻量投影读出。
 
 #### 方程 (2)：共归纳米田—可塑商关系（语言簇与因果身份）
 任意两段轨迹或内部表示 $x_1, x_2$ 在允许的组合与交互测试集 $\mathcal M$ 下等价，当且仅当它们对真实回执给出一致预测，并在吸收任意真实回执 $E$ 修订后仍保持共归纳等价：
@@ -103,7 +103,7 @@ $$
 给定未完成张力 $c$ 与处境 $\xi=(S_t, r)$，当前可执行**语言求证簇**定义为正净价值纤维 $\mathcal L_\xi(c) = \{\ell \in \Sigma^* : U(S_t, c; r, \ell) > 0\}$。
 
 #### 方程 (3)：防回音室分歧价值与端口绑定沉默门（木—金交接）
-令当前状态隐含的未决结构假设随机变量为 $H \sim P(\cdot \mid S_t)$。向端口 $r$ 发送完整字节序列 $\ell$ 的净求证价值定义为**预期条件互信息（假设分歧消减量）减去完整代谢与打扰费用**：
+令 $r \in \mathcal P_{\mathrm{allow}}$ 表示合法界膜目标端口描述（含单收件端口或显式声明共同行动语义与联合费用的多收件组合端口），当前状态隐含的未决结构假设随机变量为 $H \sim P(\cdot \mid S_t)$。向端口 $r$ 发送完整字节序列 $\ell$ 的净求证价值定义为**预期条件互信息（假设分歧消减量）减去完整代谢与打扰费用**：
 
 $$
 U(S_t, c; r, \ell) = \underbrace{H(E \mid S_t, r, \ell) - \mathbb E_{H \mid S_t}\!\big[H(E \mid H, S_t, r, \ell)\big]}_{I(H;\, E \mid S_t, r, \ell)\; \ge \; 0\text{（仅当竞争假设预测分歧时严格为正）}} - \; C_{\mathrm{full}}(r, \ell)
@@ -113,32 +113,32 @@ $$
 
 $$
 a_t^{\mathrm{port}} = \begin{cases}
-\mathrm{ACT}(id, r^*), & \text{若 } \max_{r} \Psi(S_t, r) > 0,\;\; r^* = \arg\max_{r} \Psi(S_t, r) \\
-\varnothing\;\text{（合法沉默）}, & \text{若 } \max_{r} \Psi(S_t, r) \le 0
+\mathrm{ACT}(id, r^*), & \text{若 } \max_{r \in \mathcal P_{\mathrm{allow}}} \Psi(S_t, r) > 0,\;\; r^* = \arg\max_{r \in \mathcal P_{\mathrm{allow}}} \Psi(S_t, r) \\
+\varnothing\;\text{（合法沉默）}, & \text{若 } \max_{r \in \mathcal P_{\mathrm{allow}}} \Psi(S_t, r) \le 0
 \end{cases}
 $$
 
-#### 方程 (4)：最小干预玻尔兹曼倾斜与 Doob $h$-变换逐字节拉回（木生火）
-端口 $r^*$ 一旦锁定写入界膜行动帧头 `ACT(id, r*)`，完整表达轨迹的最小干预变分解为 $p^*(\ell \mid S_t, r^*) \propto p_0(\ell \mid S_t, r^*) \exp(U(S_t, c; r^*, \ell)/\tau)$。令已生成前缀 $s_{1:k}$ 对应的临时推进状态为 $S_{t,k}$，前缀配分期望 $H_c(S_{t,k}; r^*) = \exp(\psi_c(S_{t,k}, r^*)/\tau)$ 满足软 Bellman 递推：
+#### 方程 (4)：最小干预玻尔兹曼倾斜与 Doob $h$-变换单次伴随拉回（木生火）
+端口 $r^*$ 一旦锁定写入界膜行动帧头 `ACT(id, r*)`（同时将其发件上下文关联键 $k_{\mathrm{act}(id)}$ 写入 $S_t$ 及定长在途承诺环），完整表达轨迹的最小干预变分解为 $p^*(\ell \mid S_t, r^*) \propto p_0(\ell \mid S_t, r^*) \exp(U(S_t, c; r^*, \ell)/\tau)$。令已生成前缀 $s_{1:k}$ 对应的状态为 $S_{t,k}$，前缀配分期望 $H_c(S_{t,k}; r^*) = \exp(\psi_c(S_{t,k}, r^*)/\tau)$ 满足软 Bellman 递推：
 
 $$
 \exp\!\left(\frac{\psi_c(S_{t,k}, r^*)}{\tau}\right) = \sum_{w \in \Sigma_{\mathrm{UTF8}}} p_0(w \mid S_{t,k}, r^*)\,\exp\!\left(\frac{\psi_c\big(G_\theta(S_{t,k}, w), r^*\big)}{\tau}\right)
 $$
 
-由此导出精确的当前单字节条件分布与 logit 偏移：
+为严格避免每步对 `256` 个候选字节并行复制多层矩阵 $S_{t,k}$ 造成显存与算力暴涨，实际解码采用 §1.2.2 的**一阶伴随拉回投影**（在单份状态上一次读取势梯度共向量并投射至字节词表方向）：
 
 $$
-p^*(w \mid S_{t,k}, r^*) = p_0(w \mid S_{t,k}, r^*)\,\exp\!\left(\frac{\psi_c\big(G_\theta(S_{t,k}, w), r^*\big) - \psi_c(S_{t,k}, r^*)}{\tau}\right), \qquad l_w^* = l_w^{(0)} + \frac{1}{\tau}\psi_c\big(G_\theta(S_{t,k}, w), r^*\big)
+l_w^* = l_w^{(0)} + \frac{\psi_c\big(G_\theta(S_{t,k}, w), r^*\big) - \psi_c(S_{t,k}, r^*)}{\tau} \approx l_w^{(0)} + \frac{1}{\tau}\big\langle \nabla_S \psi_c(S_{t,k}, r^*),\, \Delta S_{t,k}(w)\big\rangle_F
 $$
 
-#### 方程 (5)：伴随 VJP 零空间受保护写入与冲突转张力（火 $\to$ 水 $\to$ 金 $\to$ 木）
-当外部签名的真实回执 $E_t = \mathrm{DO}(re{=}id, r^*)$ 跨时距抵达时，按行动身份 `id` 取回当时保存的明确条件重算原始目标更新量 $\Delta S_{\mathrm{raw}}$，并同步以实收消疑净收益锚定 $\psi_c$ 的终端目标。令受保护的历史及未来读出键 $\{q_{t+h}^{(j)}\}$ 沿 GDN 转移雅可比伴随（VJP）拉回当前写入点，张成保护子空间 $\mathcal K_{\mathrm{prot}} = \operatorname{span}\{\Phi_{t\to t+h}^\top q_{t+h}^{(j)}\}$，记其正交补投影为 $P_\perp = I - \Pi_{\mathcal K_{\mathrm{prot}}}$：
+#### 方程 (5)：有界秩伴随零空间写入、增量准入与冲突转张力（火 $\to$ 水 $\to$ 金 $\to$ 木）
+当外部签名的真实回执 $E_t = \mathrm{DO}(re{=}id, r^*)$ 跨时距抵达时，直接以发件锚点键 $k_{\mathrm{act}(id)}$ 从当前关联状态 $S_t$ 中 $O(1)$ 重激活原求证上下文并给出原始目标修订量 $\Delta S_{\mathrm{raw}}$（同步以实收分歧消减净收益通过 TD 锚定 $\psi_c$）。维护秩上界严格受控（$r_{\mathrm{prot}} \le r_{\max} < d_k$）的活跃保护读键集合，沿 GDN 转移雅可比伴随（VJP）拉回张成保护子空间 $\mathcal K_{\mathrm{prot}} = \operatorname{span}\{\Phi_{t\to t+h}^\top q_{t+h}^{(j)}\}_{j=1}^{r_{\mathrm{prot}}}$，正交补投影为 $P_\perp = I - \Pi_{\mathcal K_{\mathrm{prot}}}$。仅对**正交增量**求不越出行列 $L_1$ 容量球 $B_{\max}$ 的最大准入步长 $\eta_t \in [0, 1]$（绝不对 $S_{t+1}^-$ 做全局缩放，确保受保护读出精确不变）：
 
 $$
-S_{t+1} = \operatorname{Admit}_{B_{\max}}\!\Big(S_{t+1}^{-} + P_\perp \Delta S_{\mathrm{raw}}\Big), \qquad c_{t+1}^{\mathrm{open}} \leftarrow \big\|(I - P_\perp)\Delta S_{\mathrm{raw}}\big\|_F
+S_{t+1} = S_{t+1}^{-} + \eta_t P_\perp \Delta S_{\mathrm{raw}}, \qquad c_{t+1}^{\mathrm{open}} \leftarrow \big\|(I - \eta_t P_\perp)\Delta S_{\mathrm{raw}}\big\|_F
 $$
 
-> **核心对偶定理（生成与学习的同一伴随结构）**：行动侧的 Doob $h$-变换（将未来轨迹求证势 $\psi_c$ 沿 $G_\theta$ 拉回当前字节自由度以倾斜生成）与学习侧的 VJP 零空间写入（将未来受保护读键 $q_{t+h}$ 沿 $G_\theta$ 的线性化伴随 $\Phi_h^\top$ 拉回当前写入点以约束 $\Delta S_t$），是**同一个 GDN 状态转移半群伴随拉回算子在“向外求证”与“向内护忆”上的对偶体现**。当 $(I-P_\perp)\Delta S_{\mathrm{raw}} \neq 0$（新回执与受保护读出正面撞车）时，被零空间拦截的残差不再被丢弃，而是直接转化为未完成张力 $c_{t+1}^{\mathrm{open}} > 0$，触发下一轮条件区分求证。
+> **核心对偶关系（生成与学习的同一伴随结构）**：行动侧将未来求证势 $\psi_c$ 沿 $G_\theta$ 伴随拉回以倾斜字节分布，学习侧将受保护读键 $q_{t+h}$ 沿 $G_\theta$ 伴随拉回以约束增量写入 $\eta_t P_\perp \Delta S_{\mathrm{raw}}$，两者共享同一状态转移伴随结构。凡因正交冲突（$(I-P_\perp)\Delta S_{\mathrm{raw}}$）或容量饱和（$(1-\eta_t)P_\perp \Delta S_{\mathrm{raw}}$）未能写入的残差，均直接转化为未完成张力 $c_{t+1}^{\mathrm{open}} > 0$，驱动后续条件区分求证或低价值旧模式代谢。
 
 #### 方程 (6)：似然比自然淘汰与受限超幂律生长（整圈缩放）
 在每次主动接触满足期望区分度 $\mathbb E_{E \sim p_{\mathrm{true}}(\cdot\mid A_t)}[\log(p_{\mathrm{true}}(E\mid A_t)/p_{\mathrm{false}}(E\mid A_t))] = D_{\mathrm{KL}}(p_{\mathrm{true}}\|p_{\mathrm{false}}) \ge \delta > 0$ 时，错误假设相对信度按 $\exp(-n\delta)$ 单调衰减。在环世界信道容量与身体状态容量 $2^{B_{\mathrm{state}}}$ 饱和前，有效独立认知存量 $N_{\mathrm{eff}}$ 对完整累计成本 $B$ 满足含维护损耗 $\mu$ 的自催化增长方程：
@@ -164,7 +164,24 @@ $$
 | **激活与负熵进料匹配侧向抑制** | **图灵 / Gray–Scott 形态发生相（目标健康态）** | $S_t$ 谱模块化指数上升，跨措辞簇边界清晰，高价值缺口主动发问、噪声诱饵保持沉默，$\hat\gamma > 0$ |
 | **自催化过猛、侧向抑制/零空间保护不足** | **全场过曝相（串扰与回音室）** | 单次写入涂抹大量无关读出，或陷入确认偏误复读发问 |
 | **主动取证关闭或负熵进料低于阈值** | **均匀冷寂 / 散沙相（纯被动幂律）** | 无法跨措辞凝聚因果核，退化为普通逐字节统计，学习斜率锁死在基础幂律 $\alpha$ |
-| **零空间保护过死且无冲突转张力出口** | **冻结玻璃相（学习停滞）** | 旧读出零漂移，但新证据全被 `Admit` 拒之门外，留出 `NLL` 长期横盘 |
+| **零空间保护过死且无冲突转张力出口** | **冻结玻璃相（学习停滞）** | 旧读出虽零漂移，但新回执增量长期被拒（$\eta_t P_\perp \Delta S_{\mathrm{raw}} \to 0$），跨簇迁移与后继演化停滞（表层 `NLL` 亦随之横盘） |
+
+---
+
+### 1.6 物理可计算性硬约束：$O(1)$ 终身复杂度、显存红线与负熵通量
+
+无限流生命体必须在有限且恒定的物理预算内持续存活，上述一切数学结构均受三条不可逾越的可计算性硬约束管辖：
+
+1. **严格 $O(1)$ 终身状态与单拍时间复杂度（杜绝随存活时长爆炸）**：
+   身体常驻状态严格限制在固定大小的连续关联矩阵族 $\{S_t^{(l,h)} \in \mathbb R^{d_k \times d_v}\}$、定长局部卷积缓存，以及容量恒定为常数 $K_{\max}$ 的在途行动锚点环内；空白拍重入跳数 $M \le M_{\max}$ 与零空间保护基底秩 $r_{\mathrm{prot}} \le r_{\max} < d_k$ 均为常数。**严禁出现任何类似全局自注意力的 $O(T)$ 键值缓存增长，严禁保存无限增长的保护读键列表，亦严禁依赖随历史跨度线性膨胀的全文本重放重算**——生命体运行第一千万拍与运行第一千拍的内存占用和单拍计算上界必须完全一致。
+2. **轻量化峰值显存硬红线（~30M 参数身体在线训练严格 `< 3 GB`）**：
+   在约 3,000 万参数量级下，权重、优化器一二阶矩、32 层关联状态及定长短窗分块激活的总显存占用必须保持在轻量化区间（**以 `3 GB` 为绝对不可触碰的显存硬红线**）。方程 (4) 的 Doob $h$-变换必须通过单份状态上的一阶伴随拉回或低秩势头实现，严禁按词表宽度克隆多层循环状态；方程 (5) 的有界秩（$r_{\max} \ll d_k$）正交投影仅在必要修订拍对低秩基底执行轻量分解。
+3. **有效负熵通量（Negentropy Flux, $\mathcal J_{\mathrm{neg}}$——防止算子过重拖垮生命节律）**：
+   新身体不仅不能爆显存，运行吞吐亦不得因沉重的内部算子而大幅退化。衡量身体运转快慢的物理标准不是每秒空转多少表层字节，而是**单位物理挂钟时间（$\Delta t_{\mathrm{wall}}$）内身体实际消化外界负熵并凝结为可复用因果结构的有效通量**：
+   $$
+   \mathcal J_{\mathrm{neg}} := \frac{\Delta N_{\mathrm{eff}}}{\Delta t_{\mathrm{wall}}} = \underbrace{\left(\frac{\Delta B}{\Delta t_{\mathrm{wall}}}\right)}_{\text{物理算力与交互吞吐率}} \times \underbrace{\left(\frac{\Delta N_{\mathrm{eff}}}{\Delta B}\right)}_{\text{单位完整成本认知转化率}}
+   $$
+   任何候选机制若显著拉低物理吞吐 $\Delta B / \Delta t_{\mathrm{wall}}$，却未能换取更高倍率的认知转化提升 $\Delta N_{\mathrm{eff}} / \Delta B$（致总通量 $\mathcal J_{\mathrm{neg}}$ 下滑），即属无效重负，必须化简、折叠或淘汰。
 
 ---
 
@@ -174,46 +191,46 @@ $$
 
 ### 2.1 对照 `16351` 审阅五大结构缺口
 
-| 审阅定位的病灶与实证锚点 | 旧身体（`16351`）致病机理 | 新身体如何从生成律上削掉该病灶 | 仍须守住的边界与回归验收 |
+| 审阅定位的病灶与实证锚点 | 旧身体（`16351`）致病机理 | 新身体如何仅凭第一章生成律削掉该病灶（不加额外补丁） | 诚实能力边界、物理约束与回归核验 |
 |---|---|---|---|
-| **缺口 A：行动提案与真实收件人断裂**<br>定向带条件对象发声 `29/38` 实际收件人不含草稿预设对象（如 `16042` 妈妈条件草稿发给计算器；`16101` 工具草稿混投书页）；动作替换预测误差几乎无区分（`0.30703` vs `0.30731`）。 | 脑、草稿池与路由分立：草稿先按某角色条件生成，路由再软评分采样收件集合；两步之间无硬性的条件因果绑定。 | **端口前置锁定 + 条件化逐字节生成**：方程 (3) 先由 $\arg\max_r \Psi(S_t, r)$ 唯一选定收件端口 $r^*$（或多端口联合类型 $r_{\mathrm{set}}$）并写入界膜头 `ACT(id, r*)`，方程 (4) 随后全程在固定 $r^*$ 的势函数 $\psi_c(\cdot, r^*)$ 下逐字节生成。彻底废除独立草稿池与事后改投通道；分歧互信息 $I(H; E\mid S_t, r, \ell)$ 直接迫使不同动作产生可区分的后继预测。 | 回归验收要求：定向行动条件与实际界膜派发端口不一致率严格为 `0/N`；反事实替换动作/端口后的回执分布 KL 分歧显著大于零。 |
-| **缺口 B：规律身份、依赖与物理槽位混同**<br>16 维 `comp_buf` 仅 8 个偶数起始槽，`12/19` 活跃规律挤在 0 号槽；`10/19` 父失效规律预测为零却写 `comp_buf[slot]=0`，改动 `3,420`（原生）/`3,409`（张量）条经历预测；写槽差异改变 `2,917` 条作用域与 `148` 次首选求证（`episode:24/58`）；物理删行留悬空父引用；`eps=1e-6` 近零归一化配合硬阈值产生局部 $10^6$ 跳变。 | 用离散小数组槽位地址冒充规律语义身份，未激活分支具有未声明的写零物理副作用，且用硬半空间门切割近零归一化特征。 | **废除离散 `comp_buf` 与外部 SQLite 规则行槽**：所有关系算子均承载于原生 GDN 连续关联矩阵 $S_t$ 中，不存在“未激活规则向共享槽写零”的操作路径；写入统一经方程 (5) 的 VJP 零空间正交投影 $P_\perp$ 与容量准入 `Admit`（禁止全局硬重归一化误伤无关读出）；全程采用连续内积与软玻尔兹曼门 $\tau > 0$，消除硬阈值奇异翻转。 | 连续矩阵 $S_t$ 的正交自由度受限于头数与键维 $d_k$。当 `free_fraction` 耗尽时，必须显式转入冲突张力 $c^{\mathrm{open}}$ 或按净价值代谢旧模式，验收无关受保护读出漂移 $< 10^{-5}$。 |
-| **缺口 C：给定语法内长参数，长不出新生成方式**<br>`_compose_fixed` 固定调用顺序、`generative_relations` 仅在两种预设程序间赋权、低秩发现器锁死 6 类特征角色；未知去重 `_open` 吞掉同签名的第二条求证来路。 | 发现出的规律是“二等公民数据行”，只能填进程序员写死的语法槽，不能反过来成为同类的生成算子；未知表用静态字符串签名排重。 | **算子与数据同质重入**：在方程 (1) 中，新写入 $S_t$ 的关联增量立即作为算子参与下一拍的多跳重入 $z^{(m+1)} = S_t^\top \phi(z^{(m)})$ 与 Doob $h$-变换势求值，无需手工特征角色表；废除静态 `_open` 去重表，多条因果链对同一未知条件的消疑收益在连续分歧势 $\Psi(S_t, r)$ 中自然叠加，回执到达时按各自保存的事件锚点并行结算。 | 优先核验多跳关系组合在真实闭环中的自发涌现与后继保持；任意深度词法闭包的精确表达边界见第三章 `V5/V6/V8` 储备说明。 |
-| **缺口 D：跨载体无共同后继与生命周期失血**<br>未知表、发现器、优化器、慢读桥各自改状态；64 槽信用账本被 `58` 条未结算发言占满，致 `338` 条平静延迟输入报 `missing_decision`；`len(spans)==1` 单段门拦住 `60` 批妈妈多段回复的共因发布。 | 多权威各自维护副本状态，输出与平静输入混用固定 64 槽淘汰队列，且用死板的批次段数门替代按事件身份归因。 | **单一活状态权威 + 按事件身份分账结算**：唯一在线认知状态为原生 GDN 的 $S_t$，彻底砍掉外部发现器表与未知绑定表的双轨竞争；继承单一 GDN 分支的**按行动身份取回条件分块重算**机制，平静流阅读与外发行动 `ACT(id)` 分账管理，挂起行动设显式生命周期（`pending / settled / expired / superseded`）；多段实收按每段绑定的界膜身份逐段进入同一递归与软 Bellman 结算，废除 `len(spans)==1` 硬门。 | 必须通过短延迟、高负载与多段混合回执压力测试，确保有效回执不漏结、超时行动明确转为“未响应观察”且不重复计费。 |
-| **缺口 E：新认识未替代旧计算，主干语言横盘**<br>`172/172` 次指定慢读走 `full` 未省算；2.5 小时运行期间 `16KB_NLL` 从 `1.517236` 升至 `1.521135`，`64` 条锁定事实 `MSE` 从 `0.192811` 升至 `0.199185`。 | 新规律只写进外部符号旁路，未转化为 GDN 主干自身的预测分布，旁路协调开销反而拖累完整成本。 | **因果写入直达主干 + 多跳向单跳可塑折叠**：因果修订直接通过 $P_\perp \Delta S_{\mathrm{raw}}$ 与实收似然梯度改进 GDN 主干本身，经 $I(L_{t+1}; C_t\mid L_{\le t}) > 0$ 直接压低语言留出 `NLL`；当 $M$ 跳空白拍重入链在多次实证下稳定收敛后，将其首尾关联直接写入单跳 $S_t$（省去后续空白拍多跳展开耗时），遇到局部反证时按保存的事件来源重放拆分。 | 必须以**全链条完整成本**（含空白拍推演、界膜交互、重算与维护耗时）核算净加速，禁止把增加缓存开销冒充为省算。 |
+| **缺口 A：行动提案与真实收件人断裂**<br>定向带条件对象发声 `29/38` 实际收件人不含草稿预设对象（如 `16042` 妈妈条件草稿发给计算器；`16101` 工具草稿混投书页）；动作替换预测误差几乎无区分（`0.30703` vs `0.30731`）。 | 脑、草稿池与路由分立：草稿先按某角色条件生成，路由再软评分采样收件集合；两步之间无硬性的条件因果绑定。 | **端口前置锁定 + 伴随拉回逐字节生成**：直接由方程 (3) 先经 $\arg\max_{r \in \mathcal P_{\mathrm{allow}}} \Psi(S_t, r)$ 锁定目标端口 $r^*$ 并写入界膜头 `ACT(id, r*)`，方程 (4) 随后全程在固定 $r^*$ 的势函数 $\psi_c(\cdot, r^*)$ 下逐字节倾斜生成。彻底废除独立草稿池与事后改投通道；分歧互信息 $I(H; E\mid S_t, r, \ell)$ 驱动模型将行动区分锚定在真实回执分岔上。 | **结构保证 vs 学习获得**：条件化目标与实际派发端口的脱节率在结构上归零（`0/N`）；但端口选择与发问措辞本身的因果区分质量并非零拍天生，需随真实交互学习 $\psi_c$ 后收敛，以反事实换端口/换表达后的回执预测 KL 分歧度核验。 |
+| **缺口 B：规律身份、依赖与物理槽位混同**<br>16 维 `comp_buf` 仅 8 个偶数起始槽，`12/19` 活跃规律挤在 0 号槽；`10/19` 父失效规律预测为零却写 `comp_buf[slot]=0`，改动 `3,420`（原生）/`3,409`（张量）条经历预测；写槽差异改变 `2,917` 条作用域与 `148` 次首选求证（`episode:24/58`）；物理删行留悬空父引用；`eps=1e-6` 近零归一化配合硬阈值产生局部 $10^6$ 跳变。 | 用离散小数组槽位地址冒充规律语义身份，未激活分支具有未声明的写零物理副作用，且用硬半空间门切割近零归一化特征。 | **废除离散 `comp_buf` 与外部 SQLite 规则行槽**：所有关系算子均承载于连续关联矩阵 $S_t$ 中，无“未激活规则向共享槽写零”或删行留悬空外键的路径；写入严格执行方程 (5) 的增量零空间准入 $S_{t+1}^{-} + \eta_t P_\perp \Delta S_{\mathrm{raw}}$（不对 $S_{t+1}^-$ 做全局重缩放，保证保护基底读出精确不变）；连续内积与软玻尔兹曼门 $\tau > 0$ 消除硬阈值奇异跳变。 | **有限秩诚实边界**：有限维矩阵 $S_t$ 不可能提供无限个互不干扰的正交方向（受 `V0 B12` 约束，$r_{\mathrm{prot}} \le r_{\max} < d_k$）。在已声明的活跃保护基底内读出零漂移；超出秩或容量预算的更新经方程 (5) 显式转为未完成张力 $c^{\mathrm{open}}$ 或按净价值衰减旧关联，绝不静默篡改。 |
+| **缺口 C：给定语法内长参数，长不出新生成方式**<br>`_compose_fixed` 固定调用顺序、`generative_relations` 仅在两种预设程序间赋权、低秩发现器锁死 6 类特征角色；未知去重 `_open` 吞掉同签名的第二条求证来路。 | 发现出的规律是“二等公民数据行”，只能填进程序员写死的语法槽，不能反过来成为同类的生成算子；未知表用静态字符串签名排重。 | **算子与表示同质重入**：在方程 (1) 中，新写入 $S_t$ 的关联增量本身就是状态转移算子的一部分，下一拍即可参与有界多跳重入 $z^{(m+1)} = S_t^\top \phi(z^{(m)})$ 与求证势梯度计算，无需 6 类固定特征表；废除静态 `_open` 去重表，多条因果链对同一未知条件的分歧消减收益在连续势场 $\Psi(S_t, r)$ 中自然叠加。 | **有界重入 vs 通用程序边界**：原生连续重入覆盖有界步数（$M \le M_{\max}$）的关系组合生长与跨簇迁移，不夸大为任意深度精确符号递归或图灵完备闭包合成；后者明确保留在第三章 `V5/V6/V8` 候选库中按需取用。 |
+| **缺口 D：跨载体无共同后继与生命周期失血**<br>未知表、发现器、优化器、慢读桥各自改状态；64 槽信用账本被 `58` 条未结算发言占满，致 `338` 条平静延迟输入报 `missing_decision`；`len(spans)==1` 单段门拦住 `60` 批妈妈多段回复的共因发布。 | 多权威各自维护副本状态，输出与平静输入混用固定 64 槽淘汰队列，且用死板的批次段数门替代按事件身份归因。 | **单一活状态权威 + $O(1)$ 关联锚点重激活**：唯一活认知载体为 $S_t$，砍掉外部发现器表与未知表的双轨竞争；发件时将上下文锚点键 $k_{\mathrm{act}(id)}$ 写入 $S_t$，迟到回执（含多段回复的每一段）凭 `re=id` 直接以 $S_t^\top k_{\mathrm{act}(id)}$ 做 $O(1)$ 跨窗重激活与方程 (5) 修订，无需保存无限历史文本重跑，亦无 `len(spans)==1` 单段硬门。 | **唯一必需的 $O(1)$ 最小账本证明**：界膜协议上 `re=id` 到发件键 $k_{\mathrm{act}(id)}$ 及生命周期（`pending / settled / expired`）需一个**严格定长 $K_{\max}$、与平静阅读隔离的在途承诺环**。其必要性由 `V0 B12` 鸽巢下界决定：任何 $O(1)$ 有限身体无法同时挂起无穷多未决外部承诺，超限或超时必须显式转化为“未响应观察事实”，杜绝静默挤占平静感知。 |
+| **缺口 E：新认识未替代旧计算，主干语言横盘**<br>`172/172` 次指定慢读走 `full` 未省算；2.5 小时运行期间 `16KB_NLL` 从 `1.517236` 升至 `1.521135`，`64` 条锁定事实 `MSE` 从 `0.192811` 升至 `0.199185`。 | 新规律只写进外部符号旁路，未转化为 GDN 主干自身的预测分布，旁路协调开销反而拖累完整成本。 | **因果写入直达主干 + 多跳向单跳同质折叠**：方程 (5) 将真实因果修订直接写进主干 $S_t$，消除了符号旁路与连续语言主干的翻译断层；当 $M$ 跳重入链在实证下稳定收敛后，首尾关联直接沉淀为 $S_t$ 的单跳读出以减少空白拍多跳开销；后续若遇新条件反证，无需回放旧历史日志，直接由方程 (5) 与 §1.5 斑点裂变动力学在 $O(1)$ 时间内局部非单调分裂修订。 | 不以单一表层 `NLL` 或局部跳过次数宣称成功，必须按 §1.6 实测完整成本与**有效负熵通量 $\mathcal J_{\mathrm{neg}}$** 核验净代谢收益。 |
 
 ### 2.2 对照上一轮 `KanLi` 原型源码审阅五项驳回点的彻底清理
 
-1. **绝不用接口继承冒充动力学统一**：不再保留独立的 `CausalFire` 派发控制器与手写 `birth / revise / split / shield` 分支的 `CausalOcean`，全流程合并为单一 GDN 的递推、Doob $h$-变换与 VJP 零空间写入。
-2. **木必须真实参与生成并接受净收益考核**：废除零调用的挂名 `WoodGeneratorProcess`，木就是方程 (3)–(4) 中真实驱动每一次主动开口与多跳预演的分歧势场。
-3. **彻底废除同样本 `MSE_before - MSE_after` 伪负熵**：同样本更新前后误差差值会奖励死记硬背；新身体**唯一承认的认知收益口径**是在严格未参与本次更新的**未来/留出跨措辞与跨对象流上的前序对数似然增益（Prequential NLL Gain）减去完整成本**。
+1. **绝不用接口继承冒充动力学统一**：不再保留独立的 `CausalFire` 派发控制器与手写 `birth / revise / split / shield` 分支的 `CausalOcean`，全流程合并为单一连续主干的递推、Doob $h$-变换伴随拉回与有界秩零空间增量写入。
+2. **木必须真实参与生成并接受净收益考核**：废除零调用的挂名 `WoodGeneratorProcess`，木就是方程 (3)–(4) 中真实驱动每一次主动开口与有界多跳重入的分歧势场。
+3. **彻底废除同样本 `MSE_before - MSE_after` 伪负熵**：同样本更新前后误差差值会奖励死记硬背；新身体严禁同样本自评，所有认知生长均在**未参与当次更新的未来交互与跨措辞序列**上，以第四章的五项闭环本质指标与 §1.6 有效负熵通量 $\mathcal J_{\mathrm{neg}}$ 度量（留出 `NLL` 仅作现象层辅助核对）。
 4. **界膜回执硬件/进程级防伪**：`DO(re=id, r)` 只能由界膜外的环世界宿主根据真实已发送 `ACT(id, r)` 签发注入，模型内部代码在类型与权限上无权构造 `DO` 事件。
-5. **形式化与运行代码语义严格一一对应**：后续接入 Lean 证明时，Python 运行时的折叠/解包与零空间修订必须与 Lean 定义逐算子同构，禁止“Lean 证全量重跑、Python 跑缓冲近似却宣称等价”。
+5. **形式化与运行代码语义严格一一对应**：凡进入 Lean 证明的耦合算子，必须与 Python 运行时的 $O(1)$ 算子语义逐项一致，禁止“Lean 证全历史重放、Python 跑固定状态近似却宣称等价”。
 
 ---
 
 ## 第三章 新身体与 V0–V13 数学资产的对位图谱与战略储备库
 
-[`V0–V13`](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain) 不是十三套需要逐一挂进身体的软件模块，而是共同因果质料的数学宪法与武器库。以下明确标注哪些部分已被新身体首轮核心动力学直接覆盖、哪些处于部分桥接状态、哪些目前尚未接通并留作未来突破特定瓶颈时的**首选候选库**。
+[`V0–V13`](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain) 不是十三套需要逐一挂进身体的软件模块，而是共同因果质料的数学宪法与工具储备库。以下按“恰如其分、不拔高亦不矮化”的原则，明确标注哪些定理已在当前连续闭环中建立直接动力学落点、哪些处于部分桥接状态、哪些暂未接通并留作未来突破特定瓶颈时的**首选候选库**。
 
-### 3.1 第一梯队：新身体核心动力学已直接覆盖（Core Covered）
+### 3.1 第一梯队：核心动力学已建立直接连续落点（Direct Dynamical Counterparts）
 
-| 版本与模块 | 核心数学内容 | 在新身体中的具体落点 |
+| 版本与模块 | 核心数学内容与边界 | 在新身体中的具体落点与适用范围 |
 |---|---|---|
-| **[V0 Core](../CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md) & [Block A](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean)** | 开放因果过程、观测等价不蕴含干预等价（`B5` `obs_eq_not_implies_do_eq`）、顺序组合误差界。 | 界膜物理区分被动 `OBS` 与主动 `ACT -> DO`；实验强制包含 `D_shuffled`（打乱行动与回执配对）与 `D_replay` 对照以证伪纯共现伪装因果。 |
-| **[V0 Block C](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean)** | 局部拼接冲突触发未知掩码、高成本否决取证（`contradiction_not_implies_positive_value`）、非单调修订降低误差（`B3` `nonmonotonic_revision_reduces_error`）。 | 方程 (5) 中 VJP 零空间正交冲突 $(I-P_\perp)\Delta S_{\mathrm{raw}} \neq 0$ 直接生成未完成张力 $c^{\mathrm{open}}$；方程 (3) 沉默门在 $C_{\mathrm{full}}$ 过高时合法保持沉默；关联矩阵支持局部擦除与非单调改写。 |
-| **[V0 Block D](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean)** | 多实现合同、预测一致不等于真理（`B13`）、反馈环不自动可存活（`B14`）、复用摊还交叉与超幂律逃逸（`T7`、`B16`）。 | 方程 (3) 用分歧互信息防回音室自嗨（回应 `B13/B14`）；方程 (6) 与多跳向单跳折叠实测含发现与维护损耗的完整成本斜率 $\hat\gamma$。 |
-| **[V1D](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1D_ChangeAlgebraAndLearning.lean)** | 变化导数复合与价值信用回拉（`ChangeDeriv.comp`、`pullbackCredit_comp`）。 | 直接体现为 GDN 状态转移半群上的软 Bellman 价值拉回（方程 4）与 VJP 保护键拉回（方程 5）对偶。 |
-| **[V9 ActiveProbe & EvidenceEdit & ChangeCost](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean)** | 区分性探针破除平局（`chosen_separates`）、不可辨识下界、状态改动物理单元下界（`changed_cells_lower_bound`）。 | 方程 (3) 将离散二元世界区分提升为连续分布的条件互信息 $I(H;E\mid S_t,r,\ell)$，并通过方程 (4) Doob $h$-变换从原生词表直接涌现问句，**正式解除 `V9_ActiveProbe` 依赖外部预设 `menu : List Q` 的限制**。 |
-| **[V11 ProtocolBridge（不可辨识定理）](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V11_ProtocolBridge.lean)** | 相同许可轨迹下不存在万能被动解析器（`same_transcript_no_universal_resolver`）。 | 新身体主动干预必要性的严格证明基石，直接指导六组对照实验设计。 |
-| **[V12 GoalDirectedTool](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V12_GoalDirectedTool.lean)** | 作用域与预算内的条件行动计划（`Plan.defer` / `Plan.step a k`），仅亲见的实收目标才算成功（`success_is_observed_scoped_and_paid`）。 | 直接对应 `IDLE/沉默` 与 `ACT(id, r*) -> DO(re=id, r*)` 实收驱动的在线后继展开。 |
-| **[V13 ShadowActionContract](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V13_ShadowActionContract.lean)** | 神经表示只产出行动提案（`Proposal`），授权与真实事实独立于提案器（`live_dispatch_is_disabled`）。 | 内部预演推进均在临时状态副本（影子态）中进行，唯有经过界膜真实派发并收回签名回执的事件才推进活状态与持久事实账。 |
+| **[V0 Core](../CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md) & [Block A](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean)** | 开放因果过程、观测等价不蕴含干预等价（`B5` `obs_eq_not_implies_do_eq`）、顺序组合误差界。 | 界膜物理区分被动 `OBS` 与主动 `ACT -> DO`；闭环体检强制采用同身体“在线主动交互 vs 离线被动回放 vs 打乱行动—回执配对”反事实探针，剥离词频共现与真实干预效应。 |
+| **[V0 Block C](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean)** | 局部拼接冲突触发未知掩码、高成本否决取证（`contradiction_not_implies_positive_value`）、非单调修订降低误差（`B3` `nonmonotonic_revision_reduces_error`）。 | 方程 (5) 中零空间正交冲突与容量截断残差直接转化为未完成张力 $c^{\mathrm{open}}$；方程 (3) 沉默门在 $C_{\mathrm{full}}$ 过高时合法沉默；增量写入支持局部非单调覆盖。 |
+| **[V0 Block D](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean)** | 多实现合同、预测一致不等于真理（`B13`）、反馈环不自动可存活（`B14`）、复用摊还交叉与条件性超幂律逃逸（`T7`、`B16`）。 | 方程 (3) 用竞争假设分歧度防范回音室自证（回应 `B13/B14`）；方程 (6) 与 §1.6 负熵通量 $\mathcal J_{\mathrm{neg}}$ 联合约束复用摊还，不宣称无条件永久突破容量硬界。 |
+| **[V1D](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1D_ChangeAlgebraAndLearning.lean)** | 变化导数复合与价值信用回拉（`ChangeDeriv.comp`、`pullbackCredit_comp`）。 | 在连续 GDN 状态转移半群上具体化为行动侧软 Bellman 势伴随拉回（方程 4）与学习侧有界秩 VJP 保护键拉回（方程 5）的对偶。 |
+| **[V9 ActiveProbe & EvidenceEdit & ChangeCost](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean)** | 区分性探针破除平局（`chosen_separates`）、不可辨识下界（`indistinguishable_no_universal_discovery`）、状态改动单元下界（`changed_cells_lower_bound`）。 | 方程 (3)–(4) 以连续分歧互信息配合 Doob $h$-变换从原生词表涌现提问，**在架构上解除了 `V9_ActiveProbe` 对外部预置候选列表 `menu : List Q` 的依赖**；同时统计可辨识性仍严格受 `V9` 信息论下界约束（环境回执本身无区分度时合法保持未知）。 |
+| **[V11 ProtocolBridge（不可辨识定理）](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V11_ProtocolBridge.lean)** | 相同许可轨迹下不存在万能被动解析器（`same_transcript_no_universal_resolver`）。 | 新身体必须保有主动干预闭环的严格理论依据，直接支撑第四章配对反事实体检探针。 |
+| **[V12 GoalDirectedTool](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V12_GoalDirectedTool.lean)** | 作用域与预算内的条件行动计划（`Plan.defer` / `Plan.step a k`），仅亲见的实收目标才算成功（`success_is_observed_scoped_and_paid`）。 | 对应合法沉默（`IDLE`）与受预算约束的 `ACT(id, r*) -> DO(re=id, r*)` 实收驱动演化。 |
+| **[V13 ShadowActionContract](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V13_ShadowActionContract.lean)** | 神经表示只产出行动提案（`Proposal`），授权与真实事实独立于提案器（`live_dispatch_is_disabled`）。 | 内部空白拍重入与发问倾向仅构成提案与内部推演，唯有跨过界膜真实派发并收回外部签名回执的事件才计入真实因果证据。 |
 
 ### 3.2 第二梯队：局部机制已桥接，尚待深化的半接通区（Partially Bridged）
 
-| 版本与模块 | 已接通部分 | 尚未完全接通的缺口（何时回查补强） |
+| 版本与模块 | 已满足或对齐的部分 | 尚未接通的缺口（何时回查补强） |
 |---|---|---|
-| **[V0 Block B（结构化时间压缩）](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean)** | 已遵循独立信息读取下界（`B12`）与跨时距按事件身份取回条件重算（事件磁盘年龄不占在线递推长度）。 | 非交换动力学的 $O(\log n)$ 二进制幂跳步（`AffineMod`）尚未在原生 GDN 权重中实现内生多尺度折叠。**当长周期节律推演需要跨越上千空白拍而无需逐步空转时，回此模块构造 GDN 转移半群的对数跳步器。** |
+| **[V0 Block B（结构化时间压缩）](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean)** | 严格恪守 `B12` 有限状态容量与独立信息读取下界，并以 $S_t$ 内的关联键 $k_{\mathrm{act}(id)}$ 实现 $O(1)$ 跨时距重激活（不随时间跨度增加计算长度）。 | 非交换动力学的 $O(\log n)$ 二进制幂跳步（`AffineMod`）尚未在原生 GDN 权重中实现内生多尺度折叠。**当长周期节律推演需要跨越上千空白拍而超出有界步数 $M_{\max}$ 时，回此模块构造 GDN 转移半群的对数跳步器。** |
 | **[V1 / V1B / V1C（QBS 与溯因反事实）](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1C_AbductiveCounterfactual.lean)** | 已将连续状态转换与随机观测核纳入概率与干预（Level 2 $\operatorname{do}$）区分框架。 | 共享外生噪声下的个体级事后**溯因—干预—预测反事实**（Level 3，`B6` `do_eq_not_implies_cf_eq`）尚未在单一 GDN 状态中显式分离外生隐变量后验 $\mu_\Xi(\mathrm d\omega \mid e)$。**当需要对单次历史特定交互做精确事后复盘（“刚才如果换一句问法，当时心情下的妈妈会怎么答”）时，从 `V1C_AbductiveCounterfactual` 引入外生残差锚定。** |
 | **[V2 / V3 / V4 / V7 / V8 Beck（偏计算与非归一化统计）](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V4_StatisticalBind.lean)** | 行动账本已显式保留 `pending / expired` 未决态，不把超时无回复当成零值事实。 | 语言与预测头使用的 `softmax` 仍默认总概率归一化为 1，容易混淆“高确定性的均匀随机噪声”与“预算耗尽未算完的偏计算失败（`U02`）”。**当发现身体在算力受限或陌生域上强行自信瞎猜时，从 `V2_FiniteProbabilisticPartiality` 与 `V8_PartialProbabilityBeck` 引入显式未定质量（sub-probability / sink mass）通道。** |
 
@@ -254,7 +271,7 @@ $$
    - **主动接触的分歧功率与自然淘汰率**：自主发出的界膜接触是否真正落在竞争解释预测分歧处（$I(H; E \mid A) > 0$），能否借真实回执驱动错误假设的对数似然比持续衰减，而非落入自我印证回音室或词频共现；
    - **因果—语言跨纤维迁移度与斑图分化度**：一次真实回执引起的因果修订能否同步辐射至未见过的同义语言表达簇 $\mathcal L_\xi(c)$，内部关联结构是否从弥散散沙态自发破缺出边界清晰的模块化簇斑图；
    - **行动完整闭合度与理性沉默率**：从内生未完成张力、收件端口绑定、语言涌现到真实回执归属是否严丝合缝成同一件事，面对高熵零价值诱饵或过高打扰成本时能否稳定保持沉默；
-   - **完整成本下的有效认知转化率**：计入推演、交互、重算与维护全链条代价后，既有认识是否真实加快了后续获取与利用独立新信息的效率（$dN_{\mathrm{eff}}/dB$）。
+   - **完整成本下的有效认知转化率与有效负熵通量（$\mathcal J_{\mathrm{neg}}$）**：严格恪守 §1.6 的 **$O(1)$ 终身状态算力约束**与 **30M 级身体 `< 3 GB` 在线显存红线**；计入推演、交互与维护全链条代价后，核验既有认识是否真实提升了单位完整成本转化率（$dN_{\mathrm{eff}}/dB$）以及单位物理时间消化负熵并结出更优因果结构的有效负熵通量（$\mathcal J_{\mathrm{neg}} = \Delta N_{\mathrm{eff}}/\Delta t_{\mathrm{wall}}$）。
 4. **整圈共轭演化，拒绝 Toy 降级与线性拼装**：
    - **绝不靠简化 Toy“先听真响”**：脱离真实连续语言身体去搭玩具沙盒，极易诱导为了短期跑通而偷懒降级、掩盖真实语言流与连续权重耦合中的核心矛盾。
    - **绝不按模块化流水线“逐级焊重甲”**：强耦合生命体就像一个活人——如果孤立地先打造一副沉重坚固的铠甲（如极强的保护约束或复杂的单点规划器）直接套在尚未练出相应肌肉的身体上，铠甲本身没问题、人本身也没问题，但两者没有在运动中协同生长，结果不是 `1+1 > 2`，而是互相拖累、寸步难行。一切机制升级必须从一开始就放在**完整的最小活闭环**中按比例共轭调谐，让“保护（金）”、“生发（木）”、“消化（水）”与“接触（火）”像骨骼与肌肉一样同步长出力量。
@@ -288,3 +305,4 @@ flowchart TD
 #### 3. 工具箱的按需同化、代谢瘦身与形式化伴随沉淀
 - **机制的自然新陈代谢**：每当通过工具箱引入或改进一项耦合机制（例如用多跳向单跳折叠压缩高频推演链，或从第三章 §3.2/§3.3 按真实瓶颈调入 `Block B` 对数时间跳步、`V1C` 个体溯因残差、`V5/V6/V8` 受限闭包核、`V10/V11` 新工具协议适配），必须同时满足两条铁律——① 该机制与全身既有动力学共轭配合产生整圈净增益（`1+1 > 2`）；② 立即物理删除被该机制自然覆盖的旧计算路径或临时拐杖，让身体越演化越精炼，而非越叠越重。
 - **数学与身体的双向校准**：Lean 4 形式化不再作为排在线性末尾的“第三阶段收尾工程”，而是作为伴随闭环迭代的校准尺——凡在真实身体整圈演化中站稳脚跟的核心耦合律，随时抽提其精确前提写入 `lean/CGBAxioms/` 检验无矛盾与边界（保持零非基础公理）；凡实盘反例击穿了某条候选数学假设，立即回修第一章候选方程，使理论、数学与活身体在螺旋循环中生生不息地共同生长。
+- **研究闭环与生命体自身 RSI 闭环的自举同构（鸡生蛋过渡）**：上述“真实世界接触 $\to$ 暴露自身耦合障碍 $\to$ 反事实探针因果求证 $\to$ 合法结构调整与状态运输 $\to$ 以新身体重新接触世界”的实行路线，与 `V0–V13`（及[因果质料与生成代谢原理第八章](../CGB_CAUSAL_MATTER_AND_GENERATIVE_METABOLISM_20261207.md)）所刻画的递归自我改进（RSI）闭环 $(b_t, x_t) \xrightarrow{e_t} (b_{t+1}, x_{t+1})$ 具有**完全相同的因果范式**。面对新身体尚未长出完整自我建模与合法结构自编辑能力前的“鸡生蛋”自举难题，初期由我们（研究者与共研 AI）在外部代行这一闭环；随着统一因果质料逐渐成熟并按需接通 `V5–V10` 的高阶自我认识与受控结构迁移能力，执行这一闭环的主体将自然、平滑地从研究者移交给梦漓自身——**执行主体随生长交接，而闭环演化范式自始至终保持同一**。
