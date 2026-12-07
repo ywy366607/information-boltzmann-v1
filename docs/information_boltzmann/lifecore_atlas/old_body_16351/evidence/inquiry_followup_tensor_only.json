@@ -1,0 +1,192 @@
+{
+  "cycle": 16351,
+  "episodes": 8100,
+  "scope_changed": 2917,
+  "per_rule_shift_changed": 2917,
+  "aggregate_shift_changed": 2917,
+  "winner_changed": 148,
+  "native_inquiry_checks": 103,
+  "examples": [
+    {
+      "episode": 58,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    },
+    {
+      "episode": 60,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    },
+    {
+      "episode": 64,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    },
+    {
+      "episode": 1234,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    },
+    {
+      "episode": 1307,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    },
+    {
+      "episode": 1403,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    },
+    {
+      "episode": 1479,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    },
+    {
+      "episode": 1607,
+      "forecast": "disc_rel:43",
+      "inquiry": "disc_rel:3"
+    }
+  ],
+  "factual_witness": {
+    "episode": 24,
+    "old": {
+      "events": [
+        {
+          "id": "disc_rel:45",
+          "event": "counterexample_split",
+          "reversal_count": 1,
+          "status": "active"
+        },
+        {
+          "id": "disc_rel:47",
+          "event": "counterexample_split",
+          "reversal_count": 1,
+          "status": "active"
+        }
+      ],
+      "updated": {
+        "disc_rel:3": {
+          "post_uses": 154,
+          "cumulative_post_gain": 1.5170470755547285,
+          "reversal_count": 12,
+          "status": "active"
+        },
+        "disc_rel:17": {
+          "post_uses": 86,
+          "cumulative_post_gain": 0.018648799508810043,
+          "reversal_count": 24,
+          "status": "active"
+        },
+        "disc_rel:25": {
+          "post_uses": 59,
+          "cumulative_post_gain": 0.08436561934649944,
+          "reversal_count": 15,
+          "status": "active"
+        },
+        "disc_rel:30": {
+          "post_uses": 48,
+          "cumulative_post_gain": 0.09693076275289059,
+          "reversal_count": 9,
+          "status": "active"
+        },
+        "disc_rel:34": {
+          "post_uses": 33,
+          "cumulative_post_gain": 0.011117428541183472,
+          "reversal_count": 13,
+          "status": "active"
+        },
+        "disc_rel:39": {
+          "post_uses": 18,
+          "cumulative_post_gain": 0.16009612753987312,
+          "reversal_count": 1,
+          "status": "active"
+        },
+        "disc_rel:43": {
+          "post_uses": 7,
+          "cumulative_post_gain": 0.035612400621175766,
+          "reversal_count": 0,
+          "status": "active"
+        },
+        "disc_rel:45": {
+          "post_uses": 5,
+          "cumulative_post_gain": 0.034414125606417656,
+          "reversal_count": 1,
+          "status": "active"
+        },
+        "disc_rel:47": {
+          "post_uses": 1,
+          "cumulative_post_gain": -0.0027439482510089874,
+          "reversal_count": 1,
+          "status": "active"
+        }
+      }
+    },
+    "guarded": {
+      "events": [
+        {
+          "id": "disc_rel:45",
+          "event": "counterexample_split",
+          "reversal_count": 1,
+          "status": "active"
+        },
+        {
+          "id": "disc_rel:47",
+          "event": "counterexample_split",
+          "reversal_count": 1,
+          "status": "active"
+        }
+      ],
+      "updated": {
+        "disc_rel:3": {
+          "post_uses": 154,
+          "cumulative_post_gain": 1.5170470755547285,
+          "reversal_count": 12,
+          "status": "active"
+        },
+        "disc_rel:17": {
+          "post_uses": 86,
+          "cumulative_post_gain": 0.018648799508810043,
+          "reversal_count": 24,
+          "status": "active"
+        },
+        "disc_rel:25": {
+          "post_uses": 59,
+          "cumulative_post_gain": 0.08436561934649944,
+          "reversal_count": 15,
+          "status": "active"
+        },
+        "disc_rel:30": {
+          "post_uses": 48,
+          "cumulative_post_gain": 0.09693076275289059,
+          "reversal_count": 9,
+          "status": "active"
+        },
+        "disc_rel:34": {
+          "post_uses": 33,
+          "cumulative_post_gain": 0.011117428541183472,
+          "reversal_count": 13,
+          "status": "active"
+        },
+        "disc_rel:39": {
+          "post_uses": 18,
+          "cumulative_post_gain": 0.16009612753987312,
+          "reversal_count": 1,
+          "status": "active"
+        },
+        "disc_rel:45": {
+          "post_uses": 5,
+          "cumulative_post_gain": 0.035153089091181755,
+          "reversal_count": 1,
+          "status": "active"
+        },
+        "disc_rel:47": {
+          "post_uses": 1,
+          "cumulative_post_gain": -0.004176504909992218,
+          "reversal_count": 1,
+          "status": "active"
+        }
+      }
+    }
+  }
+}

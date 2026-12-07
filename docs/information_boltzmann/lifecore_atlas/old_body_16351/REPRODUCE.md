@@ -8,6 +8,7 @@
 | 原生 CPU 槽位反事实 | [来源方原生脚本](tools/replay_slots.py) / [来源方提交的实际结果](evidence/slot_replay_native_supplied.json) | 加载发布身体模型、核验 3 个资产哈希，固定一切仅设失效规则槽为 -1；另测删除整条记录作为不同干预 | 终点回读不等于按历史状态重演，也不测 GPU 或端到端闭环 |
 | 独立 CPU 张量反事实 | [本次整合张量复核](tools/replay_slots_tensor_only.py) / [复跑 JSON](evidence/slot_replay_tensor_only.json) | 受限载入张量，在固定输入上从锁定源码提取原求值入口，小块或整批比较，验证现象不依赖单一种恢复方式 | 不加载完整身体；不以两种运行方式逐样本相同为先验 |
 | 统一交互提案原型 | [离线脚本](tools/mengli_contact_cut_16351.py) / [实盘日志复跑摘要](evidence/contact_shadow.json) | 精确整组对象匹配、固定历史路由，区分已有匹配草稿与必须重拟；验证作用域和回执身份的单元测试 | 没有反事实路由分数，没有重发行动，也没有学会新的证据估价；不属于默认执行路径 |
+| 求证与事实修订补充 | [原生脚本](tools/inquiry_followup_native.py) / [来源结果](evidence/inquiry_followup_native_supplied.json)；[独立张量脚本](tools/replay_inquiry_tensor_only.py) / [复跑结果](evidence/inquiry_followup_tensor_only.json) | 匹配相同的 `(s,s)` 输入，以写入守卫消除门控未通过时的清槽，比较逐规律轨迹及首选规律；在内存副本重放 `episode:24` 的事实更新 | 不同于仅屏蔽十条失效规则的实验；不改变身体，不派发求证，不解决有效规则共享槽 |
 
 此前的 DynaYaRN 是留存和读取的机制探针，不能证明实盘首因是 GDN 衰减；AGOM/自编辑有限见证是候选质料的研究支线，并非旧存档上的接入；若干影子补丁和本地微基准只用于缩小问题，不随这次审阅并入运行代码。这里收录的是能改变改造决策的证据，而非把未采用实验全部翻成默认实现。
 
@@ -40,3 +41,17 @@ PYTHONPATH=. python /path/to/old_body_16351/tools/replay_slots.py \
     --checkpoint /path/to/last.pt --archive /path/to/archive.sqlite \
     --logs /path/to/mengli_16351_logs_and_metadata.zip --out /tmp/mengli_native.json
 ```
+
+## 4. 补充：同一轨迹跨越预测、求证和事实修订
+
+原生路线与第 3 节的参数相同，只把脚本换成 `tools/inquiry_followup_native.py`，输出换为 `inquiry_followup.json`。仅对经过该脚本三项固定哈希核对且你信任的发布制品使用原生完整反序列化。
+
+张量路线沿用第 2 节的目录、锁定源码和受限载入；脚本从同目录的 `replay_slots_tensor_only.py` 复用载入与哈希核验。
+
+```bash
+cd /path/to/replay-inputs
+PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" MENGLI_CHECKPOINT=/path/to/last.pt \
+  python /path/to/old_body_16351/tools/replay_inquiry_tensor_only.py /path/to/archive.sqlite
+```
+
+复算对照：8,100 条 / 2,917 作用域差异 / 2,917 逐规律偏移差异 / 148 首选差异 / 103 原求证入口点验；事实见证分别核对写入 ID、切域事件与收益容差，而不是只比一个事件列表。张量复算的慢预测头按照锁定源码 [LatentNavigationV2](https://github.com/ywy366607/information-boltzmann-v1/blob/731365146bdf95359a62cb24a5fd50581545a800/scripts/ib_local/latent_navigation_v2.py#L234-L247) 恢复线性→SiLU→线性。副本时钟仅填入本地切域记录，不纳入跨实现比较。
