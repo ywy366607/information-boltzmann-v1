@@ -1,0 +1,62 @@
+{
+  "source_cycle": 16351,
+  "source_outbox_sha256": "2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb",
+  "source_outbox_bytes": 895928,
+  "source_checkpoint_sha256": "7993fa172d7558248485c14f3c56bcfb1a9cde879dfc75bd052186e93db2d891",
+  "actual_transport_replay": {
+    "dispatches": 59,
+    "receipts": 59,
+    "receipt_bytes": 39445,
+    "actual_parameter_writes": 59
+  },
+  "open_continuation_witness": {
+    "action": "action:1233",
+    "dispatch": 171,
+    "body_edit": 173,
+    "generator_before": 172,
+    "generator_after": 175,
+    "isolated_coordinates_removed": 8,
+    "state_before": 40,
+    "state_after": 32,
+    "same_continuation_prior": 7.450580596923828e-09,
+    "same_conditional_forecast": 1.4901161193847656e-08,
+    "pending_at_edit": true,
+    "root_before_receipt": 175,
+    "root_after_receipt": 180,
+    "reply_retained_order": true,
+    "reply_points_to_original": true,
+    "duplicate_is_noop": true,
+    "updated_recurrent_weights": 0.00024544447660446167
+  },
+  "nested_process": {
+    "outer": 362,
+    "inner": 361,
+    "retained_ancestry": true,
+    "matches_three_source_spans": true,
+    "compiled_term": 363,
+    "replaced_nested_evaluation": true,
+    "compilation_kept_causal_identity": true,
+    "entered_live_body": true,
+    "changed_recurrent_activity": true
+  },
+  "persistent_restore_exact": true,
+  "integrity": {
+    "quick_check": "ok",
+    "foreign_key_violations": 0,
+    "nodes": {
+      "body": 120,
+      "compiled": 1,
+      "composition": 2,
+      "dispatch": 59,
+      "genesis": 1,
+      "kernel": 61,
+      "part": 60,
+      "recall": 1,
+      "resume": 59,
+      "rewrite": 1
+    },
+    "body": 365,
+    "body_sha256": "97b4eade4b4f507a689292da2a1028e6644fad3e6235ffdf3e87141193841005"
+  },
+  "native_draft_destination": "book"
+}
