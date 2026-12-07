@@ -1,5 +1,6 @@
 """Regression tests for the causal body transition, including native writes."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -156,3 +157,48 @@ def test_generator_replacement_transports_learning_and_reduces_live_state():
     assert b.activity.numel() == 8 and before.activity.numel() == 11
     for name in ("embed", "recur", "readout", "bias", "activity"):
         torch.testing.assert_close(getattr(a, name), getattr(b, name), atol=2e-7, rtol=0)
+
+
+def test_prepared_action_cannot_be_rebound_to_another_actor(tmp_path: Path):
+    from dataclasses import replace
+
+    with Body(tmp_path / "body.sqlite", ports=("mother", "book")) as body:
+        for ix, payload in enumerate((b"It is on the table.", b"It is near the book.")):
+            body.apply(Contact(str(ix), (Proposal(body.root, "mother", b"Where is it?"),), str(ix)))
+            body.apply(ReplyPart(str(ix), str(ix), "mother", payload))
+        native = body.process().open("mother", b"Where should I put it?", body.root)
+        assert native.scope.editors[0].prefix == b"It "
+        assert native.scope.editors[0].counterexample is None
+        impossible = replace(native, recipient="book")
+        frozen = body.integrity()
+        with pytest.raises(InvalidTransition, match="prepared continuation"):
+            body.apply(Contact("new", (impossible,), "attestation"))
+        assert body.integrity() == frozen
+        body.apply(Contact("new", (native,), "attestation"))
+        with pytest.raises(InvalidTransition, match="not a destination"):
+            body.apply(ReplyPart("unrelated", "new", "book", b"A calculator result."))
+
+
+def test_open_request_keeps_its_revision_law_across_learning_and_lowering(tmp_path: Path):
+    from unittest.mock import patch
+
+    from scripts.ib_local.open_causal_body.body import LowerProcess
+    from scripts.ib_local.open_causal_body.process import Closure
+
+    path = tmp_path / "body.sqlite"
+    with Body(path, ports=("mother",)) as body:
+        body.apply(Contact("earlier", (Proposal(body.root, "mother", b"Where does it go?"),), "earlier"))
+        for ix, payload in enumerate((b"It is on the table.", b"It is near the book.")):
+            key = f"later:{ix}"
+            body.apply(Contact(key, (Proposal(body.root, "mother", b"Where is it?"),), key))
+            body.apply(ReplyPart(key, key, "mother", payload))
+        assert body.process().scope("mother").editors[0].counterexample is None
+        body.apply(LowerProcess(body.root))
+    with patch.object(Closure, "bind_editors", side_effect=AssertionError("retired")), Body(path) as body:
+        payload = b"It is here."
+        returned, = body.apply(ReplyPart("old-reply", "earlier", "mother", payload))
+        accepted = json.loads(body._entry(returned.completed)["info"])
+        assert accepted["executor"] == "indexed"
+        assert accepted["used_editor"] is None  # Rule did not exist when this action was issued.
+        assert accepted["write_target_bytes"] == len(payload)
+        assert body.process().scope("mother").editors[0].counterexample is None

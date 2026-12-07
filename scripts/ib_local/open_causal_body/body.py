@@ -5,13 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
 import torch
 
-from .generator import CALL, END, READ, RECALL, REPLY, SELF, Generator, frame
+from .generator import END, READ, RECALL, REPLY, SELF, Generator, frame
+from .process import Closure, Process, Receipt, Request, Revision, Scope
 
 
 class InvalidTransition(ValueError):
@@ -30,7 +31,7 @@ class Contact:
     """A transport-attested enactment, not a speculative proposal."""
 
     key: str
-    manifest: tuple[Proposal, ...]
+    manifest: tuple[Proposal | Request, ...]
     witness: str
 
 
@@ -68,6 +69,13 @@ class ReplaceGenerator:
 
 
 @dataclass(frozen=True)
+class LowerProcess:
+    """Retire the interpreter for the current open process."""
+
+    basis: int
+
+
+@dataclass(frozen=True)
 class Compose:
     """Build a read-only byte-producing term from earlier process results."""
 
@@ -86,7 +94,7 @@ class Recall:
     byte_budget: int
 
 
-Change = Contact | Observation | ReplyPart | Withdraw | ReplaceGenerator | Compose | Compile | Recall
+Change = Contact | Observation | ReplyPart | Withdraw | ReplaceGenerator | LowerProcess | Compose | Compile | Recall
 
 
 @dataclass(frozen=True)
@@ -151,10 +159,6 @@ def _key(kind: str, identity: str) -> str:
     return f"{kind}:{identity}"
 
 
-def _condition(port: str, payload: bytes) -> list[int]:
-    return frame(CALL, port, payload) + [REPLY, *port.encode("utf-8"), 0]
-
-
 def _digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -192,9 +196,10 @@ class Body:
                     raise ValueError("a new body needs distinct membrane addresses")
                 initial = Generator.born(width, reserve, seed)
                 kernel = self._kernel(initial)
+                process = self._save_process(Closure())
                 genesis = self._append(
                     "genesis", info={"ports": ports, "chunk": chunk, "rate": rate},
-                    payload=initial.activity.numpy().tobytes(), parents=(("generator", kernel),),
+                    payload=initial.activity.numpy().tobytes(), parents=(("generator", kernel), ("process", process)),
                 )
                 self._db.execute("INSERT INTO active_body VALUES(1,?)", (genesis,))
             genesis_row = self._db.execute("SELECT info FROM occurrence WHERE kind='genesis'").fetchone()
@@ -267,11 +272,47 @@ class Body:
         return self._append("kernel", identity=key, payload=data,
                             parents=() if cause is None else (("cause", cause),))
 
-    def _install(self, root: int, cause: int, step: Generator) -> int:
+    def _process_ref(self, root: int) -> int | None:
+        return next((ref for role, ref in self.parents(root) if role == "process"), None)
+
+    def process(self, occurrence: int | None = None) -> Process:
+        ref = self._process_ref(self.root if occurrence is None else occurrence)
+        # A 330aa19 root can be read as a term with an empty editor environment.
+        return Closure() if ref is None else Process.decode(json.loads(self._entry(ref)["payload"]))
+
+    def _save_process(self, term: Process, parents: tuple[tuple[str, int], ...] = ()) -> int:
+        data = json.dumps(term.encode(), sort_keys=True).encode("utf-8")
+        return self._append("process", payload=data, info={"representation": term.kind}, parents=parents)
+
+    def _following_process(self, root: int, resume: int, revision: Revision) -> int:
+        old = self._process_ref(root)
+        dependencies = [("receipt", resume)]
+        if old is not None:
+            dependencies.append(("previous_process", old))
+        evidence = dict.fromkeys(
+            ref
+            for edit in (revision.introduced, *revision.narrowed)
+            if edit is not None
+            for ref in (*edit.support, edit.counterexample)
+            if ref is not None
+        )
+        for ref in evidence:
+            occurrence = self._identified(ref)
+            if occurrence is None or occurrence["kind"] != "resume":
+                raise InvalidTransition("an editor refers to unobserved evidence")
+            if occurrence["id"] != resume:
+                dependencies.append(("editor_support", occurrence["id"]))
+        return self._save_process(revision.following, tuple(dependencies))
+
+    def _install(self, root: int, cause: int, step: Generator, *, process_ref: int | None = None) -> int:
         kernel = self._kernel(step, cause)
+        if process_ref is None:
+            process_ref = self._process_ref(root)
+        if process_ref is None:
+            process_ref = self._save_process(Closure())
         ref = self._append(
             "body", payload=step.activity.numpy().tobytes(),
-            parents=(("previous", root), ("cause", cause), ("generator", kernel)),
+            parents=(("previous", root), ("cause", cause), ("generator", kernel), ("process", process_ref)),
         )
         self._db.execute("UPDATE active_body SET term=? WHERE singleton=1", (ref,))
         return ref
@@ -299,6 +340,8 @@ class Body:
                 return self._withdraw(change, root)
             case ReplaceGenerator():
                 return self._replace(change, root)
+            case LowerProcess():
+                return self._lower(change, root)
             case Compose():
                 return self._compose(change, root)
             case Compile():
@@ -312,10 +355,11 @@ class Body:
         if proposal.recipient not in self._ports:
             raise InvalidTransition("unknown membrane address")
         _utf8(proposal.payload)
-        return self.generator(proposal.basis).read(_condition(proposal.recipient, proposal.payload)).logits()
+        call = self.process(proposal.basis).open(proposal.recipient, proposal.payload, proposal.basis)
+        return self.generator(proposal.basis).read(call.condition).logits()
 
     @torch.no_grad()
-    def propose(self, *, max_bytes: int = 80) -> Proposal | None:
+    def propose(self, *, max_bytes: int = 80) -> Request | None:
         """Generate one address–expression pair, or end without acting.
 
         Only the membrane's addresses constrain the prefix. Every choice,
@@ -355,7 +399,7 @@ class Body:
         while out:
             try:
                 out.decode("utf-8")
-                return Proposal(root, recipient, bytes(out))
+                return self.process(root).open(recipient, bytes(out), root)
             except UnicodeDecodeError as err:
                 del out[err.start:]
         return None
@@ -371,21 +415,30 @@ class Body:
             raise InvalidTransition("unknown enactment address")
         if not change.witness:
             raise InvalidTransition("a transport attestation is required for enactment")
-        info = {
-            "manifest": [[p.recipient, p.payload.hex(), p.basis] for p in manifest],
-            "transport": change.witness,
-        }
+        manifest_key = [[p.recipient, p.payload.hex(), p.basis] for p in manifest]
         old = self._identified(key)
         if old is not None:
-            if json.loads(old["info"]) != info:
+            recorded = json.loads(old["info"])
+            original = recorded.get("manifest")
+            if original is None:
+                original = [row[:3] for row in recorded["continuations"]]
+            if original != manifest_key or recorded["transport"] != change.witness:
                 raise InvalidTransition("one action identity cannot name a different proposal")
             return Reduction(old["id"], root, duplicate=True)
         if any(p.basis != root for p in manifest):
             raise InvalidTransition("enactment must use the body version that formed it")
         for p in manifest:
             _utf8(p.payload)
+        term = self.process(root)
+        calls = []
+        for offered in manifest:
+            call = term.open(offered.recipient, offered.payload, offered.basis)
+            if isinstance(offered, Request) and offered != call:
+                raise InvalidTransition("the enacted action would change its prepared continuation")
+            calls.append(replace(call, action=change.key))
+        info = {"transport": change.witness, "continuations": [call.encode() for call in calls]}
         action = self._append("dispatch", identity=key, info=info, parents=(("issued_in", root),))
-        tokens = [token for p in manifest for token in frame(SELF, p.recipient, p.payload)]
+        tokens = [token for call in calls for token in call.utterance]
         generator = self.generator(root)
         # Historical or live delivery is a self-heard effect. An enactment
         # does not automatically certify its wording as a positive target.
@@ -405,17 +458,31 @@ class Body:
         )
         return Reduction(event, self._install(root, event, generator))
 
-    def _contact(self, key: str, port: str) -> tuple[sqlite3.Row, bytes, int]:
+    def _contact(self, key: str, port: str) -> tuple[sqlite3.Row, Request]:
         action = self._identified(_key("action", key))
         if action is None:
             raise InvalidTransition("no such enacted call")
-        for recipient, payload, basis in json.loads(action["info"])["manifest"]:
-            if recipient == port:
-                return action, bytes.fromhex(payload), basis
+        info = json.loads(action["info"])
+        if "continuations" in info:
+            for encoded in info["continuations"]:
+                if encoded[0] == port:
+                    program = self._process_ref(encoded[2])
+                    scope = Scope() if program is None else Process.read_snapshot(
+                        json.loads(self._entry(program)["payload"]), port
+                    )
+                    request = Request.decode(encoded, scope)
+                    if request.action != key:
+                        raise InvalidTransition("a suspended request cannot change its issuing action")
+                    return action, request
+        else:
+            # Import the typed boundary of an already dispatched 330aa19 call.
+            for recipient, payload, basis in info["manifest"]:
+                if recipient == port:
+                    return action, Closure().open(port, bytes.fromhex(payload), basis, action=key)
         raise InvalidTransition("source was not a destination of this actual action")
 
     def terminal(self, contact: str, recipient: str) -> int | None:
-        action, _, _ = self._contact(contact, recipient)
+        action, _ = self._contact(contact, recipient)
         row = self._db.execute(
             "SELECT id FROM occurrence WHERE contact=? AND port=? AND kind IN ('resume','withdraw')",
             (action["id"], recipient),
@@ -423,7 +490,7 @@ class Body:
         return None if row is None else row["id"]
 
     def _withdraw(self, change: Withdraw, root: int) -> Reduction:
-        action, _, _ = self._contact(change.contact, change.recipient)
+        action, _ = self._contact(change.contact, change.recipient)
         if not change.reason or self.terminal(change.contact, change.recipient) is not None:
             raise InvalidTransition("withdrawal needs a reason and an open continuation")
         ref = self._append(
@@ -433,7 +500,7 @@ class Body:
         return Reduction(ref, root, completed=ref)
 
     def _resume(self, change: ReplyPart, root: int) -> Reduction:
-        action, payload, basis = self._contact(change.contact, change.source)
+        action, call = self._contact(change.contact, change.source)
         if not 0 <= change.index < change.total:
             raise InvalidTransition("fragment is outside its declared receipt")
         key = _key("observation", change.key)
@@ -479,15 +546,47 @@ class Body:
             )
             generator = self.generator(root).read(heard)
             return Reduction(fragment, self._install(root, late, generator), completed=late)
+        identity = _key("reply", json.dumps((change.contact, call.recipient)))
+        active = self.process(root)
+        def previous(reference: str) -> bytes:
+            occurrence = self._identified(reference)
+            if occurrence is None or occurrence["kind"] != "resume" or occurrence["port"] != call.recipient:
+                raise InvalidTransition("a generated editor needs evidence from its own open port")
+            return occurrence["payload"]
+
+        revision = active.resume(call, Receipt(change.contact, change.source, identity, reply), previous)
         resume = self._append(
-            "resume", payload=reply, parents=parents,
+            "resume", identity=identity, payload=reply, parents=parents,
+            info={
+                "executor": active.kind,
+                "used_editor": None if revision.editor is None else revision.editor.encode(),
+                "introduced_editor": None if revision.introduced is None else revision.introduced.encode(),
+                "narrowed_editors": [editor.encode() for editor in revision.narrowed],
+                "write_target_bytes": len(revision.target) - 1,
+            },
             contact=action["id"], port=change.source,
         )
+        next_process = None
+        if revision.following is not active:
+            next_process = self._following_process(root, resume, revision)
         generator = self.generator(root).assimilate(
-            heard, condition=_condition(change.source, payload), outcome=[*reply, END],
-            condition_basis=self.generator(basis), chunk=self._chunk, rate=self._rate,
+            revision.heard, condition=revision.condition, outcome=revision.target,
+            condition_basis=self.generator(call.basis), chunk=self._chunk, rate=self._rate,
         )
-        return Reduction(fragment, self._install(root, resume, generator), completed=resume)
+        body = self._install(root, resume, generator, process_ref=next_process)
+        return Reduction(fragment, body, completed=resume)
+
+    def _lower(self, change: LowerProcess, root: int) -> Reduction:
+        if change.basis != root:
+            raise InvalidTransition("replacement must address the current open process")
+        active = self.process(root)
+        if active.kind != "closure":
+            raise InvalidTransition("the current process already uses indexed execution")
+        previous = self._process_ref(root)
+        parents = (("region", root),) if previous is None else (("region", root), ("retired_process", previous))
+        edit = self._append("lower", parents=parents)
+        process_ref = self._save_process(active.lower(), (("realized_by", edit),))
+        return Reduction(edit, self._install(root, edit, self.generator(root), process_ref=process_ref))
 
     def _replace(self, change: ReplaceGenerator, root: int) -> Reduction:
         if change.basis != root or (change.order is None and not change.remove_isolated):
@@ -564,4 +663,6 @@ class Body:
             "nodes": counts,
             "body": root,
             "body_sha256": proof.hexdigest(),
+            "process_semantic_sha256": _digest(self.process(root).semantic_bytes()),
+            "process_representation": self.process(root).kind,
         }

@@ -1,0 +1,63 @@
+{
+  "source_outbox_sha256": "2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb",
+  "conditions": "third archived request remained open during one replacement; trace compared transition by transition",
+  "replacement_edge": 20,
+  "in_flight_action": "action:1198",
+  "closed_by_original_receipt": "reply:[\"2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb/action:1198\", \"mother\"]",
+  "learned_edit": {
+    "literal": "That ",
+    "supports": [
+      "reply:[\"2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb/action:1194\", \"mother\"]",
+      "reply:[\"2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb/action:1197\", \"mother\"]"
+    ],
+    "counterexample_that_activated_the_editor": "reply:[\"2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb/action:1198\", \"mother\"]",
+    "used_on_later_action": "action:1202",
+    "target_bytes_that_reached_learning": 535,
+    "changed_native_write_against_default_on_the_same_receipt": true
+  },
+  "editor_generated_from_existing_editor": {
+    "parent": "You've ",
+    "child": "You've brought ",
+    "introduced_on_action": "action:1246",
+    "used_on_action": "action:1260",
+    "counterexample_that_activated_the_editor": "reply:[\"2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb/action:1247\", \"mother\"]"
+  },
+  "closure_execution_forbidden_after_replacement": true,
+  "identical_native_proposals_editor_laws_and_neural_successors": 113,
+  "identical_real_receipt_effects": 57,
+  "final_closure": {
+    "quick_check": "ok",
+    "foreign_key_violations": 0,
+    "nodes": {
+      "body": 118,
+      "dispatch": 59,
+      "genesis": 1,
+      "kernel": 60,
+      "part": 59,
+      "process": 60,
+      "resume": 59
+    },
+    "body": 416,
+    "body_sha256": "118c52d7bd2d2f033bf4b3a76c5aa3ea6b8a878d04913fe3040ad5b77e6d4fe5",
+    "process_semantic_sha256": "7dfde2a5b9d0c60b124878e0b6f4e9f83ebf98736f23edf52d97978bd5b875f9",
+    "process_representation": "closure"
+  },
+  "final_indexed": {
+    "quick_check": "ok",
+    "foreign_key_violations": 0,
+    "nodes": {
+      "body": 119,
+      "dispatch": 59,
+      "genesis": 1,
+      "kernel": 60,
+      "lower": 1,
+      "part": 59,
+      "process": 61,
+      "resume": 59
+    },
+    "body": 419,
+    "body_sha256": "118c52d7bd2d2f033bf4b3a76c5aa3ea6b8a878d04913fe3040ad5b77e6d4fe5",
+    "process_semantic_sha256": "7dfde2a5b9d0c60b124878e0b6f4e9f83ebf98736f23edf52d97978bd5b875f9",
+    "process_representation": "indexed"
+  }
+}
