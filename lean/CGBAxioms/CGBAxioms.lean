@@ -164,3 +164,5 @@ import CGBAxioms.GenerativeCausalDomain.V10_Validation
 import CGBAxioms.GenerativeCausalDomain.V11_ProtocolBridge
 import CGBAxioms.GenerativeCausalDomain.V12_GoalDirectedTool
 import CGBAxioms.GenerativeCausalDomain.V13_ShadowActionContract
+import CGBAxioms.GenerativeCausalDomain.KanLi_Heaven1_CausalOcean
+import CGBAxioms.GenerativeCausalDomain.KanLi_Heaven7_FireClosureAndWoodSeed

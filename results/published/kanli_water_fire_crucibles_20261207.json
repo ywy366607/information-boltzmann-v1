@@ -1,0 +1,173 @@
+{
+  "foundation": "KanLi_Water_Fire_Cycle1",
+  "crucible_1_16351": {
+    "cycle": 16351,
+    "readonly_integrity_verified": true,
+    "hashes": {
+      "archive_sha256": "6f39a72f91af89ac0e298cd3eae822743fc97bb514e8fbe313abec3b0b49536d",
+      "gz_sha256": "7993fa172d7558248485c14f3c56bcfb1a9cde879dfc75bd052186e93db2d891",
+      "pt_sha256": "362423892f60796187ce42a903b50701d82b0b163f0112958e11ee61b4003c67"
+    },
+    "episodes_evaluated": 8100,
+    "old_body_rules_loaded": 32,
+    "test1_gauge_and_isolation": {
+      "perm_and_cold_demoted_nodes": 7,
+      "perm_and_cold_pred_max_diff": 0.0,
+      "perm_and_cold_sink_max_diff": 0.0,
+      "blocked_rules_added": 10,
+      "blocked_rules_changed_episodes": 0,
+      "blocked_rules_max_diff": 0.0,
+      "inquiry_top_target_flips": 0,
+      "exact_16351_10_blocked_removed_changed_episodes": 0,
+      "exact_16351_10_blocked_removed_max_diff": 0.0,
+      "exact_16351_10_blocked_removed_inquiry_flips": 0,
+      "ep24_orthogonal_basin_drift": 0.0,
+      "old_body_reference": {
+        "changed_episodes_tensor": 3409,
+        "changed_episodes_native": 3420,
+        "inquiry_flips": 148
+      }
+    },
+    "test2_numerical_smoothness": {
+      "perturbation_1e6_gate_flips": 0,
+      "fp32_vs_fp64_gate_flips": 0,
+      "max_1e6_responsibility_delta": 4.172325134277344e-07,
+      "max_fp64_responsibility_delta": 3.2782554626464844e-07
+    },
+    "test3_transport_revision_commutativity": {
+      "episode_24": {
+        "static_pred_diff": 0.0,
+        "static_resp_diff": 0.0,
+        "pred_commute_max": 0.0,
+        "pred_commute_rms": 0.0,
+        "resp_commute_max": 0.0,
+        "var_commute_max": 0.0,
+        "param_diff_max": 7.993605777301127e-15
+      },
+      "episode_58": {
+        "static_pred_diff": 0.0,
+        "static_resp_diff": 0.0,
+        "pred_commute_max": 0.0,
+        "pred_commute_rms": 0.0,
+        "resp_commute_max": 0.0,
+        "var_commute_max": 0.0,
+        "param_diff_max": 1.0658141036401503e-14
+      }
+    },
+    "test4_fire_and_lifecycle": {
+      "preloaded_blackhole_zombies": 200,
+      "directed_drafts_total": 43,
+      "directed_clean_admitted": 5,
+      "historical_mismatch_cases": 38,
+      "historical_mismatch_blocked": 38,
+      "wrong_recipient_dispatched": 0,
+      "calm_credits_registered": 436,
+      "calm_credits_settled": 436,
+      "calm_missing_decision": 0,
+      "mother_multi_span_batches": 60,
+      "mother_multi_span_support_extracted": 60,
+      "ambient_shuffle_mother_diff": 0.0,
+      "unknown_provenance_merge_preserved": "20/20",
+      "old_body_reference": {
+        "wrong_recipient": 29,
+        "calm_missing_decision": 338,
+        "mother_common_support": 0
+      }
+    }
+  },
+  "crucible_2_umwelt_320": {
+    "total_ticks": 320,
+    "zero_prior": true,
+    "book_mislabels_exceptions": false,
+    "ocean_total_versions": 1288,
+    "ocean_active_world_heads": 4,
+    "ocean_lineage_closed": true,
+    "blackhole_zombies_submitted": 50,
+    "dormant_or_inflight_contact_contracts": 50,
+    "calm_credits_registered": 320,
+    "calm_credits_settled": 320,
+    "calm_settlement_rate": 1.0,
+    "world_queries_by_port": {
+      "calculator": 96,
+      "mother": 130,
+      "blackhole": 50
+    },
+    "recipient_routing": {
+      "calc_on_calc": 96,
+      "calc_total": 96,
+      "mother_on_exc_or_base": 130,
+      "mother_total": 130
+    },
+    "action_specificity_real_beats_swapped": "18/18",
+    "action_specificity_mean_mse": {
+      "learned_real_port": 0.11623666394088003,
+      "learned_swapped_port": 0.5312721100118425
+    },
+    "contradiction_splits_triggered": 1,
+    "heldout_mse_trajectory": {
+      "early": {
+        "calc": 0.12735719978809357,
+        "mother_base": 0.2773778438568115,
+        "mother_exc": 0.26257768273353577,
+        "mean_mse": 0.22243757545948029
+      },
+      "mid": {
+        "calc": 7.089413998073724e-07,
+        "mother_base": 6.281967944232747e-05,
+        "mother_exc": 0.0018465908942744136,
+        "mean_mse": 0.0006367065050388495
+      },
+      "late": {
+        "calc": 4.205218999686622e-07,
+        "mother_base": 6.0394737374735996e-05,
+        "mother_exc": 0.003129935124889016,
+        "mean_mse": 0.001063583461387907
+      }
+    },
+    "transport_revision_commute_checks": {
+      "count": 8,
+      "max_error": 0.0
+    },
+    "body_self_policy_final": {
+      "kind": "body_self_policy_op",
+      "inquiry_sink_threshold": 0.4339854252208554,
+      "voi_cost_scale": 0.2599635630521381,
+      "split_z_threshold": 2.8,
+      "split_min_support": 2.5,
+      "default_chart_sharpness": 4.0
+    },
+    "wood_seed_heaven7_experiment": {
+      "num_composite_tasks_M": 12,
+      "first_order_composite_queries": 48,
+      "first_order_mean_mse": 0.039234963711351156,
+      "higher_order_wood_extra_composite_queries": 0,
+      "higher_order_wood_mean_mse": 6.69051417882353e-06
+    }
+  },
+  "crucible_2_conflicting_source_control": {
+    "book_mislabels_exceptions": true,
+    "contradiction_splits_triggered": 1,
+    "heldout_mse_trajectory": {
+      "early": {
+        "calc": 0.12735719978809357,
+        "mother_base": 0.2773778438568115,
+        "mother_exc": 0.26257768273353577,
+        "mean_mse": 0.22243757545948029
+      },
+      "mid": {
+        "calc": 7.273636697391339e-07,
+        "mother_base": 7.727009574409749e-07,
+        "mother_exc": 0.5397977232933044,
+        "mean_mse": 0.17993307445264387
+      },
+      "late": {
+        "calc": 4.3129594473612087e-07,
+        "mother_base": 2.019493621219226e-07,
+        "mother_exc": 0.7425508499145508,
+        "mean_mse": 0.2475171610532859
+      }
+    },
+    "ocean_active_world_heads": 4,
+    "ocean_total_versions": 1432
+  }
+}
