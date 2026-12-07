@@ -145,3 +145,55 @@ def test_shared_context_carry_reads_the_same_response_law(tmp_path):
                 prefix = reply_prefix("Reading\n" + condition, endpoint, expression)
                 logits, _ = life.forward(prefix)
                 torch.testing.assert_close(views[i, j], logits[0, -1].softmax(-1))
+
+
+def test_independent_later_use_updates_next_contact_drawing(tmp_path):
+    with closing(History(tmp_path / "history.sqlite")) as history:
+        life = make_life(history)
+        page = history.append("page1", "observe", "book", "Ann saw the dog.")
+        life.learn(page)
+        context = page.content
+        settings = dict(max_bytes=2, samples=1, branches=1, temperature=0.1, seed=7,
+                        references=(page,), speech=False, use_feedback=True, wait_prior=1e-5)
+        proposal = life.propose(context, ("mother",), None, **settings)
+        assert proposal["reference"] == page.identity
+        assert proposal["content"].endswith(page.content)
+        history.offer("point", proposal["endpoint"], proposal["content"], context)
+        life.learn(history.confirm("point"))
+        receipt = history.append("heard", "reply", "mother", "Ann knows where the dog went.",
+                                 action="point")
+        life.learn(receipt)
+        with pytest.raises(ValueError, match="independent endpoint"):
+            history.append("wrong", "observe", "mother", "Ann saw it.", receipt_used=receipt.identity)
+        witness = history.append("page2", "observe", "book", "The dog ran to the pond.",
+                                 receipt_used=receipt.identity)
+        assert history.contact_use(witness.identity) == (receipt, None)
+        before = life.propose(context, ("mother",), None, **settings)
+        life.learn(witness)
+        assert life.last_use["action"] == "point"
+        assert life.last_use["witness"] == "page2"
+        assert life.last_use["gain"] == life.last_use["without_reply"] - life.last_use["with_reply"]
+        after = life.propose(context, ("mother",), None, **settings)
+        assert before["route_probabilities"] != after["route_probabilities"]
+        with pytest.raises(ValueError, match="already belongs"):
+            history.append("page3", "observe", "book", "It is in the pond.", receipt_used=receipt.identity)
+        assert history.tail == life.cursor
+
+
+def test_same_context_contact_difference_uses_both_actual_receipts(tmp_path):
+    with closing(History(tmp_path / "history.sqlite")) as history:
+        life = make_life(history)
+        context = "A pen. The man has it."
+        for identity, question, answer in (("a", "The pen?", "A pen."),
+                                            ("b", "In his hand?", "He holds it.")):
+            life.learn(history.append(identity, "sent", "mother", question, context=context))
+            life.learn(history.append(identity + ":reply", "reply", "mother", answer,
+                                      action=identity))
+        witness = history.append("later", "observe", "book", "It is in his hand.",
+                                 receipt_used="b:reply", baseline="a:reply")
+        life.learn(witness)
+        use = life.last_use
+        assert use["matched_action"] == "a"
+        assert use["action"] == "b"
+        assert use["observed_log_odds"] == (
+            use["other_reply"] - use["with_reply"]) * len(witness.content.encode())

@@ -42,6 +42,14 @@ def reply_suffix(endpoint: str, expression: str) -> bytes:
     return frame("sent", endpoint, expression) + b"Reply: "
 
 
+def use_prefix(context: str, endpoint: str, expression: str) -> bytes:
+    return frame("context", "self", context) + use_suffix(endpoint, expression)
+
+
+def use_suffix(endpoint: str, expression: str) -> bytes:
+    return frame("sent", endpoint, expression) + b"Later usefulness: "
+
+
 class SingleGDN:
     def __init__(self, model: GatedDeltaNetLM, history: History, *, chunk: int, lr: float,
                  source: dict, state: torch.Tensor | None = None):
@@ -53,6 +61,7 @@ class SingleGDN:
         self.optimizer = torch.optim.AdamW(model.parameters(), lr=lr, fused=self.device.type == "cuda")
         self.source, self.cursor = source, 0
         self.updates = 0
+        self.last_use: dict | None = None
 
     @classmethod
     def inherit(cls, path: Path, sha256: str, history: History, *, device: str,
@@ -175,6 +184,16 @@ class SingleGDN:
         return torch.cat([self.forward(frame("context", "self", context + "\n" + alternative))[1]
                           for alternative in concern.alternatives], dim=1)
 
+    def _use_logits(self, streams: list[bytes], carry: torch.Tensor | None = None) -> torch.Tensor:
+        logits = self._batched_logits(streams, carry)
+        ends = [len(stream)-1 for stream in streams]
+        symbols = logits[torch.arange(len(streams), device=self.device), ends][:, [ord("+"), ord("-")]]
+        return symbols[:, 0] - symbols[:, 1]
+
+    def _grounded_use_logits(self, context: str, actions: list[tuple[str, str]]) -> torch.Tensor:
+        return self._use_logits([use_prefix(context, endpoint, expression)
+                                 for endpoint, expression in actions])
+
     def _rollout(self, logits, carry, prefix: bytes, *, first: list[int] | None,
                  samples: int, limit: int, rng: torch.Generator) -> list[bytes]:
         paths = [prefix] * (samples if first is None else samples * len(first))
@@ -203,7 +222,8 @@ class SingleGDN:
     def propose(self, context: str, endpoints: tuple[str, ...], concern: Concern | None, *,
                 max_bytes: int, samples: int, branches: int, temperature: float,
                 seed: int, contact_cost: float = 0.0, wait_prior: float = 0.25,
-                trace: bool = False) -> dict:
+                trace: bool = False, references: tuple[Event, ...] = (),
+                use_feedback: bool = False, speech: bool = True) -> dict:
         """Generate a joint contact and re-estimate the continuation law at every byte."""
         if not endpoints or len(set(endpoints)) != len(endpoints) or any(not e for e in endpoints):
             raise ValueError("distinct available endpoints are required")
@@ -213,28 +233,50 @@ class SingleGDN:
             raise ValueError("cost must be nonnegative and waiting must have positive support")
         act_rng = torch.Generator(device=self.device).manual_seed(seed)
         shadow_rng = torch.Generator(device=self.device).manual_seed(seed ^ 0x5A17)
-        base_mass = [wait_prior] + [(1 - wait_prior) / len(endpoints)] * len(endpoints)
+        points = [(event.identity, "Reference:\n" + event.content) for event in references]
+        if any(event.kind != "observe" or self.history.get(event.identity) != event for event in references):
+            raise ValueError("a point must address an actual observation")
+        forms = ([(None, None)] if speech else []) + points
+        contacts = [(endpoint, source, text) for endpoint in endpoints for source, text in forms]
+        if not contacts:
+            return dict(endpoint=None, content=None, reference=None, routes=[None],
+                        route_probabilities=[1.0], byte_decisions=[], evaluated_contacts=0)
+        base_mass = [wait_prior] + [(1 - wait_prior) / len(contacts)] * len(contacts)
         root = torch.tensor(base_mass, device=self.device).log()
         root_h = torch.zeros_like(root)
         views: dict[tuple[str, str], float] = {}
         condition_carry = self._condition_carry(context, concern) if concern is not None else None
+        use_carry = (self.forward(frame("context", "self", context))[1]
+                     if use_feedback else None)
+        guided = concern is not None or use_feedback
 
         def utility(endpoint: str, paths: list[bytes]) -> torch.Tensor:
             actions = [(endpoint, path.decode("utf-8")) for path in paths]
             missing = list(dict.fromkeys(a for a in actions if a not in views))
             for offset in range(0, len(missing), 8):
                 batch = missing[offset:offset+8]
-                profiles = self.reply_views(context, batch, concern, condition_carry=condition_carry)
-                values = information(profiles).tolist()
-                views.update(zip(batch, values))
+                values = root.new_zeros(len(batch))
+                if concern is not None:
+                    profiles = self.reply_views(context, batch, concern, condition_carry=condition_carry)
+                    values = values + information(profiles)
+                if use_feedback:
+                    streams = [use_suffix(target, expression)
+                               for target, expression in batch]
+                    log_odds = self._use_logits(streams, use_carry.repeat(1, len(batch), 1))
+                    values = values + 2 * log_odds.sigmoid() - 1
+                views.update(zip(batch, values.tolist()))
             return root.new_tensor([views[a] - contact_cost for a in actions])
 
-        starts = []
-        for index, endpoint in enumerate(endpoints, 1):
+        starts = {}
+        for index, (endpoint, _, point) in enumerate(contacts, 1):
+            if point is not None:
+                root_h[index] = (utility(endpoint, [point.encode()])[0] if guided
+                                 else -contact_cost) / temperature
+                continue
             logits, carry = self.forward(frame("compose", endpoint, context), self.state)
             logits = logits[:, -1]
-            starts.append((logits, carry))
-            if concern is None:
+            starts[index] = (logits, carry)
+            if not guided:
                 root_h[index] = -contact_cost / temperature
             else:
                 paths = self._rollout(logits, carry, b"", first=None, samples=samples,
@@ -242,20 +284,25 @@ class SingleGDN:
                 root_h[index] = log_desirability(utility(endpoint, paths), temperature)
         route = tilted(root, root_h)
         selected = int(torch.multinomial(route.exp(), 1, generator=act_rng))
-        result = dict(endpoint=None, content=None, routes=[None, *endpoints],
+        result = dict(endpoint=None, content=None, reference=None,
+                      routes=[None, *[dict(endpoint=r, reference=src) for r, src, _ in contacts]],
                       route_probabilities=route.exp().tolist(), byte_decisions=[],
                       evaluated_contacts=0)
         if selected == 0:
             result["evaluated_contacts"] = len(views)
             return result
-        endpoint = endpoints[selected-1]
-        logits, carry = starts[selected-1]
+        endpoint, reference, point = contacts[selected-1]
+        if point is not None:
+            result.update(endpoint=endpoint, content=point, reference=reference,
+                          evaluated_contacts=len(views))
+            return result
+        logits, carry = starts[selected]
         prefix = b""
         while len(prefix) < max_bytes:
             prior = byte_prior(logits, [prefix], max_bytes)[0]
             log_h = prior.new_zeros(prior.shape)
             options = []
-            if concern is not None:
+            if guided:
                 # Branch estimates are conditional on the next byte. Untested
                 # branches retain the estimated mean desirability of this prefix.
                 supported = int(torch.isfinite(prior).sum())
@@ -288,10 +335,42 @@ class SingleGDN:
                       evaluated_contacts=len(views))
         return result
 
+    @torch.no_grad()
+    def witness_nll(self, context: str, endpoint: str, target: str,
+                    reply: tuple[str, str] | None = None) -> float:
+        """Predict a later read under one evidence condition."""
+        prefix = frame("context", "self", context)
+        if reply is not None:
+            prefix += frame("reply", *reply)
+        return float(self.loss(prefix + frame("observe", endpoint, ""), target.encode()))
+
+    @torch.no_grad()
+    def _later_use(self, event: Event, receipt: Event, baseline: Event | None) -> dict:
+        """Compare predictions of the same independent bytes before training on them."""
+        sent = self.history.get(receipt.action)
+
+        def error(reply: Event | None) -> float:
+            evidence = (reply.endpoint, reply.content) if reply is not None else None
+            return self.witness_nll(sent.context, event.endpoint, event.content, evidence)
+
+        with_reply = error(receipt)
+        without_reply = error(None)
+        other_reply = error(baseline) if baseline is not None else without_reply
+        result = dict(witness=event.identity, receipt=receipt.identity, action=sent.identity,
+                      with_reply=with_reply, without_reply=without_reply, other_reply=other_reply,
+                      gain=min(without_reply, other_reply)-with_reply)
+        if baseline is not None:
+            rival = self.history.get(baseline.action)
+            if rival.context == sent.context and rival.content != sent.content:
+                result["matched_action"] = rival.identity
+                result["observed_log_odds"] = (other_reply - with_reply) * len(event.content.encode())
+        return result
+
     def learn(self, event: Event) -> float | None:
         if event.seq != self.cursor + 1:
             raise ValueError("process the real journal in order")
         target = event.content.encode("utf-8")
+        self.last_use = None
         error = None
         if event.kind != "sent":
             if event.action is not None:
@@ -302,11 +381,34 @@ class SingleGDN:
                 prefix = frame("observe", event.endpoint, "")
                 state = self.state
             self.optimizer.zero_grad(set_to_none=True)
+            attachment = self.history.contact_use(event.identity)
+            if attachment is not None:
+                self.last_use = self._later_use(event, *attachment)
             context = (torch.autograd.graph.save_on_cpu(pin_memory=True)
                        if self.device.type == "cuda" else nullcontext())
             with context:
                 loss = self.loss(prefix, target, state=state)
                 loss.backward()
+                if self.last_use is not None:
+                    sent = self.history.get(self.last_use["action"])
+                    gain = max(-1.0, min(1.0, self.last_use["gain"]))
+                    actions = [(sent.endpoint, sent.content)]
+                    if "matched_action" in self.last_use:
+                        rival = self.history.get(self.last_use["matched_action"])
+                        actions.append((rival.endpoint, rival.content))
+                    logits = self._grounded_use_logits(sent.context, actions)
+                    if len(actions) == 1:
+                        value = logits
+                        label = value.new_full(value.shape, (1 + gain) / 2)
+                    else:
+                        value = logits[:1] - logits[1:]
+                        label = value.new_full(value.shape, self.last_use["observed_log_odds"]).sigmoid()
+                    credit = F.binary_cross_entropy_with_logits(value, label)
+                    (0.25 * credit).backward()
+                    if gain > 0:
+                        expression = self.loss(frame("compose", sent.endpoint, sent.context),
+                                               sent.content.encode())
+                        (0.25 * gain * expression).backward()
             torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0, error_if_nonfinite=True)
             self.optimizer.step()
             self.optimizer.zero_grad(set_to_none=True)

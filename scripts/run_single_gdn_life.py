@@ -184,7 +184,9 @@ def interact(life: SingleGDN, snapshot: Path, args) -> None:
                 max_bytes=message.get("max_bytes", 32), samples=message.get("samples", 3),
                 branches=message.get("branches", 3), temperature=message.get("temperature", 0.1),
                 seed=message.get("seed", uuid.uuid4().int % 2**63),
-                contact_cost=message.get("contact_cost", 0.0), trace=message.get("trace", False))
+                contact_cost=message.get("contact_cost", 0.0), trace=message.get("trace", False),
+                references=life.history.observations(2),
+                use_feedback=message.get("use_feedback", concern is None))
             if result["endpoint"] is not None:
                 identity = "contact:" + uuid.uuid4().hex
                 life.history.offer(identity, result["endpoint"], result["content"], context)
@@ -204,11 +206,15 @@ def interact(life: SingleGDN, snapshot: Path, args) -> None:
                 event = life.history.confirm(message["identity"])
             else:
                 event = life.history.append(message["identity"], kind, message["endpoint"], message["content"],
-                                            action=message.get("action"), context=context)
+                                            action=message.get("action"), context=context,
+                                            receipt_used=message.get("receipt_used"),
+                                            baseline=message.get("baseline"))
             for pending in life.history.since(life.cursor):
                 life.learn(pending)
             life.save(snapshot)
             result = dict(seq=event.seq, updates=life.updates)
+            if life.last_use is not None and life.last_use["witness"] == event.identity:
+                result["use"] = life.last_use
         else:
             raise ValueError(f"unknown event or request: {kind!r}")
         print(json.dumps(result, ensure_ascii=False), flush=True)

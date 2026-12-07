@@ -1,0 +1,742 @@
+{
+  "source_sha256": "dc82dde711ea14a78d61d3ba35db7b3b1dbe055b7b822f92ecb616bb289a4232",
+  "reader_sha256": "5eb850016a9a73549bc7ca0d2798d12149c03136c38bb90a9f3e45b3974c79d8",
+  "live": [
+    {
+      "lesson": "primer-VII",
+      "action": {
+        "endpoint": "mother",
+        "content": "Reference:\nSee the frog on a log.",
+        "reference": "reader:primer-VII:0",
+        "routes": [
+          null,
+          {
+            "endpoint": "mother",
+            "reference": null
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-VII:0"
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-VII:1"
+          }
+        ],
+        "route_probabilities": [
+          0.1561787724494934,
+          0.2866041660308838,
+          0.28091445565223694,
+          0.27630263566970825
+        ],
+        "byte_decisions": [],
+        "evaluated_contacts": 3,
+        "seconds": 1.687000000005355
+      },
+      "reply": {
+        "seq": 84,
+        "identity": "receipt:contact:c6bed90e331f41bba3ec7c1a5cbbb629",
+        "kind": "reply",
+        "endpoint": "mother",
+        "content": "Frog! Is that the one you mean, sitting so still?",
+        "action": "contact:c6bed90e331f41bba3ec7c1a5cbbb629",
+        "context": ""
+      },
+      "later_bytes": 70,
+      "later_nll": 3.7459909915924072,
+      "use": {
+        "witness": "reader:primer-VII:later",
+        "receipt": "receipt:contact:c6bed90e331f41bba3ec7c1a5cbbb629",
+        "action": "contact:c6bed90e331f41bba3ec7c1a5cbbb629",
+        "with_reply": 3.7440507411956787,
+        "without_reply": 3.7441370487213135,
+        "other_reply": 3.7441370487213135,
+        "gain": 8.630752563476562e-05
+      },
+      "total_seconds": 10.780999999988126
+    },
+    {
+      "lesson": "primer-XIII",
+      "action": {
+        "endpoint": "mother",
+        "content": "k2j4X",
+        "reference": null,
+        "routes": [
+          null,
+          {
+            "endpoint": "mother",
+            "reference": null
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-XIII:0"
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-XIII:1"
+          }
+        ],
+        "route_probabilities": [
+          0.1512899398803711,
+          0.284577339887619,
+          0.28501248359680176,
+          0.27912023663520813
+        ],
+        "byte_decisions": [
+          {
+            "offset": 0,
+            "byte": 107,
+            "total_variation": 0.0006411618087440729,
+            "log_probability_shift": 0.0,
+            "examined": [
+              195,
+              91
+            ]
+          },
+          {
+            "offset": 1,
+            "byte": 50,
+            "total_variation": 0.0007166110444813967,
+            "log_probability_shift": 4.76837158203125e-07,
+            "examined": [
+              101,
+              32,
+              10
+            ]
+          },
+          {
+            "offset": 2,
+            "byte": 106,
+            "total_variation": 0.00017870754527393728,
+            "log_probability_shift": 0.0,
+            "examined": [
+              56,
+              51,
+              10
+            ]
+          },
+          {
+            "offset": 3,
+            "byte": 52,
+            "total_variation": 0.0001872240100055933,
+            "log_probability_shift": 0.0,
+            "examined": [
+              32,
+              102,
+              10
+            ]
+          },
+          {
+            "offset": 4,
+            "byte": 88,
+            "total_variation": 0.0014049389865249395,
+            "log_probability_shift": 0.0,
+            "examined": [
+              228,
+              32,
+              10
+            ]
+          },
+          {
+            "offset": 5,
+            "byte": 239,
+            "total_variation": 0.0001835722359828651,
+            "log_probability_shift": 0.0,
+            "examined": [
+              32,
+              121,
+              10
+            ]
+          },
+          {
+            "offset": 6,
+            "byte": 154,
+            "total_variation": 6.480561569333076e-05,
+            "log_probability_shift": 0.0,
+            "examined": [
+              166,
+              161
+            ]
+          },
+          {
+            "offset": 7,
+            "byte": 145,
+            "total_variation": 0.00019827671349048615,
+            "log_probability_shift": 0.0,
+            "examined": [
+              137,
+              178
+            ]
+          }
+        ],
+        "evaluated_contacts": 24,
+        "seconds": 6.0
+      },
+      "reply": {
+        "seq": 89,
+        "identity": "receipt:contact:5aeede6d1c9d4a8a8175e2a422cbbe9e",
+        "kind": "reply",
+        "endpoint": "mother",
+        "content": "That sounded like a little jumble of sounds. Were you trying to say something about the ducks?",
+        "action": "contact:5aeede6d1c9d4a8a8175e2a422cbbe9e",
+        "context": ""
+      },
+      "later_bytes": 40,
+      "later_nll": 3.654456377029419,
+      "use": {
+        "witness": "reader:primer-XIII:later",
+        "receipt": "receipt:contact:5aeede6d1c9d4a8a8175e2a422cbbe9e",
+        "action": "contact:5aeede6d1c9d4a8a8175e2a422cbbe9e",
+        "with_reply": 3.6636364459991455,
+        "without_reply": 3.6863842010498047,
+        "other_reply": 3.6726911067962646,
+        "gain": 0.00905466079711914
+      },
+      "total_seconds": 13.26600000000326
+    },
+    {
+      "lesson": "primer-XIX",
+      "action": {
+        "endpoint": "mother",
+        "content": "¢ihGohs",
+        "reference": null,
+        "routes": [
+          null,
+          {
+            "endpoint": "mother",
+            "reference": null
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-XIX:0"
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-XIX:1"
+          }
+        ],
+        "route_probabilities": [
+          0.14829522371292114,
+          0.28127121925354004,
+          0.28517022728919983,
+          0.2852632999420166
+        ],
+        "byte_decisions": [
+          {
+            "offset": 0,
+            "byte": 194,
+            "total_variation": 0.0004127791034989059,
+            "log_probability_shift": -4.76837158203125e-07,
+            "examined": [
+              91,
+              195
+            ]
+          },
+          {
+            "offset": 1,
+            "byte": 162,
+            "total_variation": 6.140675395727158e-06,
+            "log_probability_shift": -2.384185791015625e-07,
+            "examined": [
+              166,
+              145
+            ]
+          },
+          {
+            "offset": 2,
+            "byte": 105,
+            "total_variation": 3.5727738577406853e-05,
+            "log_probability_shift": 0.0,
+            "examined": [
+              32,
+              101,
+              10
+            ]
+          },
+          {
+            "offset": 3,
+            "byte": 104,
+            "total_variation": 0.0003242251113988459,
+            "log_probability_shift": 0.0,
+            "examined": [
+              32,
+              101,
+              10
+            ]
+          },
+          {
+            "offset": 4,
+            "byte": 71,
+            "total_variation": 0.0007606778526678681,
+            "log_probability_shift": -4.76837158203125e-07,
+            "examined": [
+              32,
+              101,
+              10
+            ]
+          },
+          {
+            "offset": 5,
+            "byte": 111,
+            "total_variation": 0.0007598981610499322,
+            "log_probability_shift": 0.0,
+            "examined": [
+              32,
+              101,
+              10
+            ]
+          },
+          {
+            "offset": 6,
+            "byte": 104,
+            "total_variation": 0.0005416490603238344,
+            "log_probability_shift": 0.0,
+            "examined": [
+              32,
+              101,
+              10
+            ]
+          },
+          {
+            "offset": 7,
+            "byte": 115,
+            "total_variation": 0.00038450921420007944,
+            "log_probability_shift": 0.0,
+            "examined": [
+              32,
+              101,
+              10
+            ]
+          }
+        ],
+        "evaluated_contacts": 25,
+        "seconds": 5.827999999979511
+      },
+      "reply": {
+        "seq": 94,
+        "identity": "receipt:contact:581f27c455b64a369941e0ae8f2fb5e3",
+        "kind": "reply",
+        "endpoint": "mother",
+        "content": "That sounded like “go.” Are you telling me to go somewhere, or talking about the boys going?",
+        "action": "contact:581f27c455b64a369941e0ae8f2fb5e3",
+        "context": ""
+      },
+      "later_bytes": 73,
+      "later_nll": 3.517878770828247,
+      "use": {
+        "witness": "reader:primer-XIX:later",
+        "receipt": "receipt:contact:581f27c455b64a369941e0ae8f2fb5e3",
+        "action": "contact:581f27c455b64a369941e0ae8f2fb5e3",
+        "with_reply": 3.5199525356292725,
+        "without_reply": 3.521369695663452,
+        "other_reply": 3.5184669494628906,
+        "gain": -0.001485586166381836
+      },
+      "total_seconds": 13.10899999999674
+    },
+    {
+      "lesson": "primer-XXI",
+      "action": {
+        "endpoint": null,
+        "content": null,
+        "reference": null,
+        "routes": [
+          null,
+          {
+            "endpoint": "mother",
+            "reference": null
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-XXI:0"
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-XXI:1"
+          }
+        ],
+        "route_probabilities": [
+          0.14226862788200378,
+          0.2828246057033539,
+          0.2837395966053009,
+          0.29116714000701904
+        ],
+        "byte_decisions": [],
+        "evaluated_contacts": 3,
+        "seconds": 1.3589999999967404
+      },
+      "reply": null,
+      "later_bytes": 93,
+      "later_nll": 3.5140299797058105,
+      "use": null,
+      "total_seconds": 3.187000000005355
+    },
+    {
+      "lesson": "primer-VIII",
+      "action": {
+        "endpoint": "mother",
+        "content": "Reference:\nSee the lamp! It is on a mat.",
+        "reference": "reader:primer-VIII:0",
+        "routes": [
+          null,
+          {
+            "endpoint": "mother",
+            "reference": null
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-VIII:0"
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:primer-VIII:1"
+          }
+        ],
+        "route_probabilities": [
+          0.14321665465831757,
+          0.2861228287220001,
+          0.28012025356292725,
+          0.2905402183532715
+        ],
+        "byte_decisions": [],
+        "evaluated_contacts": 3,
+        "seconds": 1.1409999999741558
+      },
+      "reply": {
+        "seq": 102,
+        "identity": "receipt:contact:b98faff4ab6c45dd80dec6310b50f4bb",
+        "kind": "reply",
+        "endpoint": "mother",
+        "content": "You're looking at the lamp. Do you like the light it makes?",
+        "action": "contact:b98faff4ab6c45dd80dec6310b50f4bb",
+        "context": ""
+      },
+      "later_bytes": 40,
+      "later_nll": 3.657552719116211,
+      "use": {
+        "witness": "reader:primer-VIII:later",
+        "receipt": "receipt:contact:b98faff4ab6c45dd80dec6310b50f4bb",
+        "action": "contact:b98faff4ab6c45dd80dec6310b50f4bb",
+        "with_reply": 3.6587860584259033,
+        "without_reply": 3.662956714630127,
+        "other_reply": 3.6575863361358643,
+        "gain": -0.0011997222900390625
+      },
+      "total_seconds": 7.9689999999827705
+    }
+  ],
+  "heldout_shadow": {
+    "coupled": {
+      "lesson": "reader-II",
+      "action": {
+        "endpoint": "mother",
+        "content": "Reference:\nIs the cat on the mat?",
+        "reference": "reader:reader-II:1",
+        "routes": [
+          null,
+          {
+            "endpoint": "mother",
+            "reference": null
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:reader-II:0"
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:reader-II:1"
+          }
+        ],
+        "route_probabilities": [
+          0.13849465548992157,
+          0.2880268394947052,
+          0.2857024073600769,
+          0.28777608275413513
+        ],
+        "byte_decisions": [],
+        "evaluated_contacts": 3,
+        "seconds": 1.4690000000118744
+      }
+    },
+    "replies_only": {
+      "lesson": "reader-II",
+      "action": {
+        "endpoint": "mother",
+        "content": "Reference:\nIs the cat on the mat?",
+        "reference": "reader:reader-II:1",
+        "routes": [
+          null,
+          {
+            "endpoint": "mother",
+            "reference": null
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:reader-II:0"
+          },
+          {
+            "endpoint": "mother",
+            "reference": "reader:reader-II:1"
+          }
+        ],
+        "route_probabilities": [
+          0.13838230073451996,
+          0.28807374835014343,
+          0.28573477268218994,
+          0.2878091633319855
+        ],
+        "byte_decisions": [],
+        "evaluated_contacts": 3,
+        "seconds": 1.125
+      }
+    }
+  },
+  "total_seconds": 78.26600000000326,
+  "provider_calls": 4,
+  "gpu_peak_bytes": 1004699136,
+  "paired": {
+    "lessons": [
+      {
+        "lesson": "reader-II",
+        "later_text": "The cat is on the mat.",
+        "contacts": [
+          {
+            "content": "Reference:\nThe cat. The mat.",
+            "reference": "reader:reader-II:0",
+            "reply": "Yes, the cat is on the mat. It looks cozy there.",
+            "later_nll": {
+              "coupled": 3.2665843963623047,
+              "replies_only": 3.2665815353393555
+            }
+          },
+          {
+            "content": "Reference:\nIs the cat on the mat?",
+            "reference": "reader:reader-II:1",
+            "reply": "Yes, the cat is right there on the mat. What is the cat doing now?",
+            "later_nll": {
+              "coupled": 3.2654545307159424,
+              "replies_only": 3.2654531002044678
+            }
+          }
+        ],
+        "arms": {
+          "coupled": {
+            "choice": {
+              "endpoint": "mother",
+              "content": "Reference:\nIs the cat on the mat?",
+              "reference": "reader:reader-II:1",
+              "routes": [
+                null,
+                {
+                  "endpoint": "mother",
+                  "reference": null
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-II:0"
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-II:1"
+                }
+              ],
+              "route_probabilities": [
+                0.13849465548992157,
+                0.2880268394947052,
+                0.2857024073600769,
+                0.28777608275413513
+              ],
+              "byte_decisions": [],
+              "evaluated_contacts": 3,
+              "seconds": 1.437000000005355
+            },
+            "no_contact_nll": 3.265727996826172
+          },
+          "replies_only": {
+            "choice": {
+              "endpoint": "mother",
+              "content": "Reference:\nIs the cat on the mat?",
+              "reference": "reader:reader-II:1",
+              "routes": [
+                null,
+                {
+                  "endpoint": "mother",
+                  "reference": null
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-II:0"
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-II:1"
+                }
+              ],
+              "route_probabilities": [
+                0.13838230073451996,
+                0.28807374835014343,
+                0.28573477268218994,
+                0.2878091633319855
+              ],
+              "byte_decisions": [],
+              "evaluated_contacts": 3,
+              "seconds": 1.6400000000139698
+            },
+            "no_contact_nll": 3.2657299041748047
+          }
+        },
+        "seconds": 16.937000000005355
+      },
+      {
+        "lesson": "reader-III",
+        "later_text": "Is the pen in his hand?\n\nIt is in his hand.",
+        "contacts": [
+          {
+            "content": "Reference:\nThe man. A pen.",
+            "reference": "reader:reader-III:0",
+            "reply": "Yes, a pen. He might use it to draw a line or a little circle.",
+            "later_nll": {
+              "coupled": 3.2941837310791016,
+              "replies_only": 3.294182062149048
+            }
+          },
+          {
+            "content": "Reference:\nThe man has a pen.",
+            "reference": "reader:reader-III:1",
+            "reply": "A pen. Is he going to write something with it?",
+            "later_nll": {
+              "coupled": 3.29325008392334,
+              "replies_only": 3.293247938156128
+            }
+          }
+        ],
+        "arms": {
+          "coupled": {
+            "choice": {
+              "endpoint": "mother",
+              "content": "Reference:\nThe man. A pen.",
+              "reference": "reader:reader-III:0",
+              "routes": [
+                null,
+                {
+                  "endpoint": "mother",
+                  "reference": null
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-III:0"
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-III:1"
+                }
+              ],
+              "route_probabilities": [
+                0.14635558426380157,
+                0.28151869773864746,
+                0.2796579599380493,
+                0.29246771335601807
+              ],
+              "byte_decisions": [],
+              "evaluated_contacts": 3,
+              "seconds": 1.187000000005355
+            },
+            "no_contact_nll": 3.2946786880493164
+          },
+          "replies_only": {
+            "choice": {
+              "endpoint": "mother",
+              "content": "Reference:\nThe man. A pen.",
+              "reference": "reader:reader-III:0",
+              "routes": [
+                null,
+                {
+                  "endpoint": "mother",
+                  "reference": null
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-III:0"
+                },
+                {
+                  "endpoint": "mother",
+                  "reference": "reader:reader-III:1"
+                }
+              ],
+              "route_probabilities": [
+                0.14624078571796417,
+                0.2815653085708618,
+                0.27968981862068176,
+                0.2925040125846863
+              ],
+              "byte_decisions": [],
+              "evaluated_contacts": 3,
+              "seconds": 1.235000000015134
+            },
+            "no_contact_nll": 3.2946760654449463
+          }
+        },
+        "seconds": 11.75
+      }
+    ],
+    "calls": 4,
+    "seconds": 28.687000000005355
+  },
+  "matched_replay": {
+    "train": "reader-II",
+    "heldout": "reader-III",
+    "arms": {
+      "matched": {
+        "credit": {
+          "witness": "paired:reader-II:later",
+          "receipt": "paired:reader-II:1:reply",
+          "action": "paired:reader-II:1",
+          "with_reply": 3.227989912033081,
+          "without_reply": 3.227216958999634,
+          "other_reply": 3.228473663330078,
+          "gain": -0.0007729530334472656,
+          "matched_action": "paired:reader-II:0",
+          "observed_log_odds": 0.010642528533935547
+        },
+        "heldout_use_logits": [
+          0.028740137815475464,
+          0.05928507447242737
+        ],
+        "heldout_witness_nll": [
+          3.2577202320098877,
+          3.256808280944824
+        ],
+        "journal_check": "ok"
+      },
+      "control": {
+        "credit": null,
+        "heldout_use_logits": [
+          0.028740257024765015,
+          0.05928516387939453
+        ],
+        "heldout_witness_nll": [
+          3.2577202320098877,
+          3.256808280944824
+        ],
+        "journal_check": "ok"
+      }
+    },
+    "seconds": 21.625
+  },
+  "analysis": {
+    "live_uses": 4,
+    "live_point_actions": 2,
+    "live_mean_use_gain_nats_per_byte": 0.001613914966583252,
+    "provider_calls_all": 8,
+    "all_wall_seconds": 128.57800000000861,
+    "heldout_route_tv": {
+      "reader-II": 0.00011235475540161133,
+      "reader-III": 0.0001147836446762085
+    },
+    "heldout_actual_choices_equal": true,
+    "candidate_checkpoint": "F:\\mengli-native-contact-cycle-20261208\\body.pt",
+    "history.sqlite": "ok",
+    "control.sqlite": "ok",
+    "candidate_sha256": "e1ee640256d1bc4c71da59f8bc526d19192d0cc473e4e53482f96d164319a2fe"
+  }
+}
