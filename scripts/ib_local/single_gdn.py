@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import nullcontext
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -14,6 +15,7 @@ import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
 from .compressed_checkpoint import checkpoint_stream
+from .contact_policy import END, Concern, byte_prior, information, log_desirability, tilted
 from .gated_deltanet import GatedDeltaNetLM
 from .single_gdn_history import Event, History
 
@@ -33,8 +35,11 @@ def frame(kind: str, endpoint: str, content: str) -> bytes:
 
 
 def reply_prefix(context: str, endpoint: str, expression: str) -> bytes:
-    return (frame("context", "self", context) + frame("sent", endpoint, expression)
-            + b"Reply: ")
+    return frame("context", "self", context) + reply_suffix(endpoint, expression)
+
+
+def reply_suffix(endpoint: str, expression: str) -> bytes:
+    return frame("sent", endpoint, expression) + b"Reply: "
 
 
 class SingleGDN:
@@ -131,34 +136,157 @@ class SingleGDN:
                 distribution = logits[0, -1].float().log_softmax(-1)
         return bytes(generated), first
 
-    @torch.no_grad()
-    def draft(self, endpoint: str, *, steps: int) -> bytes:
-        if steps < 0:
-            raise ValueError("draft steps must be nonnegative")
-        logits, shadow = self.forward(frame("compose", endpoint, ""), self.state)
-        data = bytearray()
-        for step in range(steps):
-            token = int(logits[0, -1].argmax())
-            data.append(token)
-            if step+1 < steps:
-                logits, shadow = self.forward(bytes([token]), shadow)
-        return bytes(data)
+    def _batched_logits(self, streams: list[bytes], carry: torch.Tensor | None = None) -> torch.Tensor:
+        width = max(map(len, streams))
+        inputs = torch.tensor([list(stream.ljust(width, b"\0")) for stream in streams],
+                              dtype=torch.long, device=self.device)
+        parts = []
+        for block in inputs.split(self.chunk, dim=1):
+            logits, carry, _ = self.model.predict_logits(block, carry)
+            parts.append(logits.float())
+        return torch.cat(parts, dim=1)
 
     @torch.no_grad()
-    def choose(self, context: str, candidates: list[tuple[str, str]], *, steps: int) -> dict:
-        """Use the tied decoder to read candidate consequences and select, including waiting."""
-        if not 1 <= len(candidates) <= 9:
-            raise ValueError("choose accepts one to nine candidates, plus the option to wait")
-        alternatives = [{"index": 0, "action": "wait"}]
-        for index, (endpoint, expression) in enumerate(candidates, 1):
-            predicted, _ = self.preview(context, endpoint, expression, steps=steps)
-            alternatives.append(dict(index=index, endpoint=endpoint, expression=expression,
-                                     predicted=predicted.decode("utf-8", "replace")))
-        query = frame("choose", "self", context) + json.dumps(alternatives, ensure_ascii=False).encode()
-        logits, _ = self.forward(query + b"\nChoice: ", self.state)
-        scores = logits[0, -1, ord("0"):ord("0")+len(alternatives)]
-        return {"choice": int(scores.argmax()), "alternatives": alternatives,
-                "probabilities": scores.float().softmax(-1).cpu().tolist()}
+    def reply_views(self, context: str, actions: list[tuple[str, str]],
+                    concern: Concern, *, condition_carry: torch.Tensor | None = None) -> torch.Tensor:
+        """Read the same native response law used by learn(), under each alternative."""
+        if condition_carry is None:
+            condition_carry = self._condition_carry(context, concern)
+        roots = [reply_suffix(endpoint, expression) for endpoint, expression in actions
+                 for _ in concern.alternatives]
+        carry = condition_carry.repeat(1, len(actions), 1)
+        if not concern.observations:
+            logits = self._batched_logits(roots, carry)
+            laws = logits[torch.arange(len(roots), device=self.device),
+                          [len(root)-1 for root in roots]].softmax(-1)
+        else:
+            streams = [root + view[:-1] for root in roots for view in concern.observations]
+            logits = self._batched_logits(streams, carry.repeat_interleave(len(concern.observations), dim=1))
+            masses = []
+            for row, (root, view) in enumerate((r, v) for r in roots for v in concern.observations):
+                positions = logits[row, len(root)-1:len(root)-1+len(view)].log_softmax(-1)
+                masses.append(positions.gather(-1, self.ids(view).T).sum().exp())
+            observed = torch.stack(masses).reshape(len(roots), -1)
+            laws = torch.cat((observed, (1 - observed.sum(-1, keepdim=True)).clamp_min(0)), -1)
+            laws = laws / laws.sum(-1, keepdim=True)
+        return laws.reshape(len(actions), len(concern.alternatives), -1)
+
+    def _condition_carry(self, context: str, concern: Concern) -> torch.Tensor:
+        return torch.cat([self.forward(frame("context", "self", context + "\n" + alternative))[1]
+                          for alternative in concern.alternatives], dim=1)
+
+    def _rollout(self, logits, carry, prefix: bytes, *, first: list[int] | None,
+                 samples: int, limit: int, rng: torch.Generator) -> list[bytes]:
+        paths = [prefix] * (samples if first is None else samples * len(first))
+        ended = [False] * len(paths)
+        carry = carry.repeat(1, len(paths), 1)
+        logits = logits.expand(len(paths), -1)
+        for step in range(len(prefix), limit + 1):
+            if first is not None and step == len(prefix):
+                tokens = [byte for byte in first for _ in range(samples)]
+            else:
+                logp = byte_prior(logits, paths, limit)
+                tokens = torch.multinomial(logp.exp(), 1, generator=rng).flatten().tolist()
+            for i, byte in enumerate(tokens):
+                if byte == END:
+                    ended[i] = True
+                if not ended[i]:
+                    paths[i] += bytes([byte])
+            if all(ended) or step == limit - 1:
+                return paths
+            ids = torch.tensor(tokens, dtype=torch.long, device=self.device)[:, None]
+            logits, carry, _ = self.model.predict_logits(ids, carry)
+            logits = logits[:, -1]
+        return paths
+
+    @torch.no_grad()
+    def propose(self, context: str, endpoints: tuple[str, ...], concern: Concern | None, *,
+                max_bytes: int, samples: int, branches: int, temperature: float,
+                seed: int, contact_cost: float = 0.0, wait_prior: float = 0.25,
+                trace: bool = False) -> dict:
+        """Generate a joint contact and re-estimate the continuation law at every byte."""
+        if not endpoints or len(set(endpoints)) != len(endpoints) or any(not e for e in endpoints):
+            raise ValueError("distinct available endpoints are required")
+        if min(max_bytes, samples, branches) < 1 or not math.isfinite(temperature) or temperature <= 0:
+            raise ValueError("generation budgets and temperature must be positive")
+        if not math.isfinite(contact_cost) or contact_cost < 0 or not 0 < wait_prior < 1:
+            raise ValueError("cost must be nonnegative and waiting must have positive support")
+        act_rng = torch.Generator(device=self.device).manual_seed(seed)
+        shadow_rng = torch.Generator(device=self.device).manual_seed(seed ^ 0x5A17)
+        base_mass = [wait_prior] + [(1 - wait_prior) / len(endpoints)] * len(endpoints)
+        root = torch.tensor(base_mass, device=self.device).log()
+        root_h = torch.zeros_like(root)
+        views: dict[tuple[str, str], float] = {}
+        condition_carry = self._condition_carry(context, concern) if concern is not None else None
+
+        def utility(endpoint: str, paths: list[bytes]) -> torch.Tensor:
+            actions = [(endpoint, path.decode("utf-8")) for path in paths]
+            missing = list(dict.fromkeys(a for a in actions if a not in views))
+            for offset in range(0, len(missing), 8):
+                batch = missing[offset:offset+8]
+                profiles = self.reply_views(context, batch, concern, condition_carry=condition_carry)
+                values = information(profiles).tolist()
+                views.update(zip(batch, values))
+            return root.new_tensor([views[a] - contact_cost for a in actions])
+
+        starts = []
+        for index, endpoint in enumerate(endpoints, 1):
+            logits, carry = self.forward(frame("compose", endpoint, context), self.state)
+            logits = logits[:, -1]
+            starts.append((logits, carry))
+            if concern is None:
+                root_h[index] = -contact_cost / temperature
+            else:
+                paths = self._rollout(logits, carry, b"", first=None, samples=samples,
+                                      limit=max_bytes, rng=shadow_rng)
+                root_h[index] = log_desirability(utility(endpoint, paths), temperature)
+        route = tilted(root, root_h)
+        selected = int(torch.multinomial(route.exp(), 1, generator=act_rng))
+        result = dict(endpoint=None, content=None, routes=[None, *endpoints],
+                      route_probabilities=route.exp().tolist(), byte_decisions=[],
+                      evaluated_contacts=0)
+        if selected == 0:
+            result["evaluated_contacts"] = len(views)
+            return result
+        endpoint = endpoints[selected-1]
+        logits, carry = starts[selected-1]
+        prefix = b""
+        while len(prefix) < max_bytes:
+            prior = byte_prior(logits, [prefix], max_bytes)[0]
+            log_h = prior.new_zeros(prior.shape)
+            options = []
+            if concern is not None:
+                # Branch estimates are conditional on the next byte. Untested
+                # branches retain the estimated mean desirability of this prefix.
+                supported = int(torch.isfinite(prior).sum())
+                options = prior.topk(min(branches, supported)).indices.tolist()
+                if torch.isfinite(prior[END]) and END not in options:
+                    options.append(END)
+                tails = self._rollout(logits, carry, prefix, first=options, samples=samples,
+                                      limit=max_bytes, rng=shadow_rng)
+                estimates = log_desirability(utility(endpoint, tails).reshape(-1, samples),
+                                             temperature)
+                mass = prior[options]
+                neutral = (mass + estimates).logsumexp(0) - mass.logsumexp(0)
+                log_h = neutral.expand_as(prior).clone()
+                log_h[options] = estimates
+            policy = tilted(prior, log_h)
+            byte = int(torch.multinomial(policy.exp(), 1, generator=act_rng))
+            if trace:
+                contrasts = (policy.exp() - prior.exp()).abs().sum() / 2
+                result["byte_decisions"].append(dict(
+                    offset=len(prefix), byte=byte, total_variation=float(contrasts),
+                    log_probability_shift=float(policy[byte] - prior[byte]),
+                    examined=options))
+            if byte == END:
+                break
+            prefix += bytes([byte])
+            if len(prefix) < max_bytes:
+                values, carry, _ = self.model.predict_logits(self.ids(bytes([byte])), carry)
+                logits = values[:, -1]
+        result.update(endpoint=endpoint, content=prefix.decode("utf-8"),
+                      evaluated_contacts=len(views))
+        return result
 
     def learn(self, event: Event) -> float | None:
         if event.seq != self.cursor + 1:

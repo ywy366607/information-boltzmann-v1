@@ -38,6 +38,12 @@ class History:
                 CHECK (kind = 'sent' OR context = '')
             );
             CREATE INDEX IF NOT EXISTS event_action ON event(action, seq);
+            CREATE TABLE IF NOT EXISTS proposed_contact (
+                identity TEXT PRIMARY KEY,
+                endpoint TEXT NOT NULL,
+                content TEXT NOT NULL,
+                context TEXT NOT NULL
+            );
         """)
         with self.db:
             self.db.execute("INSERT INTO journal SELECT ? WHERE NOT EXISTS (SELECT 1 FROM journal)",
@@ -64,12 +70,36 @@ class History:
     def recent(self):
         return (Event(*row) for row in self.db.execute("SELECT * FROM event ORDER BY seq DESC"))
 
+    def offer(self, identity: str, endpoint: str, content: str, context: str) -> None:
+        """Keep the shadow action separate from facts, including across restarts."""
+        if not identity or not endpoint or not content:
+            raise ValueError("identity, endpoint and content are required")
+        with self.db:
+            if self.db.execute("SELECT 1 FROM event WHERE identity=?", (identity,)).fetchone():
+                raise ValueError("contact identity is already an actual event")
+            self.db.execute("INSERT INTO proposed_contact VALUES (?,?,?,?)",
+                            (identity, endpoint, content, context))
+
+    def confirm(self, identity: str) -> Event:
+        row = self.db.execute(
+            "SELECT endpoint,content,context FROM proposed_contact WHERE identity=?",
+            (identity,)).fetchone()
+        if row is None:
+            raise KeyError(identity)
+        endpoint, content, context = row
+        return self.append(identity, "sent", endpoint, content, context=context)
+
     def append(self, identity: str, kind: str, endpoint: str, content: str, *,
                action: str | None = None, context: str = "") -> Event:
         if not identity or not endpoint or not content:
             raise ValueError("identity, endpoint and content are required")
         record = (identity, kind, endpoint, content, action, context)
         with self.db:
+            offered = self.db.execute(
+                "SELECT endpoint,content,context FROM proposed_contact WHERE identity=?",
+                (identity,)).fetchone()
+            if offered is not None and (kind != "sent" or offered != (endpoint, content, context)):
+                raise ValueError("actual contact differs from its generated endpoint, expression or context")
             if action is not None:
                 issued = self.get(action)
                 if issued.kind != "sent" or issued.endpoint != endpoint:

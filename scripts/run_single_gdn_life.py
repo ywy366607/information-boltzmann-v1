@@ -8,12 +8,14 @@ import json
 from pathlib import Path
 import sys
 import time
+import uuid
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch
 
+from scripts.ib_local.contact_policy import Concern
 from scripts.ib_local.single_gdn import SingleGDN, digest_file, frame, reply_prefix
 from scripts.ib_local.single_gdn_history import History
 
@@ -113,8 +115,8 @@ def replay(life: SingleGDN, snapshot: Path, args) -> None:
             life.save(snapshot)
     after = compare(life, holdout)
     example = holdout[0]
-    alternatives = [(row["endpoint"], row["expression"]) for row in holdout[:2]]
-    proposal = life.choose(example["context"], alternatives, steps=8)
+    proposal = life.propose(example["context"], (example["endpoint"],), None, max_bytes=16,
+                            samples=1, branches=1, temperature=0.1, seed=42)
     life.save(snapshot)
     restored = SingleGDN.restore(snapshot, life.history, device=args.device, chunk=args.chunk)
     original = compare(life, holdout[:2])
@@ -133,8 +135,7 @@ def replay(life: SingleGDN, snapshot: Path, args) -> None:
         journal_integrity=life.history.db.execute("PRAGMA quick_check").fetchone()[0],
         checkpoint=dict(path=str(snapshot.resolve()), sha256=digest_file(snapshot)),
         peak_gpu_bytes=(torch.cuda.max_memory_allocated() if life.device.type == "cuda" else None),
-        choice_example=dict(choice=proposal["choice"], probabilities=proposal["probabilities"],
-                            predicted_replies=[item["predicted"] for item in proposal["alternatives"][1:]]),
+        contact_example=proposal,
         seconds=time.monotonic()-start,
     )
     path = args.output / "report.json"
@@ -172,13 +173,23 @@ def interact(life: SingleGDN, snapshot: Path, args) -> None:
             context = interaction_context(life.history, message, args.context_bytes)
             data, _ = life.preview(context, message["endpoint"], message["content"], steps=message["steps"])
             result = dict(preview=data.decode("utf-8", "replace"))
-        elif kind == "draft":
-            data = life.draft(message["endpoint"], steps=message["steps"])
-            result = dict(draft=data.decode("utf-8", "replace"))
-        elif kind == "choose":
+        elif kind == "propose":
             context = interaction_context(life.history, message, args.context_bytes)
-            result = life.choose(context, message["candidates"], steps=message["steps"])
-        elif kind in {"observe", "sent", "reply"}:
+            concern = None
+            if "alternatives" in message:
+                concern = Concern(tuple(message["alternatives"]),
+                                  tuple(text.encode("utf-8") for text in message.get("observations", ())))
+            result = life.propose(
+                context, tuple(message["endpoints"]), concern,
+                max_bytes=message.get("max_bytes", 32), samples=message.get("samples", 3),
+                branches=message.get("branches", 3), temperature=message.get("temperature", 0.1),
+                seed=message.get("seed", uuid.uuid4().int % 2**63),
+                contact_cost=message.get("contact_cost", 0.0), trace=message.get("trace", False))
+            if result["endpoint"] is not None:
+                identity = "contact:" + uuid.uuid4().hex
+                life.history.offer(identity, result["endpoint"], result["content"], context)
+                result["identity"] = identity
+        elif kind in {"observe", "sent", "reply", "confirm"}:
             context = ""
             if kind == "sent":
                 try:
@@ -189,8 +200,11 @@ def interact(life: SingleGDN, snapshot: Path, args) -> None:
                     context = previous.context
                 else:
                     context = interaction_context(life.history, message, args.context_bytes)
-            event = life.history.append(message["identity"], kind, message["endpoint"], message["content"],
-                                        action=message.get("action"), context=context)
+            if kind == "confirm":
+                event = life.history.confirm(message["identity"])
+            else:
+                event = life.history.append(message["identity"], kind, message["endpoint"], message["content"],
+                                            action=message.get("action"), context=context)
             for pending in life.history.since(life.cursor):
                 life.learn(pending)
             life.save(snapshot)
