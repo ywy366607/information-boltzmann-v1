@@ -21,7 +21,51 @@
 
 ---
 
-### 1.2 十条核心生成命题（逐段精炼）
+### 1.2 深度推导与机制补缺（含现役仓库资产对位）
+
+#### 1.2.1 语言与因果不是一一对应，但也不应物理分家
+- **表层续写与干预后果的区分**：表层语言空间处理续写不确定性 $p_\theta(w_{t+1}\mid w_{\le t}, h_t)$，而因果认识处理干预后果不确定性 $p(Y\mid X,\operatorname{do}(a),C)$。同一条因果未知（如“妈妈何时返回”）对应一整族表面 token 迥异的表达纤维 $\mathcal L_\xi(c)$；同一句表达对不同收件人（妈妈 vs 计算器）又有完全不同的因果后果。这解释了为什么旧身体靠拼接 embedding 或硬塞草稿模板注定失败，也把仓库里已验证的 Lean 资产串成了一体：
+  - [CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md](../CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md)（`V0`）定义了局部拼接障碍触发未知掩码与净价值门控 $V(a)=J(\mathcal H_t)-\mathbb E[J(\mathrm{Revise})]-C(a)$；
+  - [V9_ActiveProbe.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean) 证明了区分性提问能破除观测平局，但它依赖外部预先喂给一个候选菜单 `menu : List Q`；
+  - [V10_CompositionalInterfaces.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V10_CompositionalInterfaces.lean)、[V11_ProtocolBridge.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V11_ProtocolBridge.lean)、[V12_GoalDirectedTool.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V12_GoalDirectedTool.lean)、[V13_ShadowActionContract.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V13_ShadowActionContract.lean) 分别给出了逆变/协变接口转换、被动相同轨迹不可区分定理（`same_transcript_no_universal_resolver`）、按实收回执展开的后继计划，以及“神经提案不等于既成事实”的边界。
+- **破除二元分家陷阱（从外挂桥接到块关系算子与米田商语义）**：若仅停留在集合层面的伽罗瓦伴随 $F \dashv G$，工程实现极易退化回“外挂因果库 + 语言 GDN + 映射层”的老路。事实上，大模型后训练（SFT / GRPO / RLVR）在同一份权重里就能从语言表面统计精炼出因果结构，说明两者本可统一于同一个块关系算子
+  $$
+  \mathcal R = \begin{pmatrix} R_{LL} & R_{LC} \\ R_{CL} & R_{CC} \end{pmatrix}
+  $$
+  与米田式操作语义 $\mathcal Y(x)$——**一个对象是语言词元、一阶因果规律还是高阶组合子，不取决于它存在哪张表里，而取决于它在所有交互上下文与真实回执检验下表现出怎样的后继等价类**。
+- **关键机制补缺（原生 GDN 如何自主完成因果间组合 $R_{CC}$）**：原生 GDN 更新式 $S_{t+1}=\alpha_t S_t+\beta_t k_t(v_t-\alpha_t S_t^\top k_t)^\top$ 怎样不靠人工构造键值，自己完成因果与因果之间的组合 $R_{CC}$（如 $A\to B$ 与 $B\to C$ 合成 $A\to C$）？答案在算子重入闭合：单次读取 $S_t^\top q_t$ 只是一跳关联；要让已有因果关系彼此注意、重组出新候选因果（$R_{CC}$），**上一跳的关联读出必须能重入下一跳的查询投影** $q^{(m+1)} = \phi(S_t^\top q^{(m)})$（跨层深度串联，或在无外部输入时的内生节律拍上多跳重入）。没有“读出重入查询”的闭合，单层线性矩阵只是一张静态字典；有了重入，同一个 $S_t$ 就能自然长出多步因果链与未完成分叉。
+
+#### 1.2.2 木如何作用于下一个 token：两个未来拉回算子的伴随对偶
+- **从整条轨迹倾斜到单字节 Doob $h$-变换**：这一机制终结了“木写草稿、嘴改草稿”的分裂。木不产生任何固定词句，只代表一个未完成的因果张力 $c$。依据最小干预变分原理（在偏离原生语言分布 $p_0(\ell\mid h)$ 最小的前提下最大化预期求证净价值 $U$），完整语言轨迹自然服从信息玻尔兹曼倾斜分布 $p^*(\ell\mid h,c)\propto p_0(\ell\mid h)e^{U(c,\ell,\xi)/\tau}$。再经 **Doob $h$-变换**（前缀软 Bellman 期望 $H_c(s)=\sum_w p_0(w\mid s)H_c(sw)$），可将整条未来语言轨迹的因果价值精确拉回到当前单个字节的 logit 偏移：
+  $$
+  l_w^* = l_w^{(0)} + \log H_c(sw)
+  $$
+- **与原生 GDN 作用域写入的精确伴随对偶**：上述生成拉回公式与单一 GDN 实验分支（`codex/mengli-single-gdn-20261207`，提交 `df2f7d7` 中的 `CGB_SINGLE_GDN_LIFE_20261207.md` 与 `scripts/ib_local/gdn_scoped_write.py`）实现的未来读出保护写入，本质上是**同一个 GDN 状态转移算子 $S_{t+1}=G_\theta(S_t, w)$ 的一对伴随拉回（Adjoint Pullback）**：
+  1. **学习时（金护水）**：为避免重演 `16351` 改一条规律冲坏 `3,409` 段旧记忆的串扰，`gdn_scoped_write.py` 利用原生递推的 VJP 将未来受保护读键拉回当前写入点（$q_{t+h}\mapsto \Phi_h^\top q_{t+h}$），强制状态改变量 $\Delta S_t$ 落在受保护子空间的正交补里；
+  2. **行动时（木生火）**：由于 GDN 已将语言前缀 $s$ 压缩进当前关联状态 $S_t$，对数配分函数 $\psi_c(S_t) := \tau\log H_c(S_t)$ 即为定义在同一状态 $S_t$ 上的标量势函数。沿候选下一字节 $w$ 造成的状态微变 $\Delta S_t(w)=G_\theta(S_t,w)-S_t$ 做一阶展开，logit 偏移
+     $$
+     \log H_c(sw)-\log H_c(s) \approx \frac{1}{\tau}\big\langle \nabla_S \psi_c(S_t),\, \Delta S_t(w)\big\rangle_F
+     $$
+     **恰恰是未来因果消疑梯度沿 GDN 动力学的伴随拉回**。因此身体无需在每吐出一个字节时向外暴力 rollout 成百上千个完整句子，只需在同一状态 $S_t$ 上读出软 Bellman 势 $\psi_c(S_t)$，并由真实界膜回执进行时序差分（TD）修订即可。
+
+#### 1.2.3 无输入内生演化、沉默权与旧身体病灶闭合
+- **空白拍演化与沉默门**：将“要不要接触环世界”（因果净收益是否大于零，即沉默门）和“怎样说出这次接触”（Doob $h$-变换选词）拆为先后两步，同时允许无外部输入时内部状态继续按节律推进 $S_{t+1}=G_\theta(S_t,\varnothing)$。例如妈妈说“听完故事就回来”，当故事结束、时间流逝而预期观察未到达时，即便外界没有新 token 输入，内部预测残差也会随空白拍自然累积，越过沉默阈值主动开口；而在净收益为负（如噪声电视陷阱或交互代价过高）时保持沉默，从根本上避免自言自语与死循环发问。
+- **收件对象错配与零空间写入冲突的自动合龙**：
+  - 在 `16351` 中 `29/38` 次定向提问发错对象，源于眼睛选对象与嘴凑句子各自独立采样。新身体中收件端口 $r\in\{\text{妈妈},\text{工具},\text{书页}\}$ 是界膜行动帧的前置条件：先由 $\max_r H_c(S_t, r)$ 锁定唯一端口 $r^*$ 并写入不可篡改的行动头 `[ACT#id, to=r*]`，随后整段字节均在条件 $H_c(s; r^*)$ 下生成——对计算器说日常闲话无法降低因果风险（$H_c \to e^{-C/\tau}$），生成概率自然坍缩，中途偷换收件人在协议层亦不可发生。
+  - 在单一 GDN 作用域写入实验中，当“新回执要求改写的方向恰好落在受保护旧读出子空间内”时，原先只能停留在记录“未决分歧”。放回完整五相闭环中，**这个不可调和的零空间写入残差正是内生诞生的“未完成因果张力 $c$”**——新旧经验在现有粗粒度条件下撞车，直接拉高不确定性风险 $J(S_t)$，唤醒木在下一次合适时机通过 Doob $h$-变换向妈妈发起条件区分提问，使水、金、木、火严丝合缝地闭合。
+
+#### 1.2.4 主动生成因果视图（Active Causal View Generation）、自然选择与突破幂律
+- **超越静态 JEPA 与离线 RLVR**：Balestriero 与 LeCun 关于柏拉图表征与 JEPA 的研究表明，指向同一底层场景的“良好视图对（Good Views）”能大幅超越纯被动 next-token 预测的样本效率。静态 JEPA 依赖人类数据管线预制视图对，离线 RLVR 依赖固定验证器给出标量奖励；而梦漓没有写死奖励，她用语言干预穿过界膜主动向环世界“索取”对比视图，把妈妈与环境的真实回执作为外部负熵吃进身体——既收集“表面改变而后果不变”的抽象视图，也收集“条件改变而后果分岔”的精化视图。
+- **防回音室（确认偏误）的关键数学收紧**：若错误规律只引导梦漓去问那些顺着自身偏见的问题（回音室），非线性闭环反而会放大谬误。从数学根源上堵死回音室的关键在于：求证价值 $U(c,\ell)$ 绝不能定义为“新证据支持当前最偏爱假设的概率”，而必须定义为**竞争假设之间的预期分歧度（条件互信息 / BALD 判据）**：
+  $$
+  I(H; E \mid r,\ell, S_t) = H(E \mid r,\ell, S_t) - \mathbb E_{H\mid S_t}\!\big[H(E \mid H, r,\ell, S_t)\big]
+  $$
+  唯有当身体内部竞争解释 $c_i, c_j$ 对本次提问可能收到的回执给出截然不同的预测分布（即 $\mathbb E[D_{\mathrm{KL}}(p_i\|p_j)] > 0$，恰为 [V9_ActiveProbe.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean) 区分判据的连续分布推广）时，求证价值才严格为正。一旦按分歧度选行动，错误规律每次开口都是在主动将自己送上真实回执的审判台，累积对数似然比 $\sum_t \log \frac{p_{\mathrm{true}}(E_t\mid A_t)}{p_{\mathrm{false}}(E_t\mid A_t)}$ 便以正 KL 散度速率单调淘汰错误规律。
+- **因果簇反向扩张语言簇与突破幂律的真实条件**：一旦一条抽象因果结构（如“前置事件完成 $\to$ 约定兑现”）通过几次跨措辞接触在 $S_t$ 中凝结，它提供的条件互信息 $I(L_{t+1}; C_t \mid L_{\le t}) > 0$ 会同时降低一整片同构语言表达的预测熵；而扩大的语言表达簇又让梦漓能用更精准的条件句去撬开更深层的未知因果。只要单位完整成本 $B$ 下有效独立信息获取率满足 $\frac{dN_{\mathrm{eff}}}{dB} = \kappa N_{\mathrm{eff}}^\gamma - \mu N_{\mathrm{eff}}$（其中 $-\mu N_{\mathrm{eff}}$ 是诚实计入的有限容量维护损耗，对应 [V0](../CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md) `T7/B16`），在达到信道与状态容量硬上界前，学习误差就会呈现出 $\mathcal E(B) \sim B^{-\alpha/(1-\gamma)}$ 的超幂律加速段。
+
+---
+
+### 1.3 十条核心生成命题（逐段精炼）
 
 1. **同质异商原理**：语言表达与因果认识共居单一连续关联状态 $S_t$。表层语言受上下文序列连贯性约束（$p_\theta(w_{t+1}\mid w_{\le t}, h_t)$），因果认识受干预后果与未来反证修订不变性约束（$p(Y\mid X, \operatorname{do}(a), C)$）。统一发生在作用与变化规律上，而非抹平两者的等价粒度。
 2. **表达纤维与前置端口绑定**：一条未完成因果意图 $c$ 在当前状态与收件端口 $\xi=(S_t, r)$ 下对应一整族表面词序列迥异但因果作用等价的**语言表达纤维** $\mathcal L_\xi(c)$。收件端口 $r$（如妈妈、工具、共读书页）是因果行动的前置条件；改变收件端口即改变整个可执行表达纤维，原表达不再自动合法。
@@ -36,7 +80,7 @@
 
 ---
 
-### 1.3 单一 GDN 身体闭合动力学方程组
+### 1.4 单一 GDN 身体闭合动力学方程组
 
 设离散节律拍 $t \in \mathbb N$ 上的**界膜（Membrane）**事件为 $e_t = (x_t, \xi_t)$，其中字节 $x_t \in \Sigma_{\mathrm{UTF8}} \cup \{\varnothing\}$，不可由模型内部伪造的界膜元标签 $\xi_t \in \{\mathrm{OBS}(r),\, \mathrm{ACT}(id, r),\, \mathrm{DO}(re{=}id, r),\, \mathrm{IDLE}\}$。
 
@@ -105,7 +149,7 @@ $$
 
 ---
 
-### 1.4 形态发生相图：为什么无需手写 `birth / split / shield / retire`
+### 1.5 形态发生相图：为什么无需手写 `birth / split / shield / retire`
 
 从图灵反应—扩散失稳（Turing Morphogenesis）与开放负熵流驱动的 Gray–Scott 耗散斑图视角看，上述方程组解释了**单一均匀的初始矩阵 $S_t$ 为何无需程序员编写离散 `if-else` 分支就能自发分化出边界分明的“因果—语言共生簇”**：
 
