@@ -21,6 +21,16 @@ from mengli_kanli.carriers import (
     ScopeChartSpec,
     SmoothGatedPiecewiseOp,
 )
+from mengli_kanli.holon_matter import (
+    BYTE_FIELD_DIM,
+    EPDualCausalOp,
+    INITIAL_ANCHOR_NAMES,
+    MembraneBytePerceptionOp,
+    PortActionHolonOp,
+    RelationalGuardSpec,
+    TemporalStateOp,
+    causal_hierarchy_gate_weight,
+)
 from mengli_kanli.schema import (
     CausalId,
     DepLink,
@@ -164,13 +174,23 @@ class CausalOcean:
         self,
         db_path: str | Path = ":memory:",
         *,
-        in_dim: int = 128,
-        out_dim: int = 128,
+        in_dim: int | None = None,
+        out_dim: int | None = None,
         default_birth_radius: float = 1.6,
+        use_ep_dual_births: bool = False,
+        base_anchor_dim: int = len(INITIAL_ANCHOR_NAMES),
+        raw_dark_dim: int = BYTE_FIELD_DIM,
+        total_dark_dim: int = 32,
     ):
-        self.in_dim = int(in_dim)
-        self.out_dim = int(out_dim)
+        perc = MembraneBytePerceptionOp(raw_dim=int(raw_dark_dim))
+        self.in_dim = int(perc.joint_dim if in_dim is None else in_dim)
+        self.out_dim = int(perc.out_dim if out_dim is None else out_dim)
         self.default_birth_radius = float(default_birth_radius)
+        self.use_ep_dual_births = bool(use_ep_dual_births)
+        self.base_anchor_dim = int(base_anchor_dim)
+        self.raw_dark_dim = int(raw_dark_dim)
+        self.total_dark_dim = int(total_dark_dim)
+        self.shielded_observational_conflicts = 0
         self._db_uri = str(db_path)
         self._conn = sqlite3.connect(self._db_uri)
         if self._db_uri != ":memory:":
@@ -187,18 +207,41 @@ class CausalOcean:
         self._obl_counter = 0
         self._ev_counter = 0
 
-        # Register the body's own inquiry/split policy as a first-class citizen in the ocean.
+        # Register the body's own organs (policy, UTF-8 byte perception, temporal state) as first-class Ocean citizens!
         self.policy_cid = CausalId("body_self:kanli_policy")
-        policy_vid = VersionId(self.policy_cid, 1)
         self.insert_node(
             WaterNode(
-                vid=policy_vid,
+                vid=VersionId(self.policy_cid, 1),
                 input_ports=(PortSpec("metrics", PortKind.SCALAR_METRIC, 3),),
                 output_ports=(PortSpec("decision", PortKind.BODY_TRANSITION_OP, 2),),
                 epistemic=EpistemicState(level=ValidationLevel.INTERVENTIONAL, valid_truth=True),
                 morphism=BodySelfPolicyOp(),
                 preferred_carrier="morphism",
                 domain_tag="body_self",
+            )
+        )
+        self.perception_cid = CausalId("body_self:perception_utf8")
+        self.insert_node(
+            WaterNode(
+                vid=VersionId(self.perception_cid, 1),
+                input_ports=(PortSpec("membrane_bytes", PortKind.UTF8_SPAN, "utf8"),),
+                output_ports=(PortSpec("joint_state_vec", PortKind.LATENT_VEC, perc.joint_dim),),
+                epistemic=EpistemicState(level=ValidationLevel.INTERVENTIONAL, valid_truth=True),
+                morphism=perc,
+                preferred_carrier="morphism",
+                domain_tag="perception",
+            )
+        )
+        self.temporal_cid = CausalId("body_self:temporal_state")
+        self.insert_node(
+            WaterNode(
+                vid=VersionId(self.temporal_cid, 1),
+                input_ports=(PortSpec("z_cur", PortKind.LATENT_VEC, self.in_dim),),
+                output_ports=(PortSpec("x_fused", PortKind.LATENT_VEC, self.in_dim),),
+                epistemic=EpistemicState(level=ValidationLevel.INTERVENTIONAL, valid_truth=True),
+                morphism=TemporalStateOp.create(state_dim=self.in_dim),
+                preferred_carrier="morphism",
+                domain_tag="temporal_state",
             )
         )
 
@@ -252,6 +295,146 @@ class CausalOcean:
         node = self.get_node(vid)
         assert node is not None and isinstance(node.morphism, BodySelfPolicyOp)
         return node.morphism
+
+    def current_perception(self) -> MembraneBytePerceptionOp:
+        vid = self._latest_by_cid[self.perception_cid]
+        node = self.get_node(vid)
+        assert node is not None and isinstance(node.morphism, MembraneBytePerceptionOp)
+        return node.morphism
+
+    def revise_perception(self, x_ev: torch.Tensor, y_ev: torch.Tensor, weight: float = 1.0) -> VersionId:
+        cur_vid = self._latest_by_cid[self.perception_cid]
+        cur_node = self.get_node(cur_vid)
+        assert cur_node is not None and isinstance(cur_node.morphism, MembraneBytePerceptionOp)
+        new_perc = cur_node.morphism.revise(x_ev, y_ev, evidence_weight=weight)
+        new_vid = cur_vid.next_version()
+        cur_node.superseded_by = new_vid
+        self._persist_node_meta(cur_node)
+        self.insert_node(
+            WaterNode(
+                vid=new_vid,
+                parents=(DepLink(DepMode.PINNED, target_vid=cur_vid, role="predecessor"),),
+                input_ports=cur_node.input_ports,
+                output_ports=cur_node.output_ports,
+                epistemic=EpistemicState(
+                    level=ValidationLevel.INTERVENTIONAL,
+                    support_count=cur_node.epistemic.support_count + 1,
+                    valid_truth=True,
+                ),
+                economic=cur_node.economic.clone(),
+                residency=cur_node.residency,
+                morphism=new_perc,
+                preferred_carrier="morphism",
+                domain_tag="perception",
+                predecessor_vid=cur_vid,
+            )
+        )
+        return new_vid
+
+    def current_temporal_state(self) -> TemporalStateOp:
+        vid = self._latest_by_cid[self.temporal_cid]
+        node = self.get_node(vid)
+        assert node is not None and isinstance(node.morphism, TemporalStateOp)
+        return node.morphism
+
+    def advance_temporal_state(
+        self,
+        z_cur: torch.Tensor,
+        *,
+        entity_key: str | None = None,
+        is_definition: bool = False,
+        persist_new_version: bool = False,
+    ) -> torch.Tensor:
+        """Advances the body's cross-tick temporal state `h_{t-1} -> h_t` inside CausalOcean."""
+        cur_vid = self._latest_by_cid[self.temporal_cid]
+        cur_node = self.get_node(cur_vid)
+        assert cur_node is not None and isinstance(cur_node.morphism, TemporalStateOp)
+        fused, nxt_state = cur_node.morphism.step_and_fuse(
+            z_cur, entity_key=entity_key, is_definition=is_definition
+        )
+        if persist_new_version:
+            new_vid = cur_vid.next_version()
+            cur_node.superseded_by = new_vid
+            self._persist_node_meta(cur_node)
+            self.insert_node(
+                WaterNode(
+                    vid=new_vid,
+                    parents=(DepLink(DepMode.PINNED, target_vid=cur_vid, role="predecessor"),),
+                    input_ports=cur_node.input_ports,
+                    output_ports=cur_node.output_ports,
+                    epistemic=cur_node.epistemic.clone(),
+                    economic=cur_node.economic.clone(),
+                    residency=cur_node.residency,
+                    morphism=nxt_state,
+                    preferred_carrier="morphism",
+                    domain_tag="temporal_state",
+                    predecessor_vid=cur_vid,
+                )
+            )
+        else:
+            cur_node.morphism = nxt_state
+            self._persist_node_full(cur_node)
+            if cur_node.residency != ResidencyTier.COLD:
+                self._hot_nodes[cur_vid] = cur_node
+        return fused
+
+    def register_or_get_port_holon(self, port_name: str, *, action_cost: float = 0.5) -> tuple[VersionId, PortActionHolonOp]:
+        """Retrieves or initializes a symmetric zero-prior PortActionHolonOp in CausalOcean."""
+        cid = CausalId(f"port_action:{port_name}")
+        cur_vid = self._latest_by_cid.get(cid)
+        if cur_vid is not None:
+            node = self.get_node(cur_vid)
+            assert node is not None and isinstance(node.morphism, PortActionHolonOp)
+            return cur_vid, node.morphism
+        op = PortActionHolonOp.create(
+            port_name,
+            action_cost=action_cost,
+            base_anchor_dim=self.base_anchor_dim,
+            raw_dim=max(1, self.in_dim - self.base_anchor_dim),
+            out_dim=self.out_dim,
+        )
+        vid = VersionId(cid, 1)
+        self.insert_node(
+            WaterNode(
+                vid=vid,
+                input_ports=(PortSpec("context", PortKind.LATENT_VEC, self.in_dim),),
+                output_ports=(PortSpec("port_outcome", PortKind.LATENT_VEC, self.out_dim),),
+                epistemic=EpistemicState(level=ValidationLevel.INTERVENTIONAL, valid_truth=True),
+                morphism=op,
+                preferred_carrier="morphism",
+                domain_tag="port_action",
+            )
+        )
+        return vid, op
+
+    def update_port_holon(self, port_name: str, new_op: PortActionHolonOp) -> VersionId:
+        cid = CausalId(f"port_action:{port_name}")
+        cur_vid = self._latest_by_cid[cid]
+        cur_node = self.get_node(cur_vid)
+        assert cur_node is not None
+        new_vid = cur_vid.next_version()
+        cur_node.superseded_by = new_vid
+        self._persist_node_meta(cur_node)
+        self.insert_node(
+            WaterNode(
+                vid=new_vid,
+                parents=(DepLink(DepMode.PINNED, target_vid=cur_vid, role="predecessor"),),
+                input_ports=cur_node.input_ports,
+                output_ports=cur_node.output_ports,
+                epistemic=EpistemicState(
+                    level=ValidationLevel.INTERVENTIONAL,
+                    support_count=cur_node.epistemic.support_count + 1,
+                    valid_truth=True,
+                ),
+                economic=cur_node.economic.clone(),
+                residency=cur_node.residency,
+                morphism=new_op,
+                preferred_carrier="morphism",
+                domain_tag="port_action",
+                predecessor_vid=cur_vid,
+            )
+        )
+        return new_vid
 
     def revise_policy(self, x_ev: torch.Tensor, y_ev: torch.Tensor, weight: float = 1.0) -> VersionId:
         cur_vid = self._latest_by_cid[self.policy_cid]
@@ -588,7 +771,10 @@ class CausalOcean:
 
         open_sink = torch.prod(1.0 - W_stack, dim=0)
         w_sum = W_stack.sum(dim=0)
-        norm_w = W_stack / w_sum.clamp(min=1e-12).unsqueeze(0)
+        # Cubic local-scope dominance + mild leverage damping: kills exclusion-hole & out-of-scope bleed without first-sample res_var inversion.
+        eff_w = (W_stack ** 3) / (1.0 + 0.25 * V_stack.clamp(min=0.0))
+        eff_sum = eff_w.sum(dim=0)
+        norm_w = eff_w / eff_sum.clamp(min=1e-12).unsqueeze(0)
         pred_mean = (norm_w.unsqueeze(-1) * P_stack).sum(dim=0)
         uncovered = w_sum <= 1e-12
         if bool(uncovered.any()):
@@ -740,6 +926,180 @@ class CausalOcean:
         )
         return self.insert_node(node)
 
+    def spawn_ep_dual_holon(
+        self,
+        center: torch.Tensor,
+        *,
+        radius: float = 1.8,
+        sharpness: float | None = None,
+        out_dim: int | None = None,
+        lam: float = 1e-3,
+        parents: tuple[DepLink, ...] = (),
+        domain_tag: str = "world",
+        context_sig: ExogenousContextSig | None = None,
+        guard: RelationalGuardSpec | None = None,
+        anchor_names: tuple[str, ...] | None = None,
+        cid: CausalId | None = None,
+    ) -> VersionId:
+        """Spawns a unified EP-Bridged Dual Causal Holon (`Relational <-> Nonlinear Dark-Water`)."""
+        policy = self.current_policy()
+        in_d = int(center.numel())
+        out_d = self.out_dim if out_dim is None else int(out_dim)
+        base_anc = min(self.base_anchor_dim, in_d)
+        raw_d = max(0, in_d - base_anc)
+        anc_names = (
+            anchor_names
+            if anchor_names is not None
+            else (
+                INITIAL_ANCHOR_NAMES[:base_anc]
+                if base_anc <= len(INITIAL_ANCHOR_NAMES)
+                else tuple(f"anchor:{i}" for i in range(base_anc))
+            )
+        )
+        scope = ScopeChartSpec(
+            center=center.detach().clone().flatten(),
+            radius=float(radius),
+            sharpness=float(policy.default_chart_sharpness if sharpness is None else sharpness),
+            tau=0.05,
+        )
+        ep_op = EPDualCausalOp.create(
+            scope,
+            base_anchor_dim=base_anc,
+            raw_dim=raw_d,
+            total_dark_dim=self.total_dark_dim if raw_d > 0 else 0,
+            out_dim=out_d,
+            anchor_names=anc_names,
+            guard=guard,
+            lam=float(lam),
+        )
+        node_cid = cid or self.alloc_cid("holon")
+        vid = VersionId(node_cid, 1)
+        node = WaterNode(
+            vid=vid,
+            parents=parents,
+            input_ports=(PortSpec("state_context", PortKind.LATENT_VEC, in_d),),
+            output_ports=(PortSpec("outcome", PortKind.LATENT_VEC, out_d),),
+            context_sig=context_sig or ExogenousContextSig(),
+            epistemic=EpistemicState(valid_truth=True),
+            residency=ResidencyTier.HOT,
+            chart=None,
+            morphism=ep_op,
+            preferred_carrier="morphism",
+            domain_tag=domain_tag,
+        )
+        return self.insert_node(node)
+
+    def _spawn_world_unit(
+        self,
+        center: torch.Tensor,
+        *,
+        radius: float,
+        out_dim: int,
+        context_sig: ExogenousContextSig,
+    ) -> VersionId:
+        if self.use_ep_dual_births:
+            return self.spawn_ep_dual_holon(
+                center,
+                radius=radius,
+                out_dim=out_dim,
+                context_sig=context_sig,
+            )
+        return self.spawn_local_chart(
+            center,
+            radius=radius,
+            out_dim=out_dim,
+            context_sig=context_sig,
+        )
+
+    @staticmethod
+    def _node_dims_and_scope(node: WaterNode) -> tuple[int, int, ScopeChartSpec, float, float, float] | None:
+        if isinstance(node.morphism, EPDualCausalOp):
+            op = node.morphism
+            return op.in_dim, op.out_dim, op.scope, op.weight_sum, op.sq_residual_sum, op.lam
+        if node.chart is not None:
+            ch = node.chart
+            return ch.in_dim, ch.out_dim, ch.scope, ch.weight_sum, ch.sq_residual_sum, ch.lam
+        return None
+
+    @staticmethod
+    def _revise_node_carriers(
+        node: WaterNode,
+        x_ev: torch.Tensor,
+        y_ev: torch.Tensor,
+        *,
+        weight: float,
+        force_full_weight: bool = False,
+    ) -> tuple[ContinuousChartCarrier | None, ExplicitMorphismCarrier | None]:
+        if isinstance(node.morphism, EPDualCausalOp):
+            return None, node.morphism.revise(
+                x_ev, y_ev, evidence_weight=weight, force_full_weight=force_full_weight
+            )
+        new_chart = (
+            None
+            if node.chart is None
+            else node.chart.revise(x_ev, y_ev, evidence_weight=weight, force_full_weight=force_full_weight)
+        )
+        new_morph = (
+            None
+            if node.morphism is None
+            else node.morphism.revise(x_ev, y_ev, evidence_weight=weight, force_full_weight=force_full_weight)
+        )
+        return new_chart, new_morph
+
+    def crystallize_ocean_dark_water(
+        self,
+        *,
+        concept_prefix: str = "crystal",
+        min_norm: float = 0.08,
+    ) -> list[dict[str, Any]]:
+        """Scans active EP-Dual world holons and crystallizes high-energy dark-water features into explicit symbols."""
+        events: list[dict[str, Any]] = []
+        for vid in self.active_head_vids(domain_tag="world"):
+            node = self.get_node(vid)
+            if node is None or not isinstance(node.morphism, EPDualCausalOp):
+                continue
+            slot, energy = node.morphism.max_dark_channel_energy()
+            if slot < 0 or energy < min_norm:
+                continue
+            cname = f"{concept_prefix}:{node.cid.raw}_s{slot}"
+            upgraded_op, actual_name = node.morphism.crystallize_top_dark_concept(
+                cname, min_norm=min_norm
+            )
+            if actual_name is None:
+                continue
+            new_vid = vid.next_version()
+            node.superseded_by = new_vid
+            self._persist_node_meta(node)
+            self.insert_node(
+                WaterNode(
+                    vid=new_vid,
+                    parents=(DepLink(DepMode.PINNED, target_vid=vid, role="predecessor"),)
+                    + tuple(node.parents),
+                    input_ports=node.input_ports,
+                    output_ports=node.output_ports,
+                    context_sig=node.context_sig,
+                    epistemic=node.epistemic.clone(),
+                    economic=node.economic.clone(),
+                    residency=node.residency,
+                    chart=None,
+                    morphism=upgraded_op,
+                    preferred_carrier="morphism",
+                    domain_tag=node.domain_tag,
+                    predecessor_vid=vid,
+                    metadata={**node.metadata, "crystallized_concept": actual_name},
+                )
+            )
+            ev_info = {
+                "old_vid": str(vid),
+                "new_vid": str(new_vid),
+                "concept_name": actual_name,
+                "dark_energy": energy,
+                "new_num_anchors": upgraded_op.num_anchors,
+            }
+            self.record_audit_event("dark_water_crystallized", ev_info)
+            events.append(ev_info)
+        return events
+
     def revise_with_evidence(
         self,
         evidence: EvidenceRecord,
@@ -747,8 +1107,9 @@ class CausalOcean:
         allow_split: bool = True,
         allow_birth: bool = True,
         birth_radius: float | None = None,
+        lam: float = 1e-3,
     ) -> dict[str, Any]:
-        """Revises matching causal units or triggers local contradiction-driven bifurcation."""
+        """Revises matching causal holons, enforces BlockA causal-hierarchy arbitration, or bifurcates locally."""
         if evidence.origin == EvidenceOrigin.IMAGINED:
             raise PermissionError("IMAGINED evidence is forbidden from revising CausalOcean truth")
 
@@ -757,6 +1118,11 @@ class CausalOcean:
         x_ev = evidence.source_vec.detach().clone().flatten()
         y_ev = evidence.outcome_vec.detach().clone().flatten()
         policy = self.current_policy()
+        ev_level = (
+            ValidationLevel.INTERVENTIONAL
+            if evidence.is_interventional
+            else ValidationLevel.OBSERVATIONAL
+        )
 
         candidates: list[tuple[WaterNode, float]] = []
         if evidence.target_vid is not None:
@@ -764,38 +1130,48 @@ class CausalOcean:
             if node is not None and self.is_node_active(node.vid, domain_tag=None):
                 candidates.append((node, 1.0))
         else:
+            raw_candidates: list[tuple[WaterNode, float]] = []
             for vid in self.active_head_vids(domain_tag="world"):
                 node = self.get_node(vid)
                 assert node is not None
-                if node.chart is None or node.chart.in_dim != x_ev.numel() or node.chart.out_dim != y_ev.numel():
+                info = self._node_dims_and_scope(node)
+                if info is None:
+                    continue
+                n_in, n_out, _, _, _, _ = info
+                if n_in != x_ev.numel() or n_out != y_ev.numel():
                     continue
                 _, w, _ = node.eval_carrier(x_ev)
                 w_val = float(w.item())
                 if w_val > 1e-3:
-                    candidates.append((node, w_val))
+                    raw_candidates.append((node, w_val))
+            max_raw_w = max((w for _, w in raw_candidates), default=0.0)
+            candidates = [(node, w) for node, w in raw_candidates if w >= 0.25 and w >= 0.45 * max_raw_w]
 
         updated_vids: list[VersionId] = []
         spawned_vids: list[VersionId] = []
         split_events: list[dict[str, Any]] = []
+        shielded_vids: list[str] = []
 
         if not candidates and allow_birth:
-            vid = self.spawn_local_chart(
+            vid = self._spawn_world_unit(
                 x_ev,
                 radius=eff_birth_radius,
                 out_dim=int(y_ev.numel()),
-                context_sig=ExogenousContextSig(interlocutors=(evidence.interlocutor,)),
+                context_sig=ExogenousContextSig(
+                    interlocutors=(evidence.interlocutor,),
+                    intervention_mode=ev_level.value,
+                ),
             )
             node = self.get_node(vid)
-            assert node is not None and node.chart is not None and node.morphism is not None
-            new_chart = node.chart.revise(x_ev, y_ev, evidence_weight=evidence.weight)
-            new_morph = node.morphism.revise(x_ev, y_ev, evidence_weight=evidence.weight)
+            assert node is not None
+            new_chart, new_morph = self._revise_node_carriers(
+                node, x_ev, y_ev, weight=evidence.weight
+            )
             new_vid = vid.next_version()
             node.superseded_by = new_vid
             self._persist_node_meta(node)
             epi = EpistemicState(
-                level=ValidationLevel.INTERVENTIONAL
-                if evidence.is_interventional
-                else ValidationLevel.OBSERVATIONAL,
+                level=ev_level,
                 support_count=1,
                 valid_truth=True,
                 provenance_evidence_ids=[evidence.evidence_id],
@@ -821,41 +1197,215 @@ class CausalOcean:
                 "updated_vids": [],
                 "spawned_vids": [str(v) for v in spawned_vids],
                 "split_events": [],
+                "shielded_vids": [],
             }
 
         for node, w_val in candidates:
-            if node.chart is None or node.morphism is None:
+            info = self._node_dims_and_scope(node)
+            if info is None:
+                if node.morphism is not None:
+                    new_morph = node.morphism.revise(x_ev, y_ev, evidence_weight=evidence.weight)
+                    new_vid = node.vid.next_version()
+                    node.superseded_by = new_vid
+                    self._persist_node_meta(node)
+                    epi = node.epistemic.clone()
+                    epi.support_count += 1
+                    self.insert_node(
+                        WaterNode(
+                            vid=new_vid,
+                            parents=(DepLink(DepMode.PINNED, target_vid=node.vid, role="predecessor"),)
+                            + tuple(node.parents),
+                            input_ports=node.input_ports,
+                            output_ports=node.output_ports,
+                            context_sig=node.context_sig,
+                            epistemic=epi,
+                            economic=node.economic.clone(),
+                            residency=node.residency,
+                            morphism=new_morph,
+                            preferred_carrier="morphism",
+                            domain_tag=node.domain_tag,
+                            predecessor_vid=node.vid,
+                        )
+                    )
+                    updated_vids.append(new_vid)
                 continue
+
+            n_in, n_out, n_scope, n_wsum, n_ressum, n_lam = info
             pred, _, _ = node.eval_carrier(x_ev)
-            err_rms = float(torch.sqrt(((pred - y_ev) ** 2).mean()).item())
-            base_sigma = math.sqrt(max(1e-4, node.chart.sq_residual_sum / max(1.0, node.chart.weight_sum)))
+            sq_err = (pred - y_ev) ** 2
+            err_rms = float(torch.sqrt(sq_err.mean()).item())
+            active_k = min(12, int(y_ev.numel()))
+            active_err_rms = float(torch.sqrt(sq_err.topk(active_k).values.mean()).item())
+            base_sigma = math.sqrt(max(1e-4, n_ressum / max(1.0, n_wsum)))
+
+            # Heaven-1 Section 5 (`causalHierarchyGate` / `interventional_holon_immune_to_observational_mislabel`):
+            # Lower-rank passive observational claims (`eff_weight == 0`) NEVER overwrite a confirmed interventional holon!
+            eff_weight = causal_hierarchy_gate_weight(node.epistemic.level, ev_level, evidence.weight)
+            if eff_weight <= 0.0:
+                if w_val >= 0.45:
+                    if active_err_rms > 0.18:
+                        self.shielded_observational_conflicts += 1
+                        self.record_audit_event(
+                            "observational_conflict_shielded",
+                            {
+                                "holon_vid": str(node.vid),
+                                "evidence_id": evidence.evidence_id,
+                                "err_rms": err_rms,
+                                "active_err_rms": active_err_rms,
+                                "holon_level": node.epistemic.level.value,
+                                "ev_level": ev_level.value,
+                            },
+                        )
+                    shielded_vids.append(str(node.vid))
+                continue
+
+            is_interventional_refutation_trigger = (
+                evidence.is_interventional
+                and node.epistemic.level == ValidationLevel.OBSERVATIONAL
+                and w_val >= 0.25
+                and active_err_rms > 0.32
+            )
             contradiction = (
                 allow_split
-                and node.chart.weight_sum >= policy.split_min_support
                 and w_val >= 0.25
-                and err_rms > max(0.35, policy.split_z_threshold * base_sigma)
+                and (
+                    is_interventional_refutation_trigger
+                    or (
+                        n_wsum >= policy.split_min_support
+                        and active_err_rms > max(0.32, policy.split_z_threshold * base_sigma)
+                    )
+                )
             )
             if contradiction:
-                # Carve smooth local exclusion hole sized by separation from parent center
-                dist_to_parent = float(torch.norm(x_ev - node.chart.scope.center.to(x_ev.device)).item())
+                dist_to_parent = float(torch.norm(x_ev - n_scope.center.to(x_ev.device)).item())
+                # Case A: Same-locus interventional refutation of a false passive observational belief!
+                if (
+                    dist_to_parent <= 0.25
+                    and evidence.is_interventional
+                    and node.epistemic.level == ValidationLevel.OBSERVATIONAL
+                ):
+                    refuted_vid = node.vid
+                    new_vid = refuted_vid.next_version()
+                    node.superseded_by = new_vid
+                    node.epistemic.counterexample_ids.append(evidence.evidence_id)
+                    self._persist_node_meta(node)
+
+                    clean_scope = ScopeChartSpec(
+                        center=x_ev.detach().clone(),
+                        radius=float(n_scope.radius),
+                        sharpness=float(n_scope.sharpness),
+                        tau=float(n_scope.tau),
+                    )
+                    if isinstance(node.morphism, EPDualCausalOp):
+                        op_old = node.morphism
+                        rep_chart = None
+                        rep_morph: ExplicitMorphismCarrier = EPDualCausalOp.create(
+                            clean_scope,
+                            base_anchor_dim=op_old.base_anchor_dim,
+                            raw_dim=op_old.raw_dim,
+                            total_dark_dim=op_old.total_dark_dim,
+                            out_dim=op_old.out_dim,
+                            anchor_names=op_old.anchor_names[: op_old.base_anchor_dim],
+                            guard=RelationalGuardSpec(causal_mode=ValidationLevel.INTERVENTIONAL.value),
+                            lam=n_lam,
+                            basis_seed=op_old.basis_seed,
+                        ).revise(x_ev, y_ev, evidence_weight=evidence.weight, force_full_weight=True)
+                        pref_r = "morphism"
+                    else:
+                        rep_chart = ContinuousChartCarrier.create(
+                            clean_scope, n_in, n_out, lam=n_lam
+                        ).revise(x_ev, y_ev, evidence_weight=evidence.weight, force_full_weight=True)
+                        rep_morph = CarrierBridgeEngine.transport_chart_to_morphism(rep_chart)
+                        pref_r = "chart"
+
+                    rep_node = WaterNode(
+                        vid=new_vid,
+                        parents=(DepLink(DepMode.PINNED, target_vid=refuted_vid, role="predecessor"),)
+                        + tuple(node.parents),
+                        input_ports=node.input_ports,
+                        output_ports=node.output_ports,
+                        context_sig=node.context_sig.union(
+                            ExogenousContextSig(
+                                interlocutors=(evidence.interlocutor,),
+                                intervention_mode=ValidationLevel.INTERVENTIONAL.value,
+                            )
+                        ),
+                        epistemic=EpistemicState(
+                            level=ValidationLevel.INTERVENTIONAL,
+                            support_count=1,
+                            counterexample_ids=[evidence.evidence_id],
+                            valid_truth=True,
+                            provenance_evidence_ids=[evidence.evidence_id],
+                        ),
+                        economic=node.economic.clone(),
+                        residency=ResidencyTier.HOT,
+                        chart=rep_chart,
+                        morphism=rep_morph,
+                        preferred_carrier=pref_r,
+                        domain_tag=node.domain_tag,
+                        predecessor_vid=refuted_vid,
+                        metadata={**node.metadata, "refuted_observational_by": evidence.evidence_id},
+                    )
+                    self.insert_node(rep_node)
+                    updated_vids.append(new_vid)
+                    split_events.append(
+                        {
+                            "parent_old": str(refuted_vid),
+                            "parent_contracted": str(new_vid),
+                            "child_exception": str(new_vid),
+                            "mode": "interventional_refutation",
+                            "err_rms": err_rms,
+                            "base_sigma": base_sigma,
+                        }
+                    )
+                    continue
+
                 if dist_to_parent > 0.15:
-                    exc_radius = min(0.9, max(0.24, 0.42 * dist_to_parent))
+                    exc_radius = min(0.95, max(0.24, 0.42 * dist_to_parent))
                 else:
-                    exc_radius = min(0.6, max(0.25, 0.35 * node.chart.scope.radius))
+                    exc_radius = min(0.6, max(0.25, 0.35 * n_scope.radius))
                 exc_sharp = 12.0
-                contracted_scope = node.chart.scope.with_exclusion(x_ev, exc_radius=exc_radius, exc_sharp=exc_sharp)
-                contracted_chart = ContinuousChartCarrier(
-                    scope=contracted_scope,
-                    in_dim=node.chart.in_dim,
-                    out_dim=node.chart.out_dim,
-                    G=node.chart.G.detach().clone(),
-                    W=node.chart.W.detach().clone(),
-                    lam=node.chart.lam,
-                    weight_sum=node.chart.weight_sum,
-                    sq_residual_sum=node.chart.sq_residual_sum,
-                    rev_cutoff=node.chart.rev_cutoff,
-                )
-                contracted_morph = CarrierBridgeEngine.transport_chart_to_morphism(contracted_chart)
+                contracted_scope = n_scope.with_exclusion(x_ev, exc_radius=exc_radius, exc_sharp=exc_sharp)
+
+                if isinstance(node.morphism, EPDualCausalOp):
+                    op_old = node.morphism
+                    excl_tag = str(evidence.metadata.get("exception_concept", f"exc:{evidence.evidence_id}"))
+                    contracted_chart = None
+                    contracted_morph: ExplicitMorphismCarrier = EPDualCausalOp(
+                        scope=contracted_scope,
+                        base_anchor_dim=op_old.base_anchor_dim,
+                        raw_dim=op_old.raw_dim,
+                        total_dark_dim=op_old.total_dark_dim,
+                        out_dim=op_old.out_dim,
+                        anchor_names=op_old.anchor_names,
+                        promoted_dark_indices=op_old.promoted_dark_indices,
+                        guard=op_old.guard.with_counterfactual_exclusion(excl_tag),
+                        G_anchor=op_old.G_anchor.detach().clone(),
+                        B_anchor=op_old.B_anchor.detach().clone(),
+                        G_dark_diag=op_old.G_dark_diag.detach().clone(),
+                        B_dark=op_old.B_dark.detach().clone(),
+                        C_da=op_old.C_da.detach().clone(),
+                        lam=op_old.lam,
+                        basis_seed=op_old.basis_seed,
+                        weight_sum=op_old.weight_sum,
+                        sq_residual_sum=op_old.sq_residual_sum,
+                        rev_cutoff=op_old.rev_cutoff,
+                    )
+                else:
+                    assert node.chart is not None
+                    contracted_chart = ContinuousChartCarrier(
+                        scope=contracted_scope,
+                        in_dim=n_in,
+                        out_dim=n_out,
+                        G=node.chart.G.detach().clone(),
+                        W=node.chart.W.detach().clone(),
+                        lam=n_lam,
+                        weight_sum=n_wsum,
+                        sq_residual_sum=n_ressum,
+                        rev_cutoff=node.chart.rev_cutoff,
+                    )
+                    contracted_morph = CarrierBridgeEngine.transport_chart_to_morphism(contracted_chart)
+
                 new_parent_vid = node.vid.next_version()
                 node.superseded_by = new_parent_vid
                 self._persist_node_meta(node)
@@ -883,7 +1433,6 @@ class CausalOcean:
                 self.insert_node(parent_v2)
                 updated_vids.append(new_parent_vid)
 
-                # Birth competing local exception chart centered at the contradicting evidence
                 exc_cid = self.alloc_cid("split_exc")
                 exc_scope = ScopeChartSpec(
                     center=x_ev.detach().clone(),
@@ -891,10 +1440,28 @@ class CausalOcean:
                     sharpness=exc_sharp,
                     tau=0.05,
                 )
-                exc_chart = ContinuousChartCarrier.create(
-                    exc_scope, node.chart.in_dim, node.chart.out_dim, lam=node.chart.lam
-                ).revise(x_ev, y_ev, evidence_weight=evidence.weight, force_full_weight=True)
-                exc_morph = CarrierBridgeEngine.transport_chart_to_morphism(exc_chart)
+                if isinstance(node.morphism, EPDualCausalOp):
+                    op_old = node.morphism
+                    exc_chart = None
+                    exc_morph = EPDualCausalOp.create(
+                        exc_scope,
+                        base_anchor_dim=op_old.base_anchor_dim,
+                        raw_dim=op_old.raw_dim,
+                        total_dark_dim=op_old.total_dark_dim,
+                        out_dim=op_old.out_dim,
+                        anchor_names=op_old.anchor_names[: op_old.base_anchor_dim],
+                        guard=RelationalGuardSpec(causal_mode=ev_level.value),
+                        lam=n_lam,
+                        basis_seed=op_old.basis_seed,
+                    ).revise(x_ev, y_ev, evidence_weight=evidence.weight, force_full_weight=True)
+                    pref_c = "morphism"
+                else:
+                    exc_chart = ContinuousChartCarrier.create(
+                        exc_scope, n_in, n_out, lam=n_lam
+                    ).revise(x_ev, y_ev, evidence_weight=evidence.weight, force_full_weight=True)
+                    exc_morph = CarrierBridgeEngine.transport_chart_to_morphism(exc_chart)
+                    pref_c = "chart"
+
                 exc_vid = VersionId(exc_cid, 1)
                 exc_node = WaterNode(
                     vid=exc_vid,
@@ -902,12 +1469,13 @@ class CausalOcean:
                     input_ports=node.input_ports,
                     output_ports=node.output_ports,
                     context_sig=node.context_sig.union(
-                        ExogenousContextSig(interlocutors=(evidence.interlocutor,))
+                        ExogenousContextSig(
+                            interlocutors=(evidence.interlocutor,),
+                            intervention_mode=ev_level.value,
+                        )
                     ),
                     epistemic=EpistemicState(
-                        level=ValidationLevel.INTERVENTIONAL
-                        if evidence.is_interventional
-                        else ValidationLevel.OBSERVATIONAL,
+                        level=ev_level,
                         support_count=1,
                         valid_truth=True,
                         provenance_evidence_ids=[evidence.evidence_id],
@@ -915,7 +1483,7 @@ class CausalOcean:
                     residency=ResidencyTier.HOT,
                     chart=exc_chart,
                     morphism=exc_morph,
-                    preferred_carrier="chart",
+                    preferred_carrier=pref_c,
                     domain_tag=node.domain_tag,
                     metadata={"exception_of": str(new_parent_vid), "trigger_evidence": evidence.evidence_id},
                 )
@@ -931,8 +1499,9 @@ class CausalOcean:
                     }
                 )
             else:
-                new_chart = node.chart.revise(x_ev, y_ev, evidence_weight=evidence.weight)
-                new_morph = node.morphism.revise(x_ev, y_ev, evidence_weight=evidence.weight)
+                # Non-conflicting confirmation or higher/equal causal-rank evidence
+                use_w = evidence.weight if eff_weight > 0.0 else 0.15 * evidence.weight
+                new_chart, new_morph = self._revise_node_carriers(node, x_ev, y_ev, weight=use_w)
                 new_vid = node.vid.next_version()
                 node.superseded_by = new_vid
                 self._persist_node_meta(node)
@@ -967,26 +1536,27 @@ class CausalOcean:
                 self.insert_node(next_node)
                 updated_vids.append(new_vid)
 
-        # If no existing chart strongly owned x_ev (fringe w < 0.45) and no split occurred, birth a dedicated chart
         max_cand_w = max((w for _, w in candidates), default=0.0)
-        if allow_birth and max_cand_w < 0.45 and not split_events:
-            b_vid = self.spawn_local_chart(
+        if allow_birth and max_cand_w < 0.45 and not split_events and not shielded_vids:
+            b_vid = self._spawn_world_unit(
                 x_ev,
                 radius=eff_birth_radius,
                 out_dim=int(y_ev.numel()),
-                context_sig=ExogenousContextSig(interlocutors=(evidence.interlocutor,)),
+                context_sig=ExogenousContextSig(
+                    interlocutors=(evidence.interlocutor,),
+                    intervention_mode=ev_level.value,
+                ),
             )
             b_node = self.get_node(b_vid)
-            assert b_node is not None and b_node.chart is not None and b_node.morphism is not None
-            new_chart = b_node.chart.revise(x_ev, y_ev, evidence_weight=evidence.weight)
-            new_morph = b_node.morphism.revise(x_ev, y_ev, evidence_weight=evidence.weight)
+            assert b_node is not None
+            new_chart, new_morph = self._revise_node_carriers(
+                b_node, x_ev, y_ev, weight=evidence.weight
+            )
             new_vid = b_vid.next_version()
             b_node.superseded_by = new_vid
             self._persist_node_meta(b_node)
             epi_b = EpistemicState(
-                level=ValidationLevel.INTERVENTIONAL
-                if evidence.is_interventional
-                else ValidationLevel.OBSERVATIONAL,
+                level=ev_level,
                 support_count=1,
                 valid_truth=True,
                 provenance_evidence_ids=[evidence.evidence_id],
@@ -1010,10 +1580,15 @@ class CausalOcean:
             spawned_vids.append(new_vid)
 
         return {
-            "action": "split" if split_events else ("birth_and_revise" if spawned_vids else "revise"),
+            "action": (
+                "split"
+                if split_events
+                else ("shielded" if (shielded_vids and not updated_vids and not spawned_vids) else ("birth_and_revise" if spawned_vids else "revise"))
+            ),
             "updated_vids": [str(v) for v in updated_vids],
             "spawned_vids": [str(v) for v in spawned_vids],
             "split_events": split_events,
+            "shielded_vids": shielded_vids,
         }
 
     def merge_agreeing_charts(

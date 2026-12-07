@@ -1,102 +1,111 @@
-# 坎离立极：水火地基第一拍（2026-12-07）
+# 坎离立极：水火同源新世界地基（第一拍，2026-12-07）
 
-本拍按河图天地互成循环的前两对展开：**天一生水 → 地六成之** 与 **地二生火 → 天七成之** 同时施工。数学先给出水（共同因果海）的不变量，身体实现水与火，两场试炼的结果再回写为天七的定理，并导出天三木种。
+> 须知：一切尽毁方是新世界之肇始。
+>
+> 本拍按河图天地互成循环的前两对——**天一生水 → 地六成之** 与 **地二生火 → 天七成之**——构建统一因果质料新身体 `mengli_kanli/`。核心身体与测试完全独立于旧身体 `scripts/ib_local/` 与 `16351` 遗留存档（零导入、`128` 维零继承、`16351` 仅作为工作区外挂法医对比脚本 `scripts/postmortem_16351_autopsy.py` 只读对照）。
 
-新身体包 `mengli_kanli/` 不导入旧 `scripts/ib_local/` 的任何代码。16351 存档只作只读考题，不作张量兼容约束。
+---
 
-## 1. 天一：水的数学（Lean）
+## 1. 一气流行：系统闭环与统一因果质料（为何不是碎片模块）
 
-文件：`lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/KanLi_Heaven1_CausalOcean.lean`
+新身体不是“水模块 + 火模块 + 感知插件 + 路由规则”的拼装体，而是在同一个 **48 维内生质料空间 `D`**（`16` 维通用语法/结构锚点通道 + `32` 维原始字节场通道，随概念结晶无限向上生长 `D ≃ B + D×D + (S D)^D`）内部运行的单一闭合动力学：
 
-| 组 | 主要定理 | 含义 |
+1. **同一界膜（Membrane）直接编码原始 UTF-8 字节**：
+   `MembraneBytePerceptionOp`（海内一等居民 `body_self:perception_utf8`）将界膜上流过的任意条件子句与后果子句映射入同一空间 `D`，并通过 `decode_outcome_utf8` 在线上自发现的原型库中把预测向量直接还原为 UTF-8 文本或数值。系统内**零硬编码领域词表**（`test_zero_hardcoded_domain_words_in_core_body` 强制校验无动物、晶石、性质或旧身体常量）。
+2. **因果非对易序敏感性与极性反转**：
+   字节场 `[16..31]` 按语法极性粒子调制内容激活（肯定与否定天然反向），`[32..47]` 通过反对称有序字符对投影（`(a, b)` 与 `(b, a)` 严格反号）和因果字节状态空间递推（Byte-SSM）原生分辨施事与受事（如 `"狗追猫"` 对 `"猫追狗"`），零词典先验。
+3. **EP 桥梁、交叉充分统计与无损概念结晶（`凝水成象`）**：
+   每颗世界水滴携带 `EPDualCausalOp`，以嵌入-投影撤回（`p ∘ e = id`）连接可检查的关系律面 `RelationalProcessFace` 与暗水非线性基通道，并通过精确交叉协方差 `C_da = ∑ w·φ_d^T φ_a` 同步消除早期欠拟合残差偏置。高能量暗水通道经 `crystallize_top_dark_concept` 无损结晶入显式概念轴，预测跳变严格 `< 1e-10`。
+4. **跨拍时间工作态、主动问询与因果层级护盾**：
+   `TemporalStateOp`（`body_self:temporal_state`）在海内跨拍保持隐状态与句法指代绑定（`token#digits`），在后拍脱离实体提示时仍能恢复完整状态；`PortActionHolonOp` 从零先验出发，在局部核域与回复可靠性 Beta 后验上自学端口专长与黑洞超时淘汰；`CausalOcean` 依 Heaven-1 `causalHierarchyGate` 在单次冲突时即以主动干预真相直接驳回矛盾的被动观察传闻，并保持未冲突处零溢出。
+
+---
+
+## 2. Lean 4 数学地基（天一 + 天七）
+
+| 文件 | 核心定理族 | 覆盖内容 |
 |---|---|---|
-| 海的本体 | `insert_preserves_lineageClosed`、`demote_preserves_lineageClosed`、`mergeObligation_preserves_all_sources`、`three_axis_orthogonality` | 版本 DAG 只追加、谱系闭合；认识/代价/驻留三轴互不改写；合并待解问题时所有来源都保留 |
-| 光滑作用域 | `smoothRatio_lipschitz`、`hardCut_eps_cliff_discontinuous`、`openSinkMass_bounds` | 软作用域 Lipschitz 连续；硬截断必然出现悬崖；开放汇质量有界 |
-| 规范不变与共享槽障碍 | `ocean_eval_perm_invariant`、`ocean_eval_residency_invariant`、`blocked_or_falsified_node_zero_perturbation`、`shared_slot_zero_write_obstruction` | 存储顺序、冷热驻留不改变预测；被阻断或被证伪的节点对预测零扰动；共享槽写入无法同时满足零扰动——旧身体错投的结构根因 |
-| 表示运输—修订桥 | `transport_revision_commutes_upto_defect`、`exact_sufficient_bridge_commutes_identically`、`exact_conjugate_transport_revision_commutes`、`orthogonal_basin_revision_isolation` | 研究纲要第六节的交换条件：充分统计桥上“先运输后修订”与“先修订后运输”恒等 |
-| 高阶与身体自指 | `higherOrder_morphism_embed_recover`、`higherOrder_combinator_closed_in_D`、`body_self_shares_semantic_edit_category` | 态射是一等公民；组合子在 D 内闭合；身体自身策略与世界规律同属一个编辑范畴 |
+| `lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/KanLi_Heaven1_CausalOcean.lean` | `V1C–V5` 与 `Domain B` 桥接、三轴正交与规范不变、`shared_slot_zero_write_obstruction`、`rel_cont_ep_retract`、`rel_cont_transport_revision_commutes_exact`、`crystallizeDarkChannel_preserves_semantics_and_expands_concepts`、`interventional_holon_immune_to_observational_mislabel` | 严格区分未决（`⊥ ↦ statisticalZero`）与已决单位律；机器证明布局/驻留不变性、共享槽写零不可能性定理、关系↔连续双面 EP 运输—修订精确交换律、无损概念结晶倍增、以及 `BlockA` 因果层级免疫律 |
+| `lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/KanLi_Heaven7_FireClosureAndWoodSeed.lean` | `dependent_fire_zero_recipient_drift`、`feedback_section_closure`（`p ∘ k = id_B`）、`ocean_isolated_lanes_zero_starvation`、`multispan_demux_ambient_invariance`、`action_continuity_end_to_end`、`higher_order_wood_collapses_inquiry_cost`、`composed_holon_metabolic_replacement` | 证实问谁与发给谁同一依赖绑定；控制余代数反馈截面闭合；多黑洞僵尸下平静读取零饥饿；五阶段动作连续性端到端定理；以及由水火生长出的高阶木组合代谢替换定理 |
 
-## 2. 天七：火的闭合与木种（Lean）
+全库可信审计（`CGBAxioms.lean` + `AuditAll.lean`，在 `task-30794` 实跑通过）：
 
-文件：`.../KanLi_Heaven7_FireClosureAndWoodSeed.lean`
+- 总览：`guards = 10`、`modules = 215`、`declarations = 12866`、`theorems = 7429`
+- 坎离两模块：`declarations = 760`、`theorems = 287`、`non_foundational_axioms = 0`
 
-- 依赖接收者：`dependent_fire_zero_recipient_drift`、`imagined_proposal_never_dispatched`；反面 `decoupled_draft_dispatch_admits_mismatch` 证明草稿与派发解耦必然允许错投。
-- 界膜异步：`bounded_shared_fifo_zombie_starvation`（有界共享队列会被僵尸饿死）对 `ocean_isolated_lanes_zero_starvation`（分道零饥饿）；`multispan_demux_ambient_invariance`、`partial_receipt_monotone`。
-- 迭代闭环：`iterated_transport_revision_bound`、`iterated_exact_bridge_zero_drift`。
-- 木种：`first_order_inquiry_lower_bound`、`composeStatisticalMorphs`、`woodComposeNode`、`higher_order_wood_collapses_inquiry_cost`。
+---
 
-**审计**（`CGBAxioms.lean` 导入的全部模块 + `AuditAll.lean`）：`guards 10`、`modules 215`、`declarations 12608`、`theorems 7337`；两份 KanLi 模块共 `502` 个声明、`195` 条定理；`non_foundational_axioms 0`。
+## 3. 地六 + 地二：新世界主体与独立运行结果
 
-## 3. 地六 + 地二：身体实现（Python）
+核心包目录：`mengli_kanli/`（完全不导入 `scripts/ib_local/`，亦不包含任何 `16351` 路径或 `128D` 默认值）。
 
-| 文件 | 职责 |
+| 模块 | 职责 |
 |---|---|
-| `mengli_kanli/schema.py` | 因果身份 `CausalId`/`VersionId`、依赖、三轴状态、证据来源、开放待解问题 |
-| `mengli_kanli/carriers.py` | 双载体：局部图（精度-均值 `(G,W)`）与线性态射（自然参数 `(G,B)`），float64 内部求解；高阶组合子；`BodySelfPolicyOp` |
-| `mengli_kanli/ocean_store.py` | 无上限 SQLite WAL 版本 DAG；冷热驻留；反证驱动的局部开孔分裂、边缘新生、一致合并 |
-| `mengli_kanli/fire_engine.py` | 依赖提案 → 授权派发（接收者必须完全一致）→ 合同；平静读取与外部接触分道；多段批次先按回复号分拣、再按序同化书页 |
-| `mengli_kanli/crucible_16351.py`、`umwelt_arena.py` | 两场试炼 |
+| `mengli_kanli/schema.py` | `CausalId`/`VersionId`、三轴状态、证据谱系与保留多来源的 `OpenObligation` |
+| `mengli_kanli/carriers.py` | 连续局部图 `(G, W)`、线性态射 `(G, B)`、组合子 `HigherOrderCombinatorOp`、`BodySelfPolicyOp` 与充分统计运输验证器 |
+| `mengli_kanli/holon_matter.py` | 48D 同空间自同态：`MembraneBytePerceptionOp`、`EPDualCausalOp`（含 `C_da` 交叉协方差）、`RelationalProcessFace`、`TemporalStateOp`、`PortActionHolonOp` |
+| `mengli_kanli/ocean_store.py` | 无容量上限 SQLite WAL 只追加版本 DAG、立方局部作用域粘合与 `BlockA` 层级护盾/立即干预驳回 |
+| `mengli_kanli/fire_engine.py` | 依赖提案 → 接收者锁定派发 → `p ∘ k = id_B` 截面闭合验证 → 分道平静读取与接触结算、超时与拒答自主学习 |
+| `mengli_kanli/umwelt_arena.py` | 零先验纯 UTF-8 界膜四端口异步环世界（`book` / `calculator` / `mother` / `blackhole`） |
 
-地基不设固定容量：没有规则数、待结算账本、锚点或特征切片的上限。
+### 3.1 独立纯新世界试炼实测（320 tick，零先验、零领域词表、纯 UTF-8 界膜）
 
-## 4. 试炼一：16351 旧身体考题
+以下数值全部来自 `results/published/kanli_water_fire_crucibles_20261207.json`：
 
-完整性：存档、`last.pt.gz` 与解压后 `.pt` 的 SHA-256 均核对通过（`readonly_integrity_verified: true`），共评估 `8100` 个 episode，载入旧规则 `32` 条。
-
-| 检验 | 新身体 | 旧身体参照 |
+| 指标 | 清洁书本组 (`umwelt_320_clean`) | 冲突错误书本对照组 (`book_mislabels_exceptions=true`) |
 |---|---|---|
-| 排列 + 冷存降级后预测最大差 | `0.0` | — |
-| 新增 10 条被阻断规则后改变的 episode | `0` | — |
-| 移除 16351 的 10 条被阻断规则后改变的 episode | `0`（问询翻转 `0`） | `3409`（张量回放）/ `3420`（原生回放），问询翻转 `148` |
-| ep24 正交盆地漂移 | `0.0` | — |
-| `1e-6` 扰动 / fp32↔fp64 门控翻转 | `0` / `0` | — |
-| ep24、ep58 运输—修订交换 `pred_commute_max` | `0.0`、`0.0`（参数差 `8.0e-15`、`1.07e-14`） | — |
-| 历史错投情形被拦截 | `38/38`，错误派发 `0` | 错投 `29` |
-| 平静读取信用 | 登记 `436`、结算 `436`、缺失 `0`（预装 `200` 个黑洞僵尸） | 缺失 `338` |
-| 妈妈多段批次共同支持提取 | `60/60`；书页乱序对妈妈结果差 `0.0` | `0` |
-| 来源未知的待解问题合并保留 | `20/20` | — |
+| 活跃世界头 / 版本总数 / 谱系闭合 | `9` / `305` / `true` | `9` / `307` / `true` |
+| 早 → 中 → 晚留出集均值 MSE | `0.10270 → 0.0001388 → 0.0001388` | `0.10270 → 0.0001388 → 0.0001388` |
+| 留出集 UTF-8 直接解码准确率（早 → 晚均值） | `0.0 → 1.0`（`5` 类全部 `1.0`） | `0.0 → 1.0`（`5` 类全部 `1.0`） |
+| 例外区（`mother_exc`）晚段 MSE / 解码率 | `4.96e-7` / `1.0` | `4.96e-7` / `1.0` |
+| 施事/受事语序分辨（`"狗追猫"` 对 `"猫追狗"`） | `true`（`"猫躲避"` 对 `"狗躲避"`） | `true`（`"猫躲避"` 对 `"狗躲避"`） |
+| 极性否定保持（`"麻雀"` 对 `"企鹅"`） | `true`（`"会飞"` 对 `"不会飞,会游泳"`） | `true`（`"会飞"` 对 `"不会飞,会游泳"`） |
+| 跨拍实体记忆召回（有状态 vs 无状态消融） | `18/18` vs `0/18` | `18/18` vs `0/18` |
+| 黑洞自主淘汰（前半问询 → 后半问询） | `10` → `0`（可靠性 `0.0882`） | — |
+| 端口自学路由留出准确率（计算器 / 妈妈） | `16/16` / `16/16` | `16/16` / `16/16` |
+| 动作后果特异性（真实端口 vs 交换端口） | `18/18`（MSE `0.000705` vs `0.300604`） | — |
+| 暗水无损结晶（结晶数 / 最大预测跳变） | `4` / `1.27e-11` | `4` / `1.27e-11` |
+| 干预反驳裂变 / 护盾拦截矛盾书页次数 | `0` / `0` | `2` / `48` |
+| 平静流结算率（含 `60` 黑洞僵尸压测） | `1.0`（`321/321`） | — |
+| 反馈截面闭合验证 (`p ∘ k = id_B`) / 代谢花销演变 | `39` / 早 `31.75` → 晚 `0.0` | — |
 
-## 5. 试炼二：零先验 320 拍四端口异步环世界
+高阶木种组合验证（12 个两阶段同空间自同态组合任务 `h_m = g ∘ f_m`）：一阶逐个求解消耗 `96` 次组合问询、MSE `0.4123`；高阶木组合消耗 `0` 次额外组合问询，关系面 MSE `1.38e-11`、连续态射 MSE `1.38e-11`。
 
-端口：书页（被动）、计算器（1 拍延迟）、妈妈（2–3 拍延迟）、黑洞（永不回复）。世界含算术规律、妈妈的一般规律，以及第 90 拍后出现的例外区（企鹅式反转）。
+---
 
-| 指标 | 结果 |
-|---|---|
-| 版本总数 / 活跃世界头 / 谱系闭合 | `1288` / `4` / 是 |
-| 反证分裂 | `1` |
-| 问询：计算器 / 妈妈 / 黑洞 | `96` / `130` / `50` |
-| 接收者路由正确 | 计算器 `96/96`，妈妈 `130/130` |
-| 平静信用结算率 | `1.0`（`320/320`），黑洞僵尸不影响 |
-| 自学行动模型：真实端口优于交换端口 | `18/18`，MSE `0.116` 对 `0.531` |
-| 运输—修订交换在线核查 | `8` 次，最大误差 `0.0` |
+## 4. 外部只读 `16351` 法医对照检验（历史病灶不复发验证）
 
-留出集 MSE 轨迹：
+运行外部只读脚本 `scripts/postmortem_16351_autopsy.py`（核对 SQLite、`last.pt.gz` 与解压 `.pt` 的 SHA-256 均未改动，`readonly_integrity_verified: true`，`8100` 条只读有效经历 + `ep24`/`ep58`）：
 
-| 区域 | 早（0 拍） | 中（160 拍） | 晚（320 拍） |
-|---|---|---|---|
-| 计算器 | `0.127` | `7.1e-7` | `4.2e-7` |
-| 妈妈一般规律 | `0.277` | `6.3e-5` | `6.0e-5` |
-| 例外区 | `0.263` | `0.0018` | `0.0031` |
+- 排列与冷存降级最大预测漂移 `0.0`；移除 16351 的 `10` 条断亲规则后改变经历数 `0`、问询翻转 `0`（旧身体：`3409` / `3420` 局受污染、`148` 次问询翻转）；
+- `1e-6` 微扰与 `fp32 ↔ fp64` 门控翻转均为 `0`；
+- `ep24` / `ep58` 在图↔态射桥及关系↔连续 EP 桥上 `pred_commute_max = 0.0`、`ep_retract_diff = 0.0`；
+- 历史错投案例拦截 `38/38`（错发 `0` vs 旧身体 `29`）；`200` 个预装黑洞僵尸下 `436/436` 平静流全结算（缺失 `0` vs 旧身体 `338`）；`60/60` 妈妈多段批次提取成功且书页乱序差 `0.0`；`20/20` 未知来源合并无丢失；
+- `1620` 局真实含动作留出集上动作特异性对比：真实动作 MSE `0.1264` vs 反事实交换 MSE `0.1561`（差异 `0.0848`，旧身体参照 `0.3070` vs `0.3073`）。
 
-木种实验（12 个组合任务 `h_m = g∘f_m`）：一阶逐个求证需 `48` 次组合问询、MSE `0.0392`；高阶组合直接生成，额外问询 `0`、MSE `6.7e-6`。
+---
 
-### 5.1 本拍发现并修正的环世界错误，以及保留的反面对照
+## 5. 交由第二拍（木金与 RSI 生长边界）
 
-第一次运行时例外区 MSE 从 `0.263` 升到 `0.540`、`0.743`。原因在环世界：书页把例外区的点按一般规律标注，与妈妈的真实回答矛盾；`revise_on_ambient=True` 让两种答案同时灌入同一张例外图，残差方差被抬高后再也触发不了第二次分裂。修正后书页只给世界真值且不进入例外区，例外区 MSE 降到 `0.0018`/`0.0031`。
+水火地基现已在单一 `D -> D` 空间与闭合因果海上立稳，后续进入**天三生木 → 地八成之 ↔ 地四生金 → 天九成之**时的明确开放边界如下：
 
-原行为保留为反面对照 `book_mislabels_exceptions=True`，写入 JSON 的 `crucible_2_conflicting_source_control`：例外区 MSE `0.263 → 0.540 → 0.743`。这暴露了水的一个真实缺口：**同一位置上观察来源与干预来源冲突时，现在的水只会平均，不会按来源仲裁。** 这正是金（求证、鉴别、按来源分权）的职责，交给第二拍。例外区晚段相对中段的小幅回升（`0.0018 → 0.0031`）也记为待查项。
+1. **木（结构组合与多步因果链生成）**：目前新世界自主实验的组合验证是手工组织的 `12` 个两阶段算子合成与多拍实体绑定。下一拍需让新世界日常运行中自主把共现水滴组合成可修订的 `HigherOrderCombinatorOp`、`WOOD` 一等节点与多步推理子程序，并验证组合图在父节点版本升级后的 `TRACKING` 联动更新。
+2. **金（长期自指求证、结构自改与经济预算收缩）**：虽然 `BodySelfPolicyOp` 已作为一等海内公民参与小幅校准，更大尺度的分裂阈值、记忆驻留冷热迁移策略及未知结晶触发策略目前仍是固定启发式超参数，交由金配合真实行动后果开展自主求证与代谢裁撤。
+3. **无界符号表征开放性**：当前感知输出原型采用在线字符串原型近邻解码；向开放生成（词元/短语级组合生成）过渡时，需要依托木与金共建多尺度结构解码算子。
 
-## 6. 交给第二拍：天三生木 → 地八成之 ↔ 地四生金 → 天九成之
+---
 
-- **木（组合生成）**：以 `woodComposeNode` 与 `HigherOrderCombinatorOp` 为入口，让组合结果成为可被修订、可被证伪的一等节点，并研究组合节点在父规律被修订后如何追踪更新（依赖用 `TRACKING` 还是 `PINNED`）。
-- **金（求证与仲裁）**：以 5.1 的冲突来源对照为第一考题。证据按来源、干预性和后续行动后果分权；冲突时开孔或开待解问题，而不是平均。
-- 两者必须配合：木生成的新组合需要金来检验，金的裁决再改写木下一次生成的条件。
-
-## 7. 复现
+## 6. 复现方式
 
 ```powershell
-D:/conda_envs/vox/python.exe -m pytest tests/test_kanli_water_fire_foundation.py -q
-D:/conda_envs/vox/python.exe scripts/run_kanli_water_fire_crucibles.py --archive <16351 archive> --checkpoint-gz <last.pt.gz> --metrics <metrics.jsonl> --output results/published/kanli_water_fire_crucibles_20261207.json
-```
+# 1. 纯新世界单元与端到端闭环验证（完全不依赖任何历史存档）
+D:/conda_envs/vox/python.exe -m pytest tests/test_kanli_water_fire_foundation.py -v
+D:/conda_envs/vox/python.exe scripts/run_kanli_water_fire_crucibles.py --ticks 320
 
-结果文件：`results/published/kanli_water_fire_crucibles_20261207.json`。
+# 2. 包含外部只读 16351 法医对照的完整发布报告
+D:/conda_envs/vox/python.exe scripts/run_kanli_water_fire_crucibles.py `
+  --archive "F:/mengli-longrun-16025-20261207/body/causal_archive_6f39a72f91af89ac0e298cd3eae822743fc97bb514e8fbe313abec3b0b49536d.sqlite" `
+  --checkpoint-gz "F:/mengli-longrun-16025-20261207/body/last.pt.gz" `
+  --metrics "F:/mengli-longrun-16025-20261207/body/metrics.jsonl" `
+  --output "results/published/kanli_water_fire_crucibles_20261207.json"
+```

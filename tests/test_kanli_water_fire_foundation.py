@@ -41,10 +41,20 @@ from mengli_kanli.schema import (
 
 
 def test_zero_legacy_imports_in_mengli_kanli():
-    """Verifies zero path-dependency imports from legacy scripts/ib_local modules."""
+    """Verifies complete severing of mengli_kanli from legacy scripts/ib_local and 16351 corpse files."""
     pkg_dir = ROOT / "mengli_kanli"
+    forbidden_legacy_refs = (
+        "scripts.ib_local",
+        "16351",
+        "last.pt",
+        "discovered_relations",
+        "unknown_bindings",
+    )
     for py in sorted(pkg_dir.glob("*.py")):
-        tree = ast.parse(py.read_text(encoding="utf-8"), str(py))
+        raw_text = py.read_text(encoding="utf-8")
+        for tok in forbidden_legacy_refs:
+            assert tok not in raw_text, f"Forbidden legacy reference `{tok}` found in {py.name}"
+        tree = ast.parse(raw_text, str(py))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -413,3 +423,159 @@ def test_fire_recipient_lock_imagined_firewall_blackhole_immunity_and_partial_re
     assert c_both.status == "SETTLED"
     assert c_both.settled_recipients == {"calculator", "mother"}
     assert c_both.pending_recipients == set()
+    assert fire.verified_section_closures >= 2
+
+
+def test_zero_hardcoded_domain_words_in_core_body():
+    """Verifies the body core contains ZERO hardcoded Umwelt nouns or legacy 128D defaults."""
+    forbidden_nouns = (
+        "麻雀",
+        "燕子",
+        "企鹅",
+        "南极",
+        "狗追猫",
+        "猫追狗",
+        "发光发热",
+        "抗寒护盾",
+        "游泳",
+        "躲避",
+        "寒渊晶石",
+        "IN_DIM = 128",
+        "in_dim: int = 128",
+        "out_dim: int = 128",
+    )
+    core_files = ("schema.py", "carriers.py", "holon_matter.py", "ocean_store.py", "fire_engine.py")
+    for fname in core_files:
+        text = (ROOT / "mengli_kanli" / fname).read_text(encoding="utf-8")
+        for tok in forbidden_nouns:
+            assert tok not in text, f"Forbidden hardcoded domain/legacy token `{tok}` found in {fname}"
+
+
+def test_ep_dual_relational_continuous_commutativity_and_lossless_crystallization():
+    """Tests Heaven-1 EP retraction, exact transport-revision commutation, dark-water isolation & crystallization."""
+    from mengli_kanli.holon_matter import (
+        BYTE_FIELD_DIM,
+        EPDualCausalOp,
+        INITIAL_ANCHOR_NAMES,
+        RelationalProcessFace,
+        UNIFIED_MATTER_DIM,
+    )
+
+    torch.manual_seed(2026)
+    rel0 = RelationalProcessFace.create(INITIAL_ANCHOR_NAMES, out_dim=UNIFIED_MATTER_DIM, lam=1e-2)
+    x_anc_seed = torch.randn(10, len(INITIAL_ANCHOR_NAMES))
+    y_seed = torch.randn(10, UNIFIED_MATTER_DIM)
+    rel0 = rel0.revise_anchor(x_anc_seed, y_seed, gamma=0.8)
+
+    scope = ScopeChartSpec(center=torch.zeros(UNIFIED_MATTER_DIM), radius=12.0, sharpness=4.0)
+    x_ev = torch.randn(UNIFIED_MATTER_DIM)
+    y_ev = torch.randn(UNIFIED_MATTER_DIM)
+    q_anc = torch.randn(12, len(INITIAL_ANCHOR_NAMES))
+
+    comm = EPDualCausalOp.verify_ep_commutativity(
+        rel0, scope, x_ev, y_ev, q_anc, raw_dim=BYTE_FIELD_DIM, total_dark_dim=32
+    )
+    assert comm["ep_retract_diff"] == 0.0
+    assert comm["proj_B_commute_max"] < 1e-12
+    assert comm["proj_G_commute_max"] < 1e-12
+    assert comm["anchor_query_pred_commute_max"] < 1e-12
+    assert comm["rel_vs_cont_anchor_pred_max"] < 1e-12
+
+    # Pure dark-water learning leaves explicit relational projection strictly unchanged (`0.0` drift)
+    dual0 = EPDualCausalOp.embed_rel_to_cont(rel0, scope, raw_dim=BYTE_FIELD_DIM, total_dark_dim=32)
+    x_dark_only = torch.cat([torch.zeros(8, len(INITIAL_ANCHOR_NAMES)), torch.randn(8, BYTE_FIELD_DIM)], dim=-1)
+    y_dark = torch.ones(8, UNIFIED_MATTER_DIM) * 1.75
+    dual_dark = dual0.revise_pure_dark(x_dark_only, y_dark, evidence_weight=2.0)
+    assert float((dual_dark.proj_cont_to_rel().B_rel - rel0.B_rel).abs().max().item()) == 0.0
+
+    # Lossless Concept Crystallization (`凝水成象`): `m -> m + 1` with `0.0` (`< 1e-12`) prediction jump!
+    test_probes = torch.randn(20, UNIFIED_MATTER_DIM)
+    pred_before, _, _ = dual_dark.predict(test_probes)
+    crystallized_op, cname = dual_dark.crystallize_top_dark_concept("crystal:novel_stone", min_norm=0.05)
+    assert cname == "crystal:novel_stone"
+    assert crystallized_op.num_anchors == dual_dark.num_anchors + 1
+    pred_after, _, _ = crystallized_op.predict(test_probes)
+    assert float((pred_before - pred_after).abs().max().item()) < 1e-12
+
+
+def test_raw_utf8_perception_role_order_temporal_state_and_causal_hierarchy_shield():
+    """Tests same-space D->D UTF-8 role precedence, negation, 2-tick temporal state recall & BlockA shield."""
+    from mengli_kanli.holon_matter import MembraneBytePerceptionOp, UNIFIED_MATTER_DIM
+
+    oc = CausalOcean(":memory:", use_ep_dual_births=True, default_birth_radius=1.85)
+    assert oc.in_dim == UNIFIED_MATTER_DIM and oc.out_dim == UNIFIED_MATTER_DIM
+    assert oc.in_dim != 128 and oc.out_dim != 128
+
+    perc: MembraneBytePerceptionOp = oc.current_perception()
+    x_dc, _ = perc.encode_source_bytes("狗追猫".encode("utf-8"))
+    x_cd, _ = perc.encode_source_bytes("猫追狗".encode("utf-8"))
+    # Non-commutative antisymmetric order encoding separates `"狗追猫"` from `"猫追狗"` with zero domain nouns!
+    assert float(torch.norm(x_dc - x_cd).item()) > 0.8
+
+    y_fly = perc.encode_outcome_bytes("会飞".encode("utf-8"))
+    y_nofly = perc.encode_outcome_bytes("不会飞,会游泳".encode("utf-8"))
+    assert y_fly is not None and y_nofly is not None
+    perc.observe_outcome_prototype("会飞", y_fly)
+    perc.observe_outcome_prototype("不会飞,会游泳", y_nofly)
+    # Negation polarity raises the syntactic negation ratio [7] and flips content half [16..32]!
+    assert float(y_nofly[7].item()) > float(y_fly[7].item()) + 0.35
+    assert float((y_fly[16:32] * y_nofly[16:32]).sum().item()) < 0.0
+
+    # Interventional truth must resist passive observational mislabeling (`causalHierarchyGate`)
+    x_peng, _ = perc.encode_source_bytes("企鹅是鸟,在南极".encode("utf-8"))
+    oc.revise_with_evidence(
+        EvidenceRecord(
+            evidence_id="mother:peng",
+            origin=EvidenceOrigin.REAL_MEMBRANE,
+            source_vec=x_peng,
+            action_vec=torch.zeros(1),
+            outcome_vec=y_nofly,
+            interlocutor="mother",
+            is_interventional=True,
+        )
+    )
+    pred_interventional = oc.evaluate(x_peng).prediction_mean.clone()
+    assert perc.decode_outcome_utf8(pred_interventional) == "不会飞,会游泳"
+
+    rev_obs = oc.revise_with_evidence(
+        EvidenceRecord(
+            evidence_id="book:wrong_peng",
+            origin=EvidenceOrigin.REAL_MEMBRANE,
+            source_vec=x_peng,
+            action_vec=torch.zeros(1),
+            outcome_vec=y_fly,
+            interlocutor="book",
+            is_interventional=False,
+        )
+    )
+    assert rev_obs["action"] == "shielded"
+    assert oc.shielded_observational_conflicts >= 1
+    pred_after_book = oc.evaluate(x_peng).prediction_mean
+    assert float((pred_interventional - pred_after_book).abs().max().item()) == 0.0
+
+    # Cross-tick 2-step temporal entity binding (`个体#77` defined at tick 1, queried alone at tick 2)
+    z_t1, _, meta_t1 = perc.parse_membrane_frame("[来自:书页] 个体#77 企鹅是鸟,在南极 -> 不会飞,会游泳".encode("utf-8"))
+    oc.advance_temporal_state(z_t1, entity_key=meta_t1["entity_key"], is_definition=True)
+    z_t2, _, meta_t2 = perc.parse_membrane_frame("[来自:书页] 个体#77 -> ?".encode("utf-8"))
+    x_fused_t2 = oc.advance_temporal_state(z_t2, entity_key=meta_t2["entity_key"], is_definition=False)
+    pred_t2 = oc.evaluate(x_fused_t2).prediction_mean
+    assert perc.decode_outcome_utf8(pred_t2) == "不会飞,会游泳"
+
+
+def test_pure_utf8_zero_prior_umwelt_end_to_end():
+    """Runs the standalone pure New-World organism across 320 ticks with zero legacy dependency."""
+    from mengli_kanli.umwelt_arena import run_320_tick_zero_prior_umwelt
+
+    res = run_320_tick_zero_prior_umwelt(total_ticks=320)
+    assert res["ocean_lineage_closed"] is True
+    assert res["calm_settlement_rate"] == 1.0
+    assert res["autonomous_blackhole_discovery"]["late_blackhole_queries"] == 0
+    assert res["self_learned_routing"]["heldout_learned_calc_choice"] == "16/16"
+    assert res["self_learned_routing"]["heldout_learned_mother_choice"] == "16/16"
+    assert res["role_order_and_negation"]["dog_vs_cat_role_order_discriminated"] is True
+    assert res["role_order_and_negation"]["sparrow_vs_penguin_negation_preserved"] is True
+    assert res["cross_tick_temporal_state"]["stateful_hits"] > res["cross_tick_temporal_state"]["stateless_ablation_hits"]
+    assert res["dark_water_crystallization"]["crystallized_count"] >= 1
+    assert res["dark_water_crystallization"]["max_prediction_jump_on_crystallize"] < 1e-10
+    assert res["heldout_mse_trajectory"]["late"]["mean_mse"] < 0.02
+    assert res["heldout_mse_trajectory"]["late"]["mean_utf8_decode_acc"] >= 0.90

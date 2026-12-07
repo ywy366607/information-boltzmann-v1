@@ -17,6 +17,7 @@ from mengli_kanli.schema import (
     ExogenousContextSig,
     OceanEvalTrace,
     OpenObligation,
+    ValidationLevel,
     VersionId,
 )
 
@@ -67,6 +68,16 @@ class DependentFireProposal:
         return bool(self.target_recipients) and bool(self.utterance_bytes) and expected == self.binding_digest
 
 
+@dataclass(frozen=True)
+class EpistemicCommitmentRecord:
+    """Addressed commitment `B` for Heaven-7 control-coalgebra Feedback Section Closure (`p ∘ k = id_B`)."""
+
+    origin_vid: VersionId
+    recipients: frozenset[str]
+    utterance_digest: str
+    temporal_state_anchor: int
+
+
 @dataclass
 class FireContractNode:
     """Async in-flight contract persisted in isolated CausalOcean lanes (no fixed eviction cap)."""
@@ -77,27 +88,44 @@ class FireContractNode:
     created_tick: int
     expire_after_ticks: int = 40
     proposal: DependentFireProposal | None = None
+    commitment: EpistemicCommitmentRecord | None = None
     settled_recipients: set[str] = field(default_factory=set)
     pending_recipients: set[str] = field(default_factory=set)
     frozen_pre_prediction: torch.Tensor | None = None
     source_vec: torch.Tensor | None = None
     action_vec: torch.Tensor | None = None
     status: str = "IN_FLIGHT"
+    timeout_recorded: bool = False
     span_receipts: list[dict[str, Any]] = field(default_factory=list)
+
+    def project_commitment(self) -> EpistemicCommitmentRecord | None:
+        """Backward settlement retraction `p : VerifiedContractReceipt -> B`."""
+        if self.commitment is None:
+            return None
+        return EpistemicCommitmentRecord(
+            origin_vid=self.commitment.origin_vid,
+            recipients=self.dispatched_recipients,
+            utterance_digest=self.commitment.utterance_digest,
+            temporal_state_anchor=self.commitment.temporal_state_anchor,
+        )
 
 
 @dataclass(frozen=True)
 class MembraneSpan:
-    """Single incoming UTF-8 span inside a possibly multi-span heterogeneous MembraneBatch."""
+    """Single incoming UTF-8 span inside a possibly multi-span heterogeneous MembraneBatch.
+
+    On a pure UTF-8 Membrane (`latent_source=None, latent_consequence=None`), the body's own
+    versioned `MembraneBytePerceptionOp` + `TemporalStateOp` decode `payload_bytes` directly!
+    """
 
     event_id: str
     span_index: int
     speaker_port: str
     in_reply_to_action_id: str | None
     payload_bytes: bytes
-    latent_source: torch.Tensor
-    latent_consequence: torch.Tensor
-    timestamp: int
+    latent_source: torch.Tensor | None = None
+    latent_consequence: torch.Tensor | None = None
+    timestamp: int = 0
     action_vec: torch.Tensor | None = None
 
 
@@ -129,6 +157,7 @@ class CausalFire:
         self._calm_queue: dict[str, FireContractNode] = {}
         self._consumed_keys: set[tuple[str, str, str]] = set()  # (event_id, action_id, port)
         self.blocked_mismatch_count = 0
+        self.verified_section_closures = 0
 
     def _persist_contract(self, contract: FireContractNode) -> None:
         payload = {
@@ -288,6 +317,14 @@ class CausalFire:
         pre_trace = self.ocean.evaluate(source_vec)
         self._action_seq += 1
         aid = f"action:{self._action_seq}"
+        t_anchor = int(self.ocean.current_temporal_state().step_count)
+        utt_dig = hashlib.sha256(proposal.utterance_bytes).hexdigest()[:24]
+        commitment = EpistemicCommitmentRecord(
+            origin_vid=proposal.source_obligation_vid,
+            recipients=frozenset(actual_recipients),
+            utterance_digest=utt_dig,
+            temporal_state_anchor=t_anchor,
+        )
         contract = FireContractNode(
             action_id=aid,
             lane="contact_lane",
@@ -295,6 +332,7 @@ class CausalFire:
             created_tick=int(current_tick),
             expire_after_ticks=self.expire_after_ticks,
             proposal=proposal,
+            commitment=commitment,
             settled_recipients=set(),
             pending_recipients=set(actual_recipients),
             frozen_pre_prediction=pre_trace.prediction_mean.detach().clone(),
@@ -302,9 +340,91 @@ class CausalFire:
             action_vec=None if action_vec is None else action_vec.detach().clone(),
             status="IN_FLIGHT",
         )
+        # Update self-learned PortActionHolon sent counters in CausalOcean if registered
+        for p_name in actual_recipients:
+            p_cid = CausalId(f"port_action:{p_name}")
+            if p_cid in self.ocean._latest_by_cid:
+                _, p_op = self.ocean.register_or_get_port_holon(p_name, action_cost=proposal.action_cost)
+                p_upd = p_op.clone()
+                p_upd.queries_sent += 1
+                self.ocean.update_port_holon(p_name, p_upd)
         self._contracts[aid] = contract
         self._persist_contract(contract)
         return contract
+
+    def propose_autonomous_from_bytes(
+        self,
+        query_bytes: bytes,
+        port_costs: dict[str, float],
+        *,
+        current_tick: int = 0,
+        explore_ucb: float = 0.40,
+        query_tag: str = "auto_byte_query",
+    ) -> tuple[DependentFireProposal | None, torch.Tensor, OceanEvalTrace]:
+        """100% self-learned Fire proposal directly from raw UTF-8 bytes & Ocean PortActionHolons.
+
+        ZERO hand-coded port affinities! Uses:
+        1) `MembraneBytePerceptionOp` (in Ocean) to encode raw UTF-8 bytes,
+        2) `TemporalStateOp` (in Ocean) to fuse cross-tick recurrent entity/context state `h_t`,
+        3) `CausalOcean.evaluate` open_sink_mass, sheaf_discord, and epistemic status,
+        4) `PortActionHolonOp` (in Ocean) learned reply reliability & context competence!
+        """
+        perc = self.ocean.current_perception()
+        z_raw, y_inline, meta = perc.parse_membrane_frame(query_bytes)
+        x_fused = self.ocean.advance_temporal_state(
+            z_raw,
+            entity_key=meta.get("entity_key"),
+            is_definition=(y_inline is not None),
+        )
+        trace = self.ocean.evaluate(x_fused)
+        sink_v = float(trace.open_sink_mass.mean().item())
+        cov_v = float(trace.prediction_cov.mean().item())
+        discord_v = float(trace.sheaf_discord.mean().item())
+
+        # Compute intrinsic epistemic need from Ocean's own holon state (unverified observational or fringe)
+        intrinsic_need = max(sink_v, min(1.0, math_sqrt_safe(discord_v)), min(1.0, 0.18 * cov_v))
+        if trace.active_vids and trace.responsibilities:
+            top_vid = max(
+                (v for v in trace.active_vids if v in trace.responsibilities),
+                key=lambda v: float(trace.responsibilities[v].mean().item()),
+            )
+            top_node = self.ocean.get_node(top_vid)
+            top_w = float(trace.responsibilities[top_vid].mean().item())
+            if top_node is not None:
+                if top_node.epistemic.level == ValidationLevel.OBSERVATIONAL:
+                    intrinsic_need = max(intrinsic_need, 0.75)
+                if top_node.epistemic.support_count < 6:
+                    intrinsic_need = max(intrinsic_need, 0.42)
+                if top_w < 0.72:
+                    intrinsic_need = max(intrinsic_need, 0.50)
+
+        if intrinsic_need < 0.16:
+            return None, x_fused, trace
+
+        # Ensure every candidate port has a first-class PortActionHolonOp inside CausalOcean
+        for p_name, p_cost in sorted(port_costs.items()):
+            self.ocean.register_or_get_port_holon(p_name, action_cost=p_cost)
+
+        cand_sets = [frozenset({p}) for p in sorted(port_costs.keys())]
+        clean_q = meta.get("clean_text", query_bytes.decode("utf-8", errors="replace"))
+
+        def learned_gain_fn(_obl: OpenObligation, _tr: OceanEvalTrace, rset: frozenset[str]) -> float:
+            port = next(iter(rset))
+            _, port_op = self.ocean.register_or_get_port_holon(port, action_cost=port_costs[port])
+            port_potential = port_op.expected_info_gain(x_fused, explore_ucb=explore_ucb)
+            return float(intrinsic_need * port_potential)
+
+        prop, _ = self.propose_from_ocean(
+            x_fused,
+            cand_sets,
+            utterance_builder=lambda obl, rec: f"[问:{next(iter(rec))}] {clean_q} (obl={obl.vid}@t{current_tick})".encode(
+                "utf-8"
+            ),
+            cost_fn=lambda rset: float(port_costs[next(iter(rset))]),
+            interventional_gain_fn=learned_gain_fn,
+            query_tag=f"{query_tag}_{current_tick // 8}",
+        )
+        return prop, x_fused, trace
 
     def register_calm_attention(
         self,
@@ -332,14 +452,46 @@ class CausalFire:
         return contract
 
     def retire_expired_contracts(self, current_tick: int) -> list[str]:
-        """Moves stale IN_FLIGHT external requests to EXPIRED_DORMANT without deleting or starving calm_lane."""
+        """Moves stale IN_FLIGHT external requests to EXPIRED_DORMANT and updates PortActionHolon timeouts."""
         retired = []
         for aid, c in self._contracts.items():
             if c.status == "IN_FLIGHT" and (current_tick - c.created_tick) > c.expire_after_ticks:
                 c.status = "EXPIRED_DORMANT"
+                if not c.timeout_recorded:
+                    c.timeout_recorded = True
+                    for p_name in sorted(c.pending_recipients):
+                        p_cid = CausalId(f"port_action:{p_name}")
+                        if p_cid in self.ocean._latest_by_cid:
+                            _, p_op = self.ocean.register_or_get_port_holon(p_name)
+                            self.ocean.update_port_holon(p_name, p_op.record_timeout(c.source_vec))
                 self._persist_contract(c)
                 retired.append(aid)
         return retired
+
+    def _decode_span_vectors(
+        self,
+        span: MembraneSpan,
+        contract: FireContractNode | None = None,
+    ) -> tuple[torch.Tensor | None, torch.Tensor | None, dict[str, Any]]:
+        """Resolves `(source_vec, consequence_vec, meta)` either from explicit vectors or raw UTF-8 bytes!"""
+        if span.latent_source is not None and span.latent_consequence is not None:
+            return span.latent_source, span.latent_consequence, {}
+        perc = self.ocean.current_perception()
+        src_parsed, out_parsed, meta = perc.parse_membrane_frame(span.payload_bytes)
+        if contract is not None and contract.source_vec is not None:
+            # Feedback Section Closure (`p ∘ k = id_B`): bind reply directly to the frozen query context!
+            src_vec = contract.source_vec.detach().clone()
+            if out_parsed is None:
+                out_parsed = perc.encode_outcome_bytes(
+                    span.payload_bytes
+                )
+        else:
+            src_vec = self.ocean.advance_temporal_state(
+                src_parsed,
+                entity_key=meta.get("entity_key"),
+                is_definition=(out_parsed is not None or meta.get("entity_key") is not None),
+            )
+        return src_vec, out_parsed, meta
 
     def settle_membrane_batch(
         self,
@@ -386,40 +538,82 @@ class CausalFire:
                 continue
             self._consumed_keys.add(dedup_key)
 
-            # Frozen pre-assimilation common support measurement isolated strictly to this span
+            # Verify Heaven-7 Feedback Section Closure (`p ∘ k = id_B`)
+            projected = contract.project_commitment()
+            if projected is not None and contract.commitment is not None:
+                assert projected == contract.commitment, "Feedback Section Closure p ∘ k = id_B violated!"
+                self.verified_section_closures += 1
+
+            src_vec, out_vec, meta = self._decode_span_vectors(span, contract=contract)
+            if src_vec is None or out_vec is None:
+                rejected_spans.append({"event_id": span.event_id, "action_id": aid, "reason": "unparseable_utf8_outcome"})
+                continue
+
+            # Generic syntactic refusal detection (`meta["is_refusal"]`), zero domain-enum indexing!
+            is_domain_refusal = bool(span.latent_consequence is None and meta.get("is_refusal", False))
+
             pre_pred = contract.frozen_pre_prediction
             if pre_pred is None:
-                pre_pred = self.ocean.evaluate(span.latent_source).prediction_mean
-            pre_mse = float(((pre_pred - span.latent_consequence) ** 2).mean().item())
+                pre_pred = self.ocean.evaluate(src_vec).prediction_mean
 
-            ev = EvidenceRecord(
-                evidence_id=f"{span.event_id}#{span.span_index}@{span.speaker_port}",
-                origin=EvidenceOrigin.REAL_MEMBRANE,
-                source_vec=span.latent_source.detach().clone(),
-                action_vec=(
-                    span.action_vec.detach().clone()
-                    if span.action_vec is not None
-                    else (
-                        contract.action_vec.detach().clone()
-                        if contract.action_vec is not None
-                        else torch.zeros(1, dtype=span.latent_source.dtype)
-                    )
-                ),
-                outcome_vec=span.latent_consequence.detach().clone(),
-                interlocutor=span.speaker_port,
-                action_id=aid,
-                event_id=span.event_id,
-                span_index=span.span_index,
-                weight=1.0,
-                timestamp=span.timestamp,
-                is_interventional=True,
-            )
-            rev_res = self.ocean.revise_with_evidence(ev)
-            revision_events.append(rev_res)
+            if is_domain_refusal:
+                # Port answered "cannot parse non-arithmetic" -> 0 world truth corruption, negative competence signal!
+                pre_mse = float((pre_pred ** 2).mean().item())
+                post_mse = pre_mse
+                realized_gain = 0.0
+                rev_res = {
+                    "action": "port_domain_refusal",
+                    "updated_vids": [],
+                    "spawned_vids": [],
+                    "split_events": [],
+                }
+            else:
+                pre_mse = float(((pre_pred - out_vec) ** 2).mean().item())
+                ev = EvidenceRecord(
+                    evidence_id=f"{span.event_id}#{span.span_index}@{span.speaker_port}",
+                    origin=EvidenceOrigin.REAL_MEMBRANE,
+                    source_vec=src_vec.detach().clone(),
+                    action_vec=(
+                        span.action_vec.detach().clone()
+                        if span.action_vec is not None
+                        else (
+                            contract.action_vec.detach().clone()
+                            if contract.action_vec is not None
+                            else torch.zeros(1, dtype=src_vec.dtype)
+                        )
+                    ),
+                    outcome_vec=out_vec.detach().clone(),
+                    interlocutor=span.speaker_port,
+                    action_id=aid,
+                    event_id=span.event_id,
+                    span_index=span.span_index,
+                    weight=1.0,
+                    timestamp=span.timestamp,
+                    is_interventional=True,
+                    metadata=meta,
+                )
+                rev_res = self.ocean.revise_with_evidence(ev)
+                revision_events.append(rev_res)
+                self.ocean.revise_perception(src_vec, out_vec, weight=0.15)
 
-            post_pred = self.ocean.evaluate(span.latent_source).prediction_mean
-            post_mse = float(((post_pred - span.latent_consequence) ** 2).mean().item())
-            realized_gain = pre_mse - post_mse
+                post_pred = self.ocean.evaluate(src_vec).prediction_mean
+                post_mse = float(((post_pred - out_vec) ** 2).mean().item())
+                realized_gain = pre_mse - post_mse
+
+            # Update self-learned PortActionHolonOp in CausalOcean from actual causal resolution!
+            p_cid = CausalId(f"port_action:{span.speaker_port}")
+            if p_cid in self.ocean._latest_by_cid:
+                _, p_op = self.ocean.register_or_get_port_holon(span.speaker_port)
+                comp_signal = -0.50 if is_domain_refusal else float(1.0 / (1.0 + 4.0 * post_mse))
+                self.ocean.update_port_holon(
+                    span.speaker_port,
+                    p_op.record_receipt(
+                        src_vec,
+                        out_vec,
+                        realized_resolution=comp_signal,
+                        is_domain_refusal=is_domain_refusal,
+                    ),
+                )
 
             # Monotonic partial -> full receipt state machine
             contract.settled_recipients.add(span.speaker_port)
@@ -477,25 +671,31 @@ class CausalFire:
         # Phase 2: Process ambient/book spans deterministically and settle calm_lane credits
         for span in ambient_spans:
             if revise_on_ambient:
-                ev = EvidenceRecord(
-                    evidence_id=f"{span.event_id}#{span.span_index}@ambient",
-                    origin=EvidenceOrigin.REAL_MEMBRANE,
-                    source_vec=span.latent_source.detach().clone(),
-                    action_vec=(
-                        span.action_vec.detach().clone()
-                        if span.action_vec is not None
-                        else torch.zeros(1, dtype=span.latent_source.dtype)
-                    ),
-                    outcome_vec=span.latent_consequence.detach().clone(),
-                    interlocutor=span.speaker_port,
-                    event_id=span.event_id,
-                    span_index=span.span_index,
-                    weight=1.0,
-                    timestamp=span.timestamp,
-                    is_interventional=False,
-                )
-                rev_res = self.ocean.revise_with_evidence(ev)
-                revision_events.append(rev_res)
+                src_vec, out_vec, meta = self._decode_span_vectors(span, contract=None)
+                if src_vec is not None and out_vec is not None:
+                    ev = EvidenceRecord(
+                        evidence_id=f"{span.event_id}#{span.span_index}@ambient",
+                        origin=EvidenceOrigin.REAL_MEMBRANE,
+                        source_vec=src_vec.detach().clone(),
+                        action_vec=(
+                            span.action_vec.detach().clone()
+                            if span.action_vec is not None
+                            else torch.zeros(1, dtype=src_vec.dtype)
+                        ),
+                        outcome_vec=out_vec.detach().clone(),
+                        interlocutor=span.speaker_port,
+                        event_id=span.event_id,
+                        span_index=span.span_index,
+                        weight=1.0,
+                        timestamp=span.timestamp,
+                        is_interventional=False,
+                        metadata=meta,
+                    )
+                    rev_res = self.ocean.revise_with_evidence(ev)
+                    revision_events.append(rev_res)
+            elif span.latent_source is None:
+                # Even without passive weight revision, advance temporal working state from UTF-8 narrative!
+                self._decode_span_vectors(span, contract=None)
 
             # Settle all pending calm_lane items when a real stream observation arrives
             for did in list(self._calm_queue.keys()):

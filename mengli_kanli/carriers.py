@@ -310,6 +310,26 @@ class ExplicitMorphismCarrier:
             return HigherOrderCombinatorOp.from_dict(data)
         if kind == "body_self_policy_op":
             return BodySelfPolicyOp.from_dict(data)
+        if kind in (
+            "ep_dual_causal_op",
+            "membrane_byte_perception_op",
+            "temporal_state_op",
+            "port_action_holon_op",
+        ):
+            from mengli_kanli.holon_matter import (
+                EPDualCausalOp,
+                MembraneBytePerceptionOp,
+                PortActionHolonOp,
+                TemporalStateOp,
+            )
+
+            if kind == "ep_dual_causal_op":
+                return EPDualCausalOp.from_dict(data)
+            if kind == "membrane_byte_perception_op":
+                return MembraneBytePerceptionOp.from_dict(data)
+            if kind == "temporal_state_op":
+                return TemporalStateOp.from_dict(data)
+            return PortActionHolonOp.from_dict(data)
         raise ValueError(f"Unknown ExplicitMorphismCarrier kind: {kind}")
 
 
@@ -708,7 +728,7 @@ class BodySelfPolicyOp(ExplicitMorphismCarrier):
     """Body's own inquiry/split/action-gating parameters represented as a mutable first-class ocean citizen."""
 
     inquiry_sink_threshold: float = 0.35
-    voi_cost_scale: float = 0.05
+    voi_cost_scale: float = 0.22
     split_z_threshold: float = 2.8
     split_min_support: float = 2.5
     default_chart_sharpness: float = 4.0
@@ -756,7 +776,7 @@ class BodySelfPolicyOp(ExplicitMorphismCarrier):
         )
         err = realized_net - predicted_net
         # Conservative bounded adaptation keeping survival margins intact
-        new_cost_scale = min(1.0, max(0.005, self.voi_cost_scale - 0.05 * evidence_weight * err))
+        new_cost_scale = min(0.85, max(0.12, self.voi_cost_scale - 0.03 * evidence_weight * err))
         new_sink_thr = min(0.85, max(0.05, self.inquiry_sink_threshold - 0.02 * evidence_weight * err))
         return BodySelfPolicyOp(
             inquiry_sink_threshold=float(new_sink_thr),
@@ -780,7 +800,7 @@ class BodySelfPolicyOp(ExplicitMorphismCarrier):
     def from_dict(cls, data: dict[str, Any]) -> "BodySelfPolicyOp":
         return cls(
             inquiry_sink_threshold=float(data.get("inquiry_sink_threshold", 0.35)),
-            voi_cost_scale=float(data.get("voi_cost_scale", 0.05)),
+            voi_cost_scale=float(data.get("voi_cost_scale", 0.22)),
             split_z_threshold=float(data.get("split_z_threshold", 2.8)),
             split_min_support=float(data.get("split_min_support", 2.5)),
             default_chart_sharpness=float(data.get("default_chart_sharpness", 4.0)),

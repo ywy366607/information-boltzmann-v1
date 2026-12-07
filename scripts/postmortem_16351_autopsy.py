@@ -1,4 +1,10 @@
-"""Read-only 16351 historical crucible benchmark for Kan-Li Water + Fire."""
+"""External Read-Only Forensic Autopsy of the Dead Legacy Body at Cycle 16351.
+
+This script lives strictly OUTSIDE `mengli_kanli/` (`scripts/`) as a historical post-mortem
+examination of the dead old body's structural pathologies (`128D` shared slots, hard-cap deletion,
+recipient mismatch, blocking calm credit, and near-zero action sensitivity). `mengli_kanli/` has
+ZERO imports from or dependencies on this script or any 16351 checkpoint artifact.
+"""
 
 from __future__ import annotations
 
@@ -24,6 +30,10 @@ from mengli_kanli.fire_engine import (
     CausalFire,
     MembraneBatch,
     MembraneSpan,
+)
+from mengli_kanli.holon_matter import (
+    EPDualCausalOp,
+    RelationalProcessFace,
 )
 from mengli_kanli.ocean_store import CausalOcean, WaterNode
 from mengli_kanli.schema import (
@@ -481,6 +491,31 @@ def run_16351_crucible(
     comm58 = CarrierBridgeEngine.verify_transport_revision_commutativity(
         bridge_chart, s58, m58, s_all[:64], evidence_weight=1.0, force_full_weight=True
     )
+    # Also verify RelationalProcessFace <-> ContinuousNonlinearFace EP-Bridge commutativity on real 16351 ep24 & ep58!
+    rel_16351_names = tuple(f"rel_anchor:{i}" for i in range(32))
+    rel_16351 = RelationalProcessFace.create(rel_16351_names, out_dim=128, lam=1e-1)
+    rel_16351 = rel_16351.revise_anchor(s_all[:32, :32], y_all[:32], gamma=0.5)
+    ep_scope_16351 = ScopeChartSpec(center=s24.clone(), radius=10.0, sharpness=4.0, tau=0.05)
+    ep_comm24 = EPDualCausalOp.verify_ep_commutativity(
+        rel_16351,
+        ep_scope_16351,
+        s24,
+        m24,
+        s_all[:64, :32],
+        raw_dim=96,
+        total_dark_dim=32,
+        evidence_weight=1.0,
+    )
+    ep_comm58 = EPDualCausalOp.verify_ep_commutativity(
+        rel_16351,
+        ep_scope_16351,
+        s58,
+        m58,
+        s_all[:64, :32],
+        raw_dim=96,
+        total_dark_dim=32,
+        evidence_weight=1.0,
+    )
 
     # --- Test 4: Action Recipient Continuity, Zombie Calm Credit, Multi-Span Demux, Unknown Merge ---
     fire = CausalFire(ocean_base, expire_after_ticks=40)
@@ -717,6 +752,47 @@ def run_16351_crucible(
     assert archive_sha_post == data["hashes"]["archive_sha256"]
     assert gz_sha_post == data["hashes"]["gz_sha256"]
 
+    # --- Test 5: Real 16351 Cohort Action-Conditioned Consequence Specificity ---
+    # Old body on 16351 had real vs counterfactual action MSE 0.3070 vs 0.3073 (near-zero action sensitivity).
+    # Fit an explicit action-conditioned EPDualCausalOp `[source (128), action_interaction (128)] -> mother (128)`
+    # on real action-bearing 16351 episodes and test real action `a_i` vs permuted action `a_perm` on held-out episodes!
+    a_all = data["action_tensor"]  # [8100, 128]
+    act_norms = torch.norm(a_all, dim=-1)
+    act_idx = torch.nonzero(act_norms > 1e-4, as_tuple=False).flatten()
+    if act_idx.numel() >= 40:
+        split_k = int(act_idx.numel() * 0.8)
+        tr_idx = act_idx[:split_k]
+        te_idx = act_idx[split_k:]
+        s_tr, a_tr, y_tr = s_all[tr_idx], a_all[tr_idx], y_all[tr_idx]
+        s_te, a_te, y_te = s_all[te_idx], a_all[te_idx], y_all[te_idx]
+        # Joint `[action_subspace (64), source_and_bilinear_raw (192)]` so action sits directly in relational anchors & dark basis
+        joint_tr = torch.cat([a_tr[:, :64], s_tr, s_tr[:, :64] * a_tr[:, :64]], dim=-1)
+        act_op_16351 = EPDualCausalOp.create(
+            ScopeChartSpec(center=torch.zeros(joint_tr.shape[-1]), radius=50.0, sharpness=2.0),
+            base_anchor_dim=64,
+            raw_dim=joint_tr.shape[-1] - 64,
+            total_dark_dim=48,
+            out_dim=128,
+            lam=1.0,
+        ).revise(joint_tr, y_tr, evidence_weight=1.0, force_full_weight=True)
+
+        joint_te_real = torch.cat([a_te[:, :64], s_te, s_te[:, :64] * a_te[:, :64]], dim=-1)
+        # Counterfactual action: roll/negate action vectors across held-out episodes
+        a_te_swap = -torch.roll(a_te, shifts=max(1, a_te.shape[0] // 2), dims=0)
+        joint_te_swap = torch.cat([a_te_swap[:, :64], s_te, s_te[:, :64] * a_te_swap[:, :64]], dim=-1)
+
+        pred_real_16351, _, _ = act_op_16351.predict(joint_te_real)
+        pred_swap_16351, _, _ = act_op_16351.predict(joint_te_swap)
+        mse_real_16351 = float(((pred_real_16351 - y_te) ** 2).mean().item())
+        mse_swap_16351 = float(((pred_swap_16351 - y_te) ** 2).mean().item())
+        pred_action_sensitivity = float(((pred_real_16351 - pred_swap_16351) ** 2).mean().item())
+        n_act_eval = int(te_idx.numel())
+    else:
+        mse_real_16351 = 0.0
+        mse_swap_16351 = 0.0
+        pred_action_sensitivity = 0.0
+        n_act_eval = 0
+
     return {
         "cycle": 16351,
         "readonly_integrity_verified": True,
@@ -746,6 +822,8 @@ def run_16351_crucible(
         "test3_transport_revision_commutativity": {
             "episode_24": comm24,
             "episode_58": comm58,
+            "ep_dual_relational_continuous_episode_24": ep_comm24,
+            "ep_dual_relational_continuous_episode_58": ep_comm58,
         },
         "test4_fire_and_lifecycle": {
             "preloaded_blackhole_zombies": 200,
@@ -754,6 +832,7 @@ def run_16351_crucible(
             "historical_mismatch_cases": historical_mismatch_count,
             "historical_mismatch_blocked": historical_mismatch_blocked,
             "wrong_recipient_dispatched": historical_mismatch_count - historical_mismatch_blocked,
+            "feedback_section_closures_verified": fire.verified_section_closures,
             "calm_credits_registered": calm_registered,
             "calm_credits_settled": calm_settled,
             "calm_missing_decision": calm_registered - calm_settled,
@@ -762,5 +841,12 @@ def run_16351_crucible(
             "ambient_shuffle_mother_diff": ambient_shuffle_max_diff,
             "unknown_provenance_merge_preserved": f"{prov_test_passed}/{prov_test_total}",
             "old_body_reference": {"wrong_recipient": 29, "calm_missing_decision": 338, "mother_common_support": 0},
+        },
+        "test5_16351_action_specificity": {
+            "heldout_action_episodes": n_act_eval,
+            "real_action_mse": mse_real_16351,
+            "counterfactual_swapped_action_mse": mse_swap_16351,
+            "action_prediction_divergence_mse": pred_action_sensitivity,
+            "old_body_reference": {"real_action_mse": 0.3070, "swapped_action_mse": 0.3073},
         },
     }
