@@ -32,7 +32,13 @@ from mengli_kanli.carriers import (
     ScopeChartSpec,
     _taper_rev_weight,
 )
+from mengli_kanli.process_kernel import (
+    ContHandle,
+    Feedback,
+    PortType,
+)
 from mengli_kanli.schema import (
+    EvidenceOrigin,
     ValidationLevel,
 )
 
@@ -432,6 +438,46 @@ class EPDualCausalOp(ExplicitMorphismCarrier):
     @property
     def num_anchors(self) -> int:
         return len(self.anchor_names)
+
+    @property
+    def in_port(self) -> PortType:
+        return PortType.matter(self.in_dim)
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.matter(self.out_dim)
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["EPDualCausalOp", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        force_w = bool(fb_out.metadata.get("force_full_weight", False))
+        nxt = self.revise(
+            cont.input_snapshot,
+            fb_out.target_value,
+            evidence_weight=fb_out.weight,
+            force_full_weight=force_w,
+        )
+        fb_in: Feedback | None = None
+        x_ev = cont.input_snapshot
+        y_ev = fb_out.target_value
+        if isinstance(x_ev, torch.Tensor) and isinstance(y_ev, torch.Tensor) and isinstance(cont.output_snapshot, torch.Tensor):
+            A = torch.zeros(self.in_dim, self.out_dim, dtype=torch.float64, device=x_ev.device)
+            A[: self.base_anchor_dim, :] = self.solved_anchor_weights()[: self.base_anchor_dim, :]
+            res = y_ev.to(torch.float64) - cont.output_snapshot.to(torch.float64)
+            denom = float((A * A).sum().item()) + 1.0
+            step = (res @ A.t()) * (0.25 / denom)
+            fb_in = Feedback(
+                origin=fb_out.origin,
+                target_value=(x_ev.to(torch.float64) + step).to(dtype=x_ev.dtype),
+                evidence_id=fb_out.evidence_id,
+                interlocutor=fb_out.interlocutor,
+                is_interventional=fb_out.is_interventional,
+                weight=fb_out.weight * 0.5,
+                metabolic_cost=fb_out.metabolic_cost,
+                net_negentropy_gain=fb_out.net_negentropy_gain,
+                timestamp=fb_out.timestamp,
+                metadata=dict(fb_out.metadata),
+            )
+        return nxt, fb_in
 
     @property
     def remaining_dark_indices(self) -> list[int]:
@@ -1218,6 +1264,40 @@ class MembraneBytePerceptionOp(ExplicitMorphismCarrier):
         meta["raw_rhs"] = rhs_clean
         return src_vec, out_vec, meta
 
+    @property
+    def in_port(self) -> PortType:
+        return PortType.utf8()
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.matter(self.joint_dim)
+
+    def run(self, x: Any) -> tuple[torch.Tensor, float, ContHandle]:
+        if isinstance(x, (bytes, bytearray)):
+            z_src, y_out, meta = self.parse_membrane_frame(bytes(x))
+            return (
+                z_src,
+                0.0,
+                ContHandle(
+                    in_port=self.in_port,
+                    out_port=self.out_port,
+                    input_snapshot=bytes(x),
+                    output_snapshot=z_src,
+                    sink_mass=0.0,
+                    aux={"y_out": y_out, "meta": meta},
+                ),
+            )
+        return super().run(x)
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["MembraneBytePerceptionOp", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        if fb_out.origin != EvidenceOrigin.REAL_MEMBRANE:
+            return self.clone(), None
+        src_t = cont.output_snapshot if isinstance(cont.output_snapshot, torch.Tensor) else cont.input_snapshot
+        y_t = fb_out.target_value if isinstance(fb_out.target_value, torch.Tensor) else src_t
+        nxt = self.revise(src_t, y_t, evidence_weight=fb_out.weight)
+        return nxt, None
+
     def predict(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         single = x.dim() == 1
         xb = x.unsqueeze(0) if single else x
@@ -1336,6 +1416,45 @@ class TemporalStateOp(ExplicitMorphismCarrier):
         gate = float(torch.sigmoid(torch.norm(fused) - 0.5).item()) * (1.0 - self.retention_decay)
         nxt.h_state = (1.0 - gate) * self.h_state.to(z.device) + gate * fused
         return fused, nxt
+
+    @property
+    def in_port(self) -> PortType:
+        return PortType.matter(self.state_dim)
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.matter(self.state_dim)
+
+    def run(self, x: Any) -> tuple[torch.Tensor, float, ContHandle]:
+        if isinstance(x, tuple) and len(x) >= 1:
+            z_cur, ek, is_def = x[0], (x[1] if len(x) > 1 else None), bool(x[2] if len(x) > 2 else False)
+        else:
+            z_cur, ek, is_def = x, None, False
+        fused, _ = self.step_and_fuse(z_cur, entity_key=ek, is_definition=is_def)
+        return (
+            fused,
+            0.0,
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=z_cur,
+                output_snapshot=fused,
+                sink_mass=0.0,
+                aux={"entity_key": ek, "is_definition": is_def},
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["TemporalStateOp", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        aux = cont.aux if isinstance(cont.aux, dict) else {}
+        _, nxt = self.step_and_fuse(
+            cont.input_snapshot,
+            entity_key=aux.get("entity_key"),
+            is_definition=bool(aux.get("is_definition", False)),
+        )
+        y_t = fb_out.target_value if isinstance(fb_out.target_value, torch.Tensor) else torch.zeros(1)
+        nxt = nxt.revise(cont.input_snapshot, y_t, evidence_weight=fb_out.weight)
+        return nxt, fb_out
 
     def predict(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         single = x.dim() == 1
@@ -1464,6 +1583,41 @@ class PortActionHolonOp(ExplicitMorphismCarrier):
         # Clamp strictly non-negative: parse-refusing ports (`mean_g < 0`) yield 0 gain once UCB decays!
         eff_gain = max(0.0, mean_g + novelty)
         return self.reply_reliability * eff_gain
+
+    @property
+    def in_port(self) -> PortType:
+        dim = self.outcome_op.in_dim if self.outcome_op is not None else UNIFIED_MATTER_DIM
+        return PortType.matter(dim)
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.receipt(self.port_name)
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["PortActionHolonOp", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        if fb_out.metadata.get("timeout", False):
+            return self.record_timeout(cont.input_snapshot if isinstance(cont.input_snapshot, torch.Tensor) else None), None
+        is_refusal = bool(fb_out.metadata.get("is_domain_refusal", False))
+        sig = float(fb_out.metadata.get("realized_resolution", max(0.05, fb_out.net_negentropy_gain + 0.65)))
+        y_t = fb_out.target_value if isinstance(fb_out.target_value, torch.Tensor) else cont.output_snapshot
+        nxt = self.record_receipt(
+            cont.input_snapshot,
+            y_t,
+            realized_resolution=-0.50 if is_refusal else sig,
+            is_domain_refusal=is_refusal,
+        )
+        fb_in = None if is_refusal else Feedback(
+            origin=fb_out.origin,
+            target_value=y_t,
+            evidence_id=fb_out.evidence_id,
+            interlocutor=self.port_name,
+            is_interventional=True,
+            weight=fb_out.weight,
+            metabolic_cost=self.action_cost,
+            net_negentropy_gain=fb_out.net_negentropy_gain,
+            timestamp=fb_out.timestamp,
+        )
+        return nxt, fb_in
 
     def predict(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         assert self.outcome_op is not None

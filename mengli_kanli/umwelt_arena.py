@@ -764,6 +764,8 @@ def run_320_tick_zero_prior_umwelt(
         },
         "perception_revisions": ocean.current_perception().revisions,
         "body_self_policy_final": ocean.current_policy().to_dict(),
+        "meta_revision_final": ocean.current_meta_revision().to_dict(),
+        "wood_generator_final": ocean.current_wood_generator().to_dict(),
         "wood_seed_heaven7_experiment": {
             "num_composite_tasks_M": 12,
             "first_order_composite_queries": fo_queries,

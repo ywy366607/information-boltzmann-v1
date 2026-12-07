@@ -8,8 +8,17 @@ from typing import Any
 
 import torch
 
+from mengli_kanli.process_kernel import (
+    CausalProcess,
+    ContHandle,
+    Feedback,
+    MetaRevisionProcess,
+    PortType,
+    WoodGeneratorProcess,
+)
 from mengli_kanli.schema import (
     CausalId,
+    EvidenceOrigin,
     ExogenousContextSig,
     VersionId,
 )
@@ -134,7 +143,7 @@ class ScopeChartSpec:
 
 
 @dataclass
-class ContinuousChartCarrier:
+class ContinuousChartCarrier(CausalProcess):
     """Carrier 1: smooth competitive local-manifold operator in precision-mean `(G, W)` form."""
 
     scope: ScopeChartSpec
@@ -198,6 +207,48 @@ class ContinuousChartCarrier:
         if single:
             return pred_out.squeeze(0), w_out.squeeze(0), var_out.squeeze(0)
         return pred_out, w_out, var_out
+
+    def run(self, x: Any) -> tuple[torch.Tensor, float, ContHandle]:
+        pred, w, var = self.predict(x)
+        sink_mass = float((1.0 - w.clamp(0.0, 1.0)).mean().item())
+        return (
+            pred,
+            sink_mass,
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=x,
+                output_snapshot=pred,
+                sink_mass=sink_mass,
+                aux=var,
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["ContinuousChartCarrier", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        x_ev = cont.input_snapshot
+        y_ev = fb_out.target_value
+        force_w = bool(fb_out.metadata.get("force_full_weight", False))
+        nxt = self.revise(x_ev, y_ev, evidence_weight=fb_out.weight, force_full_weight=force_w)
+        fb_in: Feedback | None = None
+        if isinstance(x_ev, torch.Tensor) and isinstance(y_ev, torch.Tensor) and isinstance(cont.output_snapshot, torch.Tensor):
+            A = self.W[:-1, :].to(dtype=torch.float64, device=x_ev.device)
+            res = y_ev.to(torch.float64) - cont.output_snapshot.to(torch.float64)
+            denom = float((A * A).sum().item()) + 1.0
+            step = (res @ A.t()) * (0.25 / denom)
+            fb_in = Feedback(
+                origin=fb_out.origin,
+                target_value=(x_ev.to(torch.float64) + step).to(dtype=x_ev.dtype),
+                evidence_id=fb_out.evidence_id,
+                interlocutor=fb_out.interlocutor,
+                is_interventional=fb_out.is_interventional,
+                weight=fb_out.weight * 0.5,
+                metabolic_cost=fb_out.metabolic_cost,
+                net_negentropy_gain=fb_out.net_negentropy_gain,
+                timestamp=fb_out.timestamp,
+                metadata=dict(fb_out.metadata),
+            )
+        return nxt, fb_in
 
     def revise(
         self,
@@ -273,8 +324,8 @@ class ContinuousChartCarrier:
         )
 
 
-class ExplicitMorphismCarrier:
-    """Carrier 2: composable, inspectable, serializable D_exec term tree."""
+class ExplicitMorphismCarrier(CausalProcess):
+    """Unified Process Morphism base (`D -> D`, `Port -> Port`) inheriting `CausalProcess`."""
 
     kind: str = "base"
 
@@ -290,6 +341,59 @@ class ExplicitMorphismCarrier:
         force_full_weight: bool = False,
     ) -> "ExplicitMorphismCarrier":
         raise NotImplementedError
+
+    def run(self, x: Any) -> tuple[Any, float, ContHandle]:
+        pred, w, var = self.predict(x)
+        w_t = w if isinstance(w, torch.Tensor) else torch.tensor(float(w))
+        sink_mass = float((1.0 - w_t.clamp(0.0, 1.0)).mean().item())
+        return (
+            pred,
+            sink_mass,
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=x,
+                output_snapshot=pred,
+                sink_mass=sink_mass,
+                aux=var,
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["ExplicitMorphismCarrier", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        force_w = bool(fb_out.metadata.get("force_full_weight", False))
+        nxt = self.revise(
+            cont.input_snapshot,
+            fb_out.target_value,
+            evidence_weight=fb_out.weight,
+            force_full_weight=force_w,
+        )
+        fb_in: Feedback | None = None
+        x_ev = cont.input_snapshot
+        y_ev = fb_out.target_value
+        if (
+            hasattr(self, "solved_weight")
+            and isinstance(x_ev, torch.Tensor)
+            and isinstance(y_ev, torch.Tensor)
+            and isinstance(cont.output_snapshot, torch.Tensor)
+        ):
+            A = self.solved_weight()[:-1, :].to(dtype=torch.float64, device=x_ev.device)
+            res = y_ev.to(torch.float64) - cont.output_snapshot.to(torch.float64)
+            denom = float((A * A).sum().item()) + 1.0
+            step = (res @ A.t()) * (0.25 / denom)
+            fb_in = Feedback(
+                origin=fb_out.origin,
+                target_value=(x_ev.to(torch.float64) + step).to(dtype=x_ev.dtype),
+                evidence_id=fb_out.evidence_id,
+                interlocutor=fb_out.interlocutor,
+                is_interventional=fb_out.is_interventional,
+                weight=fb_out.weight * 0.5,
+                metabolic_cost=fb_out.metabolic_cost,
+                net_negentropy_gain=fb_out.net_negentropy_gain,
+                timestamp=fb_out.timestamp,
+                metadata=dict(fb_out.metadata),
+            )
+        return nxt, fb_in
 
     def clone(self) -> "ExplicitMorphismCarrier":
         raise NotImplementedError
@@ -310,6 +414,10 @@ class ExplicitMorphismCarrier:
             return HigherOrderCombinatorOp.from_dict(data)
         if kind == "body_self_policy_op":
             return BodySelfPolicyOp.from_dict(data)
+        if kind == "meta_revision_process":
+            return MetaRevisionProcess.from_dict(data)
+        if kind == "wood_generator_process":
+            return WoodGeneratorProcess.from_dict(data)
         if kind in (
             "ep_dual_causal_op",
             "membrane_byte_perception_op",
@@ -588,6 +696,34 @@ class SeqComposeOp(ExplicitMorphismCarrier):
             context_sig=self.context_sig,
         )
 
+    def run(self, x: Any) -> tuple[Any, float, ContHandle]:
+        mid, s1, c1 = self.first_op.run(x)
+        out, s2, c2 = self.second_op.run(mid)
+        sink_joint = 1.0 - (1.0 - max(0.0, min(1.0, s1))) * (1.0 - max(0.0, min(1.0, s2)))
+        return (
+            out,
+            float(sink_joint),
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=x,
+                output_snapshot=out,
+                sink_mass=float(sink_joint),
+                aux=(c1, c2),
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["SeqComposeOp", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        c1, c2 = cont.aux
+        second_new, fb_mid = self.second_op.rev(c2, fb_out)
+        if fb_mid is not None:
+            first_new, fb_in = self.first_op.rev(c1, fb_mid)
+        else:
+            first_new = self.first_op.clone()
+            fb_in = None
+        return SeqComposeOp(first_op=first_new, second_op=second_new, context_sig=self.context_sig), fb_in
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "kind": self.kind,
@@ -784,6 +920,23 @@ class BodySelfPolicyOp(ExplicitMorphismCarrier):
             split_z_threshold=float(self.split_z_threshold),
             split_min_support=float(self.split_min_support),
             default_chart_sharpness=float(self.default_chart_sharpness),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["BodySelfPolicyOp", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        if fb_out.origin != EvidenceOrigin.REAL_MEMBRANE:
+            return self.clone(), None
+        y_val = fb_out.target_value
+        if not isinstance(y_val, torch.Tensor):
+            y_val = torch.tensor([float(fb_out.net_negentropy_gain)], dtype=torch.float32)
+        nxt = self.revise(cont.input_snapshot, y_val, evidence_weight=fb_out.weight)
+        return nxt, Feedback(
+            origin=fb_out.origin,
+            target_value={"policy_updated": True, "net_negentropy_gain": fb_out.net_negentropy_gain},
+            evidence_id=fb_out.evidence_id,
+            interlocutor=fb_out.interlocutor,
+            is_interventional=True,
+            net_negentropy_gain=fb_out.net_negentropy_gain,
         )
 
     def to_dict(self) -> dict[str, Any]:

@@ -10,6 +10,14 @@ from typing import Any, Callable
 import torch
 
 from mengli_kanli.ocean_store import CausalOcean
+from mengli_kanli.process_kernel import (
+    CausalProcess,
+    ContHandle,
+    Feedback,
+    PortType,
+    SeqProcess,
+    compose,
+)
 from mengli_kanli.schema import (
     CausalId,
     EvidenceOrigin,
@@ -79,6 +87,144 @@ class EpistemicCommitmentRecord:
 
 
 @dataclass
+class PortPointProcess(CausalProcess):
+    """Pointing stage (`脑 -> 指向需求`): maps context in `D` to typed `Need(port_id)`."""
+
+    port_id: str
+    in_dim: int
+    expected_gain: float = 0.5
+    kind: str = "port_point_process"
+
+    @property
+    def in_port(self) -> PortType:
+        return PortType.matter(self.in_dim)
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.need(self.port_id)
+
+    def clone(self) -> "PortPointProcess":
+        return PortPointProcess(self.port_id, self.in_dim, float(self.expected_gain))
+
+    def run(self, x: Any) -> tuple[dict[str, Any], float, ContHandle]:
+        payload = {"port_id": self.port_id, "ctx": x, "expected_gain": self.expected_gain}
+        return (
+            payload,
+            0.0,
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=x,
+                output_snapshot=payload,
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["PortPointProcess", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        nxt = self.clone()
+        nxt.expected_gain = 0.8 * nxt.expected_gain + 0.2 * float(fb_out.net_negentropy_gain)
+        return nxt, fb_out
+
+
+@dataclass
+class PortPhraseProcess(CausalProcess):
+    """Phrasing stage (`指向需求 -> 措辞`): binds `Need(port_id)` to typed `Utt(port_id)`."""
+
+    port_id: str
+    utterance_bytes: bytes = b"query"
+    kind: str = "port_phrase_process"
+
+    @property
+    def in_port(self) -> PortType:
+        return PortType.need(self.port_id)
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.utt(self.port_id)
+
+    def clone(self) -> "PortPhraseProcess":
+        return PortPhraseProcess(self.port_id, self.utterance_bytes)
+
+    def run(self, x: Any) -> tuple[dict[str, Any], float, ContHandle]:
+        ctx = x["ctx"] if isinstance(x, dict) and "ctx" in x else x
+        payload = {"port_id": self.port_id, "ctx": ctx, "utterance_bytes": self.utterance_bytes}
+        return (
+            payload,
+            0.0,
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=x,
+                output_snapshot=payload,
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["PortPhraseProcess", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        return self.clone(), fb_out
+
+
+@dataclass
+class PortSendProcess(CausalProcess):
+    """Membrane dispatch stage (`措辞 -> 回执`): binds `Utt(port_id)` to typed `Receipt(port_id)`."""
+
+    port_id: str
+    action_cost: float = 0.5
+    last_dispatched_bytes: bytes = b""
+    settled_count: int = 0
+    kind: str = "port_send_process"
+
+    @property
+    def in_port(self) -> PortType:
+        return PortType.utt(self.port_id)
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.receipt(self.port_id)
+
+    def clone(self) -> "PortSendProcess":
+        return PortSendProcess(self.port_id, float(self.action_cost), self.last_dispatched_bytes, int(self.settled_count))
+
+    def run(self, x: Any) -> tuple[dict[str, Any], float, ContHandle]:
+        utt = x.get("utterance_bytes", b"") if isinstance(x, dict) else b""
+        ctx = x.get("ctx") if isinstance(x, dict) else x
+        self.last_dispatched_bytes = utt
+        payload = {"port_id": self.port_id, "utterance_bytes": utt, "action_cost": self.action_cost, "ctx": ctx}
+        return (
+            payload,
+            0.0,
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=x,
+                output_snapshot=payload,
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["PortSendProcess", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        nxt = self.clone()
+        if fb_out.origin == EvidenceOrigin.REAL_MEMBRANE and not fb_out.metadata.get("timeout", False):
+            nxt.settled_count += 1
+        return nxt, fb_out
+
+
+def build_typed_inquiry_process(
+    in_dim: int,
+    port_id: str,
+    utterance_bytes: bytes,
+    *,
+    action_cost: float = 0.5,
+    expected_gain: float = 0.5,
+) -> SeqProcess:
+    """Builds the unified typed process `Point(D->Need(r)) ; Phrase(Need(r)->Utt(r)) ; Send(Utt(r)->Receipt(r))`."""
+    pt = PortPointProcess(port_id=port_id, in_dim=in_dim, expected_gain=expected_gain)
+    ph = PortPhraseProcess(port_id=port_id, utterance_bytes=utterance_bytes)
+    sd = PortSendProcess(port_id=port_id, action_cost=action_cost)
+    return compose(compose(pt, ph), sd)
+
+
+@dataclass
 class FireContractNode:
     """Async in-flight contract persisted in isolated CausalOcean lanes (no fixed eviction cap)."""
 
@@ -89,6 +235,8 @@ class FireContractNode:
     expire_after_ticks: int = 40
     proposal: DependentFireProposal | None = None
     commitment: EpistemicCommitmentRecord | None = None
+    inquiry_process: SeqProcess | None = None
+    inquiry_cont: ContHandle | None = None
     settled_recipients: set[str] = field(default_factory=set)
     pending_recipients: set[str] = field(default_factory=set)
     frozen_pre_prediction: torch.Tensor | None = None
@@ -325,6 +473,19 @@ class CausalFire:
             utterance_digest=utt_dig,
             temporal_state_anchor=t_anchor,
         )
+        inq_proc: SeqProcess | None = None
+        inq_cont: ContHandle | None = None
+        if len(actual_recipients) == 1:
+            sole_p = next(iter(actual_recipients))
+            inq_proc = build_typed_inquiry_process(
+                int(source_vec.numel()),
+                sole_p,
+                proposal.utterance_bytes,
+                action_cost=proposal.action_cost,
+                expected_gain=proposal.expected_voi,
+            )
+            _, _, inq_cont = inq_proc.run(source_vec.detach().clone())
+
         contract = FireContractNode(
             action_id=aid,
             lane="contact_lane",
@@ -333,6 +494,8 @@ class CausalFire:
             expire_after_ticks=self.expire_after_ticks,
             proposal=proposal,
             commitment=commitment,
+            inquiry_process=inq_proc,
+            inquiry_cont=inq_cont,
             settled_recipients=set(),
             pending_recipients=set(actual_recipients),
             frozen_pre_prediction=pre_trace.prediction_mean.detach().clone(),
@@ -600,6 +763,23 @@ class CausalFire:
                 post_mse = float(((post_pred - out_vec) ** 2).mean().item())
                 realized_gain = pre_mse - post_mse
 
+            # Propagate real receipt backward through the typed `Point ; Phrase ; Send` SeqProcess!
+            act_cost_now = 0.05 if contract.proposal is None else float(contract.proposal.action_cost)
+            net_negentropy = float(realized_gain - 0.1 * act_cost_now)
+            if contract.inquiry_process is not None and contract.inquiry_cont is not None:
+                fb_rcp = Feedback(
+                    origin=EvidenceOrigin.REAL_MEMBRANE,
+                    target_value=out_vec.detach().clone(),
+                    evidence_id=f"{span.event_id}#{span.span_index}@{span.speaker_port}",
+                    interlocutor=span.speaker_port,
+                    is_interventional=True,
+                    weight=1.0,
+                    metabolic_cost=act_cost_now,
+                    net_negentropy_gain=net_negentropy,
+                    timestamp=span.timestamp,
+                )
+                contract.inquiry_process, _ = contract.inquiry_process.rev(contract.inquiry_cont, fb_rcp)
+
             # Update self-learned PortActionHolonOp in CausalOcean from actual causal resolution!
             p_cid = CausalId(f"port_action:{span.speaker_port}")
             if p_cid in self.ocean._latest_by_cid:
@@ -656,6 +836,19 @@ class CausalFire:
                     )
                     py = torch.tensor([realized_gain], dtype=torch.float32)
                     self.ocean.revise_policy(px, py, weight=0.25)
+                    # Drive Ocean's Metal MetaRevisionProcess (`ℳ`) with real external net negentropy!
+                    if not is_domain_refusal and net_negentropy > 0.0:
+                        self.ocean.revise_meta_revision(
+                            Feedback(
+                                origin=EvidenceOrigin.REAL_MEMBRANE,
+                                target_value={"realized_gain": realized_gain, "metabolic_cost": 0.1 * act_cost_now},
+                                evidence_id=f"meta:{span.event_id}",
+                                interlocutor=span.speaker_port,
+                                is_interventional=True,
+                                net_negentropy_gain=net_negentropy,
+                                timestamp=span.timestamp,
+                            )
+                        )
 
             common_support_spans.append(
                 {

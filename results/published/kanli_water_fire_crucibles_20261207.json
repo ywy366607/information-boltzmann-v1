@@ -7,7 +7,7 @@
     "pure_utf8_membrane": true,
     "zero_handcoded_port_affinity": true,
     "book_mislabels_exceptions": false,
-    "ocean_total_versions": 305,
+    "ocean_total_versions": 310,
     "ocean_active_world_heads": 9,
     "ocean_lineage_closed": true,
     "feedback_section_closures_verified": 39,
@@ -154,6 +154,30 @@
       "split_min_support": 2.5,
       "default_chart_sharpness": 4.0
     },
+    "meta_revision_final": {
+      "kind": "meta_revision_process",
+      "split_z_threshold": 2.7959428724779154,
+      "split_min_support": 2.5,
+      "active_err_floor": 0.32,
+      "refute_dist_threshold": 0.25,
+      "shield_resp_threshold": 0.45,
+      "crystallize_min_norm": 0.08,
+      "enable_causal_hierarchy_shield": true,
+      "enable_interventional_refutation": true,
+      "revisions": 3,
+      "cumulative_net_negentropy": 0.20285637610421872,
+      "rollback_count": 0
+    },
+    "wood_generator_final": {
+      "kind": "wood_generator_process",
+      "auto_compile": false,
+      "surprise_tol": 0.05,
+      "crystallize_min_energy": 0.1,
+      "generated_count": 0,
+      "revisions": 0,
+      "cumulative_net_negentropy": 0.0,
+      "rollback_count": 0
+    },
     "wood_seed_heaven7_experiment": {
       "num_composite_tasks_M": 12,
       "first_order_composite_queries": 96,
@@ -249,7 +273,7 @@
       "heldout_learned_mother_choice": "16/16"
     },
     "ocean_active_world_heads": 9,
-    "ocean_total_versions": 307
+    "ocean_total_versions": 312
   },
   "historical_postmortem_16351": {
     "cycle": 16351,

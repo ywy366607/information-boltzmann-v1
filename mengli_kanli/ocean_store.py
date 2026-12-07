@@ -31,6 +31,14 @@ from mengli_kanli.holon_matter import (
     TemporalStateOp,
     causal_hierarchy_gate_weight,
 )
+from mengli_kanli.process_kernel import (
+    CausalProcess,
+    ContHandle,
+    Feedback,
+    MetaRevisionProcess,
+    PortType,
+    WoodGeneratorProcess,
+)
 from mengli_kanli.schema import (
     CausalId,
     DepLink,
@@ -167,8 +175,54 @@ class WaterNode:
         )
 
 
-class CausalOcean:
-    """Unbounded, append-only Version-DAG causal ocean with SQLite WAL persistence."""
+class CausalOcean(CausalProcess):
+    """Unbounded, append-only Version-DAG causal ocean governed by first-class `CausalProcess`es."""
+
+    @property
+    def in_port(self) -> PortType:
+        return PortType.matter(self.in_dim)
+
+    @property
+    def out_port(self) -> PortType:
+        return PortType.matter(self.out_dim)
+
+    def run(self, x: Any) -> tuple[torch.Tensor, float, ContHandle]:
+        trace = self.evaluate(x)
+        sink = float(trace.open_sink_mass.mean().item())
+        return (
+            trace.prediction_mean,
+            sink,
+            ContHandle(
+                in_port=self.in_port,
+                out_port=self.out_port,
+                input_snapshot=x,
+                output_snapshot=trace.prediction_mean,
+                sink_mass=sink,
+                aux=trace,
+            ),
+        )
+
+    def rev(self, cont: ContHandle, fb_out: Feedback) -> tuple["CausalOcean", Feedback | None]:
+        self._enforce_real_feedback(fb_out)
+        x_t = cont.input_snapshot
+        y_t = fb_out.target_value
+        ev = EvidenceRecord(
+            evidence_id=fb_out.evidence_id,
+            origin=fb_out.origin,
+            source_vec=x_t if isinstance(x_t, torch.Tensor) else torch.zeros(self.in_dim),
+            action_vec=torch.zeros(1),
+            outcome_vec=y_t if isinstance(y_t, torch.Tensor) else torch.zeros(self.out_dim),
+            interlocutor=fb_out.interlocutor,
+            weight=fb_out.weight,
+            timestamp=fb_out.timestamp,
+            is_interventional=fb_out.is_interventional,
+            metadata=dict(fb_out.metadata),
+        )
+        self.revise_with_evidence(ev)
+        return self, None
+
+    def clone(self) -> "CausalOcean":
+        return self
 
     def __init__(
         self,
@@ -242,6 +296,30 @@ class CausalOcean:
                 morphism=TemporalStateOp.create(state_dim=self.in_dim),
                 preferred_carrier="morphism",
                 domain_tag="temporal_state",
+            )
+        )
+        self.meta_revision_cid = CausalId("body_self:meta_revision_proc")
+        self.insert_node(
+            WaterNode(
+                vid=VersionId(self.meta_revision_cid, 1),
+                input_ports=(PortSpec("rev_ctx", PortKind.BODY_TRANSITION_OP, "meta"),),
+                output_ports=(PortSpec("rev_decision", PortKind.BODY_TRANSITION_OP, "meta"),),
+                epistemic=EpistemicState(level=ValidationLevel.COUNTERFACTUAL, valid_truth=True),
+                morphism=MetaRevisionProcess(),
+                preferred_carrier="morphism",
+                domain_tag="body_self_meta",
+            )
+        )
+        self.wood_generator_cid = CausalId("body_self:wood_generator_proc")
+        self.insert_node(
+            WaterNode(
+                vid=VersionId(self.wood_generator_cid, 1),
+                input_ports=(PortSpec("proc_pair", PortKind.HIGHER_ORDER_MORPHISM, "pair"),),
+                output_ports=(PortSpec("synth_proc", PortKind.HIGHER_ORDER_MORPHISM, "proc"),),
+                epistemic=EpistemicState(level=ValidationLevel.COUNTERFACTUAL, valid_truth=True),
+                morphism=WoodGeneratorProcess(),
+                preferred_carrier="morphism",
+                domain_tag="body_self_wood",
             )
         )
 
@@ -431,6 +509,83 @@ class CausalOcean:
                 morphism=new_op,
                 preferred_carrier="morphism",
                 domain_tag="port_action",
+                predecessor_vid=cur_vid,
+            )
+        )
+        return new_vid
+
+    def current_meta_revision(self) -> MetaRevisionProcess:
+        vid = self._latest_by_cid[self.meta_revision_cid]
+        node = self.get_node(vid)
+        assert node is not None and isinstance(node.morphism, MetaRevisionProcess)
+        return node.morphism
+
+    def revise_meta_revision(self, fb_out: Feedback) -> VersionId:
+        cur_vid = self._latest_by_cid[self.meta_revision_cid]
+        cur_node = self.get_node(cur_vid)
+        assert cur_node is not None and isinstance(cur_node.morphism, MetaRevisionProcess)
+        _, _, cont = cur_node.morphism.run({"active_err_rms": 0.0, "base_sigma": 0.1})
+        nxt_proc, _ = cur_node.morphism.rev(cont, fb_out)
+        new_vid = cur_vid.next_version()
+        cur_node.superseded_by = new_vid
+        self._persist_node_meta(cur_node)
+        self.insert_node(
+            WaterNode(
+                vid=new_vid,
+                parents=(DepLink(DepMode.PINNED, target_vid=cur_vid, role="meta_predecessor"),),
+                input_ports=cur_node.input_ports,
+                output_ports=cur_node.output_ports,
+                epistemic=EpistemicState(
+                    level=ValidationLevel.COUNTERFACTUAL,
+                    support_count=cur_node.epistemic.support_count + 1,
+                    valid_truth=True,
+                ),
+                economic=cur_node.economic.clone(),
+                residency=cur_node.residency,
+                morphism=nxt_proc,
+                preferred_carrier="morphism",
+                domain_tag="body_self_meta",
+                predecessor_vid=cur_vid,
+            )
+        )
+        return new_vid
+
+    def current_wood_generator(self) -> WoodGeneratorProcess:
+        vid = self._latest_by_cid[self.wood_generator_cid]
+        node = self.get_node(vid)
+        assert node is not None and isinstance(node.morphism, WoodGeneratorProcess)
+        return node.morphism
+
+    def revise_wood_generator(self, fb_out: Feedback) -> VersionId:
+        cur_vid = self._latest_by_cid[self.wood_generator_cid]
+        cur_node = self.get_node(cur_vid)
+        assert cur_node is not None and isinstance(cur_node.morphism, WoodGeneratorProcess)
+        dummy_cont = ContHandle(
+            in_port=cur_node.morphism.in_port,
+            out_port=cur_node.morphism.out_port,
+            input_snapshot=None,
+            output_snapshot=None,
+        )
+        nxt_proc, _ = cur_node.morphism.rev(dummy_cont, fb_out)
+        new_vid = cur_vid.next_version()
+        cur_node.superseded_by = new_vid
+        self._persist_node_meta(cur_node)
+        self.insert_node(
+            WaterNode(
+                vid=new_vid,
+                parents=(DepLink(DepMode.PINNED, target_vid=cur_vid, role="wood_predecessor"),),
+                input_ports=cur_node.input_ports,
+                output_ports=cur_node.output_ports,
+                epistemic=EpistemicState(
+                    level=ValidationLevel.COUNTERFACTUAL,
+                    support_count=cur_node.epistemic.support_count + 1,
+                    valid_truth=True,
+                ),
+                economic=cur_node.economic.clone(),
+                residency=cur_node.residency,
+                morphism=nxt_proc,
+                preferred_carrier="morphism",
+                domain_tag="body_self_wood",
                 predecessor_vid=cur_vid,
             )
         )
@@ -1238,12 +1393,27 @@ class CausalOcean:
             active_err_rms = float(torch.sqrt(sq_err.topk(active_k).values.mean()).item())
             base_sigma = math.sqrt(max(1e-4, n_ressum / max(1.0, n_wsum)))
 
-            # Heaven-1 Section 5 (`causalHierarchyGate` / `interventional_holon_immune_to_observational_mislabel`):
-            # Lower-rank passive observational claims (`eff_weight == 0`) NEVER overwrite a confirmed interventional holon!
+            # Consult Ocean's first-class Metal MetaRevisionProcess (`ℳ`) for structural arbitration!
             eff_weight = causal_hierarchy_gate_weight(node.epistemic.level, ev_level, evidence.weight)
-            if eff_weight <= 0.0:
-                if w_val >= 0.45:
-                    if active_err_rms > 0.18:
+            dist_to_parent = float(torch.norm(x_ev - n_scope.center.to(x_ev.device)).item())
+            meta_proc = self.current_meta_revision()
+            meta_dec, _, _ = meta_proc.run(
+                {
+                    "active_err_rms": active_err_rms,
+                    "base_sigma": base_sigma,
+                    "n_wsum": n_wsum,
+                    "w_val": w_val,
+                    "eff_weight": eff_weight,
+                    "dist_to_parent": dist_to_parent,
+                    "ev_is_interventional": bool(evidence.is_interventional),
+                    "node_is_observational": bool(node.epistemic.level == ValidationLevel.OBSERVATIONAL),
+                }
+            )
+            mode = meta_dec["mode"] if (allow_split or eff_weight <= 0.0) else "revise"
+
+            if mode == "shield":
+                if w_val >= meta_proc.shield_resp_threshold:
+                    if meta_dec.get("significant", False):
                         self.shielded_observational_conflicts += 1
                         self.record_audit_event(
                             "observational_conflict_shielded",
@@ -1259,31 +1429,9 @@ class CausalOcean:
                     shielded_vids.append(str(node.vid))
                 continue
 
-            is_interventional_refutation_trigger = (
-                evidence.is_interventional
-                and node.epistemic.level == ValidationLevel.OBSERVATIONAL
-                and w_val >= 0.25
-                and active_err_rms > 0.32
-            )
-            contradiction = (
-                allow_split
-                and w_val >= 0.25
-                and (
-                    is_interventional_refutation_trigger
-                    or (
-                        n_wsum >= policy.split_min_support
-                        and active_err_rms > max(0.32, policy.split_z_threshold * base_sigma)
-                    )
-                )
-            )
-            if contradiction:
-                dist_to_parent = float(torch.norm(x_ev - n_scope.center.to(x_ev.device)).item())
+            if mode in ("interventional_refutation", "split"):
                 # Case A: Same-locus interventional refutation of a false passive observational belief!
-                if (
-                    dist_to_parent <= 0.25
-                    and evidence.is_interventional
-                    and node.epistemic.level == ValidationLevel.OBSERVATIONAL
-                ):
+                if mode == "interventional_refutation":
                     refuted_vid = node.vid
                     new_vid = refuted_vid.next_version()
                     node.superseded_by = new_vid

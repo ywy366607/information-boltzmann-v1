@@ -444,7 +444,7 @@ def test_zero_hardcoded_domain_words_in_core_body():
         "in_dim: int = 128",
         "out_dim: int = 128",
     )
-    core_files = ("schema.py", "carriers.py", "holon_matter.py", "ocean_store.py", "fire_engine.py")
+    core_files = ("schema.py", "process_kernel.py", "carriers.py", "holon_matter.py", "ocean_store.py", "fire_engine.py")
     for fname in core_files:
         text = (ROOT / "mengli_kanli" / fname).read_text(encoding="utf-8")
         for tok in forbidden_nouns:
@@ -579,3 +579,249 @@ def test_pure_utf8_zero_prior_umwelt_end_to_end():
     assert res["dark_water_crystallization"]["max_prediction_jump_on_crystallize"] < 1e-10
     assert res["heldout_mse_trajectory"]["late"]["mean_mse"] < 0.02
     assert res["heldout_mse_trajectory"]["late"]["mean_utf8_decode_acc"] >= 0.90
+
+
+def test_port_typed_compose_impossibility_and_backward_credit():
+    """Tests Fracture 1: changing downstream port prevents composition at type level; backward rev flows cleanly."""
+    from mengli_kanli.fire_engine import (
+        PortPhraseProcess,
+        PortPointProcess,
+        PortSendProcess,
+        build_typed_inquiry_process,
+    )
+    from mengli_kanli.process_kernel import Feedback, PortTypeMismatchError, compose
+
+    pt_mother = PortPointProcess("mother", in_dim=8, expected_gain=0.4)
+    ph_mother = PortPhraseProcess("mother", utterance_bytes=b"why_penguin")
+    sd_calc = PortSendProcess("calculator", action_cost=0.3)
+
+    # Attempting to wire mother phrasing into calculator dispatch MUST fail at composition!
+    with pytest.raises(PortTypeMismatchError):
+        compose(compose(pt_mother, ph_mother), sd_calc)
+
+    # Consistent `Point ; Phrase ; Send` succeeds and propagates feedback cleanly via `rev`
+    full_inq = build_typed_inquiry_process(8, "mother", b"why_penguin", action_cost=0.5, expected_gain=0.4)
+    _, _, cont = full_inq.run(torch.ones(8))
+    fb = Feedback(
+        origin=EvidenceOrigin.REAL_MEMBRANE,
+        target_value=torch.zeros(8),
+        interlocutor="mother",
+        is_interventional=True,
+        net_negentropy_gain=0.9,
+    )
+    updated_inq, fb_in = full_inq.rev(cont, fb)
+    assert updated_inq.second.settled_count == 1
+    assert abs(updated_inq.first.first.expected_gain - (0.8 * 0.4 + 0.2 * 0.9)) < 1e-9
+    assert fb_in is not None and fb_in.net_negentropy_gain == pytest.approx(0.9)
+
+
+def test_plastic_bisim_congruence_and_behavioral_only_rejection():
+    """Tests Fracture 2: behavior-only equivalence fails `replace`, while exact EP bridge satisfies congruence."""
+    from mengli_kanli.process_kernel import (
+        CausalProcess,
+        ContHandle,
+        Feedback,
+        PlasticBisimViolationError,
+        PortType,
+        compose,
+        replace,
+        tensor,
+        verify_plastic_bisim,
+    )
+
+    # 1) Construct two processes with identical `run` (`y = 2x`) but distinct future plasticity under `rev`
+    class FrozenBehaviorProc(CausalProcess):
+        def __init__(self, scale: float = 2.0):
+            self.scale = scale
+
+        @property
+        def in_port(self) -> PortType:
+            return PortType.matter(4)
+
+        @property
+        def out_port(self) -> PortType:
+            return PortType.matter(4)
+
+        def clone(self):
+            return FrozenBehaviorProc(self.scale)
+
+        def run(self, x):
+            y = x * self.scale
+            return y, 0.0, ContHandle(self.in_port, self.out_port, x, y)
+
+        def rev(self, cont, fb_out):
+            self._enforce_real_feedback(fb_out)
+            # Ignores evidence and freezes forever -> fails future-plasticity equivalence!
+            return self.clone(), fb_out
+
+    scope = ScopeChartSpec(center=torch.zeros(4), radius=20.0)
+    xs_seed = torch.cat([torch.zeros(1, 4), torch.eye(4), -torch.eye(4)], dim=0)
+    chart_base = ContinuousChartCarrier.create(scope, 4, 4, lam=1e-6).revise(
+        xs_seed, 2.0 * xs_seed, force_full_weight=True
+    )
+    morph_dual = CarrierBridgeEngine.transport_chart_to_morphism(chart_base)
+    frozen_fake = FrozenBehaviorProc(scale=2.0)
+
+    probes = torch.tensor([[1.0, 0.0, -0.5, 0.2], [0.0, 1.5, 0.3, -0.4]])
+    fbs = [
+        Feedback(
+            origin=EvidenceOrigin.REAL_MEMBRANE,
+            target_value=3.0 * probes[0],
+            evidence_id="ev:plastic",
+            weight=2.0,
+            metadata={"force_full_weight": True},
+        )
+    ]
+
+    # Behavioral-only fake agrees at t=0, yet MUST be rejected by `replace`!
+    w_fake = verify_plastic_bisim(morph_dual, frozen_fake, probes, fbs, tol=1e-4)
+    assert w_fake.max_forward_diff < 1e-3
+    assert not w_fake.verified
+    with pytest.raises(PlasticBisimViolationError):
+        replace(morph_dual, frozen_fake, probes, fbs, tol=1e-4)
+
+    # Exact dual carrier `(ContinuousChartCarrier <-> LinearAffineOp)` passes `PlasticBisim` and congruence!
+    _, w_exact = replace(chart_base, morph_dual, probes, fbs, tol=1e-4)
+    assert w_exact.verified
+
+    downstream = LinearAffineOp.create(scope, 4, 4, lam=1e-4).revise(xs_seed, 0.5 * xs_seed, force_full_weight=True)
+    seq_c = compose(chart_base, downstream)
+    seq_m = compose(morph_dual, downstream)
+    w_seq = verify_plastic_bisim(seq_c, seq_m, probes, fbs, tol=1e-4)
+    assert w_seq.verified
+
+    par_c = tensor(chart_base, downstream)
+    par_m = tensor(morph_dual, downstream)
+    par_fbs = [
+        Feedback(
+            origin=EvidenceOrigin.REAL_MEMBRANE,
+            target_value=(fbs[0], None),
+            evidence_id="ev:par",
+            metadata={"force_full_weight": True},
+        )
+    ]
+    w_par = verify_plastic_bisim(par_c, par_m, [(probes[0], probes[1])], par_fbs, tol=1e-4)
+    assert w_par.verified
+
+
+def test_lazy_compiled_replacement_turns_off_compute_and_preserves_future_plasticity():
+    """Compiled LazyCompiledProcess shuts off old composite compute during `run`, wakes cold provenance on surprise."""
+    from mengli_kanli.process_kernel import Feedback, LazyCompiledProcess, compose, replace
+
+    scope = ScopeChartSpec(center=torch.zeros(4), radius=25.0)
+    xs = torch.cat([torch.zeros(1, 4), torch.eye(4), -torch.eye(4)], dim=0)
+    f = LinearAffineOp.create(scope, 4, 4, lam=1e-6).revise(xs, 2.0 * xs, force_full_weight=True)
+    g = LinearAffineOp.create(scope, 4, 4, lam=1e-6).revise(xs, 3.0 * xs, force_full_weight=True)
+    seq = compose(f, g)
+
+    def sync_seq(composite_proc):
+        comp_f = composite_proc.first
+        comp_g = composite_proc.second
+        Wf = comp_f.solved_weight()
+        Wg = comp_g.solved_weight()
+        A = Wf[:-1, :] @ Wg[:-1, :]
+        b = Wf[-1:, :] @ Wg[:-1, :] + Wg[-1:, :]
+        xs_d = xs.to(dtype=A.dtype)
+        compiled = LinearAffineOp.create(scope, 4, 4, lam=1e-6).revise(
+            xs_d, xs_d @ A + b, force_full_weight=True
+        )
+        return compiled
+
+    compiled0 = sync_seq(seq)
+    probes = torch.tensor([[1.0, 0.5, -0.5, 0.25], [-0.4, 1.2, 0.1, -0.8]])
+    lazy_proc, witness = replace(
+        seq,
+        compiled0,
+        probes,
+        feedbacks=[],
+        lazy_unpack=True,
+        sync_fn=sync_seq,
+        surprise_tol=0.05,
+        tol=1e-3,
+    )
+    assert witness.verified and isinstance(lazy_proc, LazyCompiledProcess)
+
+    # 1) 40 forward calls touch ONLY `fast_proc`; cold provenance executes ZERO times!
+    for i in range(40):
+        y, _, _ = lazy_proc.run(probes[i % 2])
+        assert float((y - 6.0 * probes[i % 2]).abs().max().item()) < 1e-2
+    assert lazy_proc.fast_run_calls == 40
+    assert lazy_proc.provenance_run_calls == 0
+
+    # 2) Structural surprise counterfactual (`y = 12 * x`) triggers cold provenance wake & recompile!
+    _, _, cont_s = lazy_proc.run(probes[0])
+    fb_surprise = Feedback(
+        origin=EvidenceOrigin.REAL_MEMBRANE,
+        target_value=12.0 * probes[0],
+        evidence_id="ev:surprise",
+        is_interventional=True,
+        weight=4.0,
+        metadata={"force_full_weight": True, "structural_surprise": True},
+    )
+    lazy_next, fb_in = lazy_proc.rev(cont_s, fb_surprise)
+    assert lazy_next.unpack_events == 1
+    assert lazy_next.provenance_run_calls >= 1
+    assert fb_in is not None
+    # Both the underlying cold decomposition AND recompiled fast carrier absorbed the structural shift!
+    y_cold, _, _ = lazy_next.cold_provenance.run(probes[0])
+    y_fast, _, _ = lazy_next.run(probes[0])
+    assert float((y_cold - y_fast).abs().max().item()) < 1e-3
+    assert float(torch.norm(y_fast - 6.0 * probes[0]).item()) > 1.0
+
+
+def test_meta_revision_and_wood_processes_negentropy_gated():
+    """Tests Fracture 3: `ℳ` & `𝒲` live inside CausalOcean as CausalProcesses gated by External Negentropy."""
+    from mengli_kanli.process_kernel import Feedback, PortTypeMismatchError
+
+    oc = CausalOcean(":memory:", default_birth_radius=1.65, use_ep_dual_births=True)
+    meta0 = oc.current_meta_revision()
+    wood0 = oc.current_wood_generator()
+
+    # 1) IMAGINED feedback is strictly forbidden on both `ℳ` and `𝒲`
+    with pytest.raises(PermissionError):
+        oc.revise_meta_revision(
+            Feedback(origin=EvidenceOrigin.IMAGINED, target_value={}, net_negentropy_gain=10.0)
+        )
+    with pytest.raises(PermissionError):
+        oc.revise_wood_generator(
+            Feedback(origin=EvidenceOrigin.IMAGINED, target_value={}, net_negentropy_gain=10.0)
+        )
+
+    # 2) Non-positive real negentropy triggers zero-parameter rollback (`split_z_threshold` unchanged)
+    v_roll = oc.revise_meta_revision(
+        Feedback(origin=EvidenceOrigin.REAL_MEMBRANE, target_value={"realized_gain": 0.1, "metabolic_cost": 0.5}, net_negentropy_gain=-0.4)
+    )
+    meta_roll = oc.current_meta_revision()
+    assert meta_roll.revisions == meta0.revisions
+    assert meta_roll.split_z_threshold == meta0.split_z_threshold
+    assert meta_roll.rollback_count == 1
+    assert oc.lineage_closed()
+
+    # 3) Strictly positive external real Membrane negentropy evolves BOTH `ℳ` and `𝒲`!
+    oc.revise_meta_revision(
+        Feedback(origin=EvidenceOrigin.REAL_MEMBRANE, target_value={"realized_gain": 2.0, "metabolic_cost": 0.2}, net_negentropy_gain=1.8)
+    )
+    meta_evo = oc.current_meta_revision()
+    assert meta_evo.revisions == meta0.revisions + 1
+    assert meta_evo.cumulative_net_negentropy == pytest.approx(1.8)
+    assert meta_evo.split_z_threshold != meta0.split_z_threshold
+
+    oc.revise_wood_generator(
+        Feedback(origin=EvidenceOrigin.REAL_MEMBRANE, target_value={"auto_compile": True}, net_negentropy_gain=1.2)
+    )
+    wood_evo = oc.current_wood_generator()
+    assert wood_evo.revisions == wood0.revisions + 1
+    assert wood_evo.auto_compile is True
+
+    # 4) `𝒲` lives in the same process space: can synthesize new composed processes and rejects mismatched ports
+    scope = ScopeChartSpec(center=torch.zeros(4), radius=10.0)
+    xs = torch.cat([torch.zeros(1, 4), torch.eye(4), -torch.eye(4)], dim=0)
+    p = LinearAffineOp.create(scope, 4, 4, lam=1e-4).revise(xs, 2.0 * xs, force_full_weight=True)
+    q = LinearAffineOp.create(scope, 4, 4, lam=1e-4).revise(xs, xs + 1.0, force_full_weight=True)
+    synth, _, _ = wood_evo.run((p, q))
+    y_synth, _, _ = synth.run(torch.ones(4))
+    assert float((y_synth - torch.full((4,), 3.0)).abs().max().item()) < 1e-2
+
+    p_bad = LinearAffineOp.create(ScopeChartSpec(center=torch.zeros(6), radius=10.0), 6, 6)
+    with pytest.raises(PortTypeMismatchError):
+        wood_evo.run((p, p_bad))

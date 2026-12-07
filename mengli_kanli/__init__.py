@@ -1,10 +1,28 @@
 """MengLi Kan-Li (`坎离立极`) unified causal matter substrate.
 
-Deep, unbounded causal ocean (`天一生水 -> 地六成之`) and dependent async
-multi-port membrane loop (`地二生火 -> 天七成之`), built cleanly from zero with
-zero imports from legacy `scripts/ib_local/` organs.
+Single irreducible `CausalProcess[I, O]` kernel (`run`, `rev`, port-typed `compose`, parallel
+`tensor`, `PlasticBisim`-witnessed `replace`, and external-negentropy-gated `MetaRevisionProcess` /
+`WoodGeneratorProcess`), built from zero with ZERO imports from legacy `scripts/ib_local/` organs.
 """
 
+from mengli_kanli.process_kernel import (
+    CausalProcess,
+    ContHandle,
+    Feedback,
+    LazyCompiledProcess,
+    MetaRevisionProcess,
+    ParProcess,
+    PlasticBisimViolationError,
+    PlasticBisimWitness,
+    PortType,
+    PortTypeMismatchError,
+    SeqProcess,
+    WoodGeneratorProcess,
+    compose,
+    replace,
+    tensor,
+    verify_plastic_bisim,
+)
 from mengli_kanli.schema import (
     CausalId,
     DepLink,
@@ -25,6 +43,8 @@ from mengli_kanli.schema import (
 
 __all__ = [
     "CausalId",
+    "CausalProcess",
+    "ContHandle",
     "DepLink",
     "DepMode",
     "EconomicState",
@@ -32,11 +52,25 @@ __all__ = [
     "EvidenceOrigin",
     "EvidenceRecord",
     "ExogenousContextSig",
+    "Feedback",
+    "LazyCompiledProcess",
+    "MetaRevisionProcess",
     "OceanEvalTrace",
     "OpenObligation",
+    "ParProcess",
+    "PlasticBisimViolationError",
+    "PlasticBisimWitness",
     "PortKind",
     "PortSpec",
+    "PortType",
+    "PortTypeMismatchError",
     "ResidencyTier",
+    "SeqProcess",
     "ValidationLevel",
     "VersionId",
+    "WoodGeneratorProcess",
+    "compose",
+    "replace",
+    "tensor",
+    "verify_plastic_bisim",
 ]
