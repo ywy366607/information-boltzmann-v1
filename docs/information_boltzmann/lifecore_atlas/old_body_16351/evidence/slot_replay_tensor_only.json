@@ -1,0 +1,39 @@
+{
+  "cycle": 16351,
+  "episodes": 8100,
+  "blocked": 10,
+  "threads": 2,
+  "torch": "2.8.0+cpu",
+  "paired_results": {
+    "cohort_all_at_once": {
+      "changed": {
+        "0.0": 3409,
+        "1e-07": 3409,
+        "1e-06": 3409,
+        "0.001": 3402
+      },
+      "maximum": 1.5938613414764404,
+      "worst_episode": 9602
+    },
+    "cohort_batch_256": {
+      "changed": {
+        "0.0": 3409,
+        "1e-07": 3409,
+        "1e-06": 3409,
+        "0.001": 3402
+      },
+      "maximum": 1.5938615798950195,
+      "worst_episode": 9602
+    },
+    "full_archive_batch_256_then_filter": {
+      "changed": {
+        "0.0": 3409,
+        "1e-07": 3409,
+        "1e-06": 3409,
+        "0.001": 3402
+      },
+      "maximum": 1.5938615798950195,
+      "worst_episode": 9602
+    }
+  }
+}

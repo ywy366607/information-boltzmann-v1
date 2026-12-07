@@ -1,0 +1,10 @@
+{
+  "source": "16351 published logs, rerun in review",
+  "speech_rows": 51,
+  "scope_contract": "exact whole recipient set; recorded route fixed",
+  "keep": 6,
+  "alternate_on_recorded_route": 17,
+  "needs_new_joint_proposal": 28,
+  "no_dispatch": true,
+  "counterfactual_evidence_values": "injected in a test, not measured"
+}
