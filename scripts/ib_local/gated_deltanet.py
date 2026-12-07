@@ -279,7 +279,7 @@ class GatedDeltaNetLayer(nn.Module):
         return mixed, following
 
     def forward(
-        self, x: torch.Tensor, state: torch.Tensor
+        self, x: torch.Tensor, state: torch.Tensor, *, terminal_edit=None
     ) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, torch.Tensor]]:
         """Forward pass over sequence of length T with recurrent state S.
 
@@ -297,6 +297,8 @@ class GatedDeltaNetLayer(nn.Module):
         B, T, d = x.shape
         if T == 0:
             raise ValueError("at least one input event is required")
+        if terminal_edit is not None and self.recurrence != "decay_then_delta":
+            raise ValueError("terminal association edits require the ordinary delta recurrence")
         x_norm = self.norm(x)
 
         q = self.q_proj(x_norm).view(B, T, self.heads, self.dk)
@@ -375,7 +377,9 @@ class GatedDeltaNetLayer(nn.Module):
                 if t == T - 1:
                     correction = (S.detach()-proposed.detach()).square().mean().sqrt()
 
-            # Readout
+            # The readout and carried successor both see the refined matrix.
+            if terminal_edit is not None and t == T - 1:
+                S = terminal_edit(S, q[:, t])
             ot = torch.matmul(S.transpose(-1, -2), qt).squeeze(-1)  # [B, H, dv]
             outputs.append(ot)
 
@@ -521,6 +525,8 @@ class GatedDeltaNetLM(nn.Module):
         self,
         input_ids: torch.Tensor,
         state: Optional[torch.Tensor] = None,
+        *,
+        terminal_edit=None,
     ) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, torch.Tensor]]:
         """Consume known events and predict their successors; no targets read.
 
@@ -540,7 +546,10 @@ class GatedDeltaNetLM(nn.Module):
         diagnostics = {}
 
         for l, layer in enumerate(self.layers):
-            h, next_s, layer_diag = layer(h, state[l])
+            if terminal_edit is not None and l == self.num_layers - 1:
+                h, next_s, layer_diag = layer(h, state[l], terminal_edit=terminal_edit)
+            else:
+                h, next_s, layer_diag = layer(h, state[l])
             next_states.append(next_s)
             for k, v in layer_diag.items():
                 diagnostics[f"l{l}_{k}"] = v

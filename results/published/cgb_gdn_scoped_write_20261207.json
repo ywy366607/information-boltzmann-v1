@@ -1,0 +1,926 @@
+{
+  "current_read_scope": {
+    "checkpoint_sha256": "43bc0ff045ecc920c1a1006cf9d0a1d25812e8c1e2962fa16c29710895c80489",
+    "outbox_sha256": "2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb",
+    "source": {
+      "checkpoint": "F:\\mengli-context-compositional-15957-20261205\\body\\last.pt.gz",
+      "sha256": "9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83",
+      "cycle": 16025,
+      "legacy_archive": {
+        "schema": 1,
+        "snapshot": "F:\\mengli-context-compositional-15957-20261205\\body\\causal_archive_696bf163ff9d141578d68ef94602d368cd135ac75bc6b8411446b06889477738.sqlite",
+        "sha256": "696bf163ff9d141578d68ef94602d368cd135ac75bc6b8411446b06889477738",
+        "budgets": {
+          "episodes": 65536,
+          "relations": 65536,
+          "max_bytes": 536870912
+        },
+        "role": "unified episodes, utterance attachments, versioned relations"
+      },
+      "prior_outbox": {
+        "path": "F:\\mengli-context-compositional-15957-20261205\\event_outbox.jsonl",
+        "sha256": "56a28efbc054f193fb59cd6686b1f6005a7a0f0b58296d9a684f2e76575c794c",
+        "pairs": 13
+      }
+    },
+    "anchor_ids": [
+      "action:1201",
+      "action:1202",
+      "action:1205",
+      "action:1206",
+      "action:1207",
+      "action:1210",
+      "action:1211",
+      "action:1212"
+    ],
+    "untouched_ids": [
+      "action:1260",
+      "action:1261",
+      "action:1262",
+      "action:1263",
+      "action:1264",
+      "action:1265",
+      "action:1266",
+      "action:1267"
+    ],
+    "trial_mode": "independent historical replays",
+    "learned_byte_offset": 40,
+    "remaining_target_bytes": 16,
+    "write_budget": 0.5,
+    "protect_next": false,
+    "trials": [
+      {
+        "action": "action:1218",
+        "evidence": "receipt:action:1218",
+        "actual_target_byte": 110,
+        "initial_first_nll": 3.6033153533935547,
+        "initial_later_nll": 4.163153648376465,
+        "step": 0.12781930610539324,
+        "free_fraction": [
+          0.1267522615118135,
+          0.04135897022996592,
+          0.12488990819667076,
+          0.25611096394674676,
+          0.0800598633899941,
+          0.11784512588295085,
+          0.01977361476057317,
+          0.12020173274032576
+        ],
+        "protected_rank": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 3.589327812194824,
+            "later_nll": 4.15238094329834,
+            "edit_norm": 0.12781930117094853,
+            "unit_edit_norm": 0.9999999613951532,
+            "protected_first_logit_max": 0.07893562316894531,
+            "protected_next_logit_max": 0.06710433959960938,
+            "protected_later_nll_max": 0.012796878814697266,
+            "untouched_mean_first_nll_delta": -0.010251045227050781
+          },
+          "scoped": {
+            "first_nll": 3.589327812194824,
+            "later_nll": 4.15977668762207,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 3.9117721354841786,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 0.03753471374511719,
+            "protected_later_nll_max": 0.0023431777954101562,
+            "untouched_mean_first_nll_delta": -0.0016758441925048828
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1218",
+          "evidence": "receipt:action:1218",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1218"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1219",
+        "evidence": "receipt:action:1219",
+        "actual_target_byte": 105,
+        "initial_first_nll": 3.970992088317871,
+        "initial_later_nll": 4.315530776977539,
+        "step": 0.18694140030695822,
+        "free_fraction": [
+          0.16533567301087937,
+          0.09141445003698219,
+          0.1774068390649957,
+          0.31256081512268746,
+          0.17920798635354668,
+          0.1759614496077518,
+          0.042883030127956495,
+          0.15494576280804195
+        ],
+        "protected_rank": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 3.9442028999328613,
+            "later_nll": 4.304625511169434,
+            "edit_norm": 0.18694139977188265,
+            "unit_edit_norm": 0.9999999971377364,
+            "protected_first_logit_max": 0.09139537811279297,
+            "protected_next_logit_max": 0.06198310852050781,
+            "protected_later_nll_max": 0.015756607055664062,
+            "untouched_mean_first_nll_delta": -0.013349086046218872
+          },
+          "scoped": {
+            "first_nll": 3.9442026615142822,
+            "later_nll": 4.314742088317871,
+            "edit_norm": 0.49999999999999994,
+            "unit_edit_norm": 2.6746349346854084,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 0.012911796569824219,
+            "protected_later_nll_max": 0.004225730895996094,
+            "untouched_mean_first_nll_delta": -0.0030531883239746094
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1219",
+          "evidence": "receipt:action:1219",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1219"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1220",
+        "evidence": "receipt:action:1220",
+        "actual_target_byte": 117,
+        "initial_first_nll": 4.3067169189453125,
+        "initial_later_nll": 4.100637435913086,
+        "step": 0.17948221460360428,
+        "free_fraction": [
+          0.12015126495055678,
+          0.12188553955014304,
+          0.1511130412058744,
+          0.19967199880055253,
+          0.07959173745404853,
+          0.09903585336041407,
+          0.03993877922225514,
+          0.19806805994553398
+        ],
+        "protected_rank": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 4.28719425201416,
+            "later_nll": 4.087080478668213,
+            "edit_norm": 0.1794822099599598,
+            "unit_edit_norm": 0.9999999741275508,
+            "protected_first_logit_max": 0.08910274505615234,
+            "protected_next_logit_max": 0.06348609924316406,
+            "protected_later_nll_max": 0.017261505126953125,
+            "untouched_mean_first_nll_delta": -0.013993710279464722
+          },
+          "scoped": {
+            "first_nll": 4.28719425201416,
+            "later_nll": 4.098565101623535,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 2.7857913448654275,
+            "protected_first_logit_max": 1.9073486328125e-06,
+            "protected_next_logit_max": 0.03285026550292969,
+            "protected_later_nll_max": 0.0031986236572265625,
+            "untouched_mean_first_nll_delta": -0.0014394521713256836
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1220",
+          "evidence": "receipt:action:1220",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1220"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1221",
+        "evidence": "receipt:action:1221",
+        "actual_target_byte": 148,
+        "initial_first_nll": 3.0061097145080566,
+        "initial_later_nll": 4.212135314941406,
+        "step": 0.13454645791282718,
+        "free_fraction": [
+          0.22411191319507107,
+          0.11284111419188406,
+          0.19125093108151353,
+          0.17715900973611004,
+          0.12891237161547003,
+          0.3106211932153013,
+          0.033896211535230876,
+          0.23557893001923605
+        ],
+        "protected_rank": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 2.990931749343872,
+            "later_nll": 4.213919162750244,
+            "edit_norm": 0.1345464576979597,
+            "unit_edit_norm": 0.9999999984030238,
+            "protected_first_logit_max": 0.014625072479248047,
+            "protected_next_logit_max": 0.013874053955078125,
+            "protected_later_nll_max": 0.004085540771484375,
+            "untouched_mean_first_nll_delta": 0.0024532079696655273
+          },
+          "scoped": {
+            "first_nll": 2.990931749343872,
+            "later_nll": 4.212405204772949,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 3.7161885028883526,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 0.006791114807128906,
+            "protected_later_nll_max": 0.0011916160583496094,
+            "untouched_mean_first_nll_delta": 0.00012928247451782227
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1221",
+          "evidence": "receipt:action:1221",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1221"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1222",
+        "evidence": "receipt:action:1222",
+        "actual_target_byte": 104,
+        "initial_first_nll": 3.940013885498047,
+        "initial_later_nll": 4.328907012939453,
+        "step": 0.13860054261581517,
+        "free_fraction": [
+          0.15760260312725835,
+          0.07199145628754748,
+          0.08277272376680758,
+          0.1595012556654272,
+          0.06963558324793746,
+          0.20120475466399673,
+          0.014548129441524392,
+          0.102915899163432
+        ],
+        "protected_rank": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 3.9307961463928223,
+            "later_nll": 4.322602272033691,
+            "edit_norm": 0.13860055311830632,
+            "unit_edit_norm": 1.0000000757752527,
+            "protected_first_logit_max": 0.05928230285644531,
+            "protected_next_logit_max": 0.04041290283203125,
+            "protected_later_nll_max": 0.010874271392822266,
+            "untouched_mean_first_nll_delta": -0.009422451257705688
+          },
+          "scoped": {
+            "first_nll": 3.9307963848114014,
+            "later_nll": 4.328771591186523,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 3.6074894842651717,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 0.014696121215820312,
+            "protected_later_nll_max": 0.0022084712982177734,
+            "untouched_mean_first_nll_delta": -0.0011573731899261475
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1222",
+          "evidence": "receipt:action:1222",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1222"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1223",
+        "evidence": "receipt:action:1223",
+        "actual_target_byte": 49,
+        "initial_first_nll": 6.133310317993164,
+        "initial_later_nll": 4.452910423278809,
+        "step": 0.2037376629975493,
+        "free_fraction": [
+          0.1281549267658574,
+          0.14881131496211705,
+          0.2483396463658885,
+          0.35300027251897437,
+          0.2041045451202023,
+          0.18378250594475967,
+          0.05377882715801386,
+          0.36461916038997594
+        ],
+        "protected_rank": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 6.112313270568848,
+            "later_nll": 4.458654403686523,
+            "edit_norm": 0.20373765709154734,
+            "unit_edit_norm": 0.9999999710117321,
+            "protected_first_logit_max": 0.11078548431396484,
+            "protected_next_logit_max": 0.13802814483642578,
+            "protected_later_nll_max": 0.013058185577392578,
+            "untouched_mean_first_nll_delta": 0.00938040018081665
+          },
+          "scoped": {
+            "first_nll": 6.112313270568848,
+            "later_nll": 4.453378677368164,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 2.454136327292683,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 0.13506698608398438,
+            "protected_later_nll_max": 0.00383758544921875,
+            "untouched_mean_first_nll_delta": 0.0012302398681640625
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1223",
+          "evidence": "receipt:action:1223",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1223"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      }
+    ],
+    "sqlite_integrity": "ok",
+    "seconds": 58.375
+  },
+  "current_and_next_read_scope": {
+    "checkpoint_sha256": "43bc0ff045ecc920c1a1006cf9d0a1d25812e8c1e2962fa16c29710895c80489",
+    "outbox_sha256": "2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb",
+    "source": {
+      "checkpoint": "F:\\mengli-context-compositional-15957-20261205\\body\\last.pt.gz",
+      "sha256": "9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83",
+      "cycle": 16025,
+      "legacy_archive": {
+        "schema": 1,
+        "snapshot": "F:\\mengli-context-compositional-15957-20261205\\body\\causal_archive_696bf163ff9d141578d68ef94602d368cd135ac75bc6b8411446b06889477738.sqlite",
+        "sha256": "696bf163ff9d141578d68ef94602d368cd135ac75bc6b8411446b06889477738",
+        "budgets": {
+          "episodes": 65536,
+          "relations": 65536,
+          "max_bytes": 536870912
+        },
+        "role": "unified episodes, utterance attachments, versioned relations"
+      },
+      "prior_outbox": {
+        "path": "F:\\mengli-context-compositional-15957-20261205\\event_outbox.jsonl",
+        "sha256": "56a28efbc054f193fb59cd6686b1f6005a7a0f0b58296d9a684f2e76575c794c",
+        "pairs": 13
+      }
+    },
+    "anchor_ids": [
+      "action:1201",
+      "action:1202",
+      "action:1205",
+      "action:1206",
+      "action:1207",
+      "action:1210",
+      "action:1211",
+      "action:1212"
+    ],
+    "untouched_ids": [
+      "action:1260",
+      "action:1261",
+      "action:1262",
+      "action:1263",
+      "action:1264",
+      "action:1265",
+      "action:1266",
+      "action:1267"
+    ],
+    "trial_mode": "independent historical replays",
+    "learned_byte_offset": 40,
+    "remaining_target_bytes": 16,
+    "write_budget": 0.5,
+    "protect_next": true,
+    "trials": [
+      {
+        "action": "action:1218",
+        "evidence": "receipt:action:1218",
+        "actual_target_byte": 110,
+        "initial_first_nll": 3.6033153533935547,
+        "initial_later_nll": 4.163153648376465,
+        "step": 0.06507668127613742,
+        "free_fraction": [
+          0.03160540993553548,
+          0.017427234112718147,
+          0.04993333002974761,
+          0.12424520364108196,
+          0.028772809093362075,
+          0.03638932453895924,
+          0.0037235943290956953,
+          0.0335701493697727
+        ],
+        "protected_rank": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 3.596165180206299,
+            "later_nll": 4.157656669616699,
+            "edit_norm": 0.06507667876386211,
+            "unit_edit_norm": 0.9999999613951532,
+            "protected_first_logit_max": 0.040160179138183594,
+            "protected_next_logit_max": 0.03420829772949219,
+            "protected_later_nll_max": 0.006525516510009766,
+            "untouched_mean_first_nll_delta": -0.005230307579040527
+          },
+          "scoped": {
+            "first_nll": 3.596165180206299,
+            "later_nll": 4.16249942779541,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 7.683243677998405,
+            "protected_first_logit_max": 1.9073486328125e-06,
+            "protected_next_logit_max": 1.9073486328125e-06,
+            "protected_later_nll_max": 0.0019352436065673828,
+            "untouched_mean_first_nll_delta": 0.0005833208560943604
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1218",
+          "evidence": "receipt:action:1218",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1218"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1219",
+        "evidence": "receipt:action:1219",
+        "actual_target_byte": 105,
+        "initial_first_nll": 3.970992088317871,
+        "initial_later_nll": 4.315530776977539,
+        "step": 0.1396177716788595,
+        "free_fraction": [
+          0.062316736535234035,
+          0.02895563049929748,
+          0.0708416633059847,
+          0.23637043999157759,
+          0.1068759246289085,
+          0.16317384267042168,
+          0.026413410149987687,
+          0.08493099532198993
+        ],
+        "protected_rank": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 3.950983762741089,
+            "later_nll": 4.30737829208374,
+            "edit_norm": 0.13961777127923664,
+            "unit_edit_norm": 0.9999999971377364,
+            "protected_first_logit_max": 0.06824016571044922,
+            "protected_next_logit_max": 0.046296119689941406,
+            "protected_later_nll_max": 0.011780738830566406,
+            "untouched_mean_first_nll_delta": -0.00998157262802124
+          },
+          "scoped": {
+            "first_nll": 3.9509835243225098,
+            "later_nll": 4.3150634765625,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 3.5812059882324316,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 1.9073486328125e-06,
+            "protected_later_nll_max": 0.00371551513671875,
+            "untouched_mean_first_nll_delta": -0.0016449391841888428
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1219",
+          "evidence": "receipt:action:1219",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1219"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1220",
+        "evidence": "receipt:action:1220",
+        "actual_target_byte": 117,
+        "initial_first_nll": 4.3067169189453125,
+        "initial_later_nll": 4.100637435913086,
+        "step": 0.1033815824935966,
+        "free_fraction": [
+          0.0359418230394742,
+          0.06651889208347911,
+          0.11198638243081405,
+          0.10875328635143997,
+          0.02375000494741776,
+          0.03884907044127853,
+          0.012816699035910024,
+          0.05545395838809555
+        ],
+        "protected_rank": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 4.295420169830322,
+            "later_nll": 4.092807769775391,
+            "edit_norm": 0.10338157981886185,
+            "unit_edit_norm": 0.9999999741275508,
+            "protected_first_logit_max": 0.051314353942871094,
+            "protected_next_logit_max": 0.03658103942871094,
+            "protected_later_nll_max": 0.009959220886230469,
+            "untouched_mean_first_nll_delta": -0.008081674575805664
+          },
+          "scoped": {
+            "first_nll": 4.295420169830322,
+            "later_nll": 4.101691246032715,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 4.836451405945249,
+            "protected_first_logit_max": 1.9073486328125e-06,
+            "protected_next_logit_max": 1.9073486328125e-06,
+            "protected_later_nll_max": 0.0021076202392578125,
+            "untouched_mean_first_nll_delta": 0.0006364285945892334
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1220",
+          "evidence": "receipt:action:1220",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1220"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1221",
+        "evidence": "receipt:action:1221",
+        "actual_target_byte": 148,
+        "initial_first_nll": 3.0061097145080566,
+        "initial_later_nll": 4.212135314941406,
+        "step": 0.11300666322049119,
+        "free_fraction": [
+          0.10629890650591037,
+          0.06751476432098999,
+          0.14896440436692165,
+          0.08101801192233676,
+          0.08793956385924938,
+          0.09985054756740279,
+          0.0271959945282905,
+          0.10983245087649984
+        ],
+        "protected_rank": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 2.993346691131592,
+            "later_nll": 4.2136335372924805,
+            "edit_norm": 0.11300666304002223,
+            "unit_edit_norm": 0.9999999984030238,
+            "protected_first_logit_max": 0.012272357940673828,
+            "protected_next_logit_max": 0.011645317077636719,
+            "protected_later_nll_max": 0.0034308433532714844,
+            "untouched_mean_first_nll_delta": 0.0020594894886016846
+          },
+          "scoped": {
+            "first_nll": 2.993346691131592,
+            "later_nll": 4.211987495422363,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 4.424517862494823,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 1.9073486328125e-06,
+            "protected_later_nll_max": 0.0007586479187011719,
+            "untouched_mean_first_nll_delta": 0.000363767147064209
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1221",
+          "evidence": "receipt:action:1221",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1221"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1222",
+        "evidence": "receipt:action:1222",
+        "actual_target_byte": 104,
+        "initial_first_nll": 3.940013885498047,
+        "initial_later_nll": 4.328907012939453,
+        "step": 0.0806728452736657,
+        "free_fraction": [
+          0.06603810398473485,
+          0.011320334990427915,
+          0.026552063538358817,
+          0.053090537821351494,
+          0.04325271377061396,
+          0.12703094254676567,
+          0.007025987007363092,
+          0.08316250203318531
+        ],
+        "protected_rank": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 3.934633731842041,
+            "later_nll": 4.32523250579834,
+            "edit_norm": 0.08067285138667094,
+            "unit_edit_norm": 1.0000000757752527,
+            "protected_first_logit_max": 0.03450202941894531,
+            "protected_next_logit_max": 0.023542404174804688,
+            "protected_later_nll_max": 0.006335258483886719,
+            "untouched_mean_first_nll_delta": -0.005492597818374634
+          },
+          "scoped": {
+            "first_nll": 3.934633493423462,
+            "later_nll": 4.328868865966797,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 6.197872385730973,
+            "protected_first_logit_max": 1.9073486328125e-06,
+            "protected_next_logit_max": 1.9073486328125e-06,
+            "protected_later_nll_max": 0.0016956329345703125,
+            "untouched_mean_first_nll_delta": -0.0008200705051422119
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1222",
+          "evidence": "receipt:action:1222",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1222"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      },
+      {
+        "action": "action:1223",
+        "evidence": "receipt:action:1223",
+        "actual_target_byte": 49,
+        "initial_first_nll": 6.133310317993164,
+        "initial_later_nll": 4.452910423278809,
+        "step": 0.04633101725664185,
+        "free_fraction": [
+          0.011570692465891604,
+          0.014686660974554408,
+          0.00976850556236594,
+          0.016131059894697382,
+          0.011235381774721359,
+          0.062342532490531614,
+          0.0024215298192024354,
+          0.013206881029240494
+        ],
+        "protected_rank": [
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "arms": {
+          "unprotected": {
+            "first_nll": 6.128547668457031,
+            "later_nll": 4.454212188720703,
+            "edit_norm": 0.04633101591358591,
+            "unit_edit_norm": 0.9999999710117321,
+            "protected_first_logit_max": 0.025249481201171875,
+            "protected_next_logit_max": 0.031284332275390625,
+            "protected_later_nll_max": 0.002960681915283203,
+            "untouched_mean_first_nll_delta": 0.002122044563293457
+          },
+          "scoped": {
+            "first_nll": 6.128547668457031,
+            "later_nll": 4.45210075378418,
+            "edit_norm": 0.5,
+            "unit_edit_norm": 10.791906364376702,
+            "protected_first_logit_max": 2.86102294921875e-06,
+            "protected_next_logit_max": 1.9073486328125e-06,
+            "protected_later_nll_max": 0.0012617111206054688,
+            "untouched_mean_first_nll_delta": 0.0003109872341156006
+          }
+        },
+        "protected_conflict": {
+          "action": "action:1223",
+          "evidence": "receipt:action:1223",
+          "protected": [
+            "action:1201",
+            "action:1202",
+            "action:1205",
+            "action:1206",
+            "action:1207",
+            "action:1210",
+            "action:1211",
+            "action:1212",
+            "action:1223"
+          ],
+          "available_heads": 0,
+          "status": "unresolved",
+          "missing": "evidence distinguishing revision of the protected conclusion from a narrower condition"
+        }
+      }
+    ],
+    "sqlite_integrity": "ok",
+    "seconds": 59.625
+  }
+}

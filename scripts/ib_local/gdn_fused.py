@@ -330,8 +330,10 @@ class FusedDelta(torch.autograd.Function):
 _reference_forward = gated_deltanet.GatedDeltaNetLayer.forward
 
 
-def fused_forward(self, x, state):
+def fused_forward(self, x, state, *, terminal_edit=None):
     """Same computation and outputs as GatedDeltaNetLayer.forward for the fused recurrences."""
+    if terminal_edit is not None:
+        return _reference_forward(self, x, state, terminal_edit=terminal_edit)
     if self.recurrence not in FUSED or self.share_size or not x.is_cuda:
         return _reference_forward(self, x, state)
     B, T, d = x.shape
