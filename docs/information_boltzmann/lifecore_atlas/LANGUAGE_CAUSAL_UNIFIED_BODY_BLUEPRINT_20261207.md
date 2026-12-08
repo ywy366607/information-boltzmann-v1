@@ -371,25 +371,26 @@ flowchart TD
 
 Iter 5 的根本教训在于：即便全部采用连续张量，若分别用互不耦合的启发式目标去拼补延迟信用、潜空间视图、主干学习率、Doob 倾斜与评测指标，身体仍会在动力学上四分五裂。新身体的一切学习、寻址、内化、行动与验收，统一接受同一个真实性检验——**一段真实经历进入身体后，能否切实改善身体对其他独立处境的预测、理解、行动与学习**。
 
-设一次真实界膜接触记录为四元组 $e_i = (x_i, r_i, \ell_i, E_i)$（前置处境、收件端口、实际表达、真实回执）。对任意用于检验的独立处境 $\xi$，定义**跨处境功能迁移算子**：
+设一次真实界膜接触记录为四元组 $e_i = (x_i, r_i, \ell_i, E_i)$（前置处境、收件端口、实际表达、真实回执）。对任意用于检验的独立处境 $\xi$，严格区分**丰富的预测结构变化**与**由此产生的可测标量迁移收益**：
 
 $$
-\mathfrak T(e_i, \xi) := \mathcal L_\xi\!\big(X^{\setminus i}\big) - \mathcal L_\xi\!\big(X^{+i}\big)
+\underbrace{\Delta p_i(\xi) := p_{+i}(Y \mid \xi) - p_{\setminus i}(Y \mid \xi)}_{\text{丰富的预测结构变化（认识如何改变其他认识）}}, \qquad
+\underbrace{\mathfrak T(e_i, \xi) := \mathcal L_\xi\!\big(X^{\setminus i}\big) - \mathcal L_\xi\!\big(X^{+i}\big)}_{\text{结构变化带来的可测标量收益（有用性校验）}}
 $$
 
-其中 $X^{+i}$ 表示允许经历 $e_i$ 发挥作用的身体，$X^{\setminus i}$ 表示在可比较条件下不允许 $e_i$ 发挥该作用的对照身体，$\mathcal L_\xi$ 为处境 $\xi$ 真实后继的预测损失。整个封闭运行循环抽象为单一五式：
+其中 $X^{+i}$ 表示允许经历 $e_i$ 发挥作用的身体，$X^{\setminus i}$ 表示在可比较条件下不允许 $e_i$ 发挥该作用的对照身体，$\mathcal L_\xi$ 为处境 $\xi$ 真实后继的预测损失。**功能迁移是共同的真实性约束，绝不是把身体缩窄成围绕单一标量奖励学习的强化学习系统**：原始经历包含的丰富条件、关系与预测结构变化 $\Delta p_i(\xi)$ 仍须直接参与 `TableGDN` 与 $M_t$ 的关系学习，而标量 $\mathfrak T(e_i, \xi)$ 用于校验该变化是否有用并校准寻址与行动价值。整个封闭运行循环抽象为单一五式：
 
 $$
 \begin{aligned}
 a_t &\sim \Pi(X_t), &
 E_t &\sim \mathcal W(\cdot \mid W_t, a_t), &
 X_t^+ &= \mathcal U(X_t, E_t, a_t), \\
-G_{t \to j} &= \mathfrak T(e_t, \xi_j), &
+G_{t \to j} &= \big(\Delta p_t(\xi_j),\, \mathfrak T(e_t, \xi_j)\big), &
 X_{j+1} &= \mathcal U(X_j, \xi_j, G_{t \to j})
 \end{aligned}
 $$
 
-此处 $G_{t \to j}$ 是跨处境作用的丰富结构证据，不必先强行压缩成单一标量。**严禁**在身体内部新建无限增长的全局迁移矩阵表或独立信用器官；在线仅在既有常驻状态 $(S_t, M_t)$ 与有限重激活工作集上做局部估计，并严格区分两类后用贡献：
+**严禁**在身体内部新建无限增长的全局迁移矩阵表或独立信用器官；在线仅在既有常驻状态 $(S_t, M_t)$ 与有限重激活工作集上做局部估计，并严格区分两类后用贡献：
 
 - **单次读取增量贡献 $g_i^{\mathrm{read}}$**：在当下处境 $\xi_j$ 重激活槽位 $i$ 带来的边际降损，可通过直接关闭或替换 `PastPresentField` 中槽位 $i$ 的 `valid` 掩码做配对反事实检验获得；
 - **已内化学习贡献 $g_i^{\mathrm{learn}}$**：经历 $e_i$ 通过快速修订与慢权重巩固改写主干后留下的持久收益，**不能**靠关闭单次读取测出，须由同源分支对照、受控消融或原生依赖度对比估计。
@@ -429,7 +430,7 @@ $$
      $$
      \mathcal A_i = (x_i,\; a_i,\; \widehat p_i,\; \text{version}_i,\; E_i)
      $$
-     未来重激活时，用演化后的当下身体重新理解 $(x_i, a_i, E_i)$，但当初作出的预期统计量 $\widehat p_i$ 与版本身份 $\text{version}_i$ 永久保留，用于审计坐标漂移与真实跨期结算。
+     未来重激活时，用演化后的当下身体重新理解 $(x_i, a_i, E_i)$；在**承诺保护期内**，当初作出的预期统计量 $\widehat p_i$ 与版本身份 $\text{version}_i$ 不可被覆写，用于审计坐标漂移与真实跨期结算，过保护期后按明确的有界代谢规则归档或淘汰（有限档案不承诺无限永久留存全部历史）。
 
 #### 5.2.2 自主 Good Views 与重激活寻址学习（共享瓶颈为基，以 $T_{ij}$ 生约束）
 
@@ -441,7 +442,7 @@ $$
      $$
      停梯度算子 $\operatorname{sg}(\cdot)$ 强制切断经由测量目标的反传，防止身体靠扭曲评分目标伪造收益。
    - **彻底清退硬编码优待偏置**：删除现役代码里所有对已结算槽无差别叠加的固定加分（`_recalled_field_anchor` 的 `+2.5`、`complete_commitment_settlement` 的 `max(0.55, ...)`、`mount_workset` 的 `+0.45`），让能否重激活与共享表示完全由历史后用迁移 $T_{ij}$ 与上下文匹配决定。
-3. **有限测试下的米田可替换性检验**：仅当两类处境/表示在经真实经历校准后的后继测试集合 $\mathcal M$ 上表现出可替换性（$d_{\mathcal Y}(c_i, c_j) = \mathbb E_m D(p_i(Y_m) \| p_j(Y_m))$ 较小且均与真实后继一致，排除共同错误一致）并反复产生正迁移时，共享表示获得生长压力；出现负迁移时自然保留区分。
+3. **有限测试下的米田可替换性与 Good Views 四层递进检验**：仅当两类处境/表示在经真实经历校准后的后继测试集合 $\mathcal M$ 上表现出可替换性（$d_{\mathcal Y}(c_i, c_j) = \mathbb E_m D(p_i(Y_m) \| p_j(Y_m))$ 较小且均与真实后继一致，排除共同错误一致）并反复产生正迁移时，共享表示获得生长压力；出现负迁移时自然保留区分。验收须严格区分四层递进——**① 检索成功**（找到有帮助的旧经历，仅是寻址起点，不得直接宣称因果簇形成）$\to$ **② 关系共享**（多段经历通过共同结构参与预测）$\to$ **③ 关系内化**（不检索原经历仍可用）$\to$ **④ 关系生成 / 组合协同**（多段经历共同作用产生单段经历无法提供的新预测能力，作为 $R_{CC}$ 的直接实验见证）。
 
 #### 5.2.3 因果向原生 GDN 主干的共同演化与功能内化
 
@@ -449,13 +450,13 @@ $$
    $$
    \text{经历层（原始事实与回执）} \rightleftarrows \text{工作层 } M_t \rightleftarrows \text{快速关联态 } S_t \rightleftarrows \text{慢权重 } \theta
    $$
-2. **真实后继校准后的功能蒸馏**：设开启完整经历重激活与因果读出（$M_t + R_{CL}$）的富路径为教师 $p_{\mathrm{rich}}(Y \mid x)$，仅走廉价原生 GDN 路径（关掉辅助读取与因果头调制，或经 `field.enabled = 0`）为学生 $p_{\mathrm{native}}(Y \mid x)$。**仅对已通过真实后继检验（$\mathcal L_{\mathrm{rich}}(Y_{\mathrm{real}}) < \mathcal L_{\mathrm{native}}(Y_{\mathrm{real}})$ 且有正向后用证据）的样本**执行慢权重共同巩固：
+2. **真实后继校准后的功能蒸馏**：设开启完整经历重激活与因果读出（$M_t + R_{CL}$）的富路径为教师 $p_{\mathrm{rich}}(Y \mid x)$，仅走廉价原生 GDN 路径（关掉辅助读取与因果头调制，或经 `field.enabled = 0`）为学生 $p_{\mathrm{native}}(Y \mid x)$。**仅对经过多次独立后继校准、确认持续有效（而非单次偶然优于学生）的样本**执行慢权重共同巩固：
    $$
    \mathcal L_{\mathrm{slow}} = \mathcal L_{\mathrm{real}} + \lambda\, D_{\mathrm{KL}}\!\Big(\operatorname{sg}\big(p_{\mathrm{rich}}\big) \,\Big\|\, p_{\mathrm{native}}\Big) + \eta\, D_{\mathrm{protect}}
    $$
-   其中 $D_{\mathrm{protect}}$ 守卫旧语言能力与无关受保护锚点的预测漂移，且未获真实后继背书的教师预测绝不蒸馏（防固化谬误）。
-3. **打通梯度断点与统一前向语义**：
-   - 核查并打通 `conditional_nll_loss` 中被 `torch.no_grad()` 与 `.detach()` 切断的条件编码与重激活路径（借助 `gradient checkpointing` 与 CPU offload 保持 `< 3 GB` 显存红线），使回执预测误差能真正回传重塑条件表示与寻址几何；
+   其中 $D_{\mathrm{protect}}$ 守卫旧语言能力与无关受保护锚点的预测漂移，且不能仅凭师生相对损失判定真理，未获多次独立后继背书的教师预测绝不蒸馏（防固化谬误）。
+3. **打通必要梯度断点与统一前向语义**：
+   - 审慎核查并**仅打通必要的条件编码与寻址学习路径**（借助 `gradient checkpointing` 与 CPU offload 保持 `< 3 GB` 显存红线），严禁机械删除防目标泄露或防反事实污染的合法停梯度边界；
    - 统一普通阅读、条件预测与主动发声的语言计算语义，主动吐字路径同步接入同一 `R_CL` 调制，不再割裂为两套解码前向。
 4. **核心内化验收指标 $\Delta_{\mathrm{dependence}}$**：持续跟踪
    $$
@@ -470,7 +471,7 @@ $$
    - **内部双路径共存（统一行动语义，不强求单一内部算子）**：
      - **路径一：已读片段直接选择与复现（低成本精准“指向”）**：允许身体在发出 `ACT(id, r*, bytes)` 时，直接从最近读入窗口或已重激活的文本片段中按当前求证势与注意力分数选取一个词、短语或原句直接复现发出（例如复述 `kettle`、`Project 176a` 或妈妈刚说过的一句话），无需强迫 30M 初生身体每次都从零逐字节拼写，从而保留初生阶段廉价、准确的指向与接话能力；
      - **路径二：受因果势引导的自由逐字节生成**：沿原生语言分布 $p_0$ 叠加共享 `R_CL` 调制与势函数倾斜，生成新组合表达或短问。
-     - 两条内部路径在发送前经同一求证净价值与完整费用门控竞争选择（或先复现焦点片段再续写），发出后经同一纯 UTF-8 界膜进入环世界并接受同一套跨处境迁移检验。
+     - **统一基础行动分布语义（严禁演变成两个独立草稿池与路由器）**：片段复现 $p_{\mathrm{copy}}(\ell\mid X, r)$ 与自由生成 $p_{\mathrm{gen}}(\ell\mid X, r)$ 共同诱导同一基础语言行动分布 $p_0(\ell\mid X, r) = \alpha(X, r)\,p_{\mathrm{copy}}(\ell\mid X, r) + (1-\alpha(X, r))\,p_{\mathrm{gen}}(\ell\mid X, r)$，并共同接受同一个未来接触价值与路径计算成本的倾斜（计及路径成本时先对 `(路径, 表达)` 联合分布倾斜再对内部路径边缘化），共享端口绑定与后用学习，发出后经同一纯 UTF-8 界膜进入环世界。
 2. **真实前缀轨迹上的软 Bellman 势学习**：
    - 废除由互信息、张力范数、未决质量与探索奖硬加凑成的启发式 $\psi$ 公式——这些量只能作为势网络的特征输入，不能替代未来价值本身。
    - 每次真实接触自然产生前缀字节轨迹 $s_0 \to s_1 \to \dots \to s_T$；待该接触获得跨处境迁移证据后，终止价值定义为 $U_{\mathrm{terminal}} = G_{\mathrm{transfer}} - C_{\mathrm{full}}$，并沿前缀轨迹训练相容的软 Bellman 递推：
@@ -510,7 +511,7 @@ $$
 | 成熟资产组件 | 现有实现路径 | 已有成熟能力（直接复用） | 新身体适配要求（Iter 6 落地点） |
 |---|---|---|---|
 | **DSH 妈妈与上下文压缩服务** | [run_mengli_umwelt.ps1](../../../scripts/ib_local/mengli_harness/run_mengli_umwelt.ps1) · [mengli_service.mjs](../../../scripts/ib_local/mengli_harness/mengli_service.mjs) · [caregiver_compaction.mjs](../../../scripts/ib_local/mengli_harness/caregiver_compaction.mjs) · [compaction.py](../../../scripts/ib_local/mengli_harness/compaction.py) | 本地回环 `http://127.0.0.1:8900`；DeepSeek 前缀 KV-Cache 复用 + Token 压力语义压缩（保留近期原文并滚动总结旧对话，支持 `32K–512K` 与 `umwelt_mother_v3 / v3_en` 策略）；`/api/mengli/speak` 流式响应与只读 `/api/mengli/reflect` | 保持服务端协议与压缩引擎原样不动；新身体通过统一 `DshMother` 接入，完整继承 DeepSeek KV 缓存命中与妈妈长程对话记忆 |
-| **Python 妈妈客户端桥接** | [mengli_world_client.py](../../../scripts/ib_local/mengli_harness/mengli_world_client.py)（`DshMother`） | `reply(transcript, on_speech=...)`、`commit_turn()`、`interrupt_speech()`、`state_dict()` / `load_state_dict()`；HTTP `409/502/503/504` 抛出 `DeliveryUnconfirmed` 且不静默重试半截回复 | 将 `UnifiedUmweltBridge` 的 `mother` 端口直连 `DshMother`：`on_speech` 增量块直接喂入 `ingest_receipt_chunk(..., complete=False)`，流结束且 `commit_turn()` 成功后才发 `complete=True` 结算 `DO`；遇 `DeliveryUnconfirmed` 立即触发 `V13` 离线否决而不伪造回执；`DshMother.state_dict()` 随新身体快照原子保存 |
+| **Python 妈妈客户端桥接** | [mengli_world_client.py](../../../scripts/ib_local/mengli_harness/mengli_world_client.py)（`DshMother`） | `reply(transcript, on_speech=...)`、`commit_turn()`、`interrupt_speech()`、`state_dict()` / `load_state_dict()`；HTTP `409/502/503/504` 抛出 `DeliveryUnconfirmed` 且不静默重试半截回复 | 将 `UnifiedUmweltBridge` 的 `mother` 端口直连 `DshMother`：`on_speech` 增量块直接喂入 `ingest_receipt_chunk(..., complete=False)`，流结束且 `commit_turn()` 成功后才发 `complete=True` 结算 `DO`；遇 `DeliveryUnconfirmed` 立即触发 `V13` 离线否决而不伪造回执；**跨进程提交一致性**：若妈妈服务端 `commit_turn()` 已落盘但身体未完成结算与存盘即中断，恢复时须凭 `checkpoint_ref / step_id` 与本地 SQLite 幂等对账，确保既不丢失已收回执、也不重复学习；`DshMother.state_dict()` 随新身体快照原子保存 |
 | **单身体所有权 Worker 与只读观察器** | [body_worker.py](../../../scripts/ib_local/mengli_harness/body_worker.py) · [family_runtime.mjs](../../../scripts/ib_local/mengli_harness/family_runtime.mjs) · [training_observer.mjs](../../../scripts/ib_local/mengli_harness/training_observer.mjs) | stdin/stdout JSONL（`load \| step \| close`）、单活身体所有权与失败毒化防静默重跑；`TrainingObserver` 通过 `training-observer.json` 只读挂接 `metrics.jsonl`、`config.json`、`life_card`（`schema:1`）与 `guard_status` | 为 `UnifiedCausalBody` 提供兼容的 Worker 适配层与 `metrics.jsonl` / `life_card`（`schema: 1`，含 `source.sha256`、`mother.checkpoint_ref`）导出器，支持 Node 服务直接托管或只读观察，不破坏旧 `16025` 历史存档兼容 |
 | **视界（Horizon）连续工作台 HTML** | [web/index.html](../../../scripts/ib_local/mengli_harness/web/index.html) · [telemetry.py](../../../scripts/ib_local/mengli_harness/telemetry.py) · [family_readmodel.mjs](../../../scripts/ib_local/mengli_harness/family_readmodel.mjs) | 左侧真实对话流 + 妈妈记忆压缩摘要卡片；右侧 DeepSeek Prefix KV Cache 命中率 / Token 分账 / 延迟面板；严格遵循 `None = 未测`、`0 = 实测零值` 原则 | **完整保留对话流、压缩记忆卡与 DeepSeek KV 缓存分账**；将右侧原本面向旧身体的退役指标（`P 动量范数`、`S/Q 范数`、`bfss_dynamics`、`comp_buf` 活跃关系槽、`metal_g`）适配为新身体真实运行体征：当前行动与生成路径（片段复现 / 自由生成 / 沉默）、锁定端口与未决质量 $m_\perp$、跨处境读取迁移 $g_i^{\mathrm{read}}$ 与原生内化差 $\Delta_{\mathrm{dependence}}$、非线性保护漂移、峰值显存 / $O(1)$ 常驻态 / 单轮耗时；使用简短操作型名称，缺失值一律留空显示 `未测`，绝不伪造旧字段读数 |
 | **身体 CT HTML** | [web/body-ct.html](../../../scripts/ib_local/mengli_harness/web/body-ct.html) | 单拍数据流 / 异步事件 / 返回更新交互式全身追踪图与节点 I/O 审计面板 | 为新身体导出符合 CT schema 的单拍追踪 JSON，使每拍的 `Membrane -> FastTable / Archive -> M_t + TableGDN -> R_CL / 片段复现 / 势函数 -> 受限修订与功能蒸馏` 全链路可在 `body-ct.html` 中逐拍审计 |
@@ -523,15 +524,15 @@ $$
 
 | 编号 | 原 `33a5f58` 偏差定位 | 明确禁止的写法 | Iter 6 强制替代规范 | 必须伴随的自动化核验 |
 |---|---|---|---|---|
-| **G1** | [unified_causal_body.py:L2058-L2067](../../../scripts/ib_local/unified_causal_body.py) `realized_surprise_gain` | 用 `1 - cos(proj_lat, z_rec)`、同样本 `nll_before - nll_after` 或未结算零值训 $\psi$ | 三阶段分离：消化期不发惊奇奖、收益持存为 `V2/V8` 未决；由历史弱迁移 $g_{i\to j}$ + 未来独立后继迁移 $G_{\mathrm{transfer}} - C_{\mathrm{full}}$ 校准 $\psi$ | 单测证明：向身体喂入高余弦惊奇但无跨处境迁移的随机噪声回执，$\psi$ 净效用不升反降并趋向沉默 |
+| **G1** | [unified_causal_body.py:L2058-L2067](../../../scripts/ib_local/unified_causal_body.py) `realized_surprise_gain` | 用 `1 - cos(proj_lat, z_rec)`、同样本 `nll_before - nll_after` 或未结算零值训 $\psi$ | 三阶段分离：消化期不发惊奇奖、收益持存为 `V2/V8` 未决；由历史弱迁移 $g_{i\to j}$ + 未来独立后继迁移 $G_{\mathrm{transfer}} - C_{\mathrm{full}}$ 校准 $\psi$ | 统计检验：持续输入高余弦惊奇但无跨处境迁移的随机噪声回执，长期净效用统计上趋于不利并退入沉默（不强求单次必负） |
 | **G2** | [unified_causal_body.py:L1891](../../../scripts/ib_local/unified_causal_body.py) `context_bytes or utterance_bytes` | 用 `or` 短路导致有上下文时丢弃实际发出的 `utterance_bytes` | 在 `conditional_nll_loss`、`_prepare_decoder_slice_cache` 与慢巩固中显式联合条件化 `(context, port, utterance)` | 单测证明：相同 `context` 下仅改变 `utterance_bytes`，结算条件特征与条件 NLL 发生确定性变化 |
 | **G3** | [run_unified_causal_life.py:L555-L564](../../../scripts/run_unified_causal_life.py) 静态 `mother_spans` 查表 | 基准世界回执只看 `ep` 与 `port`、完全忽略 `act.utterance` | 启用表达敏感的部分可观测环世界 $K(E\mid W_t, r_t, \ell_t)$ + 真实 `DshMother` 双轨 | 单测证明：固定隐状态 $W$，同义问法给同信息、异维问法或闲话给不同回执 |
 | **G4** | [unified_causal_body.py:L1469-L1566](../../../scripts/ib_local/unified_causal_body.py) `decide_and_act` 缺 `R_CL` | 条件评测用 `R_CL`、主动生成只用裸 `body.predict` | 主动生成每步 logits 接入同一 `R_CL` 调制，并支持已读片段直接复现与自由字节生成双内部路径 | 单测证明：开启相同因果态时，条件解码与主动吐字首字节共享同一 `R_CL` 偏移 |
 | **G5** | [unified_causal_body.py:L1504](../../../scripts/ib_local/unified_causal_body.py) `gen_state.clone()` 与 [L491-L494](../../../scripts/ib_local/unified_causal_body.py) 启发式 $\psi$ | 常规逐字节克隆完整 32 层状态；用硬凑加权和冒充满足软 Bellman 的精确 Doob 变换 | 真实前缀轨迹软 Bellman 学习 + 尾部质量保留 + 三级计算代谢；任何压缩预演须过误差界实测，未自洽前诚实命名近似引导 | 计时与误差审计：记录预演触发率、近似误差 $|\widehat\psi - \psi|$ 与挂钟耗时变化 |
 | **G6** | [unified_causal_body.py:L951](../../../scripts/ib_local/unified_causal_body.py) `+2.5`、[unified_membrane_archive.py:L750,L898](../../../scripts/ib_local/unified_membrane_archive.py) `max(0.55)` / `+0.45` | 对已结算槽施加硬编码固定加分或最低信用地板 | 删除三处硬偏置；以配对关槽 $T_{ij}^{\mathrm{read}}$ 校准 `read_credit`，由 $\mathcal L_{\mathrm{transfer}} = \operatorname{Huber}(s_\theta - \operatorname{sg}(T_{ij}))$ 驱动重激活寻址 | 单测证明：刚结算但未产生后用迁移的槽位信用不硬锁 `0.55`，产生负迁移的槽位寻址分下降 |
-| **G7** | [unified_causal_body.py:L1076,L1119](../../../scripts/ib_local/unified_causal_body.py) `no_grad` / `detach` 截断 | 无意切断条件理解与重激活特征的梯度回传，又用 60 倍学习率把新知识全推给新增小头 | 在 `< 3 GB` 显存内打通必要可微路径；实施经真实后继验证的 `p_rich -> p_native` 功能蒸馏并持续监测 $\Delta_{\mathrm{dependence}}$ | 梯度流单测确认条件编码/寻址层梯度非零；报告给出 $\Delta_{\mathrm{dependence}}$ 演化曲线 |
-| **G8** | [unified_causal_body.py:L725-L730](../../../scripts/ib_local/unified_causal_body.py) 三臂未共享新增头初始权重 | 各对照臂分别随机初始化新增参数导致起跑线不一致 | 克隆同一份初始权重与共享随机种子分发至全部对照臂 | 断言所有对照臂 `before` 阶段全部评测探针数值逐位一致 |
-| **G9** | [run_unified_causal_life.py:L586-L632](../../../scripts/run_unified_causal_life.py) 与 [unified_causal_body.py:L2216](../../../scripts/ib_local/unified_causal_body.py) 三处失真指标 | 以 `1 - r_eff/d_k` 充当因果模块化；以静态探针重复累加充当下鞅 $\Lambda_n$；以 `max(0, ...)` 截断合成 $\Delta N_{\mathrm{eff}}$ | 有效秩仅作防坍缩诊断；下鞅只在**新回执 $E_i$ 抵达后更新前**计算；报告分项物理成本、资源—质量 $B_X(q)$ 与跨处境功能传播矩阵 | 报告 JSON schema 显式区分诊断量与核心见证，无截断综合分 |
+| **G7** | [unified_causal_body.py:L1076,L1119](../../../scripts/ib_local/unified_causal_body.py) `no_grad` / `detach` 截断 | 无意切断条件理解与重激活特征的梯度回传，又用 60 倍学习率把新知识全推给新增小头 | 在 `< 3 GB` 显存内仅打通必要可微路径（保留防目标泄露与反事实隔离的停梯度）；实施经多次独立后继校准的 `p_rich -> p_native` 功能蒸馏并监测 $\Delta_{\mathrm{dependence}}$ | 梯度流单测确认必要路径梯度非零且无目标泄露；报告给出 $\Delta_{\mathrm{dependence}}$ 演化曲线 |
+| **G8** | [unified_causal_body.py:L725-L730](../../../scripts/ib_local/unified_causal_body.py) 三臂未共享新增头初始权重 | 各对照臂分别随机初始化新增参数导致起跑线不一致 | 克隆同一份初始权重与共享随机种子分发至全部对照臂 | 核对全部对照臂完整初始状态哈希一致；`before` 评测探针在 GPU 非确定性容差内一致 |
+| **G9** | [run_unified_causal_life.py:L586-L632](../../../scripts/run_unified_causal_life.py) 与 [unified_causal_body.py:L2216](../../../scripts/ib_local/unified_causal_body.py) 三处失真指标 | 以 `1 - r_eff/d_k` 充当因果模块化；以静态探针重复累加充当下鞅 $\Lambda_n$；以 `max(0, ...)` 截断合成 $\Delta N_{\mathrm{eff}}$ | 有效秩仅作防坍缩诊断；下鞅只在**新回执 $E_i$ 抵达后更新前**于明确可比较的竞争预测分布间计算；报告分项物理成本、资源—质量 $B_X(q)$ 与跨处境功能传播矩阵 | 报告 JSON schema 显式区分诊断量与核心见证，明确标明竞争预测分布，无截断综合分 |
 | **G10** | 过度声明与未留痕交互 | 把局部 Lean 代数合同写成已证明神经生长；live 运行不保存原始对话与应答器来源 | Lean 合同严格标注为局部代数/规则前置条件；所有实验全量保存原始行动、回执、环境隐状态、应答器元数据与真实后继 | JSON 输出字段检查：逐轮包含 `utterance`、`path_kind`、`receipt`、`responder_source`、`world_state_ref` |
 
 ---
