@@ -5,6 +5,7 @@ from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 import json
+import math
 import sqlite3
 import weakref
 
@@ -115,6 +116,31 @@ class CausalMedium(nn.Module):
                 accumulated += out["span_sum"][0]
                 history = prefix_history(history, block)
         return accumulated / len(payload)
+
+    def future_span(self, condition, horizons, *, state, history):
+        """Read several future horizons through the same native forward.
+
+        A private query supplies only the log byte distance. It does not
+        provide future bytes, advance the live state, or teach the fast table.
+        """
+        if not condition or not 1 <= len(horizons) <= 8 or min(horizons) < 1:
+            raise ValueError("future prediction requires a condition and bounded positive horizons")
+        logits, carry, _ = self.preview(condition, state, history=history)
+        embedding = self.body.base.source.embedding.weight
+        prior = logits[0, -1].softmax(dim=-1) @ embedding
+        frequency = torch.exp(-math.log(10_000) * torch.arange(
+            0, prior.numel(), 2, device=prior.device, dtype=prior.dtype) / prior.numel())
+        distance = prior.new_tensor(horizons).log2()
+        phase = distance[:, None] * frequency
+        clock = torch.stack((phase.sin(), phase.cos()), dim=-1).flatten(1)[:, :prior.numel()]
+        query = prior[None] + embedding.detach().square().mean().sqrt() * clock
+        ids = torch.zeros((len(horizons), 1), dtype=torch.long, device=prior.device)
+        # Virtual input carries no lexical evidence. A constant table row
+        # contributes zero through the centered TableGDN integration.
+        table = query.new_zeros((len(horizons), 1, self.body.base.vocab_size))
+        _, _, out = self.body.predict(ids, carry.expand(-1, len(horizons), -1), table,
+                                      embeddings=query[:, None], decode=False, endpoint=True)
+        return self.encoder(out["endpoint"][:, 0])
 
     @torch.no_grad()
     def recall_contact(self, context):

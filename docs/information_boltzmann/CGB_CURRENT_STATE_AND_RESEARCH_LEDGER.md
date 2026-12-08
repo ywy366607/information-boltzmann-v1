@@ -1,3 +1,8 @@
+## 2026-12-08　四方继承审计与同一主干的多视界潜后继
+
+- 核对 16351 对应源码、总纲 §5.6、Gemini Iter 7 工作区和当前分支。旧身体的静读有短、长程潜后继与历史加权 SIGReg。两条新路线保留的回执预测与寻址学习承担各自角色，静读缺旧式多视界监督。Iter 7 的影子归因需重放评估轮之间的完整共同事件流，并用稳定经历地址定位遮蔽槽。 [四方对照与路线](lifecore_atlas/NATIVE_SUCCESSOR_BODY_SYNTHESIS_20261208.md)
+- 让现有 GDN、工作集与编码器直接读取条件和私有时距，共用权重预测 32、512 字节之后的实际段落。16025 的首轮双臂每臂更新 24 次，原始 Gutenberg 文件混有卷首与版权附录。裁去两类文本后同源复查，每臂 6 次，联合臂潜 MSE 9.94、9.46，纯 CE 为 12.20、11.84。联合臂时距配对差 −0.0438，字节 NLL 4.193 对 4.008，峰值 1282.17 MiB。保留通路，依据 Lean 的均值与差量分解构造下一版条件差量学习。真实回执仅作外推检验。 [主干实现](../../scripts/ib_local/causal_medium.py) · [Lean](../../lean/CGBAxioms/reviews/CausalRevisionDiagnostic.lean) · [复现实验](../../scripts/run_native_successor_study.py)
+
 ## 2026-12-08　真实行动配对与新版总纲对照
 
 - **两个真实后果，同一次发出前状态。** 在真实英文读本的同一处境生成同一表达，分别投给书页与 DeepSeek 妈妈，得到 96 和 115 字节的回执。按行动身份在 512 和 608 字节事件后结算。用冻结分布的预测混合评分比较正确配对和换位配对，排除单个回执容易预测、某个行动总体得分较高造成的假区别。 [身体实现](../../scripts/ib_local/causal_contact_life.py) · [Lean 配对差](../../lean/CGBAxioms/reviews/CausalRevisionDiagnostic.lean)

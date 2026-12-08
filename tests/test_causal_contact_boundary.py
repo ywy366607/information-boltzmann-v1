@@ -9,10 +9,12 @@ import torch
 from scripts.ib_local.causal_contact_life import (
     CausalContactLife, matched_receipt_loss, receipt_log_scores, utf8_choices,
 )
+from scripts.ib_local.causal_medium import CausalMedium
 from scripts.ib_local.contact_episode_archive import ContactEpisode, ContactEpisodeArchive
 from scripts.ib_local.event_world_ledger import ActionRecord, EventWorldStore, WorldEvent
 from scripts.ib_local.language_action import prefix_history, read_only_live_probs
 from scripts.ib_local.retrieved_table_credit import RetrievedCreditTable
+from scripts.run_native_successor_study import reader_passages
 
 
 def test_issue_time_forecast_stays_with_executed_destination_through_restore():
@@ -43,6 +45,45 @@ def test_preview_fast_table_has_the_same_prefix_when_split_and_never_writes():
     assert np.array_equal(split, full[len(cue):])
     assert table.history == saved
     assert table.events == len(passage) - 1
+
+
+def test_future_horizons_share_native_gradient_without_writing_observations():
+    config = {
+        "native_body": {
+            "backbone": dict(vocab_size=256, d=16, layers=2, heads=2,
+                             recurrence="feedback_delta", mlp_hidden=32, conv_kernel=4),
+            "byte_table_layer": 0,
+            "latent_dim": 8,
+        },
+        "past_present_coevolution": {},
+    }
+    medium = CausalMedium(config, slots=2, rank=2).eval()
+    medium.table = RetrievedCreditTable(orders=(1, 2), heads=1, slots_log2=4)
+    observed = np.frombuffer(b"The book titled Emma.", np.uint8)
+    medium.table.run_credit(observed)
+    history, count = medium.table.history, medium.table.events
+    state = medium.body.initial_state(1)
+    copy = state.clone()
+    predictions = medium.future_span(b"The book", (32, 512), state=state, history=history)
+    assert predictions.shape == (2, 8)
+    assert not torch.allclose(predictions[0], predictions[1])
+    predictions.square().mean().backward()
+    assert any(p.grad is not None and p.grad.abs().sum() > 0
+               for p in medium.body.base.layers[0].parameters())
+    assert torch.equal(state, copy)
+    assert (medium.table.history, medium.table.events) == (history, count)
+
+
+def test_successor_study_reads_lesson_not_gutenberg_paratext(tmp_path):
+    path = tmp_path / "reader.txt"
+    path.write_bytes(b"*** START OF THIS PROJECT GUTENBERG EBOOK ***\r\n"
+                     + b"Preface " * 200 + b"\r\nLesson 1\r\n" + b"Actual lesson. " * 110
+                     + b"\r\n*** END OF THIS PROJECT GUTENBERG EBOOK ***\r\n"
+                     + b"License " * 200)
+    rows = reader_passages(path, 2)
+    assert rows[0][0].startswith(b"Lesson 1")
+    assert all(b"Preface" not in span and b"License" not in span
+               for context, targets in rows for span in (context, *targets))
 
 
 @pytest.mark.parametrize("word", ["é", "妈", "𐐷", "😀", "퟿"])

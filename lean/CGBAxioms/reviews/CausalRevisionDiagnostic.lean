@@ -83,4 +83,27 @@ theorem matched_gap_zero_for_common_forecast (x y : ℝ) :
   unfold matchedGap
   ring
 
+/-- Coordinatewise version of the held-out squared-error test with the study's
+    shared scalar scale applied to both coordinates. A common or directionally
+    orthogonal forecast cannot gain by matching the true horizons. -/
+theorem squared_successor_swap (predNear predFar realNear realFar : ℝ) :
+    ((predNear - realFar)^2 + (predFar - realNear)^2) / 2 -
+        ((predNear - realNear)^2 + (predFar - realFar)^2) / 2 =
+      (predNear - predFar) * (realNear - realFar) := by
+  ring
+
+/-- With equiprobable horizons, erasing the horizon incurs precisely the
+    separation penalty when predictions are compared to conditional means. -/
+theorem unresolved_horizon_excess (common nearMean farMean : ℝ) :
+    ((common - nearMean)^2 + (common - farMean)^2) / 2 =
+      (common - (nearMean + farMean) / 2)^2 + (nearMean - farMean)^2 / 4 := by
+  ring
+
+/-- Pooled prediction fit and learning the effect of a changed condition are
+    orthogonal coordinates of the same squared objective. -/
+theorem successor_mean_and_difference (p q x y : ℝ) :
+    ((p - x)^2 + (q - y)^2) / 2 =
+      ((p + q) / 2 - (x + y) / 2)^2 + ((p - q) - (x - y))^2 / 4 := by
+  ring
+
 end CausalRevisionDiagnostic
