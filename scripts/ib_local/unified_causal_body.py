@@ -3629,6 +3629,7 @@ class UnifiedCausalBody(nn.Module):
         *,
         advance_live_receipt: bool = True,
         nonlinear_drift_budget: float = 0.005,
+        revision_observer=None,
     ) -> dict:
         """Eq. (5) & Ch.5: Verify unforgeable `DO(re=id, r*)`, enforce once-only idempotency,
         run paired slot-off transfer on incoming independent receipt (Stage 3 for earlier anchors),
@@ -3775,6 +3776,8 @@ class UnifiedCausalBody(nn.Module):
         def fast_evidence_loss(cand_fast: torch.Tensor) -> torch.Tensor:
             return self._eval_decoder_slice_nll(ev_cache, cand_fast)
 
+        if revision_observer is not None:
+            revision_observer('before_fast')
         rev_res = solve_preconditioned_constrained_revision(
             fast_evidence_loss,
             fast_base,
@@ -3829,6 +3832,8 @@ class UnifiedCausalBody(nn.Module):
                 )
             self.u_tension.copy_(0.75 * self.u_tension + conflict_inj)
 
+        if revision_observer is not None:
+            revision_observer('after_fast')
         # 4. Bounded K_consolidate=2 relational consolidation (NO surprise reward on psi! G1 & G6!)
         prot_anchors = self.archive.sample_protected_anchors(
             8, exclude_slot=forced_slot, query_feat=comm["source_feat"], encoder=self.encoder
@@ -3944,6 +3949,8 @@ class UnifiedCausalBody(nn.Module):
             self.optimizer.step()
             self.optimizer.zero_grad(set_to_none=True)
             self.updates += 1
+            if revision_observer is not None:
+                revision_observer(f'after_slow_{_step+1}')
 
         # Advance live recurrent state across the arrived DO receipt frame (if not already streamed)
         with torch.no_grad():
@@ -3953,6 +3960,8 @@ class UnifiedCausalBody(nn.Module):
                 realized_feat = self.last_boundary_feat.detach().clone()
             else:
                 realized_feat = h_receipt_pre.detach().clone()
+            if revision_observer is not None:
+                revision_observer('after_bytes')
             # V1C Level-3 exogenous residual anchor: eps_t = z_realized - z_expected
             z_real_u = F.normalize(self.encoder(realized_feat.unsqueeze(0)), dim=-1)
             z_exp_u = F.normalize(cond_diag["expected_lat"].detach(), dim=-1)
