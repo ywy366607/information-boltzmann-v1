@@ -112,7 +112,8 @@ class TableGDN(nn.Module):
         z_bar = hnet.dechunk_update(z_t, p_t, prev_z_bar)
         return z_bar, torch.stack(core_states, 0), inc_core
 
-    def predict_hnet_dec(self, h_enc, z_bar, state, table_logp, inc_bar, field_keys, field_bias, *, decode=True, endpoint=False):
+    def predict_hnet_dec(self, h_enc, z_bar, state, table_logp, inc_bar, field_keys, field_bias,
+                         *, decode=True, endpoint=False, span_summary=False):
         """H-Net §2.4 stage 3: skip residual + outer decoder [core_end..num_layers) + logits."""
         base = self.base
         hnet = self.hnet_chunker
@@ -125,6 +126,8 @@ class TableGDN(nn.Module):
             core_end, base.num_layers, h, state, table_logp, field, inc_bar,
             field_keys, field_bias, diag, skip_diagnostics)
         dec_stack = torch.stack(dec_states, 0)
+        if span_summary:
+            diag['span_sum'] = base.final_norm(h).sum(dim=1)
         if not decode:
             if endpoint:
                 diag['endpoint'] = base.final_norm(h[:, -1:])
@@ -140,8 +143,9 @@ class TableGDN(nn.Module):
                 diag["table_weight_mean"] = weight.detach().mean()
         return logits, dec_stack, diag
 
-    def predict(self, ids, state, table_logp, *, decode=True, endpoint=False, embeddings=None):
-        if not decode and not endpoint and torch.is_grad_enabled():
+    def predict(self, ids, state, table_logp, *, decode=True, endpoint=False, span_summary=False,
+                embeddings=None):
+        if not (decode or endpoint or span_summary) and torch.is_grad_enabled():
             raise ValueError('state-only execution is for known no-gradient payloads')
         base = self.base
         hnet = getattr(self, 'hnet_chunker', None)
@@ -171,7 +175,8 @@ class TableGDN(nn.Module):
                 z_bar = step_st.prev_z_bar
                 inc_core = step_st.prev_inc
             logits, dec_st, diagnostics = self.predict_hnet_dec(
-                h_enc, z_bar, state, table_logp, inc_core, f_keys, f_bias, decode=decode, endpoint=endpoint)
+                h_enc, z_bar, state, table_logp, inc_core, f_keys, f_bias, decode=decode,
+                endpoint=endpoint, span_summary=span_summary)
             next_state = torch.cat((enc_st, core_st, dec_st), dim=0)
             return logits, next_state, diagnostics
         skip_diagnostics = getattr(self, '_decode_no_diagnostics', False) and not torch.is_grad_enabled()
@@ -258,6 +263,8 @@ class TableGDN(nn.Module):
             states.append(next_state)
             for key_name, value in layer_diag.items():
                 diagnostics[f"l{index}_{key_name}"] = value
+        if span_summary:
+            diagnostics['span_sum'] = base.final_norm(h).sum(dim=1)
         if not decode:
             if endpoint:
                 diagnostics['endpoint'] = base.final_norm(h[:, -1:])

@@ -65,62 +65,88 @@ class CausalContactLife:
     def _alternatives(self, context):
         body = self.medium
         field = body.body.coevolution
-        _, _, out = body.preview(context, decode=False, endpoint=True)
-        source = F.normalize(body.encoder(out["endpoint"][0, 0]), dim=-1)
-        sources = F.normalize(body.encoder(field.anchors[0]), dim=-1)
-        scores = sources @ source + field.preference
         candidates = field.valid.nonzero().flatten()
-        ranked = candidates[scores[candidates].argsort(descending=True, stable=True)]
-        if len(ranked) < 2:
+        if len(candidates) < 2:
             return None
+        centers = body.encoder(field.anchors[:, candidates]).mean(dim=1)
+        _, _, out = body.preview(context, decode=False, span_summary=True)
+        source = F.normalize(body.encoder(out["span_sum"][0] / len(context)) - centers[0], dim=-1)
+        sources = F.normalize(body.encoder(field.anchors[0]) - centers[0], dim=-1)
+        scores = sources @ source + field.preference
+        ranked = candidates[scores[candidates].argsort(descending=True, stable=True)]
         positions = ranked[:2]
-        codes = F.normalize(body.encoder(field.anchors[2, positions]), dim=-1)
+        codes = F.normalize(body.encoder(field.anchors[2, positions]) - centers[2], dim=-1)
         if torch.linalg.vector_norm(codes[0] - codes[1]) < 1e-4:
             return None
         identities = field.slots_id[positions].tolist()
-        return identities, codes, scores[positions].log_softmax(dim=0)
+        return identities, codes, scores[positions].log_softmax(dim=0), centers
 
-    def _profile(self, payload, start, positions, codes, *, history=None, embeddings=None):
-        """The two modal reads share every layer and differ only by workspace context."""
+    def _modal_forward(self, payload, start, positions, **options):
         field = self.medium.body.coevolution
         mask = field.valid.expand(2, -1).clone()
         mask[0, positions[1]] = False
         mask[1, positions[0]] = False
         with interpretation_scope(self.medium, mask):
-            _, _, out = self.medium.preview(payload, start.expand(-1, 2, -1),
-                                             decode=False, endpoint=True, history=history,
-                                             embeddings=embeddings)
-        features = self.medium.encoder(out["endpoint"][:, 0])
+            return self.medium.preview(payload, start.expand(-1, 2, -1), **options)
+
+    def _profile(self, payload, start, positions, codes, *, history=None, embeddings=None,
+                 centers=None, prefix_sum=None, prefix_count=0):
+        """Read the same modal trajectory for generation, forecasting and repair."""
+        field = self.medium.body.coevolution
+        _, _, out = self._modal_forward(payload, start, positions, decode=False,
+                                        span_summary=centers is not None, endpoint=centers is None,
+                                        history=history, embeddings=embeddings)
+        if centers is None:
+            features = self.medium.encoder(out["endpoint"][:, 0])
+            condition_center = 0.
+        else:
+            total = out["span_sum"]
+            if prefix_sum is not None:
+                total = total + prefix_sum
+            condition_center = centers[:2].mean(dim=0)
+            features = self.medium.encoder(total / (prefix_count + len(payload))) - condition_center
         features = F.normalize(features + self.open_direction, dim=-1)
         # An actual archived outcome supplies a continuation of the same
         # predictive space. Its dose depends on the fit of the current action
         # encoding to that episode's context and action, not on its identity.
-        antecedents = F.normalize(self.medium.encoder(field.anchors[:2, positions].mean(0)), dim=-1)
+        antecedents = F.normalize(self.medium.encoder(field.anchors[:2, positions].mean(0))
+                                  - condition_center, dim=-1)
         dose = (features * antecedents).sum(-1, keepdim=True).clamp_min(0.).square()
         features = F.normalize(features.lerp(codes, dose), dim=-1)
         logits = 4. * (features @ codes.mT)
         return F.pad(logits, (0, 1)).log_softmax(dim=-1)
 
     @torch.no_grad()
-    def _reply_code(self, payload, codes):
-        """Frozen encoder with an explicit extra code outside the represented modes."""
-        ids = torch.tensor(list(payload), device=codes.device)[None]
-        _, _, info = self.medium.body.base.predict_logits(ids, endpoint=True)
-        unit = F.normalize(self.medium.encoder(info["endpoint"][0]), dim=-1)
+    def _reply_code(self, payload, codes, centers):
+        """Encode real evidence without conditioning it on the winning prediction."""
+        if centers is None:  # Outstanding commitments issued with endpoint geometry.
+            ids = torch.tensor(list(payload), device=codes.device)[None]
+            _, _, info = self.medium.body.base.predict_logits(ids, endpoint=True)
+            feature = self.medium.encoder(info["endpoint"][0])
+        else:
+            neutral = self.medium.body.initial_state(1)
+            field = self.medium.body.coevolution
+            with interpretation_scope(self.medium, torch.zeros_like(field.valid[None])):
+                _, _, info = self.medium.preview(payload, neutral, decode=False,
+                                                 span_summary=True, history=0)
+            feature = self.medium.encoder(info["span_sum"][0] / len(payload)) - centers[2]
+        unit = F.normalize(feature, dim=-1)
         return F.pad(4. * (codes @ unit), (0, 1)).softmax(dim=-1)
 
     @torch.no_grad()
-    def _speech_input(self, prompt, *, initial, history):
-        logits, state, _ = self.medium.preview(prompt, initial, history=history)
-        return logits[0, -1], state
+    def _speech_input(self, prompt, initial, positions, log_prior, *, history):
+        logits, state, out = self._modal_forward(prompt, initial, positions, history=history,
+                                                 span_summary=True)
+        logp = (logits[:, -1].log_softmax(-1) + log_prior[:, None]).logsumexp(dim=0)
+        return logp, state, out["span_sum"]
 
     @torch.enable_grad()
-    def _tilt(self, logits, start, legal, positions, codes, log_prior, temperature, *, history):
+    def _tilt(self, logits, start, legal, positions, codes, log_prior, temperature, **prefix):
         embedding = self.medium.body.base.source.embedding.weight.detach()
         prior = logits[legal].softmax(dim=0)
         origin = (prior @ embedding[legal]).reshape(1, 1, -1).requires_grad_()
-        profile = self._profile(b" ", start, positions, codes, history=history,
-                                embeddings=origin.expand(2, -1, -1))
+        profile = self._profile(b" ", start, positions, codes,
+                                embeddings=origin.expand(2, -1, -1), **prefix)
         potential = information(profile, log_prior)
         derivative, = torch.autograd.grad(potential, origin)
         linear = ((embedding[legal] - origin.detach().flatten()) @ derivative.flatten()).detach()
@@ -131,7 +157,7 @@ class CausalContactLife:
                 for index in best.tolist():
                     candidate = bytes([int(legal[index])])
                     exact = information(self._profile(candidate, start, positions, codes,
-                                                      history=history), log_prior)
+                                                      **prefix), log_prior)
                     weights[index] = logits[legal[index]] + (exact - potential.detach()) / temperature
         return weights
 
@@ -147,7 +173,7 @@ class CausalContactLife:
         alternatives = self._alternatives(context)
         if alternatives is None:
             return None, {}
-        identities, codes, log_prior = alternatives
+        identities, codes, log_prior, centers = alternatives
         positions = self._positions(identities)
         start = self.medium.state
         history = self.medium.table.history
@@ -159,7 +185,7 @@ class CausalContactLife:
             quote = (truncate_utf8_safe(reference.content_bytes(), 160)
                      if reference is not None else b"")
             # Port and expression share a potential over feasible completions.
-            prior, empty = self._speech_input(cue, initial=start, history=history)
+            prior, empty, span_sum = self._speech_input(cue, start, positions, log_prior, history=history)
             lexical_prefix = prefix_history(history, cue)
             legal = torch.tensor(utf8_choices(b"", available_bytes), device=start.device)
             p0 = prior[legal].softmax(dim=0)
@@ -168,11 +194,13 @@ class CausalContactLife:
             masses = torch.cat((p0[best], (1. - p0[best].sum()).clamp_min(0.).reshape(1)))
             preferred = [bytes([int(legal[j])]) for j in best]
             estimates = [information(self._profile(byte, empty, positions, codes,
-                                                   history=lexical_prefix), log_prior)
+                                                   history=lexical_prefix, centers=centers,
+                                                   prefix_sum=span_sum, prefix_count=len(cue)), log_prior)
                          for byte in preferred + [b" "]]
             root = temperature * (masses.log() + torch.stack(estimates) / temperature).logsumexp(0)
             if quote:
-                quoted_utility = information(self._profile(cue + quote, start, positions, codes), log_prior)
+                quoted_utility = information(self._profile(cue + quote, start, positions, codes,
+                                                           centers=centers), log_prior)
                 root = temperature * (torch.stack((root, quoted_utility)) / temperature).logsumexp(0)
                 root -= temperature * torch.log(root.new_tensor(2.))
             costs[port] = float(root) - contact_cost
@@ -183,25 +211,28 @@ class CausalContactLife:
         if costs[port] <= 0.:
             return None, costs
         cue, quote = port_roots[port]
-        logits, carry = self._speech_input(cue, initial=start, history=history)
+        logits, carry, span_sum = self._speech_input(cue, start, positions, log_prior, history=history)
         lexical_prefix = prefix_history(history, cue)
         expression = bytearray()
         for index in range(available_bytes):
             legal = torch.tensor(utf8_choices(expression, available_bytes - index), device=start.device)
             weights = self._tilt(logits, carry, legal, positions, codes, log_prior, temperature,
-                                 history=lexical_prefix)
+                                 history=lexical_prefix, centers=centers, prefix_sum=span_sum,
+                                 prefix_count=len(cue) + index)
             choice = int(legal[torch.multinomial(weights.softmax(0), 1, generator=generator)])
             if choice == 10:
                 break
             expression.append(choice)
             byte = bytes([choice])
-            logits, carry = self._speech_input(byte, initial=carry, history=lexical_prefix)
+            logits, carry, part = self._speech_input(byte, carry, positions, log_prior,
+                                                    history=lexical_prefix)
+            span_sum += part
             lexical_prefix = prefix_history(lexical_prefix, byte)
         expression = bytes(expression)
         used_reference = ()
-        profile = self._profile(cue + expression, start, positions, codes)
+        profile = self._profile(cue + expression, start, positions, codes, centers=centers)
         if quote:
-            quoted = self._profile(cue + quote, start, positions, codes)
+            quoted = self._profile(cue + quote, start, positions, codes, centers=centers)
             if information(quoted, log_prior) > information(profile, log_prior):
                 expression, profile, used_reference = quote, quoted, (reference,)
         if float(information(profile, log_prior)) <= contact_cost:
@@ -210,7 +241,7 @@ class CausalContactLife:
         preview = dict(context_hex=cue.hex(), identities=identities, codes=codes.tolist(),
                        log_prior=log_prior.tolist(), log_profiles=profile.tolist(),
                        source=port, issued_at=self.medium.table.events, cost=contact_cost,
-                       lexical_history=history,
+                       lexical_history=history, centers=centers.tolist(),
                        protected=self._read_protection(context))
         action = ActionRecord(identity, identity, "mengli", identity, (), None, 0,
                               "speak", (port,), "directed_private", expression,
@@ -281,7 +312,8 @@ class CausalContactLife:
         codes = like.new_tensor(saved["codes"])
         log_prior = like.new_tensor(saved["log_prior"])
         issued = like.new_tensor(saved["log_profiles"])
-        target = self._reply_code(raw, codes)
+        centers = like.new_tensor(saved["centers"]) if "centers" in saved else None
+        target = self._reply_code(raw, codes, centers)
         context = bytes.fromhex(saved["context_hex"]) + action.payload_bytes
         identities = saved["identities"]
         # Re-open the original evidence in the current body, with the immutable
@@ -296,7 +328,7 @@ class CausalContactLife:
 
         def likelihood(state):
             law = self._profile(context, state, positions, codes,
-                                history=saved.get("lexical_history"))
+                                history=saved.get("lexical_history"), centers=centers)
             return -(responsibility * (law * target).sum(dim=-1)).sum()
 
         report = dict(action=action.action_id, source=saved["source"],

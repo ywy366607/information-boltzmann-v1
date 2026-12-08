@@ -136,40 +136,60 @@ class CausalMedium(nn.Module):
 
     @torch.enable_grad()
     def revise_likelihood(self, likelihood, protected, *, radius,
-                          diagnostic_scale, noise_floor, fit_tolerance, drift_budget):
-        """Fit a first-order local likelihood residual using the same trained body.
+                          diagnostic_scale, noise_floor, fit_tolerance, drift_budget, steps=2):
+        """Relinearize inside the common tangent and validate every nonlinear write.
 
         Both protection and evidence are measured on actual continuations. A
         trial step is written only if it passes those reads in the nonlinear
         medium as well. This method leaves the lexical table and event cursor alone.
         """
-        if len(protected) > 8 or drift_budget < 0. or noise_floor < 0.:
+        if (len(protected) > 8 or drift_budget < 0. or noise_floor < 0.
+                or radius <= 0. or diagnostic_scale <= 1. or not 1 <= steps <= 4):
             raise ValueError("invalid protected read or noise budget")
-        state = self.state.detach().requires_grad_(True)
+        initial = self.state.detach().requires_grad_(True)
         normals, original = [], []
         for prefix, target in protected:
-            score = self._continuation_loss(prefix, target, state)
-            normals.append(torch.autograd.grad(score, state)[0].flatten())
+            score = self._continuation_loss(prefix, target, initial)
+            normals.append(torch.autograd.grad(score, initial)[0].flatten())
             original.append(score.detach())
-        nll = likelihood(state)
-        derivative = torch.autograd.grad(nll, state)[0].flatten()
-        residual = (nll.detach() - noise_floor).clamp_min(0).sqrt()
-        divisor = 2 * residual.clamp_min(torch.finfo(nll.dtype).eps)
-        evidence = (derivative / divisor).unsqueeze(0)
-        basis = torch.stack(normals) if normals else evidence[:0]
-        report = revise(residual.reshape(1), evidence, basis, radius=radius,
-                        diagnostic_scale=diagnostic_scale, fit_tolerance=fit_tolerance)
-        trial = self.state + report.step.reshape_as(state)
-        with torch.no_grad():
-            final = likelihood(trial)
-            drifts = [(self._continuation_loss(prefix, target, trial) - score).abs()
-                      for (prefix, target), score in zip(protected, original, strict=True)]
-            drift = max((float(change) for change in drifts), default=0.)
-            accepted = bool(final < nll) and drift <= drift_budget
-            if accepted:
-                self.state = trial
-        return report, dict(before=float(nll.detach()), trial=float(final),
-                            protected_drift=drift, accepted=accepted)
+        basis = torch.stack(normals) if normals else initial.new_empty(0, initial.numel())
+        candidate = initial.detach()
+        final = before = None
+        accepted_steps = 0
+        drift = 0.
+        for index in range(steps):
+            state = candidate.detach().requires_grad_(True)
+            nll = likelihood(state)
+            derivative = torch.autograd.grad(nll, state)[0].flatten()
+            residual = (nll.detach() - noise_floor).clamp_min(0).sqrt()
+            divisor = 2 * residual.clamp_min(torch.finfo(nll.dtype).eps)
+            local = revise(residual.reshape(1), (derivative / divisor)[None], basis,
+                           radius=radius / steps, diagnostic_scale=diagnostic_scale * steps,
+                           fit_tolerance=fit_tolerance)
+            if index == 0:
+                # Diagnose over the full enlarged radius at the original state.
+                report, before = local, float(nll.detach())
+                final = before
+            with torch.no_grad():
+                delta = local.step.reshape_as(candidate)
+                for gain in (1., .5, .25):
+                    trial = candidate + gain * delta
+                    trial_loss = float(likelihood(trial))
+                    if not trial_loss < final:
+                        continue
+                    trial_drift = max((float((self._continuation_loss(prefix, target, trial) - score).abs())
+                                       for (prefix, target), score in zip(protected, original, strict=True)),
+                                      default=0.)
+                    if trial_drift <= drift_budget:
+                        final, drift, candidate = trial_loss, trial_drift, trial
+                        accepted_steps += 1
+                        break
+                else:
+                    break
+        if accepted_steps:
+            self.state = candidate
+        return report, dict(before=before, trial=final, protected_drift=drift,
+                            accepted=bool(accepted_steps), accepted_steps=accepted_steps)
 
     @torch.no_grad()
     def reactivate(self, identities):

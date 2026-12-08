@@ -43,4 +43,27 @@ theorem positive_value_of_certified_readout
     (margin : error < predicted) : 0 < actual := by
   linarith
 
+/-- A span can carry a sum and count through windows and center once, after
+    aggregation. This identity is coordinatewise in the actual hidden layer. -/
+theorem center_span_partition
+    (firstSum secondSum firstCount secondCount center : ℝ)
+    (hCount : firstCount + secondCount ≠ 0) :
+    (firstSum - firstCount * center + (secondSum - secondCount * center)) /
+        (firstCount + secondCount) =
+      (firstSum + secondSum) / (firstCount + secondCount) - center := by
+  apply (div_eq_iff hCount).2
+  rw [sub_mul, div_mul_cancel₀ _ hCount]
+  ring
+
+/-- Certifying two accepted moves against the original budget retains that
+    protection and improves the original evidence loss. A per-move drift
+    allowance alone would not provide this end-to-end certificate. -/
+theorem two_revisions_retain_original_budget
+    (initialLoss firstLoss finalLoss initialRead finalRead budget : ℝ)
+    (first : firstLoss < initialLoss)
+    (second : finalLoss < firstLoss)
+    (read : |finalRead - initialRead| ≤ budget) :
+    finalLoss < initialLoss ∧ |finalRead - initialRead| ≤ budget :=
+  ⟨second.trans first, read⟩
+
 end CausalRevisionDiagnostic

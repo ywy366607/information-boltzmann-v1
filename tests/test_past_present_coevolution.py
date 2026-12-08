@@ -71,6 +71,22 @@ def test_causal_future_exclusion_chunk_and_single_token_equivalence():
     torch.testing.assert_close(state, whole[1], atol=3e-6, rtol=3e-5)
 
 
+@torch.no_grad()
+def test_native_span_summary_is_independent_of_block_boundaries():
+    _, e = engine()
+    configure_coevolution(e, SPEC)
+    populated(e)
+    body = e.model.body
+    ids = torch.tensor([[9, 7, 3, 2, 8, 6, 5, 4]])
+    lp = torch.full((1, 8, 256), -5.54517744448)
+    _, _, whole = body.predict(ids, e.recurrent, lp, span_summary=True)
+    _, carry, first = body.predict(ids[:, :3], e.recurrent, lp[:, :3],
+                                   decode=False, span_summary=True)
+    _, _, second = body.predict(ids[:, 3:], carry, lp[:, 3:], decode=False, span_summary=True)
+    torch.testing.assert_close(first["span_sum"] + second["span_sum"], whole["span_sum"],
+                               atol=3e-6, rtol=3e-5)
+
+
 def test_both_directions_and_every_layer_receive_real_loss_gradient():
     _, e = engine()
     configure_coevolution(e, SPEC)
