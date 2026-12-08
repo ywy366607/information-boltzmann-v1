@@ -6,9 +6,40 @@ from uuid import uuid4
 import torch
 from torch.nn import functional as F
 
-from scripts.ib_local.event_world_ledger import ActionRecord, EventReference, _sha256_bytes
-from scripts.ib_local.event_world_ledger import truncate_utf8_safe
+from scripts.ib_local.event_world_ledger import (
+    ActionRecord, EventReference, _sha256_bytes, truncate_utf8_safe,
+    verify_external_reply_receipt,
+)
 from scripts.ib_local.native_replay_batch import interpretation_scope
+
+
+def prefix_history(history: int, payload: bytes) -> int:
+    return int.from_bytes((int(history).to_bytes(8, "big") + payload)[-8:], "big")
+
+
+def utf8_choices(prefix: bytes, remaining: int) -> list[int]:
+    """Allow only bytes that can finish a valid UTF-8 utterance within budget."""
+    try:
+        prefix.decode("utf-8")
+    except UnicodeDecodeError as error:
+        if error.reason != "unexpected end of data":
+            raise
+        tail = prefix[error.start:]
+        first = tail[0]
+        width = 2 if first < 0xE0 else 3 if first < 0xF0 else 4
+        if remaining < width - len(tail):
+            raise ValueError("incomplete UTF-8 exceeds speech budget")
+        exceptional = {0xE0: (0xA0, 0xC0), 0xED: (0x80, 0xA0),
+                       0xF0: (0x90, 0xC0), 0xF4: (0x80, 0x90)}
+        limits = exceptional.get(first, (0x80, 0xC0)) if len(tail) == 1 else (0x80, 0xC0)
+        return list(range(*limits))
+    legal = list(range(32 if prefix else 33, 127))
+    for width, start, end in ((2, 0xC2, 0xE0), (3, 0xE0, 0xF0), (4, 0xF0, 0xF5)):
+        if remaining >= width:
+            legal.extend(range(start, end))
+    if prefix:
+        legal.append(10)
+    return legal
 
 
 def information(log_profiles, log_prior):
@@ -24,9 +55,6 @@ class CausalContactLife:
     def __init__(self, medium, world):
         self.medium, self.world = medium, world
         self.open_direction = medium.state.new_zeros(medium.encoder.out_features)
-
-    def _frame(self, kind, port, payload):
-        return b"\n" + kind + b" " + port.encode("utf-8") + b": " + payload
 
     def _positions(self, identities):
         current = dict((identity, i) for i, identity in enumerate(
@@ -52,7 +80,7 @@ class CausalContactLife:
         identities = field.slots_id[positions].tolist()
         return identities, codes, scores[positions].log_softmax(dim=0)
 
-    def _profile(self, payload, start, positions, codes, *, embeddings=None):
+    def _profile(self, payload, start, positions, codes, *, history=None, embeddings=None):
         """The two modal reads share every layer and differ only by workspace context."""
         field = self.medium.body.coevolution
         mask = field.valid.expand(2, -1).clone()
@@ -60,7 +88,8 @@ class CausalContactLife:
         mask[1, positions[0]] = False
         with interpretation_scope(self.medium, mask):
             _, _, out = self.medium.preview(payload, start.expand(-1, 2, -1),
-                                             decode=False, endpoint=True, embeddings=embeddings)
+                                             decode=False, endpoint=True, history=history,
+                                             embeddings=embeddings)
         features = self.medium.encoder(out["endpoint"][:, 0])
         features = F.normalize(features + self.open_direction, dim=-1)
         # An actual archived outcome supplies a continuation of the same
@@ -81,16 +110,17 @@ class CausalContactLife:
         return F.pad(4. * (codes @ unit), (0, 1)).softmax(dim=-1)
 
     @torch.no_grad()
-    def _speech_input(self, prompt, *, initial):
-        logits, state, _ = self.medium.preview(prompt, initial)
+    def _speech_input(self, prompt, *, initial, history):
+        logits, state, _ = self.medium.preview(prompt, initial, history=history)
         return logits[0, -1], state
 
     @torch.enable_grad()
-    def _tilt(self, logits, start, legal, positions, codes, log_prior, temperature):
+    def _tilt(self, logits, start, legal, positions, codes, log_prior, temperature, *, history):
         embedding = self.medium.body.base.source.embedding.weight.detach()
         prior = logits[legal].softmax(dim=0)
         origin = (prior @ embedding[legal]).reshape(1, 1, -1).requires_grad_()
-        profile = self._profile(b" ", start, positions, codes, embeddings=origin.expand(2, -1, -1))
+        profile = self._profile(b" ", start, positions, codes, history=history,
+                                embeddings=origin.expand(2, -1, -1))
         potential = information(profile, log_prior)
         derivative, = torch.autograd.grad(potential, origin)
         linear = ((embedding[legal] - origin.detach().flatten()) @ derivative.flatten()).detach()
@@ -100,7 +130,8 @@ class CausalContactLife:
             with torch.no_grad():
                 for index in best.tolist():
                     candidate = bytes([int(legal[index])])
-                    exact = information(self._profile(candidate, start, positions, codes), log_prior)
+                    exact = information(self._profile(candidate, start, positions, codes,
+                                                      history=history), log_prior)
                     weights[index] = logits[legal[index]] + (exact - potential.detach()) / temperature
         return weights
 
@@ -119,22 +150,25 @@ class CausalContactLife:
         identities, codes, log_prior = alternatives
         positions = self._positions(identities)
         start = self.medium.state
+        history = self.medium.table.history
         costs, port_roots = {}, {}
         for port in endpoints:
             if port not in self.world.objects or self.world.objects[port].presence != "present":
                 raise ValueError("a contact port must be present in the membrane")
-            cue = context + self._frame(b"To", port, b"")
+            cue = bytes([self.medium.pending]) + context + b"\nTo " + port.encode("utf-8") + b": "
             quote = (truncate_utf8_safe(reference.content_bytes(), 160)
                      if reference is not None else b"")
             # Port and expression share a potential over feasible completions.
-            prior, empty = self._speech_input(cue, initial=start)
-            legal = torch.arange(33, 127, device=start.device)
+            prior, empty = self._speech_input(cue, initial=start, history=history)
+            lexical_prefix = prefix_history(history, cue)
+            legal = torch.tensor(utf8_choices(b"", available_bytes), device=start.device)
             p0 = prior[legal].softmax(dim=0)
             # Two high-mass byte continuations and remaining mass at the local value.
             best = p0.topk(2).indices
             masses = torch.cat((p0[best], (1. - p0[best].sum()).clamp_min(0.).reshape(1)))
             preferred = [bytes([int(legal[j])]) for j in best]
-            estimates = [information(self._profile(byte, empty, positions, codes), log_prior)
+            estimates = [information(self._profile(byte, empty, positions, codes,
+                                                   history=lexical_prefix), log_prior)
                          for byte in preferred + [b" "]]
             root = temperature * (masses.log() + torch.stack(estimates) / temperature).logsumexp(0)
             if quote:
@@ -149,20 +183,20 @@ class CausalContactLife:
         if costs[port] <= 0.:
             return None, costs
         cue, quote = port_roots[port]
-        logits, carry = self._speech_input(cue, initial=start)
+        logits, carry = self._speech_input(cue, initial=start, history=history)
+        lexical_prefix = prefix_history(history, cue)
         expression = bytearray()
-        for _ in range(available_bytes):
-            # The finite first implementation uses printable ASCII plus a stop
-            # byte, a subset of the UTF-8 membrane alphabet.
-            legal = torch.arange(32 if expression else 33, 127, device=start.device)
-            if expression:
-                legal = torch.cat((legal, legal.new_tensor([10])))
-            weights = self._tilt(logits, carry, legal, positions, codes, log_prior, temperature)
+        for index in range(available_bytes):
+            legal = torch.tensor(utf8_choices(expression, available_bytes - index), device=start.device)
+            weights = self._tilt(logits, carry, legal, positions, codes, log_prior, temperature,
+                                 history=lexical_prefix)
             choice = int(legal[torch.multinomial(weights.softmax(0), 1, generator=generator)])
             if choice == 10:
                 break
             expression.append(choice)
-            logits, carry = self._speech_input(bytes([choice]), initial=carry)
+            byte = bytes([choice])
+            logits, carry = self._speech_input(byte, initial=carry, history=lexical_prefix)
+            lexical_prefix = prefix_history(lexical_prefix, byte)
         expression = bytes(expression)
         used_reference = ()
         profile = self._profile(cue + expression, start, positions, codes)
@@ -176,6 +210,7 @@ class CausalContactLife:
         preview = dict(context_hex=cue.hex(), identities=identities, codes=codes.tolist(),
                        log_prior=log_prior.tolist(), log_profiles=profile.tolist(),
                        source=port, issued_at=self.medium.table.events, cost=contact_cost,
+                       lexical_history=history,
                        protected=self._read_protection(context))
         action = ActionRecord(identity, identity, "mengli", identity, (), None, 0,
                               "speak", (port,), "directed_private", expression,
@@ -204,7 +239,7 @@ class CausalContactLife:
             raise ValueError("the generated contact must retain its forecast port")
         record, duplicate = self.world.record_action(action)
         if not duplicate:
-            self.medium.issued_expression(self._frame(b"To", port, action.payload_bytes))
+            self.medium.issued_expression(b"\n" + action.payload_bytes + b"\n")
         return record
 
     def consume(self, event_id, limit=128, *, learn=True, comparison=None):
@@ -216,14 +251,19 @@ class CausalContactLife:
         if action is not None and (action.contact_preview is None
                                    or (event.producer_id,) != action.intended_recipients):
             raise ValueError("receipt does not belong to this commitment")
-        raw, _, read = world.consume_span("mengli", event_id, limit)
-        if read is None:
-            return None
+        _, _, read = world.consume_span("mengli", event_id, limit)
         report = None
-        if (action is not None and read.payload_end == len(event.payload_bytes)
-                and event.metadata.get("speech_end") != "speaking"):
+        learner = "causal_contact"
+        if action is not None and verify_external_reply_receipt(
+            world, event_id=event_id, action_id=action.action_id,
+            expected_recipients=action.intended_recipients, learner_id=learner,
+        )[0]:
             report = self._settle(action, truncate_utf8_safe(event.payload_bytes, 512),
                                   learn=learn, comparison=comparison)
+            world.apply_credit_once(event_id, action.action_id, learner, 1)
+        if read is None:
+            return report
+        raw = event.payload_bytes[read.payload_start:read.payload_end]
         for offset in range(0, len(raw), 512):
             start = comparison.get("state") if comparison is not None else None
             _, diagnostics = self.medium.observe(raw[offset:offset + 512], comparison=start)
@@ -255,7 +295,8 @@ class CausalContactLife:
         responsibility = issued_scores.softmax(dim=0)
 
         def likelihood(state):
-            law = self._profile(context, state, positions, codes)
+            law = self._profile(context, state, positions, codes,
+                                history=saved.get("lexical_history"))
             return -(responsibility * (law * target).sum(dim=-1)).sum()
 
         report = dict(action=action.action_id, source=saved["source"],

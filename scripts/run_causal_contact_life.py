@@ -69,6 +69,7 @@ def main():
     p.add_argument("--book", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--spool", type=Path, required=True)
+    p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     p.add_argument("--mother-root", type=Path)
     p.add_argument("--credits-cost", type=float, default=0.00001, help="contact reservation expressed in nats")
     p.add_argument("--gap", type=int, default=2048)
@@ -78,7 +79,7 @@ def main():
     if args.gap < 512 or args.episodes < 1:
         p.error("episodes require at least one cross-block gap")
     started = time.perf_counter()
-    body = CausalMedium.inherit(args.source, args.sha256, device="cuda", spool=args.spool)
+    body = CausalMedium.inherit(args.source, args.sha256, device=args.device, spool=args.spool)
     world = EventWorldStore()
     ports = ["book"]
     provider = None
@@ -140,9 +141,10 @@ def main():
                    response_bytes=len(response), settlement=settlement, paired=paired)
         print(json.dumps(row), flush=True)
     provider_calls = provider.delegate.calls if provider is not None else 0
-    result = dict(source_cycle=body.cycle, elapsed_seconds=time.perf_counter()-started,
+    result = dict(source_cycle=body.cycle, device=args.device, elapsed_seconds=time.perf_counter()-started,
                   table_events=body.table.events, provider_calls=provider_calls,
-                  peak_gpu_bytes=torch.cuda.max_memory_allocated(), episodes=results)
+                  peak_gpu_bytes=torch.cuda.max_memory_allocated() if args.device == "cuda" else 0,
+                  episodes=results)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False, indent=2)

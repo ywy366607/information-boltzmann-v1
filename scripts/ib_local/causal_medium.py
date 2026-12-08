@@ -86,12 +86,12 @@ class CausalMedium(nn.Module):
         return self.body.predict(ids.expand(state.shape[1], -1), state,
                                  logp.expand(state.shape[1], -1, -1), **options)
 
-    def preview(self, payload, state=None, **options):
+    def preview(self, payload, state=None, *, history=None, **options):
         """Run a bounded private read without advancing the table or body."""
         if not 0 < len(payload) <= 512:
             raise ValueError("preview requires a nonempty bounded block")
         raw = np.frombuffer(payload, np.uint8)
-        probabilities = read_only_live_probs(self.table, raw, advance_history=False)
+        probabilities = read_only_live_probs(self.table, raw, advance_history=False, history=history)
         return self._evaluate(raw, self.state if state is None else state, probabilities, **options)
 
     @torch.no_grad()
@@ -214,9 +214,13 @@ class CausalMedium(nn.Module):
         positions = existing.long().argmax(-1)
         positions[~retained] = vacancies[:n - int(retained.sum())]
         work = self.state[..., -field.state_size:].unflatten(-1, (field.slots, field.rank))
-        work[..., positions[~retained], :] = 0.
         field.anchors[:, positions] = torch.from_numpy(np.stack(anchors, 1)).to(device)
         field.slots_id[positions] = ids
         field.versions[positions] = version
         field.valid[positions] = True
-        field.preference[positions[~retained]] = 0.
+        replaced = positions[~retained]
+        field.preference[replaced] = 0.
+        field._decode_projection_cache = None
+        if replaced.numel():
+            _, values = field.project(self)
+            work[..., replaced, :] = values[replaced]
