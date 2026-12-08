@@ -123,8 +123,8 @@ class PastPresentField(nn.Module):
                 bias, self.slots_id.clone(), self.versions.clone(), self.valid.clone()))
             memory._read_credit_entries += self.slots
         incoming = values[None, None].expand(batch, length, -1, -1)
-        from scripts.ib_local.native_replay_batch import for_model
-        panel = for_model(owner)
+        from scripts.ib_local.native_replay_batch import for_field
+        panel = for_field(self)
         if panel is not None:
             incoming = incoming*panel.valid[:, None, :, None]
         return incoming, keys, bias

@@ -521,6 +521,8 @@ class GatedDeltaNetLM(nn.Module):
         self,
         input_ids: torch.Tensor,
         state: Optional[torch.Tensor] = None,
+        *,
+        endpoint: bool = False,
     ) -> Tuple[torch.Tensor, torch.Tensor, Dict[str, torch.Tensor]]:
         """Consume known events and predict their successors; no targets read.
 
@@ -546,6 +548,8 @@ class GatedDeltaNetLM(nn.Module):
                 diagnostics[f"l{l}_{k}"] = v
 
         h = self.final_norm(h)
+        if endpoint:
+            diagnostics["endpoint"] = h[:, -1]
         logits = self.decoder(h)
         next_state = torch.stack(next_states, dim=0)
 

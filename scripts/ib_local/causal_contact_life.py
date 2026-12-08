@@ -1,0 +1,276 @@
+"""Contact and delayed assimilation through the inherited continuous medium."""
+from __future__ import annotations
+
+from uuid import uuid4
+
+import torch
+from torch.nn import functional as F
+
+from scripts.ib_local.event_world_ledger import ActionRecord, EventReference, _sha256_bytes
+from scripts.ib_local.event_world_ledger import truncate_utf8_safe
+from scripts.ib_local.native_replay_batch import interpretation_scope
+
+
+def information(log_profiles, log_prior):
+    """Mutual information of the represented alternatives and outcome codes."""
+    joint = log_profiles + log_prior[:, None]
+    mixture = joint.logsumexp(dim=0)
+    return (joint.exp() * (log_profiles - mixture)).sum().clamp_min(0.)
+
+
+class CausalContactLife:
+    """Open commitments live in the membrane; cognition lives in the medium."""
+
+    def __init__(self, medium, world):
+        self.medium, self.world = medium, world
+        self.open_direction = medium.state.new_zeros(medium.encoder.out_features)
+
+    def _frame(self, kind, port, payload):
+        return b"\n" + kind + b" " + port.encode("utf-8") + b": " + payload
+
+    def _positions(self, identities):
+        current = dict((identity, i) for i, identity in enumerate(
+            self.medium.body.coevolution.slots_id.tolist()))
+        return [current[key] for key in identities]
+
+    @torch.no_grad()
+    def _alternatives(self, context):
+        body = self.medium
+        field = body.body.coevolution
+        _, _, out = body.preview(context, decode=False, endpoint=True)
+        source = F.normalize(body.encoder(out["endpoint"][0, 0]), dim=-1)
+        sources = F.normalize(body.encoder(field.anchors[0]), dim=-1)
+        scores = sources @ source + field.preference
+        candidates = field.valid.nonzero().flatten()
+        ranked = candidates[scores[candidates].argsort(descending=True, stable=True)]
+        if len(ranked) < 2:
+            return None
+        positions = ranked[:2]
+        codes = F.normalize(body.encoder(field.anchors[2, positions]), dim=-1)
+        if torch.linalg.vector_norm(codes[0] - codes[1]) < 1e-4:
+            return None
+        identities = field.slots_id[positions].tolist()
+        return identities, codes, scores[positions].log_softmax(dim=0)
+
+    def _profile(self, payload, start, positions, codes, *, embeddings=None):
+        """The two modal reads share every layer and differ only by workspace context."""
+        field = self.medium.body.coevolution
+        mask = field.valid.expand(2, -1).clone()
+        mask[0, positions[1]] = False
+        mask[1, positions[0]] = False
+        with interpretation_scope(self.medium, mask):
+            _, _, out = self.medium.preview(payload, start.expand(-1, 2, -1),
+                                             decode=False, endpoint=True, embeddings=embeddings)
+        features = self.medium.encoder(out["endpoint"][:, 0])
+        features = F.normalize(features + self.open_direction, dim=-1)
+        # An actual archived outcome supplies a continuation of the same
+        # predictive space. Its dose depends on the fit of the current action
+        # encoding to that episode's context and action, not on its identity.
+        antecedents = F.normalize(self.medium.encoder(field.anchors[:2, positions].mean(0)), dim=-1)
+        dose = (features * antecedents).sum(-1, keepdim=True).clamp_min(0.).square()
+        features = F.normalize(features.lerp(codes, dose), dim=-1)
+        logits = 4. * (features @ codes.mT)
+        return F.pad(logits, (0, 1)).log_softmax(dim=-1)
+
+    @torch.no_grad()
+    def _reply_code(self, payload, codes):
+        """Frozen encoder with an explicit extra code outside the represented modes."""
+        ids = torch.tensor(list(payload), device=codes.device)[None]
+        _, _, info = self.medium.body.base.predict_logits(ids, endpoint=True)
+        unit = F.normalize(self.medium.encoder(info["endpoint"][0]), dim=-1)
+        return F.pad(4. * (codes @ unit), (0, 1)).softmax(dim=-1)
+
+    @torch.no_grad()
+    def _speech_input(self, prompt, *, initial):
+        logits, state, _ = self.medium.preview(prompt, initial)
+        return logits[0, -1], state
+
+    @torch.enable_grad()
+    def _tilt(self, logits, start, legal, positions, codes, log_prior, temperature):
+        embedding = self.medium.body.base.source.embedding.weight.detach()
+        prior = logits[legal].softmax(dim=0)
+        origin = (prior @ embedding[legal]).reshape(1, 1, -1).requires_grad_()
+        profile = self._profile(b" ", start, positions, codes, embeddings=origin.expand(2, -1, -1))
+        potential = information(profile, log_prior)
+        derivative, = torch.autograd.grad(potential, origin)
+        linear = ((embedding[legal] - origin.detach().flatten()) @ derivative.flatten()).detach()
+        weights = logits[legal] + linear / temperature
+        best = weights.topk(2).indices
+        if weights[best[0]] - weights[best[1]] < 0.5:
+            with torch.no_grad():
+                for index in best.tolist():
+                    candidate = bytes([int(legal[index])])
+                    exact = information(self._profile(candidate, start, positions, codes), log_prior)
+                    weights[index] = logits[legal[index]] + (exact - potential.detach()) / temperature
+        return weights
+
+    @torch.no_grad()
+    def decide(self, endpoints, context, *, generator, available_bytes=16,
+               contact_cost=0.001, temperature=0.02, reference=None):
+        """Choose a port, then generate at that port with a one-step value pullback."""
+        if (not 1 <= available_bytes <= 64 or not temperature > 0 or contact_cost < 0
+                or not context or len(context) > 160 or reference and not isinstance(reference, EventReference)):
+            raise ValueError("invalid contact budget or reference")
+        if reference is not None:
+            self.world.validate_reference(reference, "mengli", self.world.clocks.world_time)
+        alternatives = self._alternatives(context)
+        if alternatives is None:
+            return None, {}
+        identities, codes, log_prior = alternatives
+        positions = self._positions(identities)
+        start = self.medium.state
+        costs, port_roots = {}, {}
+        for port in endpoints:
+            if port not in self.world.objects or self.world.objects[port].presence != "present":
+                raise ValueError("a contact port must be present in the membrane")
+            cue = context + self._frame(b"To", port, b"")
+            quote = (truncate_utf8_safe(reference.content_bytes(), 160)
+                     if reference is not None else b"")
+            # Port and expression share a potential over feasible completions.
+            prior, empty = self._speech_input(cue, initial=start)
+            legal = torch.arange(33, 127, device=start.device)
+            p0 = prior[legal].softmax(dim=0)
+            # Two high-mass byte continuations and remaining mass at the local value.
+            best = p0.topk(2).indices
+            masses = torch.cat((p0[best], (1. - p0[best].sum()).clamp_min(0.).reshape(1)))
+            preferred = [bytes([int(legal[j])]) for j in best]
+            estimates = [information(self._profile(byte, empty, positions, codes), log_prior)
+                         for byte in preferred + [b" "]]
+            root = temperature * (masses.log() + torch.stack(estimates) / temperature).logsumexp(0)
+            if quote:
+                quoted_utility = information(self._profile(cue + quote, start, positions, codes), log_prior)
+                root = temperature * (torch.stack((root, quoted_utility)) / temperature).logsumexp(0)
+                root -= temperature * torch.log(root.new_tensor(2.))
+            costs[port] = float(root) - contact_cost
+            port_roots[port] = cue, quote
+        if not costs:
+            return None, costs
+        port = max(costs, key=costs.get)
+        if costs[port] <= 0.:
+            return None, costs
+        cue, quote = port_roots[port]
+        logits, carry = self._speech_input(cue, initial=start)
+        expression = bytearray()
+        for _ in range(available_bytes):
+            # The finite first implementation uses printable ASCII plus a stop
+            # byte, a subset of the UTF-8 membrane alphabet.
+            legal = torch.arange(32 if expression else 33, 127, device=start.device)
+            if expression:
+                legal = torch.cat((legal, legal.new_tensor([10])))
+            weights = self._tilt(logits, carry, legal, positions, codes, log_prior, temperature)
+            choice = int(legal[torch.multinomial(weights.softmax(0), 1, generator=generator)])
+            if choice == 10:
+                break
+            expression.append(choice)
+            logits, carry = self._speech_input(bytes([choice]), initial=carry)
+        expression = bytes(expression)
+        used_reference = ()
+        profile = self._profile(cue + expression, start, positions, codes)
+        if quote:
+            quoted = self._profile(cue + quote, start, positions, codes)
+            if information(quoted, log_prior) > information(profile, log_prior):
+                expression, profile, used_reference = quote, quoted, (reference,)
+        if float(information(profile, log_prior)) <= contact_cost:
+            return None, costs
+        identity = "action:" + uuid4().hex
+        preview = dict(context_hex=cue.hex(), identities=identities, codes=codes.tolist(),
+                       log_prior=log_prior.tolist(), log_profiles=profile.tolist(),
+                       source=port, issued_at=self.medium.table.events, cost=contact_cost,
+                       protected=self._read_protection(context))
+        action = ActionRecord(identity, identity, "mengli", identity, (), None, 0,
+                              "speak", (port,), "directed_private", expression,
+                              _sha256_bytes(expression), 1, self.world.clocks.world_time,
+                              references=used_reference, contact_preview=preview)
+        return action, costs
+
+    def _read_protection(self, context):
+        # Protect an unrelated, actually read continuation when available.
+        for event_id in reversed(self.world.event_order):
+            event = self.world.events[event_id]
+            length = self.world.cursors.get(("mengli", event_id), 0)
+            passage = truncate_utf8_safe(event.payload_bytes[:length], 80)
+            if len(passage) >= 12 and passage not in context and context not in passage:
+                cut = len(passage) // 2
+                return [[passage[:cut].hex(), passage[cut:].hex()]]
+        if len(context) < 12:
+            return []
+        cut = len(context) // 2
+        return [[context[:cut].hex(), context[cut:].hex()]]
+
+    def dispatch(self, action):
+        """Commit the selected expression and recipient together at the boundary."""
+        port, = action.intended_recipients
+        if action.contact_preview is None or action.contact_preview["source"] != port:
+            raise ValueError("the generated contact must retain its forecast port")
+        record, duplicate = self.world.record_action(action)
+        if not duplicate:
+            self.medium.issued_expression(self._frame(b"To", port, action.payload_bytes))
+        return record
+
+    def consume(self, event_id, limit=128, *, learn=True, comparison=None):
+        """Feed only actual reachable bytes; delayed revisions use the issued anchor."""
+        world = self.world
+        event = world.events[event_id]
+        decision, = event.reply_to_action_ids or (None,)
+        action = world.actions[decision] if decision is not None else None
+        if action is not None and (action.contact_preview is None
+                                   or (event.producer_id,) != action.intended_recipients):
+            raise ValueError("receipt does not belong to this commitment")
+        raw, _, read = world.consume_span("mengli", event_id, limit)
+        if read is None:
+            return None
+        report = None
+        if (action is not None and read.payload_end == len(event.payload_bytes)
+                and event.metadata.get("speech_end") != "speaking"):
+            report = self._settle(action, truncate_utf8_safe(event.payload_bytes, 512),
+                                  learn=learn, comparison=comparison)
+        for offset in range(0, len(raw), 512):
+            start = comparison.get("state") if comparison is not None else None
+            _, diagnostics = self.medium.observe(raw[offset:offset + 512], comparison=start)
+            if start is not None:
+                comparison["state"] = diagnostics["comparison_state"]
+        if comparison is not None and "direction" in comparison:
+            comparison["direction"] *= 0.95
+        self.open_direction.mul_(0.95)
+        return report
+
+    def _settle(self, action, raw, *, learn, comparison):
+        saved = action.contact_preview
+        medium = self.medium
+        like = medium.state
+        codes = like.new_tensor(saved["codes"])
+        log_prior = like.new_tensor(saved["log_prior"])
+        issued = like.new_tensor(saved["log_profiles"])
+        target = self._reply_code(raw, codes)
+        context = bytes.fromhex(saved["context_hex"]) + action.payload_bytes
+        identities = saved["identities"]
+        # Re-open the original evidence in the current body, with the immutable
+        # forecast retained separately for prequential calibration.
+        medium.reactivate(identities)
+        if comparison is not None:
+            comparison.update(state=medium.state.clone(), direction=self.open_direction.clone())
+        positions = self._positions(identities)
+        issued_scores = (issued * target).sum(dim=-1) + log_prior
+        frozen_error = -issued_scores.logsumexp(dim=0)
+        responsibility = issued_scores.softmax(dim=0)
+
+        def likelihood(state):
+            law = self._profile(context, state, positions, codes)
+            return -(responsibility * (law * target).sum(dim=-1)).sum()
+
+        report = dict(action=action.action_id, source=saved["source"],
+                      byte_gap=medium.table.events - saved["issued_at"],
+                      issued_error=float(frozen_error), responsibility=responsibility.tolist())
+        if learn:
+            entropy = -(target * target.log()).sum().item()
+            protected = [(bytes.fromhex(a), bytes.fromhex(b)) for a, b in saved["protected"]]
+            solve, audit = medium.revise_likelihood(
+                likelihood, protected, radius=0.05, diagnostic_scale=4.,
+                noise_floor=entropy, fit_tolerance=1e-5, drift_budget=5e-4)
+            if solve.conflict > 1e-5:
+                # Relative posterior motion determines the direction rather
+                # than allowing surprise to excite all available expressions.
+                self.open_direction += solve.conflict * ((responsibility - log_prior.exp()) @ codes)
+            report.update(audit, protected_conflict=solve.conflict,
+                          limited=solve.diagnostic_limited, latent_ceiling=entropy)
+        return report

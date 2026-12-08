@@ -131,6 +131,7 @@ class ActionRecord:
     query_text: str | None = None  # Older records did not persist explicit queries.
     open_call_ref: str | None = None
     open_call_version: int = 0
+    contact_preview: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -352,7 +353,7 @@ class EventWorldStore:
             existing = self.actions[existing_id]
             intent = ('actor_id', 'decision_id', 'parent_context_event_ids', 'concern_id',
                       'concern_version', 'operation', 'intended_recipients', 'audience_scope',
-                      'payload_bytes', 'behavior_policy_version', 'references')
+                      'payload_bytes', 'behavior_policy_version', 'references', 'contact_preview')
             if (any(getattr(existing, k) != getattr(act, k) for k in intent)
                     or (existing.query_text is not None and existing.query_text != act.query_text)):
                 raise ValueError('idempotency key reused for a different action')

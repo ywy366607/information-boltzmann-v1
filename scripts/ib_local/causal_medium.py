@@ -80,29 +80,42 @@ class CausalMedium(nn.Module):
                 raise ValueError("inherited workset does not identify a unique archived episode")
             field.slots_id[position] = int(witness["id"])
 
-    def _evaluate(self, raw, state, probabilities):
+    def _evaluate(self, raw, state, probabilities, **options):
         ids = torch.from_numpy(raw.astype(np.int64)).to(state.device)[None]
         logp = torch.from_numpy(np.log(np.maximum(probabilities, FLOOR))).to(state.device)[None]
-        return self.body.predict(ids, state, logp)
+        return self.body.predict(ids.expand(state.shape[1], -1), state,
+                                 logp.expand(state.shape[1], -1, -1), **options)
 
-    def preview(self, payload, state=None):
+    def preview(self, payload, state=None, **options):
         """Run a bounded private read without advancing the table or body."""
         if not 0 < len(payload) <= 512:
             raise ValueError("preview requires a nonempty bounded block")
         raw = np.frombuffer(payload, np.uint8)
         probabilities = read_only_live_probs(self.table, raw, advance_history=False)
-        return self._evaluate(raw, self.state if state is None else state, probabilities)
+        return self._evaluate(raw, self.state if state is None else state, probabilities, **options)
 
     @torch.no_grad()
-    def observe(self, payload):
+    def observe(self, payload, *, comparison=None):
         """Commit actual bytes after assigning their prequential fast-table reads."""
         if not 0 < len(payload) <= 512:
             raise ValueError("observation requires a nonempty bounded block")
         raw = np.frombuffer(bytes([self.pending]) + payload, np.uint8)
         _, probabilities, _ = self.table.run_credit(raw, max_window=len(payload))
         logits, self.state, diagnostics = self._evaluate(raw[:-1], self.state, probabilities)
+        if comparison is not None:
+            _, diagnostics["comparison_state"], _ = self._evaluate(raw[:-1], comparison, probabilities)
         self.pending = int(raw[-1])
         return logits, diagnostics
+
+    @torch.no_grad()
+    def issued_expression(self, payload):
+        """An actual output enters the live recurrence without teaching the table."""
+        if not 0 < len(payload) <= 512:
+            raise ValueError("issued expression requires a nonempty bounded block")
+        raw = np.frombuffer(bytes([self.pending]) + payload, np.uint8)
+        probabilities = read_only_live_probs(self.table, raw[:-1])
+        _, self.state, _ = self._evaluate(raw[:-1], self.state, probabilities)
+        self.pending = int(raw[-1])
 
     def _continuation_loss(self, context, received, state):
         if not context or not received:
@@ -114,6 +127,16 @@ class CausalMedium(nn.Module):
     @torch.enable_grad()
     def revise_received(self, context, received, protected, *, radius,
                         diagnostic_scale, noise_floor, fit_tolerance, drift_budget):
+        def likelihood(state):
+            return self._continuation_loss(context, received, state)
+
+        return self.revise_likelihood(likelihood, protected, radius=radius,
+                                       diagnostic_scale=diagnostic_scale, noise_floor=noise_floor,
+                                       fit_tolerance=fit_tolerance, drift_budget=drift_budget)
+
+    @torch.enable_grad()
+    def revise_likelihood(self, likelihood, protected, *, radius,
+                          diagnostic_scale, noise_floor, fit_tolerance, drift_budget):
         """Fit a first-order local likelihood residual using the same trained body.
 
         Both protection and evidence are measured on actual continuations. A
@@ -128,7 +151,7 @@ class CausalMedium(nn.Module):
             score = self._continuation_loss(prefix, target, state)
             normals.append(torch.autograd.grad(score, state)[0].flatten())
             original.append(score.detach())
-        nll = self._continuation_loss(context, received, state)
+        nll = likelihood(state)
         derivative = torch.autograd.grad(nll, state)[0].flatten()
         residual = (nll.detach() - noise_floor).clamp_min(0).sqrt()
         divisor = 2 * residual.clamp_min(torch.finfo(nll.dtype).eps)
@@ -138,7 +161,7 @@ class CausalMedium(nn.Module):
                         diagnostic_scale=diagnostic_scale, fit_tolerance=fit_tolerance)
         trial = self.state + report.step.reshape_as(state)
         with torch.no_grad():
-            final = self._continuation_loss(context, received, trial)
+            final = likelihood(trial)
             drifts = [(self._continuation_loss(prefix, target, trial) - score).abs()
                       for (prefix, target), score in zip(protected, original, strict=True)]
             drift = max((float(change) for change in drifts), default=0.)

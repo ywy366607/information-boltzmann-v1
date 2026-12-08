@@ -42,8 +42,8 @@ class TableGDN(nn.Module):
         loss = F.cross_entropy(logits.reshape(-1, self.base.vocab_size), targets.reshape(-1))
         return loss, next_state, diagnostics
 
-    def _input_field(self, ids):
-        h = self.base.source.embedding(ids)
+    def _input_field(self, ids, embeddings=None):
+        h = self.base.source.embedding(ids) if embeddings is None else embeddings
         field = getattr(self, 'coevolution', None)
         if field is not None and field.native:
             return field.condition(self._coev_owner(), h), None, (None, None, None)
@@ -140,7 +140,7 @@ class TableGDN(nn.Module):
                 diag["table_weight_mean"] = weight.detach().mean()
         return logits, dec_stack, diag
 
-    def predict(self, ids, state, table_logp, *, decode=True, endpoint=False):
+    def predict(self, ids, state, table_logp, *, decode=True, endpoint=False, embeddings=None):
         if not decode and not endpoint and torch.is_grad_enabled():
             raise ValueError('state-only execution is for known no-gradient payloads')
         base = self.base
@@ -149,6 +149,8 @@ class TableGDN(nn.Module):
         total = getattr(step_st, 'observation_length', None)
         stream = step_st if total is not None else None
         hnet_active = (hnet is not None and hnet.active_for(total or ids.shape[1]))
+        if embeddings is not None and hnet_active:
+            raise ValueError('embedded perturbations require the direct recurrent transition')
         if hnet_active and step_st is not None and stream is None and ids.shape[1] == 1:
             hnet._pending_ratio_loss = None
             core_start = hnet.enc_layers
@@ -174,7 +176,7 @@ class TableGDN(nn.Module):
             return logits, next_state, diagnostics
         skip_diagnostics = getattr(self, '_decode_no_diagnostics', False) and not torch.is_grad_enabled()
         diagnostics, states = {}, []
-        h, field, (incoming, field_keys, field_bias) = self._input_field(ids)
+        h, field, (incoming, field_keys, field_bias) = self._input_field(ids, embeddings)
         if getattr(base, "self_oracle", False):
             from scripts.ib_local.self_state import marker_letter_mask
             mask = marker_letter_mask(ids)
@@ -262,6 +264,8 @@ class TableGDN(nn.Module):
             return None, torch.stack(states, 0), diagnostics
         h = base.final_norm(h)
         logits = base.decoder(h)
+        if endpoint:
+            diagnostics['endpoint'] = h[:, -1:]
         if ids.shape[1] == 1 and not torch.is_grad_enabled():
             diagnostics['decoder_input'] = h
         if self.use_table:

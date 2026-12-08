@@ -14,7 +14,7 @@ import torch
 @dataclass(frozen=True)
 class ReplayPanel:
     model: object
-    exclusions: torch.Tensor
+    exclusions: torch.Tensor | None
     valid: torch.Tensor
     length: int
 
@@ -36,7 +36,7 @@ def configure(engine, config, *, batch_size=None, reuse_actual=None):
 
 def for_model(model):
     panel = _panel.get()
-    return panel if panel is not None and panel.model is model else None
+    return panel if panel is not None and panel.exclusions is not None and panel.model is model else None
 
 
 def for_field(field):
@@ -44,9 +44,24 @@ def for_field(field):
     return panel if panel is not None and panel.model.body.coevolution is field else None
 
 
+@contextmanager
+def interpretation_scope(model, valid):
+    """A differentiable read of alternative workspace contexts, never a write."""
+    if _panel.get() is not None or valid.ndim != 2:
+        raise ValueError('workspace interpretations require a private batch')
+    field = model.body.coevolution
+    if valid.shape[1] != field.slots or valid.dtype != torch.bool:
+        raise ValueError('one visibility mask per workspace interpretation')
+    token = _panel.set(ReplayPanel(model, None, valid, 0))
+    try:
+        yield
+    finally:
+        _panel.reset(token)
+
+
 def exclude_reads(memory, slots, valid):
     panel = _panel.get()
-    if panel is None or panel.model.memory is not memory:
+    if panel is None or panel.exclusions is None or panel.model.memory is not memory:
         return valid
     if len(slots) != len(panel.exclusions)*panel.length:
         raise ValueError('deep read rows must preserve private batch/time order')

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from scripts.ib_local.native_replay_batch import replay_scope, for_model
+from scripts.ib_local.native_replay_batch import interpretation_scope, replay_scope, for_model
 from scripts.ib_local.native_retention_feedback import without_identity, measure, language_loss
 from scripts.ib_local.question_language_port import observation_scope
 from test_native_retention_feedback import body
@@ -111,3 +111,23 @@ def test_private_scope_rejects_grad_and_restores_after_exception():
                 raise RuntimeError('cancelled private replay')
         assert for_model(e.model) is None
         assert e.model._question_input_mask is previous
+
+
+def test_interpretations_share_differentiable_transition_without_writing_workspace():
+    e = body()
+    model = e.model
+    field = model.body.coevolution
+    original = field.valid.clone()
+    visible = original.expand(2, -1).clone()
+    visible[1, 0] = False
+    ids = torch.tensor([[11, 12, 13]]).expand(2, -1)
+    table = torch.full((2, 3, 256), -5.54517744448)
+    embedding = model.base.source.embedding(ids).detach().requires_grad_()
+    with interpretation_scope(model, visible):
+        result = model.body.predict(ids, e.recurrent.expand(-1, 2, -1), table,
+                                    decode=False, endpoint=True, embeddings=embedding)[2]
+    endpoints = result['endpoint']
+    derivative, = torch.autograd.grad(endpoints[:, 0, 0].sum(), embedding)
+    assert not torch.equal(endpoints[0], endpoints[1])
+    assert derivative.isfinite().all() and derivative.abs().sum() > 0
+    assert torch.equal(field.valid, original) and for_model(model) is None
