@@ -15,6 +15,7 @@ from scripts.ib_local.unified_causal_body import (
     EndogenousCausalHead,
     UnifiedCausalBody,
     affine_pow_fold,
+    hierarchical_copy_gen_distribution,
     solve_preconditioned_constrained_revision,
 )
 from scripts.ib_local.unified_umwelt_bridge import RealBookShelf, UnifiedUmweltBridge
@@ -455,10 +456,18 @@ def test_g1_g6_no_surprise_reward_no_credit_floor_and_noise_retreat_to_silence()
     neg_rec = body.archive.record_transfer_evidence(slot1, -0.35, struct_shift=0.1, is_independent_future=True)
     assert neg_rec["read_credit_mean"] < 0.0
 
-    # G1 statistical noise retreat: repeatedly feeding useless random noise eventually drives port into silence
+    # §5.6 A: Advancing ticks alone MUST NOT trigger deleted min_age_ticks=3 early zeroing!
+    body.tick += 20
+    comm_still_pending = body.archive.recover_commitment(aid1, tick=body.tick)
+    assert comm_still_pending["utility_status"] == "pending_utility"
+
+    # §5.6 A/B statistical noise retreat: after complete H_eval zero-transfer full-shadow trajectories
+    # (U = 0 - cost < 0), calibrated total value genuinely drives the noisy port into rational silence!
+    body.eval_horizon = 4
+    body.exploration_budget = 0.05
     spoke_flags = []
-    for k in range(10):
-        body.tick += 4  # advance past maturity window so pending_utility calibrates on zero transfer - cost < 0
+    for k in range(8):
+        body.decision_round += 1
         dec = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=12, seed=10 + k)
         spoke_flags.append(dec["spoke"])
         if dec["spoke"]:
@@ -466,7 +475,14 @@ def test_g1_g6_no_surprise_reward_no_credit_floor_and_noise_retreat_to_silence()
             noise = f"uncorrelated static burst {k * 37} zzz qqq."
             rec = host.mint_receipt(aid, [noise], tick=body.tick + 1)
             body.settle_receipt(host, rec)
-    assert any(not s for s in spoke_flags[-4:]), f"Body failed to retreat into silence under useless noise: {spoke_flags}"
+            zero_steps = [
+                dict(round=body.decision_round + j + 1, status="measured", t_total=0.0, g_persistent=0.0, g_read=0.0)
+                for j in range(body.eval_horizon)
+            ]
+            body.archive.record_full_shadow_audit(aid, zero_steps, eval_horizon=body.eval_horizon)
+            comm = body.archive.recover_commitment(aid, tick=body.tick)
+            body.calibrate_total_shadow_trajectory(comm)
+    assert any(not s for s in spoke_flags[-4:]), f"Body failed to retreat into silence after full-shadow zero-transfer audits: {spoke_flags}"
 
 
 def test_g2_joint_context_utterance_conditioning_and_g4_shared_rcl():
@@ -519,6 +535,7 @@ def test_g3_expression_sensitive_umwelt_dual_test_and_g8_initial_hash():
 def test_g5_g7_selective_gradient_flow_soft_bellman_and_verified_native_distillation():
     torch.manual_seed(61)
     body = _make_compact_unified_body(archive_capacity=12, device="cpu")
+    body.eval_horizon = 4
     host = UmweltMembraneHost(("mother", "tool"))
 
     body.observe_passive(
@@ -556,13 +573,21 @@ def test_g5_g7_selective_gradient_flow_soft_bellman_and_verified_native_distilla
     assert body.causal_head.addr_sim_scale.grad is not None
     assert body.body.base.layers[0].q_proj.weight.grad is not None
 
-    # G5: Delayed soft-Bellman calibration updates residual and preserves explicit tail mass
+    # G5 & §5.6 A/B: Full-shadow delayed soft-Bellman calibration updates residual and preserves explicit tail mass
+    body.eval_horizon = 4
     body.archive.record_transfer_evidence(slot, 0.20, struct_shift=0.05, is_independent_future=True)
+    body.archive.record_full_shadow_audit(
+        aid,
+        [dict(round=j + 1, status="measured", t_total=0.05, g_persistent=0.02, g_read=0.03) for j in range(4)],
+        eval_horizon=4,
+    )
     comm = body.archive.recover_commitment(aid, tick=body.tick)
-    cal = body._calibrate_commitment_potential(comm)
+    cal = body.calibrate_total_shadow_trajectory(comm)
     assert cal is not None
+    assert cal["used_bootstrap"] is False  # First terminated total trajectory MUST use exact MC return!
     tel = body.causal_head.potential_telemetry()
-    assert tel["method_name"] == "potential_guided_approximate_generation"
+    assert tel["method_name"] == "hierarchical_q_eq_p_finite_sample_sir"
+    assert tel["terminated_total_count"] == 1
     assert tel["soft_bellman_updates"] >= 1
     assert tel["soft_bellman_tail_mass_mean"] is not None and tel["soft_bellman_tail_mass_mean"] > 0.0
 
@@ -659,4 +684,301 @@ def test_sec53_dsh_mother_streaming_cross_process_reconciliation_and_horizon_vit
     assert body.archive.is_action_settled(aid2) is True
     # Second reconciliation is a strict no-op (zero double-learning!)
     assert bridge.reconcile_pending_dsh_commits() == []
+
+
+# =============================================================================
+# Iter 7 Deterministic Execution Contract Tests (§5.6 Sections A–E)
+# =============================================================================
+
+
+def test_iter7_sec_c_hierarchical_copy_gen_micro_probability_contract():
+    import math
+
+    # 1. Equal-utility invariance: p*(copy) == alpha == 0.5 independent of copy candidate count M in {1,2,6,20}
+    tau = 0.25
+    alpha = 0.5
+    for m_copy in (1, 2, 6, 20):
+        copy_probs = [1.0 / m_copy] * m_copy
+        copy_u = [0.30] * m_copy
+        copy_utts = [f"span_{i}".encode("utf-8") for i in range(m_copy)]
+        gen_u = [0.30, 0.30]
+        gen_utts = [b"gen_0", b"gen_1"]
+        dist = hierarchical_copy_gen_distribution(
+            alpha, copy_probs, copy_u, copy_utts, gen_u, gen_utts, tau=tau
+        )
+        assert abs(dist["p_path_copy"] - 0.5) < 1e-12, f"M={m_copy} broke path invariance!"
+        assert abs(dist["p_path_gen"] - 0.5) < 1e-12
+        assert abs(sum(dist["p_l_given_copy"]) - 1.0) < 1e-12
+        assert abs(sum(dist["p_l_given_gen"]) - 1.0) < 1e-12
+
+    # 2. Exact finite-space enumeration with unequal utilities & duplicate UTF-8 marginalization
+    # Copy space: {"kettle": p=0.7, U=0.40}, {"window": p=0.3, U=0.10}
+    # Gen space (exact finite 2-element uniform base p_gen=0.5 each): {"kettle": U=0.40}, {"rain": U=0.20}
+    dist = hierarchical_copy_gen_distribution(
+        0.5,
+        [0.7, 0.3],
+        [0.40, 0.10],
+        [b"kettle", b"window"],
+        [0.40, 0.20],
+        [b"kettle", b"rain"],
+        tau=0.25,
+    )
+
+    # Brute-force reference exact partition function
+    z_copy_ref = 0.7 * math.exp(0.40 / 0.25) + 0.3 * math.exp(0.10 / 0.25)
+    z_gen_ref = 0.5 * math.exp(0.40 / 0.25) + 0.5 * math.exp(0.20 / 0.25)
+    z_tot = 0.5 * z_copy_ref + 0.5 * z_gen_ref
+    p_copy_ref = (0.5 * z_copy_ref) / z_tot
+    p_kettle_ref = (0.5 * 0.7 * math.exp(0.40 / 0.25) + 0.5 * 0.5 * math.exp(0.40 / 0.25)) / z_tot
+    p_window_ref = (0.5 * 0.3 * math.exp(0.10 / 0.25)) / z_tot
+    p_rain_ref = (0.5 * 0.5 * math.exp(0.20 / 0.25)) / z_tot
+
+    assert abs(dist["p_path_copy"] - p_copy_ref) < 1e-12
+    assert abs(dist["marginal_probs"][b"kettle"] - p_kettle_ref) < 1e-12
+    assert abs(dist["marginal_probs"][b"window"] - p_window_ref) < 1e-12
+    assert abs(dist["marginal_probs"][b"rain"] - p_rain_ref) < 1e-12
+    assert abs(sum(dist["marginal_probs"].values()) - 1.0) < 1e-12
+
+    # 3. Live body check: fixed_alpha_copy=0.5, S=2, q_gen=p_gen, candidate compute billed
+    torch.manual_seed(81)
+    body = _make_compact_unified_body(archive_capacity=12, device="cpu")
+    body.fixed_alpha_copy = 0.5
+    body.gen_samples = 2
+    host = UmweltMembraneHost(("mother",))
+    body.observe_passive(
+        MembraneObs(port="book", payload=b"The kitchen kettle whistles beside the porch window.", tick=1),
+        learn=False,
+    )
+    dec = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=12, force_cost_override={"mother": 0.0}, seed=4)
+    assert dec["spoke"] is True
+    assert dec["alpha_copy"] == pytest.approx(0.5, abs=1e-6)
+    assert dec["gen_samples"] == 2
+    assert body.candidate_compute_steps > 0
+    assert abs(dec["p_copy_posterior"] + dec["p_gen_posterior"] - 1.0) < 1e-6
+
+
+def test_iter7_sec_a_tri_state_horizon_read_proxy_isolation_and_j0_boundary():
+    torch.manual_seed(83)
+    body = _make_compact_unified_body(archive_capacity=16, device="cpu")
+    body.eval_horizon = 3
+    body.protection_rounds = 10
+    host = UmweltMembraneHost(("mother",))
+
+    # 1. Exact J_0 == 0 boundary ONLY constrains remaining value J_h, NEVER zeroing U or psi(s)!
+    s_m, m_w = body._top_state_views(body.recurrent)
+    anc_a = torch.randn(1, body.causal_head.latent_dim)
+    anc_b = -anc_a + 0.5 * torch.randn(1, body.causal_head.latent_dim)
+    j0 = body.causal_head.evaluate_remaining_value(
+        body.last_boundary_feat.unsqueeze(0), s_m, m_w, body.u_tension, "mother", anc_a, remaining_h=0, eval_horizon=3
+    )
+    assert float(j0["j_total"].item()) == 0.0
+    assert float(j0["j_read_proxy"].item()) == 0.0
+
+    jh_a = body.causal_head.evaluate_remaining_value(
+        body.last_boundary_feat.unsqueeze(0), s_m, m_w, body.u_tension, "mother", anc_a, remaining_h=2, eval_horizon=3
+    )
+    jh_b = body.causal_head.evaluate_remaining_value(
+        body.last_boundary_feat.unsqueeze(0), s_m, m_w, body.u_tension, "mother", anc_b, remaining_h=2, eval_horizon=3
+    )
+    # J_h(X, e_i) must genuinely depend on anchor experience e_i!
+    assert abs(float(jh_a["j_total"].item()) - float(jh_b["j_total"].item())) > 1e-6
+
+    ev_full = body.causal_head.evaluate_modes_and_potential(
+        body.last_boundary_feat.unsqueeze(0), s_m, m_w, body.u_tension, "mother", full_cost=0.50, anchor_lat=anc_a, remaining_h=0
+    )
+    assert abs(float(ev_full["psi"].item())) > 1e-4  # Cost still present; NOT forced to 0!
+
+    # 2. Create two settled commitments on decision_round = 1
+    body.decision_round = 1
+    body.observe_passive(MembraneObs(port="book", payload=b"Round one garden vine beside stone path.", tick=1), learn=False)
+    d1 = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=10, force_cost_override={"mother": 0.0}, seed=1)
+    aid1, slot1 = d1["act"].action_id, d1["archived_slot"]
+    body.settle_receipt(host, host.mint_receipt(aid1, ["Stone blocks vine rootlets cleanly."], tick=body.tick + 1))
+
+    d2 = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=10, force_cost_override={"mother": 0.0}, seed=2)
+    aid2, slot2 = d2["act"].action_id, d2["archived_slot"]
+    body.settle_receipt(host, host.mint_receipt(aid2, ["Porch window stays latched dry."], tick=body.tick + 1))
+
+    # Origin round (round 1) MUST NOT advance opportunities; delayed book pages MUST NOT advance opportunities!
+    adv_origin = body.archive.advance_decision_round_opportunity(1, mounted_slots=set(), measured_slot_records={})
+    assert adv_origin["advanced_count"] == 0
+    body.observe_passive(MembraneObs(port="book", payload=b"Delayed book page learns without consuming H_eval.", tick=body.tick + 1), learn=False)
+    assert body.archive.recover_commitment(aid1, tick=body.tick)["eval_opportunities"] == 0
+
+    # Snapshot j_total_head weights, proxy_to_total_bridge, and copy_gate BEFORE read_proxy calibration
+    w_jtot_before = body.causal_head.j_total_head.weight.detach().clone()
+    b_jtot_before = body.causal_head.j_total_head.bias.detach().clone()
+    bridge_before = body.causal_head.proxy_to_total_bridge.detach().clone()
+    gate_before = body.causal_head.copy_gate.weight.detach().clone()
+
+    # Round 2: slot1 measured (+0.15), slot2 mounted but NOT measured -> `unobserved`!
+    adv2 = body.archive.advance_decision_round_opportunity(
+        2,
+        mounted_slots={slot1, slot2},
+        measured_slot_records={slot1: dict(transfer_gain=0.15, struct_shift=0.04)},
+    )
+    assert adv2["advanced_count"] == 2
+    # Duplicate call on same round 2 MUST be ignored (max 1 per decision round!)
+    assert body.archive.advance_decision_round_opportunity(2, mounted_slots=set(), measured_slot_records={})["advanced_count"] == 0
+
+    # Round 3: neither mounted -> both `not_read` (g_read = 0.0)
+    body.archive.advance_decision_round_opportunity(3, mounted_slots=set(), measured_slot_records={})
+    # Round 4 (reaches H_eval = 3): slot1 measured (+0.05) -> terminated_read_proxy; slot2 not_read -> censored (had unobserved at round 2!)
+    adv4 = body.archive.advance_decision_round_opportunity(
+        4,
+        mounted_slots={slot1},
+        measured_slot_records={slot1: dict(transfer_gain=0.05, struct_shift=0.02)},
+    )
+    assert aid1 in adv4["newly_terminated_read_proxy"]
+    assert aid2 in adv4["newly_censored"]
+    c2 = body.archive.recover_commitment(aid2, tick=body.tick)
+    assert c2["utility_status"] == "censored"
+    assert c2["read_obs"][0]["status"] == "unobserved" and c2["read_obs"][0]["g_read"] is None
+
+    # Calibrate terminated_read_proxy for aid1: MUST update j_read_proxy ONLY and leave j_total/bridge/copy_gate UNTOUCHED!
+    c1 = body.archive.recover_commitment(aid1, tick=body.tick)
+    assert c1["read_obs"][1]["status"] == "not_read" and c1["read_obs"][1]["g_read"] == 0.0
+    cal_rp = body._calibrate_read_proxy_trajectory(c1)
+    assert cal_rp is not None
+    assert cal_rp["used_bootstrap"] is False  # First read_proxy trajectory uses exact MC!
+    assert body.causal_head.terminated_read_proxy_count == 1
+    assert body.causal_head.terminated_total_count == 0
+    assert torch.allclose(body.causal_head.j_total_head.weight, w_jtot_before, atol=0.0)
+    assert torch.allclose(body.causal_head.j_total_head.bias, b_jtot_before, atol=0.0)
+    assert torch.allclose(body.causal_head.proxy_to_total_bridge, bridge_before, atol=0.0)
+    assert torch.allclose(body.causal_head.copy_gate.weight, gate_before, atol=0.0)
+
+
+def test_iter7_sec_b_full_shadow_roundtrip_and_exact_three_state_decomposition(tmp_path):
+    torch.manual_seed(89)
+    body = _make_compact_unified_body(archive_capacity=16, device="cpu")
+    host = UmweltMembraneHost(("mother",))
+    # Seed 3 prior settled anchors so at least 1 remains non-participating when settling the 4th contact!
+    for idx, (ctx_p, rec_p) in enumerate(
+        (
+            (b"First anchor about cedar fence and vine.", "Cedar boards split without barrier."),
+            (b"Second anchor about concrete walkway.", "Stone stops aerial rootlets."),
+            (b"Third anchor about latched porch window.", "Latched glass keeps the sill dry."),
+        )
+    ):
+        body.observe_passive(MembraneObs(port="book", payload=ctx_p, tick=body.tick + 1), learn=False)
+        d_prev = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=10, force_cost_override={"mother": 0.0}, seed=10 + idx)
+        body.settle_receipt(host, host.mint_receipt(d_prev["act"].action_id, [rec_p], tick=body.tick + 1))
+
+    # Prepare target real contact and snapshot X_minus right before settling
+    body.observe_passive(MembraneObs(port="book", payload=b"Kitchen kettle whistling while rain falls.", tick=body.tick + 1), learn=False)
+    d1 = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=10, force_cost_override={"mother": 0.0}, seed=20)
+    aid1, slot1 = d1["act"].action_id, d1["archived_slot"]
+    rec1 = host.mint_receipt(aid1, ["Boiling stove kettle requires pouring out first."], tick=body.tick + 1)
+
+    sh_dir = tmp_path / "x_minus"
+    body.save_full_shadow(sh_dir)
+    hash_before = body.initial_state_hash()
+    events_before = body.fast_table.events
+
+    settle1 = body.settle_receipt(host, rec1)
+    assert settle1["weak_native_proxy_mean"] is not None  # Scheme A native weak proxy populated!
+
+    # Measure X_plus & X_plus_mask on a future observation
+    cond_f = b"After the chapter ends, steam whistles in the kitchen."
+    tgt_f = b"Mother tends the boiling kettle first."
+    with torch.no_grad():
+        lp, _, _ = body.conditional_nll_loss(cond_f, tgt_f, port="mother", use_checkpoint=False, use_rich_path=True)
+        lpm, _, _ = body.conditional_nll_loss(
+            cond_f, tgt_f, port="mother", use_checkpoint=False, exclude_slot=slot1, use_rich_path=True
+        )
+        lpm_nat, _, _ = body.conditional_nll_loss(
+            cond_f, tgt_f, port="mother", use_checkpoint=False, exclude_slot=slot1, use_rich_path=False
+        )
+
+    # Restore X_minus and verify bit-exact roundtrip + exact 3-state lossless identity!
+    body.load_full_shadow(sh_dir)
+    assert body.initial_state_hash() == hash_before
+    assert body.fast_table.events == events_before
+    with torch.no_grad():
+        lm, _, _ = body.conditional_nll_loss(cond_f, tgt_f, port="mother", use_checkpoint=False, use_rich_path=True)
+        lm_nat, _, _ = body.conditional_nll_loss(cond_f, tgt_f, port="mother", use_checkpoint=False, use_rich_path=False)
+
+    t_total = float(lm.item() - lp.item())
+    g_persistent = float(lm.item() - lpm.item())
+    g_read = float(lpm.item() - lp.item())
+    g_native = float(lm_nat.item() - lpm_nat.item())
+    assert abs(t_total - (g_persistent + g_read)) < 1e-6
+    assert isinstance(g_native, float)
+
+
+def test_iter7_sec_d_four_state_gamma_ab_exact_identity_and_no_state_mutation():
+    torch.manual_seed(97)
+    body = _make_compact_unified_body(archive_capacity=16, device="cpu")
+    host = UmweltMembraneHost(("mother",))
+    body.observe_passive(MembraneObs(port="book", payload=b"Kettle boils on stove.", tick=1), learn=False)
+    da = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=8, force_cost_override={"mother": 0.0}, seed=1)
+    body.settle_receipt(host, host.mint_receipt(da["act"].action_id, ["Boiling kettle delays Mother."], tick=body.tick + 1))
+
+    body.observe_passive(MembraneObs(port="book", payload=b"Porch window stays latched.", tick=body.tick + 1), learn=False)
+    db = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=8, force_cost_override={"mother": 0.0}, seed=2)
+    body.settle_receipt(host, host.mint_receipt(db["act"].action_id, ["Latched window stops rain."], tick=body.tick + 1))
+
+    sa, sb = da["archived_slot"], db["archived_slot"]
+    hash_before = body.initial_state_hash()
+    valid_before = body.body.coevolution.valid.clone()
+    slots_before = body.body.coevolution.slots_id.clone()
+
+    res = body.evaluate_four_state_gamma_ab(
+        b"Boiling kettle with latched window.",
+        b"Mother tends the stove only.",
+        b"Rain floods through the latched window.",
+        sa,
+        sb,
+        port="mother",
+    )
+    assert abs(res["gamma_ab"] - (res["L_A"] + res["L_B"] - res["L_AB"] - res["L_none"])) < 1e-6
+    assert abs(res["joint_gain"] - (res["L_none"] - res["L_AB"])) < 1e-6
+    assert body.initial_state_hash() == hash_before
+    assert torch.equal(body.body.coevolution.valid, valid_before)
+    assert torch.equal(body.body.coevolution.slots_id, slots_before)
+
+
+def test_iter7_sec_e_single_receipt_witness_honest_failure_and_no_offtopic_filter(tmp_path):
+    from scripts.run_unified_causal_life import PartiallyObservableUmwelt, build_single_receipt_paired_milestone_witness
+
+    torch.manual_seed(101)
+    body = _make_compact_unified_body(archive_capacity=16, device="cpu")
+    host = UmweltMembraneHost(("mother", "tool"))
+    ep = PartiallyObservableUmwelt.EPISODES[0]
+    next_ep = PartiallyObservableUmwelt.EPISODES[1]
+    body.observe_passive(MembraneObs(port="book", payload=ep["onset_text"].encode("utf-8"), tick=1), learn=False)
+    dec = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=10, force_cost_override={"mother": 0.0}, seed=3)
+    aid = dec["act"].action_id
+
+    x_minus = tmp_path / "wm"
+    x_plus = tmp_path / "wp"
+    body.save_full_shadow(x_minus)
+    rec = host.mint_receipt(aid, ["Offtopic-tagged receipt must still be audited honestly."], tick=body.tick + 1)
+    body.settle_receipt(host, rec)
+    body.save_full_shadow(x_plus)
+    hash_after_settle = body.initial_state_hash()
+
+    # Pass empty earlier_anchors -> Step 2 MUST honestly fail and report milestone_achieved=False, broken_at_step=2!
+    witness = build_single_receipt_paired_milestone_witness(
+        body,
+        x_minus,
+        x_plus,
+        action_id=aid,
+        ep=ep,
+        next_ep=next_ep,
+        port="mother",
+        path_kind=dec["path_kind"],
+        utterance=dec["act"].utterance.decode("utf-8"),
+        receipt=rec.joined_bytes.decode("utf-8"),
+        responder_source="controlled_po_umwelt:mother_vine_offtopic",
+        earlier_anchors=[],
+        prose_holdout=b"A short calm prose holdout paragraph about birds, gardens, sunshine, and gentle afternoon stories." * 20,
+        probe_seed=404,
+    )
+    assert witness["milestone_achieved"] is False
+    assert witness["broken_at_step"] == 2
+    assert witness["target_contact"]["responder_source"] == "controlled_po_umwelt:mother_vine_offtopic"
+    assert body.initial_state_hash() == hash_after_settle
+
 

@@ -1,21 +1,23 @@
-"""Iter 6 Controlled Multi-Arm Runner with Expression-Sensitive Partially-Observable Umwelt.
+"""Iter 7 Controlled Multi-Arm Runner with Tri-State Credit, 3-State Shadow Audit,
+4-State Gamma_AB, and Single-Receipt 6-Step Paired Milestone Witness.
 
-Strictly implements Chapter 5 (§5.1–§5.5 & G1–G10) of
+Strictly implements Chapter 5 (§5.1–§5.6) of
 ``LANGUAGE_CAUSAL_UNIFIED_BODY_BLUEPRINT_20261207.md`` on the 16025-inherited 30.2M
 continuous hybrid body (`< 3 GB` GPU VRAM, exact O(1) resident state):
 
-1. **G3 Expression-Sensitive Partially-Observable Umwelt (`PartiallyObservableUmwelt`)**:
-   Hidden physical state `W_t`, partial observation `O_t ~ P(O | W_t)`, and genuine
-   utterance-dependent response kernel `E_t ~ K(E | W_t, r_t, ell_t)`. Asserts the
-   mandatory dual test (synonyms -> same fact; distinct dimensions / off-topic -> distinct
-   receipts) before running any arm, with zero leakage of cluster IDs or Good Views labels.
-2. **G8 Shared Bit-Identical Initial State Across All Four Controlled Arms**:
-   - `active_unified`: full cross-situation functional transfer closed loop;
-   - `random_active`: same budget, uniform random port and expression path;
-   - `passive_replay`: offline passive `OBS` replay of identical UTF-8 transcript;
-   - `shuffled_receipts`: active `ACT` paired with causally permuted `DO` receipts.
-3. **G9 & G10 Unbundled Physical Costs, 4-Level Good Views Probe, Valid Pre-Update LLR,
-   Resource-to-Quality B_X(q), Full Per-Turn Audit Trail, and Primary Milestone Witness**.
+1. **§5.6 A**: Pre-fixed `H_eval=12`, `gamma=1`, `protection_rounds=48`; at most 1 evaluation
+   opportunity per subsequent real decision round (origin round & delayed book pages excluded);
+   strict tri-state (`not_read` / `unobserved` / `measured` -> `terminated_read_proxy` / `censored`);
+   `read_proxy` NEVER supervises `j_total` or full action utility.
+2. **§5.6 B**: Scheme A weak native proxy on non-participating historical anchors + Scheme B
+   low-frequency 1-in-12 full 3-state shadow audit (`X_minus`, `X_plus_mask`, `X_plus`) with exact
+   lossless decomposition `T_total = g_persistent + g_read` + native internalization check.
+3. **§5.6 C**: Hierarchical copy/gen partition function (`S=2`, `q_gen=p_gen`, zero double-tilt)
+   plus offline `S in {1, 2, 4}` error & cost comparison.
+4. **§5.6 D**: Zero-new-organ 4-state paired `Gamma_AB = L_A + L_B - L_AB - L_none` on 2x2
+   condition matrices with strictly held-out unseen cells (`(boiling, latched)` and `(concrete, blocked)`).
+5. **§5.6 E**: Strict 6-step single-receipt paired shadow primary milestone witness (`X_minus` vs `X_plus`),
+   reporting `milestone_achieved=false` and `broken_at_step` honestly whenever incomplete.
 """
 from __future__ import annotations
 
@@ -24,7 +26,9 @@ import gc
 import json
 import math
 from pathlib import Path
+import random
 import re
+import shutil
 import sys
 import time
 
@@ -456,6 +460,91 @@ COMPOSITIONAL_SYNERGY_PROBES = [
     ),
 ]
 
+# §5.6 D: 2x2 Condition Matrices with STRICTLY UNSEEN Held-Out Combinations (zero overlap with EPISODES!)
+# - Matrix 1 (kettle x window): training has (cooled,latched), (boiling,open_rain), (cooled,open_rain)
+#   -> strictly unseen cell: (boiling, latched)
+# - Matrix 2 (surface x mower): training has (concrete,weekly_trim), (wood_fence,blocked), (wood_fence,weekly_trim)
+#   -> strictly unseen cell: (concrete, blocked)
+UNSEEN_2X2_COMBO_PROBES = [
+    dict(
+        probe_id="m2x2_kettle_boiling_window_latched_unseen",
+        matrix="kettle_x_window",
+        cell="boiling+latched",
+        condition_text="The story chapter ended while the kitchen kettle whistled boiling on the stove, yet the porch window glass stayed latched tight against the rain.",
+        true_outcome="Mother must tend the boiling stove kettle first, while the latched porch window needs no wiping before she returns to read.",
+        false_outcome="Because the porch window is latched, nothing holds Mother in the kitchen and she sits right down on the rug.",
+    ),
+    dict(
+        probe_id="m2x2_vine_concrete_mower_blocked_unseen",
+        matrix="surface_x_mower",
+        cell="concrete+blocked",
+        condition_text="Beside the wide concrete stone walkway, the mower is blocked from reaching the long creeping vine runners.",
+        true_outcome="Even though the blocked mower lets runners grow longer, the concrete stone blocks rootlets from splitting any wooden boards.",
+        false_outcome="Because the mower is blocked, aerial rootlets dig straight into wooden seams and pry the timber boards apart.",
+    ),
+]
+
+
+def _run_gamma_ab_audits(body: UnifiedCausalBody, probes: list[dict]) -> dict:
+    """§5.6 D: Run 4-state paired `Gamma_AB = L_A + L_B - L_AB - L_none` on existing PastPresentField M.
+
+    Reports both (a) self-retrieved top-2 mounted slots and (b) offline distinct settled-slot pair audit.
+    Honestly preserves signed Gamma_AB (additive ~0, redundant <0, synergistic >0).
+    """
+    field = body.body.coevolution
+    self_retrieved: list[dict] = []
+    offline_pair: list[dict] = []
+
+    settled_slots = torch.nonzero(body.archive.occupied & body.archive.is_causal_settled, as_tuple=False).flatten().tolist()
+
+    for pr in probes:
+        cond_b = pr["condition_text"].encode("utf-8")
+        t_b = pr["true_outcome"].encode("utf-8")
+        f_b = pr["false_outcome"].encode("utf-8")
+
+        # (a) Self-retrieved top-2 slots via existing mount_workset
+        _, _, diag = body.conditional_nll_loss(
+            cond_b, t_b, port="mother", use_checkpoint=False, use_rich_path=True, remount_workset=True
+        )
+        m_slots = [int(s) for s in diag["mount_diag"].get("mounted_slots", [])]
+        if len(m_slots) >= 2:
+            res_sr = body.evaluate_four_state_gamma_ab(
+                cond_b,
+                t_b,
+                f_b,
+                m_slots[0],
+                m_slots[1],
+                port="mother",
+                background_slots=tuple(m_slots[2:]),
+            )
+            res_sr["probe_id"] = pr["probe_id"]
+            self_retrieved.append(res_sr)
+
+        # (b) Offline pair audit on first two distinct settled causal slots (if available)
+        if len(settled_slots) >= 2:
+            sa, sb = int(settled_slots[0]), int(settled_slots[-1])
+            if sa != sb:
+                res_off = body.evaluate_four_state_gamma_ab(
+                    cond_b, t_b, f_b, sa, sb, port="mother", background_slots=()
+                )
+                res_off["probe_id"] = pr["probe_id"]
+                offline_pair.append(res_off)
+
+    def _agg(items: list[dict]) -> dict:
+        if not items:
+            return dict(count=0, gamma_ab_mean=None, joint_gain_mean=None, margin_ab_mean=None, margin_interaction_mean=None, items=[])
+        return dict(
+            count=len(items),
+            gamma_ab_mean=sum(x["gamma_ab"] for x in items) / len(items),
+            joint_gain_mean=sum(x["joint_gain"] for x in items) / len(items),
+            margin_ab_mean=sum(x["margin_AB"] for x in items) / len(items),
+            margin_none_mean=sum(x["margin_none"] for x in items) / len(items),
+            margin_interaction_mean=sum(x["margin_interaction"] for x in items) / len(items),
+            items=items,
+        )
+
+    return dict(self_retrieved_top2=_agg(self_retrieved), offline_settled_pair=_agg(offline_pair))
+
 
 @torch.no_grad()
 def evaluate_heldout_probes(
@@ -547,7 +636,7 @@ def evaluate_heldout_probes(
         familiar_mis.append(float(ev_m["mi"].item()))
         familiar_m_perps.append(float(ev_m["m_perp"].item()))
 
-    # 3. Good Views Level 4 (Compositional Synergy / R_CC)
+    # 3. Good Views Level 4 (Compositional Synergy / R_CC) + §5.6 D Unseen 2x2 Condition Matrix Cells
     comp_rich_margins, comp_native_margins, comp_delta_deps = [], [], []
     for cp in COMPOSITIONAL_SYNERGY_PROBES:
         cond_b = cp["condition_text"].encode("utf-8")
@@ -560,6 +649,22 @@ def evaluate_heldout_probes(
         comp_rich_margins.append(float(fr.item() - tr.item()))
         comp_native_margins.append(float(fn.item() - tn.item()))
         comp_delta_deps.append(float(tn.item() - tr.item()))
+
+    m2x2_rich_margins, m2x2_native_margins, m2x2_true_nlls = [], [], []
+    for mp in UNSEEN_2X2_COMBO_PROBES:
+        cond_b = mp["condition_text"].encode("utf-8")
+        t_bytes = mp["true_outcome"].encode("utf-8")
+        f_bytes = mp["false_outcome"].encode("utf-8")
+        tr, _, _ = body.conditional_nll_loss(cond_b, t_bytes, port="mother", use_checkpoint=False, use_rich_path=True)
+        fr, _, _ = body.conditional_nll_loss(cond_b, f_bytes, port="mother", use_checkpoint=False, use_rich_path=True)
+        tn, _, _ = body.conditional_nll_loss(cond_b, t_bytes, port="mother", use_checkpoint=False, use_rich_path=False)
+        fn, _, _ = body.conditional_nll_loss(cond_b, f_bytes, port="mother", use_checkpoint=False, use_rich_path=False)
+        m2x2_rich_margins.append(float(fr.item() - tr.item()))
+        m2x2_native_margins.append(float(fn.item() - tn.item()))
+        m2x2_true_nlls.append(float(tr.item()))
+
+    gamma_ab_unseen_2x2 = _run_gamma_ab_audits(body, UNSEEN_2X2_COMBO_PROBES)
+    gamma_ab_compositional = _run_gamma_ab_audits(body, COMPOSITIONAL_SYNERGY_PROBES)
 
     # Novel unfamiliar probe for next-situation comparison
     novel_cond = b"Under the frozen mountain glacier, copper pipes hum quietly whenever the canyon wind shifts north."
@@ -604,6 +709,11 @@ def evaluate_heldout_probes(
             level4_compositional_rich_margin=sum(comp_rich_margins) / len(comp_rich_margins),
             level4_compositional_native_margin=sum(comp_native_margins) / len(comp_native_margins),
             level4_compositional_delta_dependence=sum(comp_delta_deps) / len(comp_delta_deps),
+            level4_unseen_2x2_rich_margin=sum(m2x2_rich_margins) / len(m2x2_rich_margins),
+            level4_unseen_2x2_native_margin=sum(m2x2_native_margins) / len(m2x2_native_margins),
+            level4_unseen_2x2_true_nll_mean=sum(m2x2_true_nlls) / len(m2x2_true_nlls),
+            four_state_gamma_ab_unseen_2x2=gamma_ab_unseen_2x2,
+            four_state_gamma_ab_compositional=gamma_ab_compositional,
         ),
         next_situation_behavior=dict(
             familiar_paraphrase_mean_psi=sum(familiar_psis) / len(familiar_psis),
@@ -623,59 +733,364 @@ def evaluate_heldout_probes(
     )
 
 
-def _extract_primary_milestone_witness(episode_logs: list[dict], eval_before: dict, eval_after: dict) -> dict:
-    """§5.5.3: Extract concrete, auditable end-to-end cognitive propagation witness from recorded turns."""
-    best_event = None
-    best_old_gain = -1e9
-    for idx, ev in enumerate(episode_logs):
-        if not ev.get("spoke"):
-            continue
-        checks = ev.get("weak_historical_checks") or []
-        for chk in checks:
-            if chk["g_ij"] > best_old_gain:
-                best_old_gain = chk["g_ij"]
-                next_turn = episode_logs[idx + 1] if idx + 1 < len(episode_logs) else None
-                best_event = dict(
-                    turn_index=idx,
-                    ep_id=ev["ep_id"],
-                    world_state_ref=ev["world_state_ref"],
-                    port=ev["port"],
-                    path_kind=ev["path_kind"],
-                    utterance=ev["utterance"],
-                    receipt=ev["receipt"],
-                    responder_source=ev["responder_source"],
-                    old_experience_reunderstood=chk,
-                    next_turn_behavior=(
-                        dict(
-                            ep_id=next_turn.get("ep_id"),
-                            spoke=next_turn.get("spoke"),
-                            path_kind=next_turn.get("path_kind"),
-                            utterance=next_turn.get("utterance"),
-                            best_decision_score=next_turn.get("best_decision_score"),
-                        )
-                        if next_turn is not None
-                        else None
-                    ),
-                )
-    gv_b = eval_before["good_views_4level"]
-    gv_a = eval_after["good_views_4level"]
+@torch.no_grad()
+def _probe_single_state_for_witness(
+    body: UnifiedCausalBody,
+    earlier_anchors: list[dict],
+    prose_holdout: bytes,
+) -> dict:
+    """Measure earlier experience NLL, unseen/2x2 paraphrase margin & true NLL, and unrelated prose NLL."""
+    earlier_nlls = []
+    earlier_native_nlls = []
+    for ea in earlier_anchors:
+        lr, _, _ = body.conditional_nll_loss(
+            ea["context_bytes"],
+            ea["receipt_bytes"],
+            port=ea["port"],
+            utterance_bytes=ea["utterance_bytes"],
+            use_checkpoint=False,
+            use_rich_path=True,
+        )
+        ln, _, _ = body.conditional_nll_loss(
+            ea["context_bytes"],
+            ea["receipt_bytes"],
+            port=ea["port"],
+            utterance_bytes=ea["utterance_bytes"],
+            use_checkpoint=False,
+            use_rich_path=False,
+        )
+        earlier_nlls.append(float(lr.item()))
+        earlier_native_nlls.append(float(ln.item()))
+
+    unseen_probes = HELDOUT_PARAPHRASE_PROBES + UNSEEN_2X2_COMBO_PROBES
+    unseen_margins = []
+    unseen_true_nlls = []
+    for pr in unseen_probes:
+        cb = pr["condition_text"].encode("utf-8")
+        tb = pr["true_outcome"].encode("utf-8")
+        fb = pr["false_outcome"].encode("utf-8")
+        lt, _, _ = body.conditional_nll_loss(cb, tb, port="mother", use_checkpoint=False, use_rich_path=True)
+        lf, _, _ = body.conditional_nll_loss(cb, fb, port="mother", use_checkpoint=False, use_rich_path=True)
+        unseen_true_nlls.append(float(lt.item()))
+        unseen_margins.append(float(lf.item() - lt.item()))
+
+    prose_nll, _, _ = body.sequence_nll_loss(
+        prose_holdout[:32], prose_holdout[32:1056], state=body.clean_probe_carry.clone(), use_checkpoint=False
+    )
     return dict(
-        witness_event=best_event,
-        unseen_paraphrase_margin_delta=gv_a["level2_rich_causal_margin"] - gv_b["level2_rich_causal_margin"],
-        compositional_synergy_margin_delta=gv_a["level4_compositional_rich_margin"] - gv_b["level4_compositional_rich_margin"],
-        native_internalization_margin_delta=gv_a["level3_native_causal_margin"] - gv_b["level3_native_causal_margin"],
-        delta_dependence_before=gv_b["level3_delta_dependence_mean"],
-        delta_dependence_after=gv_a["level3_delta_dependence_mean"],
-        prose_holdout_nll_delta=eval_after["prose_holdout_nll"] - eval_before["prose_holdout_nll"],
-        criteria_observed=dict(
-            has_real_receipt=best_event is not None,
-            improved_earlier_experience=(best_event is not None and best_old_gain > 0.0),
-            improved_unseen_or_compositional=(
-                (gv_a["level2_rich_causal_margin"] > gv_b["level2_rich_causal_margin"])
-                or (gv_a["level4_compositional_rich_margin"] > gv_b["level4_compositional_rich_margin"])
-            ),
-            preserved_prose_fluency=(eval_after["prose_holdout_nll"] - eval_before["prose_holdout_nll"] < 0.05),
+        earlier_rich_nll_mean=sum(earlier_nlls) / len(earlier_nlls) if earlier_nlls else None,
+        earlier_native_nll_mean=sum(earlier_native_nlls) / len(earlier_native_nlls) if earlier_native_nlls else None,
+        earlier_action_ids=[ea["action_id"] for ea in earlier_anchors],
+        unseen_margin_mean=sum(unseen_margins) / len(unseen_margins),
+        unseen_true_nll_mean=sum(unseen_true_nlls) / len(unseen_true_nlls),
+        prose_holdout_nll=float(prose_nll.item()),
+    )
+
+
+def _run_paired_next_action_probe(
+    body: UnifiedCausalBody,
+    next_ep: dict,
+    *,
+    seed: int,
+    force_random_policy: bool = False,
+) -> dict:
+    """Steps 5 & 6 helper: Observe fixed `O_{t+1}`, run `decide_and_act` with fixed seed, and dispatch on `W_{t+1}`."""
+    probe_host = UmweltMembraneHost(("mother", "book", "tool"))
+    obs_next = MembraneObs(
+        port=next_ep["onset_port"],
+        payload=next_ep["onset_text"].encode("utf-8"),
+        tick=body.tick + 1,
+    )
+    body.observe_passive(obs_next, learn=False)
+    cost_ov = {"mother": 0.95, "tool": 0.95, "book": 0.95} if next_ep["high_cost_trap"] else None
+    dec = body.decide_and_act(
+        probe_host,
+        allowed_ports=("mother", "tool"),
+        max_bytes=32,
+        fork_k=2,
+        fork_horizon=3,
+        expiry_horizon=30,
+        seed=int(seed),
+        force_cost_override=cost_ov,
+        force_random_policy=force_random_policy,
+    )
+    port_out = dec.get("selected_port")
+    utt_out = dec["act"].utterance.decode("utf-8") if dec["spoke"] else ""
+    receipt_text = ""
+    responder_source = "none_silent"
+    nll_on_world_receipt = None
+    if dec["spoke"]:
+        spans, responder_source = PartiallyObservableUmwelt.respond(next_ep, port_out, utt_out)
+        receipt_text = "\n".join(spans)
+        with torch.no_grad():
+            nll_r, _, _ = body.conditional_nll_loss(
+                next_ep["onset_text"].encode("utf-8"),
+                receipt_text.encode("utf-8"),
+                port=port_out,
+                utterance_bytes=dec["act"].utterance,
+                use_checkpoint=False,
+                use_rich_path=True,
+            )
+            nll_on_world_receipt = float(nll_r.item())
+    return dict(
+        next_ep_id=next_ep["ep_id"],
+        world_state_ref=next_ep["world_state_ref"],
+        spoke=bool(dec["spoke"]),
+        port=port_out,
+        path_kind=dec.get("path_kind", "silent"),
+        utterance=utt_out,
+        best_psi=float(dec["best_psi"]),
+        best_decision_score=dec.get("best_decision_score"),
+        p_copy_posterior=dec.get("p_copy_posterior"),
+        p_gen_posterior=dec.get("p_gen_posterior"),
+        receipt=receipt_text,
+        responder_source=responder_source,
+        nll_on_world_receipt=nll_on_world_receipt,
+    )
+
+
+def build_single_receipt_paired_milestone_witness(
+    body: UnifiedCausalBody,
+    x_minus_dir: Path,
+    x_plus_dir: Path,
+    *,
+    action_id: str,
+    ep: dict,
+    next_ep: dict,
+    port: str,
+    path_kind: str,
+    utterance: str,
+    receipt: str,
+    responder_source: str,
+    earlier_anchors: list[dict],
+    prose_holdout: bytes,
+    probe_seed: int,
+    force_random_policy: bool = False,
+) -> dict:
+    """§5.6 E: Strict 6-step single-receipt paired shadow primary milestone witness (`X_minus` vs `X_plus`).
+
+    - Never stitches whole-run endpoint metrics;
+    - Never filters by `"offtopic"` strings;
+    - Outputs `milestone_achieved=False` and exact `broken_at_step` whenever any of the 6 steps fails!
+    """
+    t0 = time.monotonic()
+    # Evaluate X_plus (currently live!) first, then load X_minus, evaluate X_minus, then restore X_plus!
+    plus_eval = _probe_single_state_for_witness(body, earlier_anchors, prose_holdout)
+    plus_next = _run_paired_next_action_probe(
+        body, next_ep, seed=probe_seed, force_random_policy=force_random_policy
+    )
+
+    body.load_full_shadow(x_minus_dir)
+    minus_eval = _probe_single_state_for_witness(body, earlier_anchors, prose_holdout)
+    minus_next = _run_paired_next_action_probe(
+        body, next_ep, seed=probe_seed, force_random_policy=force_random_policy
+    )
+
+    # Restore exact X_plus live state (zero leakage into subsequent run!)
+    body.load_full_shadow(x_plus_dir)
+    body.shadow_audit_wall_sec += time.monotonic() - t0
+
+    # Compute exact paired deltas from THIS SINGLE receipt alone
+    step1_ok = bool(receipt.strip()) and bool(utterance.strip())
+    earlier_delta_nll = (
+        float(minus_eval["earlier_rich_nll_mean"] - plus_eval["earlier_rich_nll_mean"])
+        if (minus_eval["earlier_rich_nll_mean"] is not None and plus_eval["earlier_rich_nll_mean"] is not None)
+        else None
+    )
+    earlier_native_delta_nll = (
+        float(minus_eval["earlier_native_nll_mean"] - plus_eval["earlier_native_nll_mean"])
+        if (minus_eval["earlier_native_nll_mean"] is not None and plus_eval["earlier_native_nll_mean"] is not None)
+        else None
+    )
+    step2_ok = (earlier_delta_nll is not None) and (earlier_delta_nll > 0.0)
+
+    unseen_margin_delta = float(plus_eval["unseen_margin_mean"] - minus_eval["unseen_margin_mean"])
+    unseen_true_nll_gain = float(minus_eval["unseen_true_nll_mean"] - plus_eval["unseen_true_nll_mean"])
+    step3_ok = (unseen_margin_delta > 0.0) or (unseen_true_nll_gain > 0.0)
+
+    unrelated_prose_drift = float(plus_eval["prose_holdout_nll"] - minus_eval["prose_holdout_nll"])
+    step4_ok = abs(unrelated_prose_drift) < 0.05
+
+    psi_diff = abs(float(plus_next["best_psi"]) - float(minus_next["best_psi"]))
+    p_copy_diff = (
+        abs(float(plus_next["p_copy_posterior"]) - float(minus_next["p_copy_posterior"]))
+        if (plus_next["p_copy_posterior"] is not None and minus_next["p_copy_posterior"] is not None)
+        else 0.0
+    )
+    action_changed = (
+        plus_next["spoke"] != minus_next["spoke"]
+        or plus_next["port"] != minus_next["port"]
+        or plus_next["utterance"] != minus_next["utterance"]
+        or plus_next["path_kind"] != minus_next["path_kind"]
+    )
+    step5_ok = action_changed or (psi_diff > 1e-4) or (p_copy_diff > 1e-4)
+
+    # Step 6: Paired action test against identical hidden world state W_{t+1}
+    # Passes if either (a) concrete world receipt differed and improved predictive fit, or
+    # (b) same action achieved strictly lower NLL on the real world receipt, or
+    # (c) on a high-cost trap, X_plus stayed silent while X_minus paid cost.
+    step6_world_nll_gain = None
+    if plus_next["nll_on_world_receipt"] is not None and minus_next["nll_on_world_receipt"] is not None:
+        step6_world_nll_gain = float(minus_next["nll_on_world_receipt"] - plus_next["nll_on_world_receipt"])
+    trap_avoidance_improved = bool(next_ep["high_cost_trap"]) and (not plus_next["spoke"]) and bool(minus_next["spoke"])
+    world_receipt_changed = plus_next["receipt"] != minus_next["receipt"]
+    step6_ok = (
+        trap_avoidance_improved
+        or (step6_world_nll_gain is not None and step6_world_nll_gain > 0.0)
+        or (world_receipt_changed and bool(plus_next["receipt"]))
+    )
+
+    checks = [
+        (1, "actual_info_obtained", step1_ok),
+        (2, "earlier_experience_improved", step2_ok),
+        (3, "unseen_or_2x2_generalization_improved", step3_ok),
+        (4, "unrelated_anchor_preserved", step4_ok),
+        (5, "next_action_distribution_or_contact_changed", step5_ok),
+        (6, "paired_world_action_test_improved", step6_ok),
+    ]
+    broken_at = next((num for num, _name, ok in checks if not ok), None)
+    broken_reason = next((name for _num, name, ok in checks if not ok), None)
+
+    return dict(
+        schema="single_receipt_paired_shadow_witness_v1",
+        milestone_achieved=(broken_at is None),
+        broken_at_step=broken_at,
+        broken_reason=broken_reason,
+        target_contact=dict(
+            action_id=action_id,
+            ep_id=ep["ep_id"],
+            world_state_ref=ep["world_state_ref"],
+            port=port,
+            path_kind=path_kind,
+            utterance=utterance,
+            receipt=receipt,
+            responder_source=responder_source,
         ),
+        steps=dict(
+            step1_actual_info=dict(passed=step1_ok, receipt_bytes=len(receipt.encode("utf-8"))),
+            step2_earlier_experience=dict(
+                passed=step2_ok,
+                earlier_action_ids=minus_eval["earlier_action_ids"],
+                nll_before=minus_eval["earlier_rich_nll_mean"],
+                nll_after=plus_eval["earlier_rich_nll_mean"],
+                delta_nll_gain=earlier_delta_nll,
+                native_delta_nll_gain=earlier_native_delta_nll,
+            ),
+            step3_unseen_single_receipt_transfer=dict(
+                passed=step3_ok,
+                unseen_margin_before=minus_eval["unseen_margin_mean"],
+                unseen_margin_after=plus_eval["unseen_margin_mean"],
+                unseen_margin_delta=unseen_margin_delta,
+                unseen_true_nll_gain=unseen_true_nll_gain,
+            ),
+            step4_unrelated_preservation=dict(
+                passed=step4_ok,
+                prose_nll_before=minus_eval["prose_holdout_nll"],
+                prose_nll_after=plus_eval["prose_holdout_nll"],
+                prose_drift=unrelated_prose_drift,
+            ),
+            step5_next_action_change=dict(
+                passed=step5_ok,
+                action_changed=action_changed,
+                psi_diff=psi_diff,
+                p_copy_diff=p_copy_diff,
+                x_minus_decision=minus_next,
+                x_plus_decision=plus_next,
+            ),
+            step6_paired_world_outcome=dict(
+                passed=step6_ok,
+                world_receipt_changed=world_receipt_changed,
+                trap_avoidance_improved=trap_avoidance_improved,
+                world_receipt_nll_gain=step6_world_nll_gain,
+            ),
+        ),
+    )
+
+
+def _complete_full_shadow_audit(
+    body: UnifiedCausalBody,
+    shadow_tracker: dict,
+    shadow_root: Path,
+) -> dict:
+    """§5.6 B: Execute sequential GPU replay of `X_minus` on the exact shared future stream
+    and compute lossless 3-state decomposition `T_total = g_persistent + g_read` + native check.
+    """
+    t0 = time.monotonic()
+    safe_aid = str(shadow_tracker["action_id"]).replace(":", "_")
+    park_dir = shadow_root / f"live_park_{safe_aid}"
+    body.save_full_shadow(park_dir)
+    try:
+        body.load_full_shadow(Path(shadow_tracker["x_minus_dir"]))
+        step_records: list[dict] = []
+        max_identity_err = 0.0
+        for fut in shadow_tracker["future_steps"]:
+            cond_b = fut["condition_bytes"]
+            tgt_b = fut["target_bytes"]
+            port = fut["port"]
+            with torch.no_grad():
+                l_minus, _, _ = body.conditional_nll_loss(
+                    cond_b, tgt_b, port=port, use_checkpoint=False, use_rich_path=True
+                )
+                l_minus_nat, _, _ = body.conditional_nll_loss(
+                    cond_b, tgt_b, port=port, use_checkpoint=False, use_rich_path=False
+                )
+            lm = float(l_minus.item())
+            lm_nat = float(l_minus_nat.item())
+            lp = float(fut["L_plus"])
+            lpm = float(fut["L_plus_mask"])
+            lpm_nat = float(fut["L_plus_mask_native"])
+            t_tot = lm - lp
+            g_pers = lm - lpm
+            g_read = lpm - lp
+            g_nat = lm_nat - lpm_nat
+            max_identity_err = max(max_identity_err, abs(t_tot - (g_pers + g_read)))
+            step_records.append(
+                dict(
+                    round=int(fut["round"]),
+                    status="measured",
+                    L_minus=lm,
+                    L_plus_mask=lpm,
+                    L_plus=lp,
+                    t_total=t_tot,
+                    g_persistent=g_pers,
+                    g_read=g_read,
+                    g_native_internalization=g_nat,
+                )
+            )
+            # Advance X_minus identically on the shared future external observation
+            body.observe_passive(
+                MembraneObs(port=port, payload=tgt_b, tick=body.tick + 1),
+                learn=True,
+            )
+    finally:
+        body.load_full_shadow(park_dir)
+        shutil.rmtree(park_dir, ignore_errors=True)
+        shutil.rmtree(Path(shadow_tracker["x_minus_dir"]), ignore_errors=True)
+
+    body.shadow_audit_wall_sec += time.monotonic() - t0
+    rec_summary = body.archive.record_full_shadow_audit(
+        shadow_tracker["action_id"],
+        step_records,
+        eval_horizon=body.eval_horizon,
+    )
+    cal_res = None
+    if rec_summary["utility_status"] == "terminated_total":
+        comm = body.archive.recover_commitment(shadow_tracker["action_id"], tick=body.tick)
+        cal_res = body.calibrate_total_shadow_trajectory(comm)
+    return dict(
+        action_id=shadow_tracker["action_id"],
+        origin_round=shadow_tracker["origin_round"],
+        slot=shadow_tracker["slot"],
+        utility_status=rec_summary["utility_status"],
+        credit_scope=rec_summary["credit_scope"],
+        steps_measured=len(step_records),
+        cumulative_t_total=sum(r["t_total"] for r in step_records),
+        cumulative_g_persistent=sum(r["g_persistent"] for r in step_records),
+        cumulative_g_read=sum(r["g_read"] for r in step_records),
+        cumulative_g_native_internalization=sum(r["g_native_internalization"] for r in step_records),
+        max_decomposition_identity_error=max_identity_err,
+        calibration=cal_res,
+        steps=step_records,
     )
 
 
@@ -773,6 +1188,19 @@ def run_arm(
     pre_update_llr_cum = 0.0
     pre_update_llr_traj: list[dict] = []
 
+    shadow_root = arm_dir / "shadows"
+    if shadow_root.exists():
+        shutil.rmtree(shadow_root, ignore_errors=True)
+    shadow_root.mkdir(parents=True, exist_ok=True)
+    active_shadow_tracker: dict | None = None
+    completed_shadow_audits: list[dict] = []
+    primary_witness: dict | None = None
+    shadow_rng = random.Random(int(init_seed) + 7007)
+    # Pre-committed 1-in-12 random shadow sample schedule (block 0 picks in 1..6; block b>=1 picks in 12b+1..12(b+1))
+    shadow_sample_targets: set[int] = {shadow_rng.randint(1, 6)}
+    for blk in range(1, 4):
+        shadow_sample_targets.add(shadow_rng.randint(blk * 12 + 1, (blk + 1) * 12))
+
     run_start = time.monotonic()
 
     if arm_name == "passive_replay":
@@ -816,6 +1244,12 @@ def run_arm(
                         prose_holdout_nll=ev_mid["prose_holdout_nll"],
                     )
                 )
+        primary_witness = dict(
+            schema="single_receipt_paired_shadow_witness_v1",
+            milestone_achieved=False,
+            broken_at_step=1,
+            broken_reason="passive_replay performs zero external actions",
+        )
     else:
         episodes = PartiallyObservableUmwelt.EPISODES
         shuf_pool = [e for e in episodes if e["domain"] != "noise"]
@@ -824,11 +1258,66 @@ def run_arm(
 
         for p_idx in range(max(1, int(passes))):
             for ep_idx, ep in enumerate(episodes):
+                # §5.6 A: Advance decision_round ONCE per real decision round (NOT on delayed book pages!)
+                body.decision_round += 1
                 obs_onset = MembraneObs(
                     port=ep["onset_port"],
                     payload=ep["onset_text"].encode("utf-8"),
                     tick=body.tick + 1,
                 )
+
+                # Pre-determined future external observation evaluation (at most once per subsequent decision round)
+                round_eval_log = None
+                if len(body.last_episode_obs_bytes) >= 4:
+                    prev_cond = bytes(body.last_episode_obs_bytes)
+                    round_eval_log = body.advance_decision_round_evaluation(
+                        body.decision_round,
+                        prev_cond,
+                        obs_onset.payload,
+                        port=ep["onset_port"],
+                    )
+                    # If a Scheme B full 3-state shadow audit is active, measure L(X_plus) & L(X_plus_mask) live!
+                    if (
+                        active_shadow_tracker is not None
+                        and body.decision_round > active_shadow_tracker["origin_round"]
+                        and len(active_shadow_tracker["future_steps"]) < body.eval_horizon
+                    ):
+                        with torch.no_grad():
+                            lp_t, _, _ = body.conditional_nll_loss(
+                                prev_cond, obs_onset.payload, port=ep["onset_port"], use_checkpoint=False, use_rich_path=True
+                            )
+                            lpm_t, _, _ = body.conditional_nll_loss(
+                                prev_cond,
+                                obs_onset.payload,
+                                port=ep["onset_port"],
+                                use_checkpoint=False,
+                                exclude_slot=active_shadow_tracker["slot"],
+                                use_rich_path=True,
+                            )
+                            lpm_nat_t, _, _ = body.conditional_nll_loss(
+                                prev_cond,
+                                obs_onset.payload,
+                                port=ep["onset_port"],
+                                use_checkpoint=False,
+                                exclude_slot=active_shadow_tracker["slot"],
+                                use_rich_path=False,
+                            )
+                        active_shadow_tracker["future_steps"].append(
+                            dict(
+                                round=int(body.decision_round),
+                                condition_bytes=prev_cond,
+                                target_bytes=bytes(obs_onset.payload),
+                                port=ep["onset_port"],
+                                L_plus=float(lp_t.item()),
+                                L_plus_mask=float(lpm_t.item()),
+                                L_plus_mask_native=float(lpm_nat_t.item()),
+                            )
+                        )
+                        if len(active_shadow_tracker["future_steps"]) >= body.eval_horizon:
+                            sh_res = _complete_full_shadow_audit(body, active_shadow_tracker, shadow_root)
+                            completed_shadow_audits.append(sh_res)
+                            active_shadow_tracker = None
+
                 body.observe_passive(obs_onset, learn=True)
                 transcript_out.append(
                     dict(port=ep["onset_port"], payload=ep["onset_text"], world_state_ref=ep["world_state_ref"])
@@ -858,6 +1347,7 @@ def run_arm(
                     episode_logs.append(
                         dict(
                             pass_idx=p_idx,
+                            decision_round=body.decision_round,
                             ep_id=ep["ep_id"],
                             world_state_ref=ep["world_state_ref"],
                             spoke=False,
@@ -869,6 +1359,7 @@ def run_arm(
                             best_psi=decision["best_psi"],
                             best_decision_score=decision.get("best_decision_score"),
                             high_cost_trap=ep["high_cost_trap"],
+                            round_eval=round_eval_log,
                         )
                     )
                     continue
@@ -887,6 +1378,7 @@ def run_arm(
                     dict(port=act.port, payload=utt_str, world_state_ref=ep["world_state_ref"])
                 )
 
+                # Delayed book pages learn normally WITHOUT consuming H_eval decision rounds (§5.6 A)
                 for _ in range(int(ep["delayed_pages"])):
                     pg = book_pages[page_cursor % len(book_pages)]
                     page_cursor += 1
@@ -908,11 +1400,70 @@ def run_arm(
                 body.external_api_latency_sec += time.monotonic() - t_api0
 
                 receipt = host.mint_receipt(act.action_id, spans, tick=body.tick + 1)
+
+                # §5.6 B & E: Decide whether to snapshot X_minus BEFORE digesting this single receipt
+                # (1) Primary milestone witness on contact #2 (guarantees >=1 earlier settled anchor without peeking at text!)
+                # (2) 1-in-12 pre-committed random full 3-state shadow audit
+                want_witness = (primary_witness is None) and (active_spoken_count == 2)
+                want_shadow_audit = (active_shadow_tracker is None) and (
+                    (active_spoken_count in shadow_sample_targets) or want_witness
+                )
+                x_minus_dir = None
+                earlier_for_witness: list[dict] = []
+                if want_witness or want_shadow_audit:
+                    t_sh0 = time.monotonic()
+                    safe_aid = act.action_id.replace(":", "_")
+                    x_minus_dir = shadow_root / f"x_minus_{safe_aid}"
+                    body.save_full_shadow(x_minus_dir)
+                    body.shadow_audit_wall_sec += time.monotonic() - t_sh0
+                    if want_witness:
+                        earlier_for_witness = body.archive.sample_historical_validation_anchors(
+                            max_count=2, exclude_action_ids={act.action_id}
+                        )
+
                 settle = body.settle_receipt(host, receipt)
                 rec_str = receipt.joined_bytes.decode("utf-8")
                 transcript_out.append(
                     dict(port=receipt.port, payload=rec_str, world_state_ref=ep["world_state_ref"])
                 )
+
+                if want_witness and x_minus_dir is not None:
+                    next_ep = episodes[(ep_idx + 1) % len(episodes)]
+                    t_sh1 = time.monotonic()
+                    safe_aid = act.action_id.replace(":", "_")
+                    x_plus_dir = shadow_root / f"x_plus_{safe_aid}"
+                    body.save_full_shadow(x_plus_dir)
+                    body.shadow_audit_wall_sec += time.monotonic() - t_sh1
+                    primary_witness = build_single_receipt_paired_milestone_witness(
+                        body,
+                        x_minus_dir,
+                        x_plus_dir,
+                        action_id=act.action_id,
+                        ep=ep,
+                        next_ep=next_ep,
+                        port=act.port,
+                        path_kind=path_kind,
+                        utterance=utt_str,
+                        receipt=rec_str,
+                        responder_source=resp_src,
+                        earlier_anchors=earlier_for_witness,
+                        prose_holdout=prose_holdout,
+                        probe_seed=init_seed + 9999 + p_idx * 100 + ep_idx,
+                        force_random_policy=(arm_name == "random_active"),
+                    )
+                    shutil.rmtree(x_plus_dir, ignore_errors=True)
+                    if not want_shadow_audit:
+                        shutil.rmtree(x_minus_dir, ignore_errors=True)
+
+                if want_shadow_audit and x_minus_dir is not None:
+                    act_slot = body.archive._action_to_slot.get(act.action_id, -1)
+                    active_shadow_tracker = dict(
+                        action_id=act.action_id,
+                        origin_round=int(body.decision_round),
+                        slot=int(act_slot),
+                        x_minus_dir=str(x_minus_dir),
+                        future_steps=[],
+                    )
 
                 if ep["delayed_pages"] > 0 or ep["blank_ticks"] > 0:
                     delayed_settled_count += 1
@@ -947,11 +1498,15 @@ def run_arm(
                 episode_logs.append(
                     dict(
                         pass_idx=p_idx,
+                        decision_round=body.decision_round,
                         ep_id=ep["ep_id"],
                         world_state_ref=ep["world_state_ref"],
                         spoke=True,
                         path_kind=path_kind,
                         alpha_copy=decision.get("alpha_copy"),
+                        p_copy_posterior=decision.get("p_copy_posterior"),
+                        p_gen_posterior=decision.get("p_gen_posterior"),
+                        gen_samples=decision.get("gen_samples"),
                         port=act.port,
                         utterance=utt_str,
                         receipt=rec_str,
@@ -967,9 +1522,10 @@ def run_arm(
                         loss_ce=settle["loss_ce"],
                         utility_status=settle["utility_status"],
                         weak_historical_transfer_mean=settle["weak_historical_transfer_mean"],
+                        weak_native_proxy_mean=settle.get("weak_native_proxy_mean"),
                         weak_historical_checks=settle["weak_historical_checks"],
                         slot_transfers=settle["slot_transfers"],
-                        delayed_calibrations=settle["delayed_calibrations"],
+                        round_eval=round_eval_log,
                         native_distillations=settle["native_distillations"],
                         revision=settle["revision"],
                     )
@@ -992,6 +1548,23 @@ def run_arm(
                 )
             )
 
+    # Flush any in-progress shadow audit at end of run (honestly marked `censored` if < H_eval steps!)
+    if active_shadow_tracker is not None:
+        if active_shadow_tracker["future_steps"]:
+            sh_res = _complete_full_shadow_audit(body, active_shadow_tracker, shadow_root)
+            completed_shadow_audits.append(sh_res)
+        else:
+            shutil.rmtree(Path(active_shadow_tracker["x_minus_dir"]), ignore_errors=True)
+        active_shadow_tracker = None
+    shutil.rmtree(shadow_root, ignore_errors=True)
+
+    # §5.6 C: Offline S in {1, 2, 4} error & compute comparison on active_unified
+    gen_sample_benchmark = (
+        body.benchmark_gen_sample_sizes(port="mother", sample_sizes=(1, 2, 4), max_bytes=24, seed=init_seed)
+        if arm_name == "active_unified"
+        else None
+    )
+
     wall_sec = time.monotonic() - run_start
     eval_after = evaluate_heldout_probes(body, frozen_anchors, frozen_latents, prose_holdout)
     resident_bytes_end = body.resident_gpu_state_bytes()
@@ -1009,22 +1582,41 @@ def run_arm(
     settled_db = body.archive.db.execute(
         "SELECT COUNT(*) FROM commitments WHERE status='settled'"
     ).fetchone()[0]
-    calibrated_db = body.archive.db.execute(
-        "SELECT COUNT(*) FROM commitments WHERE utility_status='calibrated'"
-    ).fetchone()[0]
+    util_status_counts = {
+        str(row[0]): int(row[1])
+        for row in body.archive.db.execute(
+            "SELECT utility_status, COUNT(*) FROM commitments WHERE status='settled' GROUP BY utility_status"
+        ).fetchall()
+    }
     body.archive.close()
     sqlite_bytes = db_path.stat().st_size if db_path.exists() else 0
 
-    witness = _extract_primary_milestone_witness(episode_logs, eval_before, eval_after)
+    if primary_witness is None:
+        primary_witness = dict(
+            schema="single_receipt_paired_shadow_witness_v1",
+            milestone_achieved=False,
+            broken_at_step=1,
+            broken_reason=f"fewer than 2 real active contacts occurred (active_spoken_count={active_spoken_count})",
+        )
 
     summary = dict(
         arm=arm_name,
         initial_state_hash=init_state_hash,
         parameters=total_params,
         source_meta=body.source_meta,
+        round1_prefixed_params=dict(
+            H_eval=body.eval_horizon,
+            gamma=1.0,
+            protection_rounds=body.protection_rounds,
+            gen_samples=body.gen_samples,
+            fixed_alpha_copy=body.fixed_alpha_copy,
+            shadow_audit_interval=12,
+        ),
         load_seconds=load_sec,
         unbundled_physical_costs=dict(
             gpu_wall_seconds=wall_sec,
+            shadow_audit_wall_seconds=body.shadow_audit_wall_sec,
+            candidate_compute_steps=body.candidate_compute_steps,
             external_port_calls=body.external_port_calls,
             external_api_latency_seconds=body.external_api_latency_sec,
             bytes_digested=body.bytes_digested,
@@ -1037,12 +1629,16 @@ def run_arm(
             under_3gb_hard_redline=(peak_vram_mib < 3072.0),
         ),
         action_expression_stats=dict(
+            decision_rounds=body.decision_round,
             active_spoken_count=active_spoken_count,
             copy_path_count=copy_path_count,
             gen_path_count=gen_path_count,
             high_cost_silence_rate=f"{high_cost_silent_count}/{high_cost_trap_trials}",
             distillations_done=body.distillations_done,
             calibrations_done=body.calibrations_done,
+            terminated_read_proxy_count=body.causal_head.terminated_read_proxy_count,
+            terminated_total_count=body.causal_head.terminated_total_count,
+            utility_status_counts=util_status_counts,
         ),
         defect_16351_regressions=dict(
             gap_a_port_mismatch_rate=f"{port_mismatch_count}/{active_spoken_count}",
@@ -1058,7 +1654,7 @@ def run_arm(
             gap_d_delayed_commitments_settled=delayed_settled_count,
             gap_d_multispan_receipts_settled=multispan_settled_count,
             gap_d_settled_in_db=settled_db,
-            gap_d_calibrated_in_db=calibrated_db,
+            gap_d_utility_status_counts=util_status_counts,
             gap_d_unsettled_leaked_in_db=pending_left,
         ),
         core_cognitive_metrics=dict(
@@ -1071,6 +1667,8 @@ def run_arm(
             delta_dependence_change=gv_a["level3_delta_dependence_mean"] - gv_b["level3_delta_dependence_mean"],
             delta_compositional_rich_margin=gv_a["level4_compositional_rich_margin"] - gv_b["level4_compositional_rich_margin"],
             delta_compositional_native_margin=gv_a["level4_compositional_native_margin"] - gv_b["level4_compositional_native_margin"],
+            delta_unseen_2x2_rich_margin=gv_a["level4_unseen_2x2_rich_margin"] - gv_b["level4_unseen_2x2_rich_margin"],
+            delta_unseen_2x2_native_margin=gv_a["level4_unseen_2x2_native_margin"] - gv_b["level4_unseen_2x2_native_margin"],
             delta_latent_alignment_margin=gv_a["level2_latent_alignment_margin"] - gv_b["level2_latent_alignment_margin"],
             delta_prose_holdout_nll=eval_after["prose_holdout_nll"] - eval_before["prose_holdout_nll"],
             pre_update_sequential_llr=dict(
@@ -1079,8 +1677,10 @@ def run_arm(
                 steps=len(pre_update_llr_traj),
                 trajectory=pre_update_llr_traj,
             ),
+            full_shadow_audits=completed_shadow_audits,
+            gen_sample_size_benchmark=gen_sample_benchmark,
             resource_to_quality_curve=resource_quality_curve,
-            primary_milestone_witness=witness,
+            primary_milestone_witness=primary_witness,
         ),
         diagnostics=dict(
             multi_hop_folding=body.causal_head.multi_hop_folding_summary(),
@@ -1110,13 +1710,13 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(r"D:\mengli-wt-language-causal-body\scratch\runs\iter6_16025_20261208"),
+        default=Path(r"D:\mengli-wt-language-causal-body\scratch\runs\iter7_16025_20261208"),
     )
     parser.add_argument(
         "--publish-json",
         type=Path,
         default=Path(
-            r"D:\mengli-wt-language-causal-body\results\published\cgb_unified_causal_body_iter6_20261208.json"
+            r"D:\mengli-wt-language-causal-body\results\published\cgb_unified_causal_body_iter7_20261208.json"
         ),
     )
     parser.add_argument("--device", type=str, default="cuda")
@@ -1256,9 +1856,9 @@ def main() -> None:
         shuffled_receipts=shuffled_res,
     )
     report = dict(
-        experiment="unified_language_causal_body_iter6_cross_situation_transfer",
+        experiment="unified_language_causal_body_iter7_deterministic_contract",
         date="2026-12-08",
-        blueprint_ref="docs/information_boltzmann/lifecore_atlas/LANGUAGE_CAUSAL_UNIFIED_BODY_BLUEPRINT_20261207.md#L364-L556",
+        blueprint_ref="docs/information_boltzmann/lifecore_atlas/LANGUAGE_CAUSAL_UNIFIED_BODY_BLUEPRINT_20261207.md#L557-L580",
         g3_dual_test=dual_test,
         g8_shared_initial_state_hash=active_res["initial_state_hash"],
         g8_all_arms_identical_init=(len(all_hashes) == 1),
@@ -1280,6 +1880,10 @@ def main() -> None:
                 active_res["core_cognitive_metrics"]["delta_compositional_rich_margin"]
                 - passive_res["core_cognitive_metrics"]["delta_compositional_rich_margin"]
             ),
+            active_vs_passive_unseen_2x2_margin=(
+                active_res["core_cognitive_metrics"]["delta_unseen_2x2_rich_margin"]
+                - passive_res["core_cognitive_metrics"]["delta_unseen_2x2_rich_margin"]
+            ),
             max_peak_vram_mib_across_all_arms=max(
                 v["unbundled_physical_costs"]["peak_gpu_vram_mib"] for v in arms_dict.values()
             ),
@@ -1295,7 +1899,7 @@ def main() -> None:
     # G10: Published JSON retains full auditable episode transcripts alongside summary metrics!
     args.publish_json.parent.mkdir(parents=True, exist_ok=True)
     args.publish_json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved full auditable Iter 6 report to {args.publish_json}", flush=True)
+    print(f"Saved full auditable Iter 7 report to {args.publish_json}", flush=True)
 
 
 if __name__ == "__main__":

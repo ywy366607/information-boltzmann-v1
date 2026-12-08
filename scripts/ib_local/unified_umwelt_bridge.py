@@ -142,6 +142,7 @@ class UnifiedUmweltBridge:
         if self.vitals_path is not None:
             self.vitals_path.parent.mkdir(parents=True, exist_ok=True)
         self.transcript: list[tuple[str, str]] = []
+        self.mother_transcript: list[tuple[str, str]] = []
         self.turn_count: int = 0
         self.ct_beats: list[dict] = []
 
@@ -418,7 +419,8 @@ class UnifiedUmweltBridge:
                     )
 
                 try:
-                    delivered = self.dsh_mother.reply(list(self.transcript), on_speech=_on_speech)
+                    self.mother_transcript.append(("child", child_text))
+                    delivered = self.dsh_mother.reply(list(self.mother_transcript), on_speech=_on_speech)
                     step_id = self.dsh_mother.pending["step_id"] if self.dsh_mother.pending else f"step:{act.action_id}"
                     self.dsh_mother.commit_turn()
                     self.body.external_api_latency_sec += time.monotonic() - t_api
@@ -446,19 +448,25 @@ class UnifiedUmweltBridge:
                     receipt_text = delivered
                     self.transcript.append(("mother", delivered))
                     self.transcript = self.transcript[-16:]
+                    self.mother_transcript.append(("mother", delivered))
+                    self.mother_transcript = self.mother_transcript[-16:]
                     delivery_status = "delivered_dsh_mother"
                     responder_source = f"dsh_mother:{self.dsh_mother.policy}:{self.dsh_mother.settings.get('model')}"
-                except DeliveryUnconfirmed:
+                except DeliveryUnconfirmed as exc:
+                    if self.mother_transcript and self.mother_transcript[-1][0] == "child":
+                        self.mother_transcript.pop()
                     # V13 honest offline veto — never fabricate DO or retry half-streamed turn!
                     self.host.port_registry.record_outcome("mother", delivered=False)
                     self.host.set_port_presence("mother", False)
                     delivery_status = "mother_offline_veto"
-                    responder_source = "dsh_mother_delivery_unconfirmed"
-                except Exception:
+                    responder_source = f"dsh_mother_delivery_unconfirmed:{exc}"
+                except Exception as exc:
+                    if self.mother_transcript and self.mother_transcript[-1][0] == "child":
+                        self.mother_transcript.pop()
                     self.host.port_registry.record_outcome("mother", delivered=False)
                     self.host.set_port_presence("mother", False)
                     delivery_status = "mother_offline_veto"
-                    responder_source = "dsh_mother_error"
+                    responder_source = f"dsh_mother_error:{exc}"
             elif act.port == "mother" and self.mother_responder is not None:
                 spans: list[str] | None = None
                 try:

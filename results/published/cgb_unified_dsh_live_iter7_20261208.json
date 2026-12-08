@@ -1,0 +1,1877 @@
+{
+  "experiment": "unified_language_causal_body_iter7_dsh_live_slice",
+  "date": "2026-12-08",
+  "dsh_health": {
+    "status": "ready",
+    "service": "mengli-dsh",
+    "tools_enabled": false
+  },
+  "branch_id": "mengli-unified-iter7-live-v2-20261208",
+  "policy": "umwelt_mother_v3_en",
+  "dsh_settings": {
+    "model": "deepseek-flash",
+    "temperature": 1.0,
+    "max_tokens": 4096,
+    "context_tokens": 65536,
+    "headroom_tokens": 2048,
+    "retain_tokens": 6144,
+    "summary_tokens": 1024
+  },
+  "initial_state_hash": "778736cf3417f054ab42e1da6444b4339f10c1293d2aadf9f622c1ae93949910",
+  "load_seconds": 10.23399999999674,
+  "wall_seconds": 347.70300000000134,
+  "rounds_completed": 12,
+  "mother_api_calls": 6,
+  "dsh_turn_count": 6,
+  "dsh_usage_totals": {
+    "reply_usage": {
+      "prompt_tokens": 5078,
+      "completion_tokens": 343,
+      "cache_hit_tokens": 4096,
+      "cache_miss_tokens": 982,
+      "total_tokens": 5421
+    },
+    "summary_usage": null,
+    "source_counts": {
+      "api": 5,
+      "local": 1,
+      "shared": 0
+    },
+    "api_calls": 5,
+    "failures": 0
+  },
+  "dsh_checkpoint_ref": {
+    "session_id": "mengli-2cad447b-2dd2-472b-940c-4e8b06d112ad",
+    "turn_end_seq": 50,
+    "assistant_seq": 48,
+    "result_seq": 50,
+    "summary_version": 0
+  },
+  "unbundled_physical_costs": {
+    "gpu_wall_seconds": 347.70300000000134,
+    "external_port_calls": 12,
+    "external_api_latency_seconds": 123.9220000000023,
+    "candidate_compute_steps": 532,
+    "bytes_digested": 6185,
+    "optimizer_updates": 44,
+    "peak_gpu_vram_mib": 986.87890625,
+    "resident_gpu_state_bytes_start": 19040469,
+    "resident_gpu_state_bytes_end": 19040469,
+    "o1_exact_byte_invariance": true,
+    "under_3gb_hard_redline": true
+  },
+  "archive_summary": {
+    "sqlite_integrity": "ok",
+    "utility_status_counts": {
+      "pending_utility": 12
+    },
+    "unsettled_dsh_commits": 0,
+    "terminated_read_proxy_count": 0,
+    "terminated_total_count": 0
+  },
+  "exports": {
+    "metrics_jsonl": "D:\\mengli-wt-language-causal-body\\scratch\\runs\\iter7_dsh_live_20261208\\metrics.jsonl",
+    "body_ct_trace": "D:\\mengli-wt-language-causal-body\\scratch\\runs\\iter7_dsh_live_20261208\\body_ct_trace.json",
+    "life_card_json": "D:\\mengli-wt-language-causal-body\\scratch\\runs\\iter7_dsh_live_20261208\\life_card.json",
+    "snapshot_pt": "D:\\mengli-wt-language-causal-body\\scratch\\runs\\iter7_dsh_live_20261208\\unified_dsh_last.pt",
+    "snapshot_sha256": "51a742442e2d333c453337f50cab639bf74c708bf1ddba79cffc3dfa2e833b41"
+  },
+  "life_card": {
+    "schema": 1,
+    "branch_id": "mengli-unified-iter7-live-v2-20261208",
+    "identity": {
+      "individual_id": "mengli-unified-16025",
+      "body_schema": "unified_causal_body_v2"
+    },
+    "age": {
+      "cycles": 12,
+      "ticks": 467
+    },
+    "source": {
+      "checkpoint": "D:\\mengli-wt-language-causal-body\\scratch\\runs\\iter7_dsh_live_20261208\\unified_dsh_last.pt",
+      "cycle": 12,
+      "sha256": "51a742442e2d333c453337f50cab639bf74c708bf1ddba79cffc3dfa2e833b41"
+    },
+    "mother": {
+      "policy": "umwelt_mother_v3_en",
+      "checkpoint_ref": {
+        "session_id": "mengli-2cad447b-2dd2-472b-940c-4e8b06d112ad",
+        "turn_end_seq": 50,
+        "assistant_seq": 48,
+        "result_seq": 50,
+        "summary_version": 0
+      },
+      "turn_count": 6
+    }
+  },
+  "turns": [
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 1,
+      "turn": 1,
+      "tick": 68,
+      "wall_ms": 32406.0,
+      "bytes_digested": 1071,
+      "full_cost_spent": 0.20094,
+      "spoke": true,
+      "path_kind": "gen",
+      "alpha_copy": 0.5,
+      "selected_port": "mother",
+      "utterance": "Batives from Age",
+      "receipt": "The bats come out at dusk. Mother bats leave the roost to hunt insects, and the young bats stay behind, crowded together for warmth. When a mother returns, she finds her own pup among hundreds — by its voice. Each pup has its own call, and she answers it.",
+      "delivery_status": "delivered_dsh_mother",
+      "responder_source": "dsh_mother:umwelt_mother_v3_en:deepseek-flash",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.0621580146253109,
+      "read_transfer_mean": -1.5497207641601562e-06,
+      "delta_dependence": 0.014051079750061035,
+      "nonlinear_protected_drift": 0.0,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.08686,
+      "folding": {
+        "reentry_calls": 47,
+        "mean_effective_hops": 1.6382978723404256,
+        "hops_saved_ratio": 0.45390070921985815
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "Batives from Age",
+        "mother_reply": "The bats come out at dusk. Mother bats leave the roost to hunt insects, and the young bats stay behind, crowded together for warmth. When a mother returns, she finds her own pup among hundreds — by its voice. Each pup has its own call, and she answers it.",
+        "mother_harness": {
+          "source": "local",
+          "api_usage": null,
+          "cached_usage": {
+            "prompt_tokens": 786,
+            "completion_tokens": 58,
+            "cache_hit_tokens": 640,
+            "cache_miss_tokens": 146,
+            "total_tokens": 844
+          },
+          "summary_usage": null,
+          "request_key": "ddb70969ede30b829af0fab49200a680f8fb0f27394e28b1c9a3909cedee772a",
+          "summary_request_keys": [],
+          "latency_seconds": 4.039999999804422e-05,
+          "meter": {
+            "total_tokens": 941,
+            "surface_tokens": 941,
+            "baseline": "estimated",
+            "heuristic": true,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "summary_calls": [],
+          "reply_usage": null,
+          "provider_hit_rate": null
+        }
+      },
+      "decision_round": 1,
+      "round_eval": null
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 2,
+      "turn": 2,
+      "tick": 74,
+      "wall_ms": 13203.0,
+      "bytes_digested": 1252,
+      "full_cost_spent": 0.33972,
+      "spoke": true,
+      "path_kind": "gen",
+      "alpha_copy": 0.5,
+      "selected_port": "book",
+      "utterance": "Note: 164 Prization",
+      "receipt": "See how still it is! We will go to see Tom and his top.",
+      "delivery_status": "delivered_book",
+      "responder_source": "local_real_bookshelf",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.1020849272608757,
+      "read_transfer_mean": 0.0015253424644470215,
+      "delta_dependence": 0.0019354820251464844,
+      "nonlinear_protected_drift": 0.0002238750457763672,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.1695,
+      "folding": {
+        "reentry_calls": 99,
+        "mean_effective_hops": 1.6464646464646464,
+        "hops_saved_ratio": 0.4511784511784511
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "Note: 164 Prization",
+        "mother_reply": null,
+        "mother_harness": null
+      },
+      "decision_round": 2,
+      "round_eval": null
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 3,
+      "turn": 3,
+      "tick": 79,
+      "wall_ms": 16375.0,
+      "bytes_digested": 1370,
+      "full_cost_spent": 0.48963,
+      "spoke": true,
+      "path_kind": "copy",
+      "alpha_copy": 0.5,
+      "selected_port": "tool",
+      "utterance": "hot now",
+      "receipt": "Calculator ready: provide an arithmetic expression such as 3 * 4 + 2.",
+      "delivery_status": "delivered_tool",
+      "responder_source": "local_safe_calculator",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.1283797323703766,
+      "read_transfer_mean": -0.00017601251602172852,
+      "delta_dependence": -0.005782961845397949,
+      "nonlinear_protected_drift": 0.0006080865859985352,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.12842,
+      "folding": {
+        "reentry_calls": 162,
+        "mean_effective_hops": 1.617283950617284,
+        "hops_saved_ratio": 0.4609053497942387
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "hot now",
+        "mother_reply": null,
+        "mother_harness": null
+      },
+      "decision_round": 3,
+      "round_eval": {
+        "decision_round": 3,
+        "slot_transfers": [
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 2849,
+            "transfer_gain": -0.0011603832244873047,
+            "struct_shift": 0.002131218323484063,
+            "read_credit_mean": 0.001374013489112258,
+            "is_independent_future": true,
+            "field_pos": 0,
+            "loss_with": 1.8420101404190063,
+            "loss_without": 1.840849757194519,
+            "directional_shift": 0.00039401708636432886,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 2196,
+            "transfer_gain": -0.0009742975234985352,
+            "struct_shift": 0.0021268639247864485,
+            "read_credit_mean": -0.003218163037672639,
+            "is_independent_future": true,
+            "field_pos": 1,
+            "loss_with": 1.8420101404190063,
+            "loss_without": 1.8410358428955078,
+            "directional_shift": 0.0004251441569067538,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 2470,
+            "transfer_gain": -0.001227736473083496,
+            "struct_shift": 0.0022772466763854027,
+            "read_credit_mean": 0.03394864872097969,
+            "is_independent_future": true,
+            "field_pos": 2,
+            "loss_with": 1.8420101404190063,
+            "loss_without": 1.8407824039459229,
+            "directional_shift": 0.0004175156936980784,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 4071,
+            "transfer_gain": -0.0011749267578125,
+            "struct_shift": 0.0021310909651219845,
+            "read_credit_mean": -0.002995110582560301,
+            "is_independent_future": true,
+            "field_pos": 3,
+            "loss_with": 1.8420101404190063,
+            "loss_without": 1.8408352136611938,
+            "directional_shift": 0.00035266406484879553,
+            "margin_shift": null
+          }
+        ],
+        "mounted_slots": [
+          127,
+          196,
+          206,
+          236,
+          441,
+          444,
+          460,
+          631,
+          773,
+          819,
+          1345,
+          1461,
+          1862,
+          2171,
+          2196,
+          2314,
+          2382,
+          2462,
+          2470,
+          2493,
+          2788,
+          2829,
+          2849,
+          2991,
+          3000,
+          3308,
+          3439,
+          3725,
+          3787,
+          3806,
+          3996,
+          4071
+        ],
+        "measured_slots": [
+          2196,
+          2470,
+          2849,
+          4071
+        ],
+        "advanced_count": 2,
+        "newly_terminated_read_proxy": [],
+        "newly_censored": [],
+        "read_proxy_calibrations": []
+      }
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 4,
+      "turn": 4,
+      "tick": 159,
+      "wall_ms": 44703.0,
+      "bytes_digested": 2243,
+      "full_cost_spent": 0.67709,
+      "spoke": true,
+      "path_kind": "gen",
+      "alpha_copy": 0.5,
+      "selected_port": "mother",
+      "utterance": "For something about $36, plast a.",
+      "receipt": "Thirty-six dollars buys a plastic bat house — a small wooden or plastic box with a narrow slot at the bottom, meant to be screwed high on a wall or pole. Bats like it tight and dark, so the slot should be only about three-quarters of an inch wide. Mount it twelve to fifteen feet up, facing south or southeast so the sun warms it.",
+      "delivery_status": "delivered_dsh_mother",
+      "responder_source": "dsh_mother:umwelt_mother_v3_en:deepseek-flash",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.13437043130397797,
+      "read_transfer_mean": -0.0005181431770324707,
+      "delta_dependence": 0.0630255937576294,
+      "nonlinear_protected_drift": 0.0005807876586914062,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.20994,
+      "folding": {
+        "reentry_calls": 230,
+        "mean_effective_hops": 1.608695652173913,
+        "hops_saved_ratio": 0.46376811594202894
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "For something about $36, plast a.",
+        "mother_reply": "Thirty-six dollars buys a plastic bat house — a small wooden or plastic box with a narrow slot at the bottom, meant to be screwed high on a wall or pole. Bats like it tight and dark, so the slot should be only about three-quarters of an inch wide. Mount it twelve to fifteen feet up, facing south or southeast so the sun warms it.",
+        "mother_harness": {
+          "source": "api",
+          "api_usage": {
+            "prompt_tokens": 857,
+            "completion_tokens": 75,
+            "cache_hit_tokens": 640,
+            "cache_miss_tokens": 217,
+            "total_tokens": 932
+          },
+          "cached_usage": null,
+          "summary_usage": null,
+          "request_key": "b0fe533c59a91dd45cb4d8c2efe02f58c6ba26b1074aa68d523fdb8470f166ab",
+          "summary_request_keys": [],
+          "latency_seconds": 1.230806099999987,
+          "meter": {
+            "total_tokens": 1049,
+            "surface_tokens": 1049,
+            "baseline": "estimated",
+            "heuristic": true,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "summary_calls": [],
+          "reply_usage": {
+            "prompt_tokens": 857,
+            "completion_tokens": 75,
+            "cache_hit_tokens": 640,
+            "cache_miss_tokens": 217,
+            "total_tokens": 932
+          },
+          "provider_hit_rate": 0.7467911318553092
+        }
+      },
+      "decision_round": 4,
+      "round_eval": {
+        "decision_round": 4,
+        "slot_transfers": [
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 1145,
+            "transfer_gain": -0.00237274169921875,
+            "struct_shift": 0.0024983249604701996,
+            "read_credit_mean": 0.004654175601899624,
+            "is_independent_future": true,
+            "field_pos": 0,
+            "loss_with": 1.7857681512832642,
+            "loss_without": 1.7833954095840454,
+            "directional_shift": 0.00041287741623818874,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 2961,
+            "transfer_gain": -0.0020689964294433594,
+            "struct_shift": 0.0023391959257423878,
+            "read_credit_mean": -0.0010344982147216797,
+            "is_independent_future": true,
+            "field_pos": 1,
+            "loss_with": 1.7857681512832642,
+            "loss_without": 1.7836991548538208,
+            "directional_shift": 0.0005176331615075469,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 2844,
+            "transfer_gain": -0.0022068023681640625,
+            "struct_shift": 0.002609517425298691,
+            "read_credit_mean": -0.0007396205328404903,
+            "is_independent_future": true,
+            "field_pos": 2,
+            "loss_with": 1.7857681512832642,
+            "loss_without": 1.7835613489151,
+            "directional_shift": 0.000598871789406985,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 1123,
+            "transfer_gain": -0.002175569534301758,
+            "struct_shift": 0.0023528544697910547,
+            "read_credit_mean": 0.009176870808005333,
+            "is_independent_future": true,
+            "field_pos": 3,
+            "loss_with": 1.7857681512832642,
+            "loss_without": 1.7835925817489624,
+            "directional_shift": 0.00048360065557062626,
+            "margin_shift": null
+          }
+        ],
+        "mounted_slots": [
+          0,
+          228,
+          536,
+          939,
+          1015,
+          1123,
+          1126,
+          1145,
+          1288,
+          1292,
+          1487,
+          1715,
+          1763,
+          1834,
+          2202,
+          2355,
+          2524,
+          2646,
+          2684,
+          2844,
+          2961,
+          3115,
+          3189,
+          3296,
+          3361,
+          3393,
+          3483,
+          3505,
+          3675,
+          3786,
+          4000,
+          4045
+        ],
+        "measured_slots": [
+          1123,
+          1145,
+          2844,
+          2961
+        ],
+        "advanced_count": 3,
+        "newly_terminated_read_proxy": [],
+        "newly_censored": [],
+        "read_proxy_calibrations": []
+      }
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 5,
+      "turn": 5,
+      "tick": 223,
+      "wall_ms": 33703.0,
+      "bytes_digested": 2881,
+      "full_cost_spent": 0.82137,
+      "spoke": true,
+      "path_kind": "copy",
+      "alpha_copy": 0.5,
+      "selected_port": "mother",
+      "utterance": "out get",
+      "receipt": "The bats fly out at dusk — they leave the roost, not come in. The mother goes out to hunt; the pup stays in. When she gets back, she calls, and the pup answers. Out and back: two different directions, and the call is what joins them up again.",
+      "delivery_status": "delivered_dsh_mother",
+      "responder_source": "dsh_mother:umwelt_mother_v3_en:deepseek-flash",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.13752853870391846,
+      "read_transfer_mean": -0.0008824467658996582,
+      "delta_dependence": 0.04230821132659912,
+      "nonlinear_protected_drift": 0.00048035383224487305,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.16416,
+      "folding": {
+        "reentry_calls": 289,
+        "mean_effective_hops": 1.6159169550173011,
+        "hops_saved_ratio": 0.461361014994233
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 3,
+            "successes": 3,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.8
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "out get",
+        "mother_reply": "The bats fly out at dusk — they leave the roost, not come in. The mother goes out to hunt; the pup stays in. When she gets back, she calls, and the pup answers. Out and back: two different directions, and the call is what joins them up again.",
+        "mother_harness": {
+          "source": "api",
+          "api_usage": {
+            "prompt_tokens": 938,
+            "completion_tokens": 60,
+            "cache_hit_tokens": 768,
+            "cache_miss_tokens": 170,
+            "total_tokens": 998
+          },
+          "cached_usage": null,
+          "summary_usage": null,
+          "request_key": "3b441959eba07706c410d25f6e58e8fc547f25e720bf75fde3b8e13acb41196e",
+          "summary_request_keys": [],
+          "latency_seconds": 1.2823264999999664,
+          "meter": {
+            "total_tokens": 1128,
+            "surface_tokens": 1128,
+            "baseline": "estimated",
+            "heuristic": true,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "summary_calls": [],
+          "reply_usage": {
+            "prompt_tokens": 1795,
+            "completion_tokens": 135,
+            "cache_hit_tokens": 1408,
+            "cache_miss_tokens": 387,
+            "total_tokens": 1930
+          },
+          "provider_hit_rate": 0.7844011142061281
+        }
+      },
+      "decision_round": 5,
+      "round_eval": null
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 6,
+      "turn": 6,
+      "tick": 229,
+      "wall_ms": 15594.0,
+      "bytes_digested": 3074,
+      "full_cost_spent": 0.94434,
+      "spoke": true,
+      "path_kind": "copy",
+      "alpha_copy": 0.5,
+      "selected_port": "book",
+      "utterance": "she",
+      "receipt": "Bess is so big, I think she should walk up the hill.",
+      "delivery_status": "delivered_book",
+      "responder_source": "local_real_bookshelf",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.15896981954574585,
+      "read_transfer_mean": -0.00019669532775878906,
+      "delta_dependence": 0.005007505416870117,
+      "nonlinear_protected_drift": 0.0003985166549682617,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.21426,
+      "folding": {
+        "reentry_calls": 351,
+        "mean_effective_hops": 1.621082621082621,
+        "hops_saved_ratio": 0.45963912630579296
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 3,
+            "successes": 3,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.8
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "she",
+        "mother_reply": null,
+        "mother_harness": null
+      },
+      "decision_round": 6,
+      "round_eval": null
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 7,
+      "turn": 7,
+      "tick": 288,
+      "wall_ms": 34266.0,
+      "bytes_digested": 3645,
+      "full_cost_spent": 1.08537,
+      "spoke": true,
+      "path_kind": "gen",
+      "alpha_copy": 0.5,
+      "selected_port": "mother",
+      "utterance": "Not",
+      "receipt": "The pup does not go out. It stays in the roost while the mother flies out to hunt. When she comes back, she calls — and the pup answers, so she finds it among the hundreds. Without the call, she could not pick her own pup out.",
+      "delivery_status": "delivered_dsh_mother",
+      "responder_source": "dsh_mother:umwelt_mother_v3_en:deepseek-flash",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.23199547827243805,
+      "read_transfer_mean": -0.00032198429107666016,
+      "delta_dependence": 0.046053171157836914,
+      "nonlinear_protected_drift": 0.00039756298065185547,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.19804,
+      "folding": {
+        "reentry_calls": 418,
+        "mean_effective_hops": 1.6172248803827751,
+        "hops_saved_ratio": 0.4609250398724083
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 4,
+            "successes": 4,
+            "failures": 0,
+            "unexplored_mass": 0.4472135954999579,
+            "reliability": 0.8333333333333334
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.7071067811865475,
+            "reliability": 0.6666666666666666
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "Not",
+        "mother_reply": "The pup does not go out. It stays in the roost while the mother flies out to hunt. When she comes back, she calls — and the pup answers, so she finds it among the hundreds. Without the call, she could not pick her own pup out.",
+        "mother_harness": {
+          "source": "api",
+          "api_usage": {
+            "prompt_tokens": 1003,
+            "completion_tokens": 55,
+            "cache_hit_tokens": 768,
+            "cache_miss_tokens": 235,
+            "total_tokens": 1058
+          },
+          "cached_usage": null,
+          "summary_usage": null,
+          "request_key": "6d165b7cce5d55913709e2e124a237c6876f421b35611e18d993ac3f83b1fff4",
+          "summary_request_keys": [],
+          "latency_seconds": 1.4148234999999987,
+          "meter": {
+            "total_tokens": 1202,
+            "surface_tokens": 1202,
+            "baseline": "estimated",
+            "heuristic": true,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "summary_calls": [],
+          "reply_usage": {
+            "prompt_tokens": 2798,
+            "completion_tokens": 190,
+            "cache_hit_tokens": 2176,
+            "cache_miss_tokens": 622,
+            "total_tokens": 2988
+          },
+          "provider_hit_rate": 0.777698355968549
+        }
+      },
+      "decision_round": 7,
+      "round_eval": {
+        "decision_round": 7,
+        "slot_transfers": [
+          {
+            "updated": true,
+            "action_id": "act:225:760a2cc153",
+            "slot": 1179,
+            "transfer_gain": 0.00019299983978271484,
+            "struct_shift": 0.0015651666326448321,
+            "read_credit_mean": 9.649991989135742e-05,
+            "is_independent_future": true,
+            "field_pos": 0,
+            "loss_with": 1.7748552560806274,
+            "loss_without": 1.7750482559204102,
+            "directional_shift": 0.0001539537770440802,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": "act:161:3138dbe4a5",
+            "slot": 3737,
+            "transfer_gain": 0.00016987323760986328,
+            "struct_shift": 0.0017871069721877575,
+            "read_credit_mean": -0.00015445458120666444,
+            "is_independent_future": true,
+            "field_pos": 2,
+            "loss_with": 1.7748552560806274,
+            "loss_without": 1.7750251293182373,
+            "directional_shift": 0.00023111622431315482,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 376,
+            "transfer_gain": 0.00017559528350830078,
+            "struct_shift": 0.0015375344082713127,
+            "read_credit_mean": -1.0075316822621971e-05,
+            "is_independent_future": true,
+            "field_pos": 1,
+            "loss_with": 1.7748552560806274,
+            "loss_without": 1.7750308513641357,
+            "directional_shift": 0.00015042177983559668,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 1424,
+            "transfer_gain": 2.9087066650390625e-05,
+            "struct_shift": 0.0016894206637516618,
+            "read_credit_mean": 0.025922784581780434,
+            "is_independent_future": true,
+            "field_pos": 3,
+            "loss_with": 1.7748552560806274,
+            "loss_without": 1.7748843431472778,
+            "directional_shift": 5.840747326146811e-05,
+            "margin_shift": null
+          }
+        ],
+        "mounted_slots": [
+          7,
+          376,
+          705,
+          718,
+          1123,
+          1179,
+          1363,
+          1424,
+          1563,
+          1710,
+          1921,
+          1994,
+          2007,
+          2240,
+          2386,
+          2388,
+          2646,
+          2684,
+          2818,
+          2930,
+          3109,
+          3112,
+          3363,
+          3429,
+          3459,
+          3489,
+          3502,
+          3554,
+          3628,
+          3737,
+          3843,
+          4045
+        ],
+        "measured_slots": [
+          376,
+          1179,
+          1424,
+          3737
+        ],
+        "advanced_count": 6,
+        "newly_terminated_read_proxy": [],
+        "newly_censored": [],
+        "read_proxy_calibrations": []
+      }
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 8,
+      "turn": 8,
+      "tick": 294,
+      "wall_ms": 21656.0,
+      "bytes_digested": 3839,
+      "full_cost_spent": 1.22681,
+      "spoke": true,
+      "path_kind": "gen",
+      "alpha_copy": 0.5,
+      "selected_port": "tool",
+      "utterance": "What do what the",
+      "receipt": "Calculator ready: provide an arithmetic expression such as 3 * 4 + 2.",
+      "delivery_status": "delivered_tool",
+      "responder_source": "local_safe_calculator",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.21944420039653778,
+      "read_transfer_mean": 0.0013442635536193848,
+      "delta_dependence": 0.00028705596923828125,
+      "nonlinear_protected_drift": 0.00022935867309570312,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.26791,
+      "folding": {
+        "reentry_calls": 481,
+        "mean_effective_hops": 1.6195426195426195,
+        "hops_saved_ratio": 0.46015246015246014
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 4,
+            "successes": 4,
+            "failures": 0,
+            "unexplored_mass": 0.4472135954999579,
+            "reliability": 0.8333333333333334
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "What do what the",
+        "mother_reply": null,
+        "mother_harness": null
+      },
+      "decision_round": 8,
+      "round_eval": null
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 9,
+      "turn": 9,
+      "tick": 299,
+      "wall_ms": 22172.0,
+      "bytes_digested": 4085,
+      "full_cost_spent": 1.37274,
+      "spoke": true,
+      "path_kind": "gen",
+      "alpha_copy": 0.5,
+      "selected_port": "book",
+      "utterance": "Comus that screques no",
+      "receipt": "\"Kate, will you play with me?\" said James. \"We will dig in the sand with this little spade. That will be fine sport.\"",
+      "delivery_status": "delivered_book",
+      "responder_source": "local_real_bookshelf",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.16948668658733368,
+      "read_transfer_mean": -0.0031346678733825684,
+      "delta_dependence": -0.002550840377807617,
+      "nonlinear_protected_drift": 0.00026726722717285156,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.21418,
+      "folding": {
+        "reentry_calls": 549,
+        "mean_effective_hops": 1.615664845173042,
+        "hops_saved_ratio": 0.4614450516089861
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 4,
+            "successes": 4,
+            "failures": 0,
+            "unexplored_mass": 0.4472135954999579,
+            "reliability": 0.8333333333333334
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 3,
+            "successes": 3,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.8
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "Comus that screques no",
+        "mother_reply": null,
+        "mother_harness": null
+      },
+      "decision_round": 9,
+      "round_eval": {
+        "decision_round": 9,
+        "slot_transfers": [
+          {
+            "updated": true,
+            "action_id": "act:81:28e354265f",
+            "slot": 1422,
+            "transfer_gain": 0.0006593465805053711,
+            "struct_shift": 0.0012093416880816221,
+            "read_credit_mean": 6.539683818118647e-05,
+            "is_independent_future": true,
+            "field_pos": 30,
+            "loss_with": 1.4660595655441284,
+            "loss_without": 1.4667189121246338,
+            "directional_shift": 0.00020658658468164504,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 2144,
+            "transfer_gain": 0.00035071372985839844,
+            "struct_shift": 0.001190805691294372,
+            "read_credit_mean": 1.3024728104937822e-05,
+            "is_independent_future": true,
+            "field_pos": 0,
+            "loss_with": 1.4660595655441284,
+            "loss_without": 1.4664102792739868,
+            "directional_shift": 9.65344297583215e-05,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 3035,
+            "transfer_gain": 0.0005877017974853516,
+            "struct_shift": 0.00118698226287961,
+            "read_credit_mean": 0.0002938508987426758,
+            "is_independent_future": true,
+            "field_pos": 1,
+            "loss_with": 1.4660595655441284,
+            "loss_without": 1.4666472673416138,
+            "directional_shift": 0.00016556298942305148,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 2355,
+            "transfer_gain": 0.0007048845291137695,
+            "struct_shift": 0.001559974392876029,
+            "read_credit_mean": 0.062297847121953964,
+            "is_independent_future": true,
+            "field_pos": 2,
+            "loss_with": 1.4660595655441284,
+            "loss_without": 1.4667644500732422,
+            "directional_shift": 0.00012888626952189952,
+            "margin_shift": null
+          }
+        ],
+        "mounted_slots": [
+          29,
+          47,
+          421,
+          441,
+          632,
+          697,
+          1239,
+          1262,
+          1422,
+          1574,
+          1784,
+          1892,
+          2070,
+          2144,
+          2202,
+          2221,
+          2301,
+          2355,
+          2495,
+          2627,
+          3035,
+          3142,
+          3255,
+          3445,
+          3455,
+          3482,
+          3498,
+          3760,
+          3776,
+          3777,
+          3937,
+          4015
+        ],
+        "measured_slots": [
+          1422,
+          2144,
+          2355,
+          3035
+        ],
+        "advanced_count": 8,
+        "newly_terminated_read_proxy": [],
+        "newly_censored": [],
+        "read_proxy_calibrations": []
+      }
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 10,
+      "turn": 10,
+      "tick": 427,
+      "wall_ms": 62750.0,
+      "bytes_digested": 5476,
+      "full_cost_spent": 1.6141,
+      "spoke": true,
+      "path_kind": "gen",
+      "alpha_copy": 0.5,
+      "selected_port": "mother",
+      "utterance": "Suzzymety Research as: Clevel has also the crazi",
+      "receipt": "That's not quite in words yet, but I think you're reaching for something about how they tell each other apart — the research on mother bats finding their pups among hundreds. Cleveland? Maybe you mean the studies of bat colonies — how each pup's call is a little different, like a name.\n\nLet me try it again from the top. A mother bat comes back to a cave where hundreds of pups are hanging together, squeaking. She doesn't look for hers. She calls, and she listens. Hers answers, and only hers. Other mothers are calling too, all at once, in the dark.",
+      "delivery_status": "delivered_dsh_mother",
+      "responder_source": "dsh_mother:umwelt_mother_v3_en:deepseek-flash",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.13579894602298737,
+      "read_transfer_mean": -0.0003815293312072754,
+      "delta_dependence": 0.04057884216308594,
+      "nonlinear_protected_drift": 0.00025022029876708984,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.2489,
+      "folding": {
+        "reentry_calls": 619,
+        "mean_effective_hops": 1.6138933764135703,
+        "hops_saved_ratio": 0.46203554119547663
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 5,
+            "successes": 5,
+            "failures": 0,
+            "unexplored_mass": 0.4082482904638631,
+            "reliability": 0.8571428571428571
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 3,
+            "successes": 3,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.8
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "Suzzymety Research as: Clevel has also the crazi",
+        "mother_reply": "That's not quite in words yet, but I think you're reaching for something about how they tell each other apart — the research on mother bats finding their pups among hundreds. Cleveland? Maybe you mean the studies of bat colonies — how each pup's call is a little different, like a name.\n\nLet me try it again from the top. A mother bat comes back to a cave where hundreds of pups are hanging together, squeaking. She doesn't look for hers. She calls, and she listens. Hers answers, and only hers. Other mothers are calling too, all at once, in the dark.",
+        "mother_harness": {
+          "source": "api",
+          "api_usage": {
+            "prompt_tokens": 1076,
+            "completion_tokens": 123,
+            "cache_hit_tokens": 896,
+            "cache_miss_tokens": 180,
+            "total_tokens": 1199
+          },
+          "cached_usage": null,
+          "summary_usage": null,
+          "request_key": "af28bbfb1031f6a160f0c875f6f223896bafe0f54b36dde33e254cd3cac8ee52",
+          "summary_request_keys": [],
+          "latency_seconds": 1.9686735000000335,
+          "meter": {
+            "total_tokens": 1368,
+            "surface_tokens": 1368,
+            "baseline": "estimated",
+            "heuristic": true,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "summary_calls": [],
+          "reply_usage": {
+            "prompt_tokens": 3874,
+            "completion_tokens": 313,
+            "cache_hit_tokens": 3072,
+            "cache_miss_tokens": 802,
+            "total_tokens": 4187
+          },
+          "provider_hit_rate": 0.7929788332472896
+        }
+      },
+      "decision_round": 10,
+      "round_eval": {
+        "decision_round": 10,
+        "slot_transfers": [
+          {
+            "updated": true,
+            "action_id": "act:296:4a8328f4a2",
+            "slot": 2750,
+            "transfer_gain": -0.0006471872329711914,
+            "struct_shift": 0.002523202681913972,
+            "read_credit_mean": -0.0003235936164855957,
+            "is_independent_future": true,
+            "field_pos": 3,
+            "loss_with": 1.9170122146606445,
+            "loss_without": 1.9163650274276733,
+            "directional_shift": 0.0003746554721146822,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 3889,
+            "transfer_gain": -0.0006821155548095703,
+            "struct_shift": 0.0025591873563826084,
+            "read_credit_mean": -0.00019974837778136134,
+            "is_independent_future": true,
+            "field_pos": 0,
+            "loss_with": 1.9170122146606445,
+            "loss_without": 1.916330099105835,
+            "directional_shift": 0.00040514260763302445,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 273,
+            "transfer_gain": -0.0006206035614013672,
+            "struct_shift": 0.0028662008699029684,
+            "read_credit_mean": 0.012792830355465412,
+            "is_independent_future": true,
+            "field_pos": 1,
+            "loss_with": 1.9170122146606445,
+            "loss_without": 1.9163916110992432,
+            "directional_shift": 0.0004939050413668156,
+            "margin_shift": null
+          },
+          {
+            "updated": true,
+            "action_id": null,
+            "slot": 1249,
+            "transfer_gain": -0.0007966756820678711,
+            "struct_shift": 0.0028477946761995554,
+            "read_credit_mean": 0.015100937336683273,
+            "is_independent_future": true,
+            "field_pos": 2,
+            "loss_with": 1.9170122146606445,
+            "loss_without": 1.9162155389785767,
+            "directional_shift": 0.00047869462287053466,
+            "margin_shift": null
+          }
+        ],
+        "mounted_slots": [
+          233,
+          265,
+          273,
+          297,
+          460,
+          578,
+          827,
+          856,
+          917,
+          1144,
+          1249,
+          1357,
+          1791,
+          2031,
+          2099,
+          2494,
+          2584,
+          2590,
+          2734,
+          2750,
+          2835,
+          2900,
+          2941,
+          2984,
+          3204,
+          3206,
+          3207,
+          3495,
+          3548,
+          3886,
+          3889,
+          3931
+        ],
+        "measured_slots": [
+          273,
+          1249,
+          2750,
+          3889
+        ],
+        "advanced_count": 9,
+        "newly_terminated_read_proxy": [],
+        "newly_censored": [],
+        "read_proxy_calibrations": []
+      }
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 11,
+      "turn": 11,
+      "tick": 461,
+      "wall_ms": 26469.0,
+      "bytes_digested": 5855,
+      "full_cost_spent": 1.75215,
+      "spoke": true,
+      "path_kind": "copy",
+      "alpha_copy": 0.5,
+      "selected_port": "mother",
+      "utterance": "still",
+      "receipt": "Still she calls, and still she waits. The pups make noise all around her, and she does not move until one particular voice answers hers back.",
+      "delivery_status": "delivered_dsh_mother",
+      "responder_source": "dsh_mother:umwelt_mother_v3_en:deepseek-flash",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.03659210354089737,
+      "read_transfer_mean": -0.000789254903793335,
+      "delta_dependence": 0.02986973524093628,
+      "nonlinear_protected_drift": 0.0002027750015258789,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.17749,
+      "folding": {
+        "reentry_calls": 678,
+        "mean_effective_hops": 1.6165191740412979,
+        "hops_saved_ratio": 0.4611602753195674
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 1,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 6,
+            "successes": 6,
+            "failures": 0,
+            "unexplored_mass": 0.3779644730092272,
+            "reliability": 0.875
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 3,
+            "successes": 3,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.8
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "still",
+        "mother_reply": "Still she calls, and still she waits. The pups make noise all around her, and she does not move until one particular voice answers hers back.",
+        "mother_harness": {
+          "source": "api",
+          "api_usage": {
+            "prompt_tokens": 1204,
+            "completion_tokens": 30,
+            "cache_hit_tokens": 1024,
+            "cache_miss_tokens": 180,
+            "total_tokens": 1234
+          },
+          "cached_usage": null,
+          "summary_usage": null,
+          "request_key": "4f37a89bd39eb879d1cc58c5cdd79785e2ef06e4bc6c27332e567e8a163e4339",
+          "summary_request_keys": [],
+          "latency_seconds": 1.2845707999999867,
+          "meter": {
+            "total_tokens": 1422,
+            "surface_tokens": 1422,
+            "baseline": "estimated",
+            "heuristic": true,
+            "context_tokens": 65536,
+            "headroom_tokens": 2048,
+            "retain_tokens": 6144,
+            "summary_tokens": 1024
+          },
+          "summary_calls": [],
+          "reply_usage": {
+            "prompt_tokens": 5078,
+            "completion_tokens": 343,
+            "cache_hit_tokens": 4096,
+            "cache_miss_tokens": 982,
+            "total_tokens": 5421
+          },
+          "provider_hit_rate": 0.8066167782591571
+        }
+      },
+      "decision_round": 11,
+      "round_eval": null
+    },
+    {
+      "body_schema": "unified_causal_body_v2",
+      "cycle": 12,
+      "turn": 12,
+      "tick": 467,
+      "wall_ms": 16078.0,
+      "bytes_digested": 6185,
+      "full_cost_spent": 1.89345,
+      "spoke": true,
+      "path_kind": "copy",
+      "alpha_copy": 0.5,
+      "selected_port": "book",
+      "utterance": "are all",
+      "receipt": "James and Mary are glad to see Kate. She will help them pick up stones and dig, by the little brook.",
+      "delivery_status": "delivered_book",
+      "responder_source": "local_real_bookshelf",
+      "membrane_vetoed": false,
+      "unresolved_sink_mass": 0.06623528897762299,
+      "read_transfer_mean": 0.0008581876754760742,
+      "delta_dependence": 0.0036444664001464844,
+      "nonlinear_protected_drift": 0.0009375810623168945,
+      "peak_vram_mib": 986.88,
+      "resident_gpu_state_bytes": 19040469,
+      "tension_norm": 0.23791,
+      "folding": {
+        "reentry_calls": 739,
+        "mean_effective_hops": 1.6197564276048715,
+        "hops_saved_ratio": 0.46008119079837617
+      },
+      "potential_metabolism": {
+        "method_name": "hierarchical_q_eq_p_finite_sample_sir",
+        "terminated_read_proxy_count": 0,
+        "terminated_total_count": 0,
+        "proxy_to_total_bridge": 0.0,
+        "soft_bellman_updates": 0,
+        "soft_bellman_residual_mean": null,
+        "soft_bellman_tail_mass_mean": null,
+        "lookahead_opportunities": 0,
+        "lookahead_triggers": 0,
+        "lookahead_trigger_rate": 0.0,
+        "lookahead_approx_error_samples": 0,
+        "lookahead_approx_error_mean": null,
+        "lookahead_approx_error_max": null
+      },
+      "ports": {
+        "version": 2,
+        "ports": {
+          "mother": {
+            "present": false,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 6,
+            "successes": 6,
+            "failures": 0,
+            "unexplored_mass": 0.3779644730092272,
+            "reliability": 0.875
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 4,
+            "successes": 4,
+            "failures": 0,
+            "unexplored_mass": 0.4472135954999579,
+            "reliability": 0.8333333333333334
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.5773502691896258,
+            "reliability": 0.75
+          }
+        }
+      },
+      "settled": true,
+      "world": {
+        "child_text": "are all",
+        "mother_reply": null,
+        "mother_harness": null
+      },
+      "decision_round": 12,
+      "round_eval": null
+    }
+  ]
+}

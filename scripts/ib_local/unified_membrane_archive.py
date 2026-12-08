@@ -408,6 +408,12 @@ class UnifiedExperienceArchive(nn.Module):
                 port TEXT NOT NULL,
                 status TEXT NOT NULL,
                 utility_status TEXT NOT NULL DEFAULT 'pending_receipt',
+                credit_scope TEXT NOT NULL DEFAULT 'unobserved',
+                origin_round INTEGER NOT NULL DEFAULT 0,
+                protected_until_round INTEGER NOT NULL DEFAULT 48,
+                eval_horizon INTEGER NOT NULL DEFAULT 12,
+                eval_opportunities INTEGER NOT NULL DEFAULT 0,
+                last_eval_round INTEGER NOT NULL DEFAULT -1,
                 emit_tick INTEGER NOT NULL,
                 expiry_tick INTEGER NOT NULL,
                 protected_until_tick INTEGER NOT NULL DEFAULT 0,
@@ -423,12 +429,17 @@ class UnifiedExperienceArchive(nn.Module):
                 receipt_spans_json TEXT,
                 exog_residual_blob BLOB,
                 prefix_meta_json TEXT,
+                read_obs_json TEXT NOT NULL DEFAULT '[]',
+                total_obs_json TEXT NOT NULL DEFAULT '[]',
                 weak_transfer_mean REAL,
                 weak_transfer_count INTEGER NOT NULL DEFAULT 0,
+                weak_native_proxy_mean REAL,
+                weak_native_proxy_count INTEGER NOT NULL DEFAULT 0,
                 future_transfer_sum REAL NOT NULL DEFAULT 0.0,
                 future_transfer_count INTEGER NOT NULL DEFAULT 0,
                 independent_verified_count INTEGER NOT NULL DEFAULT 0,
                 struct_shift_mean REAL NOT NULL DEFAULT 0.0,
+                shadow_audited INTEGER NOT NULL DEFAULT 0,
                 distilled_native INTEGER NOT NULL DEFAULT 0,
                 calibrations_done INTEGER NOT NULL DEFAULT 0
             );
@@ -450,16 +461,27 @@ class UnifiedExperienceArchive(nn.Module):
         migrations = (
             ("exog_residual_blob", "BLOB"),
             ("utility_status", "TEXT NOT NULL DEFAULT 'pending_receipt'"),
+            ("credit_scope", "TEXT NOT NULL DEFAULT 'unobserved'"),
+            ("origin_round", "INTEGER NOT NULL DEFAULT 0"),
+            ("protected_until_round", "INTEGER NOT NULL DEFAULT 48"),
+            ("eval_horizon", "INTEGER NOT NULL DEFAULT 12"),
+            ("eval_opportunities", "INTEGER NOT NULL DEFAULT 0"),
+            ("last_eval_round", "INTEGER NOT NULL DEFAULT -1"),
             ("protected_until_tick", "INTEGER NOT NULL DEFAULT 0"),
             ("path_kind", "TEXT NOT NULL DEFAULT 'gen'"),
             ("cost_spent", "REAL NOT NULL DEFAULT 0.0"),
             ("prefix_meta_json", "TEXT"),
+            ("read_obs_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ("total_obs_json", "TEXT NOT NULL DEFAULT '[]'"),
             ("weak_transfer_mean", "REAL"),
             ("weak_transfer_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("weak_native_proxy_mean", "REAL"),
+            ("weak_native_proxy_count", "INTEGER NOT NULL DEFAULT 0"),
             ("future_transfer_sum", "REAL NOT NULL DEFAULT 0.0"),
             ("future_transfer_count", "INTEGER NOT NULL DEFAULT 0"),
             ("independent_verified_count", "INTEGER NOT NULL DEFAULT 0"),
             ("struct_shift_mean", "REAL NOT NULL DEFAULT 0.0"),
+            ("shadow_audited", "INTEGER NOT NULL DEFAULT 0"),
             ("distilled_native", "INTEGER NOT NULL DEFAULT 0"),
             ("calibrations_done", "INTEGER NOT NULL DEFAULT 0"),
         )
@@ -474,6 +496,29 @@ class UnifiedExperienceArchive(nn.Module):
     def close(self) -> None:
         if self.db is not None:
             self.db.close()
+
+    def backup_sqlite_to(self, dest_path: Path) -> Path:
+        """Atomically back up SQLite archive for complete single-slot shadow snapshots (§5.6 B)."""
+        dest_path = Path(dest_path)
+        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        if dest_path.exists():
+            dest_path.unlink()
+        dst = sqlite3.connect(dest_path)
+        try:
+            self.db.backup(dst)
+        finally:
+            dst.close()
+        return dest_path
+
+    def restore_sqlite_from(self, src_path: Path, action_to_slot: dict[str, int], slot_to_action: dict[int, str]) -> None:
+        """Restore complete SQLite archive & slot index maps from a shadow snapshot."""
+        src = sqlite3.connect(Path(src_path))
+        try:
+            src.backup(self.db)
+        finally:
+            src.close()
+        self._action_to_slot = {str(k): int(v) for k, v in action_to_slot.items()}
+        self._slot_to_action = {int(k): str(v) for k, v in slot_to_action.items()}
 
     @torch.no_grad()
     def seed_from_legacy_memory(self, model_sd: dict[str, torch.Tensor]) -> int:
@@ -589,8 +634,11 @@ class UnifiedExperienceArchive(nn.Module):
         cost_spent: float = 0.0,
         prefix_meta: dict | None = None,
         protection_window: int = 64,
+        origin_round: int = 0,
+        protection_rounds: int = 48,
+        eval_horizon: int = 12,
     ) -> int:
-        """Seal outbound `ACT(id, r*)` commitment with immutable historical identity within protection window."""
+        """Seal outbound `ACT(id, r*)` commitment with immutable historical identity within 48-round protection window."""
         existing = self.db.execute(
             "SELECT protected_until_tick FROM commitments WHERE action_id=?",
             (act.action_id,),
@@ -617,6 +665,7 @@ class UnifiedExperienceArchive(nn.Module):
         self.last_touch[slot] = int(act.tick)
         self.expiry_tick[slot] = int(act.expiry_tick)
         prot_until = int(act.expiry_tick) + max(1, int(protection_window))
+        prot_until_round = int(origin_round) + max(1, int(protection_rounds))
         self.protected_until[slot] = prot_until
         # G6: Neutral zero credit prior to genuine cross-situation transfer (no hardcoded priority bonus)
         self.read_credit_mean[slot] = 0.0
@@ -635,14 +684,18 @@ class UnifiedExperienceArchive(nn.Module):
             self.db.execute(
                 """
                 INSERT INTO commitments
-                (action_id, port, status, utility_status, emit_tick, expiry_tick, protected_until_tick,
+                (action_id, port, status, utility_status, credit_scope, origin_round, protected_until_round,
+                 eval_horizon, eval_opportunities, last_eval_round, emit_tick, expiry_tick, protected_until_tick,
                  settled_tick, hot_slot, version, path_kind, cost_spent, context_bytes, utterance_bytes,
-                 modal_pred_json, anchors_blob, receipt_spans_json, prefix_meta_json)
-                VALUES (?, ?, 'pending', 'pending_receipt', ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+                 modal_pred_json, anchors_blob, receipt_spans_json, prefix_meta_json, read_obs_json, total_obs_json)
+                VALUES (?, ?, 'pending', 'pending_receipt', 'unobserved', ?, ?, ?, 0, -1, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, '[]', '[]')
                 """,
                 (
                     act.action_id,
                     act.port,
+                    int(origin_round),
+                    prot_until_round,
+                    int(eval_horizon),
                     int(act.tick),
                     int(act.expiry_tick),
                     prot_until,
@@ -665,11 +718,11 @@ class UnifiedExperienceArchive(nn.Module):
                     """
                     DELETE FROM commitments WHERE action_id IN (
                         SELECT action_id FROM commitments
-                        WHERE status != 'pending' AND protected_until_tick <= ?
+                        WHERE status != 'pending' AND protected_until_tick <= ? AND protected_until_round <= ?
                         ORDER BY emit_tick ASC LIMIT ?
                     )
                     """,
-                    (int(act.tick), excess),
+                    (int(act.tick), int(origin_round), excess),
                 )
         return slot
 
@@ -788,51 +841,187 @@ class UnifiedExperienceArchive(nn.Module):
                 break
         return out
 
-    def sample_matured_pending_utility_commitments(
+    @torch.no_grad()
+    def advance_decision_round_opportunity(
         self,
-        current_tick: int,
+        decision_round: int,
         *,
-        min_age_ticks: int = 3,
-        max_count: int = 2,
-    ) -> list[dict]:
-        """Return settled commitments still in V2/V8 pending_utility beyond maturity window for calibration."""
-        if max_count <= 0:
-            return []
-        cutoff = int(current_tick) - max(1, int(min_age_ticks))
+        mounted_slots: set[int],
+        measured_slot_records: dict[int, dict],
+        exclude_action_ids: Iterable[str] = (),
+        tick: int | None = None,
+    ) -> dict:
+        """§5.6 A: Advance H_eval by at most 1 per subsequent real decision round (origin round excluded).
+
+        Enforces strict tri-state distinction:
+        - Not directly read -> `g_read = 0.0` (`status='not_read'`), `g_persistent = unobserved`;
+        - Directly read without paired measurement -> `g_read = None` (`status='unobserved'`);
+        - Directly read with paired measurement -> `g_read = signed_float` (`status='measured'`);
+        - Reaching `H_eval` with any `unobserved` read step or hitting 48-round protection limit
+          with incomplete horizon -> `utility_status='censored'` (NEVER fills 0!).
+        - Reaching `H_eval` with complete read-only observations -> `utility_status='terminated_read_proxy'`
+          (NEVER masquerades as full total action utility!).
+        """
+        excl = set(exclude_action_ids)
         rows = self.db.execute(
             """
-            SELECT action_id, port, emit_tick, settled_tick, hot_slot, path_kind, cost_spent,
-                   context_bytes, utterance_bytes, prefix_meta_json,
-                   weak_transfer_mean, weak_transfer_count, future_transfer_sum, future_transfer_count
+            SELECT action_id, hot_slot, origin_round, protected_until_round, eval_horizon,
+                   eval_opportunities, last_eval_round, utility_status, read_obs_json, total_obs_json
             FROM commitments
-            WHERE status='settled' AND utility_status='pending_utility'
-              AND settled_tick IS NOT NULL AND settled_tick <= ?
-            ORDER BY settled_tick ASC
-            LIMIT ?
+            WHERE status='settled'
+              AND utility_status='pending_utility'
+              AND origin_round < ?
+              AND last_eval_round < ?
+            ORDER BY origin_round ASC
             """,
-            (cutoff, int(max_count)),
+            (int(decision_round), int(decision_round)),
         ).fetchall()
-        out = []
-        for r in rows:
-            out.append(
-                dict(
-                    action_id=str(r[0]),
-                    port=str(r[1]),
-                    emit_tick=int(r[2]),
-                    settled_tick=int(r[3]),
-                    hot_slot=int(r[4]),
-                    path_kind=str(r[5]),
-                    cost_spent=float(r[6]),
-                    context_bytes=bytes(r[7] or b""),
-                    utterance_bytes=bytes(r[8] or b""),
-                    prefix_meta=json.loads(r[9]) if r[9] else None,
-                    weak_transfer_mean=None if r[10] is None else float(r[10]),
-                    weak_transfer_count=int(r[11]),
-                    future_transfer_sum=float(r[12]),
-                    future_transfer_count=int(r[13]),
+        newly_terminated_read_proxy: list[str] = []
+        newly_censored: list[str] = []
+        advanced_actions: list[str] = []
+        with self.db:
+            for (
+                aid,
+                hslot,
+                orig_r,
+                prot_r,
+                horizon,
+                opps,
+                _last_r,
+                u_stat,
+                read_j,
+                tot_j,
+            ) in rows:
+                if aid in excl:
+                    continue
+                read_obs = json.loads(read_j or "[]")
+                tot_obs = json.loads(tot_j or "[]")
+                next_opps = int(opps) + 1
+                slot = int(hslot)
+                if slot in measured_slot_records:
+                    rec = measured_slot_records[slot]
+                    read_entry = dict(
+                        round=int(decision_round),
+                        status="measured",
+                        g_read=float(rec["transfer_gain"]),
+                        dp_tv=float(rec.get("struct_shift", 0.0)),
+                        dir_shift=rec.get("directional_shift"),
+                    )
+                elif slot in mounted_slots:
+                    # Mounted/read without paired counterfactual -> explicitly `unobserved` (NEVER 0!)
+                    read_entry = dict(
+                        round=int(decision_round),
+                        status="unobserved",
+                        g_read=None,
+                        dp_tv=None,
+                        dir_shift=None,
+                    )
+                else:
+                    # Confirmed not directly read on this round -> `not_read` (`g_read = 0.0`), persistent remains `unobserved`!
+                    read_entry = dict(
+                        round=int(decision_round),
+                        status="not_read",
+                        g_read=0.0,
+                        dp_tv=0.0,
+                        dir_shift=None,
+                    )
+                read_obs.append(read_entry)
+                tot_obs.append(
+                    dict(
+                        round=int(decision_round),
+                        status="unobserved",
+                        t_total=None,
+                        g_persistent=None,
+                        g_read=read_entry["g_read"],
+                    )
                 )
+
+                new_status = u_stat
+                new_scope = "read_proxy" if any(x["status"] == "measured" for x in read_obs) else "unobserved"
+                if next_opps >= int(horizon):
+                    if any(x["status"] == "unobserved" for x in read_obs):
+                        new_status = "censored"
+                        newly_censored.append(str(aid))
+                    else:
+                        new_status = "terminated_read_proxy"
+                        new_scope = "read_proxy"
+                        newly_terminated_read_proxy.append(str(aid))
+                    if 0 <= slot < self.capacity:
+                        self.is_utility_pending[slot] = False
+                elif int(decision_round) >= int(prot_r):
+                    new_status = "censored"
+                    newly_censored.append(str(aid))
+                    if 0 <= slot < self.capacity:
+                        self.is_utility_pending[slot] = False
+
+                self.db.execute(
+                    """
+                    UPDATE commitments
+                    SET eval_opportunities=?, last_eval_round=?, utility_status=?, credit_scope=?,
+                        read_obs_json=?, total_obs_json=?
+                    WHERE action_id=?
+                    """,
+                    (
+                        next_opps,
+                        int(decision_round),
+                        new_status,
+                        new_scope,
+                        json.dumps(read_obs, ensure_ascii=False),
+                        json.dumps(tot_obs, ensure_ascii=False),
+                        aid,
+                    ),
+                )
+                advanced_actions.append(str(aid))
+        return dict(
+            decision_round=int(decision_round),
+            advanced_count=len(advanced_actions),
+            newly_terminated_read_proxy=newly_terminated_read_proxy,
+            newly_censored=newly_censored,
+        )
+
+    @torch.no_grad()
+    def record_full_shadow_audit(
+        self,
+        action_id: str,
+        step_records: list[dict],
+        *,
+        eval_horizon: int = 12,
+    ) -> dict:
+        """§5.6 B: Record exact 3-state shadow decomposition T_total = g_persistent + g_read."""
+        complete = len(step_records) >= int(eval_horizon) and all(
+            r.get("status") == "measured" and r.get("t_total") is not None for r in step_records[:eval_horizon]
+        )
+        new_status = "terminated_total" if complete else "censored"
+        new_scope = "total_shadow" if complete else "partial_shadow"
+        t_sum = sum(float(r["t_total"]) for r in step_records if r.get("t_total") is not None)
+        slot = self._action_to_slot.get(action_id, -1)
+        if 0 <= slot < self.capacity:
+            self.is_utility_pending[slot] = False
+        with self.db:
+            self.db.execute(
+                """
+                UPDATE commitments
+                SET utility_status=?, credit_scope=?, shadow_audited=1,
+                    total_obs_json=?
+                WHERE action_id=?
+                """,
+                (new_status, new_scope, json.dumps(step_records, ensure_ascii=False), action_id),
             )
-        return out
+        return dict(
+            action_id=action_id,
+            utility_status=new_status,
+            credit_scope=new_scope,
+            steps=len(step_records),
+            cumulative_t_total=t_sum,
+        )
+
+    def record_weak_native_proxy(self, action_id: str, mean_delta: float, count: int) -> None:
+        """§5.6 B (Scheme A): Store weak native proxy strictly separately from cumulative return."""
+        with self.db:
+            self.db.execute(
+                "UPDATE commitments SET weak_native_proxy_mean=?, weak_native_proxy_count=? WHERE action_id=?",
+                (float(mean_delta), int(count), action_id),
+            )
 
     def sample_verified_distillation_candidates(
         self,
@@ -880,19 +1069,22 @@ class UnifiedExperienceArchive(nn.Module):
         with self.db:
             self.db.execute("UPDATE commitments SET distilled_native=1 WHERE action_id=?", (action_id,))
 
-    def mark_utility_calibrated(self, action_id: str) -> None:
-        slot = self._action_to_slot.get(action_id, -1)
-        if 0 <= slot < self.capacity:
-            self.is_utility_pending[slot] = False
+    def mark_utility_calibrated(self, action_id: str, *, new_status: str | None = None) -> None:
         with self.db:
-            self.db.execute(
-                """
-                UPDATE commitments
-                SET utility_status='calibrated', calibrations_done = calibrations_done + 1
-                WHERE action_id=?
-                """,
-                (action_id,),
-            )
+            if new_status is not None:
+                self.db.execute(
+                    """
+                    UPDATE commitments
+                    SET utility_status=?, calibrations_done = calibrations_done + 1
+                    WHERE action_id=?
+                    """,
+                    (str(new_status), action_id),
+                )
+            else:
+                self.db.execute(
+                    "UPDATE commitments SET calibrations_done = calibrations_done + 1 WHERE action_id=?",
+                    (action_id,),
+                )
 
     def pending_utility_fraction(self) -> float:
         """Fraction of settled commitments currently in V2/V8 unresolved utility state."""
@@ -974,7 +1166,8 @@ class UnifiedExperienceArchive(nn.Module):
             lr = max(self.read_credit_lr, 1.0 / float(cnt + 2.0))
             self.read_credit_mean[slot] = (1.0 - lr) * self.read_credit_mean[slot] + lr * t_val
             self.read_credit_count[slot].add_(1)
-            self.is_utility_pending[slot] = False
+            # §5.6 A: Recording a single read transfer does NOT prematurely terminate utility_status!
+            # `utility_status` transitions ONLY via `advance_decision_round_opportunity` (H_eval) or `record_full_shadow_audit`.
             if aid is not None:
                 with self.db:
                     row = self.db.execute(
@@ -994,8 +1187,7 @@ class UnifiedExperienceArchive(nn.Module):
                             """
                             UPDATE commitments
                             SET future_transfer_sum=?, future_transfer_count=?,
-                                independent_verified_count=?, struct_shift_mean=?,
-                                utility_status='calibrated'
+                                independent_verified_count=?, struct_shift_mean=?
                             WHERE action_id=?
                             """,
                             (f_sum, f_cnt, v_cnt, s_mean, aid),
@@ -1031,11 +1223,13 @@ class UnifiedExperienceArchive(nn.Module):
         """Recover archived commitment anchor (even across 1M+ bytes from cold SQLite) into hot pool."""
         row = self.db.execute(
             """
-            SELECT port, status, utility_status, emit_tick, expiry_tick, protected_until_tick,
+            SELECT port, status, utility_status, credit_scope, origin_round, protected_until_round,
+                   eval_horizon, eval_opportunities, emit_tick, expiry_tick, protected_until_tick,
                    hot_slot, version, path_kind, cost_spent,
                    context_bytes, utterance_bytes, modal_pred_json, anchors_blob,
-                   prefix_meta_json, weak_transfer_mean, future_transfer_sum, future_transfer_count,
-                   independent_verified_count
+                   prefix_meta_json, read_obs_json, total_obs_json,
+                   weak_transfer_mean, weak_native_proxy_mean,
+                   future_transfer_sum, future_transfer_count, independent_verified_count, shadow_audited
             FROM commitments WHERE action_id=?
             """,
             (action_id,),
@@ -1046,6 +1240,11 @@ class UnifiedExperienceArchive(nn.Module):
             port,
             status,
             util_status,
+            credit_scope,
+            orig_r,
+            prot_r,
+            eval_h,
+            eval_opps,
             emit_t,
             exp_t,
             prot_until,
@@ -1058,10 +1257,14 @@ class UnifiedExperienceArchive(nn.Module):
             modal_j,
             blob,
             prefix_j,
+            read_obs_j,
+            total_obs_j,
             weak_m,
+            weak_nat_m,
             f_sum,
             f_cnt,
             v_cnt,
+            sh_aud,
         ) = row
         anchors_np = np.frombuffer(blob, dtype=np.float32).reshape(4, self.width).copy()
         anchors_t = torch.from_numpy(anchors_np).to(device=self.source.device, dtype=self.source.dtype)
@@ -1073,7 +1276,6 @@ class UnifiedExperienceArchive(nn.Module):
             or not bool(self.occupied[slot].item())
             or self._slot_to_action.get(slot) != action_id
         ):
-            # Swap back from cold SQLite into hot pool for co-evolution settlement!
             slot = self._allocate_slot(tick, for_commitment=True)
             self.source[slot].copy_(anchors_t[0])
             self.action[slot].copy_(anchors_t[1])
@@ -1098,6 +1300,11 @@ class UnifiedExperienceArchive(nn.Module):
             port=port,
             status=status,
             utility_status=util_status,
+            credit_scope=str(credit_scope),
+            origin_round=int(orig_r),
+            protected_until_round=int(prot_r),
+            eval_horizon=int(eval_h),
+            eval_opportunities=int(eval_opps),
             emit_tick=int(emit_t),
             expiry_tick=int(exp_t),
             protected_until_tick=int(prot_until),
@@ -1109,10 +1316,14 @@ class UnifiedExperienceArchive(nn.Module):
             utterance_bytes=bytes(utt_b),
             modal_pred_probs=torch.tensor(json.loads(modal_j), device=self.source.device, dtype=self.source.dtype),
             prefix_meta=json.loads(prefix_j) if prefix_j else None,
+            read_obs=json.loads(read_obs_j or "[]"),
+            total_obs=json.loads(total_obs_j or "[]"),
             weak_transfer_mean=None if weak_m is None else float(weak_m),
+            weak_native_proxy_mean=None if weak_nat_m is None else float(weak_nat_m),
             future_transfer_sum=float(f_sum),
             future_transfer_count=int(f_cnt),
             independent_verified_count=int(v_cnt),
+            shadow_audited=bool(sh_aud),
             projected_future_feat=self.successor[slot].detach().clone(),
             source_feat=self.source[slot].detach().clone(),
             action_feat=self.action[slot].detach().clone(),
