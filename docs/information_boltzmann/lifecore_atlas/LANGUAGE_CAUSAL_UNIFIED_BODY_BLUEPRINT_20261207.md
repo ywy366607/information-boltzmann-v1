@@ -45,31 +45,31 @@
   2. **未决张力 $c$ 与势函数 $\psi(\mathcal S_t, r)$ 的内生化**：$c$ 不是外部离散下标，亦非丢失语义方向的单一标量范数。受限修订后无法消解的证据残差方向与空白拍预期违背残差，直接作为**带方向的低秩潜张力迹 $u_t^{\mathrm{open}} \in \mathbb R^{d_c}$** 驻留并演化于联合状态 $\mathcal S_t$ 内部（文中记作 $c$ 时，仅指代 $\mathcal S_t$ 内该潜张力分量的米田后继等价类）。因此，前缀求证势函数直接定义为状态与端口的原生标量读出 $\psi(\mathcal S_t, r)$，由**实收回执带来的真实预测损失下降减去完整费用**经软 Bellman / TD 回传锚定——初生未校准的随机噪声分歧因换不回真实预测增益，其势值会迅速跌破交互成本 $C_{\mathrm{full}}$ 而保持合法沉默。
 
 #### 1.2.2 木如何作用于下一个 token：两个未来拉回算子的伴随对偶
-- **从整条轨迹倾斜到单字节 Doob $h$-变换**：这一机制终结了“木写草稿、嘴改草稿”的分裂。木不产生任何固定词句，只代表内嵌于当前状态 $\mathcal S_t$ 的未完成因果张力（等价类记为 $c$）。依据最小干预变分原理（在偏离原生语言分布 $p_0(\ell\mid \mathcal S_t, r)$ 最小的前提下最大化预期求证净价值 $U(\mathcal S_t; r, \ell)$），完整语言轨迹自然服从信息玻尔兹曼倾斜分布 $p^*(\ell\mid \mathcal S_t, r)\propto p_0(\ell\mid \mathcal S_t, r)e^{U(\mathcal S_t; r, \ell)/\tau}$。再经 **Doob $h$-变换**（前缀软 Bellman 配分期望 $H(s; r)=\sum_w p_0(w\mid s, r)H(sw; r)$），可将整条未来语言轨迹的因果价值精确拉回到当前单个字节的归一化 logit 偏移：
+- **从整条轨迹倾斜到单字节 Doob $h$-变换**：这一机制终结了“木写草稿、嘴改草稿”的分裂。木不产生任何固定词句，只代表内嵌于当前状态 $\mathcal S_t$ 的未完成因果张力（等价类记为 $c$）。依据最小干预变分原理（在偏离原生语言分布 $p_0(\ell\mid \mathcal S_t, r)$ 最小的前提下最大化预期求证净价值 $U(\mathcal S_t; r, \ell)$），完整语言轨迹自然服从信息玻尔兹曼倾斜分布 $p^*(\ell\mid \mathcal S_t, r)\propto p_0(\ell\mid \mathcal S_t, r)e^{U(\mathcal S_t; r, \ell)/\tau}$。再经 **Doob $h$-变换**（前缀软 Bellman 配分期望 $\mathcal Z(s; r)=\sum_w p_0(w\mid s, r)\,\mathcal Z(sw; r)$，终止边界 $\mathcal Z(\ell_{\mathrm{end}}; r) = e^{U/\tau}$），可将整条未来语言轨迹的因果价值精确拉回到当前单个字节的归一化 logit 偏移：
   $$
-  l_w^* = l_w^{(0)} + \log H(sw; r) - \log H(s; r)
+  l_w^* = l_w^{(0)} + \log \mathcal Z(sw; r) - \log \mathcal Z(s; r)
   $$
-- **与原生 GDN 作用域写入的精确伴随对偶**：上述生成拉回公式与单一 GDN 实验分支（`codex/mengli-single-gdn-20261207`，提交 `df2f7d7` 中的 `CGB_SINGLE_GDN_LIFE_20261207.md` 与 `scripts/ib_local/gdn_scoped_write.py`）实现的未来读出保护写入，本质上是**同一个 GDN 状态转移算子 $S_{t+1}=G_\theta(S_t, w)$ 的一对伴随拉回（Adjoint Pullback）**：
+- **与原生 GDN 作用域写入的精确伴随对偶**：上述生成拉回公式与单一 GDN 实验分支（`codex/mengli-single-gdn-20261207`，提交 `df2f7d7` 中的 `CGB_SINGLE_GDN_LIFE_20261207.md` 与 `scripts/ib_local/gdn_scoped_write.py`）实现的未来读出保护写入（该分支采用事后正交投影，新身体在下文第 1 点将其升级为可行域内直接寻优），本质上是**同一个状态转移算子 $\mathcal S_{t+1}=G_\theta(\mathcal S_t, w)$ 的一对伴随拉回（Adjoint Pullback）**：
   1. **学习时（金护水，可行域受限证据最小化）**：为避免重演 `16351` 改一条规律冲坏 `3,409` 段旧记忆的串扰，利用复合读出映射的一阶伴随算子（VJP）确定活跃受保护读出在当前可写快速状态 $\mathcal S_t=(S_t, M_t)$ 上的切空间零空间 $\ker J_{\mathrm{prot}}(\mathcal S_t^-)$。关键在于：**不能先算无约束更新 $\Delta S_{\mathrm{raw}}$ 再简单做欧氏正交裁切 $P_\perp \Delta S_{\mathrm{raw}}$**（在各向异性曲率下，事后投影既非可行域最优解，还会把本可换用其他正交特征局部吸收的证据误判为冲突，让木白白为身体的优化方向误差买单），而必须直接在可行域 $\Delta \mathcal S \in \ker J_{\mathrm{prot}}(\mathcal S_t^-) \cap \mathbb B(B_{\max})$ 内最小化实收证据损失 $\mathcal L_{\mathrm{ev}}(\mathcal S_t^- + \Delta \mathcal S)$；
-  2. **行动时（木生火）与低秩分岔预演的互补**：由于连续主干已将语言前缀 $s$、潜张力迹与重激活经历融合进当前联合状态 $\mathcal S_t = (S_t, M_t)$，对数配分函数 $\psi(\mathcal S_t, r) := \tau\log H(\mathcal S_t, r)$ 即为定义在同一状态上的标量势函数。常规逐字节推进沿候选字节 $w$ 造成的状态微变做一阶伴随展开，logit 偏移
+  2. **行动时（木生火）与低秩分岔预演的互补**：由于连续主干已将语言前缀 $s$、潜张力迹与重激活经历融合进当前联合状态 $\mathcal S_t = (S_t, M_t)$，对数配分函数 $\psi(\mathcal S_t, r) := \tau\log \mathcal Z(\mathcal S_t; r)$ 即为定义在同一状态上的标量势函数。常规逐字节推进沿候选字节 $w$ 造成的状态微变做一阶伴随展开，logit 偏移
      $$
-     \log H(sw; r)-\log H(s; r) \approx \frac{1}{\tau}\big\langle \nabla_{\mathcal S} \psi(\mathcal S_t, r),\, \Delta \mathcal S_t(w)\big\rangle_F
+     \log \mathcal Z(sw; r)-\log \mathcal Z(s; r) \approx \frac{1}{\tau}\big\langle \nabla_{\mathcal S} \psi(\mathcal S_t, r),\, \Delta \mathcal S_t(w)\big\rangle_F
      $$
-     直接给出未来因果消疑梯度沿主干动力学的单次拉回，避免了每吐一字节都向外复制 `256` 份全层状态。同时，一阶线性切平面在跨步语义转折处视野有限——此处恰与“经历重激活无需保存全层旧状态、仅靠常数 $K$ 槽低秩工作切片 $M_{l,t}$ 即可重演”同构：在关键高分歧分岔处，身体只需在常数 $K$ 个候选低秩工作切片上做短程预演，并将最终发出的承诺身份、最小充分上下文与未来预期签名封存入经历库，留待未来作为“未来的过去”重激活结算。
+     直接给出未来因果消疑梯度沿主干动力学的单次拉回。由于 $\Delta \mathcal S_t(w) \approx J_e\,(e_w - \bar e)$ 只经字节嵌入 $e_w$ 依赖 $w$，每拍只需**一次** VJP 得到 $J_e^\top \nabla_{\mathcal S}\psi$，再与 `256` 行嵌入表做一次矩阵—向量乘积即得全部候选偏移，避免了每吐一字节都向外复制 `256` 份全层状态。同时，一阶线性切平面在跨步语义转折处视野有限——此处恰与“经历重激活无需保存全层旧状态、仅靠常数 $K$ 槽低秩工作切片 $M_{l,t}$ 即可重演”同构：在关键高分歧分岔处，身体只需在常数 $K$ 个候选低秩工作切片上做短程预演，并将最终发出的承诺身份、最小充分上下文与未来预期签名封存入经历库，留待未来作为“未来的过去”重激活结算。
 
 #### 1.2.3 无输入内生演化、沉默权与旧身体病灶闭合
-- **空白拍演化与沉默门**：将“要不要接触环世界”（因果净收益是否大于零，即沉默门）和“怎样说出这次接触”（Doob $h$-变换选词）拆为先后两步，同时允许无外部输入时内部状态继续按节律推进 $S_{t+1}=G_\theta(S_t,\varnothing)$。例如妈妈说“听完故事就回来”，当故事结束、时间流逝而预期观察未到达时，即便外界没有新 token 输入，内部预测残差也会随空白拍自然累积，越过沉默阈值主动开口；而在净收益为负（如噪声电视陷阱或交互代价过高）时保持沉默，从根本上避免自言自语与死循环发问。
+- **空白拍演化与沉默门**：将“要不要接触环世界”（因果净收益是否大于零，即沉默门）和“怎样说出这次接触”（Doob $h$-变换选词）拆为先后两步，同时允许无外部输入时内部状态继续按节律推进 $\mathcal S_{t+1}=G_\theta(\mathcal S_t,\varnothing)$。例如妈妈说“听完故事就回来”，当故事结束、时间流逝而预期观察未到达时，即便外界没有新 token 输入，内部预测残差也会随空白拍自然累积，越过沉默阈值主动开口；而在净收益为负（如噪声电视陷阱或交互代价过高）时保持沉默，从根本上避免自言自语与死循环发问。
 - **收件对象错配与受限可行域冲突转张力的自动合龙**：
-  - 在 `16351` 中 `29/38` 次定向提问发错对象，源于眼睛选对象与嘴凑句子各自独立采样。新身体中收件端口 $r\in\{\text{妈妈},\text{工具},\text{书页}\}$ 是界膜行动帧的前置条件：先由 $\max_r \Psi(\mathcal S_t, r)$ 锁定唯一端口 $r^*$ 并写入不可篡改的行动头 `[ACT#id, to=r*]`，随后整段字节均在条件势 $\psi(\mathcal S_{t,k}, r^*)$ 下生成——对计算器说日常闲话无法产生预测分歧收益（$H \to e^{-C/\tau}$），生成概率自然坍缩，中途偷换收件人在协议层亦不可发生。
+  - 在 `16351` 中 `29/38` 次定向提问发错对象，源于眼睛选对象与嘴凑句子各自独立采样。新身体中收件端口 $r\in\{\text{妈妈},\text{工具},\text{书页}\}$ 是界膜行动帧的前置条件：先由 $\max_r \Psi(\mathcal S_t, r)$ 锁定唯一端口 $r^*$ 并写入不可篡改的行动头 `[ACT#id, to=r*]`，随后整段字节均在条件势 $\psi(\mathcal S_{t,k}, r^*)$ 下生成——对计算器说日常闲话无法产生预测分歧收益（$\mathcal Z \to e^{-C/\tau}$），生成概率自然坍缩，中途偷换收件人在协议层亦不可发生。
   - 在受限修订拍上，先在可行空间 $\ker J_{\mathrm{prot}}(\mathcal S_t^-) \cap \mathbb B(B_{\max})$ 内求最优证据吸收解 $\Delta \mathcal S_t^*$，再对照无约束最优损失拆解剩余分歧：若可行解已吸收证据，则零误报；若属单步步长球 $B_{\max}$ 截断或陈旧低价值保护占满，则交由多拍渐进吸收或保护秩代谢解决；若连无约束极小都无法拟合，则归入表征容量/偶然噪声底而非盲目追问；**唯有当无约束可拟合而受保护可行域内仍留下显著不可约超额损失时，该真实条件冲突才转化为潜张力迹 $u_{t+1}^{\mathrm{open}}$**，唤醒木在下一次合适时机通过 Doob $h$-变换发起条件区分提问，使水、金、木、火严丝合缝地闭合。
 
 #### 1.2.4 主动生成因果视图（Active Causal View Generation）、自然选择与有限区间加速条件
 - **超越静态 JEPA 与离线 RLVR**：Balestriero 与 LeCun 关于柏拉图表征与 JEPA 的研究表明，指向同一底层场景的“良好视图对（Good Views）”能大幅超越纯被动 next-token 预测的样本效率。静态 JEPA 依赖人类数据管线预制视图对，离线 RLVR 依赖固定验证器给出标量奖励；而梦漓没有写死奖励，她用语言干预穿过界膜主动向环世界“索取”对比视图，把妈妈与环境的真实回执作为外部负熵吃进身体——既收集“表面改变而后果不变”的抽象视图，也收集“条件改变而后果分岔”的精化视图。
 - **已表征支撑集内的防回音室判据、表征盲区逃逸与下鞅淘汰**：若错误规律只引导梦漓去问顺着单一偏见的问题（回音室），非线性闭环反而会放大谬误。抑制确认偏误的关键在于：求证价值绝不能定义为“新证据支持当前最偏爱假设的概率”，而必须定义为**已表征竞争潜模态之间的预期分歧度（条件互信息 / BALD 判据）**：
   $$
-  I(H; Z_E \mid \mathcal S_t, r, \ell) = H(Z_E \mid \mathcal S_t, r, \ell) - \mathbb E_{H\mid \mathcal S_t}\!\big[H(Z_E \mid H, \mathcal S_t, r, \ell)\big]
+  I(H; Z_E \mid \mathcal S_t, r, \ell) = \mathbb H(Z_E \mid \mathcal S_t, r, \ell) - \mathbb E_{H\mid \mathcal S_t}\!\big[\mathbb H(Z_E \mid H, \mathcal S_t, r, \ell)\big]
   $$
-  唯有当竞争潜模态对回执给出不同预测分布（恰为 [V9_ActiveProbe.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean) 区分判据的潜空间连续推广）时，内部求证分歧项才严格为正。此处须严守两条概率与认知边界：① **模型误设边界（回应 `V0 B13`）**：$I(H; Z_E)$ 根除的是**当前潜模态支撑集内的确认偏误选问**；若真实机制落在全体 $K_H$ 个模态的共同表征盲区（全体同偏），仅靠内部分歧无法察觉，此时必须依靠**界膜外部实收绝对惊奇度**（全体模态同时遭受高证据损失 $\min_k \mathcal L_{\mathrm{ev}}(k) \gg \mathcal L_{\mathrm{floor}}$）触发先验熵抬升与高可塑性模态重招募；② **正漂移下鞅而非单步确定性单调**：当区分性接触满足 $D_{\mathrm{KL}}(p_{\mathrm{true}}\|p_{\mathrm{false}}) \ge \delta > 0$ 时，累积对数似然比 $\Lambda_n = \sum_{i=1}^n \log \frac{p_{\mathrm{true}}(E_i\mid A_i)}{p_{\mathrm{false}}(E_i\mid A_i)}$ 构成**期望增量 $\ge \delta$ 的正漂移下鞅**——单次随机回执仍可能因偶然噪声暂时偏向错误解释，但在持续接触下错误假设后验在**期望意义与高概率渐近意义**下呈指数衰减。
+  唯有当竞争潜模态对回执给出不同预测分布（恰为 [V9_ActiveProbe.lean](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean) 区分判据的潜空间连续推广）时，内部求证分歧项才严格为正。此处须严守两条概率与认知边界：① **模型误设边界（回应 `V0 B13`）**：$I(H; Z_E)$ 根除的是**当前潜模态支撑集内的确认偏误选问**；若真实机制落在全体 $K_H$ 个模态的共同表征盲区（全体同偏），仅靠内部分歧无法察觉，此时必须依靠**界膜外部实收绝对惊奇度**（全体模态同时遭受高证据损失 $\min_k \mathcal L_{\mathrm{ev}}(k) \gg \mathcal L_{\mathrm{floor}}$）触发先验熵抬升与高可塑性模态重招募；② **正漂移下鞅而非单步确定性单调**：当区分性接触满足 $D_{\mathrm{KL}}\big(p_{\mathrm{true}}(\cdot\mid A_i)\,\|\,p_{\mathrm{false}}(\cdot\mid A_i)\big) \ge \delta > 0$ 时，累积对数似然比 $\Lambda_n = \sum_{i=1}^n \log \frac{p_{\mathrm{true}}(E_i\mid A_i)}{p_{\mathrm{false}}(E_i\mid A_i)}$ 构成**期望增量 $\ge \delta$ 的正漂移下鞅**——单次随机回执仍可能因偶然噪声暂时偏向错误解释；持续接触下，错误假设的**对数**后验比期望至少按 $-n\delta$ 线性下降，后验比本身以高概率（有界增量下 $1 - e^{-\Omega(n\delta^2)}$）指数衰减。注意似然比 $p_{\mathrm{false}}/p_{\mathrm{true}}$ 在真实分布下的期望恒为 $1$，因此不能说后验比的**期望**指数衰减。
 - **$O(1)$ 瓶颈下的预测可用信息增益与有限区间缩放加速**：从严格香农信息论看，若因果表征 $C_t$ 仅是完整无界语言历史 $L_{\le t}$ 的确定性函数，则以无界历史为条件有 $I(L_{t+1}; C_t \mid L_{\le t}) = 0$。因果簇反哺语言预测的真实收益来自三处：① 真实交互历史包含非纯文本的主动干预端口、时机与外部回执通道 $\Xi_{\le t}$；② $O(1)$ 生命体无法存储无界 $L_{\le t}$，仅保留**有界表层记忆 $B_t^{\mathrm{surf}}$**（快表局部统计与短近窗口），在其瓶颈下因果压缩态提供严格正条件互信息 $I(L_{t+1}; C_t \mid B_t^{\mathrm{surf}}) > 0$；③ 在**有界单拍算力解码族 $\mathcal F$** 与有限经历样本下，将同后果异措辞折叠进同一因果商表示，显著提升预测可用信息（Predictive $\mathcal V_{\mathcal F}$-Information）$I_{\mathcal F}(C_t \to L_{t+1} \mid B_t^{\mathrm{surf}}) > 0$ 与跨纤维统计共享效率。在此基础上，设有效独立认知存量满足 $\frac{dN_{\mathrm{eff}}}{dB} = \kappa N_{\mathrm{eff}}^\gamma - \mu N_{\mathrm{eff}}$（含有限容量维护损耗 $-\mu N_{\mathrm{eff}}$）：当 $0 < \gamma < 1$ 且复用净增大于损耗（$\kappa N_{\mathrm{eff}}^\gamma > \mu N_{\mathrm{eff}}$）时，超额风险呈现**陡于被动基线幂律 $B^{-\alpha}$ 的指数放大幂律** $\mathcal E(B)-\mathcal E_\infty \sim B^{-\alpha/(1-\gamma)}$；唯有当规律复用跨过净摊还交叉点（[BlockD](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean) `T7` `reuse_amortization_crossover`, $G_r(n)>0$）且累积覆盖增益持续增长（`reuse_amplifies_sub_power_law_escape`，或 $\gamma\to 1, \kappa>\mu$）时，才在**触及不可约环境熵底 $\mathcal E_\infty$ 与身体状态容量硬界 $2^{B_{\mathrm{state}}}$（`B12/B16`）之前的有限前饱和区间**内呈现拉伸指数级超幂律收缩——这绝非脱离复用条件或面向无限时间的无界保证。
 
 ---
@@ -84,14 +84,14 @@
 6. **最小干预变分与 Doob $h$-变换（木生火）**：木不另起炉灶生成固定问句草稿，也不依赖外部离散张力索引，而是直接从当前联合状态读出前缀求证势 $\psi(\mathcal S_t, r)$，以未来完整语言轨迹的因果消疑净价值 $U$ 对原生语言分布 $p_0$ 施加最小 KL 干预（信息玻尔兹曼倾斜），再经软 Bellman 前缀期望拉回为当前下一字节的 logit 偏移。
 7. **伴随可行域受限修订与真冲突生木（金护水 $\to$ 水生木）**：真实回执修订快速状态 $\mathcal S_t$ 时，沿复合读出映射的一阶伴随雅可比零空间 $\ker J_{\mathrm{prot}}(\mathcal S_t^-)$ 与步长球 $B_{\max}$ **直接求解可行域内的最优证据吸收更新**（而非对原始无约束更新做事后正交投影，避免木为优化方向误差买单）；仅当最优可行修订仍留下超越无约束底噪的保护排斥型分歧时，该不可约冲突才转化为内生潜张力迹。
 8. **主动生成因果视图（Active Causal View Generation）**：身体通过多次跨措辞、变条件的主动界膜接触，自主生产两类配对经历——“表达改变而真实后果不变”推动等价压缩与抽象，“条件改变而真实后果改变”推动作用域边界精化与概念分裂。
-9. **支撑集内防回音室求证、外部惊奇破盲与下鞅自然淘汰**：求证价值定义为已表征竞争潜模态对回执预测的条件互信息（分歧度），阻断支撑集内的确认偏误选问，并以界膜实收绝对惊奇度突破全体同偏的表征盲区；在正 KL 区分度接触下，累积对数似然比构成正漂移下鞅，在期望与高概率渐近意义下指数淘汰错误规律。
+9. **支撑集内防回音室求证、外部惊奇破盲与下鞅自然淘汰**：求证价值定义为已表征竞争潜模态对回执预测的条件互信息（分歧度），阻断支撑集内的确认偏误选问，并以界膜实收绝对惊奇度突破全体同偏的表征盲区；在正 KL 区分度接触下，累积对数似然比构成正漂移下鞅，对数后验比期望线性下降、后验比以高概率指数衰减，从而淘汰错误规律。
 10. **$O(1)$ 瓶颈下的预测可用信息增益与有限区间条件加速**：在 $O(1)$ 有界表层记忆 $B_t^{\mathrm{surf}}$ 与有界单拍算力族 $\mathcal F$ 约束下，凝结后的因果压缩态贡献严格正条件互信息 $I(L_{t+1}; C_t \mid B_t^{\mathrm{surf}}) > 0$ 与预测可用信息（$\mathcal V_{\mathcal F}$-information）增益；当规律复用跨过净摊还交叉点（$G_r(n)>0$）且尚未触及环境不可约熵底与有限状态容量硬界时，在有限前饱和区间内实现陡于被动基线幂律乃至局部拉伸指数级的学习加速。
 
 ---
 
 ### 1.4 融合连续主干闭合动力学方程组
 
-设离散节律拍 $t \in \mathbb N$ 上的**界膜（Membrane）**事件为 $e_t = (x_t, \xi_t)$，其中字节 $x_t \in \Sigma_{\mathrm{UTF8}} \cup \{\varnothing\}$，不可由模型内部伪造的界膜元标签 $\xi_t \in \{\mathrm{OBS}(r),\, \mathrm{ACT}(id, r),\, \mathrm{DO}(re{=}id, r),\, \mathrm{IDLE}\}$。身体在线常驻连续状态为 $\mathcal S_t = \{S_t^{(l)}, M_t^{(l)}\}_{l=1}^L$（各层 GDN 关联矩阵 $S_t \in \mathbb R^{d_k \times d_v}$ 与重激活共演化工作切片 $M_t \in \mathbb R^{K \times r}$），外接零显存字节快表先验 $f_{\mathrm{table}}(x_{\le t})$ 与有界冷热经历库 $\mathcal A_t$。
+设离散节律拍 $t \in \mathbb N$ 上的**界膜（Membrane）**事件为 $e_t = (x_t, \xi_t)$，其中字节 $x_t \in \Sigma_{\mathrm{UTF8}} \cup \{\varnothing\}$，不可由模型内部伪造的界膜元标签 $\xi_t \in \{\mathrm{OBS}(r),\, \mathrm{ACT}(id, r),\, \mathrm{DO}(re{=}id, r),\, \mathrm{IDLE}\}$。身体在线常驻连续状态为 $\mathcal S_t = \big(\{S_t^{(l)}, M_t^{(l)}\}_{l=1}^L,\; u_t^{\mathrm{open}}\big)$（各层 GDN 关联矩阵 $S_t \in \mathbb R^{d_k \times d_v}$、重激活共演化工作切片 $M_t \in \mathbb R^{K \times r}$，以及低维有向潜张力迹 $u_t^{\mathrm{open}} \in \mathbb R^{d_c}$；下文在不致混淆时仍简写为 $\mathcal S_t=(S_t, M_t)$），外接零显存字节快表先验 $f_{\mathrm{table}}(x_{\le t})$ 与有界冷热经历库 $\mathcal A_t$。为避免符号重叠，全文用 $H$ 表示潜假设随机变量，$\mathbb H(\cdot)$ 表示香农熵，$\mathcal Z$ 表示前缀配分期望。
 
 #### 方程 (1)：快表门控、共演化重入与潜空间竞争模态内生读出（水—土交融）
 浅层由字节快表对数分布经内容门注入表层统计先验；事件边界从经历库 $\mathcal A_t$ 检索常数 $K$ 条轻量历史/待兑现承诺锚点（不含全层旧 $S$），经当前编码器重读后在全部层与当前表示 $h_t^{(l)}$ 双向更新共演化切片 $M_t^{(l)}$，并推进关联矩阵 $S_t$ 与有界多跳重入（$M_{\mathrm{hop}} \le M_{\max}$）：
@@ -104,7 +104,7 @@ $$
 S_{t+1}^{-} = \alpha_t S_t + \beta_t k_t \big(v_t - \alpha_t S_t^\top k_t\big)^\top, \qquad z_t^{(0)} = q_t,\quad z_t^{(m+1)} = S_t^\top \phi\!\big(z_t^{(m)}, M_{t+1}\big) \;\; (m = 0,\dots,M_{\mathrm{hop}}-1)
 $$
 
-无需任何外部符号规则表，同一联合状态 $\mathcal S_t$（已内嵌有向潜张力迹 $u_t^{\mathrm{open}} \in \mathbb R^{d_c}$）直接读出三组连续量：① 原生下一字节分布 $p_0(w \mid \mathcal S_t, r)$；② 由随机初始化打破对称、经实收回执后验责任权重 $w_{t,k} \propto \pi_k \hat p_k(Z_{E_t}\mid \cdot)$ 软竞争特化及 `SIGReg` 防坍缩正则维持的**常数 $K_H$ 个潜回执预测模态** $\{(\pi_k(\mathcal S_t),\, \hat p_k(Z_E \mid \mathcal S_t, r, \ell))\}_{k=1}^{K_H}$（潜随机变量 $H \in \{1,\dots,K_H\}$，$\sum_k \pi_k = 1$，$Z_E = \operatorname{Enc}(E)$）；③ 由实收消疑净收益经软 Bellman / TD 回传锚定的标量求证势函数 $\psi(\mathcal S_t, r)$。
+无需任何外部符号规则表，同一联合状态 $\mathcal S_t$（含潜张力迹 $u_t^{\mathrm{open}}$）直接读出三组连续量：① 原生下一字节分布 $p_0(w \mid \mathcal S_t, r)$；② 由随机初始化打破对称、经实收回执后验责任权重 $w_{t,k} \propto \pi_k \hat p_k(Z_{E_t}\mid \cdot)$ 软竞争特化及 `SIGReg` 防坍缩正则维持的**常数 $K_H$ 个潜回执预测模态** $\{(\pi_k(\mathcal S_t),\, \hat p_k(Z_E \mid \mathcal S_t, r, \ell))\}_{k=1}^{K_H}$（潜随机变量 $H \in \{1,\dots,K_H\}$，$\sum_k \pi_k = 1$，$Z_E = \operatorname{Enc}(E)$）；③ 由实收消疑净收益经软 Bellman / TD 回传锚定的标量求证势函数 $\psi(\mathcal S_t, r)$。
 
 #### 方程 (2)：共归纳米田—可塑商关系（语言簇与因果身份）
 任意两段轨迹或内部表示 $x_1, x_2$ 在允许的组合与交互测试集 $\mathcal M$ 下等价，当且仅当它们对真实回执给出一致预测，并在吸收任意真实回执 $E$ 修订后仍保持共归纳等价：
@@ -116,15 +116,15 @@ $$
 记当前 $\mathcal S_t$ 内活跃潜张力分量的米田等价类为 $c$、处境为 $\xi=(\mathcal S_t, r)$，则可执行**语言求证簇**定义为正净价值纤维 $\mathcal L_\xi(c) = \{\ell \in \Sigma^* : U(\mathcal S_t; r, \ell) > 0\}$。
 
 #### 方程 (3)：潜模态分歧价值与端口绑定沉默门（木—金交接）
-令 $r \in \mathcal P_{\mathrm{allow}}$ 表示合法界膜目标端口描述（含单收件端口或显式声明共同行动语义与联合费用的多收件组合端口）。向端口 $r$ 发送完整字节序列 $\ell$ 的净求证价值定义为**$K_H$ 个竞争潜模态对潜回执 $Z_E$ 预测的条件互信息（$O(K_H)$ 可算的 Jensen–Shannon 分歧度）减去完整代谢与打扰费用**：
+令 $r \in \mathcal P_{\mathrm{allow}}$ 表示合法界膜目标端口描述（含单收件端口或显式声明共同行动语义与联合费用的多收件组合端口）。向端口 $r$ 发送完整字节序列 $\ell$ 的净求证价值定义为**$K_H$ 个竞争潜模态对潜回执 $Z_E$ 预测的条件互信息（广义 Jensen–Shannon 分歧度）减去完整代谢与打扰费用**。$Z_E$ 取有限码本（如向量量化码或分桶）时该量可以 $O(K_H)$ 精确计算；取连续潜变量时改用成对 KL / Bhattacharyya 上下界估计：
 
 $$
-U(\mathcal S_t; r, \ell) = \underbrace{H\!\left(\sum_{k=1}^{K_H} \pi_k(\mathcal S_t)\,\hat p_k(Z_E \mid \mathcal S_t, r, \ell)\right) - \sum_{k=1}^{K_H} \pi_k(\mathcal S_t)\,H\!\big(\hat p_k(Z_E \mid \mathcal S_t, r, \ell)\big)}_{I(H;\, Z_E \mid \mathcal S_t, r, \ell)\; \ge \; 0\text{（仅当已表征潜模态预测分歧时严格为正）}} - \; C_{\mathrm{full}}(r, \ell)
+U(\mathcal S_t; r, \ell) = \underbrace{\mathbb H\!\left(\sum_{k=1}^{K_H} \pi_k(\mathcal S_t)\,\hat p_k(Z_E \mid \mathcal S_t, r, \ell)\right) - \sum_{k=1}^{K_H} \pi_k(\mathcal S_t)\,\mathbb H\!\big(\hat p_k(Z_E \mid \mathcal S_t, r, \ell)\big)}_{I(H;\, Z_E \mid \mathcal S_t, r, \ell)\; \ge \; 0\text{（仅当已表征潜模态预测分歧时严格为正）}} - \; C_{\mathrm{full}}(r, \ell)
 $$
 
 > **表征盲区逃逸补充**：$I(H; Z_E)$ 消除已表征模态支撑集内的确认偏误；当真实机制位于全体 $K_H$ 个模态之外（全体同偏）时，由实收环节的全体高惊奇损失 $\min_k \mathcal L_{\mathrm{ev}}(k) \gg \mathcal L_{\mathrm{ev}}^{\mathrm{floor}}$ 强制抬升先验熵并重招募空闲潜模态破局。
 
-定义端口配分势 $\Psi(\mathcal S_t, r) := \tau \log \mathbb E_{\ell \sim p_0(\cdot \mid \mathcal S_t, r)}\!\big[\exp(U(\mathcal S_t; r, \ell)/\tau)\big]$，则**沉默门与收件端口前置锁定**为：
+定义端口配分势 $\Psi(\mathcal S_t, r) := \tau \log \mathbb E_{\ell \sim p_0(\cdot \mid \mathcal S_t, r)}\!\big[\exp(U(\mathcal S_t; r, \ell)/\tau)\big]$。由方程 (4) 的软 Bellman 递推及终止边界逐字节展开可知，$\Psi(\mathcal S_t, r) = \psi(\mathcal S_{t,0}, r)$，即**端口配分势就是求证势函数在空前缀处的取值**，由同一读出头直接给出，无需对整句话采样估计。于是**沉默门与收件端口前置锁定**为：
 
 $$
 a_t^{\mathrm{port}} = \begin{cases}
@@ -134,13 +134,13 @@ a_t^{\mathrm{port}} = \begin{cases}
 $$
 
 #### 方程 (4)：最小干预玻尔兹曼倾斜、一阶伴随拉回与承诺锚点封存（木生火）
-端口 $r^*$ 一旦锁定写入界膜行动帧头 `ACT(id, r*)`，完整表达轨迹的最小干预变分解为 $p^*(\ell \mid \mathcal S_t, r^*) \propto p_0(\ell \mid \mathcal S_t, r^*) \exp(U(\mathcal S_t; r^*, \ell)/\tau)$。前缀配分期望 $H(\mathcal S_{t,k}; r^*) = \exp(\psi(\mathcal S_{t,k}, r^*)/\tau)$ 满足软 Bellman 递推：
+端口 $r^*$ 一旦锁定写入界膜行动帧头 `ACT(id, r*)`，完整表达轨迹的最小干预变分解为 $p^*(\ell \mid \mathcal S_t, r^*) \propto p_0(\ell \mid \mathcal S_t, r^*) \exp(U(\mathcal S_t; r^*, \ell)/\tau)$。前缀配分期望 $\mathcal Z(\mathcal S_{t,k}; r^*) = \exp(\psi(\mathcal S_{t,k}, r^*)/\tau)$ 满足软 Bellman 递推（话语终止处 $\psi(\mathcal S_{t,\mathrm{end}}, r^*) = U(\mathcal S_t; r^*, \ell)$）：
 
 $$
 \exp\!\left(\frac{\psi(\mathcal S_{t,k}, r^*)}{\tau}\right) = \sum_{w \in \Sigma_{\mathrm{UTF8}}} p_0(w \mid \mathcal S_{t,k}, r^*)\,\exp\!\left(\frac{\psi\big(G_\theta(\mathcal S_{t,k}, w), r^*\big)}{\tau}\right)
 $$
 
-为杜绝复制 `256` 份全层状态并兼顾跨步非线性视野：常规字节采用单份状态上的**一阶伴随拉回投影**，高分歧转折点辅以常数 $K$ 槽低秩工作切片的短程预演。行动发出时，向经历库 $\mathcal A_t$ 写入满足**跨期可恢复性合同**的轻量承诺锚点——显式封装不可伪造的承诺头 `(id, r*, t_emit, expiry)`、行动所依赖的最小充分前置上下文原话字节，以及与内部坐标漂移解耦的可观测回执预期签名：
+为杜绝复制 `256` 份全层状态并兼顾跨步非线性视野：常规字节采用单份状态上的**一阶伴随拉回投影**（每拍一次 VJP 到字节嵌入空间，见 §1.2.2），高分歧转折点辅以常数 $K$ 槽低秩工作切片的短程预演。行动发出时，向经历库 $\mathcal A_t$ 写入满足**跨期可恢复性合同**的轻量承诺锚点——显式封装不可伪造的承诺头 `(id, r*, t_emit, expiry)`、行动所依赖的最小充分前置上下文原话字节，以及与内部坐标漂移解耦的可观测回执预期签名：
 
 $$
 l_w^* = l_w^{(0)} + \frac{\psi\big(G_\theta(\mathcal S_{t,k}, w), r^*\big) - \psi(\mathcal S_{t,k}, r^*)}{\tau} \approx l_w^{(0)} + \frac{1}{\tau}\big\langle \nabla_{\mathcal S} \psi(\mathcal S_{t,k}, r^*),\, \Delta \mathcal S_{t,k}(w)\big\rangle_F
@@ -149,34 +149,44 @@ $$
 #### 方程 (5)：跨窗口重激活结算、可行域受限证据最小化与三源残差分离（火 $\to$ 水 $\to$ 金 $\to$ 木）
 当外部签名的真实回执 $E_t = \mathrm{DO}(re{=}id, r^*)$ 跨越长窗口抵达（前提是昔日承诺锚点 `(id, r*)` 与充分上下文仍在经历库 $\mathcal A_t$ 的 `pending` 保护期内可恢复）时，$\mathcal A_t$ 将该锚点换入共演化切片 $M_t$——**使过去的经历在当下主干中重读并拿延迟信用，同时使“昔日推演的未来”作为“今日的过去”与实收事实同场构造证据损失 $\mathcal L_{\mathrm{ev}}(\mathcal S;\, E_t, \mathcal A_t[id])$**，并以实收净消疑收益回传校准 $\psi$ 及各潜模态责任权重 $w_{t,k}$。
 
-设活跃受保护复合读出（涵盖多层关联矩阵 $S_t$ 与共演化切片 $M_t$ 的一阶局部切映射，秩上界 $r_{\mathrm{prot}} \le r_{\max} < d_k$）的伴随雅可比零空间为 $\ker J_{\mathrm{prot}}(\mathcal S_t^-)$。**摒弃“先算无约束更新再做事后欧氏投影 $P_\perp \Delta S_{\mathrm{raw}}$”的次优做法，直接在受保护可行子空间与局部切空间有效半径 $B_{\max}$ 内执行常数步（$K_{\mathrm{rev}} \le K_{\max}$，$O(1)$ 算力）受限证据最小化**：
+设活跃受保护复合读出（涵盖多层关联矩阵 $S_t$ 与共演化切片 $M_t$ 的一阶局部切映射，秩上界 $r_{\mathrm{prot}} \le r_{\max} < d_k$）的雅可比为 $J_{\mathrm{prot}}(\mathcal S_t^-)$（经 VJP 逐行求得），其零空间 $\ker J_{\mathrm{prot}}(\mathcal S_t^-)$ 即一阶不扰动受保护读出的可写方向。**摒弃“先算无约束更新再做事后欧氏投影 $P_\perp \Delta S_{\mathrm{raw}}$”的次优做法，直接在受保护可行子空间与局部切空间有效半径 $B_{\max}$ 内执行常数步（$K_{\mathrm{rev}} \le K_{\max}$，$O(1)$ 算力）受限证据最小化**：
 
 $$
 \Delta \mathcal S_t^* \in \arg\min_{\substack{\Delta \mathcal S \in \ker J_{\mathrm{prot}}(\mathcal S_t^-) \\ \|\Delta \mathcal S\|_F \le B_{\max}}} \mathcal L_{\mathrm{ev}}\!\big(\mathcal S_t^- + \Delta \mathcal S;\, E_t, \mathcal A_t[id]\big), \qquad \mathcal S_{t+1} = \mathcal S_t^- + \Delta \mathcal S_t^*
 $$
 
-随后对照局部无约束最优损失 $\mathcal L_{\mathrm{ev}}^{\mathrm{unc}} := \min_{\|\Delta \mathcal S\|_F \le B_{\max}} \mathcal L_{\mathrm{ev}}(\mathcal S_t^- + \Delta \mathcal S)$ 与不可约底噪 $\mathcal L_{\mathrm{ev}}^{\mathrm{floor}}$，对修订后剩余损失做**三源分离**：
+随后在放大半径 $\rho B_{\max}$（常数 $\rho > 1$，仅用于诊断、不用于实际写入）下分别求受保护与无约束的局部最优损失
 
 $$
-\delta_t^{\mathrm{conflict}} := \Big[\,\mathcal L_{\mathrm{ev}}\big(\mathcal S_t^- + \Delta \mathcal S_t^*\big) - \max\!\big(\mathcal L_{\mathrm{ev}}^{\mathrm{unc}},\, \mathcal L_{\mathrm{ev}}^{\mathrm{floor}}\big)\,\Big]_+, \qquad u_{t+1}^{\mathrm{open}} \leftarrow \mathbf{1}_{\{\text{非单纯 } B_{\max}\text{ 步长截断}\}}\,\Pi_{\mathrm{lat}}\nabla_{\mathcal S}\mathcal L_{\mathrm{ev}}\big(\mathcal S_t^- + \Delta \mathcal S_t^*\big)
+\mathcal L_{\rho}^{\ker} := \min_{\substack{\Delta \mathcal S \in \ker J_{\mathrm{prot}}(\mathcal S_t^-) \\ \lVert\Delta \mathcal S\rVert_F \le \rho B_{\max}}} \mathcal L_{\mathrm{ev}}(\mathcal S_t^- + \Delta \mathcal S), \qquad \mathcal L_{\rho}^{\mathrm{unc}} := \min_{\lVert\Delta \mathcal S\rVert_F \le \rho B_{\max}} \mathcal L_{\mathrm{ev}}(\mathcal S_t^- + \Delta \mathcal S)
 $$
+
+并与不可约底噪 $\mathcal L_{\mathrm{ev}}^{\mathrm{floor}}$ 对照，对修订后剩余损失做**三源分离**，并更新潜张力迹：
+
+$$
+\delta_t^{\mathrm{conflict}} := \Big[\,\mathcal L_{\rho}^{\ker} - \max\!\big(\mathcal L_{\rho}^{\mathrm{unc}},\, \mathcal L_{\mathrm{ev}}^{\mathrm{floor}}\big)\,\Big]_+, \qquad u_{t+1}^{\mathrm{open}} = \lambda_u\, u_t^{\mathrm{open}} + \mathbf{1}_{\{\delta_t^{\mathrm{conflict}} > \epsilon\}}\, W_c \nabla_{\mathcal S}\mathcal L_{\mathrm{ev}}\big(\mathcal S_t^- + \Delta \mathcal S_t^*\big) + W_c^{\varnothing}\, \varepsilon_t^{\mathrm{idle}}
+$$
+
+其中 $W_c, W_c^{\varnothing}$ 是把状态梯度与空白拍预期违背残差 $\varepsilon_t^{\mathrm{idle}}$（承诺锚点预期的回执在预计时刻未到达）压入 $d_c$ 维张力空间的学习型低秩投影，$\lambda_u \in (0,1)$ 是张力衰减率；当后续回执把该方向的证据损失降到底噪附近时，对应分量随衰减自然消退。
 
 > **为何必须直接求解受限可行域并进行三源分离**：
-> 1. **不让木为优化误差买单**：若仅因原始单步梯度与保护子空间斜交就裁切报冲突，大量本可在 $\ker J_{\mathrm{prot}}$ 内换用正交特征完全吸收的证据会被误判为因果矛盾；直接在可行域内寻优彻底消除了这一伪冲突源。
-> 2. **区分真条件冲突、容量饱和与表征底噪**：若连无约束 $\mathcal L_{\mathrm{ev}}^{\mathrm{unc}}$ 都远高于 $\mathcal L_{\mathrm{ev}}^{\mathrm{floor}}$，属当前表征容量不足或环境偶然噪声（反复追问亦无解）；若纯零空间可解而仅受单拍半径 $B_{\max}$ 截断（或低价值陈旧保护占满 $r_{\max}$），则交由多拍渐进累进或保护秩净价值淘汰消化；**唯有 $\delta_t^{\mathrm{conflict}} > 0$ 的真保护排斥冲突，才注入潜张力迹 $u_{t+1}^{\mathrm{open}}$ 唤醒木发起条件区分求证**。
+> 1. **不让木为优化误差买单**：若仅因原始单步梯度与保护子空间斜交就裁切报冲突，大量本可在 $\ker J_{\mathrm{prot}}$ 内换用正交特征完全吸收的证据会被误判为因果矛盾；直接在可行域内寻优消除了这一伪冲突源。注意：若只做 $K_{\mathrm{rev}} = 1$ 步欧氏度量下的投影梯度，它与旧的事后投影完全等价；真正的改进来自在预条件度量（如对角 Fisher 或优化器二阶矩）下投影，或进行 $K_{\mathrm{rev}} \ge 2$ 步迭代。
+> 2. **区分真条件冲突、步长截断、容量饱和与表征底噪**：放大半径 $\rho B_{\max}$ 下的两个最优损失按定义排除了单拍步长截断（这部分交由多拍渐进吸收）；若连 $\mathcal L_{\rho}^{\mathrm{unc}}$ 都远高于 $\mathcal L_{\mathrm{ev}}^{\mathrm{floor}}$，属当前表征容量不足或环境偶然噪声（反复追问亦无解，长期饱和时触发第三章结构扩容）；若冲突来自低价值陈旧保护占满 $r_{\max}$，则由保护基底按净价值代谢释放；**唯有 $\delta_t^{\mathrm{conflict}} > \epsilon$ 的真保护排斥冲突，才注入潜张力迹 $u_{t+1}^{\mathrm{open}}$ 唤醒木发起条件区分求证**。两次诊断求解同样是常数步，仅在回执结算拍发生，不破坏 $O(1)$。
 > 3. **复合非线性身体的防串扰诚实边界**：$\Delta \mathcal S \in \ker J_{\mathrm{prot}}(\mathcal S_t^-)$ 在多层非线性网络中保证的是 $\|\Delta \mathcal S\|_F \le B_{\max}$ 邻域内的**一阶局部切空间零漂移**（非任意大步长全局精确不变）；当低频巩固修改慢权重 $\theta$ 时，须同步从 $\mathcal A_t$ 抽样受保护锚点施加功能读出蒸馏约束。
 
 #### 方程 (6)：正漂移下鞅淘汰与有限前饱和区条件缩放（整圈缩放）
-在区分性主动接触序列 $\{A_i\}_{i=1}^n$ 满足条件期望区分度 $\mathbb E_{E_i \sim p_{\mathrm{true}}(\cdot\mid A_i)}[\log(p_{\mathrm{true}}(E_i\mid A_i)/p_{\mathrm{false}}(E_i\mid A_i)) \mid \mathcal F_{i-1}] = D_{\mathrm{KL}}(p_{\mathrm{true}}\|p_{\mathrm{false}}) \ge \delta > 0$ 时，累积对数似然比 $\Lambda_n$ 构成**正漂移下鞅**（允许单次随机回执出现短期反向波动，但在有界或亚高斯对数似然增量下，错误假设相对后验在期望与高概率 $1 - e^{-\Omega(n\delta^2)}$ 意义下呈指数衰减）。
+在区分性主动接触序列 $\{A_i\}_{i=1}^n$（$A_i$ 可依赖历史 $\mathcal F_{i-1}$ 自适应选择）满足条件期望区分度 $\mathbb E\big[\log\frac{p_{\mathrm{true}}(E_i\mid A_i)}{p_{\mathrm{false}}(E_i\mid A_i)} \,\big|\, \mathcal F_{i-1}\big] = D_{\mathrm{KL}}\big(p_{\mathrm{true}}(\cdot\mid A_i)\,\|\,p_{\mathrm{false}}(\cdot\mid A_i)\big) \ge \delta > 0$（期望取在 $E_i \sim p_{\mathrm{true}}(\cdot\mid A_i)$ 下）时，累积对数似然比 $\Lambda_n$ 构成**正漂移下鞅**：$\mathbb E[\Lambda_n] \ge n\delta$，单次随机回执可以短期反向；在有界（或亚高斯）对数似然增量下，由 Azuma–Hoeffding 不等式，错误假设相对后验比 $e^{-\Lambda_n}$ 以概率 $1 - e^{-\Omega(n\delta^2)}$ 指数衰减（后验比的期望本身不衰减，衰减发生在对数尺度与高概率意义上）。
 
-在 $O(1)$ 有界表层记忆 $B_t^{\mathrm{surf}}$ 与有界单拍算力族 $\mathcal F$ 下，因果压缩态提供 $I(L_{t+1}; C_t \mid B_t^{\mathrm{surf}}) > 0$ 与预测可用信息增益 $I_{\mathcal F}(C_t \to L_{t+1} \mid B_t^{\mathrm{surf}}) > 0$。当规律复用满足单次净节省高于维护边际（`V0 BlockD` `T7` $G_r(n)>0$），且尚未触及环境不可约熵底 $\mathcal E_\infty$ 与有限状态容量硬上界 $N_{\max} := \min\!\big((\kappa/\mu)^{1/(1-\gamma)},\, 2^{B_{\mathrm{state}}}\big)$ 时，在**有限前饱和区间**内有效认知存量 $N_{\mathrm{eff}}$ 满足：
+在 $O(1)$ 有界表层记忆 $B_t^{\mathrm{surf}}$ 与有界单拍算力族 $\mathcal F$ 下，因果压缩态提供 $I(L_{t+1}; C_t \mid B_t^{\mathrm{surf}}) > 0$ 与预测可用信息增益 $I_{\mathcal F}(C_t \to L_{t+1} \mid B_t^{\mathrm{surf}}) > 0$。当规律复用满足单次净节省高于维护边际（`V0 BlockD` `T7` $G_r(n)>0$），且尚未触及环境不可约熵底 $\mathcal E_\infty$ 与有限状态容量硬上界 $N_{\max} := \min\!\big((\kappa/\mu)^{1/(1-\gamma)},\, 2^{B_{\mathrm{state}}}\big)$ 时，在**有限前饱和区间**内有效认知存量 $N_{\mathrm{eff}}$ 满足以下自催化方程（$\gamma = 0$ 对应既有认识不反哺获取率的纯被动基线）：
 
 $$
-\frac{dN_{\mathrm{eff}}}{dB} = \kappa N_{\mathrm{eff}}^\gamma - \mu N_{\mathrm{eff}} \;\implies\; \mathcal E(B) - \mathcal E_\infty \sim \begin{cases}
+\frac{dN_{\mathrm{eff}}}{dB} = \kappa N_{\mathrm{eff}}^\gamma - \mu N_{\mathrm{eff}},\quad \mathcal E = \mathcal E_\infty + a N_{\mathrm{eff}}^{-\alpha} \;\implies\; \mathcal E(B) - \mathcal E_\infty \sim \begin{cases}
 B^{-\frac{\alpha}{1-\gamma}} \;\text{（幂律指数陡化，优于被动基线 } B^{-\alpha}\text{）}, & 0 < \gamma < 1,\; N_{\mathrm{eff}} \ll N_{\max} \\
-\exp\!\big(-\tilde\kappa (B/A)^{1/P}\big) \;\text{（局部拉伸指数超幂律收缩，对应 BlockD T7）}, & \text{累积复用覆盖增益持续正斜率区}
+e^{-\alpha(\kappa-\mu) B} \;\text{（纯指数收缩）}, & \gamma = 1,\; \kappa > \mu,\; N_{\mathrm{eff}} < 2^{B_{\mathrm{state}}}
 \end{cases}
 $$
+
+另外，[BlockD](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean) 的 `reuse_amplifies_sub_power_law_escape` 在其自身前提（读覆盖率 $r_j \ge r_{\min}$、累积基础与复用增益分别不低于 $\kappa_{\mathrm{base}}(C/A)^{1/P}$ 与 $\kappa_{\mathrm{reuse}}(C/A)^{1/P}$）下直接给出拉伸指数风险上界 $\exp\!\big(-(\kappa_{\mathrm{base}}+\kappa_{\mathrm{reuse}}) r_{\min} (C/A)^{1/P}\big)$。这是与上述 ODE 并列的另一条已证路径，不由该 ODE 推出。
 
 ---
 
@@ -185,7 +195,7 @@ $$
 借助图灵反应—扩散对称破缺（Turing Morphogenesis）与开放负熵流驱动的 Gray–Scott 耗散斑图视角，我们可以建立一套**关于连续联合状态 $\mathcal S_t$ 如何无需手写离散 `if-else` 分支而自发分化出“因果—语言共生簇”的形态发生动力学工作假说（Working Morphogenetic Hypothesis）**：
 
 - **微观对称破缺与短程自催化激活（正反馈造簇）**：初始随机权重打破 $K_H$ 个潜预测模态与关联子空间的对称性；一旦某一局部因果模式在责任加权竞争中初具雏形，便在有界表层记忆瓶颈下提高同纤维语言表达的预测与发问权重（$R_{CL}$）；这些表达经 Doob $h$-变换主动向环世界取回新回执，反向加粗该因果子空间（$R_{LC}$），将离散经历聚拢为高密度“认知斑点”。
-- **长程侧向抑制（负反馈定界与裂变）**：真实反证产生的高证据损失、受保护切空间排斥 $\ker J_{\mathrm{prot}}$ 与局部步长球 $B_{\max}$ 共同构成抑制场。当一个粗糙的大斑点（如笼统规律“喊妈妈就会立刻回来”）过度扩张并撞上新条件反证时，笼统中心在可行域内出现不可约保护冲突 $\delta_t^{\mathrm{conflict}} > 0$，诱导潜张力迹 $u_{t+1}^{\mathrm{open}}$ 驱动主动取证引入区分条件，使原斑点发生类似 **Gray–Scott 式的自发裂变（Spot Splitting）**，分化为两个边界清晰的子因果簇。
+- **长程侧向抑制（负反馈定界与裂变）**：真实反证产生的高证据损失、受保护切空间排斥 $\ker J_{\mathrm{prot}}$ 与局部步长球 $B_{\max}$ 共同构成抑制场。当一个粗糙的大斑点（如笼统规律“喊妈妈就会立刻回来”）过度扩张并撞上新条件反证时，笼统中心在可行域内出现不可约保护冲突 $\delta_t^{\mathrm{conflict}} > \epsilon$，诱导潜张力迹 $u_{t+1}^{\mathrm{open}}$ 驱动主动取证引入区分条件，使原斑点发生类似 **Gray–Scott 式的自发裂变（Spot Splitting）**，分化为两个边界清晰的子因果簇。
 - **活流形共演化与严格证伪定位**：不同于固定欧氏网格上的低维化学偏微分方程，$\mathcal S_t = (S_t, M_t)$ 是与随机环世界耦合的高维非交换时变流形，其“扩散邻近度”由后果商动态重塑。因此，**图灵 / Gray–Scott 对应在此定位为启发式动力学假说与工程相态诊断标尺，而非现成定理**——其在连续 GDN 耦合算子下的严格线性化雅可比色散失稳条件及斑点裂变稳定性，必须通过后续谱分析与第四章配对反事实实验实证检验。
 
 这一工作框架直接给出实盘调参与故障诊断的**四相相图**：
@@ -225,12 +235,12 @@ $$
 | **潜空间读出 $H$、$c$ 与 $\psi$** | 随机初始化提供对称破缺种子，闭环回执责任特化与防坍缩正则塑造 $K_H$ 个潜预测模态及内嵌潜张力迹 $u_t^{\mathrm{open}}$ | 仅靠随机初始化会产生初生噪声假分歧，仅靠同质梯度会坍缩为单一均值模态 | 后验责任加权竞争 + `SIGReg`/先验熵下界防坍缩；$\psi(\mathcal S_t, r)$ 由实收预测增益减完整成本做 TD 锚定，自动压制初生无收益乱问 |
 | **可行域受限修订 vs 事后正交投影** | 在 $\ker J_{\mathrm{prot}}(\mathcal S_t^-) \cap \mathbb B(B_{\max})$ 内直接最小化 $\mathcal L_{\mathrm{ev}}(\mathcal S_t^- + \Delta \mathcal S)$ | 简单投影 $P_\perp \Delta S_{\mathrm{raw}}$ 在各向异性曲率下并非最优吸收解，会把优化方向偏差误报为因果冲突 | 以可行域常数步寻优解 $\Delta \mathcal S_t^*$ 替代事后投影，杜绝让木为身体的原始梯度方向误差买单 |
 | **分歧互信息防回音室** | 阻断**当前已表征潜模态支撑集内**的确认偏误选问 | 若真实解释不在全部 $K_H$ 个模态表征范围内（模型误设 / 全体同偏，`V0 B13`），内部分歧可为零 | 由外部界膜实收**全体绝对惊奇损失**（$\min_k \mathcal L_{\mathrm{ev}}(k) \gg \mathcal L_{\mathrm{ev}}^{\mathrm{floor}}$）强制抬升先验熵并重招募高可塑性模态 |
-| **正 KL 散度淘汰错误规律** | 累积对数似然比构成期望增量 $\ge \delta > 0$ 的**正漂移下鞅**，保证期望与高概率渐近指数淘汰 | **并非单步确定性单调衰减**；单次带噪回执仍可能暂时支持错误解释 | 沉默门与修订步容忍单拍统计涨落，不在单次噪声回执后做不可逆硬删，靠序贯似然累积自然淘汰 |
-| **修订后残差转未决因果张力** | 无约束可拟合而受保护可行域无法拟合的超额损失 $\delta_t^{\mathrm{conflict}} > 0$ 对应真条件冲突 | 剩余损失也可能来自单步半径 $B_{\max}$ 截断、陈旧保护占满 $r_{\max}$ 或模型自身参数化/噪声底 | 对照 $\mathcal L_{\mathrm{ev}}^{\mathrm{unc}}$、纯零空间解与有界球解做**三源分离**：步长与旧保护归金/水代谢，无约束底噪归表征容量，仅真保护冲突唤醒木 |
+| **正 KL 散度淘汰错误规律** | 累积对数似然比构成期望增量 $\ge \delta > 0$ 的**正漂移下鞅**：对数后验比期望线性下降，后验比以高概率指数衰减 | **并非单步确定性单调衰减**，后验比的期望也不衰减（真分布下似然比期望恒为 1）；单次带噪回执仍可能暂时支持错误解释 | 沉默门与修订步容忍单拍统计涨落，不在单次噪声回执后做不可逆硬删，靠序贯似然累积自然淘汰 |
+| **修订后残差转未决因果张力** | 放大半径下无约束可拟合、受保护可行域仍无法拟合的超额损失 $\delta_t^{\mathrm{conflict}} > \epsilon$ 对应真条件冲突 | 剩余损失也可能来自单步半径 $B_{\max}$ 截断、陈旧保护占满 $r_{\max}$ 或模型自身参数化/噪声底 | 以 $\mathcal L_{\rho}^{\ker}$、$\mathcal L_{\rho}^{\mathrm{unc}}$ 与 $\mathcal L_{\mathrm{ev}}^{\mathrm{floor}}$ 做**三源分离**：步长与旧保护归金/水代谢，无约束底噪归表征容量，仅真保护冲突唤醒木 |
 | **低秩切空间保护防串扰** | 保证当拍可写快速状态 $\mathcal S_t=(S_t, M_t)$ 在 $\lVert\Delta \mathcal S\rVert_F \le B_{\max}$ 内的**一阶局部切空间零漂移** | 多层非线性激活 $\phi$、快表全局计数及慢权重 $\theta$ 更新仍可引入高阶或跨层表征漂移 | 限制单拍步长 $B_{\max}$，慢权重巩固时叠加经历库 $\mathcal A_t$ 锚点功能蒸馏，并以留出无关探针实测串扰率 |
-| **跨百万字节重激活信用结算** | 无需保存 `25 MB` 全层旧 $S$ 快照即可将昔日承诺带回当下 $M_t$ 对账 | 严格受 `V0 B12` 约束：**原行动的承诺身份、端口与必要前置条件在锚点中必须仍可恢复** | $\mathcal A_t$ 锚点强制封存 `(id, r*, expiry)`、最小充分前置上下文原话与坐标解耦的预期回执签名，`pending` 期豁免淘汰；未入锚的瞬态细节依法不承诺恢复 |
+| **跨百万字节重激活信用结算** | 无需保存数十 MB 全层旧 $S$ 快照即可将昔日承诺带回当下 $M_t$ 对账 | 严格受 `V0 B12` 约束：**原行动的承诺身份、端口与必要前置条件在锚点中必须仍可恢复** | $\mathcal A_t$ 锚点强制封存 `(id, r*, expiry)`、最小充分前置上下文原话与坐标解耦的预期回执签名，`pending` 期豁免淘汰；未入锚的瞬态细节依法不承诺恢复 |
 | **因果簇对语言预测的信息增益** | 在 **$O(1)$ 有界表层记忆 $B_t^{\mathrm{surf}}$**、非纯文本干预通道 $\Xi_{\le t}$ 与**有界算力解码族 $\mathcal F$** 下提供严格正增益 | 若以**完整无界语言历史 $L_{\le t}$** 为条件且 $C_t$ 由其确定性决定，香农条件互信息 $I(L_{t+1}; C_t \mid L_{\le t}) = 0$ | 统一采用有限状态瓶颈条件互信息 $I(L_{t+1}; C_t \mid B_t^{\mathrm{surf}}) > 0$、有界算力预测可用信息 $\mathcal V_{\mathcal F}$ 与跨纤维有限样本共享效率度量 |
-| **图灵斑图健康相与超幂律加速** | 提供自组织分簇的工作假说诊断标尺，以及复用净摊还为正（$G_r(n)>0$）时的前饱和区缩放加速 | 形态发生尚属**动力学假说**（需高维非交换流形谱稳定性与实测验证）；加速受环境熵底 $\mathcal E_\infty$ 与容量界 $2^{B_{\mathrm{state}}}$ 截断，**绝非无限时间保证** | 明确区分幂律指数陡化（$0<\gamma<1$）与局部拉伸指数收缩（`BlockD T7`），以配对反事实实验与谱模块化实测检验，不作无界外推 |
+| **图灵斑图健康相与超幂律加速** | 提供自组织分簇的工作假说诊断标尺，以及复用净摊还为正（$G_r(n)>0$）时的前饱和区缩放加速 | 形态发生尚属**动力学假说**（需高维非交换流形谱稳定性与实测验证）；加速受环境熵底 $\mathcal E_\infty$ 与容量界 $2^{B_{\mathrm{state}}}$ 截断，**绝非无限时间保证** | 明确区分 ODE 给出的幂律指数陡化（$0<\gamma<1$）与 `BlockD` 并列定理给出的拉伸指数上界，以配对反事实实验与谱模块化实测检验，不作无界外推 |
 
 ---
 
@@ -267,7 +277,7 @@ $$
 | 版本与模块 | 核心数学内容与边界 | 在新身体中的具体落点与适用范围 |
 |---|---|---|
 | **[V0 Core](../CGB_OPEN_GENERATIVE_CAUSAL_DOMAIN_V0_20261205.md) & [Block A](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean)** | 开放因果过程、观测等价不蕴含干预等价（`B5` `obs_eq_not_implies_do_eq`）、顺序组合误差界。 | 界膜物理区分被动 `OBS` 与主动 `ACT -> DO`；闭环体检强制采用同身体“在线主动交互 vs 离线被动回放 vs 打乱行动—回执配对”反事实探针，剥离词频共现与真实干预效应。 |
-| **[V0 Block C](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean)** | 局部拼接冲突触发未知掩码、高成本否决取证（`contradiction_not_implies_positive_value`）、非单调修订降低误差（`B3` `nonmonotonic_revision_reduces_error`）。 | 方程 (5) 先在受保护可行域内求最优证据吸收解，仅将不可约保护冲突超额损失 $\delta_t^{\mathrm{conflict}} > 0$（局部各自可解但可行交集为空）转化为潜张力迹 $u^{\mathrm{open}}$；方程 (3) 沉默门在 $C_{\mathrm{full}}$ 过高时合法沉默；增量写入支持局部非单调覆盖。 |
+| **[V0 Block C](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean)** | 局部拼接冲突触发未知掩码、高成本否决取证（`contradiction_not_implies_positive_value`）、非单调修订降低误差（`B3` `nonmonotonic_revision_reduces_error`）。 | 方程 (5) 先在受保护可行域内求最优证据吸收解，仅将不可约保护冲突超额损失 $\delta_t^{\mathrm{conflict}} > \epsilon$（局部各自可解但可行交集为空）转化为潜张力迹 $u^{\mathrm{open}}$；方程 (3) 沉默门在 $C_{\mathrm{full}}$ 过高时合法沉默；增量写入支持局部非单调覆盖。 |
 | **[V0 Block D](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean)** | 多实现合同、预测一致不等于真理（`B13`）、反馈环不自动可存活（`B14`）、复用摊还交叉与条件性超幂律逃逸（`T7`、`B16`）。 | 方程 (3) 以已表征潜模态分歧互信息防支撑集内确认偏误，并以外部实收全体惊奇度应对 `B13` 共同表征盲区；方程 (6) 与 §1.6 负熵通量 $\mathcal J_{\mathrm{neg}}$ 显式受复用净摊还条件（$G_r(n)>0$）与前饱和有限容量区间（`B12/B16`）约束，绝不作无限时间无界保证。 |
 | **[V1D](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1D_ChangeAlgebraAndLearning.lean)** | 变化导数复合与价值信用回拉（`ChangeDeriv.comp`、`pullbackCredit_comp`）。 | 在连续混合主干转移算子上具体化为行动侧软 Bellman 势伴随拉回（方程 4）与学习侧复合一阶伴随雅可比切空间受限寻优（方程 5）的对偶。 |
 | **[V9 ActiveProbe & EvidenceEdit & ChangeCost](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean)** | 区分性探针破除平局（`chosen_separates`）、不可辨识下界（`indistinguishable_no_universal_discovery`）、状态改动单元下界（`changed_cells_lower_bound`）。 | 方程 (3)–(4) 以连续分歧互信息配合 Doob $h$-变换从原生词表涌现提问，**在架构上解除了 `V9_ActiveProbe` 对外部预置候选列表 `menu : List Q` 的依赖**；同时统计可辨识性仍严格受 `V9` 信息论下界约束（环境回执本身无区分度时合法保持未知）。 |
@@ -288,7 +298,7 @@ $$
 以下模块在当前基线闭环中**暂不强行接入**（避免未形成整圈耦合前堆叠沉重结构），作为闭环演化撞上明确能力瓶颈时的首选工具储备：
 
 1. **[V5 混合变差高阶递归域](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V5_MixedRecursiveSolution.lean)（$D \cong B + D^2 + (TD)^D$）、[V6 有限闭包编辑](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V6_ClosureDenotation.lean) 与 [V8 高阶生成项自动变化编译](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V8_GenerativeChange.lean)**
-   - **当前状态**：未接通。当前基线依靠连续关联矩阵 $S_t$ 的多跳重入（$z^{(m+1)} = S_t^\top \phi(z^{(m)})$）承载复合因果关系，不维护显式 AST 闭包语法树。
+   - **当前状态**：未接通。当前基线依靠连续关联矩阵 $S_t$ 与共演化切片 $M_t$ 的多跳重入（$z^{(m+1)} = S_t^\top \phi(z^{(m)}, M)$）承载复合因果关系，不维护显式 AST 闭包语法树。
    - **未来触发条件**：当实测发现纯连续 GDN 多跳重入在**长链精确符号算法、深层递归变量绑定或严格算术循环**上出现不可避免的向量弥散衰减时，优先回来取用 `V5/V6/V8`——不是重造外挂 SQLite 表，而是构造可与连续质料耦合读写并经 `V8` 精确传递变化导数的受限有限闭包核。
 2. **[V1E 跨类型结构编辑](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1E_CrossTypeAndNonFlatChange.lean)、[V9 结构编辑集成](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_V1EIntegration.lean) 与 [V10 开放能力、类型迁移及有界发明](../../../lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V10_CompositionalInterfaces.lean)**
    - **当前状态**：未接通。当前基线固定连续主干的层数、头数、键值维度 $(d_k, d_v)$ 及基础界膜事件协议，身体拓扑本身暂不在线自改。
