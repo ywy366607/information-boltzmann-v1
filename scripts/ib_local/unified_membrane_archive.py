@@ -821,6 +821,20 @@ class UnifiedExperienceArchive(nn.Module):
         # A byte cap can land inside the first UTF-8 character of the retained tail.
         return context[-self.max_context_bytes :].decode("utf-8", errors="ignore").encode("utf-8")
 
+    def settled_partner(self, context: bytes, port: str, utterance: bytes):
+        """Latest observed single-condition change within the retained context."""
+        row = self.db.execute("""
+            SELECT action_id, port, utterance_bytes, receipt_spans_json, hot_slot FROM commitments
+            WHERE status='settled' AND context_bytes=? AND
+            ((port=? AND utterance_bytes<>?) OR (port<>? AND utterance_bytes=?))
+            ORDER BY settled_tick DESC, action_id LIMIT 1
+        """, (context, port, utterance, port, utterance)).fetchone()
+        if row is None:
+            return None
+        aid, p, u, spans, slot = row
+        payload = "\n".join(json.loads(spans)).encode("utf-8")
+        return (aid, p, bytes(u), payload, slot) if payload else None
+
     def issued_action(self, action_id: str) -> tuple[MembraneAct, str]:
         """Read the durable action without mounting or advancing a commitment."""
         row = self.db.execute(
@@ -1579,8 +1593,9 @@ class UnifiedExperienceArchive(nn.Module):
         elig = self.occupied.clone()
         if exclude_pending:
             elig = elig & (~self.is_pending)
-        if exclude_slot is not None and 0 <= exclude_slot < self.capacity:
-            elig[exclude_slot] = False
+        for slot in exclude_slot if isinstance(exclude_slot, tuple) else (exclude_slot,):
+            if slot is not None and 0 <= slot < self.capacity:
+                elig[slot] = False
         occ_indices = torch.nonzero(elig, as_tuple=False).flatten()
         device = self.source.device
 

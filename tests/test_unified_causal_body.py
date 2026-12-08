@@ -74,6 +74,36 @@ def _make_compact_unified_body(archive_capacity: int = 16, device: str = "cpu") 
     )
 
 
+def test_shared_reading_query_never_commits_future_bytes():
+    torch.manual_seed(23)
+    body = _make_compact_unified_body()
+    carry = body.recurrent.clone()
+    before = body.fast_table.events
+    loss, gap = body.reading_successors(b'The cat sat in my hat. ' * 7, 'book')
+    loss.backward()
+    assert torch.isfinite(gap) and body.causal_head.mode_predictors.weight.grad.norm() > 0
+    assert body.body.base.source.embedding.weight.grad.norm() > 0
+    assert torch.equal(body.recurrent, carry) and body.fast_table.events == before
+    assert body.reading_successors(b'short', 'book') is None
+
+
+def test_budget_successor_shadow_restores_next_update(tmp_path):
+    from information_boltzmann.budgeted_adamw import attach_budgeted_adamw
+    torch.manual_seed(41)
+    body = _make_compact_unified_body()
+    attach_budgeted_adamw(body.optimizer, cooling=True, fused=False, wiener_gate=True)
+    body.source_meta['conditional_successor'] = True
+    body.observe_passive(MembraneObs('book', b'This is a page.', 1))
+    body.save_full_shadow(tmp_path)
+    restored = _make_compact_unified_body()
+    restored.load_full_shadow(tmp_path)
+    page = MembraneObs('book', b'This is another page. ' * 7, 2)
+    for b in (body, restored):
+        assert b.source_meta['conditional_successor']
+        b.observe_passive(page)
+    assert all(torch.equal(a, b) for a, b in zip(body.parameters(), restored.parameters()))
+
+
 def test_unforgeable_membrane_do_contract():
     host = UmweltMembraneHost(("mother", "book", "tool"))
     forged_token = _HostCapability("forged")

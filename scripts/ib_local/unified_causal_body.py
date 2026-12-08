@@ -1011,6 +1011,8 @@ class UnifiedCausalBody(nn.Module):
         port_costs: dict[str, float] | None = None,
         init_seed: int = 16025,
         shared_addon_state: dict | None = None,
+        conditional_successor: bool = False,
+        budget_calibration: bytes | None = None,
     ) -> "UnifiedCausalBody":
         """Cleanly inherit 16025 continuous hybrid substrate, stripping exoskeleton & BFSS/P/thermostat."""
         checkpoint_path = Path(checkpoint_path)
@@ -1027,6 +1029,8 @@ class UnifiedCausalBody(nn.Module):
         base_gdn = GatedDeltaNetLM(**backbone_cfg)
         table_gdn = TableGDN(base_gdn, use_table=True, inject_layer=nb["byte_table_layer"])
 
+        # native_navigation_body.construct_engine creates group zero at exactly this boundary.
+        birth_names = tuple(dict(table_gdn.named_parameters()))
         if cfg.get("hnet_chunking") is not None:
             hc = {k: v for k, v in cfg["hnet_chunking"].items() if k != "schema" and k != "lr"}
             table_gdn.hnet_chunker = HNetDynamicChunker(backbone_cfg["d"], **hc)
@@ -1105,6 +1109,7 @@ class UnifiedCausalBody(nn.Module):
         kept_prefixes = ("body.", "encoder.weight", "memory.")
         stripped_keys = [k for k in model_sd.keys() if not k.startswith(kept_prefixes)]
 
+        legacy_opt = saved["optimizer"] if budget_calibration is not None else None
         del saved, model_sd, body_sd
 
         if dev.type == "cuda":
@@ -1159,7 +1164,43 @@ class UnifiedCausalBody(nn.Module):
                 instance.last_boundary_feat.copy_(instance._last_final_hidden[0, -1].detach())
                 instance._last_final_hidden = None
             instance.clean_probe_carry = instance.recurrent.detach().clone()
+        instance.source_meta["conditional_successor"] = conditional_successor
+        if legacy_opt is not None:
+            instance._adopt_budget(legacy_opt, birth_names, budget_calibration)
         return instance
+
+    def _adopt_budget(self, legacy, birth_names, payload):
+        from information_boltzmann.budgeted_adamw import attach_budgeted_adamw
+        group = legacy['param_groups'][0]
+        if len(group['params']) != len(birth_names) or not group.get('wiener_gate'):
+            raise ValueError('unexpected 16025 native birth optimizer layout')
+        loss = self.sequence_nll_loss(payload[:2], payload[2:])[0]
+        if self.source_meta['conditional_successor']:
+            reading = self.reading_successors(payload, 'book')
+            if reading is not None:
+                loss = loss + 0.2 * reading[0]
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.parameters(), 1.0)
+        attach_budgeted_adamw(self.optimizer, cooling=True, wiener_gate=True, fused=False)
+        kept = []
+        named = dict(self.body.named_parameters())
+        for name, idx in zip(birth_names, group['params']):
+            param = named[name]
+            old = legacy['state'].get(idx)
+            if old is None or param.grad is None:
+                continue
+            m, v = old['exp_avg'], old['exp_avg_sq']
+            if m.shape != param.shape or v.shape != param.shape:
+                raise ValueError(f'native birth layout mismatch for {name}')
+            g = param.grad.detach().cpu()
+            rms_ratio = g.square().mean() / v.mean().clamp_min(1e-30)
+            if 1/16 <= float(rms_ratio) <= 16 and float((g * m).sum()) > 0:
+                self.optimizer.state[param] = {k: val.to(param.device).clone() if torch.is_tensor(val)
+                                               and k != 'step' else val for k, val in old.items()}
+                kept.append(name)
+        self.optimizer.zero_grad(set_to_none=True)
+        self.source_meta['budget_adoption'] = dict(group=0, eligible=len(birth_names), names=kept,
+            calibration_sha256=hashlib.sha256(payload).hexdigest(), calibration_bytes=len(payload))
 
     def _query_fast_table_readonly(self, payload: bytes, history_override: int | None = None) -> tuple[torch.Tensor, int]:
         arr = np.frombuffer(payload, dtype=np.uint8)
@@ -1437,6 +1478,9 @@ class UnifiedCausalBody(nn.Module):
         use_rich_path: bool = True,
         return_logits: bool = False,
         remount_workset: bool = True,
+        forecast_only: bool = False,
+        byte_horizon: int | None = None,
+        neutral_evidence: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, dict]:
         """Unified Eq. (1) cross-fiber forward operator (`R_LL + R_LC + R_CC + R_CL` + `M_{l,t}` reactivation).
 
@@ -1452,6 +1496,9 @@ class UnifiedCausalBody(nn.Module):
         state0 = self.clean_probe_carry.detach().clone() if base_state is None else base_state.detach().clone()
         field = self.body.coevolution
         orig_enabled_buf = field._buffers["enabled"]
+        original_workset = {k: field._buffers[k] for k in (
+            "enabled", "slots_id", "versions", "valid", "anchors", "preference"
+        )} if forecast_only else None
 
         def _bind_field_buffers(snap_dict: dict[str, torch.Tensor]) -> None:
             for k, v in snap_dict.items():
@@ -1468,7 +1515,7 @@ class UnifiedCausalBody(nn.Module):
                 preference=torch.zeros_like(field.preference),
                 enabled=orig_enabled_buf.new_zeros(()),
             )
-            tlp_c, hist_after_cond = self._query_fast_table_readonly(cond_clean)
+            tlp_c, hist_after_cond = self._query_fast_table_readonly(cond_clean, 0 if neutral_evidence else None)
             ids_c = torch.tensor(list(cond_clean), dtype=torch.long, device=self.device).unsqueeze(0)
             st_c = state0
             h_sum = state0.new_zeros((self.body.base.d,))
@@ -1507,6 +1554,15 @@ class UnifiedCausalBody(nn.Module):
                 if h_cnt > 0
                 else self.last_boundary_feat.detach().clone()
             )
+
+            if neutral_evidence:
+                return h_cond.new_zeros(()), h_cond, {}
+            if byte_horizon is not None:
+                # A private distance query, never a future input byte or a decision-round clock.
+                freq = torch.arange(0, h_cond.numel(), 2, device=self.device, dtype=h_cond.dtype)
+                phase = math.log2(1 + byte_horizon) * torch.exp(-math.log(10000) * freq / h_cond.numel())
+                clock = torch.stack((phase.sin(), phase.cos()), dim=-1).flatten()[:h_cond.numel()]
+                h_cond = h_cond + h_cond.detach().square().mean().sqrt() * clock
 
             # 2. Reactivate top-K anchors into fresh PastPresentField buffers (never mutating saved autograd tensors!)
             _bind_field_buffers(
@@ -1568,6 +1624,9 @@ class UnifiedCausalBody(nn.Module):
                 expected_lat = h_cond.new_zeros((1, self.causal_head.latent_dim))
                 recalled_feat = h_cond.new_zeros((1, self.body.base.d))
                 slot_scores = h_cond.new_zeros((field.slots,))
+
+            if forecast_only:
+                return h_cond.new_zeros(()), h_cond, ev_modes
 
             # 4. Score target bytes starting from the single boundary newline `\n`
             tgt_bufs = dict(
@@ -1657,7 +1716,43 @@ class UnifiedCausalBody(nn.Module):
             return total_loss / max(1, len(tgt_wire)), h_tgt_end, diag_out
         finally:
             field._buffers["enabled"] = orig_enabled_buf
+            if original_workset is not None:
+                _bind_field_buffers(original_workset)
             field._decode_projection_cache = None
+
+    def successor(self, context, port, utterance=b"", *, horizon=None, exclude_slot=None):
+        context = self.archive._retained_action_context(context)
+        return self.conditional_nll_loss(context, b"", port=port, utterance_bytes=utterance,
+                                         byte_horizon=horizon, forecast_only=True,
+                                         exclude_slot=exclude_slot)[2]
+
+    @torch.no_grad()
+    def successor_target(self, payload):
+        _, feature, _ = self.conditional_nll_loss(
+            payload, b"", base_state=self.body.initial_state(1, device=self.device),
+            neutral_evidence=True, forecast_only=True, use_checkpoint=False)
+        code, _, similarity = self.causal_head.quantize_receipt_target(self.encoder(feature[None]))
+        sink = 0.02 if similarity > 0.30 else 0.25
+        return torch.cat((code * (1 - sink), code.new_tensor([sink])))
+
+    def successor_pair_loss(self, predictions, targets):
+        # Proper mixture score plus Brier error on the observed conditional difference.
+        p = torch.cat([entry["p_full_mix"] for entry in predictions])
+        q = torch.stack(targets).detach()
+        absolute = -(q * p.clamp_min(1e-12).log()).sum(-1).mean()
+        diff = (p[0] - p[1]) - (q[0] - q[1])
+        gap = ((q - q.flip(0)) * p.clamp_min(1e-12).log()).sum(-1).mean()
+        return absolute + p.shape[-1] * diff.square().sum(), gap.detach()
+
+    def reading_successors(self, payload, port):
+        # Two disjoint observed spans after the same 32-byte prefix. Never cross frames.
+        near, far = 32, min(512, len(payload) - 64)
+        if far < near + 32:
+            return None
+        horizons = (near, far)
+        predictions = [self.successor(payload[:32], port, horizon=h) for h in horizons]
+        targets = [self.successor_target(payload[32+h:64+h]) for h in horizons]
+        return self.successor_pair_loss(predictions, targets)
 
     @torch.no_grad()
     def step_idle(self, idle_event: MembraneIdle) -> dict:
@@ -1769,6 +1864,9 @@ class UnifiedCausalBody(nn.Module):
                     self.sigreg_directions,
                 )
                 total = ce_loss + 0.30 * transfer_addr_loss + 0.002 * sig_loss
+                reading = self.reading_successors(obs.payload, obs.port) if self.source_meta.get("conditional_successor") else None
+                if reading is not None:
+                    total = total + 0.2 * reading[0]
                 total.backward()
             read_credit_diag = self.archive.settle_read_credit()
             torch.nn.utils.clip_grad_norm_(self.parameters(), 1.0)
@@ -1951,15 +2049,14 @@ class UnifiedCausalBody(nn.Module):
         for p in ports:
             spec = host.port_registry.ports.get(p)
             unexp = spec.unexplored_mass if spec is not None else 0.0
-            ev = self.causal_head.evaluate_modes_and_potential(
-                self.last_boundary_feat.unsqueeze(0),
-                s_mat0,
-                m_work0,
-                self.u_tension,
-                p,
-                costs[p],
-            )
-            psi_val = float(ev["psi"].item())
+            if self.source_meta.get("conditional_successor"):
+                ev = self.successor(self.last_episode_obs_bytes or self.recent_context_bytes, p)
+                self.candidate_compute_steps += 1
+                psi_val = float(ev["expected_gross_transfer"].item()) - costs[p]
+            else:
+                ev = self.causal_head.evaluate_modes_and_potential(
+                    self.last_boundary_feat.unsqueeze(0), s_mat0, m_work0, self.u_tension, p, costs[p])
+                psi_val = float(ev["psi"].item())
             # G1 §5.2.1.3: Bounded epistemic uncertainty about ACTION VALUE (never receipt cosine surprise!)
             m_perp_val = float(ev["m_perp"].item())
             epistemic_unc = (0.50 + 0.30 * m_perp_val + 0.20 * pending_util_frac) * float(unexp)
@@ -2143,6 +2240,16 @@ class UnifiedCausalBody(nn.Module):
                     )
                 )
 
+        if self.source_meta.get("conditional_successor"):
+            for entry in copy_entries + gen_entries:
+                wire = entry.get("span", entry.get("utterance")).decode("utf-8", errors="ignore").strip() or "?"
+                outcome = self.successor(obs_ctx, locked_port, wire.encode("utf-8"))
+                self.candidate_compute_steps += 1
+                entry["forecast"] = outcome
+                # Preserve the caller's actual port cost, including controlled overrides.
+                entry["psi"] = float(outcome["expected_gross_transfer"].item()) - port_cost
+                entry["u"] = entry["psi"] - entry.get("path_cost", path_cost_copy)
+
         # §5.6 C: Hierarchical partition function selection p*(b) prop alpha_b Z_b, then l ~ p*(l | b)
         tau = max(1e-3, self.boltzmann_tau)
         eff_copy_u = [0.0 for _ in copy_entries] if force_random_policy else [ce["u"] for ce in copy_entries]
@@ -2217,6 +2324,7 @@ class UnifiedCausalBody(nn.Module):
         )
         archived_slot, disagreement = self._absorb_dispatch(
             act, port_cost=port_cost, total_cost=total_action_cost, prefix_meta=prefix_meta,
+            outcome=chosen_entry.get("forecast"),
         )
         host.register_dispatch(act)
 
@@ -2272,15 +2380,18 @@ class UnifiedCausalBody(nn.Module):
 
     @torch.no_grad()
     def _absorb_dispatch(self, act: MembraneAct, *, port_cost: float, total_cost: float,
-                         prefix_meta: dict) -> tuple[int, float]:
+                         prefix_meta: dict, outcome: dict | None = None) -> tuple[int, float]:
+        if outcome is None and self.source_meta.get("conditional_successor"):
+            outcome = self.successor(act.context, act.port, act.utterance)
         source = self.last_boundary_feat.detach().clone()
         wire = serialize_membrane_frame("ACT", act.port, act.utterance)
         self._advance_bytes_no_grad(wire, assimilate_table=False, update_span_mean=False)
         action = self.last_boundary_feat.detach().clone()
         s_mat, m_work = self._top_state_views(self.recurrent)
-        outcome = self.causal_head.evaluate_modes_and_potential(
-            action.unsqueeze(0), s_mat, m_work, self.u_tension, act.port, port_cost
-        )
+        if outcome is None:
+            outcome = self.causal_head.evaluate_modes_and_potential(
+                action.unsqueeze(0), s_mat, m_work, self.u_tension, act.port, port_cost
+            )
         p_mix = outcome["p_mix"]
         expected = (p_mix / p_mix.sum(dim=-1, keepdim=True).clamp_min(1e-6)) @ self.causal_head.receipt_prototypes
         weight = self.encoder.weight.detach()
@@ -2412,6 +2523,7 @@ class UnifiedCausalBody(nn.Module):
         payload = dict(
             state_dict={k: v.detach().cpu().clone() for k, v in self.state_dict().items()},
             optimizer=dict(state=cpu_opt_state, param_groups=opt_sd["param_groups"]),
+            source_meta=dict(self.source_meta),
             fast_table=dict(
                 history=int(self.fast_table.history),
                 events=int(self.fast_table.events),
@@ -2456,6 +2568,10 @@ class UnifiedCausalBody(nn.Module):
         self.load_state_dict(sd, strict=True)
         # Restore optimizer state onto current device
         opt_in = payload["optimizer"]
+        if opt_in['param_groups'][0].get('cooling') and type(self.optimizer) is torch.optim.AdamW:
+            from information_boltzmann.budgeted_adamw import attach_budgeted_adamw
+            attach_budgeted_adamw(self.optimizer, cooling=True, wiener_gate=True, fused=False)
+        self.source_meta = dict(payload.get('source_meta', {}))
         dev_opt_state = {}
         for k, v in opt_in["state"].items():
             dev_opt_state[k] = {
@@ -3730,6 +3846,12 @@ class UnifiedCausalBody(nn.Module):
             else nullcontext()
         )
         read_credit_diag = dict(applied_slots=0, mean_read_credit_signal=0.0)
+        paired = None
+        if self.source_meta.get("conditional_successor") and receipt_bytes:
+            grounded_target = self.successor_target(receipt_bytes)
+            paired = self.archive.settled_partner(ctx_bytes, receipt.port, utt_bytes)
+            if paired is not None:
+                partner_target = self.successor_target(paired[3])
         for _step in range(2):
             self.optimizer.zero_grad(set_to_none=True)
             self.archive.begin_read_credit()
@@ -3806,6 +3928,15 @@ class UnifiedCausalBody(nn.Module):
                     + 1.50 * distill_loss
                     + 0.002 * sig_loss
                 )
+                if self.source_meta.get("conditional_successor") and receipt_bytes:
+                    if paired is None:
+                        score = -(grounded_target * ev_modes["p_full_mix"].squeeze(0).clamp_min(1e-12).log()).sum()
+                    else:
+                        omit = (forced_slot, paired[4])
+                        predictions = [self.successor(ctx_bytes, p, u, exclude_slot=omit)
+                                       for p, u in ((receipt.port, utt_bytes), (paired[1], paired[2]))]
+                        score, _ = self.successor_pair_loss(predictions, (grounded_target, partner_target))
+                    total_loss = total_loss + 0.2 * score
                 total_loss.backward()
 
             read_credit_diag = self.archive.settle_read_credit()
@@ -3908,6 +4039,7 @@ class UnifiedCausalBody(nn.Module):
         return dict(
             tick=self.tick,
             kind="do_settled",
+            successor_partner_id=None if paired is None else paired[0],
             already_settled=False,
             action_id=receipt.action_id,
             port=receipt.port,
