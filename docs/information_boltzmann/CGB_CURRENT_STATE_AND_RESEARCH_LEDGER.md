@@ -1,3 +1,8 @@
+## 2026-12-08　第三代合流首批：事实、承诺与共同后继
+
+- 从 Gemini 的最后落盘提交 `4f61d54` 接手。以 `16025` 为同源锚点，把未决承诺、热冷迁移、出手自听、影子事件流和空拍推进纳入共同转移。热槽满时，原承诺搬入冷档，实际到期仍按原期限；持久容量不足时在发出前拒绝。整个空拍区间回到同一单拍非线性转移。 [合流设计与三批路径](lifecore_atlas/THIRD_BODY_CONVERGENCE_20261208.md)
+- 16025 的 CUDA 受控验证中，影子复放五次观察、三次决策、一个空拍区间、两份之后实际取得的应答，三次评价按时序对齐并标记为删失。峰值 779.18 MiB，常驻状态首尾同为 19,040,469 字节。50 项回归和四条 Lean 状态合同通过。下一批转向同一主干的多视界后继与真实差分学习。 [状态合同](../../lean/CGBAxioms/reviews/SharedCommitmentEvents.lean)
+
 ## 2026-12-08　Iter 7：确定性执行合同（§5.6 A–F）落地、三态全量影子分解实证、四态 $\Gamma_{AB}$、真实 DSH 妈妈活体切片与 JEPA 继承审计
 
 - **严格按 §5.6 A–F 确定性执行合同落地（零偷换语义、零事后静默调参），`47/47` 单元测试全过**（[test_unified_causal_body.py](../../tests/test_unified_causal_body.py) `16/16` + [test_mengli_body_worker.py](../../tests/test_mengli_body_worker.py) / [test_mengli_telemetry.py](../../tests/test_mengli_telemetry.py) `31/31`）：

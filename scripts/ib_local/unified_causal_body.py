@@ -1666,11 +1666,17 @@ class UnifiedCausalBody(nn.Module):
         Runs bounded multi-hop re-entry on `(S_t, M_t)` without feeding fake tokens,
         expires overdue commitments, and accumulates unfulfilled expectation tension.
         """
-        self.tick = max(self.tick + 1, int(idle_event.tick))
+        return self._idle_transition(max(self.tick + 1, int(idle_event.tick)), 0.94, None)
+
+    def _idle_transition(self, tick: int, alpha: float, fixed_residual: torch.Tensor | None) -> dict:
+        self.tick = tick
         expired = self.archive.expire_overdue(self.tick)
-        idle_res = self.archive.pending_unfulfilled_residual(self.tick)
-        for exp_item in expired:
-            idle_res = idle_res + exp_item["unfulfilled_residual"]
+        if fixed_residual is None:
+            idle_res = self.archive.pending_unfulfilled_residual(self.tick)
+            for exp_item in expired:
+                idle_res = idle_res + exp_item["unfulfilled_residual"]
+        else:
+            idle_res = fixed_residual
 
         s_mat, m_work = self._top_state_views(self.recurrent)
         z_reentered = self.causal_head.multi_hop_reentry(
@@ -1678,7 +1684,7 @@ class UnifiedCausalBody(nn.Module):
         )
         # Update latent tension trace u_{t+1}^{open} with unfulfilled commitment residual
         idle_inj = self.causal_head.w_idle(idle_res.unsqueeze(0))
-        self.u_tension.copy_(0.94 * self.u_tension + idle_inj)
+        self.u_tension.copy_(alpha * self.u_tension + idle_inj)
         self.last_boundary_feat.copy_(0.85 * self.last_boundary_feat + 0.15 * z_reentered.squeeze(0))
         self.full_cost_spent += 0.005  # tiny internal metabolic maintenance cost
         return dict(
@@ -1690,36 +1696,21 @@ class UnifiedCausalBody(nn.Module):
 
     @torch.no_grad()
     def step_idle_folded(self, n_ticks: int, *, alpha_tension: float = 0.94, fixed_idle_res: torch.Tensor | None = None) -> dict:
-        """V0 Block B exact O(log n) binary-exponentiation time fold across `n_ticks` consecutive blank ticks."""
-        n_ticks = int(n_ticks)
-        if n_ticks <= 0:
-            return dict(tick=self.tick, kind="idle_folded", n_ticks=0, expired_commitments=0, tension_norm=float(self.u_tension.norm().item()))
-        self.tick += n_ticks
-        expired = self.archive.expire_overdue(self.tick)
-        if fixed_idle_res is None:
-            idle_res = self.archive.pending_unfulfilled_residual(self.tick)
-            for exp_item in expired:
-                idle_res = idle_res + exp_item["unfulfilled_residual"]
-        else:
-            idle_res = fixed_idle_res.to(device=self.device, dtype=self.u_tension.dtype)
-
-        idle_inj = self.causal_head.w_idle(idle_res.unsqueeze(0))
-        a_n, s_n = affine_pow_fold(alpha_tension, n_ticks)
-        self.u_tension.copy_(a_n * self.u_tension + s_n * idle_inj)
-
-        s_mat, m_work = self._top_state_views(self.recurrent)
-        z_reentered = self.causal_head.multi_hop_reentry(
-            self.last_boundary_feat.unsqueeze(0), s_mat, m_work, self.u_tension
-        )
-        a_f, s_f = affine_pow_fold(0.85, n_ticks)
-        self.last_boundary_feat.copy_(a_f * self.last_boundary_feat + (0.15 * s_f) * z_reentered.squeeze(0))
-        self.full_cost_spent += 0.005 * float(n_ticks)
+        """Advance a blank interval with the live transition, including deadline crossings."""
+        n_ticks = max(0, int(n_ticks))
+        residual = (None if fixed_idle_res is None else
+                    fixed_idle_res.to(device=self.device, dtype=self.u_tension.dtype))
+        expired = 0
+        for _ in range(n_ticks):
+            report = self._idle_transition(self.tick + 1, alpha_tension, residual)
+            expired += report["expired_commitments"]
         return dict(
             tick=self.tick,
-            kind="idle_folded",
+            kind="idle_interval",
             n_ticks=n_ticks,
-            fold_ops=max(1, n_ticks.bit_length() * 2),
-            expired_commitments=len(expired),
+            fold_ops=0,
+            transition_steps=n_ticks,
+            expired_commitments=expired,
             tension_norm=float(self.u_tension.norm().item()),
         )
 
@@ -1927,8 +1918,7 @@ class UnifiedCausalBody(nn.Module):
         """Pure UTF-8 Membrane action decision with unified `p_0 = alpha * p_copy + (1 - alpha) * p_gen`,
         shared `R_CL` modulation (G4), bounded epistemic exploration (G1), and 3-tier compute metabolism (G5).
         """
-        self.tick += 1
-        self.archive.expire_overdue(self.tick)
+        self._start_decision()
         # V13 Hard Membrane Authorization: strictly filter by live OpenPortRegistry BEFORE utility ranking!
         requested_ports = tuple(allowed_ports or host.allowed_ports)
         ports = host.port_registry.active_ports(requested_ports)
@@ -1953,16 +1943,7 @@ class UnifiedCausalBody(nn.Module):
             for p in ports
         }
 
-        # Mount relevant memories into M_{l,t} before evaluating port potentials
-        next_rec, _ = self.archive.mount_workset(
-            self.body.coevolution,
-            self.recurrent,
-            self.physical_layer_state_size,
-            self.encoder,
-            self.last_boundary_feat,
-            owner=self,
-        )
-        self.recurrent.copy_(next_rec)
+        self._mount_decision_workset()
 
         s_mat0, m_work0 = self._top_state_views(self.recurrent)
         pending_util_frac = self.archive.pending_utility_fraction()
@@ -2035,6 +2016,11 @@ class UnifiedCausalBody(nn.Module):
                     port_potentials={p: port_evals[p]["psi"] for p in ports},
                     port_disagreements={p: port_evals[p]["mi"] for p in ports},
                 )
+
+        if not self.archive.can_open_commitment(self.tick, self.decision_round):
+            return dict(tick=self.tick, spoke=False, path_kind="silent", act=None,
+                        selected_port=None, best_candidate_port=best_port, best_psi=best_psi,
+                        best_decision_score=best_score, admission="archive_capacity")
 
         # Lock port r* FIRST on the immutable MembraneAct envelope!
         locked_port = best_port
@@ -2215,26 +2201,6 @@ class UnifiedCausalBody(nn.Module):
             tick=self.tick,
             expiry_tick=self.tick + int(expiry_horizon),
         )
-        host.register_dispatch(act)
-        self.external_port_calls += 1
-
-        # Hear self-uttered ACT frame into live recurrent state WITHOUT teaching Byte Fast Table (zero self-echo!)
-        source_feat = self.last_boundary_feat.detach().clone()
-        wire_act = serialize_membrane_frame("ACT", locked_port, utterance_bytes)
-        self._advance_bytes_no_grad(wire_act, assimilate_table=False, update_span_mean=False)
-        action_feat = self.last_boundary_feat.detach().clone()
-
-        # Seal "now's projected future" expectation + immutable historical anchor & prefix metadata
-        s_m_act, m_w_act = self._top_state_views(self.recurrent)
-        ev_post_act = self.causal_head.evaluate_modes_and_potential(
-            action_feat.unsqueeze(0), s_m_act, m_w_act, self.u_tension, locked_port, port_cost
-        )
-        p_known_post = ev_post_act["p_mix"] / ev_post_act["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
-        expected_lat = p_known_post @ self.causal_head.receipt_prototypes
-        ew = self.encoder.weight.detach()
-        gram = ew @ ew.T + 1e-4 * torch.eye(ew.shape[0], device=self.device, dtype=ew.dtype)
-        projected_future_feat = (expected_lat @ torch.linalg.solve(gram, ew)).squeeze(0)
-
         prefix_meta = dict(
             path_kind=chosen_path_kind,
             alpha_copy=alpha_copy,
@@ -2249,20 +2215,10 @@ class UnifiedCausalBody(nn.Module):
             candidate_spans=[sp.decode("utf-8", errors="ignore") for sp in copy_spans],
             gen_bytes_len=chosen_gen_bytes_len,
         )
-        archived_slot = self.archive.archive_commitment(
-            act,
-            source_feat=source_feat,
-            action_feat=action_feat,
-            projected_future_feat=projected_future_feat,
-            modal_pred_probs=ev_post_act["p_mix"].squeeze(0),
-            path_kind=chosen_path_kind,
-            cost_spent=total_action_cost,
-            prefix_meta=prefix_meta,
-            origin_round=self.decision_round,
-            protection_rounds=self.protection_rounds,
-            eval_horizon=self.eval_horizon,
+        archived_slot, disagreement = self._absorb_dispatch(
+            act, port_cost=port_cost, total_cost=total_action_cost, prefix_meta=prefix_meta,
         )
-        self.full_cost_spent += total_action_cost
+        host.register_dispatch(act)
 
         return dict(
             tick=self.tick,
@@ -2283,13 +2239,62 @@ class UnifiedCausalBody(nn.Module):
             archived_slot=archived_slot,
             best_psi=best_psi,
             best_decision_score=best_score,
-            disagreement_mi=float(ev_post_act["mi"].item()),
+            disagreement_mi=disagreement,
+            replay_dispatch=dict(port_cost=port_cost, total_cost=total_action_cost, prefix_meta=prefix_meta),
             port_potentials={p: port_evals[p]["psi"] for p in ports},
             port_disagreements={p: port_evals[p]["mi"] for p in ports},
             mean_byte_tv_tilt=0.0,
             first_byte_logits_rcl=first_byte_logits_rcl,
             utterance=utterance_str,
         )
+
+    def _start_decision(self) -> None:
+        self.tick += 1
+        self.archive.expire_overdue(self.tick)
+
+    def _mount_decision_workset(self) -> None:
+        recurrent, _ = self.archive.mount_workset(
+            self.body.coevolution, self.recurrent, self.physical_layer_state_size,
+            self.encoder, self.last_boundary_feat, owner=self,
+        )
+        self.recurrent.copy_(recurrent)
+
+    @torch.no_grad()
+    def replay_decision(self, act: MembraneAct | None, *, mounted: bool, dispatch: dict | None) -> None:
+        """Execute a recorded decision's bodily effects without a new world action."""
+        self._start_decision()
+        if mounted:
+            self._mount_decision_workset()
+        if act is not None:
+            if act.tick != self.tick or dispatch is None:
+                raise ValueError("recorded action does not match the replay clock")
+            self._absorb_dispatch(act, **dispatch)
+
+    @torch.no_grad()
+    def _absorb_dispatch(self, act: MembraneAct, *, port_cost: float, total_cost: float,
+                         prefix_meta: dict) -> tuple[int, float]:
+        source = self.last_boundary_feat.detach().clone()
+        wire = serialize_membrane_frame("ACT", act.port, act.utterance)
+        self._advance_bytes_no_grad(wire, assimilate_table=False, update_span_mean=False)
+        action = self.last_boundary_feat.detach().clone()
+        s_mat, m_work = self._top_state_views(self.recurrent)
+        outcome = self.causal_head.evaluate_modes_and_potential(
+            action.unsqueeze(0), s_mat, m_work, self.u_tension, act.port, port_cost
+        )
+        p_mix = outcome["p_mix"]
+        expected = (p_mix / p_mix.sum(dim=-1, keepdim=True).clamp_min(1e-6)) @ self.causal_head.receipt_prototypes
+        weight = self.encoder.weight.detach()
+        gram = weight @ weight.T + 1e-4 * torch.eye(weight.shape[0], device=self.device, dtype=weight.dtype)
+        projected = (expected @ torch.linalg.solve(gram, weight)).squeeze(0)
+        slot = self.archive.archive_commitment(
+            act, source, action, projected, p_mix.squeeze(0),
+            path_kind=prefix_meta["path_kind"], cost_spent=total_cost, prefix_meta=prefix_meta,
+            origin_round=self.decision_round, protection_rounds=self.protection_rounds,
+            eval_horizon=self.eval_horizon,
+        )
+        self.external_port_calls += 1
+        self.full_cost_spent += total_cost
+        return slot, float(outcome["mi"].item())
 
     @torch.no_grad()
     def benchmark_gen_sample_sizes(
@@ -2434,6 +2439,8 @@ class UnifiedCausalBody(nn.Module):
                 clean_probe_carry=self.clean_probe_carry.detach().cpu().clone(),
                 terminated_read_proxy_count=int(self.causal_head.terminated_read_proxy_count),
                 terminated_total_count=int(self.causal_head.terminated_total_count),
+                cpu_rng=torch.get_rng_state(),
+                device_rng=torch.cuda.get_rng_state(self.device) if self.device.type == "cuda" else None,
             ),
         )
         pt_path = shadow_dir / "shadow_state.pt"
@@ -2486,6 +2493,10 @@ class UnifiedCausalBody(nn.Module):
         self.clean_probe_carry = rt["clean_probe_carry"].to(dev).clone()
         self.causal_head.terminated_read_proxy_count = int(rt["terminated_read_proxy_count"])
         self.causal_head.terminated_total_count = int(rt["terminated_total_count"])
+        if "cpu_rng" in rt:
+            torch.set_rng_state(rt["cpu_rng"])
+        if self.device.type == "cuda" and rt.get("device_rng") is not None:
+            torch.cuda.set_rng_state(rt["device_rng"], self.device)
         self.body.coevolution._decode_projection_cache = None
 
     @torch.no_grad()
@@ -3511,8 +3522,10 @@ class UnifiedCausalBody(nn.Module):
         """
         # 1. Hardware/host-level anti-forgery verification + SQLite once-only idempotency guard
         host.verify_receipt(receipt)
-        self.tick = max(self.tick + 1, int(receipt.tick))
-        if self.archive.is_action_settled(receipt.action_id):
+        status = self.archive.commitment_status(receipt.action_id)
+        if status == "censored":
+            return dict(tick=self.tick, kind="do_withheld_in_audit", action_id=receipt.action_id)
+        if status == "settled":
             return dict(
                 tick=self.tick,
                 kind="do_already_settled",
@@ -3520,6 +3533,7 @@ class UnifiedCausalBody(nn.Module):
                 already_settled=True,
                 spans_count=len(receipt.spans),
             )
+        self.tick = max(self.tick + 1, int(receipt.tick))
 
         # 2. Recover archived commitment (preserving immutable historical identity within protection window)
         comm = self.archive.recover_commitment(receipt.action_id, tick=self.tick)

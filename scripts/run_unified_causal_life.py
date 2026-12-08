@@ -921,24 +921,18 @@ def build_single_receipt_paired_milestone_witness(
         plus_next["spoke"] != minus_next["spoke"]
         or plus_next["port"] != minus_next["port"]
         or plus_next["utterance"] != minus_next["utterance"]
-        or plus_next["path_kind"] != minus_next["path_kind"]
     )
     step5_ok = action_changed or (psi_diff > 1e-4) or (p_copy_diff > 1e-4)
 
-    # Step 6: Paired action test against identical hidden world state W_{t+1}
-    # Passes if either (a) concrete world receipt differed and improved predictive fit, or
-    # (b) same action achieved strictly lower NLL on the real world receipt, or
-    # (c) on a high-cost trap, X_plus stayed silent while X_minus paid cost.
+    # Step 6: Assess actual outcome utility separately from prediction.
     step6_world_nll_gain = None
     if plus_next["nll_on_world_receipt"] is not None and minus_next["nll_on_world_receipt"] is not None:
         step6_world_nll_gain = float(minus_next["nll_on_world_receipt"] - plus_next["nll_on_world_receipt"])
     trap_avoidance_improved = bool(next_ep["high_cost_trap"]) and (not plus_next["spoke"]) and bool(minus_next["spoke"])
     world_receipt_changed = plus_next["receipt"] != minus_next["receipt"]
-    step6_ok = (
-        trap_avoidance_improved
-        or (step6_world_nll_gain is not None and step6_world_nll_gain > 0.0)
-        or (world_receipt_changed and bool(plus_next["receipt"]))
-    )
+    # Only the predeclared noise trap provides an independent outcome
+    # criterion here. Response changes and NLL are diagnostics, not utility.
+    step6_ok = trap_avoidance_improved
 
     checks = [
         (1, "actual_info_obtained", step1_ok),
@@ -1007,8 +1001,27 @@ def build_single_receipt_paired_milestone_witness(
     )
 
 
+def _apply_common_event(body: UnifiedCausalBody, host: UmweltMembraneHost, kind: str, data):
+    """Use the production transition for each event in a forced shared stream."""
+    if kind == "round":
+        if data != body.decision_round + 1:
+            raise ValueError("shadow decision rounds are not aligned")
+        body.decision_round = data
+    elif kind == "observe":
+        return body.observe_passive(data, learn=True)
+    elif kind == "decision":
+        body.replay_decision(data["act"], mounted=data["mounted"], dispatch=data["dispatch"])
+    elif kind == "idle":
+        return body.step_idle_folded(data)
+    elif kind == "receipt":
+        return body.settle_receipt(host, data)
+    else:
+        raise ValueError(f"unknown common event {kind!r}")
+
+
 def _complete_full_shadow_audit(
     body: UnifiedCausalBody,
+    host: UmweltMembraneHost,
     shadow_tracker: dict,
     shadow_root: Path,
 ) -> dict:
@@ -1021,12 +1034,24 @@ def _complete_full_shadow_audit(
     body.save_full_shadow(park_dir)
     try:
         body.load_full_shadow(Path(shadow_tracker["x_minus_dir"]))
+        withheld = shadow_tracker["withheld_receipt"]
+        host.verify_receipt(withheld)
+        body.tick = max(body.tick + 1, int(withheld.tick))
+        body.archive.withhold_receipt_for_audit(withheld.action_id, body.tick)
         step_records: list[dict] = []
         max_identity_err = 0.0
-        for fut in shadow_tracker["future_steps"]:
+        replay_counts: dict[str, int] = {}
+        for kind, fut in shadow_tracker["events"]:
+            replay_counts[kind] = replay_counts.get(kind, 0) + 1
+            if kind != "assessment":
+                _apply_common_event(body, host, kind, fut)
+                continue
+            if body.tick != fut["tick"] or body.decision_round != fut["round"]:
+                raise ValueError("shadow assessment is not aligned with the live event clocks")
             cond_b = fut["condition_bytes"]
             tgt_b = fut["target_bytes"]
             port = fut["port"]
+            body.advance_decision_round_evaluation(body.decision_round, cond_b, tgt_b, port=port)
             with torch.no_grad():
                 l_minus, _, _ = body.conditional_nll_loss(
                     cond_b, tgt_b, port=port, use_checkpoint=False, use_rich_path=True
@@ -1057,11 +1082,6 @@ def _complete_full_shadow_audit(
                     g_native_internalization=g_nat,
                 )
             )
-            # Advance X_minus identically on the shared future external observation
-            body.observe_passive(
-                MembraneObs(port=port, payload=tgt_b, tick=body.tick + 1),
-                learn=True,
-            )
     finally:
         body.load_full_shadow(park_dir)
         shutil.rmtree(park_dir, ignore_errors=True)
@@ -1080,9 +1100,9 @@ def _complete_full_shadow_audit(
     return dict(
         action_id=shadow_tracker["action_id"],
         origin_round=shadow_tracker["origin_round"],
-        slot=shadow_tracker["slot"],
         utility_status=rec_summary["utility_status"],
         credit_scope=rec_summary["credit_scope"],
+        replay_event_counts=replay_counts,
         steps_measured=len(step_records),
         cumulative_t_total=sum(r["t_total"] for r in step_records),
         cumulative_g_persistent=sum(r["g_persistent"] for r in step_records),
@@ -1260,6 +1280,8 @@ def run_arm(
             for ep_idx, ep in enumerate(episodes):
                 # §5.6 A: Advance decision_round ONCE per real decision round (NOT on delayed book pages!)
                 body.decision_round += 1
+                if active_shadow_tracker is not None:
+                    active_shadow_tracker["events"].append(("round", body.decision_round))
                 obs_onset = MembraneObs(
                     port=ep["onset_port"],
                     payload=ep["onset_text"].encode("utf-8"),
@@ -1280,8 +1302,9 @@ def run_arm(
                     if (
                         active_shadow_tracker is not None
                         and body.decision_round > active_shadow_tracker["origin_round"]
-                        and len(active_shadow_tracker["future_steps"]) < body.eval_horizon
+                        and active_shadow_tracker["assessments"] < body.eval_horizon
                     ):
+                        target_slot = body.archive.hot_slot_of(active_shadow_tracker["action_id"])
                         with torch.no_grad():
                             lp_t, _, _ = body.conditional_nll_loss(
                                 prev_cond, obs_onset.payload, port=ep["onset_port"], use_checkpoint=False, use_rich_path=True
@@ -1291,7 +1314,7 @@ def run_arm(
                                 obs_onset.payload,
                                 port=ep["onset_port"],
                                 use_checkpoint=False,
-                                exclude_slot=active_shadow_tracker["slot"],
+                                exclude_slot=target_slot,
                                 use_rich_path=True,
                             )
                             lpm_nat_t, _, _ = body.conditional_nll_loss(
@@ -1299,26 +1322,30 @@ def run_arm(
                                 obs_onset.payload,
                                 port=ep["onset_port"],
                                 use_checkpoint=False,
-                                exclude_slot=active_shadow_tracker["slot"],
+                                exclude_slot=target_slot,
                                 use_rich_path=False,
                             )
-                        active_shadow_tracker["future_steps"].append(
-                            dict(
+                        active_shadow_tracker["events"].append(
+                            ("assessment", dict(
                                 round=int(body.decision_round),
+                                tick=int(body.tick),
                                 condition_bytes=prev_cond,
                                 target_bytes=bytes(obs_onset.payload),
                                 port=ep["onset_port"],
                                 L_plus=float(lp_t.item()),
                                 L_plus_mask=float(lpm_t.item()),
                                 L_plus_mask_native=float(lpm_nat_t.item()),
-                            )
+                            ))
                         )
-                        if len(active_shadow_tracker["future_steps"]) >= body.eval_horizon:
-                            sh_res = _complete_full_shadow_audit(body, active_shadow_tracker, shadow_root)
+                        active_shadow_tracker["assessments"] += 1
+                        if active_shadow_tracker["assessments"] >= body.eval_horizon:
+                            sh_res = _complete_full_shadow_audit(body, host, active_shadow_tracker, shadow_root)
                             completed_shadow_audits.append(sh_res)
                             active_shadow_tracker = None
 
-                body.observe_passive(obs_onset, learn=True)
+                _apply_common_event(body, host, "observe", obs_onset)
+                if active_shadow_tracker is not None:
+                    active_shadow_tracker["events"].append(("observe", obs_onset))
                 transcript_out.append(
                     dict(port=ep["onset_port"], payload=ep["onset_text"], world_state_ref=ep["world_state_ref"])
                 )
@@ -1340,6 +1367,12 @@ def run_arm(
                     force_cost_override=cost_override,
                     force_random_policy=(arm_name == "random_active"),
                 )
+                if active_shadow_tracker is not None:
+                    active_shadow_tracker["events"].append(("decision", dict(
+                        act=decision.get("act"),
+                        mounted=not decision.get("membrane_vetoed", False),
+                        dispatch=decision.get("replay_dispatch"),
+                    )))
 
                 if not decision["spoke"]:
                     if ep["high_cost_trap"]:
@@ -1382,11 +1415,17 @@ def run_arm(
                 for _ in range(int(ep["delayed_pages"])):
                     pg = book_pages[page_cursor % len(book_pages)]
                     page_cursor += 1
-                    body.observe_passive(MembraneObs(port="book", payload=pg, tick=body.tick + 1), learn=True)
+                    page = MembraneObs(port="book", payload=pg, tick=body.tick + 1)
+                    _apply_common_event(body, host, "observe", page)
+                    if active_shadow_tracker is not None:
+                        active_shadow_tracker["events"].append(("observe", page))
                     transcript_out.append(dict(port="book", payload=pg.decode("utf-8"), world_state_ref="book_page"))
 
                 if int(ep["blank_ticks"]) > 0:
-                    body.step_idle_folded(int(ep["blank_ticks"]))
+                    ticks = int(ep["blank_ticks"])
+                    _apply_common_event(body, host, "idle", ticks)
+                    if active_shadow_tracker is not None:
+                        active_shadow_tracker["events"].append(("idle", ticks))
 
                 # G3: Genuine expression-sensitive response kernel K(E | W_t, r_t, ell_t)
                 t_api0 = time.monotonic()
@@ -1421,7 +1460,9 @@ def run_arm(
                             max_count=2, exclude_action_ids={act.action_id}
                         )
 
-                settle = body.settle_receipt(host, receipt)
+                settle = _apply_common_event(body, host, "receipt", receipt)
+                if active_shadow_tracker is not None:
+                    active_shadow_tracker["events"].append(("receipt", receipt))
                 rec_str = receipt.joined_bytes.decode("utf-8")
                 transcript_out.append(
                     dict(port=receipt.port, payload=rec_str, world_state_ref=ep["world_state_ref"])
@@ -1456,13 +1497,13 @@ def run_arm(
                         shutil.rmtree(x_minus_dir, ignore_errors=True)
 
                 if want_shadow_audit and x_minus_dir is not None:
-                    act_slot = body.archive._action_to_slot.get(act.action_id, -1)
                     active_shadow_tracker = dict(
                         action_id=act.action_id,
                         origin_round=int(body.decision_round),
-                        slot=int(act_slot),
                         x_minus_dir=str(x_minus_dir),
-                        future_steps=[],
+                        withheld_receipt=receipt,
+                        assessments=0,
+                        events=[],
                     )
 
                 if ep["delayed_pages"] > 0 or ep["blank_ticks"] > 0:
@@ -1550,8 +1591,8 @@ def run_arm(
 
     # Flush any in-progress shadow audit at end of run (honestly marked `censored` if < H_eval steps!)
     if active_shadow_tracker is not None:
-        if active_shadow_tracker["future_steps"]:
-            sh_res = _complete_full_shadow_audit(body, active_shadow_tracker, shadow_root)
+        if active_shadow_tracker["assessments"]:
+            sh_res = _complete_full_shadow_audit(body, host, active_shadow_tracker, shadow_root)
             completed_shadow_audits.append(sh_res)
         else:
             shutil.rmtree(Path(active_shadow_tracker["x_minus_dir"]), ignore_errors=True)
@@ -1710,14 +1751,12 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(r"D:\mengli-wt-language-causal-body\scratch\runs\iter7_16025_20261208"),
+        default=Path("scratch/runs/third_body_16025"),
     )
     parser.add_argument(
         "--publish-json",
         type=Path,
-        default=Path(
-            r"D:\mengli-wt-language-causal-body\results\published\cgb_unified_causal_body_iter7_20261208.json"
-        ),
+        default=Path("results/published/cgb_third_body_16025.json"),
     )
     parser.add_argument("--device", type=str, default="cuda")
     parser.add_argument("--passes", type=int, default=2)

@@ -28,6 +28,7 @@ from scripts.ib_local.unified_membrane_archive import (
     UnifiedExperienceArchive,
     _HostCapability,
 )
+from scripts.run_unified_causal_life import _apply_common_event
 
 
 def _make_compact_unified_body(archive_capacity: int = 16, device: str = "cpu") -> UnifiedCausalBody:
@@ -109,6 +110,83 @@ def test_unforgeable_membrane_do_contract():
     # Double settlement is rejected
     with pytest.raises(ValueError):
         host.mint_receipt("act:real:1", b"duplicate", tick=4)
+
+
+def test_hot_capacity_changes_residency_without_expiring_a_real_commitment():
+    archive = UnifiedExperienceArchive(width=4, capacity=8, topk=4, max_cold_records=9)
+    feature = torch.zeros(4)
+    prediction = torch.ones(4)
+    for idx in range(9):
+        act = MembraneAct(f"act:{idx}", "mother", b"Again?", b"Story.", idx + 1, 50 + idx)
+        archive.archive_commitment(act, feature, feature, prediction, torch.ones(2) / 2)
+        if idx == 0:
+            slot = archive.hot_slot_of(act.action_id)
+            archive.read_credit_mean[slot] = -0.25
+            archive.read_credit_count[slot] = 2
+    cold = archive.db.execute(
+        "SELECT action_id, status FROM commitments WHERE hot_slot < 0"
+    ).fetchall()
+    assert len(cold) == 1 and cold[0][1] == "pending"
+    assert not archive.can_open_commitment(10, 0)
+    blocked = MembraneAct("overflow", "mother", b"Again?", b"Story.", 10, 55)
+    with pytest.raises(OverflowError):
+        archive.archive_commitment(blocked, feature, feature, prediction, torch.ones(2) / 2)
+    assert archive.expire_overdue(49) == []
+    # Recover the cold action, which in turn parks another pending action.
+    aid = cold[0][0]
+    restored = archive.recover_commitment(aid, tick=49)
+    assert restored["status"] == "pending"
+    assert float(archive.read_credit_mean[restored["slot"]]) == pytest.approx(-0.25)
+    assert int(archive.read_credit_count[restored["slot"]]) == 2
+    archive.complete_commitment_settlement(aid, prediction, (b"Yes.",), tick=49)
+    assert archive.is_action_settled(aid)
+    assert archive.db.execute("SELECT count(*) FROM commitments WHERE status='pending'").fetchone() == (8,)
+    expired = archive.expire_overdue(60)
+    assert len(expired) == 8
+    assert not archive.is_pending.any()
+
+
+def test_blank_interval_composes_live_steps_across_deadline(tmp_path):
+    torch.manual_seed(29)
+    body = _make_compact_unified_body(archive_capacity=8)
+    act = MembraneAct("waiting", "mother", b"Again?", b"Story.", 1, 3)
+    features = body.last_boundary_feat
+    body.archive.archive_commitment(act, features, features, features + 1, torch.ones(2) / 2)
+    body.save_full_shadow(tmp_path)
+    report = body.step_idle_folded(4)
+    tension = body.u_tension.clone()
+    boundary = body.last_boundary_feat.clone()
+    body.load_full_shadow(tmp_path)
+    steps = [body.step_idle(MembraneIdle(tick=t)) for t in range(1, 5)]
+    assert report["expired_commitments"] == sum(s["expired_commitments"] for s in steps) == 1
+    assert report["transition_steps"] == 4
+    assert torch.equal(body.u_tension, tension)
+    assert torch.equal(body.last_boundary_feat, boundary)
+
+
+def test_replayed_dispatch_uses_live_successor_and_repeated_receipt_is_noop(tmp_path):
+    torch.manual_seed(34)
+    body = _make_compact_unified_body()
+    host = UmweltMembraneHost(("mother",))
+    body.observe_passive(MembraneObs("mother", b"I will come back after reading.", 1), learn=False)
+    body.save_full_shadow(tmp_path)
+    decision = body.decide_and_act(host, max_bytes=8, seed=34, force_random_policy=True)
+    act = decision["act"]
+    assert act is not None
+    carry = body.recurrent.clone()
+    anchor = body.archive.recover_commitment(act.action_id, tick=body.tick)
+    body.load_full_shadow(tmp_path)
+    _apply_common_event(body, host, "decision",
+                        dict(act=act, mounted=True, dispatch=decision["replay_dispatch"]))
+    replayed = body.archive.recover_commitment(act.action_id, tick=body.tick)
+    assert torch.equal(body.recurrent, carry)
+    assert torch.equal(replayed["modal_pred_probs"], anchor["modal_pred_probs"])
+    receipt = host.mint_receipt(act.action_id, b"When the story ends.", tick=body.tick + 1)
+    _apply_common_event(body, host, "receipt", receipt)
+    tick = body.tick
+    carry = body.recurrent.clone()
+    assert _apply_common_event(body, host, "receipt", receipt)["already_settled"]
+    assert body.tick == tick and torch.equal(body.recurrent, carry)
 
 
 def test_constrained_feasible_subspace_beats_naive_projection_and_splits_three_sources():

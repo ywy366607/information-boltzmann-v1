@@ -460,6 +460,8 @@ class UnifiedExperienceArchive(nn.Module):
         cols = {row[1] for row in self.db.execute("PRAGMA table_info(commitments)").fetchall()}
         migrations = (
             ("exog_residual_blob", "BLOB"),
+            ("read_credit_mean", "REAL NOT NULL DEFAULT 0"),
+            ("read_credit_count", "INTEGER NOT NULL DEFAULT 0"),
             ("utility_status", "TEXT NOT NULL DEFAULT 'pending_receipt'"),
             ("credit_scope", "TEXT NOT NULL DEFAULT 'unobserved'"),
             ("origin_round", "INTEGER NOT NULL DEFAULT 0"),
@@ -564,7 +566,6 @@ class UnifiedExperienceArchive(nn.Module):
         free = torch.nonzero(~self.occupied, as_tuple=False).flatten()
         if free.numel() > 0:
             return int(free[0].item())
-        # Never evict active `pending` commitments or slots inside their protection window
         protected_now = self.is_pending | (self.protected_until > int(tick))
         evictable = torch.nonzero(~protected_now, as_tuple=False).flatten()
         if evictable.numel() == 0:
@@ -573,10 +574,9 @@ class UnifiedExperienceArchive(nn.Module):
         if evictable.numel() == 0:
             if not for_commitment:
                 return -1
-            # Extreme saturation fallback: expire oldest pending commitment first
-            oldest_idx = int(torch.argmin(self.birth_tick).item())
-            self._mark_expired_slot(oldest_idx, tick)
-            return oldest_idx
+            # All hot slots hold pending commitments. Park one in the
+            # durable archive without changing its world status.
+            evictable = torch.nonzero(self.is_pending, as_tuple=False).flatten()
         # Rank evictable slots by bounded signed transfer credit + recency
         utility = self.read_credit_mean[evictable].tanh()
         age_penalty = (tick - self.last_touch[evictable]).clamp_min(0).float() * 1e-4
@@ -584,10 +584,31 @@ class UnifiedExperienceArchive(nn.Module):
         victim = int(evictable[victim_pos].item())
         old_aid = self._slot_to_action.pop(victim, None)
         if old_aid is not None:
-            self._action_to_slot[old_aid] = -1
-            self.db.execute("UPDATE commitments SET hot_slot=-1 WHERE action_id=?", (old_aid,))
+            self._action_to_slot.pop(old_aid, None)
+            self.db.execute(
+                """UPDATE commitments SET hot_slot=-1, read_credit_mean=?, read_credit_count=?
+                   WHERE action_id=?""",
+                (float(self.read_credit_mean[victim]), int(self.read_credit_count[victim]), old_aid),
+            )
             self.db.commit()
         return victim
+
+    def _retirable_commitments(self, tick: int, decision_round: int, limit: int) -> list:
+        return self.db.execute(
+            """SELECT action_id FROM commitments WHERE status != 'pending'
+               AND protected_until_tick <= ? AND protected_until_round <= ?
+               ORDER BY emit_tick, action_id LIMIT ?""",
+            (int(tick), int(decision_round), limit),
+        ).fetchall()
+
+    def can_open_commitment(self, tick: int, decision_round: int) -> bool:
+        count = self.db.execute("SELECT count(*) FROM commitments").fetchone()[0]
+        need = count - self.max_cold_records + 1
+        return need <= 0 or len(self._retirable_commitments(tick, decision_round, need)) == need
+
+    def hot_slot_of(self, action_id: str) -> int | None:
+        slot = self._action_to_slot.get(action_id)
+        return slot if slot is not None and self._slot_to_action.get(slot) == action_id else None
 
     @torch.no_grad()
     def commit_calm_episode(
@@ -643,10 +664,26 @@ class UnifiedExperienceArchive(nn.Module):
             "SELECT protected_until_tick FROM commitments WHERE action_id=?",
             (act.action_id,),
         ).fetchone()
-        if existing is not None and int(act.tick) <= int(existing[0]):
+        if existing is not None:
             raise PermissionError(
                 f"Historical identity invariant violation: cannot overwrite protected commitment {act.action_id!r}"
             )
+        count = self.db.execute("SELECT count(*) FROM commitments").fetchone()[0]
+        need = max(0, count - self.max_cold_records + 1)
+        retired = self._retirable_commitments(act.tick, origin_round, need) if need else []
+        if len(retired) < need:
+            raise OverflowError("no durable capacity for a new commitment")
+        if retired:
+            with self.db:
+                self.db.executemany("DELETE FROM commitments WHERE action_id=?", retired)
+            for (aid,) in retired:
+                old_slot = self.hot_slot_of(aid)
+                self._action_to_slot.pop(aid, None)
+                if old_slot is not None:
+                    self._slot_to_action.pop(old_slot)
+                    self.occupied[old_slot] = False
+                    self.is_causal_settled[old_slot] = False
+                    self.is_utility_pending[old_slot] = False
         self.clock.fill_(max(int(self.clock.item()), int(act.tick)))
         slot = self._allocate_slot(act.tick, for_commitment=True)
         src = source_feat.detach().reshape(-1)
@@ -710,64 +747,75 @@ class UnifiedExperienceArchive(nn.Module):
                     prefix_json,
                 ),
             )
-            # Enforce bounded cold archive table size (never deleting pending or protected rows)
-            total_rows = self.db.execute("SELECT COUNT(*) FROM commitments").fetchone()[0]
-            if total_rows > self.max_cold_records:
-                excess = total_rows - self.max_cold_records
-                self.db.execute(
-                    """
-                    DELETE FROM commitments WHERE action_id IN (
-                        SELECT action_id FROM commitments
-                        WHERE status != 'pending' AND protected_until_tick <= ? AND protected_until_round <= ?
-                        ORDER BY emit_tick ASC LIMIT ?
-                    )
-                    """,
-                    (int(act.tick), int(origin_round), excess),
-                )
         return slot
 
-    def _mark_expired_slot(self, slot: int, tick: int) -> dict | None:
-        if not bool(self.is_pending[slot].item()):
-            return None
-        self.is_pending[slot] = False
-        aid = self._slot_to_action.get(slot)
-        residual = (self.successor[slot] - self.source[slot]).detach().clone()
-        if aid is not None:
-            with self.db:
-                self.db.execute(
-                    "UPDATE commitments SET status='expired', settled_tick=? WHERE action_id=?",
-                    (int(tick), aid),
-                )
-        return dict(action_id=aid, slot=slot, unfulfilled_residual=residual)
+    def _anchor_residual(self, blob: bytes) -> torch.Tensor:
+        anchors = np.frombuffer(blob, dtype=np.float32).reshape(4, self.width)
+        return torch.as_tensor(anchors[2] - anchors[0], device=self.source.device, dtype=self.source.dtype)
+
+    @torch.no_grad()
+    def withhold_receipt_for_audit(self, action_id: str, tick: int) -> None:
+        """Close the factual delivery in an audit branch without assimilating its evidence."""
+        with self.db:
+            changed = self.db.execute(
+                """UPDATE commitments SET status='censored', utility_status='censored', settled_tick=?
+                   WHERE action_id=? AND status IN ('pending','expired')""",
+                (int(tick), action_id),
+            ).rowcount
+        if changed != 1:
+            raise ValueError(f"cannot withhold receipt for {action_id!r}")
+        slot = self.hot_slot_of(action_id)
+        if slot is not None:
+            self.is_pending[slot] = False
 
     @torch.no_grad()
     def expire_overdue(self, current_tick: int) -> list[dict]:
         """Transition overdue pending commitments to explicit `expired` observation facts."""
-        overdue_mask = self.occupied & self.is_pending & (self.expiry_tick <= int(current_tick))
-        indices = torch.nonzero(overdue_mask, as_tuple=False).flatten().tolist()
+        rows = self.db.execute(
+            """SELECT action_id, anchors_blob FROM commitments
+               WHERE status='pending' AND expiry_tick <= ? ORDER BY expiry_tick, action_id""",
+            (int(current_tick),),
+        ).fetchall()
+        if not rows:
+            return []
         expired = []
-        for idx in indices:
-            info = self._mark_expired_slot(int(idx), current_tick)
-            if info is not None:
-                expired.append(info)
+        with self.db:
+            for aid, anchors in rows:
+                slot = self.hot_slot_of(aid)
+                if slot is not None:
+                    self.is_pending[slot] = False
+                self.db.execute(
+                    "UPDATE commitments SET status='expired', settled_tick=? WHERE action_id=?",
+                    (int(current_tick), aid),
+                )
+                expired.append(dict(action_id=aid, slot=slot, unfulfilled_residual=self._anchor_residual(anchors)))
         return expired
 
     @torch.no_grad()
     def pending_unfulfilled_residual(self, current_tick: int) -> torch.Tensor:
         """Blank-tick (`IDLE`) expectation discrepancy from waiting pending commitments."""
         active = torch.nonzero(self.occupied & self.is_pending, as_tuple=False).flatten()
-        if active.numel() == 0:
-            return torch.zeros(self.width, device=self.source.device, dtype=self.source.dtype)
         elapsed = (int(current_tick) - self.birth_tick[active]).clamp_min(1).float()
         span = (self.expiry_tick[active] - self.birth_tick[active]).clamp_min(1).float()
         urgency = (elapsed / span).clamp(0.0, 1.5).unsqueeze(-1)
         diff = self.successor[active] - self.source[active]
-        return (urgency * diff).mean(dim=0)
+        total = (urgency * diff).sum(dim=0)
+        count = active.numel()
+        for birth, expiry, anchors in self.db.execute(
+            "SELECT emit_tick, expiry_tick, anchors_blob FROM commitments WHERE status='pending' AND hot_slot < 0"
+        ):
+            urgency = min(1.5, max(1, int(current_tick) - birth) / max(1, expiry - birth))
+            total += urgency * self._anchor_residual(anchors)
+            count += 1
+        return total / max(1, count)
 
     def is_action_settled(self, action_id: str) -> bool:
         """Check SQLite authoritative status to guarantee idempotent once-only settlement across reloads."""
+        return self.commitment_status(action_id) == "settled"
+
+    def commitment_status(self, action_id: str) -> str | None:
         row = self.db.execute("SELECT status FROM commitments WHERE action_id=?", (action_id,)).fetchone()
-        return row is not None and row[0] == "settled"
+        return row[0] if row else None
 
     def sample_protected_continuations(
         self,
@@ -1229,7 +1277,8 @@ class UnifiedExperienceArchive(nn.Module):
                    context_bytes, utterance_bytes, modal_pred_json, anchors_blob,
                    prefix_meta_json, read_obs_json, total_obs_json,
                    weak_transfer_mean, weak_native_proxy_mean,
-                   future_transfer_sum, future_transfer_count, independent_verified_count, shadow_audited
+                   future_transfer_sum, future_transfer_count, independent_verified_count, shadow_audited,
+                   read_credit_mean, read_credit_count
             FROM commitments WHERE action_id=?
             """,
             (action_id,),
@@ -1265,6 +1314,8 @@ class UnifiedExperienceArchive(nn.Module):
             f_cnt,
             v_cnt,
             sh_aud,
+            saved_credit,
+            saved_reads,
         ) = row
         anchors_np = np.frombuffer(blob, dtype=np.float32).reshape(4, self.width).copy()
         anchors_t = torch.from_numpy(anchors_np).to(device=self.source.device, dtype=self.source.dtype)
@@ -1289,9 +1340,13 @@ class UnifiedExperienceArchive(nn.Module):
             self.last_touch[slot] = int(tick)
             self.expiry_tick[slot] = int(exp_t)
             self.protected_until[slot] = int(prot_until)
-            self.read_credit_version[slot] = int(ver)
+            self.read_credit_mean[slot] = float(saved_credit)
+            self.read_credit_count[slot] = int(saved_reads)
+            self.read_credit_version[slot].add_(1)
             self._action_to_slot[action_id] = slot
             self._slot_to_action[slot] = action_id
+            with self.db:
+                self.db.execute("UPDATE commitments SET hot_slot=? WHERE action_id=?", (slot, action_id))
         else:
             self.last_touch[slot] = int(tick)
 
