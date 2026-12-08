@@ -29,7 +29,32 @@ from scripts.ib_local.unified_membrane_archive import (
     UnifiedExperienceArchive,
     _HostCapability,
 )
-from scripts.run_unified_causal_life import _apply_common_event
+from scripts.run_unified_causal_life import _apply_common_event, replay_contact_stream
+
+
+@pytest.mark.parametrize('together', [True, False])
+def test_recorded_knowledge_boundary_also_applies_to_wording(together):
+    body = _make_compact_unified_body()
+    body.source_meta['conditional_successor'] = True
+    host = UmweltMembraneHost(('book',))
+    a = ('a', 'book', b'Page.', b'Who?')
+    b = ('b', 'book', b'Page.', b'When?')
+    stream = [('forecast', ([a,b] if together else [a], ())), ('dispatch','a'),
+              ('receipt', ('a','e1',b'It was Ned.'))]
+    if not together:
+        stream.append(('forecast', ([b], ('e1',))))
+    stream.extend([('dispatch','b'), ('receipt', ('b','e2',b'Today.'))])
+    issued = replay_contact_stream(body, host, stream)
+    assert issued['b']['visible'] == ([] if together else ['e1'])
+    stored, = body.archive.db.execute("SELECT modal_pred_json FROM commitments WHERE action_id='b'").fetchone()
+    assert json.loads(stored) == issued['b']['p'][:-1]
+
+
+def test_replay_rejects_a_forecast_missing_its_recorded_receipt():
+    body = _make_compact_unified_body()
+    with pytest.raises(ValueError, match='visibility'):
+        replay_contact_stream(body, UmweltMembraneHost(('book',)), [
+            ('forecast', ([('b','book',b'Page.',b'When?')], ('e1',)))])
 
 
 def _make_compact_unified_body(archive_capacity: int = 16, device: str = "cpu") -> UnifiedCausalBody:

@@ -1019,6 +1019,47 @@ def _apply_common_event(body: UnifiedCausalBody, host: UmweltMembraneHost, kind:
         raise ValueError(f"unknown common event {kind!r}")
 
 
+def replay_contact_stream(body, host, events):
+    """Replay recorded proposal boundaries separately from transport and arrival.
+
+    A forecast event carries only proposals and the receipt IDs visible at its
+    source boundary. Dispatch references the seal by ID, never the current model.
+    Observation, self-hearing and settlement use the same transitions as shadows.
+    """
+    pending, issued, visible = {}, {}, []
+    for kind, data in events:
+        if kind == 'forecast':
+            proposals, expected = data
+            if tuple(visible) != tuple(expected):
+                raise ValueError('receipt visibility differs from recorded proposal boundary')
+            with torch.no_grad():
+                for aid, port, ctx, utterance in proposals:
+                    if aid in issued:
+                        raise ValueError('duplicate proposal identity')
+                    ev = body.successor(ctx, port, utterance)
+                    pending[aid] = (port, ctx, utterance, ev)
+                    issued[aid] = dict(tick=body.tick, updates=body.updates, visible=visible.copy(),
+                                       p=ev['p_full_mix'][0].tolist(), psi=float(ev['psi']))
+        elif kind == 'dispatch':
+            port, ctx, utterance, ev = pending.pop(data)
+            act = MembraneAct(data, port, utterance, ctx, body.tick + 1, body.tick + 25)
+            cost = body.port_costs[port]
+            _apply_common_event(body, host, 'decision', dict(act=act, mounted=True, dispatch=dict(
+                port_cost=cost, total_cost=cost, outcome=ev, prefix_meta=dict(path_kind='copy',
+                    forecast_tick=issued[data]['tick'], visible_receipts=issued[data]['visible']))))
+            host.register_dispatch(act)
+        elif kind == 'receipt':
+            aid, eid, payload = data
+            rec = host.mint_receipt(aid, payload, tick=body.tick + 1)
+            _apply_common_event(body, host, 'receipt', rec)
+            visible.append(eid)
+        else:
+            _apply_common_event(body, host, kind, data)
+    if pending:
+        raise ValueError('undispatched forecast at end of contact slice')
+    return issued
+
+
 def _complete_full_shadow_audit(
     body: UnifiedCausalBody,
     host: UmweltMembraneHost,
