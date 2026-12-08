@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import torch
 import pytest
@@ -187,6 +188,27 @@ def test_replayed_dispatch_uses_live_successor_and_repeated_receipt_is_noop(tmp_
     carry = body.recurrent.clone()
     assert _apply_common_event(body, host, "receipt", receipt)["already_settled"]
     assert body.tick == tick and torch.equal(body.recurrent, carry)
+
+
+@pytest.mark.parametrize("substitution", [
+    {"port": "notebook"},
+    {"utterance": b"Different question?"},
+    {"context": b"A different retained situation."},
+    {"expiry_tick": 8},
+])
+def test_receipt_needs_the_same_persisted_action_before_advancing(substitution):
+    body = _make_compact_unified_body()
+    issued = MembraneAct("original", "mother", b"Again?", b"Story.", 1, 7)
+    features = body.last_boundary_feat
+    body.archive.archive_commitment(issued, features, features, features, torch.ones(2) / 2)
+    host = UmweltMembraneHost(("mother", "notebook"))
+    host.register_dispatch(replace(issued, **substitution))
+    receipt = host.mint_receipt(issued.action_id, b"I misunderstood.", tick=2)
+    tick = body.tick
+    with pytest.raises(PermissionError, match="dispatch differs from issued action"):
+        body.settle_receipt(host, receipt)
+    assert body.tick == tick
+    assert body.archive.commitment_status(issued.action_id) == "pending"
 
 
 def test_constrained_feasible_subspace_beats_naive_projection_and_splits_three_sources():
@@ -757,6 +779,7 @@ def test_sec53_dsh_mother_streaming_cross_process_reconciliation_and_horizon_vit
         tick=body.tick + 1,
     )
     assert body.archive.is_action_settled(aid2) is False
+    bridge.host = UmweltMembraneHost(("mother",))
     rec_list = bridge.reconcile_pending_dsh_commits()
     assert len(rec_list) == 1 and rec_list[0]["status"] == "recovered_and_settled"
     assert body.archive.is_action_settled(aid2) is True

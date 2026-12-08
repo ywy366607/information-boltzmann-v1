@@ -165,17 +165,11 @@ class UnifiedUmweltBridge:
                 self.body.archive.mark_dsh_commit_settled(step_id)
                 reconciled.append(dict(step_id=step_id, action_id=aid, status="already_settled_idempotent"))
                 continue
-            comm = self.body.archive.recover_commitment(aid, tick=max(self.body.tick + 1, row["committed_tick"]))
+            issued, _ = self.body.archive.issued_action(aid)
+            if row["port"] != issued.port:
+                raise PermissionError(f"persisted receipt port differs from issued action {aid!r}")
             if aid not in self.host._dispatched:
-                act_re = MembraneAct(
-                    action_id=aid,
-                    port=comm["port"],
-                    utterance=comm["utterance_bytes"] or b"?",
-                    context=comm["context_bytes"],
-                    tick=comm["emit_tick"],
-                    expiry_tick=max(comm["expiry_tick"], comm["emit_tick"] + 1),
-                )
-                self.host.register_dispatch(act_re)
+                self.host.register_dispatch(issued)
             receipt = self.host.mint_receipt(aid, [row["receipt_text"]], tick=max(self.body.tick + 1, row["committed_tick"]))
             settle = self.body.settle_receipt(self.host, receipt)
             self.body.archive.mark_dsh_commit_settled(step_id)

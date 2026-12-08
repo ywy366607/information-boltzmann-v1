@@ -3521,8 +3521,8 @@ class UnifiedCausalBody(nn.Module):
         low-weight non-participating historical check `g_{i->j}`, calibrate delayed `psi`, and distill.
         """
         # 1. Hardware/host-level anti-forgery verification + SQLite once-only idempotency guard
-        host.verify_receipt(receipt)
-        status = self.archive.commitment_status(receipt.action_id)
+        dispatch = host.verify_receipt(receipt)
+        status = self.archive.verify_dispatched_action(dispatch)
         if status == "censored":
             return dict(tick=self.tick, kind="do_withheld_in_audit", action_id=receipt.action_id)
         if status == "settled":

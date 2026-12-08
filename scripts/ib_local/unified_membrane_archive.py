@@ -713,7 +713,7 @@ class UnifiedExperienceArchive(nn.Module):
         self._action_to_slot[act.action_id] = slot
         self._slot_to_action[slot] = act.action_id
 
-        ctx_trimmed = act.context[-self.max_context_bytes :]
+        ctx_trimmed = self._retained_action_context(act.context)
         anchors_np = torch.stack((src, af, pf, pf), dim=0).detach().cpu().float().numpy()
         modal_json = json.dumps(modal_pred_probs.detach().cpu().float().tolist())
         prefix_json = json.dumps(prefix_meta, ensure_ascii=False) if prefix_meta is not None else None
@@ -816,6 +816,35 @@ class UnifiedExperienceArchive(nn.Module):
     def commitment_status(self, action_id: str) -> str | None:
         row = self.db.execute("SELECT status FROM commitments WHERE action_id=?", (action_id,)).fetchone()
         return row[0] if row else None
+
+    def _retained_action_context(self, context: bytes) -> bytes:
+        # A byte cap can land inside the first UTF-8 character of the retained tail.
+        return context[-self.max_context_bytes :].decode("utf-8", errors="ignore").encode("utf-8")
+
+    def issued_action(self, action_id: str) -> tuple[MembraneAct, str]:
+        """Read the durable action without mounting or advancing a commitment."""
+        row = self.db.execute(
+            "SELECT port, utterance_bytes, context_bytes, emit_tick, expiry_tick, status "
+            "FROM commitments WHERE action_id=?",
+            (action_id,),
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"unknown commitment action_id {action_id!r}")
+        port, utterance, context, tick, expiry, status = row
+        return MembraneAct(action_id, port, utterance, self._retained_action_context(context), tick, expiry), status
+
+    def verify_dispatched_action(self, dispatch: MembraneAct) -> str:
+        """A receipt is evidence about the issued action only if its dispatch matches."""
+        issued, status = self.issued_action(dispatch.action_id)
+        if (
+            dispatch.port != issued.port
+            or dispatch.utterance != issued.utterance
+            or dispatch.tick != issued.tick
+            or dispatch.expiry_tick != issued.expiry_tick
+            or self._retained_action_context(dispatch.context) != issued.context
+        ):
+            raise PermissionError(f"dispatch differs from issued action {issued.action_id!r}")
+        return status
 
     def sample_protected_continuations(
         self,
