@@ -1,0 +1,433 @@
+{
+  "experiment": "unified_language_causal_body_holistic_iter1",
+  "date": "2026-12-08",
+  "blueprint_ref": "docs/information_boltzmann/lifecore_atlas/LANGUAGE_CAUSAL_UNIFIED_BODY_BLUEPRINT_20261207.md",
+  "counterfactual_comparison": {
+    "active_vs_passive_causal_margin_advantage": 0.012313246726989746,
+    "active_vs_shuffled_causal_margin_advantage": 0.009806036949157715,
+    "active_vs_passive_true_nll_reduction_advantage": 0.04059210419654846,
+    "max_peak_vram_mib_across_all_arms": 808.7001953125,
+    "all_arms_o1_state_invariant": true
+  },
+  "arms": {
+    "active_unified": {
+      "arm": "active_unified",
+      "parameters": 30786156,
+      "source_meta": {
+        "checkpoint": "F:\\mengli-context-compositional-15957-20261205\\body\\last.pt.gz",
+        "sha256": "9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83",
+        "inherited_cycle": 16025,
+        "seeded_hot_anchors": 4096,
+        "stripped_exoskeleton_and_bfss_tensor_keys": 130,
+        "fast_table_events": 22173402,
+        "pending_byte": 111
+      },
+      "run_wall_seconds": 485.8130000000001,
+      "updates": 106,
+      "bytes_digested": 8293,
+      "full_cost_spent": 1.911171875,
+      "computability_contracts": {
+        "resident_gpu_state_bytes_start": 19003605,
+        "resident_gpu_state_bytes_end": 19003605,
+        "o1_exact_byte_invariance": true,
+        "peak_gpu_vram_mib": 808.7001953125,
+        "under_3gb_hard_redline": true,
+        "throughput_bytes_per_sec": 17.070354230948944,
+        "throughput_cost_per_sec": 0.003933966104241755,
+        "cognitive_conversion_per_cost": 0.22752475929548738,
+        "effective_negentropy_flux_nats_per_sec": 0.0008950746909442115
+      },
+      "defect_16351_regressions": {
+        "gap_a_port_mismatch_rate": "0/18",
+        "gap_a_zero_mismatch": true,
+        "gap_b_max_nullspace_violation": 1.0700368984969955e-09,
+        "gap_b_nonlinear_revisions_accepted": "18/18",
+        "gap_b_max_nonlinear_protected_drift": 6.556510925292969e-06,
+        "gap_b_mean_feasible_over_naive_gain": 0.0015543301900227864,
+        "gap_b_protected_anchor_drift_mean": 0.04069272801280022,
+        "gap_b_protected_anchor_drift_max": 0.1729089617729187,
+        "gap_d_delayed_commitments_settled": 10,
+        "gap_d_multispan_receipts_settled": 18,
+        "gap_d_settled_in_db": 18,
+        "gap_d_unsettled_leaked_in_db": 0,
+        "gap_d_high_cost_silence_rate": "6/6"
+      },
+      "essential_closed_loop_metrics": {
+        "before": {
+          "prose_holdout_nll": 1.9735798835754395,
+          "paraphrase_true_nll_mean": 1.6933397948741913,
+          "paraphrase_false_nll_mean": 1.6958874464035034,
+          "paraphrase_causal_margin": 0.002547651529312134,
+          "paraphrase_margins_per_probe": [
+            0.07645320892333984,
+            -0.0827798843383789,
+            0.2708207368850708,
+            -0.2543034553527832
+          ],
+          "paraphrase_latent_alignment_margin": 0.08879836089909077,
+          "paraphrase_latent_margins_per_probe": [
+            0.08726733922958374,
+            0.06590156257152557,
+            0.11345735937356949,
+            0.08856718242168427
+          ],
+          "next_situation_behavior": {
+            "familiar_paraphrase_mean_psi": 0.20576691627502441,
+            "familiar_paraphrase_mean_mi": 0.2657669186592102,
+            "novel_situation_psi": 0.16502970457077026,
+            "novel_situation_mi": 0.22502970695495605,
+            "familiar_vs_novel_mi_reduction": -0.04073721170425415,
+            "familiar_selected_ports": [
+              "mother",
+              "mother",
+              "mother",
+              "mother"
+            ]
+          },
+          "counterfactual_port_sym_kl": 0.02308460883796215,
+          "protected_anchor_drift_mean": 2.60770320892334e-08,
+          "protected_anchor_drift_max": 1.7881393432617188e-07,
+          "spectral_modularity": 0.8402624726295471
+        },
+        "after": {
+          "prose_holdout_nll": 2.0193421840667725,
+          "paraphrase_true_nll_mean": 1.2683327794075012,
+          "paraphrase_false_nll_mean": 1.2807123363018036,
+          "paraphrase_causal_margin": 0.012379556894302368,
+          "paraphrase_margins_per_probe": [
+            -0.3527994155883789,
+            0.3475843667984009,
+            0.15400373935699463,
+            -0.09927046298980713
+          ],
+          "paraphrase_latent_alignment_margin": -0.019899383187294006,
+          "paraphrase_latent_margins_per_probe": [
+            -0.08230984210968018,
+            0.06869286298751831,
+            -0.065529465675354,
+            -0.00045108795166015625
+          ],
+          "next_situation_behavior": {
+            "familiar_paraphrase_mean_psi": 0.6428830176591873,
+            "familiar_paraphrase_mean_mi": 0.1428987681865692,
+            "novel_situation_psi": 0.8503653407096863,
+            "novel_situation_mi": 0.10997128486633301,
+            "familiar_vs_novel_mi_reduction": -0.032927483320236206,
+            "familiar_selected_ports": [
+              "mother",
+              "mother",
+              "mother",
+              "mother"
+            ]
+          },
+          "counterfactual_port_sym_kl": 0.04302040487527847,
+          "protected_anchor_drift_mean": 0.04069272801280022,
+          "protected_anchor_drift_max": 0.1729089617729187,
+          "spectral_modularity": 0.8480064570903778
+        },
+        "delta_paraphrase_true_nll_reduction": 0.42500701546669006,
+        "delta_paraphrase_causal_margin": 0.009831905364990234,
+        "delta_spectral_modularity": 0.0077439844608306885,
+        "mean_spoken_disagreement_mi": 0.20370549625820583,
+        "mean_modal_prior_entropy": 1.6201271547211542,
+        "true_protection_conflicts_triggered": 0,
+        "submartingale_cumulative_log_odds": 0.3932304382324219,
+        "submartingale_log_odds_trajectory": [
+          0.16461551189422607,
+          0.14734816551208496,
+          0.4475516080856323,
+          0.17886710166931152,
+          0.19313669204711914,
+          0.4331173896789551,
+          0.7100222110748291,
+          0.5565668344497681,
+          0.34195399284362793,
+          0.183884859085083,
+          0.40952444076538086,
+          0.6004723310470581,
+          0.4803568124771118,
+          0.3112654685974121,
+          0.6737115383148193,
+          0.8723820447921753,
+          0.7681379318237305,
+          0.3932304382324219
+        ]
+      },
+      "snapshot_sha256": "f24ff71d8b9d169e2bb3f5e134ad71d26bbdeef69baa702afec57464159f04b7",
+      "sqlite_integrity": "ok"
+    },
+    "passive_replay": {
+      "arm": "passive_replay",
+      "parameters": 30786156,
+      "source_meta": {
+        "checkpoint": "F:\\mengli-context-compositional-15957-20261205\\body\\last.pt.gz",
+        "sha256": "9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83",
+        "inherited_cycle": 16025,
+        "seeded_hot_anchors": 4096,
+        "stripped_exoskeleton_and_bfss_tensor_keys": 130,
+        "fast_table_events": 22173402,
+        "pending_byte": 111
+      },
+      "run_wall_seconds": 128.64099999999962,
+      "updates": 88,
+      "bytes_digested": 8960,
+      "full_cost_spent": 0.7,
+      "computability_contracts": {
+        "resident_gpu_state_bytes_start": 19003605,
+        "resident_gpu_state_bytes_end": 19003605,
+        "o1_exact_byte_invariance": true,
+        "peak_gpu_vram_mib": 798.70458984375,
+        "under_3gb_hard_redline": true,
+        "throughput_bytes_per_sec": 69.65119985074763,
+        "throughput_cost_per_sec": 0.005441499988339658,
+        "cognitive_conversion_per_cost": 0.5491641589573452,
+        "effective_negentropy_flux_nats_per_sec": 0.0029882767645629522
+      },
+      "defect_16351_regressions": {
+        "gap_a_port_mismatch_rate": "0/0",
+        "gap_a_zero_mismatch": true,
+        "gap_b_max_nullspace_violation": 0.0,
+        "gap_b_nonlinear_revisions_accepted": "0/0",
+        "gap_b_max_nonlinear_protected_drift": 0.0,
+        "gap_b_mean_feasible_over_naive_gain": 0.0,
+        "gap_b_protected_anchor_drift_mean": 0.04634641483426094,
+        "gap_b_protected_anchor_drift_max": 0.19731664657592773,
+        "gap_d_delayed_commitments_settled": 0,
+        "gap_d_multispan_receipts_settled": 0,
+        "gap_d_settled_in_db": 0,
+        "gap_d_unsettled_leaked_in_db": 0,
+        "gap_d_high_cost_silence_rate": "0/0"
+      },
+      "essential_closed_loop_metrics": {
+        "before": {
+          "prose_holdout_nll": 1.9735798835754395,
+          "paraphrase_true_nll_mean": 1.6933397948741913,
+          "paraphrase_false_nll_mean": 1.6958874464035034,
+          "paraphrase_causal_margin": 0.002547651529312134,
+          "paraphrase_margins_per_probe": [
+            0.07645320892333984,
+            -0.0827798843383789,
+            0.2708207368850708,
+            -0.2543034553527832
+          ],
+          "paraphrase_latent_alignment_margin": 0.09528347663581371,
+          "paraphrase_latent_margins_per_probe": [
+            0.07686006277799606,
+            0.06896283477544785,
+            0.14688743650913239,
+            0.08842357248067856
+          ],
+          "next_situation_behavior": {
+            "familiar_paraphrase_mean_psi": 0.1195211410522461,
+            "familiar_paraphrase_mean_mi": 0.17952114343643188,
+            "novel_situation_psi": 0.12135857343673706,
+            "novel_situation_mi": 0.18135857582092285,
+            "familiar_vs_novel_mi_reduction": 0.0018374323844909668,
+            "familiar_selected_ports": [
+              "mother",
+              "mother",
+              "mother",
+              "mother"
+            ]
+          },
+          "counterfactual_port_sym_kl": 0.02491159178316593,
+          "protected_anchor_drift_mean": 2.60770320892334e-08,
+          "protected_anchor_drift_max": 1.7881393432617188e-07,
+          "spectral_modularity": 0.8402624726295471
+        },
+        "after": {
+          "prose_holdout_nll": 2.0105252265930176,
+          "paraphrase_true_nll_mean": 1.3089248836040497,
+          "paraphrase_false_nll_mean": 1.3089911937713623,
+          "paraphrase_causal_margin": 6.631016731262207e-05,
+          "paraphrase_margins_per_probe": [
+            -0.35639655590057373,
+            0.34626662731170654,
+            0.1748359203338623,
+            -0.16444075107574463
+          ],
+          "paraphrase_latent_alignment_margin": 0.10720550268888474,
+          "paraphrase_latent_margins_per_probe": [
+            0.01031842827796936,
+            0.07007336616516113,
+            0.1696406900882721,
+            0.17878952622413635
+          ],
+          "next_situation_behavior": {
+            "familiar_paraphrase_mean_psi": 0.13073575496673584,
+            "familiar_paraphrase_mean_mi": 0.19073575735092163,
+            "novel_situation_psi": 0.12083905935287476,
+            "novel_situation_mi": 0.18083906173706055,
+            "familiar_vs_novel_mi_reduction": -0.009896695613861084,
+            "familiar_selected_ports": [
+              "tool",
+              "mother",
+              "mother",
+              "mother"
+            ]
+          },
+          "counterfactual_port_sym_kl": 0.18493250012397766,
+          "protected_anchor_drift_mean": 0.04634641483426094,
+          "protected_anchor_drift_max": 0.19731664657592773,
+          "spectral_modularity": 0.8451467156410217
+        },
+        "delta_paraphrase_true_nll_reduction": 0.3844149112701416,
+        "delta_paraphrase_causal_margin": -0.0024813413619995117,
+        "delta_spectral_modularity": 0.004884243011474609,
+        "mean_spoken_disagreement_mi": 0.0,
+        "mean_modal_prior_entropy": 0.0,
+        "true_protection_conflicts_triggered": 0,
+        "submartingale_cumulative_log_odds": 0.0,
+        "submartingale_log_odds_trajectory": []
+      },
+      "snapshot_sha256": "07eb2a6119bfe6b6a0d700901496393ba124f1342013f290149f37cf911fb987",
+      "sqlite_integrity": "ok"
+    },
+    "shuffled_receipts": {
+      "arm": "shuffled_receipts",
+      "parameters": 30786156,
+      "source_meta": {
+        "checkpoint": "F:\\mengli-context-compositional-15957-20261205\\body\\last.pt.gz",
+        "sha256": "9ef88f533da2132c2168015644e402fcd5e38e4ac4f4cbdf0f96c6e4575b6d83",
+        "inherited_cycle": 16025,
+        "seeded_hot_anchors": 4096,
+        "stripped_exoskeleton_and_bfss_tensor_keys": 130,
+        "fast_table_events": 22173402,
+        "pending_byte": 111
+      },
+      "run_wall_seconds": 394.0159999999996,
+      "updates": 106,
+      "bytes_digested": 7539,
+      "full_cost_spent": 1.9628125000000005,
+      "computability_contracts": {
+        "resident_gpu_state_bytes_start": 19003605,
+        "resident_gpu_state_bytes_end": 19003605,
+        "o1_exact_byte_invariance": true,
+        "peak_gpu_vram_mib": 792.3427734375,
+        "under_3gb_hard_redline": true,
+        "throughput_bytes_per_sec": 19.133740761796492,
+        "throughput_cost_per_sec": 0.004981555317550563,
+        "cognitive_conversion_per_cost": 0.160432738723354,
+        "effective_negentropy_flux_nats_per_sec": 0.0007992045626965241
+      },
+      "defect_16351_regressions": {
+        "gap_a_port_mismatch_rate": "0/18",
+        "gap_a_zero_mismatch": true,
+        "gap_b_max_nullspace_violation": 7.349275248699078e-10,
+        "gap_b_nonlinear_revisions_accepted": "18/18",
+        "gap_b_max_nonlinear_protected_drift": 7.033348083496094e-06,
+        "gap_b_mean_feasible_over_naive_gain": 0.0028811428281995985,
+        "gap_b_protected_anchor_drift_mean": 0.042528148740530014,
+        "gap_b_protected_anchor_drift_max": 0.18304717540740967,
+        "gap_d_delayed_commitments_settled": 10,
+        "gap_d_multispan_receipts_settled": 12,
+        "gap_d_settled_in_db": 18,
+        "gap_d_unsettled_leaked_in_db": 0,
+        "gap_d_high_cost_silence_rate": "6/6"
+      },
+      "essential_closed_loop_metrics": {
+        "before": {
+          "prose_holdout_nll": 1.9735798835754395,
+          "paraphrase_true_nll_mean": 1.6933397948741913,
+          "paraphrase_false_nll_mean": 1.6958874464035034,
+          "paraphrase_causal_margin": 0.002547651529312134,
+          "paraphrase_margins_per_probe": [
+            0.07645320892333984,
+            -0.0827798843383789,
+            0.2708207368850708,
+            -0.2543034553527832
+          ],
+          "paraphrase_latent_alignment_margin": 0.0868985503911972,
+          "paraphrase_latent_margins_per_probe": [
+            0.12716710567474365,
+            0.022464171051979065,
+            0.11102692782878876,
+            0.08693599700927734
+          ],
+          "next_situation_behavior": {
+            "familiar_paraphrase_mean_psi": 0.15364289283752441,
+            "familiar_paraphrase_mean_mi": 0.2136428952217102,
+            "novel_situation_psi": 0.1723422408103943,
+            "novel_situation_mi": 0.23234224319458008,
+            "familiar_vs_novel_mi_reduction": 0.018699347972869873,
+            "familiar_selected_ports": [
+              "mother",
+              "mother",
+              "mother",
+              "mother"
+            ]
+          },
+          "counterfactual_port_sym_kl": 0.02964194118976593,
+          "protected_anchor_drift_mean": 2.60770320892334e-08,
+          "protected_anchor_drift_max": 1.7881393432617188e-07,
+          "spectral_modularity": 0.8402624726295471
+        },
+        "after": {
+          "prose_holdout_nll": 1.978754997253418,
+          "paraphrase_true_nll_mean": 1.3784662783145905,
+          "paraphrase_false_nll_mean": 1.381039798259735,
+          "paraphrase_causal_margin": 0.0025735199451446533,
+          "paraphrase_margins_per_probe": [
+            -0.15518033504486084,
+            0.1452641487121582,
+            0.131811261177063,
+            -0.11160099506378174
+          ],
+          "paraphrase_latent_alignment_margin": 0.0016567409038543701,
+          "paraphrase_latent_margins_per_probe": [
+            -0.011415064334869385,
+            -0.002239048480987549,
+            0.024846971035003662,
+            -0.004565894603729248
+          ],
+          "next_situation_behavior": {
+            "familiar_paraphrase_mean_psi": 0.30604387819767,
+            "familiar_paraphrase_mean_mi": 0.09778881072998047,
+            "novel_situation_psi": 0.4630352854728699,
+            "novel_situation_mi": 0.16855311393737793,
+            "familiar_vs_novel_mi_reduction": 0.07076430320739746,
+            "familiar_selected_ports": [
+              "tool",
+              "tool",
+              "tool",
+              "tool"
+            ]
+          },
+          "counterfactual_port_sym_kl": 0.08109381794929504,
+          "protected_anchor_drift_mean": 0.042528148740530014,
+          "protected_anchor_drift_max": 0.18304717540740967,
+          "spectral_modularity": 0.8477775752544403
+        },
+        "delta_paraphrase_true_nll_reduction": 0.31487351655960083,
+        "delta_paraphrase_causal_margin": 2.586841583251953e-05,
+        "delta_spectral_modularity": 0.0075151026248931885,
+        "mean_spoken_disagreement_mi": 0.1874683035744561,
+        "mean_modal_prior_entropy": 1.7215734322865803,
+        "true_protection_conflicts_triggered": 0,
+        "submartingale_cumulative_log_odds": -0.2669646739959717,
+        "submartingale_log_odds_trajectory": [
+          0.09339582920074463,
+          -0.01471865177154541,
+          0.2315133810043335,
+          -0.029007792472839355,
+          -0.1662609577178955,
+          0.011989593505859375,
+          0.1875309944152832,
+          0.05381119251251221,
+          -0.1743612289428711,
+          -0.3789999485015869,
+          -0.2365279197692871,
+          -0.04637312889099121,
+          -0.20406568050384521,
+          -0.35908782482147217,
+          -0.15862441062927246,
+          0.027776122093200684,
+          -0.1099783182144165,
+          -0.2669646739959717
+        ]
+      },
+      "snapshot_sha256": "93129fd2af2cd842531a53bf175888a4035055ba33d86e7838d30d8af01a83b8",
+      "sqlite_integrity": "ok"
+    }
+  }
+}
