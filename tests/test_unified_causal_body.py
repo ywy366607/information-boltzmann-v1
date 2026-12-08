@@ -1,6 +1,8 @@
 """Mathematical contract and 16351-defect root-dissolution tests for UnifiedCausalBody."""
 from __future__ import annotations
 
+import json
+
 import torch
 import pytest
 
@@ -12,8 +14,10 @@ from scripts.ib_local.table_gdn import TableGDN
 from scripts.ib_local.unified_causal_body import (
     EndogenousCausalHead,
     UnifiedCausalBody,
+    affine_pow_fold,
     solve_preconditioned_constrained_revision,
 )
+from scripts.ib_local.unified_umwelt_bridge import RealBookShelf, UnifiedUmweltBridge
 from scripts.ib_local.unified_membrane_archive import (
     MembraneAct,
     MembraneDo,
@@ -302,3 +306,108 @@ def test_readonly_self_utterance_shared_nonlinear_slice_and_streaming_completion
     assert c2["settlement"]["already_settled"] is False
     assert c2["settlement"]["spans_count"] == 2
     assert body.archive.is_action_settled(aid) is True
+
+
+def test_ch3_toolbox_partiality_blockb_folding_v10_open_ports_v13_veto_and_v1c_abduction():
+    torch.manual_seed(29)
+    body = _make_compact_unified_body(archive_capacity=12, device="cpu")
+    host = UmweltMembraneHost(("mother", "book", "tool"))
+
+    # 1. V2/V8 Explicit Unresolved Sink Mass conservation: sum(p_known) + m_perp == 1.0
+    s_m, m_w = body._top_state_views(body.recurrent)
+    ev = body.causal_head.evaluate_modes_and_potential(
+        body.last_boundary_feat.unsqueeze(0), s_m, m_w, body.u_tension, "mother", 0.06
+    )
+    total_mass = float((ev["p_mix"].sum(dim=-1) + ev["m_perp"]).item())
+    assert abs(total_mass - 1.0) < 1e-5
+    assert 0.0 < float(ev["m_perp"].item()) < 1.0
+
+    # 2. V0 Block B exact O(log n) affine folding matches sequential idle evolution to < 1e-5
+    u0 = torch.randn_like(body.u_tension)
+    fixed_res = torch.randn(body.body.base.d)
+    idle_inj = body.causal_head.w_idle(fixed_res.unsqueeze(0)).detach()
+    u_seq = u0.clone()
+    for _ in range(40):
+        u_seq = 0.94 * u_seq + idle_inj
+    a_40, s_40 = affine_pow_fold(0.94, 40)
+    u_fold = a_40 * u0 + s_40 * idle_inj
+    assert float((u_seq - u_fold).abs().max().item()) < 1e-5
+
+    body.u_tension.copy_(u0)
+    fold_info = body.step_idle_folded(40, alpha_tension=0.94, fixed_idle_res=fixed_res)
+    assert fold_info["n_ticks"] == 40
+    assert fold_info["fold_ops"] <= 16
+    assert float((body.u_tension - u_seq).abs().max().item()) < 1e-5
+
+    # 3. V10/V11 Dynamic Open Port Registration + V13 Hard Membrane Veto (offline port cannot be dispatched!)
+    spec = host.register_open_port("sensor_weather", present=True, base_cost=0.05)
+    assert spec.unexplored_mass == 1.0
+    host.set_port_presence("mother", False)
+    dec_veto = body.decide_and_act(
+        host,
+        allowed_ports=("mother",),
+        force_cost_override={"mother": 0.0},
+        seed=1,
+    )
+    assert dec_veto["spoke"] is False
+    assert dec_veto["membrane_vetoed"] is True
+
+    # Dispatch cleanly to dynamically discovered open port `sensor_weather`, settle, and run V1C abduction!
+    dec_open = body.decide_and_act(
+        host,
+        allowed_ports=("sensor_weather",),
+        max_bytes=16,
+        force_cost_override={"sensor_weather": 0.0},
+        seed=2,
+    )
+    assert dec_open["spoke"] is True
+    assert dec_open["selected_port"] == "sensor_weather"
+    aid = dec_open["act"].action_id
+    rec = host.mint_receipt(aid, ["Barometer steady at 1015 hPa, clear dry air."], tick=body.tick + 1)
+    settle_res = body.settle_receipt(host, rec)
+    assert settle_res["exog_residual_norm"] >= 0.0
+    assert host.port_registry.ports["sensor_weather"].unexplored_mass < 1.0
+
+    # 4. V1C Level-3 Abductive Counterfactual holding historical exogenous residual `eps_t` fixed
+    cf = body.abductive_counterfactual_predict(aid, alt_port="tool")
+    assert cf["original_port"] == "sensor_weather"
+    assert cf["alt_port"] == "tool"
+    assert -1.01 <= cf["factual_vs_counterfactual_cosine"] <= 1.01
+
+    # 5. Gap E multi-hop folding telemetry active
+    fold_stats = body.causal_head.multi_hop_folding_summary()
+    assert fold_stats["reentry_calls"] > 0
+
+
+def test_unified_umwelt_bridge_live_book_tool_and_offline_veto(tmp_path):
+    torch.manual_seed(37)
+    body = _make_compact_unified_body(archive_capacity=16, device="cpu")
+    books = RealBookShelf(
+        pages=[
+            b"Beside the stone slab, weekly mowing trims every vine runner and keeps orange blossoms tidy.",
+            b"Calculate 6 * 7 + 3 to verify total garden board length along the cedar fence.",
+        ]
+    )
+    call_count = {"n": 0}
+
+    def flaky_mother(transcript, ctx):
+        call_count["n"] += 1
+        if call_count["n"] == 1:
+            return ["First maternal answer about the vine.", "Second span explaining boundary conditions."]
+        raise ConnectionError("Simulated HTTP 502 mother offline")
+
+    vitals_file = tmp_path / "horizon_vitals.jsonl"
+    bridge = UnifiedUmweltBridge(
+        body,
+        books,
+        mother_responder=flaky_mother,
+        vitals_path=vitals_file,
+    )
+    body.port_costs = {"mother": 0.0, "tool": 0.0, "book": 0.0}
+    v1 = bridge.step_cycle(read_pages=1, delayed_interleave_pages=1, idle_ticks=3, learn=False, seed=1)
+    v2 = bridge.step_cycle(read_pages=1, delayed_interleave_pages=0, idle_ticks=2, learn=False, seed=2)
+    assert vitals_file.exists()
+    lines = [json.loads(ln) for ln in vitals_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert len(lines) == 2
+    assert v1["turn"] == 1 and v2["turn"] == 2
+    assert bridge.body.bytes_digested > 0

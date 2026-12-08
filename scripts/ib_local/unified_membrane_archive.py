@@ -124,6 +124,108 @@ class MembraneDo:
         return b"\n".join(self.spans)
 
 
+@dataclass
+class OpenPortSpec:
+    """V10/V11/V13 Dynamic Open Port descriptor & protocol transition carrier.
+
+    Separates Membrane authorization (`present` / `authorized`, V13 hard veto)
+    from learned empirical protocol statistics (`unexplored_mass`, `reliability`, V11).
+    """
+
+    port: str
+    present: bool = True
+    authorized: bool = True
+    base_cost: float = 0.08
+    attempts: int = 0
+    successes: int = 0
+    failures: int = 0
+
+    @property
+    def unexplored_mass(self) -> float:
+        """V11 strict non-zero unexplored mass: 1.0 on brand-new ports, shrinking smoothly with real attempts."""
+        return 1.0 / float(self.attempts + 1)
+
+    @property
+    def reliability(self) -> float:
+        return float(self.successes + 1) / float(self.attempts + 2)
+
+
+class OpenPortRegistry:
+    """V10/V11/V13 Dynamic Open Interface Schema enforcing utility-independent Membrane authorization."""
+
+    def __init__(self, initial_ports: Iterable[str] = ("mother", "book", "tool")):
+        self.ports: dict[str, OpenPortSpec] = {}
+        self.version: int = 1
+        for p in dict.fromkeys(initial_ports):
+            self.ports[p] = OpenPortSpec(port=p, present=True, authorized=True)
+
+    def register_port(
+        self,
+        port: str,
+        *,
+        present: bool = True,
+        authorized: bool = True,
+        base_cost: float = 0.08,
+    ) -> OpenPortSpec:
+        if not port:
+            raise ValueError("port name must be non-empty")
+        existing = self.ports.get(port)
+        if existing is None:
+            spec = OpenPortSpec(port=port, present=present, authorized=authorized, base_cost=float(base_cost))
+            self.ports[port] = spec
+            self.version += 1
+            return spec
+        existing.present = bool(present)
+        existing.authorized = bool(authorized)
+        existing.base_cost = float(base_cost)
+        self.version += 1
+        return existing
+
+    def set_presence(self, port: str, present: bool) -> None:
+        if port not in self.ports:
+            self.register_port(port, present=present)
+        else:
+            self.ports[port].present = bool(present)
+            self.version += 1
+
+    def can_dispatch(self, port: str) -> bool:
+        """V13 hard Membrane authorization check: strictly independent of utility psi."""
+        spec = self.ports.get(port)
+        return spec is not None and spec.present and spec.authorized
+
+    def record_outcome(self, port: str, *, delivered: bool) -> None:
+        spec = self.ports.get(port)
+        if spec is None:
+            spec = self.register_port(port)
+        spec.attempts += 1
+        if delivered:
+            spec.successes += 1
+        else:
+            spec.failures += 1
+
+    def active_ports(self, requested: Iterable[str] | None = None) -> tuple[str, ...]:
+        cand = tuple(self.ports.keys()) if requested is None else tuple(requested)
+        return tuple(p for p in cand if self.can_dispatch(p))
+
+    def snapshot_dict(self) -> dict:
+        return dict(
+            version=self.version,
+            ports={
+                k: dict(
+                    present=v.present,
+                    authorized=v.authorized,
+                    base_cost=v.base_cost,
+                    attempts=v.attempts,
+                    successes=v.successes,
+                    failures=v.failures,
+                    unexplored_mass=v.unexplored_mass,
+                    reliability=v.reliability,
+                )
+                for k, v in self.ports.items()
+            },
+        )
+
+
 class UmweltMembraneHost:
     """External Umwelt host enforcing Membrane port permissions and receipt authenticity."""
 
@@ -132,10 +234,21 @@ class UmweltMembraneHost:
         if not ports or any(not p for p in ports):
             raise ValueError("at least one non-empty allowed Membrane port is required")
         self.allowed_ports: tuple[str, ...] = ports
+        self.port_registry = OpenPortRegistry(ports)
         self._secret = _HostCapability(f"umwelt-host-{id(self):x}")
         self._dispatched: dict[str, MembraneAct] = {}
         self._settled: set[str] = set()
         self._stream_buffers: dict[str, list[bytes]] = {}
+
+    def register_open_port(self, port: str, *, present: bool = True, base_cost: float = 0.08) -> OpenPortSpec:
+        """Dynamically admit a newly discovered external port into the Membrane (V10)."""
+        if port not in self.allowed_ports:
+            self.allowed_ports = self.allowed_ports + (port,)
+        return self.port_registry.register_port(port, present=present, authorized=True, base_cost=base_cost)
+
+    def set_port_presence(self, port: str, present: bool) -> None:
+        """Update live port availability (e.g., offline / HTTP 502 triggers V13 hard veto)."""
+        self.port_registry.set_presence(port, present)
 
     def verify_receipt(self, receipt: MembraneDo) -> MembraneAct:
         if not isinstance(receipt, MembraneDo) or receipt._capability is not self._secret:
@@ -148,8 +261,10 @@ class UmweltMembraneHost:
     def register_dispatch(self, act: MembraneAct) -> None:
         if not isinstance(act, MembraneAct):
             raise TypeError("expected MembraneAct frame")
-        if act.port not in self.allowed_ports:
-            raise PermissionError(f"port {act.port!r} is not in allowed Membrane ports {self.allowed_ports}")
+        if not self.port_registry.can_dispatch(act.port):
+            raise PermissionError(
+                f"V13 Membrane veto: port {act.port!r} is offline or unauthorized in OpenPortRegistry"
+            )
         if act.action_id in self._dispatched:
             raise ValueError(f"duplicate action_id {act.action_id!r}")
         self._dispatched[act.action_id] = act
@@ -183,6 +298,7 @@ class UmweltMembraneHost:
             _expected_capability=self._secret,
         )
         self._settled.add(action_id)
+        self.port_registry.record_outcome(act.port, delivered=True)
         return receipt
 
     def stream_receipt_chunk(
@@ -297,11 +413,17 @@ class UnifiedExperienceArchive(nn.Module):
                 utterance_bytes BLOB NOT NULL,
                 modal_pred_json TEXT NOT NULL,
                 anchors_blob BLOB NOT NULL,
-                receipt_spans_json TEXT
+                receipt_spans_json TEXT,
+                exog_residual_blob BLOB
             );
             CREATE INDEX IF NOT EXISTS idx_commitments_status ON commitments(status, expiry_tick);
             """
         )
+        # Backward-compatible schema upgrade if opening an older SQLite database
+        cols = {row[1] for row in self.db.execute("PRAGMA table_info(commitments)").fetchall()}
+        if "exog_residual_blob" not in cols:
+            self.db.execute("ALTER TABLE commitments ADD COLUMN exog_residual_blob BLOB")
+            self.db.commit()
 
     def close(self) -> None:
         if self.db is not None:
@@ -616,8 +738,9 @@ class UnifiedExperienceArchive(nn.Module):
         *,
         tick: int,
         credit_bonus: float,
+        exog_residual: torch.Tensor | None = None,
     ) -> int:
-        """Finalize settlement: keep projected future in `successor[slot]` and store realized receipt in `long_successor[slot]`."""
+        """Finalize settlement: store realized receipt in `long_successor[slot]` and V1C exogenous residual in SQLite."""
         slot = self._action_to_slot[action_id]
         rf = realized_feat.detach().reshape(-1)
         self.long_successor[slot].copy_(rf)
@@ -641,17 +764,56 @@ class UnifiedExperienceArchive(nn.Module):
             .float()
             .numpy()
         )
+        exog_blob = (
+            sqlite3.Binary(exog_residual.detach().cpu().float().reshape(-1).numpy().tobytes())
+            if exog_residual is not None
+            else None
+        )
         spans_json = json.dumps([s.decode("utf-8") for s in spans], ensure_ascii=False)
         with self.db:
             self.db.execute(
                 """
                 UPDATE commitments
-                SET status='settled', settled_tick=?, hot_slot=?, anchors_blob=?, receipt_spans_json=?
+                SET status='settled', settled_tick=?, hot_slot=?, anchors_blob=?, receipt_spans_json=?, exog_residual_blob=?
                 WHERE action_id=?
                 """,
-                (int(tick), int(slot), sqlite3.Binary(anchors_np.tobytes()), spans_json, action_id),
+                (int(tick), int(slot), sqlite3.Binary(anchors_np.tobytes()), spans_json, exog_blob, action_id),
             )
         return slot
+
+    def load_exogenous_residual(self, action_id: str) -> torch.Tensor | None:
+        """Retrieve stored V1C Level-3 exogenous residual `eps_t = z_realized - z_expected`."""
+        row = self.db.execute(
+            "SELECT exog_residual_blob FROM commitments WHERE action_id=?",
+            (action_id,),
+        ).fetchone()
+        if row is None or row[0] is None:
+            return None
+        arr = np.frombuffer(row[0], dtype=np.float32).copy()
+        return torch.from_numpy(arr).to(device=self.source.device, dtype=self.source.dtype)
+
+    def oldest_cold_consolidation_candidates(self, max_count: int = 2) -> list[dict]:
+        """Select oldest settled commitments due for pre-eviction slow-weight consolidation (Eq. 5 / Gap D)."""
+        total_rows = self.db.execute("SELECT COUNT(*) FROM commitments WHERE status='settled'").fetchone()[0]
+        if total_rows <= max(4, int(self.max_cold_records * 0.85)):
+            return []
+        rows = self.db.execute(
+            """
+            SELECT action_id, port, context_bytes, receipt_spans_json
+            FROM commitments
+            WHERE status='settled' AND receipt_spans_json IS NOT NULL
+            ORDER BY emit_tick ASC
+            LIMIT ?
+            """,
+            (int(max_count),),
+        ).fetchall()
+        out = []
+        for aid, port, ctx_b, spans_j in rows:
+            spans = json.loads(spans_j)
+            rec_b = "\n".join(spans).encode("utf-8")
+            if ctx_b and rec_b:
+                out.append(dict(action_id=aid, port=str(port), context_bytes=bytes(ctx_b), receipt_bytes=rec_b))
+        return out
 
     def begin_read_credit(self) -> None:
         self._read_participation = []

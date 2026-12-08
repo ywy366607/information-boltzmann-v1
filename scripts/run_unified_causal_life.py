@@ -298,7 +298,7 @@ def evaluate_heldout_probes(
 
     # 2. Cross-fiber unseen paraphrase causal discrimination via unified R_LL+R_LC+R_CC+R_CL + M_{l,t} operator
     true_nlls, false_nlls, log_odds_margins, latent_margins = [], [], [], []
-    familiar_psis, familiar_mis, familiar_ports = [], [], []
+    familiar_psis, familiar_mis, familiar_m_perps, familiar_ports = [], [], [], []
     for pr in HELDOUT_PARAPHRASE_PROBES:
         # Pure natural English condition -> consequence (zero protocol-tag bias across arms!)
         cond_b = pr["condition_text"].encode("utf-8")
@@ -319,10 +319,11 @@ def evaluate_heldout_probes(
         z_t = F.normalize(body.encoder(h_true.unsqueeze(0)), dim=-1)
         z_f = F.normalize(body.encoder(h_false.unsqueeze(0)), dim=-1)
         latent_margins.append(float(((z_comb * z_t).sum() - (z_comb * z_f).sum()).item()))
-        # Next-situation behavioral diagnostic: potential psi & modal disagreement on unseen paraphrase
+        # Next-situation behavioral diagnostic: potential psi, modal disagreement, & V2/V8 sink mass m_perp
         ev_m = diag_t["ev_modes"]
         familiar_psis.append(float(ev_m["psi"].item()))
         familiar_mis.append(float(ev_m["mi"].item()))
+        familiar_m_perps.append(float(ev_m["m_perp"].item()))
         s_m_p, m_w_p = body._top_state_views(saved_rec)
         ev_tl = body.causal_head.evaluate_modes_and_potential(
             diag_t["h_cond"].unsqueeze(0), s_m_p, m_w_p, body.u_tension, "tool", body.port_costs.get("tool", 0.08)
@@ -336,6 +337,7 @@ def evaluate_heldout_probes(
     )
     novel_psi = float(diag_nov["ev_modes"]["psi"].item())
     novel_mi = float(diag_nov["ev_modes"]["mi"].item())
+    novel_m_perp = float(diag_nov["ev_modes"]["m_perp"].item())
 
     # 3. Counterfactual port contrast (KL divergence between predicted receipt distributions across ports)
     s_m, m_w = body._top_state_views(saved_rec)
@@ -378,9 +380,12 @@ def evaluate_heldout_probes(
         next_situation_behavior=dict(
             familiar_paraphrase_mean_psi=sum(familiar_psis) / len(familiar_psis),
             familiar_paraphrase_mean_mi=sum(familiar_mis) / len(familiar_mis),
+            familiar_paraphrase_mean_m_perp=sum(familiar_m_perps) / len(familiar_m_perps),
             novel_situation_psi=novel_psi,
             novel_situation_mi=novel_mi,
+            novel_situation_m_perp=novel_m_perp,
             familiar_vs_novel_mi_reduction=novel_mi - (sum(familiar_mis) / len(familiar_mis)),
+            novel_vs_familiar_sink_gap=novel_m_perp - (sum(familiar_m_perps) / len(familiar_m_perps)),
             familiar_selected_ports=familiar_ports,
         ),
         counterfactual_port_sym_kl=port_kl,
@@ -543,8 +548,8 @@ def run_arm(
                 body.observe_passive(MembraneObs(port="book", payload=pg, tick=body.tick + 1), learn=True)
                 transcript_out.append(dict(port="book", payload=pg.decode("utf-8")))
 
-            for _ in range(int(ep["blank_ticks"])):
-                body.step_idle(MembraneIdle(tick=body.tick + 1))
+            if int(ep["blank_ticks"]) > 0:
+                body.step_idle_folded(int(ep["blank_ticks"]))
 
             # 4. Mint unforgeable external multi-span DO receipt via UmweltMembraneHost
             if act.port == "tool":
@@ -655,6 +660,7 @@ def run_arm(
             throughput_cost_per_sec=cost_b / max(1e-3, wall_sec),
             cognitive_conversion_per_cost=delta_n_eff / cost_b,
             effective_negentropy_flux_nats_per_sec=negentropy_flux,
+            multi_hop_folding=body.causal_head.multi_hop_folding_summary(),
         ),
         defect_16351_regressions=dict(
             gap_a_port_mismatch_rate=f"{port_mismatch_count}/{active_spoken_count}",

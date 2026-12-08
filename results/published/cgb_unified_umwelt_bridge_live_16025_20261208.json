@@ -1,0 +1,279 @@
+{
+  "experiment": "unified_umwelt_bridge_live_16025_20261208",
+  "date": "2026-12-08",
+  "wall_seconds": 98.24,
+  "peak_gpu_vram_mib": 719.63,
+  "under_3gb_hard_redline": true,
+  "resident_gpu_state_bytes_start": 19003605,
+  "resident_gpu_state_bytes_end": 19003605,
+  "o1_exact_byte_invariance": true,
+  "sqlite_integrity": "ok",
+  "snapshot_sha256": "7587e1cb633a4b34b078bc569270b46fcbc878b879fd1bd7b6a9882b615f4a55",
+  "settled_commitments": 4,
+  "abduction_v1c_sample": {
+    "action_id": "act:2:f6e1800051",
+    "original_port": "mother",
+    "alt_port": "tool",
+    "exog_residual_norm": 1.41834,
+    "factual_vs_counterfactual_cosine": 0.97754
+  },
+  "horizon_vitals_lines": 4,
+  "turns": [
+    {
+      "turn": 1,
+      "tick": 9,
+      "wall_ms": 20562.0,
+      "bytes_digested": 392,
+      "full_cost_spent": 0.1116,
+      "spoke": true,
+      "selected_port": "mother",
+      "delivery_status": "delivered_mother",
+      "membrane_vetoed": false,
+      "tension_norm": 0.3563,
+      "folding": {
+        "reentry_calls": 116,
+        "mean_effective_hops": 2.1379310344827585,
+        "hops_saved_ratio": 0.28735632183908044
+      },
+      "ports": {
+        "version": 2,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          },
+          "weather_gauge": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.12,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          }
+        }
+      },
+      "settled": true,
+      "unresolved_sink_mass": 0.16824674606323242
+    },
+    {
+      "turn": 2,
+      "tick": 30,
+      "wall_ms": 20391.0,
+      "bytes_digested": 678,
+      "full_cost_spent": 0.28586,
+      "spoke": true,
+      "selected_port": "book",
+      "delivery_status": "delivered_book",
+      "membrane_vetoed": false,
+      "tension_norm": 13.16084,
+      "folding": {
+        "reentry_calls": 239,
+        "mean_effective_hops": 2.1213389121338913,
+        "hops_saved_ratio": 0.2928870292887029
+      },
+      "ports": {
+        "version": 2,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          },
+          "weather_gauge": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.12,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          }
+        }
+      },
+      "settled": true,
+      "unresolved_sink_mass": 0.2072070688009262
+    },
+    {
+      "turn": 3,
+      "tick": 38,
+      "wall_ms": 19953.0,
+      "bytes_digested": 928,
+      "full_cost_spent": 0.40348,
+      "spoke": true,
+      "selected_port": "tool",
+      "delivery_status": "delivered_tool",
+      "membrane_vetoed": false,
+      "tension_norm": 8.87757,
+      "folding": {
+        "reentry_calls": 360,
+        "mean_effective_hops": 2.1277777777777778,
+        "hops_saved_ratio": 0.29074074074074074
+      },
+      "ports": {
+        "version": 2,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "weather_gauge": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.12,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          }
+        }
+      },
+      "settled": true,
+      "unresolved_sink_mass": 0.3292865753173828
+    },
+    {
+      "turn": 4,
+      "tick": 47,
+      "wall_ms": 24750.0,
+      "bytes_digested": 1281,
+      "full_cost_spent": 0.51098,
+      "spoke": true,
+      "selected_port": "mother",
+      "delivery_status": "delivered_mother",
+      "membrane_vetoed": false,
+      "tension_norm": 5.76093,
+      "folding": {
+        "reentry_calls": 499,
+        "mean_effective_hops": 2.164328657314629,
+        "hops_saved_ratio": 0.27855711422845686
+      },
+      "ports": {
+        "version": 2,
+        "ports": {
+          "mother": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 2,
+            "successes": 2,
+            "failures": 0,
+            "unexplored_mass": 0.3333333333333333,
+            "reliability": 0.75
+          },
+          "book": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "tool": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.08,
+            "attempts": 1,
+            "successes": 1,
+            "failures": 0,
+            "unexplored_mass": 0.5,
+            "reliability": 0.6666666666666666
+          },
+          "weather_gauge": {
+            "present": true,
+            "authorized": true,
+            "base_cost": 0.12,
+            "attempts": 0,
+            "successes": 0,
+            "failures": 0,
+            "unexplored_mass": 1.0,
+            "reliability": 0.5
+          }
+        }
+      },
+      "settled": true,
+      "unresolved_sink_mass": 0.5091375708580017
+    }
+  ]
+}

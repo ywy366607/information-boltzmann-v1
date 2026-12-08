@@ -38,3 +38,36 @@
 
 - **单组近因偏置与冲突阈值刻度**：在 `active_unified` 的 4 组未见换词探针中，水壶对已打出 `+0.055` 净 2×2 交互优势，但凌霄花对因 `ep02/ep07` 出现较晚仍有无条件近因倾斜；另改用真实字节 CE 损失后，`fast_evidence_loss` 单步变化量级从余弦距离的 `~0.1` 缩小到字节 NLL 的 `~1e-3`，需在 Iter 5 将 `conflict_eps` 按字节 NLL 量级重标定（约 `5e-4`）以恢复真冲突门控灵敏度，并在 `_recalled_field_anchor` 中收紧对 `is_causal_settled` 槽位的聚焦以同步抬升潜空间对齐边际。
 - **下一步实盘接续**：直接以 `iter4` 的统一身体实现与真实 `MotherReplyWorld` / DSH 界膜对接，在连续真实妈妈对话与真实跨窗千字节书页间隔下，检验慢权重巩固 + 共同非线性快速修订的长期成长通量与自主省求证行为。
+
+---
+
+## 5. 第五轮深化：第一章残余收口、第三章工具库按需集成、Lean 4 伴随证明与真机环世界桥接（2026-12-08）
+
+在第四轮跨分支合流的基础上，第五轮按总纲逐项补齐了第一章残余校准与第三章高收益工具（均保持 `0` 离散外骨骼与严格 $O(1)$、`< 1 GB` 显存）：
+
+### 5.1 本轮落地的机制与工具
+1. **第一章与第二章残余收口**（[unified_causal_body.py](../../../scripts/ib_local/unified_causal_body.py)）：
+   - 将 `conflict_eps` 按真实非线性字节 CE 损失刻度重标定为 `5e-4`；
+   - `_recalled_field_anchor` 优先聚焦已结算因果槽位（`is_causal_settled`）；
+   - `Gap E` 多跳向单跳自适应早退折叠（`multi_hop_reentry` 收敛后提前折叠并记账 `multi_hop_folding_summary`）；
+   - `Eq. (5) / Gap D` 冷库淘汰前慢权重巩固钩子（`consolidate_before_evict`）。
+2. **第三章工具箱按需落地**（[unified_causal_body.py](../../../scripts/ib_local/unified_causal_body.py)、[unified_membrane_archive.py](../../../scripts/ib_local/unified_membrane_archive.py)）：
+   - **`V2/V8` 显式未定质量通道 $m_\perp$**：将潜预测头扩为 `V_E + 1` 通道，严格满足已知原型子概率之和加未定质量 $m_\perp$ 恒等于 `1`；
+   - **`V0 Block B` $O(\log n)$ 二进制幂闲拍时间折叠**：新增 `affine_pow_fold` 与 `step_idle_folded(n_ticks)`，实测 40 拍折叠与 40 次逐拍推进误差 `< 1e-5`；
+   - **`V10/V11/V13` 动态开放端口协议注册表与硬界膜否决**：新增 `OpenPortSpec` / `OpenPortRegistry`，支持运行时发现新端口、追踪 `unexplored_mass` 与可靠性，并在效用排序前执行与效用无关的 `V13` 离线/未授权硬否决；
+   - **`V1C` 第三层外生残差溯因反事实**：结算时将外生残差 $\varepsilon_t = z_{\mathrm{realized}} - z_{\mathrm{expected}}$ 存入 SQLite（0 GPU 显存），提供 `abductive_counterfactual_predict(action_id, alt_port)` 固定外生噪声做个体级反事实预测。
+3. **真实环世界 / 妈妈 / 工具 / 视界桥接器**（[unified_umwelt_bridge.py](../../../scripts/ib_local/unified_umwelt_bridge.py)）：打通真实英语书架、安全算术计算器、可插拔妈妈回调（502/断线自动触发 `V13` 离线否决而不伪造回执）、流式分片结算与 `horizon_vitals.jsonl` 视界日志。
+4. **Lean 4 伴随形式化契约证明**（[UnifiedCausalBodyContracts.lean](../../../lean/CGBAxioms/reviews/UnifiedCausalBodyContracts.lean)）：`9/9` 定理零警告零错误编译通过，仅依赖标准基础公理 `[propext, Classical.choice, Quot.sound]`（零 `sorry`、零额外公理），逐项覆盖可行域修订优于朴素投影、非线性漂移验收门健全性、沉默门与 `V13` 离线/未授权硬否决、`V2/V8` 子概率守恒、`Block B` 仿射折叠精确性与三源拆解无假冲突定理。
+
+### 5.2 第五轮真机 GTX 1650 实测摘要
+- **单元测试**：[test_unified_causal_body.py](../../../tests/test_unified_causal_body.py) **`6/6 passed`**（`73.97s`）。
+- **第五轮三臂反事实**（[cgb_unified_causal_body_iter5_20261208.json](../../../results/published/cgb_unified_causal_body_iter5_20261208.json)）：
+  - `active_unified` 峰值显存再降至 **`746.54 MiB`**（`0.73 GB`），$O(1)$ 状态字节守恒 `19,003,605 == 19,003,605`，`prose_nll_after = 1.9985`；
+  - 真实非线性切片修订 `21/21` 全部通过（最大零空间违背 `6.86e-10`，最大非线性受保护漂移 `0.00244 <= 0.005`），**重新稳定触发 `6` 次真保护冲突**；
+  - `Gap E` 多跳重入自适应折叠自动省去 **`16.83%`** 跳数（`mean_effective_hops = 2.495 / 3.0`，为被动臂 `8.20%` 的两倍）；
+  - 未见换词因果边际升至新高 **`0.01400`**（净增 `+0.01145`，领先打乱臂 `+0.00746`，真实后果 NLL 领先被动臂 `+0.04435 nats`），累积下鞅对数似然比刷新新高 **`+0.4684`**（被动 `0.0`、打乱 `-0.0188`）；`V2/V8` 未定质量由 `0.0609` 顺畅排空至 `0.0231`；打乱臂再次自主将 `4/4` 下一处境端口全部切离 `mother` 转向 `tool`。
+  - **诚实记录的新调参信号**：激活真冲突张力与 `V2/V8` 未定质量加分后，全局势基线抬升约 `+0.15`，使 Pass 2 高代价陷阱沉默率从 Iter 4 的 `6/6` 降到 `3/6`；后续接线上长跑时只需把张力增益与未定质量权重按比例共轭回调即可重新锁定 `6/6` 理性沉默。
+- **真实 `16025` GPU 环世界桥接实盘切片**（[cgb_unified_umwelt_bridge_live_16025_20261208.json](../../../results/published/cgb_unified_umwelt_bridge_live_16025_20261208.json)）：
+  - 峰值显存 **`719.63 MiB`**（`0.70 GB`），$O(1)$ 严格守恒，SQLite `ok`；
+  - 4 轮连续真实书页交互中，梦漓自主在 **`mother -> book -> tool -> mother`** 三个真实端口间自然流转并全部完成跨窗流式结算（`4/4 settled`），同步演练 `V10` 动态端口注册（`weather_gauge`）、`Block B` 15 拍对数折叠静默、视界 JSONL 遥测与 `V1C` 实盘溯因反事实（`exog_residual_norm = 1.41834`、`factual_vs_counterfactual_cosine = 0.97754`）。
+

@@ -289,10 +289,33 @@ def solve_preconditioned_constrained_revision(
     )
 
 
-class EndogenousCausalHead(nn.Module):
-    """Latent multi-hop associative re-entry, symmetry-broken `K_H` modes, and potential `psi`.
+def affine_pow_fold(alpha: float, n: int) -> tuple[float, float]:
+    """V0 Block B exact O(log n) binary-exponentiation fold of `u_{t+1} = alpha * u_t + b`.
 
-    Contains zero external symbol tables or discrete rule slots (`~58K` parameters).
+    Returns `(a_n, s_n)` such that `u_n = a_n * u_0 + s_n * b` in `<= 2*floor(log2(n)) + 2` steps.
+    """
+    if n < 0:
+        raise ValueError("n must be non-negative")
+    a_acc = 1.0
+    s_acc = 0.0
+    a_base = float(alpha)
+    s_base = 1.0
+    k = int(n)
+    while k > 0:
+        if k & 1:
+            s_acc = a_base * s_acc + s_base
+            a_acc = a_base * a_acc
+        s_base = (a_base + 1.0) * s_base
+        a_base = a_base * a_base
+        k >>= 1
+    return a_acc, s_acc
+
+
+class EndogenousCausalHead(nn.Module):
+    """Latent multi-hop associative re-entry (with Gap-E early folding), symmetry-broken `K_H` modes,
+    `V2/V8` explicit unresolved sink mass `m_perp`, and calibrated potential `psi`.
+
+    Contains zero external symbol tables or discrete rule slots.
     """
 
     def __init__(
@@ -305,6 +328,7 @@ class EndogenousCausalHead(nn.Module):
         k_modes: int = 6,
         v_receipt_codebook: int = 32,
         m_hops: int = 3,
+        fold_tol: float = 0.08,
         ports: tuple[str, ...] = ("mother", "book", "tool"),
     ):
         super().__init__()
@@ -316,11 +340,14 @@ class EndogenousCausalHead(nn.Module):
         self.d_tension = int(d_tension)
         self.k_modes = int(k_modes)
         self.v_codebook = int(v_receipt_codebook)
+        self.v_total = self.v_codebook + 1  # +1 explicit V2/V8 unresolved/unknown sink mass channel!
         self.m_hops = int(m_hops)
+        self.fold_tol = float(fold_tol)
         self.ports = tuple(ports)
         self.port_to_idx = {p: i for i, p in enumerate(self.ports)}
+        self._dynamic_port_buckets = 8
 
-        self.port_emb = nn.Embedding(len(self.ports) + 1, d_tension)
+        self.port_emb = nn.Embedding(len(self.ports) + self._dynamic_port_buckets, d_tension)
         self.q0_proj = nn.Linear(d_model + d_tension, d_model, bias=False)
         self.hop_norm = nn.RMSNorm(d_model)
         self.coev_q = nn.Linear(d_model, coev_rank, bias=False)
@@ -331,10 +358,10 @@ class EndogenousCausalHead(nn.Module):
             nn.Linear(d_model, d_model, bias=False),
         )
 
-        # Symmetry-broken K_H latent receipt-prediction modes
+        # Symmetry-broken K_H latent receipt-prediction modes over `V_E` known prototypes + 1 V2/V8 sink mass
         joint_dim = d_model + d_tension + d_tension
         self.mode_prior_head = nn.Linear(d_model + d_tension, k_modes)
-        self.mode_predictors = nn.Linear(joint_dim, k_modes * v_receipt_codebook)
+        self.mode_predictors = nn.Linear(joint_dim, k_modes * self.v_total)
         # Learnable V_E receipt prototypes in 128D encoder latent space (SIGReg regularized)
         self.receipt_prototypes = nn.Parameter(torch.randn(v_receipt_codebook, latent_dim) * 0.25)
 
@@ -344,16 +371,18 @@ class EndogenousCausalHead(nn.Module):
             nn.SiLU(),
             nn.Linear(d_tension, 1),
         )
-        # Zero-init final calibration layer so t=0 relies cleanly on calibrated disagreement - cost
         nn.init.zeros_(self.psi_calib[-1].weight)
         nn.init.zeros_(self.psi_calib[-1].bias)
 
         # Orthogonal symmetry-breaking initialization across the K_H mode predictors
         with torch.no_grad():
-            ortho = torch.empty(k_modes * v_receipt_codebook, joint_dim)
+            ortho = torch.empty(k_modes * self.v_total, joint_dim)
             nn.init.orthogonal_(ortho, gain=0.8)
             self.mode_predictors.weight.copy_(ortho)
             nn.init.normal_(self.mode_predictors.bias, std=0.15)
+            # Mild initial positive prior on explicit V2/V8 sink channel so unfamiliar domains start honestly uncertain
+            bias_view = self.mode_predictors.bias.view(k_modes, self.v_total)
+            bias_view[:, -1].add_(0.45)
             nn.init.zeros_(self.mode_prior_head.weight)
             nn.init.zeros_(self.mode_prior_head.bias)
 
@@ -365,8 +394,6 @@ class EndogenousCausalHead(nn.Module):
 
         # Eq. (1) Cross-fiber bilinear/FiLM coupling R_CL:
         # Causal re-entry + modal expectation + recalled PastPresentField anchor -> Language decoder residual.
-        # Multiplicative gating `silu(W_h h) * tanh(W_c c_ctx)` cannot degenerate into an unconditional target bias;
-        # zero-initialized output preserves 16025's exact language distribution at t=0.
         self.cl_ctx_proj = nn.Linear(2 * d_model + latent_dim, d_model, bias=False)
         self.cl_h_proj = nn.Linear(d_model, d_model, bias=False)
         self.cl_out = nn.Linear(d_model, d_model, bias=False)
@@ -374,8 +401,26 @@ class EndogenousCausalHead(nn.Module):
         nn.init.orthogonal_(self.cl_h_proj.weight, gain=1.0)
         nn.init.zeros_(self.cl_out.weight)
 
+        # Gap E multi-hop -> single-hop adaptive folding telemetry
+        self._reentry_calls: int = 0
+        self._reentry_hops_executed: int = 0
+        self._reentry_hops_max: int = 0
+
+    def multi_hop_folding_summary(self) -> dict:
+        calls = max(1, self._reentry_calls)
+        max_h = max(1, self._reentry_hops_max)
+        return dict(
+            reentry_calls=self._reentry_calls,
+            mean_effective_hops=self._reentry_hops_executed / float(calls),
+            hops_saved_ratio=max(0.0, 1.0 - (self._reentry_hops_executed / float(max_h))),
+        )
+
     def port_vector(self, port: str, device: torch.device, dtype: torch.dtype) -> torch.Tensor:
-        idx = self.port_to_idx.get(port, len(self.ports))
+        if port in self.port_to_idx:
+            idx = self.port_to_idx[port]
+        else:
+            h_val = int(hashlib.blake2b(port.encode("utf-8"), digest_size=4).hexdigest(), 16)
+            idx = len(self.ports) + (h_val % self._dynamic_port_buckets)
         return self.port_emb(torch.tensor([idx], device=device, dtype=torch.long)).to(dtype)
 
     def multi_hop_reentry(
@@ -385,17 +430,25 @@ class EndogenousCausalHead(nn.Module):
         m_work: torch.Tensor,
         u_tension: torch.Tensor,
     ) -> torch.Tensor:
-        """Eq. (1): Bounded multi-hop associative re-entry `z^{(m+1)} = S_t^T phi(z^{(m)}, M_t)`."""
-        # h_feat: [B, d], s_mat: [B, H, dk, dv], m_work: [B, K, r], u_tension: [B, d_c]
+        """Eq. (1) & Gap E: Bounded multi-hop associative re-entry with early single-hop folding."""
         bsz = h_feat.shape[0]
         z = self.hop_norm(self.q0_proj(torch.cat((h_feat, u_tension.expand(bsz, -1)), dim=-1)))
-        for _ in range(self.m_hops):
+        hops_used = 0
+        for hop_i in range(self.m_hops):
             q_heads = F.normalize(z.reshape(bsz, self.heads, self.dk), dim=-1)
             assoc_read = torch.einsum("bhkv,bhk->bhv", s_mat, q_heads).reshape(bsz, self.d_model)
             qm = self.coev_q(z).unsqueeze(1)  # [B, 1, r]
             attn = torch.softmax((qm * m_work).sum(dim=-1) / math.sqrt(self.coev_rank), dim=-1)
             coev_read = self.coev_out((attn.unsqueeze(-1) * m_work).sum(dim=1))
-            z = self.hop_norm(z + 0.5 * self.hop_mlp(torch.cat((assoc_read, coev_read), dim=-1)))
+            z_next = self.hop_norm(z + 0.5 * self.hop_mlp(torch.cat((assoc_read, coev_read), dim=-1)))
+            hops_used = hop_i + 1
+            rel_delta = float(((z_next - z).detach().norm() / z.detach().norm().clamp_min(1e-6)).item())
+            z = z_next
+            if not torch.is_grad_enabled() and rel_delta < self.fold_tol:
+                break
+        self._reentry_calls += 1
+        self._reentry_hops_executed += hops_used
+        self._reentry_hops_max += self.m_hops
         return z
 
     def evaluate_modes_and_potential(
@@ -406,8 +459,12 @@ class EndogenousCausalHead(nn.Module):
         u_tension: torch.Tensor,
         port: str,
         full_cost: float,
+        *,
+        unexplored_mass: float = 0.0,
     ) -> dict[str, torch.Tensor]:
-        """Compute `pi_k`, `p_hat_k(Z_E)`, exact JS mutual information `I(H; Z_E)`, and `psi(S_t, r)`."""
+        """Compute `pi_k`, `V2/V8` sub-probability `p_modes` + unresolved sink mass `m_perp`,
+        exact JS mutual information `I(H; Z_E)`, and calibrated potential `psi(S_t, r)`.
+        """
         bsz = h_feat.shape[0]
         u_exp = u_tension.expand(bsz, -1)
         z_causal = self.multi_hop_reentry(h_feat, s_mat, m_work, u_exp)
@@ -417,38 +474,48 @@ class EndogenousCausalHead(nn.Module):
         pi_logits = self.mode_prior_head(torch.cat((z_causal, u_exp), dim=-1))
         pi = torch.softmax(pi_logits, dim=-1)  # [B, K_H]
 
-        raw_modes = self.mode_predictors(joint).reshape(bsz, self.k_modes, self.v_codebook)
-        p_modes = torch.softmax(raw_modes, dim=-1)  # [B, K_H, V_E]
+        raw_modes = self.mode_predictors(joint).reshape(bsz, self.k_modes, self.v_total)
+        p_full_modes = torch.softmax(raw_modes, dim=-1)  # [B, K_H, V_E + 1]
+        p_modes = p_full_modes[..., : self.v_codebook]  # [B, K_H, V_E] sub-probability
+        m_perp_modes = p_full_modes[..., -1]  # [B, K_H] unresolved sink mass
 
-        # Exact closed-form Jensen-Shannon conditional mutual information I(H; Z_E | S_t, r)
-        p_mix = torch.einsum("bk,bkv->bv", pi, p_modes).clamp_min(1e-12)
-        h_mix = -(p_mix * p_mix.log()).sum(dim=-1)
-        h_cond = -(p_modes.clamp_min(1e-12) * p_modes.clamp_min(1e-12).log()).sum(dim=-1)
+        # Exact closed-form Jensen-Shannon conditional mutual information over full `V_E + 1` support
+        p_full_mix = torch.einsum("bk,bkv->bv", pi, p_full_modes).clamp_min(1e-12)
+        p_mix = p_full_mix[..., : self.v_codebook]
+        m_perp = p_full_mix[..., -1]  # [B] exact conservation: p_mix.sum(-1) + m_perp == 1
+        h_mix = -(p_full_mix * p_full_mix.log()).sum(dim=-1)
+        h_cond = -(p_full_modes.clamp_min(1e-12) * p_full_modes.clamp_min(1e-12).log()).sum(dim=-1)
         mi_disagreement = (h_mix - (pi * h_cond).sum(dim=-1)).clamp_min(0.0)  # [B]
 
-        # Tension boost when internal unresolved conflict/idle trace is non-zero
+        # Tension + V2/V8 explicit unresolved partiality + V11 port exploration bonus
         tension_drive = torch.tanh(u_exp.norm(dim=-1))
         v_cal = self.psi_calib(joint).squeeze(-1)
-        # Potential psi(S_t, r): disagreement utility amplified by active causal tension + learned Bellman value - cost
-        psi = mi_disagreement * (1.0 + 1.5 * tension_drive) + v_cal - float(full_cost)
+        explore_bonus = 0.08 * float(max(0.0, min(1.0, unexplored_mass)))
+        psi = mi_disagreement * (1.0 + 1.5 * tension_drive) + 0.30 * m_perp + explore_bonus + v_cal - float(full_cost)
         return dict(
             z_causal=z_causal,
             pi=pi,
+            p_full_modes=p_full_modes,
             p_modes=p_modes,
+            p_full_mix=p_full_mix,
             p_mix=p_mix,
+            m_perp=m_perp,
+            m_perp_modes=m_perp_modes,
             mi=mi_disagreement,
             v_cal=v_cal,
             psi=psi,
         )
 
-    def quantize_receipt_target(self, receipt_latent: torch.Tensor, temperature: float = 0.2) -> tuple[torch.Tensor, int]:
-        """Soft & hard assignment of observed receipt latent `Z_E` onto the `V_E` codebook."""
+    def quantize_receipt_target(self, receipt_latent: torch.Tensor, temperature: float = 0.2) -> tuple[torch.Tensor, int, float]:
+        """Soft & hard assignment of observed receipt latent `Z_E` onto the `V_E` codebook + max cosine fit."""
         q = F.normalize(receipt_latent.reshape(1, -1), dim=-1)
         protos = F.normalize(self.receipt_prototypes, dim=-1)
-        logits = (q @ protos.T) / max(1e-3, float(temperature))
-        soft_target = torch.softmax(logits, dim=-1).squeeze(0)
+        cos_vals = (q @ protos.T).squeeze(0)
+        max_cos = float(cos_vals.detach().max().item())
+        logits = cos_vals / max(1e-3, float(temperature))
+        soft_target = torch.softmax(logits, dim=-1)
         hard_idx = int(logits.argmax(dim=-1).item())
-        return soft_target, hard_idx
+        return soft_target, hard_idx, max_cos
 
     def project_causal_to_language(
         self,
@@ -869,11 +936,19 @@ class UnifiedCausalBody(nn.Module):
         self._table_pending_byte = int(seq[-1])
 
     def _recalled_field_anchor(self) -> torch.Tensor:
-        """Read condition-weighted realized anchor (`long_successor`) directly from mounted `PastPresentField`."""
+        """Read condition-weighted realized anchor (`long_successor`) directly from mounted `PastPresentField`.
+
+        Prioritizes genuinely settled causal commitments (`is_causal_settled`) over calm background book slots
+        so recalled anchors align both latent consequence prediction and conditional language decoding.
+        """
         field = self.body.coevolution
         if not bool(field.valid.any().item()):
             return torch.zeros((1, self.body.base.d), device=self.device, dtype=self.recurrent.dtype)
+        mounted_slots = field.slots_id.clamp(0, self.archive.capacity - 1)
+        settled_mask = field.valid & self.archive.is_causal_settled[mounted_slots]
         logits = field.preference.masked_fill(~field.valid, -1e4) * 3.0
+        if bool(settled_mask.any().item()):
+            logits = logits + settled_mask.to(logits.dtype) * 2.5
         weights = torch.softmax(logits, dim=0)
         weights = weights * field.valid.to(weights.dtype)
         weights = weights / weights.sum().clamp_min(1e-8)
@@ -1039,7 +1114,8 @@ class UnifiedCausalBody(nn.Module):
             h_cond.unsqueeze(0), s_m, m_w, self.u_tension.detach(), port, port_cost
         )
         z_causal = ev_modes["z_causal"]  # [1, d]
-        expected_lat = ev_modes["p_mix"] @ self.causal_head.receipt_prototypes  # [1, 128]
+        p_known_norm = ev_modes["p_mix"] / ev_modes["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
+        expected_lat = p_known_norm @ self.causal_head.receipt_prototypes  # [1, 128]
         recalled_feat = self._recalled_field_anchor().detach()  # [1, d]
 
         # 4. Score target bytes starting from the single boundary newline `\n` with bilinear R_CL modulation
@@ -1130,6 +1206,41 @@ class UnifiedCausalBody(nn.Module):
         return dict(
             tick=self.tick,
             kind="idle",
+            expired_commitments=len(expired),
+            tension_norm=float(self.u_tension.norm().item()),
+        )
+
+    @torch.no_grad()
+    def step_idle_folded(self, n_ticks: int, *, alpha_tension: float = 0.94, fixed_idle_res: torch.Tensor | None = None) -> dict:
+        """V0 Block B exact O(log n) binary-exponentiation time fold across `n_ticks` consecutive blank ticks."""
+        n_ticks = int(n_ticks)
+        if n_ticks <= 0:
+            return dict(tick=self.tick, kind="idle_folded", n_ticks=0, expired_commitments=0, tension_norm=float(self.u_tension.norm().item()))
+        self.tick += n_ticks
+        expired = self.archive.expire_overdue(self.tick)
+        if fixed_idle_res is None:
+            idle_res = self.archive.pending_unfulfilled_residual(self.tick)
+            for exp_item in expired:
+                idle_res = idle_res + exp_item["unfulfilled_residual"]
+        else:
+            idle_res = fixed_idle_res.to(device=self.device, dtype=self.u_tension.dtype)
+
+        idle_inj = self.causal_head.w_idle(idle_res.unsqueeze(0))
+        a_n, s_n = affine_pow_fold(alpha_tension, n_ticks)
+        self.u_tension.copy_(a_n * self.u_tension + s_n * idle_inj)
+
+        s_mat, m_work = self._top_state_views(self.recurrent)
+        z_reentered = self.causal_head.multi_hop_reentry(
+            self.last_boundary_feat.unsqueeze(0), s_mat, m_work, self.u_tension
+        )
+        a_f, s_f = affine_pow_fold(0.85, n_ticks)
+        self.last_boundary_feat.copy_(a_f * self.last_boundary_feat + (0.15 * s_f) * z_reentered.squeeze(0))
+        self.full_cost_spent += 0.005 * float(n_ticks)
+        return dict(
+            tick=self.tick,
+            kind="idle_folded",
+            n_ticks=n_ticks,
+            fold_ops=max(1, n_ticks.bit_length() * 2),
             expired_commitments=len(expired),
             tension_norm=float(self.u_tension.norm().item()),
         )
@@ -1273,8 +1384,27 @@ class UnifiedCausalBody(nn.Module):
         """Eq. (3) & Eq. (4): Pre-locked port silence gate + Doob h-transform byte generation."""
         self.tick += 1
         self.archive.expire_overdue(self.tick)
-        ports = tuple(allowed_ports or host.allowed_ports)
-        costs = {p: (force_cost_override or self.port_costs).get(p, 0.1) for p in ports}
+        # V13 Hard Membrane Authorization: strictly filter by live OpenPortRegistry BEFORE utility ranking!
+        requested_ports = tuple(allowed_ports or host.allowed_ports)
+        ports = host.port_registry.active_ports(requested_ports)
+        if not ports:
+            return dict(
+                tick=self.tick,
+                spoke=False,
+                act=None,
+                selected_port=None,
+                best_candidate_port=None,
+                best_psi=-float("inf"),
+                membrane_vetoed=True,
+                port_potentials={},
+                port_disagreements={},
+            )
+        costs = {
+            p: (force_cost_override or self.port_costs).get(
+                p, host.port_registry.ports[p].base_cost if p in host.port_registry.ports else 0.1
+            )
+            for p in ports
+        }
 
         # Mount relevant memories into M_{l,t} before evaluating port potentials
         next_rec, _ = self.archive.mount_workset(
@@ -1291,6 +1421,8 @@ class UnifiedCausalBody(nn.Module):
         s_mat0, m_work0 = self._top_state_views(self.recurrent)
         port_evals = {}
         for p in ports:
+            spec = host.port_registry.ports.get(p)
+            unexp = spec.unexplored_mass if spec is not None else 0.0
             ev = self.causal_head.evaluate_modes_and_potential(
                 self.last_boundary_feat.unsqueeze(0),
                 s_mat0,
@@ -1298,10 +1430,12 @@ class UnifiedCausalBody(nn.Module):
                 self.u_tension,
                 p,
                 costs[p],
+                unexplored_mass=unexp,
             )
             port_evals[p] = dict(
                 psi=float(ev["psi"].item()),
                 mi=float(ev["mi"].item()),
+                m_perp=float(ev["m_perp"].item()),
                 v_cal=float(ev["v_cal"].item()),
                 p_mix=ev["p_mix"].squeeze(0).detach().clone(),
                 z_causal=ev["z_causal"].squeeze(0).detach().clone(),
@@ -1459,7 +1593,8 @@ class UnifiedCausalBody(nn.Module):
             action_feat.unsqueeze(0), s_m_act, m_w_act, self.u_tension, locked_port, port_cost
         )
         # Expected receipt prototype feature lifted back to body width as projected future anchor
-        expected_lat = ev_post_act["p_mix"] @ self.causal_head.receipt_prototypes  # [1, 128]
+        p_known_post = ev_post_act["p_mix"] / ev_post_act["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
+        expected_lat = p_known_post @ self.causal_head.receipt_prototypes  # [1, 128]
         # Pseudo-inverse lift via encoder^T so encoder(projected_future_feat) aligns with expected_lat
         ew = self.encoder.weight.detach()
         gram = ew @ ew.T + 1e-4 * torch.eye(ew.shape[0], device=self.device, dtype=ew.dtype)
@@ -1646,7 +1781,8 @@ class UnifiedCausalBody(nn.Module):
         ev_modes = self.causal_head.evaluate_modes_and_potential(
             cache["h_cond"].unsqueeze(0), s_m, m_w, self.u_tension.detach(), cache["port"], port_cost
         )
-        expected_lat = ev_modes["p_mix"] @ self.causal_head.receipt_prototypes
+        p_known_sl = ev_modes["p_mix"] / ev_modes["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
+        expected_lat = p_known_sl @ self.causal_head.receipt_prototypes
         delta_h = self.causal_head.project_causal_to_language(
             h_norm, ev_modes["z_causal"], expected_lat, cache["recalled_feat"]
         )
@@ -1764,7 +1900,15 @@ class UnifiedCausalBody(nn.Module):
                 exclude_slot=forced_slot,
             )
             z_receipt = self.encoder(h_receipt_pre.unsqueeze(0)).detach()  # [1, 128]
-            soft_code, hard_code = self.causal_head.quantize_receipt_target(z_receipt)
+            soft_code, hard_code, max_proto_cos = self.causal_head.quantize_receipt_target(z_receipt)
+            sink_target_mass = 0.02 if max_proto_cos > 0.30 else 0.25
+            full_target_code = torch.cat(
+                (
+                    soft_code * (1.0 - sink_target_mass),
+                    soft_code.new_tensor([sink_target_mass]),
+                ),
+                dim=0,
+            )
 
         # 3. Shared REAL nonlinear forward for fast-state revision + protected continuations (ZERO approximation!)
         ev_cache = self._prepare_decoder_slice_cache(
@@ -1793,7 +1937,7 @@ class UnifiedCausalBody(nn.Module):
             rho_diag=2.5,
             k_rev=3,
             loss_floor=0.05,
-            conflict_eps=0.004,
+            conflict_eps=5e-4,
         )
 
         # Nonlinear acceptance & protected-drift verification gate (guards against O(||Delta S||^2) curvature!)
@@ -1870,10 +2014,10 @@ class UnifiedCausalBody(nn.Module):
                 z_rec_live = self.encoder(h_rec.unsqueeze(0))
                 ev_modes = cond_diag["ev_modes"]
                 pi = ev_modes["pi"].squeeze(0)  # [K_H]
-                p_modes = ev_modes["p_modes"].squeeze(0)  # [K_H, V_E]
+                p_full_modes = ev_modes["p_full_modes"].squeeze(0)  # [K_H, V_E + 1]
 
-                # Per-mode cross-entropy against observed receipt code
-                mode_nlls = -(soft_code.detach().unsqueeze(0) * p_modes.clamp_min(1e-12).log()).sum(dim=-1)  # [K_H]
+                # Per-mode cross-entropy against V2/V8 full target distribution (known prototypes + sink mass)
+                mode_nlls = -(full_target_code.detach().unsqueeze(0) * p_full_modes.clamp_min(1e-12).log()).sum(dim=-1)  # [K_H]
                 min_mode_nll = float(mode_nlls.detach().min().item())
                 blind_spot_escaped = False
 
@@ -1881,7 +2025,7 @@ class UnifiedCausalBody(nn.Module):
                     log_lik = -mode_nlls.detach() * 2.5
                     log_post = pi.detach().clamp_min(1e-8).log() + log_lik
                     responsibilities = torch.softmax(log_post, dim=-1)
-                    if min_mode_nll > math.log(self.causal_head.v_codebook) * 0.88:
+                    if min_mode_nll > math.log(self.causal_head.v_total) * 0.85:
                         idle_k = int(torch.argmin(pi.detach()).item())
                         responsibilities = 0.5 * responsibilities
                         responsibilities[idle_k] += 0.5
@@ -1953,13 +2097,21 @@ class UnifiedCausalBody(nn.Module):
                 realized_feat = self.last_boundary_feat.detach().clone()
             else:
                 realized_feat = h_receipt_pre.detach().clone()
+            # V1C Level-3 exogenous residual anchor: eps_t = z_realized - z_expected
+            z_real_u = F.normalize(self.encoder(realized_feat.unsqueeze(0)), dim=-1)
+            z_exp_u = F.normalize(cond_diag["expected_lat"].detach(), dim=-1)
+            exog_residual = (z_real_u - z_exp_u).squeeze(0)
             self.archive.complete_commitment_settlement(
                 receipt.action_id,
                 realized_feat=realized_feat,
                 spans=receipt.spans,
                 tick=self.tick,
                 credit_bonus=realized_net_utility,
+                exog_residual=exog_residual,
             )
+
+        # Eq. (5) / Gap D pre-eviction slow-weight consolidation if cold archive approaches capacity
+        self.consolidate_before_evict(max_items=1)
 
         self.bytes_digested += len(receipt_bytes) if advance_live_receipt else 0
         self.full_cost_spent += 0.015 * (len(receipt_bytes) / 128.0)
@@ -1976,6 +2128,8 @@ class UnifiedCausalBody(nn.Module):
             loss_ce=float(ce_loss.detach().item()),
             realized_net_utility=realized_net_utility,
             modal_prior_entropy=float(prior_entropy.detach().item()),
+            unresolved_sink_mass=float(ev_modes["m_perp"].detach().item()),
+            exog_residual_norm=float(exog_residual.norm().item()),
             responsibilities=responsibilities.detach().cpu().tolist(),
             blind_spot_escaped=blind_spot_escaped,
             revision=dict(
@@ -1998,6 +2152,64 @@ class UnifiedCausalBody(nn.Module):
             tension_norm=float(self.u_tension.norm().item()),
             workset=mount_diag,
             read_credit=read_credit_diag,
+        )
+
+    def consolidate_before_evict(self, *, max_items: int = 2) -> int:
+        """Eq. (5) / Gap D: Distill oldest high-value cold commitments into slow weights prior to eviction."""
+        cands = self.archive.oldest_cold_consolidation_candidates(max_count=max_items)
+        if not cands:
+            return 0
+        ctx = (
+            torch.autograd.graph.save_on_cpu(pin_memory=True)
+            if self.device.type == "cuda"
+            else nullcontext()
+        )
+        done = 0
+        for item in cands:
+            self.optimizer.zero_grad(set_to_none=True)
+            with ctx:
+                loss, _, _ = self.conditional_nll_loss(
+                    item["context_bytes"], item["receipt_bytes"], port=item["port"], use_checkpoint=True
+                )
+                (0.35 * loss).backward()
+            torch.nn.utils.clip_grad_norm_(self.parameters(), 1.0)
+            self.optimizer.step()
+            self.optimizer.zero_grad(set_to_none=True)
+            self.updates += 1
+            done += 1
+        return done
+
+    @torch.no_grad()
+    def abductive_counterfactual_predict(self, action_id: str, alt_port: str) -> dict:
+        """V1C Level-3 Abductive Counterfactual: hold that turn's exogenous residual `eps_t` fixed
+        while intervening on an alternative port `alt_port` (`do(port = alt_port)`).
+        """
+        comm = self.archive.recover_commitment(action_id, tick=self.tick)
+        eps_t = self.archive.load_exogenous_residual(action_id)
+        if eps_t is None:
+            raise ValueError(f"commitment {action_id!r} has no settled V1C exogenous residual")
+        s_m, m_w = self._top_state_views(self.recurrent)
+        orig_cost = self.port_costs.get(comm["port"], 0.08)
+        alt_cost = self.port_costs.get(alt_port, 0.08)
+        ev_orig = self.causal_head.evaluate_modes_and_potential(
+            comm["source_feat"].unsqueeze(0), s_m, m_w, self.u_tension, comm["port"], orig_cost
+        )
+        ev_alt = self.causal_head.evaluate_modes_and_potential(
+            comm["source_feat"].unsqueeze(0), s_m, m_w, self.u_tension, alt_port, alt_cost
+        )
+        p_o = ev_orig["p_mix"] / ev_orig["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
+        p_a = ev_alt["p_mix"] / ev_alt["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
+        z_o = F.normalize(p_o @ self.causal_head.receipt_prototypes, dim=-1).squeeze(0)
+        z_a = F.normalize(p_a @ self.causal_head.receipt_prototypes, dim=-1).squeeze(0)
+        z_factual_reconstructed = F.normalize(z_o + eps_t, dim=-1)
+        z_cf_abduced = F.normalize(z_a + eps_t, dim=-1)
+        return dict(
+            action_id=action_id,
+            original_port=comm["port"],
+            alt_port=alt_port,
+            exog_residual_norm=float(eps_t.norm().item()),
+            factual_vs_counterfactual_cosine=float((z_factual_reconstructed * z_cf_abduced).sum().item()),
+            z_cf_abduced=z_cf_abduced,
         )
 
     @torch.no_grad()
