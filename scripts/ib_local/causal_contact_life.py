@@ -1,6 +1,7 @@
 """Contact and delayed assimilation through the inherited continuous medium."""
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
 import torch
@@ -49,6 +50,19 @@ def information(log_profiles, log_prior):
     joint = log_profiles + log_prior[:, None]
     mixture = joint.logsumexp(dim=0)
     return (joint.exp() * (log_profiles - mixture)).sum().clamp_min(0.)
+
+
+def receipt_log_scores(log_profiles, log_prior, targets):
+    """Predictive log scores: marginalize hypotheses before scoring evidence."""
+    mixture = (log_profiles + log_prior[:, None]).logsumexp(dim=-2)
+    return mixture @ targets.mT
+
+
+def matched_receipt_loss(scores):
+    """Relative calibration on two observed interventions at the same context."""
+    diagonal = scores.diagonal().mean()
+    swapped = scores.flip(-1).diagonal().mean()
+    return -diagonal + F.softplus(swapped - diagonal)
 
 
 class CausalContactLife:
@@ -181,7 +195,8 @@ class CausalContactLife:
 
     @torch.no_grad()
     def decide(self, endpoints, context, *, generator, available_bytes=16,
-               contact_cost=0.001, temperature=0.02, reference=None, recall=True):
+               contact_cost=0.001, temperature=0.02, reference=None, recall=True,
+               matched_context=None):
         """Choose a port, then generate at that port with a one-step value pullback."""
         if (not 1 <= available_bytes <= 64 or not temperature > 0 or contact_cost < 0
                 or not context or len(context) > 160 or reference and not isinstance(reference, EventReference)):
@@ -265,6 +280,8 @@ class CausalContactLife:
                        source=port, issued_at=self.medium.table.events, cost=contact_cost,
                        lexical_history=history, centers=centers.tolist(),
                        protected=self._read_protection(context))
+        if matched_context is not None:
+            preview["matched_context"] = matched_context
         context_events = (reference.event_id,) if reference is not None else ()
         action = ActionRecord(identity, identity, "mengli", identity, context_events, None, 0,
                               "speak", (port,), "directed_private", expression,
@@ -299,7 +316,7 @@ class CausalContactLife:
             self.medium.issued_expression(b"\n" + action.payload_bytes + b"\n")
         return record
 
-    def consume(self, event_id, limit=128, *, learn=True, comparison=None):
+    def consume(self, event_id, limit=128, *, learn=True, comparison=None, defer_revision=False):
         """Feed only actual reachable bytes; delayed revisions use the issued anchor."""
         world = self.world
         event = world.events[event_id]
@@ -316,7 +333,8 @@ class CausalContactLife:
             expected_recipients=action.intended_recipients, learner_id=learner,
         )[0]:
             received = truncate_utf8_safe(event.payload_bytes, MAX_RECEIPT_BYTES)
-            report = self._settle(action, received, learn=learn, comparison=comparison)
+            report = self._settle(action, received, learn=learn and not defer_revision,
+                                  comparison=comparison)
             episode_context = action.contact_preview.get("episode_context_hex")
             archive = getattr(self.medium, "contacts", None)
             if learn and archive is not None and episode_context is not None:
@@ -348,7 +366,7 @@ class CausalContactLife:
         centers = like.new_tensor(saved["centers"]) if "centers" in saved else None
         target = self._reply_code(raw, codes, centers)
         issued_scores = (issued * target).sum(dim=-1) + log_prior
-        frozen_error = -issued_scores.logsumexp(dim=0)
+        frozen_error = -receipt_log_scores(issued, log_prior, target[None]).squeeze()
         responsibility = issued_scores.softmax(dim=0)
         report = dict(action=action.action_id, source=saved["source"],
                       byte_gap=medium.table.events - saved["issued_at"],
@@ -384,3 +402,74 @@ class CausalContactLife:
             report.update(audit, protected_conflict=solve.conflict,
                           limited=solve.diagnostic_limited, latent_ceiling=entropy)
         return report
+
+    def revise_matched_receipts(self, action_ids, event_ids, *, learn=True, comparison=None):
+        """A controlled pair shares issue-time geometry and uses two actual outcomes."""
+        if len(action_ids) != 2 or len(event_ids) != 2 or len(set(action_ids)) != 2 or len(set(event_ids)) != 2:
+            raise ValueError("two distinct executed contacts and consumed receipts are required")
+        world, medium = self.world, self.medium
+        learner = "matched_causal_contact"
+        actions = tuple(world.actions[identity] for identity in action_ids)
+        saved = tuple(action.contact_preview for action in actions)
+        left, right = saved
+        if left is None or right is None or "centers" not in left or "centers" not in right:
+            raise ValueError("the pair must have shared span forecasts")
+        common = ("matched_context", "episode_context_hex", "issued_at", "lexical_history", "centers",
+                  "identities", "codes", "log_prior")
+        if (not left.get("matched_context") or any(left.get(key) != right.get(key) for key in common)
+                or (actions[0].intended_recipients == actions[1].intended_recipients
+                    and actions[0].payload_bytes == actions[1].payload_bytes)):
+            raise ValueError("a matched pair must share its issuing condition and vary its intervention")
+        # Canonicalize the identity of a pair, independent of processing order.
+        decision_key = json.dumps(sorted(action_ids))
+        event_key = json.dumps(sorted(event_ids))
+        if (event_key, decision_key, learner, 1) in world.applied_credit_keys:
+            return None
+        for action, event_id in zip(actions, event_ids, strict=True):
+            valid, reason = verify_external_reply_receipt(
+                world, event_id=event_id, action_id=action.action_id,
+                expected_recipients=action.intended_recipients, require_unused=False)
+            if not valid:
+                raise ValueError(f"invalid matched receipt: {reason}")
+        like = medium.state
+        centers, codes, log_prior = (like.new_tensor(left[key]) for key in ("centers", "codes", "log_prior"))
+        raw = [truncate_utf8_safe(world.events[identity].payload_bytes, MAX_RECEIPT_BYTES)
+               for identity in event_ids]
+        targets = torch.stack([self._reply_code(receipt, codes, centers) for receipt in raw])
+        issued = like.new_tensor([forecast["log_profiles"] for forecast in saved])
+        frozen = receipt_log_scores(issued, log_prior, targets)
+
+        def record(scores):
+            return dict(scores=scores.tolist(),
+                        observed_score=float(scores.diagonal().mean()),
+                        margin=float((scores.diagonal() - scores.flip(-1).diagonal()).mean()))
+
+        result = dict(actions=list(action_ids), receipts=list(event_ids), issued=record(frozen),
+                      outcome_distance=float((targets[0] - targets[1]).abs().sum()))
+        if not medium.reactivate(left["identities"]):
+            result["anchor_expired"] = True
+            return result
+        if comparison is not None:
+            comparison.update(state=medium.state.clone(), direction=self.open_direction.clone())
+        positions = self._positions(left["identities"])
+        prompts = [bytes.fromhex(forecast["context_hex"]) + action.payload_bytes
+                   for forecast, action in zip(saved, actions, strict=True)]
+
+        def scores_at(state):
+            profiles = torch.stack([self._profile(
+                prompt, state, positions, codes, history=left["lexical_history"], centers=centers)
+                for prompt in prompts])
+            return receipt_log_scores(profiles, log_prior, targets)
+
+        with torch.no_grad():
+            result["before"] = record(scores_at(medium.state))
+        if learn:
+            protected = [(bytes.fromhex(a), bytes.fromhex(b)) for a, b in left["protected"]]
+            _, audit = medium.revise_likelihood(
+                lambda state: matched_receipt_loss(scores_at(state)), protected, radius=0.05,
+                diagnostic_scale=4., noise_floor=0., fit_tolerance=1e-5, drift_budget=5e-4)
+            result["revision"] = audit
+            with torch.no_grad():
+                result["after"] = record(scores_at(medium.state))
+            world.apply_credit_once(event_key, decision_key, learner, 1)
+        return result

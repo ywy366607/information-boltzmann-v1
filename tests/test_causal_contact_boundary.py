@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 import torch
 
-from scripts.ib_local.causal_contact_life import CausalContactLife, utf8_choices
+from scripts.ib_local.causal_contact_life import (
+    CausalContactLife, matched_receipt_loss, receipt_log_scores, utf8_choices,
+)
 from scripts.ib_local.contact_episode_archive import ContactEpisode, ContactEpisodeArchive
 from scripts.ib_local.event_world_ledger import ActionRecord, EventWorldStore, WorldEvent
 from scripts.ib_local.language_action import prefix_history, read_only_live_probs
@@ -135,13 +137,59 @@ def test_only_complete_external_receipts_enter_reusable_archive(tmp_path, end):
                                   payload_bytes=b"Yes.", reply_to_action_ids=("act",),
                                   metadata={"speech_end": end}))
     life = CausalContactLife(medium, world)
-    life._settle = lambda *args, **options: {}
-    result = life.consume("event")
+    immediate = []
+
+    def settle(*args, **options):
+        immediate.append(options["learn"])
+        return {}
+
+    life._settle = settle
+    result = life.consume("event", defer_revision=True)
     assert seen == [b"Yes."]
     if end == "done":
         assert archive.get(result["archived_episode"]).receipt == b"Yes."
+        assert immediate == [False]
         assert life.consume("event") is None
         assert len(archive.recent(4)) == 1
     else:
         assert result is None
+        assert not immediate
         assert not archive.recent(4)
+
+
+def test_receipt_score_marginalizes_modes_before_scoring_and_compares_real_outcomes():
+    modes = torch.tensor([[[.9, .1], [.1, .9]], [[.2, .8], [.2, .8]]], dtype=torch.float64)
+    prior = torch.tensor([.5, .5], dtype=torch.float64).log()
+    outcomes = torch.eye(2, dtype=torch.float64)
+    scores = receipt_log_scores(modes.log(), prior, outcomes)
+    torch.testing.assert_close(scores.exp(), torch.tensor([[.5, .5], [.2, .8]], dtype=torch.float64))
+    assert matched_receipt_loss(scores) < matched_receipt_loss(scores.flip(-1))
+
+
+def test_matched_learning_requires_both_real_replies_and_a_shared_issue_anchor():
+    medium = SimpleNamespace(state=torch.zeros(1), encoder=SimpleNamespace(out_features=1),
+                             reactivate=lambda identities: False)
+    world = EventWorldStore()
+    life = CausalContactLife(medium, world)
+    life._reply_code = lambda raw, codes, centers: torch.tensor([.8, .2]) if raw == b"Seen." else torch.tensor([.2, .8])
+    preview = dict(source="book", centers=[[0.]], codes=[[0.]], identities=[7],
+                   matched_context="snapshot", log_prior=[0.], lexical_history=0, issued_at=7,
+                   log_profiles=[[-0.1, -2.35]])
+    for index, (port, raw) in enumerate((("book", b"Seen."), ("mother", b"I know."))):
+        identity = f"act-{index}"
+        world.record_action(ActionRecord(identity, identity, "mengli", identity, (), None, 0, "speak",
+                            (port,), "directed_private", b"What?", "", 1, 0.,
+                            contact_preview={**preview, "source": port}))
+        world.commit_event(WorldEvent(f"reply-{index}", port, ("mengli",), "directed_private",
+                                      payload_bytes=raw, reply_to_action_ids=(identity,)))
+    actions, receipts = ("act-0", "act-1"), ("reply-0", "reply-1")
+    world.consume_span("mengli", "reply-0", 64)
+    with pytest.raises(ValueError, match="unconsumed_reply_payload"):
+        life.revise_matched_receipts(actions, receipts)
+    world.consume_span("mengli", "reply-1", 64)
+    report = life.revise_matched_receipts(actions, receipts)
+    assert report["anchor_expired"]
+    assert report["issued"]["margin"] == pytest.approx(0.)
+    world.actions["act-1"].contact_preview["matched_context"] = "other"
+    with pytest.raises(ValueError, match="shared|share"):
+        life.revise_matched_receipts(actions, receipts)

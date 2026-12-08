@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sys
 import time
+from uuid import uuid4
 
 import torch
 
@@ -19,7 +20,7 @@ from scripts.ib_local.event_world_ledger import (
 from scripts.ib_local.mother_reply_world import StrictToddlerMother
 
 
-def deliver(life, port, content, *, action=None, comparison=None):
+def deliver(life, port, content, *, action=None, comparison=None, defer_revision=False):
     world = life.world
     event = WorldEvent(world.next_id("event"), port, ("mengli",), "directed_private",
                        payload_bytes=content,
@@ -28,7 +29,7 @@ def deliver(life, port, content, *, action=None, comparison=None):
     world.commit_event(event)
     report = None
     while world.cursors.get(("mengli", event.event_id), 0) < len(content):
-        result = life.consume(event.event_id, comparison=comparison)
+        result = life.consume(event.event_id, comparison=comparison, defer_revision=defer_revision)
         if result is not None:
             report = result
     return event, report
@@ -42,6 +43,62 @@ def read_pages(path):
 def retrieve(pages, query):
     words = set(re.findall(rb"[A-Za-z]{3,}", query.lower()))
     return max(pages, key=lambda q: len(words.intersection(re.findall(rb"[A-Za-z]{3,}", q.lower()))))
+
+
+def resume_world(life):
+    resumed = EventWorldStore()
+    resumed.load_state_dict(json.loads(json.dumps(life.world.state_dict())))
+    life.world = resumed
+
+
+def matched_contacts(life, ports, context, reference, gap, reply, args, *, next_context=None):
+    """Issue both interventions from the same body state before any feedback."""
+    life.medium.recall_contact(context)
+    seed = torch.Generator(device=life.medium.state.device)
+    matched_context = uuid4().hex
+    decisions = [life.decide((port,), context, generator=seed.manual_seed(args.seed),
+                             contact_cost=args.credits_cost, available_bytes=12,
+                             reference=reference, recall=False,
+                             matched_context=matched_context) for port in ports]
+    actions = [action for action, _ in decisions]
+    result = dict(values=[values for _, values in decisions], paired=[],
+                  context=context.decode("utf-8"))
+    if any(action is None for action in actions):
+        result["status"] = "one or both proposed contacts chose silence"
+        return result
+    for action in actions:
+        life.dispatch(action)
+    replies = []
+    for action in actions:
+        port, = action.intended_recipients
+        expression = action.payload_bytes.decode("utf-8")
+        print(json.dumps(dict(utterance=expression, port=port, matched=True)), flush=True)
+        replies.append(reply(port, context, action.payload_bytes))
+        result["paired"].append(dict(port=port, expression=expression))
+    deliver(life, "book", gap)
+    resume_world(life)
+    events = []
+    complete_pair = all(replies)
+    for action, received, row in zip(actions, replies, result["paired"], strict=True):
+        if not received:
+            continue
+        event, settlement = deliver(life, row["port"], received, action=action,
+                                    defer_revision=complete_pair)
+        events.append(event.event_id)
+        row.update(received_bytes=len(received), settlement=settlement)
+    if len(events) == 2:
+        comparison = {}
+        result["matched_learning"] = life.revise_matched_receipts(
+            tuple(action.action_id for action in actions), tuple(events), comparison=comparison)
+        if next_context and comparison:
+            deliver(life, "book", next_context, comparison=comparison)
+            probes = compare_next(life, comparison, ports, next_context, args)
+            result["next_context"] = dict(context=next_context.decode("utf-8"),
+                                          before=probes["text_only"], after=probes["retained_state"],
+                                          after_with_recall=probes["reactivated"])
+    else:
+        result["status"] = "the provider returned an incomplete pair"
+    return result
 
 
 def compare_next(life, comparison, ports, context, args):
@@ -86,6 +143,8 @@ def main():
     p.add_argument("--mother-root", type=Path)
     p.add_argument("--contact-port", choices=("book", "mother"),
                    help="offer a single contact port while retaining normal book observations")
+    p.add_argument("--matched-ports", action="store_true",
+                   help="use two controlled, separately generated real contacts per context")
     p.add_argument("--credits-cost", type=float, default=0.00001, help="contact reservation expressed in nats")
     p.add_argument("--gap", type=int, default=2048)
     p.add_argument("--episodes", type=int, default=2)
@@ -96,6 +155,8 @@ def main():
         p.error("episodes require at least one cross-block gap")
     if args.contact_port == "mother" and args.mother_root is None:
         p.error("mother requires the provider's checkout")
+    if args.matched_ports and (args.contact_port is not None or args.mother_root is None):
+        p.error("matched port trials require both book and mother")
     archive_path = args.output.with_suffix(".contacts.sqlite")
     if args.output.exists() or archive_path.exists():
         p.error("choose a fresh output stem for an independent run")
@@ -118,6 +179,16 @@ def main():
     pages = read_pages(args.book)[args.skip_pages:]
     results = []
 
+    def reply(port, context, expression):
+        nonlocal provider
+        if port == "book":
+            return retrieve(pages[args.episodes:], expression)
+        if provider is None:
+            provider = StrictToddlerMother(policy="responsive_v3")
+        message = provider.reply([("mother", context.decode("utf-8")),
+                                  ("child", expression.decode("utf-8"))])
+        return message.encode("utf-8") if message else b""
+
     unread = b"\n\n".join(pages[args.episodes + 5:])
     unread_position = 0
     for episode in range(args.episodes):
@@ -125,6 +196,16 @@ def main():
         source, _ = deliver(life, "book", context)
         life.world.share_read_passage(source.event_id, 0, len(context))
         ref = life.world.shared_passage
+        if args.matched_ports:
+            gap = truncate_utf8_safe(unread[unread_position:], args.gap)
+            if len(gap) < 512:
+                raise ValueError("source exhausted before a complete cross-block gap")
+            held_out = truncate_utf8_safe(pages[args.episodes + episode], 132)
+            row = matched_contacts(life, ports, context, ref, gap, reply, args, next_context=held_out)
+            unread_position += len(gap)
+            results.append(row)
+            print(json.dumps(row), flush=True)
+            continue
         action, values = life.decide(ports, context, generator=rng, reference=ref,
                                      contact_cost=args.credits_cost, available_bytes=12)
         row = dict(values=values, context=context.decode("utf-8"), recall_at_action=life.last_recall)
@@ -136,17 +217,11 @@ def main():
         port, = action.intended_recipients
         print(json.dumps(dict(utterance=action.payload_bytes.decode("utf-8"), port=port,
                               values=values)), flush=True)
-        if port == "mother":
-            if provider is None:
-                provider = StrictToddlerMother(policy="responsive_v3")
-            text = action.payload_bytes.decode("utf-8")
-            utterance = provider.reply([("mother", context.decode("utf-8")), ("child", text)])
-            if not utterance:
-                row.update(error="provider returned no receipt", source=port, expression=text)
-                continue
-            response = utterance.encode("utf-8")
-        else:
-            response = retrieve(pages[args.episodes:], action.payload_bytes)
+        response = reply(port, context, action.payload_bytes)
+        if not response:
+            row.update(error="provider returned no receipt", source=port,
+                       expression=action.payload_bytes.decode("utf-8"))
+            continue
         # Work proceeds while the actual reply is unread. The world save/restore
         # keeps the issue-time forecast independently of any full body snapshot.
         gap = truncate_utf8_safe(unread[unread_position:], args.gap)
@@ -154,9 +229,7 @@ def main():
             raise ValueError("source exhausted before a complete cross-block gap")
         deliver(life, "book", gap)
         unread_position += len(gap)
-        resumed = EventWorldStore()
-        resumed.load_state_dict(json.loads(json.dumps(life.world.state_dict())))
-        life.world = resumed
+        resume_world(life)
         comparison = {}
         _, settlement = deliver(life, port, response, action=action, comparison=comparison)
         body.contacts = ContactEpisodeArchive(archive_path, args.sha256)

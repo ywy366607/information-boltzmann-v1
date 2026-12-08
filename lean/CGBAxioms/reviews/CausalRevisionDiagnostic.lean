@@ -66,4 +66,21 @@ theorem two_revisions_retain_original_budget
     finalLoss < initialLoss ∧ |finalRead - initialRead| ≤ budget :=
   ⟨second.trans first, read⟩
 
+/-- The measured conjunction of interventions and outcomes. Additive score
+    terms due solely to an action or solely to an outcome cancel under the
+    matched swap. Both outcomes must be observed for this to be evidence. -/
+noncomputable def matchedGap (aa ab ba bb : ℝ) : ℝ := ((aa - ab) + (bb - ba)) / 2
+
+theorem matched_gap_invariant
+    (aa ab ba bb a b x y : ℝ) :
+    matchedGap (aa + a + x) (ab + a + y) (ba + b + x) (bb + b + y) =
+      matchedGap aa ab ba bb := by
+  unfold matchedGap
+  ring
+
+theorem matched_gap_zero_for_common_forecast (x y : ℝ) :
+    matchedGap x y x y = 0 := by
+  unfold matchedGap
+  ring
+
 end CausalRevisionDiagnostic
