@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import json
+import math
 import sqlite3
 from pathlib import Path
 from typing import Iterable
@@ -142,8 +143,8 @@ class OpenPortSpec:
 
     @property
     def unexplored_mass(self) -> float:
-        """V11 strict non-zero unexplored mass: 1.0 on brand-new ports, shrinking smoothly with real attempts."""
-        return 1.0 / float(self.attempts + 1)
+        """V11 strict non-zero epistemic uncertainty radius: 1/sqrt(attempts + 1)."""
+        return 1.0 / math.sqrt(float(self.attempts + 1))
 
     @property
     def reliability(self) -> float:
@@ -368,9 +369,11 @@ class UnifiedExperienceArchive(nn.Module):
         self.register_buffer("occupied", torch.zeros(capacity, dtype=torch.bool))
         self.register_buffer("is_pending", torch.zeros(capacity, dtype=torch.bool))
         self.register_buffer("is_causal_settled", torch.zeros(capacity, dtype=torch.bool))
+        self.register_buffer("is_utility_pending", torch.zeros(capacity, dtype=torch.bool))
         self.register_buffer("birth_tick", torch.zeros(capacity, dtype=torch.long))
         self.register_buffer("last_touch", torch.zeros(capacity, dtype=torch.long))
         self.register_buffer("expiry_tick", torch.zeros(capacity, dtype=torch.long))
+        self.register_buffer("protected_until", torch.zeros(capacity, dtype=torch.long))
         self.register_buffer("read_credit_mean", torch.zeros(capacity))
         self.register_buffer("read_credit_count", torch.zeros(capacity, dtype=torch.long))
         self.register_buffer("read_credit_version", torch.zeros(capacity, dtype=torch.long))
@@ -404,25 +407,68 @@ class UnifiedExperienceArchive(nn.Module):
                 action_id TEXT PRIMARY KEY,
                 port TEXT NOT NULL,
                 status TEXT NOT NULL,
+                utility_status TEXT NOT NULL DEFAULT 'pending_receipt',
                 emit_tick INTEGER NOT NULL,
                 expiry_tick INTEGER NOT NULL,
+                protected_until_tick INTEGER NOT NULL DEFAULT 0,
                 settled_tick INTEGER,
                 hot_slot INTEGER NOT NULL,
                 version INTEGER NOT NULL,
+                path_kind TEXT NOT NULL DEFAULT 'gen',
+                cost_spent REAL NOT NULL DEFAULT 0.0,
                 context_bytes BLOB NOT NULL,
                 utterance_bytes BLOB NOT NULL,
                 modal_pred_json TEXT NOT NULL,
                 anchors_blob BLOB NOT NULL,
                 receipt_spans_json TEXT,
-                exog_residual_blob BLOB
+                exog_residual_blob BLOB,
+                prefix_meta_json TEXT,
+                weak_transfer_mean REAL,
+                weak_transfer_count INTEGER NOT NULL DEFAULT 0,
+                future_transfer_sum REAL NOT NULL DEFAULT 0.0,
+                future_transfer_count INTEGER NOT NULL DEFAULT 0,
+                independent_verified_count INTEGER NOT NULL DEFAULT 0,
+                struct_shift_mean REAL NOT NULL DEFAULT 0.0,
+                distilled_native INTEGER NOT NULL DEFAULT 0,
+                calibrations_done INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS idx_commitments_status ON commitments(status, expiry_tick);
+            CREATE INDEX IF NOT EXISTS idx_commitments_util ON commitments(status, utility_status, settled_tick);
+            CREATE TABLE IF NOT EXISTS dsh_commits (
+                step_id TEXT PRIMARY KEY,
+                action_id TEXT NOT NULL,
+                port TEXT NOT NULL,
+                checkpoint_ref_json TEXT,
+                receipt_text TEXT NOT NULL,
+                committed_tick INTEGER NOT NULL,
+                settled INTEGER NOT NULL DEFAULT 0
+            );
             """
         )
         # Backward-compatible schema upgrade if opening an older SQLite database
         cols = {row[1] for row in self.db.execute("PRAGMA table_info(commitments)").fetchall()}
-        if "exog_residual_blob" not in cols:
-            self.db.execute("ALTER TABLE commitments ADD COLUMN exog_residual_blob BLOB")
+        migrations = (
+            ("exog_residual_blob", "BLOB"),
+            ("utility_status", "TEXT NOT NULL DEFAULT 'pending_receipt'"),
+            ("protected_until_tick", "INTEGER NOT NULL DEFAULT 0"),
+            ("path_kind", "TEXT NOT NULL DEFAULT 'gen'"),
+            ("cost_spent", "REAL NOT NULL DEFAULT 0.0"),
+            ("prefix_meta_json", "TEXT"),
+            ("weak_transfer_mean", "REAL"),
+            ("weak_transfer_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("future_transfer_sum", "REAL NOT NULL DEFAULT 0.0"),
+            ("future_transfer_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("independent_verified_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("struct_shift_mean", "REAL NOT NULL DEFAULT 0.0"),
+            ("distilled_native", "INTEGER NOT NULL DEFAULT 0"),
+            ("calibrations_done", "INTEGER NOT NULL DEFAULT 0"),
+        )
+        changed = False
+        for col_name, col_def in migrations:
+            if col_name not in cols:
+                self.db.execute(f"ALTER TABLE commitments ADD COLUMN {col_name} {col_def}")
+                changed = True
+        if changed:
             self.db.commit()
 
     def close(self) -> None:
@@ -473,8 +519,12 @@ class UnifiedExperienceArchive(nn.Module):
         free = torch.nonzero(~self.occupied, as_tuple=False).flatten()
         if free.numel() > 0:
             return int(free[0].item())
-        # Never evict active `pending` commitments!
-        evictable = torch.nonzero(~self.is_pending, as_tuple=False).flatten()
+        # Never evict active `pending` commitments or slots inside their protection window
+        protected_now = self.is_pending | (self.protected_until > int(tick))
+        evictable = torch.nonzero(~protected_now, as_tuple=False).flatten()
+        if evictable.numel() == 0:
+            # Fall back to non-pending slots if all occupied slots are within soft protection window
+            evictable = torch.nonzero(~self.is_pending, as_tuple=False).flatten()
         if evictable.numel() == 0:
             if not for_commitment:
                 return -1
@@ -482,7 +532,7 @@ class UnifiedExperienceArchive(nn.Module):
             oldest_idx = int(torch.argmin(self.birth_tick).item())
             self._mark_expired_slot(oldest_idx, tick)
             return oldest_idx
-        # Rank evictable slots by bounded read-credit utility + recency
+        # Rank evictable slots by bounded signed transfer credit + recency
         utility = self.read_credit_mean[evictable].tanh()
         age_penalty = (tick - self.last_touch[evictable]).clamp_min(0).float() * 1e-4
         victim_pos = int(torch.argmin(utility - age_penalty).item())
@@ -516,9 +566,11 @@ class UnifiedExperienceArchive(nn.Module):
         self.occupied[slot] = True
         self.is_pending[slot] = False
         self.is_causal_settled[slot] = False
+        self.is_utility_pending[slot] = False
         self.birth_tick[slot] = int(tick)
         self.last_touch[slot] = int(tick)
         self.expiry_tick[slot] = 0
+        self.protected_until[slot] = 0
         self.read_credit_mean[slot] = 0.0
         self.read_credit_count[slot] = 0
         self.read_credit_version[slot].add_(1)
@@ -532,8 +584,21 @@ class UnifiedExperienceArchive(nn.Module):
         action_feat: torch.Tensor,
         projected_future_feat: torch.Tensor,
         modal_pred_probs: torch.Tensor,
+        *,
+        path_kind: str = "gen",
+        cost_spent: float = 0.0,
+        prefix_meta: dict | None = None,
+        protection_window: int = 64,
     ) -> int:
-        """Seal outbound `ACT(id, r*)` commitment + sufficient context + projected future anchor."""
+        """Seal outbound `ACT(id, r*)` commitment with immutable historical identity within protection window."""
+        existing = self.db.execute(
+            "SELECT protected_until_tick FROM commitments WHERE action_id=?",
+            (act.action_id,),
+        ).fetchone()
+        if existing is not None and int(act.tick) <= int(existing[0]):
+            raise PermissionError(
+                f"Historical identity invariant violation: cannot overwrite protected commitment {act.action_id!r}"
+            )
         self.clock.fill_(max(int(self.clock.item()), int(act.tick)))
         slot = self._allocate_slot(act.tick, for_commitment=True)
         src = source_feat.detach().reshape(-1)
@@ -541,16 +606,20 @@ class UnifiedExperienceArchive(nn.Module):
         pf = projected_future_feat.detach().reshape(-1)
         self.source[slot].copy_(src)
         self.action[slot].copy_(af)
-        # Seal "now's projected future" into both successor anchors until real DO arrives!
+        # Seal "now's projected future" into successor[slot]; long_successor awaits realized DO
         self.successor[slot].copy_(pf)
         self.long_successor[slot].copy_(pf)
         self.occupied[slot] = True
         self.is_pending[slot] = True
         self.is_causal_settled[slot] = False
+        self.is_utility_pending[slot] = False
         self.birth_tick[slot] = int(act.tick)
         self.last_touch[slot] = int(act.tick)
         self.expiry_tick[slot] = int(act.expiry_tick)
-        self.read_credit_mean[slot] = 0.25  # initial active commitment priority
+        prot_until = int(act.expiry_tick) + max(1, int(protection_window))
+        self.protected_until[slot] = prot_until
+        # G6: Neutral zero credit prior to genuine cross-situation transfer (no hardcoded priority bonus)
+        self.read_credit_mean[slot] = 0.0
         self.read_credit_count[slot] = 0
         self.read_credit_version[slot].add_(1)
         ver = int(self.read_credit_version[slot].item())
@@ -561,28 +630,34 @@ class UnifiedExperienceArchive(nn.Module):
         ctx_trimmed = act.context[-self.max_context_bytes :]
         anchors_np = torch.stack((src, af, pf, pf), dim=0).detach().cpu().float().numpy()
         modal_json = json.dumps(modal_pred_probs.detach().cpu().float().tolist())
+        prefix_json = json.dumps(prefix_meta, ensure_ascii=False) if prefix_meta is not None else None
         with self.db:
             self.db.execute(
                 """
-                INSERT OR REPLACE INTO commitments
-                (action_id, port, status, emit_tick, expiry_tick, settled_tick, hot_slot, version,
-                 context_bytes, utterance_bytes, modal_pred_json, anchors_blob, receipt_spans_json)
-                VALUES (?, ?, 'pending', ?, ?, NULL, ?, ?, ?, ?, ?, ?, NULL)
+                INSERT INTO commitments
+                (action_id, port, status, utility_status, emit_tick, expiry_tick, protected_until_tick,
+                 settled_tick, hot_slot, version, path_kind, cost_spent, context_bytes, utterance_bytes,
+                 modal_pred_json, anchors_blob, receipt_spans_json, prefix_meta_json)
+                VALUES (?, ?, 'pending', 'pending_receipt', ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
                 """,
                 (
                     act.action_id,
                     act.port,
                     int(act.tick),
                     int(act.expiry_tick),
+                    prot_until,
                     int(slot),
                     ver,
+                    str(path_kind),
+                    float(cost_spent),
                     sqlite3.Binary(ctx_trimmed),
                     sqlite3.Binary(act.utterance),
                     modal_json,
                     sqlite3.Binary(anchors_np.tobytes()),
+                    prefix_json,
                 ),
             )
-            # Enforce bounded cold archive table size (never deleting pending rows)
+            # Enforce bounded cold archive table size (never deleting pending or protected rows)
             total_rows = self.db.execute("SELECT COUNT(*) FROM commitments").fetchone()[0]
             if total_rows > self.max_cold_records:
                 excess = total_rows - self.max_cold_records
@@ -590,11 +665,11 @@ class UnifiedExperienceArchive(nn.Module):
                     """
                     DELETE FROM commitments WHERE action_id IN (
                         SELECT action_id FROM commitments
-                        WHERE status != 'pending'
+                        WHERE status != 'pending' AND protected_until_tick <= ?
                         ORDER BY emit_tick ASC LIMIT ?
                     )
                     """,
-                    (excess,),
+                    (int(act.tick), excess),
                 )
         return slot
 
@@ -646,13 +721,13 @@ class UnifiedExperienceArchive(nn.Module):
         max_count: int,
         *,
         exclude_action_id: str | None = None,
-    ) -> list[tuple[bytes, bytes, str]]:
-        """Retrieve actual settled `(context_bytes, receipt_bytes, port)` pairs for exact nonlinear VJP protection."""
+    ) -> list[tuple[bytes, bytes, bytes, str]]:
+        """Retrieve settled `(context_bytes, utterance_bytes, receipt_bytes, port)` tuples (G2 joint conditioning)."""
         if max_count <= 0:
             return []
         rows = self.db.execute(
             """
-            SELECT action_id, port, context_bytes, receipt_spans_json
+            SELECT action_id, port, context_bytes, utterance_bytes, receipt_spans_json
             FROM commitments
             WHERE status='settled' AND receipt_spans_json IS NOT NULL
             ORDER BY settled_tick DESC
@@ -660,32 +735,334 @@ class UnifiedExperienceArchive(nn.Module):
             """,
             (int(max_count) + 2,),
         ).fetchall()
-        out: list[tuple[bytes, bytes, str]] = []
-        for aid, port, ctx_b, spans_j in rows:
+        out: list[tuple[bytes, bytes, bytes, str]] = []
+        for aid, port, ctx_b, utt_b, spans_j in rows:
             if exclude_action_id is not None and aid == exclude_action_id:
                 continue
             spans = json.loads(spans_j)
             rec_b = "\n".join(spans).encode("utf-8")
-            if ctx_b and rec_b:
-                out.append((bytes(ctx_b), rec_b, str(port)))
+            if (ctx_b or utt_b) and rec_b:
+                out.append((bytes(ctx_b or b""), bytes(utt_b or b""), rec_b, str(port)))
             if len(out) >= max_count:
                 break
         return out
+
+    def sample_historical_validation_anchors(
+        self,
+        max_count: int = 2,
+        *,
+        exclude_action_ids: Iterable[str] = (),
+    ) -> list[dict]:
+        """Sample settled historical experiences excluded from the current update for weak check g_{i->j} (§5.2.1)."""
+        if max_count <= 0:
+            return []
+        excl = set(exclude_action_ids)
+        rows = self.db.execute(
+            """
+            SELECT action_id, port, context_bytes, utterance_bytes, receipt_spans_json, hot_slot
+            FROM commitments
+            WHERE status='settled' AND receipt_spans_json IS NOT NULL
+            ORDER BY settled_tick DESC
+            LIMIT ?
+            """,
+            (int(max_count) + len(excl) + 6,),
+        ).fetchall()
+        out: list[dict] = []
+        for aid, port, ctx_b, utt_b, spans_j, hslot in rows:
+            if aid in excl:
+                continue
+            spans = json.loads(spans_j)
+            rec_b = "\n".join(spans).encode("utf-8")
+            if (ctx_b or utt_b) and rec_b:
+                out.append(
+                    dict(
+                        action_id=str(aid),
+                        port=str(port),
+                        context_bytes=bytes(ctx_b or b""),
+                        utterance_bytes=bytes(utt_b or b""),
+                        receipt_bytes=rec_b,
+                        hot_slot=int(hslot),
+                    )
+                )
+            if len(out) >= max_count:
+                break
+        return out
+
+    def sample_matured_pending_utility_commitments(
+        self,
+        current_tick: int,
+        *,
+        min_age_ticks: int = 3,
+        max_count: int = 2,
+    ) -> list[dict]:
+        """Return settled commitments still in V2/V8 pending_utility beyond maturity window for calibration."""
+        if max_count <= 0:
+            return []
+        cutoff = int(current_tick) - max(1, int(min_age_ticks))
+        rows = self.db.execute(
+            """
+            SELECT action_id, port, emit_tick, settled_tick, hot_slot, path_kind, cost_spent,
+                   context_bytes, utterance_bytes, prefix_meta_json,
+                   weak_transfer_mean, weak_transfer_count, future_transfer_sum, future_transfer_count
+            FROM commitments
+            WHERE status='settled' AND utility_status='pending_utility'
+              AND settled_tick IS NOT NULL AND settled_tick <= ?
+            ORDER BY settled_tick ASC
+            LIMIT ?
+            """,
+            (cutoff, int(max_count)),
+        ).fetchall()
+        out = []
+        for r in rows:
+            out.append(
+                dict(
+                    action_id=str(r[0]),
+                    port=str(r[1]),
+                    emit_tick=int(r[2]),
+                    settled_tick=int(r[3]),
+                    hot_slot=int(r[4]),
+                    path_kind=str(r[5]),
+                    cost_spent=float(r[6]),
+                    context_bytes=bytes(r[7] or b""),
+                    utterance_bytes=bytes(r[8] or b""),
+                    prefix_meta=json.loads(r[9]) if r[9] else None,
+                    weak_transfer_mean=None if r[10] is None else float(r[10]),
+                    weak_transfer_count=int(r[11]),
+                    future_transfer_sum=float(r[12]),
+                    future_transfer_count=int(r[13]),
+                )
+            )
+        return out
+
+    def sample_verified_distillation_candidates(
+        self,
+        *,
+        min_verified: int = 2,
+        max_count: int = 2,
+    ) -> list[dict]:
+        """Return settled commitments backed by >= min_verified independent positive future successors (§5.2.3)."""
+        if max_count <= 0:
+            return []
+        rows = self.db.execute(
+            """
+            SELECT action_id, port, context_bytes, utterance_bytes, receipt_spans_json,
+                   independent_verified_count, future_transfer_sum, future_transfer_count
+            FROM commitments
+            WHERE status='settled'
+              AND receipt_spans_json IS NOT NULL
+              AND distilled_native = 0
+              AND independent_verified_count >= ?
+              AND future_transfer_sum > 0.0
+            ORDER BY future_transfer_sum DESC, settled_tick ASC
+            LIMIT ?
+            """,
+            (int(min_verified), int(max_count)),
+        ).fetchall()
+        out = []
+        for aid, port, ctx_b, utt_b, spans_j, v_cnt, f_sum, f_cnt in rows:
+            spans = json.loads(spans_j)
+            rec_b = "\n".join(spans).encode("utf-8")
+            if (ctx_b or utt_b) and rec_b:
+                out.append(
+                    dict(
+                        action_id=str(aid),
+                        port=str(port),
+                        context_bytes=bytes(ctx_b or b""),
+                        utterance_bytes=bytes(utt_b or b""),
+                        receipt_bytes=rec_b,
+                        independent_verified_count=int(v_cnt),
+                        future_transfer_mean=float(f_sum) / max(1, int(f_cnt)),
+                    )
+                )
+        return out
+
+    def mark_distilled(self, action_id: str) -> None:
+        with self.db:
+            self.db.execute("UPDATE commitments SET distilled_native=1 WHERE action_id=?", (action_id,))
+
+    def mark_utility_calibrated(self, action_id: str) -> None:
+        slot = self._action_to_slot.get(action_id, -1)
+        if 0 <= slot < self.capacity:
+            self.is_utility_pending[slot] = False
+        with self.db:
+            self.db.execute(
+                """
+                UPDATE commitments
+                SET utility_status='calibrated', calibrations_done = calibrations_done + 1
+                WHERE action_id=?
+                """,
+                (action_id,),
+            )
+
+    def pending_utility_fraction(self) -> float:
+        """Fraction of settled commitments currently in V2/V8 unresolved utility state."""
+        total = self.db.execute("SELECT COUNT(*) FROM commitments WHERE status='settled'").fetchone()[0]
+        if total == 0:
+            return 1.0
+        pend = self.db.execute(
+            "SELECT COUNT(*) FROM commitments WHERE status='settled' AND utility_status='pending_utility'"
+        ).fetchone()[0]
+        return float(pend) / float(total)
+
+    def record_dsh_commit(
+        self,
+        *,
+        step_id: str,
+        action_id: str,
+        port: str,
+        checkpoint_ref: dict | str | None,
+        receipt_text: str,
+        tick: int,
+    ) -> None:
+        """Persist committed DshMother turn idempotently prior to body settlement (§5.3)."""
+        ref_json = json.dumps(checkpoint_ref, ensure_ascii=False) if checkpoint_ref is not None else None
+        with self.db:
+            self.db.execute(
+                """
+                INSERT OR IGNORE INTO dsh_commits
+                (step_id, action_id, port, checkpoint_ref_json, receipt_text, committed_tick, settled)
+                VALUES (?, ?, ?, ?, ?, ?, 0)
+                """,
+                (str(step_id), str(action_id), str(port), ref_json, str(receipt_text), int(tick)),
+            )
+
+    def mark_dsh_commit_settled(self, step_id: str) -> None:
+        with self.db:
+            self.db.execute("UPDATE dsh_commits SET settled=1 WHERE step_id=?", (str(step_id),))
+
+    def unsettled_dsh_commits(self) -> list[dict]:
+        rows = self.db.execute(
+            """
+            SELECT step_id, action_id, port, checkpoint_ref_json, receipt_text, committed_tick
+            FROM dsh_commits WHERE settled=0 ORDER BY committed_tick ASC
+            """
+        ).fetchall()
+        return [
+            dict(
+                step_id=str(r[0]),
+                action_id=str(r[1]),
+                port=str(r[2]),
+                checkpoint_ref=json.loads(r[3]) if r[3] else None,
+                receipt_text=str(r[4]),
+                committed_tick=int(r[5]),
+            )
+            for r in rows
+        ]
+
+    @torch.no_grad()
+    def record_transfer_evidence(
+        self,
+        slot: int,
+        transfer_gain: float,
+        *,
+        struct_shift: float = 0.0,
+        is_independent_future: bool = True,
+        tick: int | None = None,
+    ) -> dict:
+        """Record calibrated signed cross-situation transfer T_{ij} without any hardcoded floor (G1/G6)."""
+        if not (0 <= int(slot) < self.capacity) or not bool(self.occupied[int(slot)].item()):
+            return dict(updated=False, action_id=None, slot=int(slot))
+        slot = int(slot)
+        t_val = float(max(-2.5, min(2.5, float(transfer_gain))))
+        s_val = float(max(0.0, float(struct_shift)))
+        aid = self._slot_to_action.get(slot)
+        if tick is not None:
+            self.last_touch[slot] = int(tick)
+
+        if is_independent_future:
+            cnt = int(self.read_credit_count[slot].item())
+            lr = max(self.read_credit_lr, 1.0 / float(cnt + 2.0))
+            self.read_credit_mean[slot] = (1.0 - lr) * self.read_credit_mean[slot] + lr * t_val
+            self.read_credit_count[slot].add_(1)
+            self.is_utility_pending[slot] = False
+            if aid is not None:
+                with self.db:
+                    row = self.db.execute(
+                        """
+                        SELECT future_transfer_sum, future_transfer_count,
+                               independent_verified_count, struct_shift_mean
+                        FROM commitments WHERE action_id=?
+                        """,
+                        (aid,),
+                    ).fetchone()
+                    if row is not None:
+                        f_sum = float(row[0]) + t_val
+                        f_cnt = int(row[1]) + 1
+                        v_cnt = int(row[2]) + (1 if t_val > 1e-4 else 0)
+                        s_mean = (float(row[3]) * int(row[1]) + s_val) / float(f_cnt)
+                        self.db.execute(
+                            """
+                            UPDATE commitments
+                            SET future_transfer_sum=?, future_transfer_count=?,
+                                independent_verified_count=?, struct_shift_mean=?,
+                                utility_status='calibrated'
+                            WHERE action_id=?
+                            """,
+                            (f_sum, f_cnt, v_cnt, s_mean, aid),
+                        )
+        else:
+            # Low-weight early historical check: stored separately, never clears V2/V8 pending_utility!
+            if aid is not None:
+                with self.db:
+                    row = self.db.execute(
+                        "SELECT weak_transfer_mean, weak_transfer_count FROM commitments WHERE action_id=?",
+                        (aid,),
+                    ).fetchone()
+                    if row is not None:
+                        w_cnt = int(row[1])
+                        w_prev = 0.0 if row[0] is None else float(row[0])
+                        w_new = (w_prev * w_cnt + t_val) / float(w_cnt + 1)
+                        self.db.execute(
+                            "UPDATE commitments SET weak_transfer_mean=?, weak_transfer_count=? WHERE action_id=?",
+                            (w_new, w_cnt + 1, aid),
+                        )
+        return dict(
+            updated=True,
+            action_id=aid,
+            slot=slot,
+            transfer_gain=t_val,
+            struct_shift=s_val,
+            read_credit_mean=float(self.read_credit_mean[slot].item()),
+            is_independent_future=is_independent_future,
+        )
 
     @torch.no_grad()
     def recover_commitment(self, action_id: str, *, tick: int) -> dict:
         """Recover archived commitment anchor (even across 1M+ bytes from cold SQLite) into hot pool."""
         row = self.db.execute(
             """
-            SELECT port, status, emit_tick, expiry_tick, hot_slot, version,
-                   context_bytes, utterance_bytes, modal_pred_json, anchors_blob
+            SELECT port, status, utility_status, emit_tick, expiry_tick, protected_until_tick,
+                   hot_slot, version, path_kind, cost_spent,
+                   context_bytes, utterance_bytes, modal_pred_json, anchors_blob,
+                   prefix_meta_json, weak_transfer_mean, future_transfer_sum, future_transfer_count,
+                   independent_verified_count
             FROM commitments WHERE action_id=?
             """,
             (action_id,),
         ).fetchone()
         if row is None:
             raise KeyError(f"unknown commitment action_id {action_id!r}")
-        port, status, emit_t, exp_t, hot_slot, ver, ctx_b, utt_b, modal_j, blob = row
+        (
+            port,
+            status,
+            util_status,
+            emit_t,
+            exp_t,
+            prot_until,
+            hot_slot,
+            ver,
+            path_kind,
+            cost_spent,
+            ctx_b,
+            utt_b,
+            modal_j,
+            blob,
+            prefix_j,
+            weak_m,
+            f_sum,
+            f_cnt,
+            v_cnt,
+        ) = row
         anchors_np = np.frombuffer(blob, dtype=np.float32).reshape(4, self.width).copy()
         anchors_t = torch.from_numpy(anchors_np).to(device=self.source.device, dtype=self.source.dtype)
 
@@ -704,9 +1081,12 @@ class UnifiedExperienceArchive(nn.Module):
             self.long_successor[slot].copy_(anchors_t[3])
             self.occupied[slot] = True
             self.is_pending[slot] = status == "pending"
+            self.is_causal_settled[slot] = status == "settled"
+            self.is_utility_pending[slot] = util_status == "pending_utility"
             self.birth_tick[slot] = int(emit_t)
             self.last_touch[slot] = int(tick)
             self.expiry_tick[slot] = int(exp_t)
+            self.protected_until[slot] = int(prot_until)
             self.read_credit_version[slot] = int(ver)
             self._action_to_slot[action_id] = slot
             self._slot_to_action[slot] = action_id
@@ -717,13 +1097,22 @@ class UnifiedExperienceArchive(nn.Module):
             action_id=action_id,
             port=port,
             status=status,
+            utility_status=util_status,
             emit_tick=int(emit_t),
             expiry_tick=int(exp_t),
+            protected_until_tick=int(prot_until),
             slot=int(slot),
-            version=int(self.read_credit_version[slot].item()),
+            version=int(ver),
+            path_kind=str(path_kind),
+            cost_spent=float(cost_spent),
             context_bytes=bytes(ctx_b),
             utterance_bytes=bytes(utt_b),
             modal_pred_probs=torch.tensor(json.loads(modal_j), device=self.source.device, dtype=self.source.dtype),
+            prefix_meta=json.loads(prefix_j) if prefix_j else None,
+            weak_transfer_mean=None if weak_m is None else float(weak_m),
+            future_transfer_sum=float(f_sum),
+            future_transfer_count=int(f_cnt),
+            independent_verified_count=int(v_cnt),
             projected_future_feat=self.successor[slot].detach().clone(),
             source_feat=self.source[slot].detach().clone(),
             action_feat=self.action[slot].detach().clone(),
@@ -737,21 +1126,23 @@ class UnifiedExperienceArchive(nn.Module):
         spans: tuple[bytes, ...],
         *,
         tick: int,
-        credit_bonus: float,
         exog_residual: torch.Tensor | None = None,
+        weak_transfer_mean: float | None = None,
+        weak_transfer_count: int = 0,
     ) -> int:
-        """Finalize settlement: store realized receipt in `long_successor[slot]` and V1C exogenous residual in SQLite."""
+        """Finalize receipt digestion: store realized E_i, keep utility in V2/V8 pending_utility (G1/G6).
+
+        Preserves immutable historical identity (x_i, a_i, p_hat_i, version_i) within protection window
+        and strictly forbids assigning any hardcoded credit floor (no 0.55 clamp, no surprise reward).
+        """
         slot = self._action_to_slot[action_id]
         rf = realized_feat.detach().reshape(-1)
         self.long_successor[slot].copy_(rf)
         self.is_pending[slot] = False
         self.is_causal_settled[slot] = True
+        self.is_utility_pending[slot] = True
         self.last_touch[slot] = int(tick)
-        self.read_credit_mean[slot] = max(
-            0.55, float(0.75 * self.read_credit_mean[slot].item() + 0.35 * max(0.0, float(credit_bonus)))
-        )
-        self.read_credit_count[slot].add_(1)
-        self.read_credit_version[slot].add_(1)
+        # Do NOT overwrite historical `version`, `modal_pred_json`, or assign hardcoded `read_credit_mean`!
         self.record_history_feature(rf)
 
         anchors_np = (
@@ -774,10 +1165,21 @@ class UnifiedExperienceArchive(nn.Module):
             self.db.execute(
                 """
                 UPDATE commitments
-                SET status='settled', settled_tick=?, hot_slot=?, anchors_blob=?, receipt_spans_json=?, exog_residual_blob=?
+                SET status='settled', utility_status='pending_utility', settled_tick=?, hot_slot=?,
+                    anchors_blob=?, receipt_spans_json=?, exog_residual_blob=?,
+                    weak_transfer_mean=?, weak_transfer_count=?
                 WHERE action_id=?
                 """,
-                (int(tick), int(slot), sqlite3.Binary(anchors_np.tobytes()), spans_json, exog_blob, action_id),
+                (
+                    int(tick),
+                    int(slot),
+                    sqlite3.Binary(anchors_np.tobytes()),
+                    spans_json,
+                    exog_blob,
+                    None if weak_transfer_mean is None else float(weak_transfer_mean),
+                    int(weak_transfer_count),
+                    action_id,
+                ),
             )
         return slot
 
@@ -799,7 +1201,7 @@ class UnifiedExperienceArchive(nn.Module):
             return []
         rows = self.db.execute(
             """
-            SELECT action_id, port, context_bytes, receipt_spans_json
+            SELECT action_id, port, context_bytes, utterance_bytes, receipt_spans_json
             FROM commitments
             WHERE status='settled' AND receipt_spans_json IS NOT NULL
             ORDER BY emit_tick ASC
@@ -808,11 +1210,19 @@ class UnifiedExperienceArchive(nn.Module):
             (int(max_count),),
         ).fetchall()
         out = []
-        for aid, port, ctx_b, spans_j in rows:
+        for aid, port, ctx_b, utt_b, spans_j in rows:
             spans = json.loads(spans_j)
             rec_b = "\n".join(spans).encode("utf-8")
-            if ctx_b and rec_b:
-                out.append(dict(action_id=aid, port=str(port), context_bytes=bytes(ctx_b), receipt_bytes=rec_b))
+            if (ctx_b or utt_b) and rec_b:
+                out.append(
+                    dict(
+                        action_id=aid,
+                        port=str(port),
+                        context_bytes=bytes(ctx_b or b""),
+                        utterance_bytes=bytes(utt_b or b""),
+                        receipt_bytes=rec_b,
+                    )
+                )
         return out
 
     def begin_read_credit(self) -> None:
@@ -866,9 +1276,9 @@ class UnifiedExperienceArchive(nn.Module):
     ) -> tuple[torch.Tensor, dict]:
         """Mount constant-K historical/commitment anchors into `PastPresentField` (`M_{l,t}`).
 
-        Transports retained slots in `M_{l,t}` across event boundaries strictly by
-        `(slot_id, version)` identity, and initializes newly mounted slots from their
-        projected 4-tuple causal anchor values with condition-resonant preference bias.
+        G6: Strictly zero hardcoded settled/pending bonuses. Selection and preference bias
+        are driven solely by learned addressing score `s_theta(e_i, x_j)` (shared `encoder`
+        + `field.key` geometry) and calibrated signed transfer credit `read_credit_mean`.
         """
         k_slots = int(field.slots)
         elig = self.occupied.clone()
@@ -884,23 +1294,33 @@ class UnifiedExperienceArchive(nn.Module):
             field.preference.zero_()
             work_zero = torch.zeros_like(recurrent[..., physical_state_size:])
             return torch.cat((recurrent[..., :physical_state_size], work_zero), dim=-1), dict(
-                valid=0, retained=0, forced_mounted=False, top_similarity=0.0
+                valid=0,
+                retained=0,
+                forced_mounted=False,
+                top_similarity=0.0,
+                mounted_slots=[],
+                mounted_action_ids=[],
+                mounted_scores=[],
             )
 
         if query_feat is None:
-            q_lat = torch.zeros((1, encoder.out_features), device=device, dtype=self.source.dtype)
+            q_enc = torch.zeros((1, encoder.out_features), device=device, dtype=self.source.dtype)
         else:
-            q_lat = F.normalize(encoder(query_feat.reshape(1, self.width)), dim=-1)
-        keys_lat = F.normalize(encoder(self.source[occ_indices]), dim=-1)
-        sim = (q_lat @ keys_lat.T).squeeze(0)
+            q_enc = encoder(query_feat.reshape(1, self.width))
+        keys_enc = encoder(self.source[occ_indices])
+        q_key = F.normalize(field.key(q_enc), dim=-1)
+        k_key = F.normalize(field.key(keys_enc), dim=-1)
+        sim = (q_key @ k_key.T).squeeze(0)
         pref = self.read_credit_mean[occ_indices].tanh()
-        pending_bonus = self.is_pending[occ_indices].float() * 0.20
-        settled_causal_bonus = self.is_causal_settled[occ_indices].float() * 0.45
-        scores = 1.6 * sim + 0.30 * pref + pending_bonus + settled_causal_bonus
+        if owner is not None and hasattr(owner, "causal_head") and hasattr(owner.causal_head, "addressing_score"):
+            scores = owner.causal_head.addressing_score(sim, pref)
+        else:
+            scores = sim + pref
 
         order = torch.argsort(scores, descending=True, stable=True)
         chosen_occ = occ_indices[order[:k_slots]]
         chosen_sim = sim[order[:k_slots]]
+        chosen_scores = scores[order[:k_slots]]
 
         forced_mounted = False
         if (
@@ -909,13 +1329,21 @@ class UnifiedExperienceArchive(nn.Module):
             and bool(self.occupied[forced_slot].item())
         ):
             forced_t = torch.tensor([forced_slot], device=device, dtype=chosen_occ.dtype)
-            f_lat = F.normalize(encoder(self.source[forced_slot : forced_slot + 1]), dim=-1)
-            f_sim = (q_lat @ f_lat.T).reshape(1)
+            f_key = F.normalize(field.key(encoder(self.source[forced_slot : forced_slot + 1])), dim=-1)
+            f_sim = (q_key @ f_key.T).reshape(1)
+            f_pref = self.read_credit_mean[forced_slot : forced_slot + 1].tanh()
+            f_score = (
+                owner.causal_head.addressing_score(f_sim, f_pref)
+                if (owner is not None and hasattr(owner, "causal_head") and hasattr(owner.causal_head, "addressing_score"))
+                else (f_sim + f_pref)
+            )
             keep_mask = chosen_occ != forced_slot
             rest = chosen_occ[keep_mask][: max(0, k_slots - 1)]
             rest_sim = chosen_sim[keep_mask][: max(0, k_slots - 1)]
+            rest_scores = chosen_scores[keep_mask][: max(0, k_slots - 1)]
             chosen_occ = torch.cat((forced_t, rest), dim=0)
             chosen_sim = torch.cat((f_sim, rest_sim), dim=0)
+            chosen_scores = torch.cat((f_score, rest_scores), dim=0)
             forced_mounted = True
 
         n = int(chosen_occ.numel())
@@ -945,9 +1373,7 @@ class UnifiedExperienceArchive(nn.Module):
             field.anchors[3, :n].copy_(self.long_successor[chosen_occ])
         field.preference.zero_()
         if n > 0:
-            # Condition-resonant preference bias guides PastPresentField attention toward matching condition anchors
-            cond_pref = 1.75 * chosen_sim + 0.35 * self.read_credit_mean[chosen_occ].tanh()
-            field.preference[:n].copy_(cond_pref)
+            field.preference[:n].copy_(chosen_scores)
         field._decode_projection_cache = None
 
         layers, batch, _ = recurrent.shape
@@ -961,12 +1387,15 @@ class UnifiedExperienceArchive(nn.Module):
             new_work = carried_work * retained[None, None, :, None]
         next_recurrent = torch.cat((recurrent[..., :physical_state_size], new_work.flatten(2)), dim=-1)
 
+        mounted_list = slots[:n].detach().cpu().tolist()
         return next_recurrent, dict(
             valid=n,
             retained=int(retained.sum().item()),
             forced_mounted=forced_mounted,
             top_similarity=float(chosen_sim[0].item()) if n > 0 else 0.0,
-            mounted_slots=slots[:n].detach().cpu().tolist(),
+            mounted_slots=mounted_list,
+            mounted_action_ids=[self._slot_to_action.get(int(s)) for s in mounted_list],
+            mounted_scores=[float(x) for x in chosen_scores[:n].detach().cpu().tolist()],
         )
 
     @torch.no_grad()
@@ -995,14 +1424,13 @@ class UnifiedExperienceArchive(nn.Module):
         credit_scores = (
             self.read_credit_mean[idx].tanh()
             + 0.05 * self.read_credit_count[idx].float().log1p()
-            + 0.50 * self.is_causal_settled[idx].float()
         )
         if query_feat is not None and encoder is not None:
             q_lat = F.normalize(encoder(query_feat.reshape(1, self.width)), dim=-1)
             k_lat = F.normalize(encoder(self.source[idx]), dim=-1)
             sim = (q_lat @ k_lat.T).squeeze(0)
             half = max(1, max_count // 2)
-            near_pos = torch.argsort(sim + 0.4 * self.is_causal_settled[idx].float(), descending=True, stable=True)[:half]
+            near_pos = torch.argsort(sim, descending=True, stable=True)[:half]
             near_idx = idx[near_pos]
             glob_pos = torch.argsort(credit_scores, descending=True, stable=True)
             glob_idx = idx[glob_pos]

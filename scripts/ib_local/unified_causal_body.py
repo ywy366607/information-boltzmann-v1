@@ -36,6 +36,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import tempfile
 import uuid
 import weakref
@@ -153,6 +154,75 @@ def serialize_membrane_frame(kind: str, port: str, payload: bytes) -> bytes:
     del kind, port
     clean = payload.strip(b"\r\n")
     return clean + b"\n"
+
+
+def format_joint_condition(context_bytes: bytes, port: str, utterance_bytes: bytes = b"") -> bytes:
+    """G2: Explicitly condition on BOTH context and actual emitted UTF-8 utterance (never `ctx or utt`)."""
+    del port  # port identity enters continuously via learned `port_emb`
+    ctx = (context_bytes or b"").strip(b"\r\n")
+    utt = (utterance_bytes or b"").strip(b"\r\n")
+    if ctx and utt:
+        return ctx + b"\n" + utt
+    if ctx:
+        return ctx
+    if utt:
+        return utt
+    return b"."
+
+
+_STOPWORDS = {
+    "the", "and", "for", "with", "that", "this", "from", "into", "over", "under",
+    "where", "when", "what", "which", "while", "there", "their", "they", "them",
+    "have", "has", "had", "been", "were", "will", "would", "could", "should",
+    "about", "after", "before", "without", "because", "though", "although",
+    "every", "some", "other", "than", "then", "also", "just", "right", "back",
+}
+
+
+def extract_candidate_copy_spans(context_bytes: bytes, *, max_spans: int = 8) -> list[bytes]:
+    """Extract readable spans purely from recently observed UTF-8 text (§5.2.4.1).
+
+    Allows the young 30M body to point cheaply and accurately by directly selecting
+    and reproducing observed words, phrases, or arithmetic expressions across the
+    pure UTF-8 Membrane without any external candidate menu or task hints.
+    """
+    text = (context_bytes or b"").decode("utf-8", errors="ignore").strip()
+    if not text:
+        return []
+    candidates: list[str] = []
+    seen: set[str] = set()
+
+    def _add(span: str) -> None:
+        s = " ".join(span.strip().split())
+        if not s or len(s.encode("utf-8")) > 40:
+            return
+        key = s.lower()
+        if key not in seen:
+            seen.add(key)
+            candidates.append(s)
+
+    # 1. Arithmetic expressions if present in observed text
+    for m in re.finditer(r"[-+]?\d+(?:\.\d+)?(?:\s*[\+\-\*\/\%]\s*[-+]?\d+(?:\.\d+)?)+", text):
+        _add(m.group(0))
+
+    # 2. Recent salient English words & adjacent 2-word phrases (from end of context backward)
+    words = re.findall(r"[A-Za-z][A-Za-z0-9\-']{2,}", text)
+    salient_positions = [
+        (i, w) for i, w in enumerate(words) if w.lower() not in _STOPWORDS and len(w) >= 3
+    ]
+    # Add salient 2-word phrases and single words, prioritizing most recent observations
+    for idx, w in reversed(salient_positions):
+        if idx + 1 < len(words) and words[idx + 1].lower() not in _STOPWORDS:
+            _add(f"{w} {words[idx + 1]}")
+        _add(w)
+        if len(candidates) >= max_spans * 2:
+            break
+
+    # 3. CJK short spans if observed text contains Chinese characters
+    for m in re.finditer(r"[\u4e00-\u9fff]{2,8}", text):
+        _add(m.group(0))
+
+    return [c.encode("utf-8") for c in candidates[:max_spans]]
 
 
 def solve_preconditioned_constrained_revision(
@@ -365,14 +435,36 @@ class EndogenousCausalHead(nn.Module):
         # Learnable V_E receipt prototypes in 128D encoder latent space (SIGReg regularized)
         self.receipt_prototypes = nn.Parameter(torch.randn(v_receipt_codebook, latent_dim) * 0.25)
 
-        # Calibration residual v_psi for soft-Bellman potential psi(S_t, r)
-        self.psi_calib = nn.Sequential(
-            nn.Linear(joint_dim, d_tension),
+        # Learned expected gross transfer network G_hat(s, r) -> psi = G_hat - C_full (G1/G5).
+        # `mi_disagreement`, `tension_norm`, and `m_perp` enter strictly as FEATURES, never hardcoded rewards!
+        psi_in_dim = joint_dim + 3
+        self.psi_net = nn.Sequential(
+            nn.Linear(psi_in_dim, d_tension),
             nn.SiLU(),
             nn.Linear(d_tension, 1),
         )
-        nn.init.zeros_(self.psi_calib[-1].weight)
-        nn.init.zeros_(self.psi_calib[-1].bias)
+        nn.init.zeros_(self.psi_net[-1].weight)
+        nn.init.zeros_(self.psi_net[-1].bias)
+
+        # Learned signed transfer addressing parameters s_theta(e_i, x_j) (G6, zero hardcoded slot bonus)
+        self.addr_sim_scale = nn.Parameter(torch.tensor(1.0))
+        self.addr_pref_scale = nn.Parameter(torch.tensor(0.5))
+        self.addr_bias = nn.Parameter(torch.tensor(0.0))
+
+        # Unified dual internal expression path parameters (§5.2.4.1):
+        # Induces single mixture p_0(ell | X, r) = alpha * p_copy + (1 - alpha) * p_gen
+        self.copy_gate = nn.Linear(joint_dim, 1)
+        nn.init.zeros_(self.copy_gate.weight)
+        nn.init.zeros_(self.copy_gate.bias)  # starts neutral alpha = 0.5
+        self.copy_query_proj = nn.Linear(joint_dim, d_model, bias=False)
+        nn.init.orthogonal_(self.copy_query_proj.weight, gain=0.8)
+
+        # Soft-Bellman & 3-tier compute metabolism telemetry (G5 honest reporting)
+        self._sb_residuals: list[float] = []
+        self._sb_tail_masses: list[float] = []
+        self._lookahead_opportunities: int = 0
+        self._lookahead_triggers: int = 0
+        self._lookahead_approx_errors: list[float] = []
 
         # Orthogonal symmetry-breaking initialization across the K_H mode predictors
         with torch.no_grad():
@@ -451,6 +543,47 @@ class EndogenousCausalHead(nn.Module):
         self._reentry_hops_max += self.m_hops
         return z
 
+    def addressing_score(self, sim: torch.Tensor, pref: torch.Tensor) -> torch.Tensor:
+        """G6: Learned signed cross-situation transfer predictor s_theta(e_i, x_j)."""
+        return self.addr_sim_scale * sim + self.addr_pref_scale * pref + self.addr_bias
+
+    def copy_mixture_alpha(self, joint: torch.Tensor) -> torch.Tensor:
+        """Mixing probability alpha(X, r) in (0, 1) for unified p_0 = alpha * p_copy + (1 - alpha) * p_gen."""
+        return torch.sigmoid(self.copy_gate(joint)).squeeze(-1)
+
+    def score_copy_spans(self, joint: torch.Tensor, span_feats: torch.Tensor) -> torch.Tensor:
+        """Induce normalized span distribution p_copy(ell | X, r) over recently observed text spans."""
+        q = F.normalize(self.copy_query_proj(joint), dim=-1)  # [1, d]
+        k = F.normalize(span_feats, dim=-1)  # [M, d]
+        logits = (q @ k.T).squeeze(0) * 3.0  # [M]
+        return logits
+
+    def potential_telemetry(self) -> dict:
+        """Honest G5 telemetry: soft-Bellman residual, tail mass, and Tier-2 lookahead error bound."""
+        opps = max(1, self._lookahead_opportunities)
+        return dict(
+            method_name="potential_guided_approximate_generation",
+            soft_bellman_updates=len(self._sb_residuals),
+            soft_bellman_residual_mean=(
+                sum(self._sb_residuals) / len(self._sb_residuals) if self._sb_residuals else None
+            ),
+            soft_bellman_tail_mass_mean=(
+                sum(self._sb_tail_masses) / len(self._sb_tail_masses) if self._sb_tail_masses else None
+            ),
+            lookahead_opportunities=self._lookahead_opportunities,
+            lookahead_triggers=self._lookahead_triggers,
+            lookahead_trigger_rate=self._lookahead_triggers / float(opps),
+            lookahead_approx_error_samples=len(self._lookahead_approx_errors),
+            lookahead_approx_error_mean=(
+                sum(self._lookahead_approx_errors) / len(self._lookahead_approx_errors)
+                if self._lookahead_approx_errors
+                else None
+            ),
+            lookahead_approx_error_max=(
+                max(self._lookahead_approx_errors) if self._lookahead_approx_errors else None
+            ),
+        )
+
     def evaluate_modes_and_potential(
         self,
         h_feat: torch.Tensor,
@@ -459,11 +592,12 @@ class EndogenousCausalHead(nn.Module):
         u_tension: torch.Tensor,
         port: str,
         full_cost: float,
-        *,
-        unexplored_mass: float = 0.0,
     ) -> dict[str, torch.Tensor]:
         """Compute `pi_k`, `V2/V8` sub-probability `p_modes` + unresolved sink mass `m_perp`,
-        exact JS mutual information `I(H; Z_E)`, and calibrated potential `psi(S_t, r)`.
+        exact JS mutual information `I(H; Z_E)`, and learned expected net transfer potential `psi(S_t, r)`.
+
+        G1/G5: `mi`, `tension_norm`, and `m_perp` enter strictly as feature inputs to `psi_net`
+        (which predicts expected gross transfer `G_hat`), NEVER as hardcoded additive rewards.
         """
         bsz = h_feat.shape[0]
         u_exp = u_tension.expand(bsz, -1)
@@ -487,13 +621,16 @@ class EndogenousCausalHead(nn.Module):
         h_cond = -(p_full_modes.clamp_min(1e-12) * p_full_modes.clamp_min(1e-12).log()).sum(dim=-1)
         mi_disagreement = (h_mix - (pi * h_cond).sum(dim=-1)).clamp_min(0.0)  # [B]
 
-        # Tension + V2/V8 explicit unresolved partiality + V11 port exploration bonus
-        tension_drive = torch.tanh(u_exp.norm(dim=-1))
-        v_cal = self.psi_calib(joint).squeeze(-1)
-        explore_bonus = 0.08 * float(max(0.0, min(1.0, unexplored_mass)))
-        psi = mi_disagreement * (1.0 + 1.5 * tension_drive) + 0.30 * m_perp + explore_bonus + v_cal - float(full_cost)
+        tension_norm = torch.tanh(u_exp.norm(dim=-1))
+        psi_feats = torch.cat(
+            (joint, mi_disagreement.unsqueeze(-1), tension_norm.unsqueeze(-1), m_perp.unsqueeze(-1)),
+            dim=-1,
+        )
+        expected_gross_transfer = self.psi_net(psi_feats).squeeze(-1)
+        psi = expected_gross_transfer - float(full_cost)
         return dict(
             z_causal=z_causal,
+            joint=joint,
             pi=pi,
             p_full_modes=p_full_modes,
             p_modes=p_modes,
@@ -502,7 +639,7 @@ class EndogenousCausalHead(nn.Module):
             m_perp=m_perp,
             m_perp_modes=m_perp_modes,
             mi=mi_disagreement,
-            v_cal=v_cal,
+            expected_gross_transfer=expected_gross_transfer,
             psi=psi,
         )
 
@@ -552,6 +689,9 @@ class UnifiedCausalBody(nn.Module):
         protect_layers: int = 4,
         protect_max_rank: int = 8,
         revision_b_max: float = 0.6,
+        exploration_budget: float = 0.22,
+        init_seed: int | None = None,
+        shared_addon_state: dict | None = None,
         source_meta: dict | None = None,
     ):
         super().__init__()
@@ -570,6 +710,7 @@ class UnifiedCausalBody(nn.Module):
         self.protect_layers = min(int(protect_layers), len(self.body.base.layers))
         self.protect_max_rank = int(protect_max_rank)
         self.revision_b_max = float(revision_b_max)
+        self.exploration_budget = float(exploration_budget)
         self.source_meta = dict(source_meta or {})
 
         device = next(self.body.parameters()).device
@@ -581,10 +722,19 @@ class UnifiedCausalBody(nn.Module):
             "u_tension",
             torch.zeros((1, self.causal_head.d_tension), device=device, dtype=dtype),
         )
-        self.register_buffer(
-            "sigreg_directions",
-            F.normalize(torch.randn(self.encoder.out_features, 32, device=device, dtype=dtype), dim=0),
-        )
+        if shared_addon_state is not None and "sigreg_directions" in shared_addon_state:
+            sig_dirs = shared_addon_state["sigreg_directions"].detach().to(device=device, dtype=dtype).clone()
+        elif init_seed is not None:
+            gen = torch.Generator(device="cpu").manual_seed(int(init_seed) + 997)
+            sig_dirs = F.normalize(torch.randn(self.encoder.out_features, 32, generator=gen, dtype=dtype), dim=0).to(device)
+        else:
+            sig_dirs = F.normalize(torch.randn(self.encoder.out_features, 32, device=device, dtype=dtype), dim=0)
+        self.register_buffer("sigreg_directions", sig_dirs)
+        if shared_addon_state is not None and "causal_head" in shared_addon_state:
+            self.causal_head.load_state_dict(
+                {k: v.detach().to(device=device, dtype=dtype).clone() for k, v in shared_addon_state["causal_head"].items()},
+                strict=True,
+            )
 
         # Diagonal curvature preconditioner for fast-state constrained revision (Eq. 5)
         fast_numel = self._extract_fast_slice(self.recurrent).numel()
@@ -597,10 +747,9 @@ class UnifiedCausalBody(nn.Module):
         self._last_final_hidden: torch.Tensor | None = None
         self.body.base.final_norm.register_forward_hook(self._capture_final_hidden)
 
-        # Multi-timescale optimizer matching §1.1 & §1.5:
-        # 1) slow anchored language backbone + encoder (`lr * 0.05`) preserves 16025 fluency & coordinate frame;
-        # 2) medium PastPresentField co-evolution (`lr * 1.0`) bridges archive to language;
-        # 3) fast EndogenousCausalHead (`lr * 3.0`) specializes K_H modes, prototypes, psi, and bilinear R_CL.
+        # G7: Balanced multi-timescale co-evolution (7.5x instead of 60x head-heavy split):
+        # native GDN backbone + encoder genuinely co-evolve alongside PastPresentField and causal_head,
+        # safeguarded by protected continuations & verified `p_rich -> p_native` distillation.
         coev_ids = (
             {id(p) for p in self.body.coevolution.parameters()}
             if hasattr(self.body, "coevolution") and self.body.coevolution is not None
@@ -610,18 +759,22 @@ class UnifiedCausalBody(nn.Module):
         coev_medium = [p for p in self.body.parameters() if id(p) in coev_ids]
         self.optimizer = torch.optim.AdamW(
             [
-                {"params": backbone_slow, "lr": lr * 0.05},
-                {"params": coev_medium, "lr": lr * 1.0},
-                {"params": list(self.causal_head.parameters()), "lr": lr * 3.0},
+                {"params": backbone_slow, "lr": lr * 0.08},
+                {"params": coev_medium, "lr": lr * 0.60},
+                {"params": list(self.causal_head.parameters()), "lr": lr * 1.20},
             ],
             weight_decay=1e-4,
         )
 
-        # Telemetry & full-cost metabolic ledger
+        # Telemetry & physical cost ledger (unbundled per G9)
         self.tick: int = 0
         self.updates: int = 0
         self.bytes_digested: int = 0
         self.full_cost_spent: float = 0.0
+        self.external_port_calls: int = 0
+        self.external_api_latency_sec: float = 0.0
+        self.distillations_done: int = 0
+        self.calibrations_done: int = 0
         self._table_pending_byte: int = (
             int(source_meta["pending_byte"])
             if source_meta and "pending_byte" in source_meta
@@ -631,6 +784,25 @@ class UnifiedCausalBody(nn.Module):
         self.last_episode_obs_bytes: bytes = b""
         self.last_boundary_feat: torch.Tensor = torch.zeros(self.body.base.d, device=device, dtype=dtype)
         self.clean_probe_carry: torch.Tensor = self.recurrent.detach().clone()
+
+    def export_addon_state(self) -> dict:
+        """Export newly initialized head & SIGReg state for G8 bit-identical arm sharing."""
+        return dict(
+            causal_head={k: v.detach().cpu().clone() for k, v in self.causal_head.state_dict().items()},
+            sigreg_directions=self.sigreg_directions.detach().cpu().clone(),
+        )
+
+    def initial_state_hash(self) -> str:
+        """G8: Deterministic SHA-256 over all parameters, recurrent carry, and SIGReg buffers."""
+        h = hashlib.sha256()
+        for name, param in sorted(self.named_parameters(), key=lambda kv: kv[0]):
+            h.update(name.encode("utf-8"))
+            h.update(param.detach().cpu().contiguous().numpy().tobytes())
+        for name in ("recurrent", "sigreg_directions", "u_tension"):
+            buf = getattr(self, name)
+            h.update(name.encode("utf-8"))
+            h.update(buf.detach().cpu().contiguous().numpy().tobytes())
+        return h.hexdigest()
 
     def _capture_final_hidden(self, _module, _inputs, output):
         self._last_final_hidden = output
@@ -656,6 +828,8 @@ class UnifiedCausalBody(nn.Module):
         lr: float = 2e-4,
         chunk_bytes: int = 256,
         port_costs: dict[str, float] | None = None,
+        init_seed: int = 16025,
+        shared_addon_state: dict | None = None,
     ) -> "UnifiedCausalBody":
         """Cleanly inherit 16025 continuous hybrid substrate, stripping exoskeleton & BFSS/P/thermostat."""
         checkpoint_path = Path(checkpoint_path)
@@ -722,12 +896,18 @@ class UnifiedCausalBody(nn.Module):
             db_path=archive_db_path,
         )
 
-        causal_head = EndogenousCausalHead(
-            d_model=backbone_cfg["d"],
-            latent_dim=nb["latent_dim"],
-            heads=backbone_cfg["heads"],
-            coev_rank=coev_cfg["rank"],
-        )
+        # G8: Deterministic initialization of new head parameters so arms start from identical state
+        cpu_rng_state = torch.get_rng_state()
+        torch.manual_seed(int(init_seed))
+        try:
+            causal_head = EndogenousCausalHead(
+                d_model=backbone_cfg["d"],
+                latent_dim=nb["latent_dim"],
+                heads=backbone_cfg["heads"],
+                coev_rank=coev_cfg["rank"],
+            )
+        finally:
+            torch.set_rng_state(cpu_rng_state)
 
         dev = torch.device(device)
         table_gdn = table_gdn.to(dev)
@@ -769,6 +949,8 @@ class UnifiedCausalBody(nn.Module):
             lr=lr,
             chunk_bytes=chunk_bytes,
             port_costs=port_costs,
+            init_seed=init_seed,
+            shared_addon_state=shared_addon_state,
             source_meta=meta,
         )
         # Advance TableGDN on the single pending boundary byte using exact pre-pending table history
@@ -935,24 +1117,34 @@ class UnifiedCausalBody(nn.Module):
         self.fast_table.history = hist
         self._table_pending_byte = int(seq[-1])
 
-    def _recalled_field_anchor(self) -> torch.Tensor:
-        """Read condition-weighted realized anchor (`long_successor`) directly from mounted `PastPresentField`.
+    def _recalled_field_anchor(self, query_feat: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+        """Read realized anchor (`long_successor`) from mounted `PastPresentField` using learned `s_theta(e_i, x_j)`.
 
-        Prioritizes genuinely settled causal commitments (`is_causal_settled`) over calm background book slots
-        so recalled anchors align both latent consequence prediction and conditional language decoding.
+        G6: Strictly zero hardcoded settled-slot bias (`+2.5` removed).
+        G7: When `query_feat` is provided under grad, computes addressing scores differentiably through
+        `encoder` -> `field.key` -> `causal_head.addressing_score` so real conditional NLL and signed
+        transfer Huber loss both shape addressing geometry without target leakage.
         """
         field = self.body.coevolution
-        if not bool(field.valid.any().item()):
-            return torch.zeros((1, self.body.base.d), device=self.device, dtype=self.recurrent.dtype)
-        mounted_slots = field.slots_id.clamp(0, self.archive.capacity - 1)
-        settled_mask = field.valid & self.archive.is_causal_settled[mounted_slots]
-        logits = field.preference.masked_fill(~field.valid, -1e4) * 3.0
-        if bool(settled_mask.any().item()):
-            logits = logits + settled_mask.to(logits.dtype) * 2.5
+        if not bool(field.valid.any().item()) or float(field.enabled.item()) <= 0.0:
+            zero_a = torch.zeros((1, self.body.base.d), device=self.device, dtype=self.recurrent.dtype)
+            zero_s = torch.zeros((field.slots,), device=self.device, dtype=self.recurrent.dtype)
+            return zero_a, zero_s
+        if query_feat is not None:
+            q_key = F.normalize(field.key(self.encoder(query_feat.reshape(1, self.body.base.d))), dim=-1)
+            k_key = F.normalize(field.key(self.encoder(field.anchors[0].detach())), dim=-1)
+            sim = (q_key @ k_key.T).squeeze(0)  # [slots]
+            mounted_slots = field.slots_id.clamp(0, self.archive.capacity - 1)
+            pref = self.archive.read_credit_mean[mounted_slots].detach().tanh()
+            slot_scores = self.causal_head.addressing_score(sim, pref)
+        else:
+            slot_scores = field.preference
+        logits = slot_scores.masked_fill(~field.valid, -1e4)
         weights = torch.softmax(logits, dim=0)
         weights = weights * field.valid.to(weights.dtype)
         weights = weights / weights.sum().clamp_min(1e-8)
-        return (weights[:, None] * field.anchors[3]).sum(dim=0, keepdim=True)
+        recalled = (weights[:, None] * field.anchors[3].detach()).sum(dim=0, keepdim=True)
+        return recalled, slot_scores
 
     @torch.no_grad()
     def _advance_bytes_no_grad(
@@ -1057,129 +1249,234 @@ class UnifiedCausalBody(nn.Module):
         target_bytes: bytes,
         *,
         port: str = "mother",
+        utterance_bytes: bytes = b"",
         base_state: torch.Tensor | None = None,
         use_checkpoint: bool = True,
         exclude_slot: int | None = None,
+        use_rich_path: bool = True,
+        return_logits: bool = False,
+        remount_workset: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor, dict]:
         """Unified Eq. (1) cross-fiber forward operator (`R_LL + R_LC + R_CC + R_CL` + `M_{l,t}` reactivation).
 
-        1. Comprehends `condition_bytes` cleanly into `(state_cond, h_cond)`;
-        2. Mounts condition-resonant settled 4-tuple anchors into `PastPresentField` `M_{l,t}`;
-        3. Runs `M_hop` associative+co-evolution re-entry (`R_CC`) & `K_H` modal expectation `expected_lat`;
-        4. Scores `target_bytes` via `TableGDN` + `R_CL(z_causal, expected_lat)` over shared `decoder.weight`.
+        - G2: Explicitly conditions on joint `(condition_bytes, port, utterance_bytes)`.
+        - G7: Selectively preserves gradient flow through condition comprehension -> `h_cond` ->
+          differentiable addressing `s_theta` -> `recalled_feat` -> `R_CL` (inside `< 3 GB` VRAM via
+          `grad_checkpoint`) while keeping discrete slot selection and counterfactual measurements isolated.
+        - §5.2.3: Setting `use_rich_path=False` runs pure native GDN (`field.enabled = 0`, no `R_CL`)
+          for exact `p_native(Y | x)` evaluation and `Delta_dependence = L_native - L_rich`.
         """
-        cond_clean = condition_bytes.strip(b"\r\n") or b"."
+        cond_clean = format_joint_condition(condition_bytes, port, utterance_bytes)
         tgt_wire = (target_bytes.strip(b"\r\n") or b".") + b"\n"
         state0 = self.clean_probe_carry.detach().clone() if base_state is None else base_state.detach().clone()
+        field = self.body.coevolution
+        orig_enabled_buf = field._buffers["enabled"]
 
-        # 1. Comprehend condition bytes (read-only table, centered span-pooled representation)
-        with torch.no_grad():
+        def _bind_field_buffers(snap_dict: dict[str, torch.Tensor]) -> None:
+            for k, v in snap_dict.items():
+                field._buffers[k] = v
+            field._decode_projection_cache = None
+
+        try:
+            # 1. Comprehend joint condition bytes (G7: differentiable via grad_checkpoint, zero in-place buffer mutation!)
+            cond_bufs = dict(
+                slots_id=field.slots_id.detach().clone(),
+                versions=field.versions.detach().clone(),
+                valid=torch.zeros_like(field.valid),
+                anchors=torch.zeros_like(field.anchors),
+                preference=torch.zeros_like(field.preference),
+                enabled=orig_enabled_buf.new_zeros(()),
+            )
             tlp_c, hist_after_cond = self._query_fast_table_readonly(cond_clean)
             ids_c = torch.tensor(list(cond_clean), dtype=torch.long, device=self.device).unsqueeze(0)
             st_c = state0
-            h_sum = torch.zeros(self.body.base.d, device=self.device, dtype=state0.dtype)
+            h_sum = state0.new_zeros((self.body.base.d,))
             h_cnt = 0
+
+            def run_cond_block(b_ids, b_tlp, b_state):
+                prev_rc = self.archive._read_credit_active
+                saved_now = {k: field._buffers[k] for k in cond_bufs}
+                self.archive._read_credit_active = False
+                _bind_field_buffers(cond_bufs)
+                try:
+                    _, nxt_s, _ = self.body.predict(b_ids, b_state, b_tlp, decode=True)
+                    h_seq = self._last_final_hidden
+                    self._last_final_hidden = None
+                    h_blk_sum = h_seq[0].sum(dim=0) if h_seq is not None else b_state.new_zeros((self.body.base.d,))
+                    return nxt_s, h_blk_sum
+                finally:
+                    self.archive._read_credit_active = prev_rc
+                    _bind_field_buffers(saved_now)
+
             for start in range(0, ids_c.shape[1], self.chunk_bytes):
                 end = min(ids_c.shape[1], start + self.chunk_bytes)
-                _, st_c, _ = self.body.predict(
-                    ids_c[:, start:end], st_c, tlp_c[:, start:end], decode=True
-                )
-                if self._last_final_hidden is not None:
-                    h_blk = self._last_final_hidden[0].detach()
-                    h_sum.add_(h_blk.sum(dim=0))
-                    h_cnt += int(h_blk.shape[0])
-                    self._last_final_hidden = None
+                b_ids = ids_c[:, start:end]
+                b_tlp = tlp_c[:, start:end]
+                if use_checkpoint and torch.is_grad_enabled():
+                    st_c, h_blk_sum = grad_checkpoint(
+                        run_cond_block, b_ids, b_tlp, st_c, use_reentrant=False
+                    )
+                else:
+                    st_c, h_blk_sum = run_cond_block(b_ids, b_tlp, st_c)
+                h_sum = h_sum + h_blk_sum
+                h_cnt += end - start
+
             h_cond = (
-                self._center_span_feat(h_sum / float(h_cnt)).detach().clone()
+                self._center_span_feat(h_sum / float(h_cnt))
                 if h_cnt > 0
                 else self.last_boundary_feat.detach().clone()
             )
 
-            # 2. Reactivate top-K condition-resonant settled anchors into PastPresentField M_{l,t}
-            st_mounted, mount_diag = self.archive.mount_workset(
-                self.body.coevolution,
-                st_c,
-                self.physical_layer_state_size,
-                self.encoder,
-                h_cond,
-                exclude_pending=True,
-                exclude_slot=exclude_slot,
-                owner=self,
+            # 2. Reactivate top-K anchors into fresh PastPresentField buffers (never mutating saved autograd tensors!)
+            _bind_field_buffers(
+                dict(
+                    slots_id=field.slots_id.detach().clone(),
+                    versions=field.versions.detach().clone(),
+                    valid=field.valid.detach().clone(),
+                    anchors=field.anchors.detach().clone(),
+                    preference=field.preference.detach().clone(),
+                    enabled=orig_enabled_buf.new_ones(()) if use_rich_path else orig_enabled_buf.new_zeros(()),
+                )
             )
-
-        # 3. Multi-hop associative + co-evolution re-entry (R_CC) & modal consequence expectation + recalled anchor
-        s_m, m_w = self._top_state_views(st_mounted)
-        port_cost = self.port_costs.get(port, 0.1)
-        ev_modes = self.causal_head.evaluate_modes_and_potential(
-            h_cond.unsqueeze(0), s_m, m_w, self.u_tension.detach(), port, port_cost
-        )
-        z_causal = ev_modes["z_causal"]  # [1, d]
-        p_known_norm = ev_modes["p_mix"] / ev_modes["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
-        expected_lat = p_known_norm @ self.causal_head.receipt_prototypes  # [1, 128]
-        recalled_feat = self._recalled_field_anchor().detach()  # [1, d]
-
-        # 4. Score target bytes starting from the single boundary newline `\n` with bilinear R_CL modulation
-        seq_in = b"\n" + tgt_wire[:-1]
-        tlp_t, _ = self._query_fast_table_readonly(seq_in, history_override=hist_after_cond)
-        ids_t = torch.tensor(list(seq_in), dtype=torch.long, device=self.device).unsqueeze(0)
-        lbls_t = torch.tensor(list(tgt_wire), dtype=torch.long, device=self.device).unsqueeze(0)
-
-        carry = st_mounted
-        total_loss = carry.new_zeros(())
-        h_tgt_sum = h_cond.new_zeros((self.body.base.d,))
-        h_tgt_cnt = 0
-
-        def run_tgt_block(b_ids, b_lbls, b_tlp, b_state, z_c, e_l, r_f):
-            logits, nxt_state, _ = self.body.predict(b_ids, b_state, b_tlp, decode=True)
-            h_seq = self._last_final_hidden
-            self._last_final_hidden = None
-            if h_seq is not None:
-                delta_h = self.causal_head.project_causal_to_language(h_seq, z_c, e_l, r_f)
-                logits = logits + F.linear(delta_h, self.body.base.decoder.weight)
-                h_pool = h_seq[0].mean(dim=0)
-            else:
-                h_pool = logits[0, -1, : self.body.base.d]
-            ce = F.cross_entropy(logits.flatten(0, 1), b_lbls.flatten(), reduction="sum")
-            return ce, nxt_state, h_pool
-
-        for start in range(0, ids_t.shape[1], self.chunk_bytes):
-            end = min(ids_t.shape[1], start + self.chunk_bytes)
-            b_ids = ids_t[:, start:end]
-            b_lbls = lbls_t[:, start:end]
-            b_tlp = tlp_t[:, start:end]
-            if use_checkpoint and torch.is_grad_enabled():
-                ce, carry, h_blk_mean = grad_checkpoint(
-                    run_tgt_block,
-                    b_ids,
-                    b_lbls,
-                    b_tlp,
-                    carry,
-                    z_causal,
-                    expected_lat,
-                    recalled_feat,
-                    use_reentrant=False,
+            if use_rich_path and remount_workset:
+                with torch.no_grad():
+                    st_mounted, mount_diag = self.archive.mount_workset(
+                        field,
+                        st_c.detach(),
+                        self.physical_layer_state_size,
+                        self.encoder,
+                        h_cond.detach(),
+                        exclude_pending=True,
+                        exclude_slot=exclude_slot,
+                        owner=self,
+                    )
+                # Preserve gradient flow through the physical recurrent state st_c while carrying mounted workset
+                st_mounted = torch.cat(
+                    (
+                        st_c[..., : self.physical_layer_state_size],
+                        st_mounted[..., self.physical_layer_state_size:].detach(),
+                    ),
+                    dim=-1,
                 )
             else:
-                ce, carry, h_blk_mean = run_tgt_block(
-                    b_ids, b_lbls, b_tlp, carry, z_causal, expected_lat, recalled_feat
+                st_mounted = st_c
+                mount_diag = dict(
+                    valid=int(field.valid.sum().item()) if use_rich_path else 0,
+                    retained=0,
+                    forced_mounted=False,
+                    top_similarity=0.0,
+                    mounted_slots=field.slots_id[field.valid].detach().cpu().tolist() if use_rich_path else [],
+                    mounted_action_ids=[],
+                    mounted_scores=[],
                 )
-            total_loss = total_loss + ce
-            blk_len = end - start
-            h_tgt_sum = h_tgt_sum + h_blk_mean * float(blk_len)
-            h_tgt_cnt += blk_len
 
-        h_tgt_end = self._center_span_feat(h_tgt_sum / max(1.0, float(h_tgt_cnt)))
-        return (
-            total_loss / max(1, len(tgt_wire)),
-            h_tgt_end,
-            dict(
+            # 3. Multi-hop associative + co-evolution re-entry (R_CC) & differentiable addressing recall
+            if use_rich_path:
+                s_m, m_w = self._top_state_views(st_mounted)
+                port_cost = self.port_costs.get(port, 0.1)
+                ev_modes = self.causal_head.evaluate_modes_and_potential(
+                    h_cond.unsqueeze(0), s_m, m_w, self.u_tension.detach(), port, port_cost
+                )
+                z_causal = ev_modes["z_causal"]  # [1, d]
+                p_known_norm = ev_modes["p_mix"] / ev_modes["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
+                expected_lat = p_known_norm @ self.causal_head.receipt_prototypes  # [1, 128]
+                recalled_feat, slot_scores = self._recalled_field_anchor(query_feat=h_cond)
+            else:
+                ev_modes = None
+                z_causal = h_cond.new_zeros((1, self.causal_head.d_model))
+                expected_lat = h_cond.new_zeros((1, self.causal_head.latent_dim))
+                recalled_feat = h_cond.new_zeros((1, self.body.base.d))
+                slot_scores = h_cond.new_zeros((field.slots,))
+
+            # 4. Score target bytes starting from the single boundary newline `\n`
+            tgt_bufs = dict(
+                slots_id=field.slots_id.detach().clone(),
+                versions=field.versions.detach().clone(),
+                valid=field.valid.detach().clone(),
+                anchors=field.anchors.detach().clone(),
+                preference=field.preference.detach().clone(),
+                enabled=field._buffers["enabled"].detach().clone(),
+            )
+            seq_in = b"\n" + tgt_wire[:-1]
+            tlp_t, _ = self._query_fast_table_readonly(seq_in, history_override=hist_after_cond)
+            ids_t = torch.tensor(list(seq_in), dtype=torch.long, device=self.device).unsqueeze(0)
+            lbls_t = torch.tensor(list(tgt_wire), dtype=torch.long, device=self.device).unsqueeze(0)
+
+            carry = st_mounted
+            total_loss = carry.new_zeros(())
+            h_tgt_sum = h_cond.new_zeros((self.body.base.d,))
+            h_tgt_cnt = 0
+            logits_chunks: list[torch.Tensor] = []
+
+            def run_tgt_block(b_ids, b_lbls, b_tlp, b_state, z_c, e_l, r_f):
+                saved_now = {k: field._buffers[k] for k in tgt_bufs}
+                _bind_field_buffers(tgt_bufs)
+                try:
+                    logits, nxt_state, _ = self.body.predict(b_ids, b_state, b_tlp, decode=True)
+                    h_seq = self._last_final_hidden
+                    self._last_final_hidden = None
+                    if h_seq is not None:
+                        if use_rich_path:
+                            delta_h = self.causal_head.project_causal_to_language(h_seq, z_c, e_l, r_f)
+                            logits = logits + F.linear(delta_h, self.body.base.decoder.weight)
+                        h_pool = h_seq[0].mean(dim=0)
+                    else:
+                        h_pool = logits[0, -1, : self.body.base.d]
+                    ce = F.cross_entropy(logits.flatten(0, 1), b_lbls.flatten(), reduction="sum")
+                    if return_logits:
+                        return ce, nxt_state, h_pool, logits
+                    return ce, nxt_state, h_pool
+                finally:
+                    _bind_field_buffers(saved_now)
+
+            for start in range(0, ids_t.shape[1], self.chunk_bytes):
+                end = min(ids_t.shape[1], start + self.chunk_bytes)
+                b_ids = ids_t[:, start:end]
+                b_lbls = lbls_t[:, start:end]
+                b_tlp = tlp_t[:, start:end]
+                if use_checkpoint and torch.is_grad_enabled() and not return_logits:
+                    ce, carry, h_blk_mean = grad_checkpoint(
+                        run_tgt_block,
+                        b_ids,
+                        b_lbls,
+                        b_tlp,
+                        carry,
+                        z_causal,
+                        expected_lat,
+                        recalled_feat,
+                        use_reentrant=False,
+                    )
+                else:
+                    out_blk = run_tgt_block(
+                        b_ids, b_lbls, b_tlp, carry, z_causal, expected_lat, recalled_feat
+                    )
+                    if return_logits:
+                        ce, carry, h_blk_mean, lg_blk = out_blk
+                        logits_chunks.append(lg_blk)
+                    else:
+                        ce, carry, h_blk_mean = out_blk
+                total_loss = total_loss + ce
+                blk_len = end - start
+                h_tgt_sum = h_tgt_sum + h_blk_mean * float(blk_len)
+                h_tgt_cnt += blk_len
+
+            h_tgt_end = self._center_span_feat(h_tgt_sum / max(1.0, float(h_tgt_cnt)))
+            diag_out = dict(
                 ev_modes=ev_modes,
                 h_cond=h_cond,
                 mount_diag=mount_diag,
                 expected_lat=expected_lat,
                 recalled_feat=recalled_feat,
-            ),
-        )
+                slot_scores=slot_scores,
+                joint_condition_bytes=cond_clean,
+                use_rich_path=use_rich_path,
+            )
+            if return_logits:
+                diag_out["logits"] = torch.cat(logits_chunks, dim=1) if logits_chunks else None
+            return total_loss / max(1, len(tgt_wire)), h_tgt_end, diag_out
+        finally:
+            field._buffers["enabled"] = orig_enabled_buf
+            field._decode_projection_cache = None
 
     @torch.no_grad()
     def step_idle(self, idle_event: MembraneIdle) -> dict:
@@ -1266,7 +1563,13 @@ class UnifiedCausalBody(nn.Module):
 
         nll_val = None
         read_credit_diag = dict(applied_slots=0, mean_read_credit_signal=0.0)
+        slot_transfers: list[dict] = []
         if learn and len(raw) >= 4:
+            if len(prev_obs) >= 4:
+                # Stage 3: Measure exact paired slot-off transfer of mounted settled slots BEFORE updating!
+                slot_transfers = self.measure_paired_slot_transfer(
+                    prev_obs, obs.payload, port=obs.port, max_probe_slots=1
+                )
             self.optimizer.zero_grad(set_to_none=True)
             self.archive.begin_read_credit()
             ctx = (
@@ -1276,12 +1579,14 @@ class UnifiedCausalBody(nn.Module):
             )
             with ctx:
                 if len(prev_obs) >= 4:
-                    # Identical unified conditional operator on adjacent passive observations (fair passive counterfactual!)
-                    ce_loss, h_end, _ = self.conditional_nll_loss(
+                    # Identical unified conditional operator on adjacent passive observations
+                    ce_loss, h_end, cond_diag = self.conditional_nll_loss(
                         prev_obs, obs.payload, port=obs.port, use_checkpoint=True
                     )
+                    transfer_addr_loss = self._addressing_transfer_loss(cond_diag, slot_transfers)
                 else:
                     ce_loss, _, h_end = self.sequence_nll_loss(raw[:2], raw[2:], use_checkpoint=True)
+                    transfer_addr_loss = ce_loss.new_zeros(())
                 # Regularize encoder + receipt prototypes via SIGReg to prevent representation collapse
                 z_cur = self.encoder(h_end.unsqueeze(0))
                 z_protos = self.causal_head.receipt_prototypes
@@ -1291,7 +1596,7 @@ class UnifiedCausalBody(nn.Module):
                     self.archive.history_valid,
                     self.sigreg_directions,
                 )
-                total = ce_loss + 0.002 * sig_loss
+                total = ce_loss + 0.30 * transfer_addr_loss + 0.002 * sig_loss
                 total.backward()
             read_credit_diag = self.archive.settle_read_credit()
             torch.nn.utils.clip_grad_norm_(self.parameters(), 1.0)
@@ -1299,6 +1604,8 @@ class UnifiedCausalBody(nn.Module):
             self.optimizer.zero_grad(set_to_none=True)
             self.updates += 1
             nll_val = float(ce_loss.detach().item())
+            # Calibrate any earlier commitments whose independent transfer arrived on this observation
+            self._calibrate_triggered_and_matured(slot_transfers, max_items=1)
         else:
             with torch.no_grad():
                 if len(raw) >= 4:
@@ -1321,7 +1628,68 @@ class UnifiedCausalBody(nn.Module):
             nll=nll_val,
             workset=mount_diag,
             read_credit=read_credit_diag,
+            slot_transfers=slot_transfers,
         )
+
+    @torch.no_grad()
+    def _compressed_top_layer_step(
+        self,
+        state_step: torch.Tensor,
+        byte_emb: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Tier-2 compressed top-layer associative update `P F_w(X)` without cloning all 32 layers."""
+        top_layer = self.body.base.layers[-1]
+        packed = state_step[-1].detach()
+        phys = packed[:, : top_layer.state_size]
+        work_prev = packed[:, top_layer.state_size :].reshape(
+            1, self.body.coevolution.slots, self.body.coevolution.rank
+        )
+        e_in = byte_emb.reshape(1, self.body.base.d)
+        normed = top_layer.norm(e_in.unsqueeze(1))
+        q = top_layer.q_proj(normed).reshape(1, 1, top_layer.heads, top_layer.dk)
+        k = F.normalize(top_layer.k_proj(normed).reshape(1, 1, top_layer.heads, top_layer.dk), dim=-1)
+        v = top_layer.v_proj(normed).reshape(1, 1, top_layer.heads, top_layer.dv)
+        alpha = top_layer.retention(normed).unsqueeze(-1)
+        beta = top_layer.beta_proj(normed).sigmoid().unsqueeze(-1)
+        s_prev = phys[:, : top_layer.matrix_size].reshape(1, top_layer.heads, top_layer.dk, top_layer.dv)
+        a_s = alpha[:, 0].unsqueeze(-1) * s_prev
+        read_k = torch.einsum("bhkv,bhk->bhv", a_s, k[:, 0])
+        s_next = a_s + beta[:, 0].unsqueeze(-1) * torch.einsum("bhk,bhv->bhkv", k[:, 0], v[:, 0] - read_k)
+        out_h = torch.einsum("bhkv,bhk->bhv", s_next, q[:, 0]).reshape(1, self.body.base.d)
+        h_next = self.body.base.final_norm(e_in + top_layer.o_proj(out_h * F.silu(top_layer.g_proj(normed[:, 0]))))
+        return h_next, s_next, work_prev
+
+    @torch.no_grad()
+    def _compressed_span_feature_and_psi(
+        self,
+        state_step: torch.Tensor,
+        span_bytes: bytes,
+        port: str,
+        full_cost: float,
+    ) -> tuple[torch.Tensor, float]:
+        """Cheap Tier-1 evaluation of a candidate copy span (no 32-layer state cloning)."""
+        vocab_emb = self.body.base.source.embedding.weight.detach()
+        ids = torch.tensor(list(span_bytes), dtype=torch.long, device=self.device)
+        e_mean = vocab_emb[ids].mean(dim=0, keepdim=True)  # [1, d]
+        h_next, s_next, work_prev = self._compressed_top_layer_step(state_step, e_mean)
+        ev = self.causal_head.evaluate_modes_and_potential(
+            h_next, s_next, work_prev, self.u_tension, port, full_cost
+        )
+        return h_next.squeeze(0), float(ev["psi"].item())
+
+    def _apply_rcl_to_logits(
+        self,
+        raw_logits: torch.Tensor,
+        h_seq: torch.Tensor | None,
+        z_causal: torch.Tensor,
+        expected_lat: torch.Tensor,
+        recalled_feat: torch.Tensor,
+    ) -> torch.Tensor:
+        """G4: Single shared `R_CL` modulation used identically by conditional scoring and active speaking."""
+        if h_seq is None:
+            return raw_logits
+        delta_h = self.causal_head.project_causal_to_language(h_seq, z_causal, expected_lat, recalled_feat)
+        return raw_logits + F.linear(delta_h, self.body.base.decoder.weight)
 
     def _single_vjp_byte_tilt(
         self,
@@ -1330,11 +1698,7 @@ class UnifiedCausalBody(nn.Module):
         prior_probs: torch.Tensor,
         full_cost: float,
     ) -> torch.Tensor:
-        """Eq. (4) & §1.2.2: Single-VJP first-order Doob h-transform pullback across all 256 bytes.
-
-        Takes ONE backward VJP through the top decoder GDN + co-evolution step with respect
-        to expected byte embedding `e_bar`, then multiplies `(E_vocab - e_bar) @ g_e / tau`.
-        """
+        """Tier-1 cheap single-VJP approximate potential pullback across all 256 bytes."""
         vocab_emb = self.body.base.source.embedding.weight.detach()  # [256, d]
         e_bar = (prior_probs.detach().unsqueeze(0) @ vocab_emb).detach().requires_grad_(True)  # [1, d]
 
@@ -1345,12 +1709,11 @@ class UnifiedCausalBody(nn.Module):
             work_prev = packed[:, top_layer.state_size :].reshape(
                 1, self.body.coevolution.slots, self.body.coevolution.rank
             )
-            # Differentiable local step through top co-evolution + GDN association update
-            normed = top_layer.norm(e_bar.unsqueeze(1))  # [1, 1, d]
+            normed = top_layer.norm(e_bar.unsqueeze(1))
             q = top_layer.q_proj(normed).reshape(1, 1, top_layer.heads, top_layer.dk)
             k = F.normalize(top_layer.k_proj(normed).reshape(1, 1, top_layer.heads, top_layer.dk), dim=-1)
             v = top_layer.v_proj(normed).reshape(1, 1, top_layer.heads, top_layer.dv)
-            alpha = top_layer.retention(normed).unsqueeze(-1)  # [1, 1, H, 1]
+            alpha = top_layer.retention(normed).unsqueeze(-1)
             beta = top_layer.beta_proj(normed).sigmoid().unsqueeze(-1)
             s_prev = phys[:, : top_layer.matrix_size].reshape(1, top_layer.heads, top_layer.dk, top_layer.dv)
             a_s = alpha[:, 0].unsqueeze(-1) * s_prev
@@ -1363,7 +1726,7 @@ class UnifiedCausalBody(nn.Module):
                 h_next, s_next, work_prev, self.u_tension.detach(), port, full_cost
             )
             psi_val = eval_out["psi"].sum()
-            g_e = torch.autograd.grad(psi_val, e_bar, retain_graph=False, create_graph=False)[0].detach()  # [1, d]
+            g_e = torch.autograd.grad(psi_val, e_bar, retain_graph=False, create_graph=False)[0].detach()
 
         delta_logits = ((vocab_emb - e_bar.detach()) @ g_e.T).squeeze(-1) / max(1e-3, self.boltzmann_tau)
         return delta_logits.clamp(-6.0, 6.0)
@@ -1374,14 +1737,17 @@ class UnifiedCausalBody(nn.Module):
         host: UmweltMembraneHost,
         *,
         allowed_ports: tuple[str, ...] | None = None,
-        max_bytes: int = 64,
-        fork_k: int = 4,
-        fork_horizon: int = 6,
+        max_bytes: int = 40,
+        fork_k: int = 2,
+        fork_horizon: int = 3,
         expiry_horizon: int = 24,
         seed: int | None = None,
         force_cost_override: dict[str, float] | None = None,
+        force_random_policy: bool = False,
     ) -> dict:
-        """Eq. (3) & Eq. (4): Pre-locked port silence gate + Doob h-transform byte generation."""
+        """Pure UTF-8 Membrane action decision with unified `p_0 = alpha * p_copy + (1 - alpha) * p_gen`,
+        shared `R_CL` modulation (G4), bounded epistemic exploration (G1), and 3-tier compute metabolism (G5).
+        """
         self.tick += 1
         self.archive.expire_overdue(self.tick)
         # V13 Hard Membrane Authorization: strictly filter by live OpenPortRegistry BEFORE utility ranking!
@@ -1391,10 +1757,12 @@ class UnifiedCausalBody(nn.Module):
             return dict(
                 tick=self.tick,
                 spoke=False,
+                path_kind="silent",
                 act=None,
                 selected_port=None,
                 best_candidate_port=None,
                 best_psi=-float("inf"),
+                best_decision_score=-float("inf"),
                 membrane_vetoed=True,
                 port_potentials={},
                 port_disagreements={},
@@ -1417,8 +1785,8 @@ class UnifiedCausalBody(nn.Module):
         )
         self.recurrent.copy_(next_rec)
 
-        # Evaluate empty-prefix port partition potential Psi(S_t, r) = psi(S_{t,0}, r)
         s_mat0, m_work0 = self._top_state_views(self.recurrent)
+        pending_util_frac = self.archive.pending_utility_fraction()
         port_evals = {}
         for p in ports:
             spec = host.port_registry.ports.get(p)
@@ -1430,49 +1798,172 @@ class UnifiedCausalBody(nn.Module):
                 self.u_tension,
                 p,
                 costs[p],
-                unexplored_mass=unexp,
             )
+            psi_val = float(ev["psi"].item())
+            # G1 §5.2.1.3: Bounded epistemic uncertainty about ACTION VALUE (never receipt cosine surprise!)
+            m_perp_val = float(ev["m_perp"].item())
+            epistemic_unc = (0.50 + 0.30 * m_perp_val + 0.20 * pending_util_frac) * float(unexp)
+            explore_term = self.exploration_budget * epistemic_unc
+            dec_score = psi_val + explore_term
             port_evals[p] = dict(
-                psi=float(ev["psi"].item()),
+                psi=psi_val,
+                explore_term=explore_term,
+                decision_score=dec_score,
                 mi=float(ev["mi"].item()),
                 m_perp=float(ev["m_perp"].item()),
-                v_cal=float(ev["v_cal"].item()),
                 p_mix=ev["p_mix"].squeeze(0).detach().clone(),
                 z_causal=ev["z_causal"].squeeze(0).detach().clone(),
+                joint=ev["joint"].detach().clone(),
             )
-
-        best_port = max(ports, key=lambda p: port_evals[p]["psi"])
-        best_psi = port_evals[best_port]["psi"]
-
-        # Silence Gate (Eq. 3): if max_r Psi(S_t, r) <= 0, remain in legal silence!
-        if best_psi <= 0.0:
-            return dict(
-                tick=self.tick,
-                spoke=False,
-                act=None,
-                selected_port=None,
-                best_candidate_port=best_port,
-                best_psi=best_psi,
-                port_potentials={p: port_evals[p]["psi"] for p in ports},
-                port_disagreements={p: port_evals[p]["mi"] for p in ports},
-            )
-
-        # Lock port r* FIRST on the immutable MembraneAct envelope; generate natural UTF-8 continuation
-        locked_port = best_port
-        action_id = f"act:{self.tick}:{uuid.uuid4().hex[:10]}"
-        prompt_header = b"\n"
 
         rng = None if seed is None else torch.Generator(device=self.device).manual_seed(int(seed))
+        if force_random_policy:
+            # Controlled random_active arm: respects high-cost silence threshold, otherwise picks port uniformly
+            min_cost = min(costs.values())
+            if min_cost >= 0.50:
+                best_port = min(ports, key=lambda p: costs[p])
+                return dict(
+                    tick=self.tick,
+                    spoke=False,
+                    path_kind="silent",
+                    act=None,
+                    selected_port=None,
+                    best_candidate_port=best_port,
+                    best_psi=port_evals[best_port]["psi"],
+                    best_decision_score=port_evals[best_port]["decision_score"],
+                    port_potentials={p: port_evals[p]["psi"] for p in ports},
+                    port_disagreements={p: port_evals[p]["mi"] for p in ports},
+                )
+            p_idx = int(torch.randint(0, len(ports), (1,), generator=rng, device=self.device).item()) if rng is not None else 0
+            best_port = ports[p_idx]
+            best_psi = port_evals[best_port]["psi"]
+            best_score = port_evals[best_port]["decision_score"]
+        else:
+            best_port = max(ports, key=lambda p: port_evals[p]["decision_score"])
+            best_psi = port_evals[best_port]["psi"]
+            best_score = port_evals[best_port]["decision_score"]
+            # Silence Gate: remain silent when expected net transfer + bounded epistemic exploration <= 0
+            if best_score <= 0.0:
+                return dict(
+                    tick=self.tick,
+                    spoke=False,
+                    path_kind="silent",
+                    act=None,
+                    selected_port=None,
+                    best_candidate_port=best_port,
+                    best_psi=best_psi,
+                    best_decision_score=best_score,
+                    port_potentials={p: port_evals[p]["psi"] for p in ports},
+                    port_disagreements={p: port_evals[p]["mi"] for p in ports},
+                )
+
+        # Lock port r* FIRST on the immutable MembraneAct envelope!
+        locked_port = best_port
+        port_cost = costs[locked_port]
+        action_id = f"act:{self.tick}:{uuid.uuid4().hex[:10]}"
+        z_causal_act = port_evals[locked_port]["z_causal"].unsqueeze(0)
+        joint_act = port_evals[locked_port]["joint"]
+        p_mix_act = port_evals[locked_port]["p_mix"].unsqueeze(0)
+        p_known_act = p_mix_act / p_mix_act.sum(dim=-1, keepdim=True).clamp_min(1e-6)
+        expected_lat_act = p_known_act @ self.causal_head.receipt_prototypes  # [1, 128]
+        recalled_feat_act, _ = self._recalled_field_anchor(query_feat=self.last_boundary_feat)
+
+        # Path 1 (Span reproduction p_copy): extract candidate spans purely from recently observed UTF-8 text
+        obs_ctx = self.last_episode_obs_bytes or self.recent_context_bytes
+        copy_spans = extract_candidate_copy_spans(obs_ctx, max_spans=6)
+        alpha_copy = float(self.causal_head.copy_mixture_alpha(joint_act).item()) if copy_spans else 0.0
+        copy_entries: list[dict] = []
+        if copy_spans:
+            span_feats_list = []
+            span_psis = []
+            for sp in copy_spans:
+                sf, s_psi = self._compressed_span_feature_and_psi(self.recurrent, sp, locked_port, port_cost)
+                span_feats_list.append(sf)
+                span_psis.append(s_psi)
+            span_feats = torch.stack(span_feats_list, dim=0)  # [M, d]
+            copy_logits = self.causal_head.score_copy_spans(joint_act, span_feats)
+            copy_probs = torch.softmax(copy_logits, dim=0).cpu().tolist()
+            for idx_sp, (sp, cp, s_psi) in enumerate(zip(copy_spans, copy_probs, span_psis)):
+                copy_entries.append(dict(idx=idx_sp, span=sp, p_copy=float(cp), psi=float(s_psi)))
+
+        # Fast-path for random_active arm when randomly selecting copy span (avoids wasted 32-byte gen)
+        if force_random_policy and copy_entries and rng is not None:
+            if float(torch.rand((), generator=rng, device=self.device).item()) < 0.5:
+                sp_idx = int(torch.randint(0, len(copy_entries), (1,), generator=rng, device=self.device).item())
+                chosen_sp = copy_entries[sp_idx]
+                utterance_bytes = chosen_sp["span"]
+                utterance_str = utterance_bytes.decode("utf-8", errors="ignore").strip() or "?"
+                utterance_bytes = utterance_str.encode("utf-8")
+                total_action_cost = port_cost + 0.004
+                act = MembraneAct(
+                    action_id=action_id,
+                    port=locked_port,
+                    utterance=utterance_bytes,
+                    context=obs_ctx,
+                    tick=self.tick,
+                    expiry_tick=self.tick + int(expiry_horizon),
+                )
+                host.register_dispatch(act)
+                self.external_port_calls += 1
+                source_feat = self.last_boundary_feat.detach().clone()
+                wire_act = serialize_membrane_frame("ACT", locked_port, utterance_bytes)
+                self._advance_bytes_no_grad(wire_act, assimilate_table=False, update_span_mean=False)
+                action_feat = self.last_boundary_feat.detach().clone()
+                s_m_act, m_w_act = self._top_state_views(self.recurrent)
+                ev_post_act = self.causal_head.evaluate_modes_and_potential(
+                    action_feat.unsqueeze(0), s_m_act, m_w_act, self.u_tension, locked_port, port_cost
+                )
+                p_known_post = ev_post_act["p_mix"] / ev_post_act["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
+                expected_lat = p_known_post @ self.causal_head.receipt_prototypes
+                ew = self.encoder.weight.detach()
+                gram = ew @ ew.T + 1e-4 * torch.eye(ew.shape[0], device=self.device, dtype=ew.dtype)
+                projected_future_feat = (expected_lat @ torch.linalg.solve(gram, ew)).squeeze(0)
+                archived_slot = self.archive.archive_commitment(
+                    act,
+                    source_feat=source_feat,
+                    action_feat=action_feat,
+                    projected_future_feat=projected_future_feat,
+                    modal_pred_probs=ev_post_act["p_mix"].squeeze(0),
+                    path_kind="copy",
+                    cost_spent=total_action_cost,
+                    prefix_meta=dict(path_kind="copy", alpha_copy=0.5, chosen_span_idx=sp_idx),
+                )
+                self.full_cost_spent += total_action_cost
+                return dict(
+                    tick=self.tick,
+                    spoke=True,
+                    path_kind="copy",
+                    alpha_copy=0.5,
+                    act=act,
+                    selected_port=locked_port,
+                    archived_slot=archived_slot,
+                    best_psi=best_psi,
+                    best_decision_score=best_score,
+                    disagreement_mi=float(ev_post_act["mi"].item()),
+                    port_potentials={p: port_evals[p]["psi"] for p in ports},
+                    port_disagreements={p: port_evals[p]["mi"] for p in ports},
+                    mean_byte_tv_tilt=0.0,
+                    utterance=utterance_str,
+                )
+
+        # Path 2 (Potential-guided approximate free byte generation p_gen with shared R_CL & 3-tier metabolism)
+        prompt_header = b"\n"
         gen_state = self.recurrent.clone()
         tbl_lp, sim_hist = self._query_fast_table_readonly(prompt_header)
         ids_hdr = torch.tensor(list(prompt_header), dtype=torch.long, device=self.device).unsqueeze(0)
         logits, gen_state, _ = self.body.predict(ids_hdr, gen_state, tbl_lp, decode=True)
-        cur_logits = logits[0, -1].float()
+        h_step = self._last_final_hidden
         self._last_final_hidden = None
+        # G4: Shared R_CL modulation identical to conditional_nll_loss!
+        cur_logits = self._apply_rcl_to_logits(
+            logits, h_step, z_causal_act, expected_lat_act, recalled_feat_act
+        )[0, -1].float()
+        first_byte_logits_rcl = cur_logits.detach().clone()
 
         prefix = b""
         byte_traces = []
-        port_cost = costs[locked_port]
+        lookahead_used = 0
+        vocab_emb = self.body.base.source.embedding.weight.detach()
 
         with hnet_step_scope(self.body):
             for step_idx in range(max_bytes):
@@ -1482,52 +1973,69 @@ class UnifiedCausalBody(nn.Module):
                 log_p0 = torch.log_softmax(masked_l0, dim=-1)
                 p0 = log_p0.exp()
 
-                # 1. Single-VJP first-order Doob h-transform adjoint pullback across all 256 bytes
-                adj_tilt = self._single_vjp_byte_tilt(gen_state, locked_port, p0, port_cost)
+                if force_random_policy:
+                    adj_tilt = torch.zeros(256, device=self.device, dtype=torch.float32)
+                else:
+                    # Tier-1 cheap readout: single-VJP pullback (no 32-layer cloning!)
+                    adj_tilt = self._single_vjp_byte_tilt(gen_state, locked_port, p0, port_cost)
 
-                # 2. Constant-K_fork low-rank slice lookahead at high-entropy semantic forks
-                prior_entropy = float(-(p0.clamp_min(1e-12) * log_p0.clamp_min(-30.0)).sum().item())
-                if fork_k > 1 and prior_entropy > 1.25 and step_idx < 12 and len(legal) > 1:
-                    k_cand = min(int(fork_k), len(legal))
-                    top_bytes = torch.topk(log_p0 + 0.5 * adj_tilt, k_cand).indices.tolist()
-                    fork_scores = []
-                    for cand_b in top_bytes:
-                        b_arr = bytes([cand_b])
-                        if cand_b == END_BYTE:
-                            s_m, m_w = self._top_state_views(gen_state)
-                            ev_f = self.causal_head.evaluate_modes_and_potential(
-                                self.last_boundary_feat.unsqueeze(0), s_m, m_w, self.u_tension, locked_port, port_cost
+                    # Tier-2 on-demand compressed lookahead ONLY at decision-relevant uncertain forks (G5)
+                    prior_entropy = float(-(p0.clamp_min(1e-12) * log_p0.clamp_min(-30.0)).sum().item())
+                    top2_vals = torch.topk(log_p0[legal], min(2, len(legal))).values
+                    margin_gap = float((top2_vals[0] - top2_vals[1]).item()) if top2_vals.numel() >= 2 else 10.0
+                    self.causal_head._lookahead_opportunities += 1
+                    if (
+                        fork_k > 1
+                        and lookahead_used < 2
+                        and step_idx < 8
+                        and prior_entropy > 1.35
+                        and margin_gap < 0.65
+                        and len(legal) > 1
+                    ):
+                        lookahead_used += 1
+                        self.causal_head._lookahead_triggers += 1
+                        k_cand = min(int(fork_k), len(legal))
+                        top_bytes = torch.topk(log_p0 + 0.5 * adj_tilt, k_cand).indices.tolist()
+                        fork_scores = []
+                        for c_idx, cand_b in enumerate(top_bytes):
+                            if cand_b == END_BYTE:
+                                s_m, m_w = self._top_state_views(gen_state)
+                                ev_f = self.causal_head.evaluate_modes_and_potential(
+                                    self.last_boundary_feat.unsqueeze(0), s_m, m_w, self.u_tension, locked_port, port_cost
+                                )
+                                fork_scores.append(float(ev_f["psi"].item()) / max(1e-3, self.boltzmann_tau))
+                                continue
+                            # Compressed top-layer preview P F_w(X) (ZERO 32-layer state clone!)
+                            h_c, s_c, w_c = self._compressed_top_layer_step(gen_state, vocab_emb[cand_b])
+                            ev_comp = self.causal_head.evaluate_modes_and_potential(
+                                h_c, s_c, w_c, self.u_tension, locked_port, port_cost
                             )
-                            fork_scores.append(float(ev_f["psi"].item()))
-                            continue
-                        lp_c, h_c = self._query_fast_table_readonly(b_arr, history_override=sim_hist)
-                        st_c = gen_state.clone()
-                        lg_c, st_c, _ = self.body.predict(
-                            torch.tensor([[cand_b]], dtype=torch.long, device=self.device), st_c, lp_c, decode=True
-                        )
-                        # Short greedy low-rank preview of fork_horizon bytes
-                        sub_pref = prefix + b_arr
-                        for _ in range(min(fork_horizon - 1, max_bytes - len(sub_pref))):
-                            leg_s = valid_utf8_continuations(sub_pref, max_bytes - len(sub_pref))
-                            ml = torch.full((256,), -float("inf"), device=self.device)
-                            ml[leg_s] = lg_c[0, -1, leg_s].float()
-                            nb = int(ml.argmax().item())
-                            if nb == END_BYTE:
-                                break
-                            sub_pref += bytes([nb])
-                            lp_c, h_c = self._query_fast_table_readonly(bytes([nb]), history_override=h_c)
-                            lg_c, st_c, _ = self.body.predict(
-                                torch.tensor([[nb]], dtype=torch.long, device=self.device), st_c, lp_c, decode=True
-                            )
-                        h_f = self._last_final_hidden[0, -1:] if self._last_final_hidden is not None else self.last_boundary_feat.unsqueeze(0)
-                        s_m, m_w = self._top_state_views(st_c)
-                        ev_f = self.causal_head.evaluate_modes_and_potential(
-                            h_f, s_m, m_w, self.u_tension, locked_port, port_cost
-                        )
-                        fork_scores.append(float(ev_f["psi"].item()) / max(1e-3, self.boltzmann_tau))
-                    mean_fs = sum(fork_scores) / len(fork_scores)
-                    for cb, fs in zip(top_bytes, fork_scores):
-                        adj_tilt[cb] = 0.5 * adj_tilt[cb] + 0.5 * max(-4.0, min(4.0, fs - mean_fs))
+                            psi_comp = float(ev_comp["psi"].item())
+                            # Periodic exact 32-layer calibration error audit: |psi_hat(P F_w(X)) - psi(F_w(X))|
+                            if c_idx == 0 and (self.causal_head._lookahead_triggers % 4 == 1):
+                                lp_exact, _ = self._query_fast_table_readonly(bytes([cand_b]), history_override=sim_hist)
+                                _, st_ex, _ = self.body.predict(
+                                    torch.tensor([[cand_b]], dtype=torch.long, device=self.device),
+                                    gen_state.clone(),
+                                    lp_exact,
+                                    decode=True,
+                                )
+                                h_ex = (
+                                    self._last_final_hidden[0, -1:]
+                                    if self._last_final_hidden is not None
+                                    else self.last_boundary_feat.unsqueeze(0)
+                                )
+                                self._last_final_hidden = None
+                                s_ex, w_ex = self._top_state_views(st_ex)
+                                ev_ex = self.causal_head.evaluate_modes_and_potential(
+                                    h_ex, s_ex, w_ex, self.u_tension, locked_port, port_cost
+                                )
+                                approx_err = abs(psi_comp - float(ev_ex["psi"].item()))
+                                self.causal_head._lookahead_approx_errors.append(approx_err)
+                            fork_scores.append(psi_comp / max(1e-3, self.boltzmann_tau))
+                        mean_fs = sum(fork_scores) / len(fork_scores)
+                        for cb, fs in zip(top_bytes, fork_scores):
+                            adj_tilt[cb] = 0.5 * adj_tilt[cb] + 0.5 * max(-4.0, min(4.0, fs - mean_fs))
 
                 tilted_logits = torch.full((256,), -float("inf"), device=self.device, dtype=torch.float32)
                 tilted_logits[legal] = log_p0[legal] + adj_tilt[legal]
@@ -1537,7 +2045,6 @@ class UnifiedCausalBody(nn.Module):
                 if rng is None:
                     chosen_byte = int(p_star.argmax().item())
                 else:
-                    # Mild top-p nucleus filter keeps generated English/Chinese crisp while respecting tilt
                     sorted_p, sorted_idx = torch.sort(p_star, descending=True)
                     cum = torch.cumsum(sorted_p, dim=-1)
                     keep = cum <= 0.90
@@ -1563,23 +2070,86 @@ class UnifiedCausalBody(nn.Module):
                         lp_step,
                         decode=True,
                     )
-                    cur_logits = lg_next[0, -1].float()
+                    h_next_step = self._last_final_hidden
+                    self._last_final_hidden = None
+                    cur_logits = self._apply_rcl_to_logits(
+                        lg_next, h_next_step, z_causal_act, expected_lat_act, recalled_feat_act
+                    )[0, -1].float()
 
-        if not prefix.strip():
-            prefix = b"?"
-        # Guarantee valid UTF-8 boundary
-        utterance_str = prefix.decode("utf-8", errors="ignore").strip() or "?"
+        gen_str = prefix.decode("utf-8", errors="ignore").strip() or "?"
+        gen_bytes = gen_str.encode("utf-8")
+        s_m_gen, m_w_gen = self._top_state_views(gen_state)
+        h_gen_end = h_step[0, -1:] if h_step is not None else self.last_boundary_feat.unsqueeze(0)
+        ev_gen_end = self.causal_head.evaluate_modes_and_potential(
+            h_gen_end, s_m_gen, m_w_gen, self.u_tension, locked_port, port_cost
+        )
+        psi_gen = float(ev_gen_end["psi"].item())
+
+        # §5.2.4.1: Unified action distribution p_0(ell|X,r) = alpha*p_copy + (1-alpha)*p_gen
+        # Joint tilt over (path, expression) accounting for path compute cost, then marginalize identical UTF-8 strings!
+        tau = max(1e-3, self.boltzmann_tau)
+        path_cost_copy = 0.004
+        path_cost_gen = 0.015 + 0.0004 * float(len(gen_bytes))
+        joint_candidates: list[dict] = []
+        for ce in copy_entries:
+            base_p = max(1e-8, alpha_copy * ce["p_copy"])
+            score = math.log(base_p) + (0.0 if force_random_policy else (ce["psi"] - path_cost_copy) / tau)
+            joint_candidates.append(
+                dict(path_kind="copy", span_idx=ce["idx"], utterance=ce["span"], log_w=score, path_cost=path_cost_copy)
+            )
+        base_p_gen = max(1e-8, 1.0 - alpha_copy)
+        score_gen = math.log(base_p_gen) + (0.0 if force_random_policy else (psi_gen - path_cost_gen) / tau)
+        joint_candidates.append(
+            dict(path_kind="gen", span_idx=-1, utterance=gen_bytes, log_w=score_gen, path_cost=path_cost_gen)
+        )
+
+        max_lw = max(c["log_w"] for c in joint_candidates)
+        for c in joint_candidates:
+            c["w"] = math.exp(c["log_w"] - max_lw)
+        # Marginalize identical UTF-8 expressions across internal paths
+        merged_by_bytes: dict[bytes, dict] = {}
+        for c in joint_candidates:
+            u = c["utterance"]
+            if u not in merged_by_bytes:
+                merged_by_bytes[u] = dict(
+                    utterance=u,
+                    total_w=c["w"],
+                    best_path_w=c["w"],
+                    path_kind=c["path_kind"],
+                    span_idx=c["span_idx"],
+                    path_cost=c["path_cost"],
+                )
+            else:
+                merged_by_bytes[u]["total_w"] += c["w"]
+                if c["w"] > merged_by_bytes[u]["best_path_w"]:
+                    merged_by_bytes[u]["best_path_w"] = c["w"]
+                    merged_by_bytes[u]["path_kind"] = c["path_kind"]
+                    merged_by_bytes[u]["span_idx"] = c["span_idx"]
+                    merged_by_bytes[u]["path_cost"] = c["path_cost"]
+        marg_list = list(merged_by_bytes.values())
+        marg_probs = torch.tensor([m["total_w"] for m in marg_list], device=self.device, dtype=torch.float32)
+        marg_probs = marg_probs / marg_probs.sum().clamp_min(1e-12)
+        if rng is None:
+            pick_idx = int(marg_probs.argmax().item())
+        else:
+            pick_idx = int(torch.multinomial(marg_probs, 1, generator=rng).item())
+        chosen = marg_list[pick_idx]
+        utterance_bytes: bytes = chosen["utterance"]
+        utterance_str = utterance_bytes.decode("utf-8", errors="ignore").strip() or "?"
         utterance_bytes = utterance_str.encode("utf-8")
+        chosen_path_kind: str = chosen["path_kind"]
+        total_action_cost = port_cost + float(chosen["path_cost"])
 
         act = MembraneAct(
             action_id=action_id,
             port=locked_port,
             utterance=utterance_bytes,
-            context=self.last_episode_obs_bytes or self.recent_context_bytes,
+            context=obs_ctx,
             tick=self.tick,
             expiry_tick=self.tick + int(expiry_horizon),
         )
         host.register_dispatch(act)
+        self.external_port_calls += 1
 
         # Hear self-uttered ACT frame into live recurrent state WITHOUT teaching Byte Fast Table (zero self-echo!)
         source_feat = self.last_boundary_feat.detach().clone()
@@ -1587,39 +2157,51 @@ class UnifiedCausalBody(nn.Module):
         self._advance_bytes_no_grad(wire_act, assimilate_table=False, update_span_mean=False)
         action_feat = self.last_boundary_feat.detach().clone()
 
-        # Seal "now's projected future" expectation into UnifiedExperienceArchive!
+        # Seal "now's projected future" expectation + immutable historical anchor & prefix metadata
         s_m_act, m_w_act = self._top_state_views(self.recurrent)
         ev_post_act = self.causal_head.evaluate_modes_and_potential(
             action_feat.unsqueeze(0), s_m_act, m_w_act, self.u_tension, locked_port, port_cost
         )
-        # Expected receipt prototype feature lifted back to body width as projected future anchor
         p_known_post = ev_post_act["p_mix"] / ev_post_act["p_mix"].sum(dim=-1, keepdim=True).clamp_min(1e-6)
-        expected_lat = p_known_post @ self.causal_head.receipt_prototypes  # [1, 128]
-        # Pseudo-inverse lift via encoder^T so encoder(projected_future_feat) aligns with expected_lat
+        expected_lat = p_known_post @ self.causal_head.receipt_prototypes
         ew = self.encoder.weight.detach()
         gram = ew @ ew.T + 1e-4 * torch.eye(ew.shape[0], device=self.device, dtype=ew.dtype)
         projected_future_feat = (expected_lat @ torch.linalg.solve(gram, ew)).squeeze(0)
 
+        prefix_meta = dict(
+            path_kind=chosen_path_kind,
+            alpha_copy=alpha_copy,
+            chosen_span_idx=chosen["span_idx"],
+            candidate_spans=[sp.decode("utf-8", errors="ignore") for sp in copy_spans],
+            gen_bytes_len=len(gen_bytes),
+        )
         archived_slot = self.archive.archive_commitment(
             act,
             source_feat=source_feat,
             action_feat=action_feat,
             projected_future_feat=projected_future_feat,
             modal_pred_probs=ev_post_act["p_mix"].squeeze(0),
+            path_kind=chosen_path_kind,
+            cost_spent=total_action_cost,
+            prefix_meta=prefix_meta,
         )
-        self.full_cost_spent += port_cost
+        self.full_cost_spent += total_action_cost
 
         return dict(
             tick=self.tick,
             spoke=True,
+            path_kind=chosen_path_kind,
+            alpha_copy=alpha_copy,
             act=act,
             selected_port=locked_port,
             archived_slot=archived_slot,
             best_psi=best_psi,
+            best_decision_score=best_score,
             disagreement_mi=float(ev_post_act["mi"].item()),
             port_potentials={p: port_evals[p]["psi"] for p in ports},
             port_disagreements={p: port_evals[p]["mi"] for p in ports},
             mean_byte_tv_tilt=sum(x["tv_shift"] for x in byte_traces) / max(1, len(byte_traces)),
+            first_byte_logits_rcl=first_byte_logits_rcl,
             utterance=utterance_str,
         )
 
@@ -1630,15 +2212,15 @@ class UnifiedCausalBody(nn.Module):
         target_bytes: bytes,
         *,
         port: str = "mother",
+        utterance_bytes: bytes = b"",
         exclude_slot: int | None = None,
         max_target_bytes: int = 160,
     ) -> dict:
         """Run frozen layers `0..split-1` ONCE so fast-state revision uses the EXACT REAL nonlinear TableGDN+R_CL forward.
 
-        Guarantees zero hand-rolled approximation mismatch between fast revision, protection `Q_prot`,
-        preview (`decide_and_act`), and conditional language prediction (`conditional_nll_loss`).
+        G2: Explicitly conditions on joint `(condition_bytes, port, utterance_bytes)`.
         """
-        cond_clean = condition_bytes.strip(b"\r\n") or b"."
+        cond_clean = format_joint_condition(condition_bytes, port, utterance_bytes)
         tgt_clean = (target_bytes.strip(b"\r\n") or b".")[: max(2, int(max_target_bytes))]
         tgt_wire = tgt_clean + b"\n"
         state0 = self.clean_probe_carry.detach().clone()
@@ -1648,14 +2230,25 @@ class UnifiedCausalBody(nn.Module):
         st_c = state0
         h_sum = torch.zeros(self.body.base.d, device=self.device, dtype=state0.dtype)
         h_cnt = 0
-        for start in range(0, ids_c.shape[1], self.chunk_bytes):
-            end = min(ids_c.shape[1], start + self.chunk_bytes)
-            _, st_c, _ = self.body.predict(ids_c[:, start:end], st_c, tlp_c[:, start:end], decode=True)
-            if self._last_final_hidden is not None:
-                h_blk = self._last_final_hidden[0].detach()
-                h_sum.add_(h_blk.sum(dim=0))
-                h_cnt += int(h_blk.shape[0])
-                self._last_final_hidden = None
+        field_c = self.body.coevolution
+        prev_en = field_c._buffers["enabled"]
+        prev_val = field_c._buffers["valid"]
+        field_c._buffers["enabled"] = prev_en.new_zeros(())
+        field_c._buffers["valid"] = torch.zeros_like(prev_val)
+        field_c._decode_projection_cache = None
+        try:
+            for start in range(0, ids_c.shape[1], self.chunk_bytes):
+                end = min(ids_c.shape[1], start + self.chunk_bytes)
+                _, st_c, _ = self.body.predict(ids_c[:, start:end], st_c, tlp_c[:, start:end], decode=True)
+                if self._last_final_hidden is not None:
+                    h_blk = self._last_final_hidden[0].detach()
+                    h_sum.add_(h_blk.sum(dim=0))
+                    h_cnt += int(h_blk.shape[0])
+                    self._last_final_hidden = None
+        finally:
+            field_c._buffers["enabled"] = prev_en
+            field_c._buffers["valid"] = prev_val
+            field_c._decode_projection_cache = None
         h_cond = (
             self._center_span_feat(h_sum / float(h_cnt)).detach().clone()
             if h_cnt > 0
@@ -1672,7 +2265,8 @@ class UnifiedCausalBody(nn.Module):
             exclude_slot=exclude_slot,
             owner=self,
         )
-        recalled_feat = self._recalled_field_anchor().detach().clone()
+        recalled_feat, _ = self._recalled_field_anchor(query_feat=h_cond)
+        recalled_feat = recalled_feat.detach().clone()
 
         # Run layers `0 .. split_layer - 1` ONCE on `seq_in = b'\n' + tgt_wire[:-1]`
         seq_in = b"\n" + tgt_wire[:-1]
@@ -1846,6 +2440,438 @@ class UnifiedCausalBody(nn.Module):
             settlement=settle_res,
         )
 
+    @torch.no_grad()
+    def measure_paired_slot_transfer(
+        self,
+        condition_bytes: bytes,
+        target_bytes: bytes,
+        *,
+        port: str = "mother",
+        utterance_bytes: bytes = b"",
+        exclude_slot: int | None = None,
+        max_probe_slots: int = 2,
+    ) -> list[dict]:
+        """§5.1 & G6: Exact paired `PastPresentField` slot-off counterfactual transfer measurement.
+
+        Strictly separates:
+        - rich predictive structure change `Delta p_i(xi) := ||p_{+i}(Y|xi) - p_{\\i}(Y|xi)||_TV`
+        - measurable scalar transfer utility `T_{i->xi}^{read} := L_xi(X^{\\i}) - L_xi(X^{+i})`
+        and records signed transfer back into the archive (no hardcoded floor, negative transfer allowed!).
+        """
+        field = self.body.coevolution
+        saved_field = (
+            field.slots_id.clone(),
+            field.versions.clone(),
+            field.valid.clone(),
+            field.anchors.clone(),
+            field.preference.clone(),
+        )
+        try:
+            loss_with, _, diag_with = self.conditional_nll_loss(
+                condition_bytes,
+                target_bytes,
+                port=port,
+                utterance_bytes=utterance_bytes,
+                use_checkpoint=False,
+                exclude_slot=exclude_slot,
+                use_rich_path=True,
+                return_logits=True,
+                remount_workset=True,
+            )
+            logits_with = diag_with.get("logits")
+            p_with = torch.softmax(logits_with.float(), dim=-1) if logits_with is not None else None
+            valid_indices = torch.nonzero(field.valid, as_tuple=False).flatten().tolist()
+            # Probe mounted settled causal slots first, then top mounted slots up to max_probe_slots
+            cand_positions = []
+            for pos in valid_indices:
+                sid = int(field.slots_id[pos].item())
+                if 0 <= sid < self.archive.capacity and bool(self.archive.is_causal_settled[sid].item()):
+                    cand_positions.append((pos, sid))
+            for pos in valid_indices:
+                sid = int(field.slots_id[pos].item())
+                if len(cand_positions) >= max_probe_slots:
+                    break
+                if all(p != pos for p, _ in cand_positions):
+                    cand_positions.append((pos, sid))
+            cand_positions = cand_positions[: max(0, int(max_probe_slots))]
+
+            results: list[dict] = []
+            for pos, sid in cand_positions:
+                orig_v = bool(field.valid[pos].item())
+                field.valid[pos] = False
+                field._decode_projection_cache = None
+                try:
+                    loss_without, _, diag_wo = self.conditional_nll_loss(
+                        condition_bytes,
+                        target_bytes,
+                        port=port,
+                        utterance_bytes=utterance_bytes,
+                        use_checkpoint=False,
+                        exclude_slot=exclude_slot,
+                        use_rich_path=True,
+                        return_logits=True,
+                        remount_workset=False,
+                    )
+                finally:
+                    field.valid[pos] = orig_v
+                    field._decode_projection_cache = None
+
+                t_read = float(loss_without.item() - loss_with.item())
+                logits_wo = diag_wo.get("logits")
+                if p_with is not None and logits_wo is not None:
+                    p_wo = torch.softmax(logits_wo.float(), dim=-1)
+                    dp_tv = float(0.5 * (p_with - p_wo).abs().sum(dim=-1).mean().item())
+                else:
+                    dp_tv = 0.0
+                rec = self.archive.record_transfer_evidence(
+                    sid,
+                    t_read,
+                    struct_shift=dp_tv,
+                    is_independent_future=True,
+                    tick=self.tick,
+                )
+                rec["field_pos"] = pos
+                rec["loss_with"] = float(loss_with.item())
+                rec["loss_without"] = float(loss_without.item())
+                results.append(rec)
+            return results
+        finally:
+            field.slots_id.copy_(saved_field[0])
+            field.versions.copy_(saved_field[1])
+            field.valid.copy_(saved_field[2])
+            field.anchors.copy_(saved_field[3])
+            field.preference.copy_(saved_field[4])
+            field._decode_projection_cache = None
+
+    def _addressing_transfer_loss(self, cond_diag: dict, slot_transfers: list[dict]) -> torch.Tensor:
+        """G6: `L_transfer = Huber(s_theta(e_i, x_j) - sg(T_{ij}))` with stop-gradient on target T_{ij}."""
+        slot_scores = cond_diag.get("slot_scores")
+        if slot_scores is None or not slot_transfers:
+            return self.recurrent.new_zeros(())
+        field = self.body.coevolution
+        losses = []
+        for item in slot_transfers:
+            sid = item.get("slot")
+            if sid is None:
+                continue
+            matches = torch.nonzero(field.valid & (field.slots_id == int(sid)), as_tuple=False).flatten()
+            if matches.numel() == 0:
+                continue
+            pos = int(matches[0].item())
+            t_sg = slot_scores.new_tensor(float(item["transfer_gain"])).detach()
+            losses.append(F.huber_loss(slot_scores[pos], t_sg, delta=0.5))
+        if not losses:
+            return self.recurrent.new_zeros(())
+        return torch.stack(losses).mean()
+
+    def _calibrate_commitment_potential(self, comm: dict) -> dict | None:
+        """G1 & G5: Delayed prefix-trajectory soft-Bellman calibration with explicit tail probability mass.
+
+        Trains expected net utility `psi(s, r)` (expected utility first, never risk-sensitive mixing):
+        - Terminal prefix `s_T` -> `U_terminal = G_transfer - C_full`;
+        - Interior prefixes `s_k` -> `tau * log(sum_{w in top-k} p_0(w|s_k) exp(sg(psi(s_k w))/tau) + p_tail exp(sg(psi_tail)/tau))`;
+        - Also updates unified copy/gen mixing gate `alpha(X, r)` via advantage-weighted log-likelihood.
+        """
+        aid = comm["action_id"]
+        port = comm["port"]
+        cost_spent = float(comm.get("cost_spent", self.port_costs.get(port, 0.08)))
+        f_cnt = int(comm.get("future_transfer_count", 0))
+        f_sum = float(comm.get("future_transfer_sum", 0.0))
+        weak_m = comm.get("weak_transfer_mean")
+        weak_val = 0.0 if weak_m is None else float(weak_m)
+        if f_cnt > 0:
+            g_transfer = (f_sum / float(f_cnt)) + 0.15 * weak_val
+        else:
+            # Matured with zero independent future transfer -> low-weight weak check only
+            g_transfer = 0.15 * weak_val
+        u_terminal = float(max(-2.0, min(2.0, g_transfer - cost_spent)))
+
+        ctx_bytes = (comm.get("context_bytes") or b"").strip(b"\r\n") or b"."
+        utt_bytes = (comm.get("utterance_bytes") or b"").strip(b"\r\n") or b"?"
+        tau = max(1e-3, self.boltzmann_tau)
+        vocab_emb = self.body.base.source.embedding.weight.detach()
+
+        # Reconstruct prefix states under no_grad (O(1) bounded subsampled prefix points along actual utterance)
+        with torch.no_grad():
+            st0 = self.clean_probe_carry.detach().clone()
+            tlp_c, hist_c = self._query_fast_table_readonly(ctx_bytes)
+            ids_c = torch.tensor(list(ctx_bytes), dtype=torch.long, device=self.device).unsqueeze(0)
+            st_c = st0
+            for start in range(0, ids_c.shape[1], self.chunk_bytes):
+                end = min(ids_c.shape[1], start + self.chunk_bytes)
+                _, st_c, _ = self.body.predict(ids_c[:, start:end], st_c, tlp_c[:, start:end], decode=True)
+            h_ctx = (
+                self._last_final_hidden[0, -1:].detach().clone()
+                if self._last_final_hidden is not None
+                else self.last_boundary_feat.detach().unsqueeze(0).clone()
+            )
+            self._last_final_hidden = None
+
+            # Step through `\n` + utterance bytes in at most 4 causal chunks (bit-identical GDN state, 8x faster!)
+            wire_u = b"\n" + utt_bytes
+            tlp_u, _ = self._query_fast_table_readonly(wire_u, history_override=hist_c)
+            ids_u = torch.tensor(list(wire_u), dtype=torch.long, device=self.device).unsqueeze(0)
+            prefix_samples: list[dict] = []
+            st_cur = st_c
+            total_u = len(wire_u)
+            # Pick up to 3 interior checkpoint end-offsets + final end-offset
+            raw_pts = sorted({1, max(1, total_u // 3), max(1, (2 * total_u) // 3), total_u})
+            seg_starts = [0] + raw_pts[:-1]
+            h_b = h_ctx
+            for seg_s, seg_e in zip(seg_starts, raw_pts):
+                if seg_e <= seg_s:
+                    continue
+                lg_b, st_cur, _ = self.body.predict(
+                    ids_u[:, seg_s:seg_e], st_cur, tlp_u[:, seg_s:seg_e], decode=True
+                )
+                h_b = (
+                    self._last_final_hidden[0, -1:].detach().clone()
+                    if self._last_final_hidden is not None
+                    else h_ctx
+                )
+                self._last_final_hidden = None
+                if seg_e < total_u and len(prefix_samples) < 3:
+                    p0_b = torch.softmax(lg_b[0, -1].float(), dim=-1)
+                    k_sb = 6
+                    top_p, top_i = torch.topk(p0_b, k_sb)
+                    p_tail = float((1.0 - top_p.sum()).clamp(0.0, 1.0).item())
+                    child_psis = []
+                    for cb in top_i.tolist():
+                        h_ch, s_ch, w_ch = self._compressed_top_layer_step(st_cur, vocab_emb[cb])
+                        ev_ch = self.causal_head.evaluate_modes_and_potential(
+                            h_ch, s_ch, w_ch, self.u_tension, port, cost_spent
+                        )
+                        child_psis.append(float(ev_ch["psi"].item()))
+                    s_m0, w_m0 = self._top_state_views(st_cur)
+                    ev_base = self.causal_head.evaluate_modes_and_potential(
+                        h_b, s_m0, w_m0, self.u_tension, port, cost_spent
+                    )
+                    tail_psis = [float(ev_base["psi"].item())]
+                    top_set = set(top_i.tolist())
+                    for tb in (32, 101, 116):
+                        if tb not in top_set and len(tail_psis) < 3:
+                            h_tb, s_tb, w_tb = self._compressed_top_layer_step(st_cur, vocab_emb[tb])
+                            ev_tb = self.causal_head.evaluate_modes_and_potential(
+                                h_tb, s_tb, w_tb, self.u_tension, port, cost_spent
+                            )
+                            tail_psis.append(float(ev_tb["psi"].item()))
+                    psi_tail = sum(tail_psis) / len(tail_psis)
+                    all_p = [float(x) for x in top_p.tolist()] + ([p_tail] if p_tail > 1e-8 else [])
+                    all_v = child_psis + ([psi_tail] if p_tail > 1e-8 else [])
+                    m_v = max(all_v)
+                    lse = m_v + tau * math.log(
+                        max(1e-12, sum(pw * math.exp((pv - m_v) / tau) for pw, pv in zip(all_p, all_v)))
+                    )
+                    prefix_samples.append(
+                        dict(
+                            h_feat=h_b,
+                            s_mat=s_m0.detach().clone(),
+                            m_work=w_m0.detach().clone(),
+                            sb_target=float(max(-2.0, min(2.0, lse))),
+                            p_tail=p_tail,
+                        )
+                    )
+            s_term, m_term = self._top_state_views(st_cur)
+            h_term = h_b.detach().clone()
+
+        # Differentiable update of causal_head potential psi_net + copy_gate on saved trajectory
+        self.optimizer.zero_grad(set_to_none=True)
+        ev_term = self.causal_head.evaluate_modes_and_potential(
+            h_term, s_term.detach(), m_term.detach(), self.u_tension.detach(), port, cost_spent
+        )
+        psi_term = ev_term["psi"].squeeze(0)
+        u_tgt = psi_term.new_tensor(u_terminal)
+        loss_term = F.huber_loss(psi_term, u_tgt, delta=0.5)
+
+        sb_losses = []
+        sb_res_vals = []
+        for ps in prefix_samples:
+            ev_p = self.causal_head.evaluate_modes_and_potential(
+                ps["h_feat"], ps["s_mat"], ps["m_work"], self.u_tension.detach(), port, cost_spent
+            )
+            psi_p = ev_p["psi"].squeeze(0)
+            tgt_p = psi_p.new_tensor(ps["sb_target"])
+            sb_losses.append(F.huber_loss(psi_p, tgt_p, delta=0.5))
+            sb_res_vals.append(float((psi_p.detach() - tgt_p).abs().item()))
+            self.causal_head._sb_residuals.append(sb_res_vals[-1])
+            self.causal_head._sb_tail_masses.append(ps["p_tail"])
+
+        loss_sb = torch.stack(sb_losses).mean() if sb_losses else loss_term.new_zeros(())
+
+        # Update unified copy/gen mixing gate alpha(X, r) via advantage-weighted log-likelihood
+        s_c0, m_c0 = self._top_state_views(st_c)
+        ev_c0 = self.causal_head.evaluate_modes_and_potential(
+            h_ctx, s_c0.detach(), m_c0.detach(), self.u_tension.detach(), port, cost_spent
+        )
+        alpha_pred = self.causal_head.copy_mixture_alpha(ev_c0["joint"]).clamp(1e-4, 1.0 - 1e-4)
+        path_kind = comm.get("path_kind", "gen")
+        log_prob_path = torch.log(alpha_pred) if path_kind == "copy" else torch.log(1.0 - alpha_pred)
+        # Positive u_terminal increases probability of the chosen internal path; negative decreases it
+        path_loss = -float(max(-0.5, min(0.5, u_terminal))) * log_prob_path.squeeze()
+
+        total_cal = loss_term + 0.50 * loss_sb + 0.10 * path_loss
+        total_cal.backward()
+        torch.nn.utils.clip_grad_norm_(self.causal_head.parameters(), 1.0)
+        self.optimizer.step()
+        self.optimizer.zero_grad(set_to_none=True)
+        self.updates += 1
+        self.calibrations_done += 1
+        self.archive.mark_utility_calibrated(aid)
+        return dict(
+            action_id=aid,
+            u_terminal=u_terminal,
+            g_transfer=g_transfer,
+            cost_spent=cost_spent,
+            mean_sb_residual=sum(sb_res_vals) / max(1, len(sb_res_vals)),
+        )
+
+    def _calibrate_triggered_and_matured(self, slot_transfers: list[dict], *, max_items: int = 2) -> list[dict]:
+        """Calibrate commitments that just received independent future transfer or matured in pending_utility."""
+        cal_logs: list[dict] = []
+        seen: set[str] = set()
+        for item in slot_transfers:
+            aid = item.get("action_id")
+            if aid and aid not in seen and len(cal_logs) < max_items:
+                try:
+                    comm = self.archive.recover_commitment(aid, tick=self.tick)
+                    if comm["status"] == "settled":
+                        res = self._calibrate_commitment_potential(comm)
+                        if res is not None:
+                            cal_logs.append(res)
+                            seen.add(aid)
+                except KeyError:
+                    continue
+        rem = max(0, int(max_items) - len(cal_logs))
+        if rem > 0:
+            matured = self.archive.sample_matured_pending_utility_commitments(
+                self.tick, min_age_ticks=3, max_count=rem
+            )
+            for comm in matured:
+                if comm["action_id"] not in seen:
+                    res = self._calibrate_commitment_potential(comm)
+                    if res is not None:
+                        cal_logs.append(res)
+                        seen.add(comm["action_id"])
+        return cal_logs
+
+    def distill_verified_to_native(
+        self,
+        *,
+        max_items: int = 1,
+        min_verified: int = 2,
+        kl_weight: float = 0.50,
+        protect_weight: float = 0.80,
+    ) -> list[dict]:
+        """§5.2.3.2 & G7: Multi-successor verified `p_rich -> p_native` functional distillation into GDN backbone.
+
+        Strictly gated by `independent_verified_count >= min_verified` AND `loss_rich < loss_native`
+        so unverified or erroneous teacher predictions are NEVER distilled into slow weights!
+        """
+        cands = self.archive.sample_verified_distillation_candidates(
+            min_verified=min_verified, max_count=max_items
+        )
+        if not cands:
+            return []
+        prot_list = self.archive.sample_protected_continuations(1)
+        ctx = (
+            torch.autograd.graph.save_on_cpu(pin_memory=True)
+            if self.device.type == "cuda"
+            else nullcontext()
+        )
+        results: list[dict] = []
+        for item in cands:
+            with torch.no_grad():
+                loss_rich, _, diag_rich = self.conditional_nll_loss(
+                    item["context_bytes"],
+                    item["receipt_bytes"],
+                    port=item["port"],
+                    utterance_bytes=item["utterance_bytes"],
+                    use_checkpoint=False,
+                    use_rich_path=True,
+                    return_logits=True,
+                )
+                logits_rich_sg = diag_rich["logits"].detach()
+                loss_nat_pre, _, _ = self.conditional_nll_loss(
+                    item["context_bytes"],
+                    item["receipt_bytes"],
+                    port=item["port"],
+                    utterance_bytes=item["utterance_bytes"],
+                    use_checkpoint=False,
+                    use_rich_path=False,
+                )
+                prot_ref_logits = None
+                prot_item = None
+                for p_ctx, p_utt, p_rec, p_port in prot_list:
+                    if p_ctx != item["context_bytes"]:
+                        _, _, p_diag = self.conditional_nll_loss(
+                            p_ctx,
+                            p_rec,
+                            port=p_port,
+                            utterance_bytes=p_utt,
+                            use_checkpoint=False,
+                            use_rich_path=False,
+                            return_logits=True,
+                        )
+                        prot_ref_logits = p_diag["logits"].detach()
+                        prot_item = (p_ctx, p_utt, p_rec, p_port)
+                        break
+
+            # Gate: teacher must genuinely outperform student AND have >= min_verified independent successors
+            if float(loss_rich.item()) >= float(loss_nat_pre.item()):
+                continue
+
+            self.optimizer.zero_grad(set_to_none=True)
+            with ctx:
+                loss_real_nat, _, diag_nat = self.conditional_nll_loss(
+                    item["context_bytes"],
+                    item["receipt_bytes"],
+                    port=item["port"],
+                    utterance_bytes=item["utterance_bytes"],
+                    use_checkpoint=False,
+                    use_rich_path=False,
+                    return_logits=True,
+                )
+                logits_nat = diag_nat["logits"]
+                p_rich = torch.softmax(logits_rich_sg.float(), dim=-1)
+                log_p_nat = torch.log_softmax(logits_nat.float(), dim=-1)
+                kl_distill = F.kl_div(log_p_nat, p_rich, reduction="batchmean") / max(1, logits_nat.shape[1])
+
+                prot_kl = loss_real_nat.new_zeros(())
+                if prot_item is not None and prot_ref_logits is not None:
+                    _, _, p_cur = self.conditional_nll_loss(
+                        prot_item[0],
+                        prot_item[2],
+                        port=prot_item[3],
+                        utterance_bytes=prot_item[1],
+                        use_checkpoint=False,
+                        use_rich_path=False,
+                        return_logits=True,
+                    )
+                    p_ref = torch.softmax(prot_ref_logits.float(), dim=-1)
+                    log_p_cur = torch.log_softmax(p_cur["logits"].float(), dim=-1)
+                    prot_kl = F.kl_div(log_p_cur, p_ref, reduction="batchmean") / max(1, prot_ref_logits.shape[1])
+
+                total_slow = loss_real_nat + float(kl_weight) * kl_distill + float(protect_weight) * prot_kl
+                total_slow.backward()
+
+            torch.nn.utils.clip_grad_norm_(self.parameters(), 1.0)
+            self.optimizer.step()
+            self.optimizer.zero_grad(set_to_none=True)
+            self.updates += 1
+            self.distillations_done += 1
+            self.archive.mark_distilled(item["action_id"])
+            results.append(
+                dict(
+                    action_id=item["action_id"],
+                    loss_rich=float(loss_rich.item()),
+                    loss_native_before=float(loss_nat_pre.item()),
+                    delta_dependence_before=float(loss_nat_pre.item() - loss_rich.item()),
+                    kl_distill=float(kl_distill.detach().item()),
+                    prot_kl=float(prot_kl.detach().item()),
+                )
+            )
+        return results
+
     def settle_receipt(
         self,
         host: UmweltMembraneHost,
@@ -1854,9 +2880,11 @@ class UnifiedCausalBody(nn.Module):
         advance_live_receipt: bool = True,
         nonlinear_drift_budget: float = 0.005,
     ) -> dict:
-        """Eq. (5): Verify unforgeable `DO(re=id, r*)`, enforce once-only idempotency,
-        reactivate commitment into `M_{l,t}`, execute preconditioned constrained revision on the
-        EXACT shared nonlinear forward with nonlinear drift acceptance verification, and consolidate.
+        """Eq. (5) & Ch.5: Verify unforgeable `DO(re=id, r*)`, enforce once-only idempotency,
+        run paired slot-off transfer on incoming independent receipt (Stage 3 for earlier anchors),
+        execute joint `(context, port, utterance)` constrained revision & consolidation (G2/G7),
+        keep this action's utility in V2/V8 `pending_utility` (G1, ZERO surprise reward!), compute
+        low-weight non-participating historical check `g_{i->j}`, calibrate delayed `psi`, and distill.
         """
         # 1. Hardware/host-level anti-forgery verification + SQLite once-only idempotency guard
         host.verify_receipt(receipt)
@@ -1870,11 +2898,25 @@ class UnifiedCausalBody(nn.Module):
                 spans_count=len(receipt.spans),
             )
 
-        # 2. Recover archived commitment (even across arbitrary window / multi-span reply!)
+        # 2. Recover archived commitment (preserving immutable historical identity within protection window)
         comm = self.archive.recover_commitment(receipt.action_id, tick=self.tick)
         forced_slot = comm["slot"]
+        receipt_bytes = receipt.joined_bytes
+        ctx_bytes = comm["context_bytes"]
+        utt_bytes = comm["utterance_bytes"]
 
-        # Mount the reactivated commitment ("yesterday's projected future") into slot 0 of M_{l,t}!
+        # Stage 3 (for EARLIER settled anchors): BEFORE updating on this new independent receipt E_i,
+        # measure exact paired slot-off counterfactual transfer T_{m->i}^{read} + Delta_dependence + pre-update LLR!
+        slot_transfers = self.measure_paired_slot_transfer(
+            ctx_bytes,
+            receipt_bytes,
+            port=receipt.port,
+            utterance_bytes=utt_bytes,
+            exclude_slot=forced_slot,
+            max_probe_slots=2,
+        )
+
+        # Mount the reactivated commitment into slot 0 of M_{l,t}
         next_rec, mount_diag = self.archive.mount_workset(
             self.body.coevolution,
             self.recurrent,
@@ -1886,20 +2928,28 @@ class UnifiedCausalBody(nn.Module):
         )
         self.recurrent.copy_(next_rec)
 
-        # Multi-span receipt bytes joined cleanly without any `len(spans)==1` gate
-        receipt_bytes = receipt.joined_bytes
-        cond_bytes = comm["context_bytes"] or comm["utterance_bytes"] or b"."
-
-        # Evaluate pre-update conditional receipt NLL via unified R_LL+R_LC+R_CC+R_CL operator
+        # Pre-update evaluation on incoming receipt E_i (rich vs native for valid G9 sequential LLR!)
         with torch.no_grad():
             nll_before, h_receipt_pre, _ = self.conditional_nll_loss(
-                cond_bytes,
+                ctx_bytes,
                 receipt_bytes,
                 port=receipt.port,
+                utterance_bytes=utt_bytes,
                 use_checkpoint=False,
                 exclude_slot=forced_slot,
+                use_rich_path=True,
             )
-            z_receipt = self.encoder(h_receipt_pre.unsqueeze(0)).detach()  # [1, 128]
+            nll_before_native, _, _ = self.conditional_nll_loss(
+                ctx_bytes,
+                receipt_bytes,
+                port=receipt.port,
+                utterance_bytes=utt_bytes,
+                use_checkpoint=False,
+                exclude_slot=forced_slot,
+                use_rich_path=False,
+            )
+            pre_update_llr_rich_vs_native = float(nll_before_native.item() - nll_before.item())
+            z_receipt = self.encoder(h_receipt_pre.unsqueeze(0)).detach()
             soft_code, hard_code, max_proto_cos = self.causal_head.quantize_receipt_target(z_receipt)
             sink_target_mass = 0.02 if max_proto_cos > 0.30 else 0.25
             full_target_code = torch.cat(
@@ -1910,18 +2960,51 @@ class UnifiedCausalBody(nn.Module):
                 dim=0,
             )
 
-        # 3. Shared REAL nonlinear forward for fast-state revision + protected continuations (ZERO approximation!)
-        ev_cache = self._prepare_decoder_slice_cache(
-            cond_bytes, receipt_bytes, port=receipt.port, exclude_slot=forced_slot
-        )
-        fast_base = self._extract_fast_slice(ev_cache["full_state"]).detach()
-
+        # Sample non-participating historical anchors BEFORE updating for low-weight weak check g_{i->j} (§5.2.1.2)
         prot_pairs = self.archive.sample_protected_continuations(
             min(4, self.protect_max_rank), exclude_action_id=receipt.action_id
         )
+        excl_for_val = {receipt.action_id}
+        for st_item in slot_transfers:
+            if st_item.get("action_id"):
+                excl_for_val.add(st_item["action_id"])
+        hist_val_anchors = self.archive.sample_historical_validation_anchors(
+            max_count=2, exclude_action_ids=excl_for_val
+        )
+        hist_val_pre_nlls: list[float] = []
+        with torch.no_grad():
+            for hv in hist_val_anchors:
+                hv_nll, _, _ = self.conditional_nll_loss(
+                    hv["context_bytes"],
+                    hv["receipt_bytes"],
+                    port=hv["port"],
+                    utterance_bytes=hv["utterance_bytes"],
+                    use_checkpoint=False,
+                    exclude_slot=forced_slot,
+                    use_rich_path=True,
+                )
+                hist_val_pre_nlls.append(float(hv_nll.item()))
+
+        # 3. Shared REAL nonlinear forward for fast-state revision + protected continuations (G2 joint condition!)
+        ev_cache = self._prepare_decoder_slice_cache(
+            ctx_bytes,
+            receipt_bytes,
+            port=receipt.port,
+            utterance_bytes=utt_bytes,
+            exclude_slot=forced_slot,
+        )
+        fast_base = self._extract_fast_slice(ev_cache["full_state"]).detach()
+
         prot_caches = [
-            self._prepare_decoder_slice_cache(p_ctx, p_rec, port=p_port, exclude_slot=forced_slot, max_target_bytes=96)
-            for (p_ctx, p_rec, p_port) in prot_pairs
+            self._prepare_decoder_slice_cache(
+                p_ctx,
+                p_rec,
+                port=p_port,
+                utterance_bytes=p_utt,
+                exclude_slot=forced_slot,
+                max_target_bytes=96,
+            )
+            for (p_ctx, p_utt, p_rec, p_port) in prot_pairs
         ]
         q_prot, prot_base_losses = self._compute_protected_jacobian(fast_base, prot_caches)
 
@@ -1940,7 +3023,7 @@ class UnifiedCausalBody(nn.Module):
             conflict_eps=5e-4,
         )
 
-        # Nonlinear acceptance & protected-drift verification gate (guards against O(||Delta S||^2) curvature!)
+        # Nonlinear acceptance & protected-drift verification gate
         accepted_scale = 0.0
         nonlinear_prot_drift = 0.0
         ev_loss_after_nl = rev_res["loss_before"]
@@ -1982,7 +3065,7 @@ class UnifiedCausalBody(nn.Module):
                 )
             self.u_tension.copy_(0.75 * self.u_tension + conflict_inj)
 
-        # 4. Bounded K_consolidate=3 consolidation: modal specialization + collective-surprisal escape + bilinear R_CL + anchor distillation
+        # 4. Bounded K_consolidate=2 relational consolidation (NO surprise reward on psi! G1 & G6!)
         prot_anchors = self.archive.sample_protected_anchors(
             8, exclude_slot=forced_slot, query_feat=comm["source_feat"], encoder=self.encoder
         )
@@ -1998,26 +3081,29 @@ class UnifiedCausalBody(nn.Module):
             if self.device.type == "cuda"
             else nullcontext()
         )
-        port_cost = self.port_costs.get(receipt.port, 0.1)
         read_credit_diag = dict(applied_slots=0, mean_read_credit_signal=0.0)
-        for _step in range(3):
+        for _step in range(2):
             self.optimizer.zero_grad(set_to_none=True)
             self.archive.begin_read_credit()
             with ctx:
                 ce_loss, h_rec, cond_diag = self.conditional_nll_loss(
-                    cond_bytes,
+                    ctx_bytes,
                     receipt_bytes,
                     port=receipt.port,
+                    utterance_bytes=utt_bytes,
                     use_checkpoint=True,
                     exclude_slot=forced_slot,
+                    use_rich_path=True,
                 )
                 z_rec_live = self.encoder(h_rec.unsqueeze(0))
                 ev_modes = cond_diag["ev_modes"]
-                pi = ev_modes["pi"].squeeze(0)  # [K_H]
-                p_full_modes = ev_modes["p_full_modes"].squeeze(0)  # [K_H, V_E + 1]
+                pi = ev_modes["pi"].squeeze(0)
+                p_full_modes = ev_modes["p_full_modes"].squeeze(0)
 
                 # Per-mode cross-entropy against V2/V8 full target distribution (known prototypes + sink mass)
-                mode_nlls = -(full_target_code.detach().unsqueeze(0) * p_full_modes.clamp_min(1e-12).log()).sum(dim=-1)  # [K_H]
+                mode_nlls = -(
+                    full_target_code.detach().unsqueeze(0) * p_full_modes.clamp_min(1e-12).log()
+                ).sum(dim=-1)
                 min_mode_nll = float(mode_nlls.detach().min().item())
                 blind_spot_escaped = False
 
@@ -2031,14 +3117,12 @@ class UnifiedCausalBody(nn.Module):
                         responsibilities[idle_k] += 0.5
                         blind_spot_escaped = True
 
-                # Responsibility-weighted specialization + prior entropy floor (anti-collapse!)
                 modal_loss = (responsibilities * mode_nlls).sum() + F.kl_div(
                     pi.clamp_min(1e-12).log(), responsibilities, reduction="sum"
                 )
                 prior_entropy = -(pi.clamp_min(1e-12) * pi.clamp_min(1e-12).log()).sum()
                 entropy_floor_loss = F.relu(math.log(self.causal_head.k_modes) * 0.55 - prior_entropy)
 
-                # Align prototype `hard_code` & modal expectation directly toward observed receipt latent
                 exp_lat_norm = F.normalize(cond_diag["expected_lat"], dim=-1)
                 z_rec_norm = F.normalize(z_rec_live, dim=-1)
                 proto_align = (
@@ -2055,29 +3139,22 @@ class UnifiedCausalBody(nn.Module):
                     self.sigreg_directions,
                 )
 
-                # Soft-Bellman / TD calibration of psi(S_t, r*): realized predictive gain - cost
-                proj_lat = F.normalize(self.encoder(comm["projected_future_feat"].unsqueeze(0)).detach(), dim=-1)
-                realized_surprise_gain = float(
-                    (1.0 - (proj_lat * z_rec_norm.detach()).sum()).clamp(0.0, 1.5).item()
-                )
-                realized_net_utility = realized_surprise_gain - port_cost
-                psi_td_loss = F.smooth_l1_loss(
-                    ev_modes["psi"].squeeze(0),
-                    torch.tensor(realized_net_utility, device=self.device, dtype=ce_loss.dtype),
-                )
+                # G6: Signed transfer addressing loss Huber(s_theta(e_m, x_i) - sg(T_{m->i}^{read}))
+                transfer_addr_loss = self._addressing_transfer_loss(cond_diag, slot_transfers)
 
-                # Strong functional anchor distillation preserves encoder & historical coordinate frame
+                # Anchor coordinate protection (preserves historical coordinate frame)
                 distill_loss = ce_loss.new_zeros(())
                 if prot_targets is not None:
                     pred_prot = F.normalize(self.encoder(prot_anchors[:, 1]), dim=-1)
                     distill_loss = (1.0 - (pred_prot * prot_targets).sum(dim=-1)).mean()
 
+                # G1: ZERO psi_td_loss from surprise! This action's utility stays V2/V8 `pending_utility`!
                 total_loss = (
                     ce_loss
                     + 0.40 * modal_loss
                     + 0.25 * entropy_floor_loss
                     + 0.35 * proto_align
-                    + 0.25 * psi_td_loss
+                    + 0.40 * transfer_addr_loss
                     + 1.50 * distill_loss
                     + 0.002 * sig_loss
                 )
@@ -2089,7 +3166,7 @@ class UnifiedCausalBody(nn.Module):
             self.optimizer.zero_grad(set_to_none=True)
             self.updates += 1
 
-        # Advance live recurrent state across the arrived DO receipt frame (if not already streamed) and mark settled
+        # Advance live recurrent state across the arrived DO receipt frame (if not already streamed)
         with torch.no_grad():
             if advance_live_receipt:
                 wire_do = serialize_membrane_frame("DO", receipt.port, receipt_bytes)
@@ -2101,14 +3178,55 @@ class UnifiedCausalBody(nn.Module):
             z_real_u = F.normalize(self.encoder(realized_feat.unsqueeze(0)), dim=-1)
             z_exp_u = F.normalize(cond_diag["expected_lat"].detach(), dim=-1)
             exog_residual = (z_real_u - z_exp_u).squeeze(0)
+
+            # First place realized_feat into archive (with utility_status='pending_utility', NO 0.55 floor!)
             self.archive.complete_commitment_settlement(
                 receipt.action_id,
                 realized_feat=realized_feat,
                 spans=receipt.spans,
                 tick=self.tick,
-                credit_bonus=realized_net_utility,
                 exog_residual=exog_residual,
+                weak_transfer_mean=None,
+                weak_transfer_count=0,
             )
+
+            # Low-weight early historical independent weak check g_{i->j} on non-participating anchors (§5.2.1.2)
+            weak_gains: list[dict] = []
+            for hv, pre_nll in zip(hist_val_anchors, hist_val_pre_nlls):
+                post_nll, _, _ = self.conditional_nll_loss(
+                    hv["context_bytes"],
+                    hv["receipt_bytes"],
+                    port=hv["port"],
+                    utterance_bytes=hv["utterance_bytes"],
+                    use_checkpoint=False,
+                    use_rich_path=True,
+                )
+                g_ij = float(pre_nll - float(post_nll.item()))
+                weak_gains.append(
+                    dict(
+                        target_action_id=hv["action_id"],
+                        pre_nll=pre_nll,
+                        post_nll=float(post_nll.item()),
+                        g_ij=g_ij,
+                    )
+                )
+            weak_mean = (
+                sum(x["g_ij"] for x in weak_gains) / len(weak_gains) if weak_gains else None
+            )
+            if weak_mean is not None:
+                self.archive.record_transfer_evidence(
+                    forced_slot,
+                    weak_mean,
+                    struct_shift=0.0,
+                    is_independent_future=False,
+                    tick=self.tick,
+                )
+
+        # Stage 3 delayed calibration for earlier commitments + maturity sweep for noisy/non-transferring commitments
+        delayed_calibrations = self._calibrate_triggered_and_matured(slot_transfers, max_items=2)
+
+        # G7: Multi-successor verified `p_rich -> p_native` functional distillation
+        native_distillations = self.distill_verified_to_native(max_items=1, min_verified=2)
 
         # Eq. (5) / Gap D pre-eviction slow-weight consolidation if cold archive approaches capacity
         self.consolidate_before_evict(max_items=1)
@@ -2122,11 +3240,19 @@ class UnifiedCausalBody(nn.Module):
             already_settled=False,
             action_id=receipt.action_id,
             port=receipt.port,
+            path_kind=comm.get("path_kind", "gen"),
+            utility_status="pending_utility",
             spans_count=len(receipt.spans),
             receipt_bytes=len(receipt_bytes),
             nll_before=float(nll_before.item()),
+            nll_before_native=float(nll_before_native.item()),
+            pre_update_llr_rich_vs_native=pre_update_llr_rich_vs_native,
             loss_ce=float(ce_loss.detach().item()),
-            realized_net_utility=realized_net_utility,
+            weak_historical_transfer_mean=weak_mean,
+            weak_historical_checks=weak_gains,
+            slot_transfers=slot_transfers,
+            delayed_calibrations=delayed_calibrations,
+            native_distillations=native_distillations,
             modal_prior_entropy=float(prior_entropy.detach().item()),
             unresolved_sink_mass=float(ev_modes["m_perp"].detach().item()),
             exog_residual_norm=float(exog_residual.norm().item()),
@@ -2169,7 +3295,11 @@ class UnifiedCausalBody(nn.Module):
             self.optimizer.zero_grad(set_to_none=True)
             with ctx:
                 loss, _, _ = self.conditional_nll_loss(
-                    item["context_bytes"], item["receipt_bytes"], port=item["port"], use_checkpoint=True
+                    item["context_bytes"],
+                    item["receipt_bytes"],
+                    port=item["port"],
+                    utterance_bytes=item.get("utterance_bytes", b""),
+                    use_checkpoint=True,
                 )
                 (0.35 * loss).backward()
             torch.nn.utils.clip_grad_norm_(self.parameters(), 1.0)
@@ -2213,20 +3343,25 @@ class UnifiedCausalBody(nn.Module):
         )
 
     @torch.no_grad()
-    def associative_spectral_modularity(self) -> float:
-        """Measure spectral concentration / modular clustering of deep associative matrices `S_t` (§1.5)."""
-        scores = []
+    def associative_effective_rank_diagnostic(self) -> dict:
+        """G9 anti-collapse diagnostic ONLY (NOT a modularity proof!): effective rank of top-4 associative matrices `S_t`."""
+        ranks = []
+        ratios = []
         for lyr_idx in (-4, -3, -2, -1):
             lyr = self.body.base.layers[lyr_idx]
             s_m = self.recurrent[lyr_idx, 0, : lyr.matrix_size].reshape(lyr.heads, lyr.dk, lyr.dv).float()
-            sv = torch.linalg.svdvals(s_m)  # [H, 32]
+            sv = torch.linalg.svdvals(s_m)
             energy = sv.square()
             total = energy.sum(dim=-1).clamp_min(1e-12)
-            # Normalized participation modularity: 1 - (effective_rank / dk) in [0, 1]
             p = (energy / total.unsqueeze(-1)).clamp_min(1e-12)
             eff_rank = (-(p * p.log()).sum(dim=-1)).exp()
-            scores.append(float((1.0 - eff_rank / lyr.dk).mean().item()))
-        return sum(scores) / len(scores)
+            ranks.append(float(eff_rank.mean().item()))
+            ratios.append(float((eff_rank / lyr.dk).mean().item()))
+        return dict(
+            effective_rank_mean=sum(ranks) / len(ranks),
+            effective_rank_ratio=sum(ratios) / len(ratios),
+            interpretation="anti_collapse_diagnostic_only_not_causal_modularity",
+        )
 
     def resident_gpu_state_bytes(self) -> int:
         """Verify strict O(1) resident GPU state byte footprint independent of lifetime T (§1.6)."""
@@ -2236,7 +3371,7 @@ class UnifiedCausalBody(nn.Module):
                 total += buf.numel() * buf.element_size()
         return total
 
-    def save_snapshot(self, path: Path) -> str:
+    def save_snapshot(self, path: Path, *, extra_state: dict | None = None) -> str:
         """Atomically persist complete unified body state (weights, recurrent `(S_t, M_t)`, `u_tension`, table, metadata)."""
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -2245,11 +3380,15 @@ class UnifiedCausalBody(nn.Module):
             for name in ("rows", "count", "tag", "err", "epoch", "last_write")
         }
         payload = dict(
-            schema="unified_causal_body_v1",
+            schema="unified_causal_body_v2",
             tick=self.tick,
             updates=self.updates,
             bytes_digested=self.bytes_digested,
             full_cost_spent=self.full_cost_spent,
+            external_port_calls=self.external_port_calls,
+            external_api_latency_sec=self.external_api_latency_sec,
+            distillations_done=self.distillations_done,
+            calibrations_done=self.calibrations_done,
             table_pending_byte=self._table_pending_byte,
             recent_context_bytes=self.recent_context_bytes,
             last_boundary_feat=self.last_boundary_feat.detach().cpu(),
@@ -2269,6 +3408,7 @@ class UnifiedCausalBody(nn.Module):
                 arrays=tbl_arrays,
             ),
             source_meta=self.source_meta,
+            extra_state=extra_state,
         )
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
             tmp_path = Path(tmp.name)

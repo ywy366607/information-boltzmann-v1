@@ -411,3 +411,252 @@ def test_unified_umwelt_bridge_live_book_tool_and_offline_veto(tmp_path):
     assert len(lines) == 2
     assert v1["turn"] == 1 and v2["turn"] == 2
     assert bridge.body.bytes_digested > 0
+
+
+# =============================================================================
+# Iter 6 Chapter-5 Anti-Regression Tests (G1–G10 & §5.3 DshMother Consistency)
+# =============================================================================
+
+
+def test_g1_g6_no_surprise_reward_no_credit_floor_and_noise_retreat_to_silence():
+    torch.manual_seed(41)
+    body = _make_compact_unified_body(archive_capacity=16, device="cpu")
+    body.port_costs = {"mother": 0.08, "book": 0.08, "tool": 0.08}
+    body.exploration_budget = 0.14
+    host = UmweltMembraneHost(("mother",))
+
+    body.observe_passive(
+        MembraneObs(port="mother", payload=b"A quiet afternoon begins in the room.", tick=1),
+        learn=False,
+    )
+    # Emit first action and settle with random uninformative noise receipt
+    dec1 = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=12, seed=1)
+    assert dec1["spoke"] is True
+    aid1 = dec1["act"].action_id
+    slot1 = dec1["archived_slot"]
+
+    # G6 Historical identity invariant: cannot overwrite commitment inside protection window
+    with pytest.raises(PermissionError):
+        body.archive.archive_commitment(
+            dec1["act"],
+            source_feat=body.last_boundary_feat,
+            action_feat=body.last_boundary_feat,
+            projected_future_feat=body.last_boundary_feat,
+            modal_pred_probs=torch.ones(body.causal_head.v_codebook) / body.causal_head.v_codebook,
+        )
+
+    rec1 = host.mint_receipt(aid1, ["qxzk vbnm plok 9981 random static noise."], tick=body.tick + 1)
+    settle1 = body.settle_receipt(host, rec1)
+    # G1 & G6: utility stays V2/V8 pending_utility (NOT rewarded by cosine surprise!), credit is NOT clamped to 0.55!
+    assert settle1["utility_status"] == "pending_utility"
+    assert float(body.archive.read_credit_mean[slot1].item()) == pytest.approx(0.0, abs=1e-6)
+
+    # G6: Recording negative signed transfer genuinely lowers read_credit_mean below 0
+    neg_rec = body.archive.record_transfer_evidence(slot1, -0.35, struct_shift=0.1, is_independent_future=True)
+    assert neg_rec["read_credit_mean"] < 0.0
+
+    # G1 statistical noise retreat: repeatedly feeding useless random noise eventually drives port into silence
+    spoke_flags = []
+    for k in range(10):
+        body.tick += 4  # advance past maturity window so pending_utility calibrates on zero transfer - cost < 0
+        dec = body.decide_and_act(host, allowed_ports=("mother",), max_bytes=12, seed=10 + k)
+        spoke_flags.append(dec["spoke"])
+        if dec["spoke"]:
+            aid = dec["act"].action_id
+            noise = f"uncorrelated static burst {k * 37} zzz qqq."
+            rec = host.mint_receipt(aid, [noise], tick=body.tick + 1)
+            body.settle_receipt(host, rec)
+    assert any(not s for s in spoke_flags[-4:]), f"Body failed to retreat into silence under useless noise: {spoke_flags}"
+
+
+def test_g2_joint_context_utterance_conditioning_and_g4_shared_rcl():
+    torch.manual_seed(43)
+    body = _make_compact_unified_body(archive_capacity=12, device="cpu")
+    ctx = b"We finished the chapter and Mother stepped out of the room."
+    tgt = b"The kitchen kettle is whistling loudly on the burner."
+
+    # G2: Identical context with distinct utterances must change h_cond & conditional NLL deterministically
+    with torch.no_grad():
+        nll_a, _, diag_a = body.conditional_nll_loss(ctx, tgt, port="mother", utterance_bytes=b"kettle?", use_checkpoint=False)
+        nll_b, _, diag_b = body.conditional_nll_loss(ctx, tgt, port="mother", utterance_bytes=b"porch window rain", use_checkpoint=False)
+    assert float((diag_a["h_cond"] - diag_b["h_cond"]).abs().max().item()) > 1e-4
+    assert abs(float(nll_a.item()) - float(nll_b.item())) > 1e-4
+
+    # G4: Non-zero R_CL produces identical logit modulation on conditional scoring and active speaking!
+    with torch.no_grad():
+        body.causal_head.cl_out.weight.normal_(std=0.2)
+        h_seq = torch.randn(1, 1, body.body.base.d)
+        raw_logits = torch.randn(1, 1, 256)
+        z_c = torch.randn(1, body.causal_head.d_model)
+        e_l = torch.randn(1, body.causal_head.latent_dim)
+        r_f = torch.randn(1, body.body.base.d)
+        mod_active = body._apply_rcl_to_logits(raw_logits, h_seq, z_c, e_l, r_f)
+        delta_h = body.causal_head.project_causal_to_language(h_seq, z_c, e_l, r_f)
+        mod_cond = raw_logits + torch.nn.functional.linear(delta_h, body.body.base.decoder.weight)
+        assert float((mod_active - mod_cond).abs().max().item()) < 1e-6
+        assert float((mod_active - raw_logits).abs().max().item()) > 1e-4
+
+
+def test_g3_expression_sensitive_umwelt_dual_test_and_g8_initial_hash():
+    from scripts.run_unified_causal_life import PartiallyObservableUmwelt
+
+    dual = PartiallyObservableUmwelt.verify_expression_sensitivity_dual_test()
+    assert dual["passed"] is True
+    assert dual["kettle_synonym_match"] and dual["kettle_dim_distinct"]
+    assert dual["vine_synonym_match"] and dual["vine_dim_distinct"]
+
+    # G8: Sharing exported addon state yields bit-identical initial_state_hash
+    torch.manual_seed(55)
+    b1 = _make_compact_unified_body(archive_capacity=12, device="cpu")
+    torch.manual_seed(55)
+    b2 = _make_compact_unified_body(archive_capacity=12, device="cpu")
+    addon = b1.export_addon_state()
+    b2.causal_head.load_state_dict(addon["causal_head"])
+    b2.sigreg_directions.copy_(addon["sigreg_directions"])
+    assert b1.initial_state_hash() == b2.initial_state_hash()
+
+
+def test_g5_g7_selective_gradient_flow_soft_bellman_and_verified_native_distillation():
+    torch.manual_seed(61)
+    body = _make_compact_unified_body(archive_capacity=12, device="cpu")
+    host = UmweltMembraneHost(("mother", "tool"))
+
+    body.observe_passive(
+        MembraneObs(port="book", payload=b"Beside the cedar fence, the trumpet vine climbs.", tick=1),
+        learn=False,
+    )
+    dec = body.decide_and_act(
+        host,
+        allowed_ports=("mother",),
+        max_bytes=16,
+        force_cost_override={"mother": 0.0},
+        seed=7,
+    )
+    assert dec["spoke"] is True
+    assert dec["path_kind"] in ("copy", "gen")
+    aid = dec["act"].action_id
+    slot = dec["archived_slot"]
+    rec = host.mint_receipt(aid, ["Against bare cedar boards, rootlets split the wood."], tick=body.tick + 1)
+    body.settle_receipt(host, rec)
+
+    # G7: Selective gradient flow reaches condition backbone, encoder, field.key, and addressing scale
+    body.optimizer.zero_grad(set_to_none=True)
+    loss, _, diag = body.conditional_nll_loss(
+        b"Next to pine fence planks, vine shoots press tight.",
+        b"Rootlets pry the wooden boards apart.",
+        port="mother",
+        utterance_bytes=b"fence",
+        use_checkpoint=True,
+        use_rich_path=True,
+    )
+    t_loss = body._addressing_transfer_loss(diag, [dict(slot=slot, transfer_gain=0.15)])
+    (loss + t_loss).backward()
+    assert body.encoder.weight.grad is not None and float(body.encoder.weight.grad.abs().sum().item()) > 0.0
+    assert body.body.coevolution.key.weight.grad is not None and float(body.body.coevolution.key.weight.grad.abs().sum().item()) > 0.0
+    assert body.causal_head.addr_sim_scale.grad is not None
+    assert body.body.base.layers[0].q_proj.weight.grad is not None
+
+    # G5: Delayed soft-Bellman calibration updates residual and preserves explicit tail mass
+    body.archive.record_transfer_evidence(slot, 0.20, struct_shift=0.05, is_independent_future=True)
+    comm = body.archive.recover_commitment(aid, tick=body.tick)
+    cal = body._calibrate_commitment_potential(comm)
+    assert cal is not None
+    tel = body.causal_head.potential_telemetry()
+    assert tel["method_name"] == "potential_guided_approximate_generation"
+    assert tel["soft_bellman_updates"] >= 1
+    assert tel["soft_bellman_tail_mass_mean"] is not None and tel["soft_bellman_tail_mass_mean"] > 0.0
+
+    # G7: Distillation strictly blocked before min_verified=2 independent positive successors
+    assert body.distill_verified_to_native(max_items=1, min_verified=2) == []
+
+
+def test_sec53_dsh_mother_streaming_cross_process_reconciliation_and_horizon_vitals(tmp_path):
+    from scripts.ib_local.mengli_harness.mengli_world_client import DshMother
+    from scripts.ib_local.mengli_harness.telemetry import MengLiVitalSigns
+
+    torch.manual_seed(73)
+    body = _make_compact_unified_body(archive_capacity=16, device="cpu")
+    body.port_costs = {"mother": 0.0, "book": 0.5, "tool": 0.5}
+    books = RealBookShelf(
+        pages=[b"The kitchen kettle began to whistle while rain tapped the open porch window."]
+    )
+
+    def mock_transport(op, payload, on_speech=None):
+        if op == "restore":
+            return dict(ok=True, checkpoint_ref=dict(turn=0, branch=payload["branch_id"]), usage_totals={})
+        if op == "speak":
+            if on_speech is not None:
+                on_speech("The kettle is whistling, ")
+                on_speech("so I must pour it out first.")
+            full = "The kettle is whistling, so I must pour it out first."
+            return dict(
+                ok=True,
+                raw=full,
+                delivered=full,
+                speech_end="done",
+                telemetry=dict(
+                    latency_seconds=0.42,
+                    provider_hit_rate=0.85,
+                    api_usage=dict(prompt_tokens=120, cache_hit_tokens=102, cache_miss_tokens=18, completion_tokens=14),
+                ),
+            )
+        if op == "commit":
+            return dict(
+                ok=True,
+                checkpoint_ref=dict(turn=1, step_id=payload["step_id"]),
+                telemetry=dict(latency_seconds=0.42, provider_hit_rate=0.85),
+                usage_totals=dict(
+                    reply_usage=dict(prompt_tokens=120, cache_hit_tokens=102, cache_miss_tokens=18, completion_tokens=14)
+                ),
+            )
+        raise AssertionError(f"unexpected op {op}")
+
+    dsh = DshMother(branch_id="test-unified-branch", policy="umwelt_mother_v3_en", transport=mock_transport)
+    vitals_file = tmp_path / "metrics.jsonl"
+    bridge = UnifiedUmweltBridge(body, books, dsh_mother=dsh, vitals_path=vitals_file)
+
+    vital = bridge.step_cycle(read_pages=1, delayed_interleave_pages=0, idle_ticks=1, learn=False, seed=3)
+    assert vital["delivery_status"] == "delivered_dsh_mother"
+    assert vital["body_schema"] == "unified_causal_body_v2"
+    assert dsh.turn_count == 1
+
+    # §5.3 Telemetry projection must NOT fabricate legacy P/S/Q/metal_g fields!
+    vs = MengLiVitalSigns.from_metrics_dict(vital)
+    assert vs.body_schema == "unified_causal_body_v2"
+    assert vs.path_kind in ("copy", "gen")
+    assert vs.p_momentum_norm is None and vs.s_state_norm is None and vs.metal_g is None
+    assert vs.provider_hit_rate == pytest.approx(0.85)
+
+    # §5.3 Export valid `mengli-ct/1` trace & `life_card` (`schema: 1`)
+    ct_path = bridge.export_body_ct_trace(tmp_path / "ct.json")
+    ct_data = json.loads(ct_path.read_text(encoding="utf-8"))
+    assert ct_data["schema"] == "mengli-ct/1" and len(ct_data["cycles"]) == 1
+    snap_path = tmp_path / "unified_last.pt"
+    snap_sha = bridge.save_session(snap_path)
+    card = bridge.export_life_card(
+        tmp_path / "life_card.json",
+        checkpoint_path=snap_path,
+        checkpoint_sha256=snap_sha,
+        branch_id="test-unified-branch",
+    )
+    assert card["schema"] == 1 and card["source"]["sha256"] == snap_sha
+
+    # §5.3 Cross-process crash recovery: simulate commit_turn() succeeded but process died before settle_receipt()
+    dec2 = body.decide_and_act(bridge.host, allowed_ports=("mother",), max_bytes=12, seed=9)
+    assert dec2["spoke"] is True
+    aid2 = dec2["act"].action_id
+    body.archive.record_dsh_commit(
+        step_id="step:crash-test-2",
+        action_id=aid2,
+        port="mother",
+        checkpoint_ref={"turn": 2},
+        receipt_text="Recovered maternal reply after crash.",
+        tick=body.tick + 1,
+    )
+    assert body.archive.is_action_settled(aid2) is False
+    rec_list = bridge.reconcile_pending_dsh_commits()
+    assert len(rec_list) == 1 and rec_list[0]["status"] == "recovered_and_settled"
+    assert body.archive.is_action_settled(aid2) is True
+    # Second reconciliation is a strict no-op (zero double-learning!)
+    assert bridge.reconcile_pending_dsh_commits() == []
+

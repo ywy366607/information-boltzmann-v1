@@ -452,53 +452,41 @@
     <!-- Right: Vital Signs & Training Dashboard -->
     <div class="dashboard-pane">
       <div class="dash-content">
-        <!-- Section: Causal & Wood -->
+        <!-- Section: Unified Body Action & Membrane Status -->
         <div>
           <div class="dash-section-title">
-            <span>⚡ 认知探索与因果网络 (Water & Wood)</span>
+            <span>界膜行动与未决状态</span>
           </div>
           <div class="dash-grid">
             <div class="card">
-              <div class="card-label">未决因果目标 (Open Void)</div>
+              <div class="card-label">行动路径 / 端口</div>
               <div class="card-val purple" id="card-void">未测</div>
-              <div class="card-sub">当前向妈妈主动探寻的关系端口</div>
+              <div class="card-sub" id="sub-port">端口 未测</div>
             </div>
             <div class="card">
-              <div class="card-label">活跃关系槽位 (Causal Slots)</div>
+              <div class="card-label">未决质量 m⊥</div>
               <div class="card-val cyan" id="card-relations">未测</div>
               <div class="bar-bg" data-unmeasured="true"><div class="bar-fg" id="bar-relations" style="width:0; background:var(--dsh-brand);"></div></div>
             </div>
           </div>
         </div>
 
-        <!-- Section: Earth & Continuous Momentum -->
+        <!-- Section: Cross-Situation Transfer & Internalization -->
         <div>
           <div class="dash-section-title">
-            <span>神经状态实测与学习诊断</span>
+            <span>功能迁移、内化与代谢</span>
           </div>
           <div class="dash-grid">
             <div class="card">
-              <div class="card-label">P 动量范数（仅实测）</div>
+              <div class="card-label">读取迁移 g_read / 内化差 Δ_dep</div>
               <div class="card-val green" id="card-momentum">未测</div>
-              <div class="card-sub" id="state-norms">S 未测 / Q 未测</div>
+              <div class="card-sub" id="state-norms">Δ_dep 未测 / 保护漂移 未测</div>
             </div>
             <div class="card">
-              <div class="card-label">结算收益 (Metal Gain g)</div>
+              <div class="card-label">显存 / 单轮耗时</div>
               <div class="card-val orange" id="card-gain">未测</div>
-              <div class="card-sub">外部真实后果反馈增益</div>
+              <div class="card-sub" id="sub-resident">常驻态 未测</div>
             </div>
-          </div>
-          <!-- Layer breakdown -->
-          <div class="card" style="margin-top:12px;">
-            <div class="card-label">逐层梯度范数（条长相对本轮最大值）</div>
-            <div class="layer-row"><span>Layer 1</span><span id="l1-val">未测</span></div>
-            <div class="bar-bg" data-unmeasured="true"><div class="bar-fg" id="l1-bar" style="background:var(--dsh-brand);"></div></div>
-            <div class="layer-row"><span>Layer 2</span><span id="l2-val">未测</span></div>
-            <div class="bar-bg" data-unmeasured="true"><div class="bar-fg" id="l2-bar" style="background:var(--dsh-brand);"></div></div>
-            <div class="layer-row"><span>Layer 3</span><span id="l3-val">未测</span></div>
-            <div class="bar-bg" data-unmeasured="true"><div class="bar-fg" id="l3-bar" style="background:var(--dsh-brand);"></div></div>
-            <div class="layer-row"><span>Layer 4</span><span id="l4-val">未测</span></div>
-            <div class="bar-bg" data-unmeasured="true"><div class="bar-fg" id="l4-bar" style="background:var(--dsh-brand);"></div></div>
           </div>
         </div>
 
@@ -574,14 +562,21 @@
       setText('stream-source', `Checkpoint ${display(meta('source_checkpoint'))} / 指标来源 ${display(meta('metrics_source'))}`);
       setText('hdr-cycle', measured(v.cycle) ? '#' + v.cycle
         : measured(v.life?.source?.cycle) ? '存档 #' + v.life.source.cycle : UNMEASURED);
-      setText('card-void', display(v.unknown_identity));
-      setText('card-relations', `${count(v.active_relations)} / ${count(v.relation_capacity)}`);
-      setBar('bar-relations', measured(v.active_relations) && measured(v.relation_capacity) && v.relation_capacity > 0
-        ? v.active_relations / v.relation_capacity : null,
-        `活跃关系 ${count(v.active_relations)}，容量 ${count(v.relation_capacity)}`);
-      setText('card-momentum', fixed(v.p_momentum_norm));
-      setText('state-norms', `S ${fixed(v.s_state_norm)} / Q ${fixed(v.q_invariant_norm)}`);
-      setText('card-gain', fixed(v.metal_g));
+      const pathMap = { copy: '片段复现', gen: '自由生成', silent: '沉默' };
+      const pathLabel = v.path_kind != null ? (pathMap[v.path_kind] ?? String(v.path_kind)) : UNMEASURED;
+      setText('card-void', pathLabel);
+      setText('sub-port', `端口 ${display(v.selected_port)}`);
+      setText('card-relations', fixed(v.unresolved_sink_mass, 4));
+      setBar('bar-relations', measured(v.unresolved_sink_mass) ? v.unresolved_sink_mass : null,
+        `未决质量 m⊥ ${fixed(v.unresolved_sink_mass, 4)}`);
+      setText('card-momentum', fixed(v.read_transfer_mean, 4));
+      setText('state-norms', `Δ_dep ${fixed(v.delta_dependence, 4)} / 漂移 ${fixed(v.nonlinear_protected_drift, 4)}`);
+      const vramTxt = measured(v.peak_vram_mib) ? `${v.peak_vram_mib.toFixed(0)} MiB` : UNMEASURED;
+      const wallTxt = measured(v.wall_ms) ? `${(v.wall_ms / 1000).toFixed(2)} s` : UNMEASURED;
+      setText('card-gain', `${vramTxt} / ${wallTxt}`);
+      const resTxt = measured(v.resident_gpu_state_bytes)
+        ? `${(v.resident_gpu_state_bytes / (1024 * 1024)).toFixed(2)} MiB (O(1))` : UNMEASURED;
+      setText('sub-resident', `常驻态 ${resTxt}`);
       const hit = measured(v.provider_hit_rate) ? v.provider_hit_rate * 100 : null;
       setText('card-hitrate', fixed(hit, 1, '%'));
       setBar('bar-hitrate', v.provider_hit_rate, `提供商 KV 命中率 ${fixed(hit, 1, '%')}`);
@@ -590,16 +585,6 @@
       setText('tok-miss', count(v.cache_miss_tokens));
       setText('tok-out', count(v.completion_tokens));
       setText('tok-ledger', `应答 ${usageLine(v.reply_usage)}\n摘要 ${usageLine(v.summary_usage)}`);
-
-      const norms = Array.isArray(v.layer_gradient_norms) ? v.layer_gradient_norms : [];
-      const maxNorm = Math.max(0, ...norms.filter(measured));
-      ['l1', 'l2', 'l3', 'l4'].forEach((id, index) => {
-        const value = norms[index];
-        const label = measured(value) ? value.toExponential(2) : UNMEASURED;
-        setText(id + '-val', label);
-        setBar(id + '-bar', measured(value) ? (maxNorm > 0 ? value / maxNorm : 0) : null,
-          `Layer ${index + 1} 梯度范数 ${label}，相对本轮最大值`);
-      });
     }
 
     function element(tag, className, text) {

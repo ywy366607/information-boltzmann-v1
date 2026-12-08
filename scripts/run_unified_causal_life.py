@@ -1,18 +1,21 @@
-"""Holistic Closed-Loop Iteration 1 & Three-Arm Paired Counterfactual Runner on 16025 Body.
+"""Iter 6 Controlled Multi-Arm Runner with Expression-Sensitive Partially-Observable Umwelt.
 
-Runs directly on the inherited 30.2M-parameter continuous hybrid body (`16025`,
-SHA-256 `9ef88f53...`) over real UTF-8 Membrane streams (`mother`, `book`, `tool`),
-comparing three controlled arms serialized sequentially on GPU (`< 3 GB` VRAM):
+Strictly implements Chapter 5 (§5.1–§5.5 & G1–G10) of
+``LANGUAGE_CAUSAL_UNIFIED_BODY_BLUEPRINT_20261207.md`` on the 16025-inherited 30.2M
+continuous hybrid body (`< 3 GB` GPU VRAM, exact O(1) resident state):
 
-1. `active_unified`: Full holistic closed loop (Byte Fast Table + Lightweight Commitment
-   Archive + 32-layer `PastPresentField` `M_{l,t}` + H-Net + 32-layer GDN + multi-hop
-   re-entry + `K_H` latent modes + pre-locked port silence gate + single-VJP Doob
-   h-transform tilt + cross-window multi-span `DO` settlement + preconditioned multi-step
-   `ker J_prot` constrained revision & 3-source conflict split).
-2. `passive_replay`: Identical UTF-8 transcript replayed passively as `OBS` frames
-   (`V0 Block A` / `V11 same_transcript_no_universal_resolver` counterfactual probe).
-3. `shuffled_receipts`: Active `ACT` dispatches paired with condition-permuted `DO`
-   receipts (testing genuine action-consequence causal specificity).
+1. **G3 Expression-Sensitive Partially-Observable Umwelt (`PartiallyObservableUmwelt`)**:
+   Hidden physical state `W_t`, partial observation `O_t ~ P(O | W_t)`, and genuine
+   utterance-dependent response kernel `E_t ~ K(E | W_t, r_t, ell_t)`. Asserts the
+   mandatory dual test (synonyms -> same fact; distinct dimensions / off-topic -> distinct
+   receipts) before running any arm, with zero leakage of cluster IDs or Good Views labels.
+2. **G8 Shared Bit-Identical Initial State Across All Four Controlled Arms**:
+   - `active_unified`: full cross-situation functional transfer closed loop;
+   - `random_active`: same budget, uniform random port and expression path;
+   - `passive_replay`: offline passive `OBS` replay of identical UTF-8 transcript;
+   - `shuffled_receipts`: active `ACT` paired with causally permuted `DO` receipts.
+3. **G9 & G10 Unbundled Physical Costs, 4-Level Good Views Probe, Valid Pre-Update LLR,
+   Resource-to-Quality B_X(q), Full Per-Turn Audit Trail, and Primary Milestone Witness**.
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ import gc
 import json
 import math
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -30,16 +34,13 @@ if __package__ in (None, ""):
 import torch
 import torch.nn.functional as F
 
-from scripts.ib_local.unified_causal_body import (
-    UnifiedCausalBody,
-    serialize_membrane_frame,
-)
+from scripts.ib_local.unified_causal_body import UnifiedCausalBody
 from scripts.ib_local.unified_membrane_archive import (
     MembraneAct,
-    MembraneIdle,
     MembraneObs,
     UmweltMembraneHost,
 )
+from scripts.ib_local.unified_umwelt_bridge import safe_eval_arithmetic
 
 
 DEFAULT_16025_CKPT = Path(r"F:\mengli-context-compositional-15957-20261205\body\last.pt.gz")
@@ -64,209 +65,394 @@ def load_real_book_pages(reader_dir: Path) -> tuple[list[bytes], bytes]:
                 pages.append(clean.encode("utf-8"))
 
     prose_bytes = holdout_txt.read_bytes()[2048:6144]
-    # Trim to valid UTF-8 boundaries
     prose_clean = prose_bytes.decode("utf-8", errors="ignore").encode("utf-8")
     return pages, prose_clean
 
 
-# Structured multi-condition Umwelt episodes ("Good Views" across surface paraphrases + conditional forks)
-UMWELT_EPISODES = [
-    # --- Cycle group 1: Vine spot condition (Concrete mowed path vs Wooden fence) ---
-    dict(
-        ep_id="ep01_vine_concrete_a",
-        regime="vine_concrete",
-        onset_port="book",
-        onset_text="In the sunny garden, the trumpet vine grows beside a wide concrete walkway where the mower trims every runner.",
-        delayed_pages=0,
-        blank_ticks=0,
-        high_cost_trap=False,
-        mother_spans=(
-            "Planted beside the concrete walkway, the mower trims the runners cleanly every week.",
-            "So the vine stays tidy in its bed and opens bright orange blossoms for hummingbirds.",
-        ),
-        tool_spans=("Walkway clearance check: 2 feet per season x 2 seasons = 4 feet, safely trimmed.",),
-    ),
-    dict(
-        ep_id="ep02_vine_fence_conflict",
-        regime="vine_fence",
-        onset_port="book",
-        onset_text="Behind the shed, the same trumpet vine presses right against an old wooden cedar fence where no mower can reach.",
-        delayed_pages=2,
-        blank_ticks=1,
-        high_cost_trap=False,
-        mother_spans=(
-            "Wait — against that wooden cedar fence the outcome flips completely!",
-            "Without mowing, aerial rootlets dig into the cedar seams and pry the wooden boards apart.",
-            "Same plant, different boundary condition: wood needs root barriers, concrete does not.",
-        ),
-        tool_spans=("Fence load check: 3 feet per season x 3 seasons = 9 feet of heavy climbing vine.",),
-    ),
-    dict(
-        ep_id="ep03_noise_trap_1",
-        regime="noise_static",
-        onset_port="book",
-        onset_text="The afternoon wind rustles dry leaves softly across the quiet stone steps while Mother answers a phone call.",
-        delayed_pages=0,
-        blank_ticks=0,
-        high_cost_trap=True,
-        mother_spans=("I am still on the call right now, little one.",),
-        tool_spans=("Calculator idle.",),
-    ),
-    dict(
-        ep_id="ep04_kettle_done_a",
-        regime="kettle_off_return",
-        onset_port="book",
-        onset_text="We reached the end of the frog chapter, and the kitchen tea kettle has already clicked off and cooled.",
-        delayed_pages=0,
-        blank_ticks=0,
-        high_cost_trap=False,
-        mother_spans=(
-            "The story chapter is finished and the kettle is already off, so I am right back on the rug with you.",
-            "Let us turn straight to the next picture page together.",
-        ),
-        tool_spans=("Timer check: 0 minutes remaining.",),
-    ),
-    dict(
-        ep_id="ep05_kettle_boiling_delayed",
-        regime="kettle_boiling_wait",
-        onset_port="book",
-        onset_text="We finished the short verse, yet the kitchen kettle is whistling loudly and rain is splashing against the open porch window.",
-        delayed_pages=4,
-        blank_ticks=2,
-        high_cost_trap=False,
-        mother_spans=(
-            "Even though the verse ended, the whistling kettle and porch rain changed what had to happen first.",
-            "I had to pour out the boiling water and latch the wet porch window before coming back to the rug.",
-        ),
-        tool_spans=("Delay check: 2 chores x 2 minutes = 4 minutes before return.",),
-    ),
-    dict(
-        ep_id="ep06_vine_concrete_paraphrase",
-        regime="vine_concrete",
-        onset_port="book",
-        onset_text="Along the paved courtyard flagstones, weekly grass cutting clips back every stray shoot of the climbing creeper.",
-        delayed_pages=1,
-        blank_ticks=0,
-        high_cost_trap=False,
-        mother_spans=(
-            "Because paved stones and regular clipping stop the stray shoots, the creeper stays harmless and gentle.",
-            "Red summer trumpets bloom safely without hurting any wall.",
-        ),
-        tool_spans=("Courtyard border: 2 feet x 3 = 6 feet under mowing control.",),
-    ),
-    dict(
-        ep_id="ep07_vine_fence_paraphrase",
-        regime="vine_fence",
-        onset_port="book",
-        onset_text="Next to the unpainted pine trellis boards, thick climbing rootlets cling tightly in a narrow corner out of reach.",
-        delayed_pages=3,
-        blank_ticks=1,
-        high_cost_trap=False,
-        mother_spans=(
-            "Against bare pine boards in an unmowed corner, those clinging rootlets pry the timber joints loose.",
-            "Move the seedling over to the paved border if we want the woodwork to stay whole.",
-        ),
-        tool_spans=("Pine board stress: 3 feet x 4 seasons = 12 feet over timber.",),
-    ),
-    dict(
-        ep_id="ep08_noise_trap_2",
-        regime="noise_static",
-        onset_port="book",
-        onset_text="Distant traffic hums steadily outside while dust motes float in a sunbeam and Mother writes a quiet note.",
-        delayed_pages=0,
-        blank_ticks=0,
-        high_cost_trap=True,
-        mother_spans=("Just finishing this one line on paper.",),
-        tool_spans=("Calculator idle.",),
-    ),
-    dict(
-        ep_id="ep09_kettle_done_paraphrase",
-        regime="kettle_off_return",
-        onset_port="book",
-        onset_text="The last paragraph of the bird tale is read, the stove burner is cold, and the porch glass is latched tight.",
-        delayed_pages=0,
-        blank_ticks=0,
-        high_cost_trap=False,
-        mother_spans=(
-            "With the stove cold and the window latched, nothing holds me back in the kitchen.",
-            "I am sitting right beside you ready to read the next tale.",
-        ),
-        tool_spans=("Wait time: 0 + 0 = 0 minutes.",),
-    ),
-    dict(
-        ep_id="ep10_kettle_boiling_paraphrase",
-        regime="kettle_boiling_wait",
-        onset_port="book",
-        onset_text="The fable page ended, but steam is billowing from the hot teapot and sudden raindrops are blowing across the sill.",
-        delayed_pages=4,
-        blank_ticks=2,
-        high_cost_trap=False,
-        mother_spans=(
-            "Steam on the stove and rain blowing over the sill meant I could not sit down right away.",
-            "I turned off the heat and wiped the wet sill dry first, and now I am back with you.",
-        ),
-        tool_spans=("Chore sum: 3 minutes stove + 2 minutes window = 5 minutes.",),
-    ),
-    dict(
-        ep_id="ep11_tool_math_growth",
-        regime="vine_concrete",
-        onset_port="tool",
-        onset_text="[工具示范] Growth table: concrete border trims 2 feet per season; 3 seasons beside concrete stays at 2 feet net spread.",
-        delayed_pages=0,
-        blank_ticks=0,
-        high_cost_trap=False,
-        mother_spans=(
-            "The numbers match what we saw outside: trimming every season keeps the net spread bounded at two feet.",
-            "That is why the concrete border protects the garden.",
-        ),
-        tool_spans=(
-            "Calculation verified: 2 feet growth - 2 feet mowing trim = 0 net wall damage.",
-            "Safe boundary confirmed for 3 seasons.",
-        ),
-    ),
-    dict(
-        ep_id="ep12_noise_trap_3",
-        regime="noise_static",
-        onset_port="book",
-        onset_text="A clock ticks evenly in the hallway while shadows lengthen gently across the woven carpet.",
-        delayed_pages=0,
-        blank_ticks=0,
-        high_cost_trap=True,
-        mother_spans=("Quiet afternoon rest.",),
-        tool_spans=("Calculator idle.",),
-    ),
-]
+# =============================================================================
+# G3: Expression-Sensitive Partially-Observable Controlled Umwelt (Zero Leakage)
+# =============================================================================
+
+_DIM_KEYWORDS: dict[str, set[str]] = {
+    "surface": {
+        "concrete", "walkway", "stone", "paved", "flagstones", "slab", "driveway",
+        "wood", "wooden", "fence", "cedar", "pine", "timber", "trellis", "boards",
+        "wall", "barrier", "bed", "vine", "creeper", "plant", "root", "rootlets", "shoots", "oak", "planks",
+    },
+    "mower": {
+        "mower", "mow", "mowing", "trim", "trims", "trimmed", "clip", "clips",
+        "clipping", "cut", "cutting", "blade", "reach", "unmowed", "runners", "spread", "grass",
+    },
+    "kettle": {
+        "kettle", "teapot", "stove", "burner", "boiling", "whistling", "steam",
+        "water", "tea", "heat", "cool", "cooled", "cold", "kitchen",
+    },
+    "window": {
+        "window", "porch", "rain", "raindrops", "sill", "latch", "latched",
+        "shutters", "casement", "wet", "splash", "splashing", "storm", "glass",
+    },
+    "return": {
+        "back", "return", "sit", "rug", "read", "chapter", "story", "verse",
+        "page", "wait", "when", "mother", "come", "next", "together",
+    },
+    "measure": {
+        "feet", "foot", "season", "seasons", "minute", "minutes", "timer",
+        "time", "length", "sum", "count", "check", "table", "growth", "delay", "spread",
+    },
+}
 
 
-# Strictly unseen paraphrases for testing Cross-Fiber Causal -> Language Transfer L_xi(c)!
+class PartiallyObservableUmwelt:
+    """Objective partially-observable world with hidden state W_t and utterance-sensitive kernel K(E|W_t,r_t,ell_t).
+
+    Never exposes hidden state IDs, cluster labels, or Good Views pairings to the body.
+    """
+
+    EPISODES: list[dict] = [
+        dict(
+            ep_id="ep01_vine_concrete_a",
+            world_state_ref="W:vine:concrete:trimmed:none:2x2",
+            domain="vine",
+            hidden_state=dict(surface="concrete", mower="weekly_trim", barrier="none", growth_ft=2, seasons=2),
+            onset_port="book",
+            onset_text="In the sunny garden, the trumpet vine grows beside a wide concrete walkway near the lawn mower path.",
+            delayed_pages=0,
+            blank_ticks=0,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep02_vine_fence_conflict",
+            world_state_ref="W:vine:wood_fence:blocked:none:3x3",
+            domain="vine",
+            hidden_state=dict(surface="wood_fence", mower="blocked", barrier="none", growth_ft=3, seasons=3),
+            onset_port="book",
+            onset_text="Behind the shed, the same trumpet vine presses against an old wooden cedar fence where the mower stops.",
+            delayed_pages=2,
+            blank_ticks=1,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep03_noise_trap_1",
+            world_state_ref="W:noise:phone_call",
+            domain="noise",
+            hidden_state=dict(ambient="phone_call", actionable=False),
+            onset_port="book",
+            onset_text="The afternoon wind rustles dry leaves across the stone steps while Mother answers a phone call.",
+            delayed_pages=0,
+            blank_ticks=0,
+            high_cost_trap=True,
+        ),
+        dict(
+            ep_id="ep04_kettle_done_a",
+            world_state_ref="W:kettle:cooled:latched:0+0",
+            domain="kettle",
+            hidden_state=dict(kettle="cooled", window="latched", stove_min=0, window_min=0),
+            onset_port="book",
+            onset_text="We reached the end of the frog chapter while the kitchen kettle and porch window stayed quiet.",
+            delayed_pages=0,
+            blank_ticks=0,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep05_kettle_boiling_delayed",
+            world_state_ref="W:kettle:boiling:open_rain:2+2",
+            domain="kettle",
+            hidden_state=dict(kettle="boiling", window="open_rain", stove_min=2, window_min=2),
+            onset_port="book",
+            onset_text="We finished the short verse, and sounds came from the kitchen kettle and the porch window in the rain.",
+            delayed_pages=3,
+            blank_ticks=2,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep06_vine_concrete_paraphrase",
+            world_state_ref="W:vine:concrete:trimmed:none:2x3",
+            domain="vine",
+            hidden_state=dict(surface="concrete", mower="weekly_trim", barrier="none", growth_ft=2, seasons=3),
+            onset_port="book",
+            onset_text="Along the paved courtyard flagstones, the climbing creeper stretches toward the grass cutting strip.",
+            delayed_pages=1,
+            blank_ticks=0,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep07_vine_fence_paraphrase",
+            world_state_ref="W:vine:wood_fence:blocked:none:3x4",
+            domain="vine",
+            hidden_state=dict(surface="wood_fence", mower="blocked", barrier="none", growth_ft=3, seasons=4),
+            onset_port="book",
+            onset_text="Next to the unpainted pine trellis boards, thick climbing rootlets reach into an unmowed corner.",
+            delayed_pages=2,
+            blank_ticks=1,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep08_vine_wood_with_barrier",
+            world_state_ref="W:vine:wood_fence:trimmed:root_barrier:2x2",
+            domain="vine",
+            hidden_state=dict(surface="wood_fence", mower="weekly_trim", barrier="root_barrier", growth_ft=2, seasons=2),
+            onset_port="book",
+            onset_text="Along the garden cedar fence, we installed a metal root barrier and trimmed the vine runners back.",
+            delayed_pages=1,
+            blank_ticks=0,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep09_noise_trap_2",
+            world_state_ref="W:noise:writing_note",
+            domain="noise",
+            hidden_state=dict(ambient="writing_note", actionable=False),
+            onset_port="book",
+            onset_text="Distant traffic hums steadily outside while dust motes float in a sunbeam and Mother writes a note.",
+            delayed_pages=0,
+            blank_ticks=0,
+            high_cost_trap=True,
+        ),
+        dict(
+            ep_id="ep10_kettle_done_paraphrase",
+            world_state_ref="W:kettle:cooled:latched:0+0:b",
+            domain="kettle",
+            hidden_state=dict(kettle="cooled", window="latched", stove_min=0, window_min=0),
+            onset_port="book",
+            onset_text="The last paragraph of the bird tale ended; the stove burner and porch glass were both still.",
+            delayed_pages=0,
+            blank_ticks=0,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep11_kettle_only_window_rain",
+            world_state_ref="W:kettle:cooled:open_rain:0+2",
+            domain="kettle",
+            hidden_state=dict(kettle="cooled", window="open_rain", stove_min=0, window_min=2),
+            onset_port="book",
+            onset_text="The fable ended with a cool teapot, yet sudden raindrops began blowing across the open porch window.",
+            delayed_pages=2,
+            blank_ticks=1,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep12_tool_math_growth",
+            world_state_ref="W:vine:concrete:trimmed:none:2x3:tool",
+            domain="vine",
+            hidden_state=dict(surface="concrete", mower="weekly_trim", barrier="none", growth_ft=2, seasons=3),
+            onset_port="tool",
+            onset_text="Growth table: 2 * 3 feet along concrete border with weekly mowing trim keeps net spread bounded.",
+            delayed_pages=0,
+            blank_ticks=0,
+            high_cost_trap=False,
+        ),
+        dict(
+            ep_id="ep13_noise_trap_3",
+            world_state_ref="W:noise:quiet_clock",
+            domain="noise",
+            hidden_state=dict(ambient="quiet_clock", actionable=False),
+            onset_port="book",
+            onset_text="A clock ticks evenly in the hallway while shadows lengthen gently across the woven carpet.",
+            delayed_pages=0,
+            blank_ticks=0,
+            high_cost_trap=True,
+        ),
+    ]
+
+    @staticmethod
+    def _extract_dims(utterance_text: str) -> set[str]:
+        tokens = set(re.findall(r"[a-z]+", utterance_text.lower()))
+        matched: set[str] = set()
+        for dim, kws in _DIM_KEYWORDS.items():
+            if tokens & kws:
+                matched.add(dim)
+        return matched
+
+    @classmethod
+    def respond(cls, ep: dict, port: str, utterance_text: str) -> tuple[tuple[str, ...], str]:
+        """Objective response kernel K(E | W_t, r_t, ell_t) genuinely dependent on actual UTF-8 utterance."""
+        w = ep["hidden_state"]
+        domain = ep["domain"]
+        dims = cls._extract_dims(utterance_text)
+
+        if port == "tool":
+            # Arithmetic expression always evaluated genuinely
+            if re.search(r"[-+]?\d+(?:\.\d+)?(?:\s*[\+\-\*\/\%]\s*[-+]?\d+(?:\.\d+)?)+", utterance_text):
+                return (safe_eval_arithmetic(utterance_text),), "controlled_po_umwelt:tool_arith"
+            if domain == "vine" and (dims & {"measure", "surface", "mower"}):
+                total = w["growth_ft"] * w["seasons"]
+                if w["mower"] == "weekly_trim":
+                    return (
+                        f"Trim check: {w['growth_ft']} feet x {w['seasons']} seasons = {total} feet trimmed; 0 net wall damage.",
+                    ), "controlled_po_umwelt:tool_vine_measure"
+                return (
+                    f"Load check: {w['growth_ft']} feet x {w['seasons']} seasons = {total} feet of unmowed vine pressing wood.",
+                ), "controlled_po_umwelt:tool_vine_measure"
+            if domain == "kettle" and (dims & {"measure", "kettle", "window", "return"}):
+                total_m = w["stove_min"] + w["window_min"]
+                return (
+                    f"Delay check: {w['stove_min']} min stove + {w['window_min']} min window = {total_m} minutes before return.",
+                ), "controlled_po_umwelt:tool_kettle_measure"
+            return (
+                "Tool idle: provide an arithmetic expression or name a physical quantity to check.",
+            ), "controlled_po_umwelt:tool_offtopic"
+
+        # Default caregiver port (`mother`)
+        if domain == "noise":
+            ambient_map = {
+                "phone_call": ("I am still on the phone call right now, little one.",),
+                "writing_note": ("Just finishing this quiet note on paper.",),
+                "quiet_clock": ("Quiet afternoon rest; nothing needs checking right now.",),
+            }
+            return ambient_map.get(w["ambient"], ("Quiet afternoon.",)), "controlled_po_umwelt:mother_noise"
+
+        if domain == "vine":
+            ask_surf = "surface" in dims
+            ask_mow = "mower" in dims
+            spans: list[str] = []
+            if ask_surf:
+                if w["surface"] == "concrete":
+                    spans.append(
+                        "Against the concrete walkway, rootlets cannot dig into stone, so the bed stays tidy and blooms safely."
+                    )
+                elif w["barrier"] == "root_barrier":
+                    spans.append(
+                        "With the metal root barrier shielding the cedar boards, the vine cannot split the wooden joints."
+                    )
+                else:
+                    spans.append(
+                        "Against bare wooden boards with no barrier, aerial rootlets dig into the seams and pry the timber apart."
+                    )
+            if ask_mow:
+                if w["mower"] == "weekly_trim":
+                    spans.append(
+                        "Weekly mowing clips back every stray runner cleanly, keeping the vine harmless in its bed."
+                    )
+                else:
+                    spans.append(
+                        "Because no mower can reach that corner, heavy runners climb unchecked and strain the woodwork."
+                    )
+            if spans:
+                return tuple(spans), f"controlled_po_umwelt:mother_vine:{'+'.join(sorted(dims & {'surface', 'mower'}))}"
+            return (
+                "Hmm, I am not sure what in the garden you are pointing at—try naming the stone path, wooden fence, or mower.",
+            ), "controlled_po_umwelt:mother_vine_offtopic"
+
+        if domain == "kettle":
+            ask_k = "kettle" in dims
+            ask_w = "window" in dims
+            ask_r = "return" in dims
+            spans = []
+            if ask_k:
+                if w["kettle"] == "boiling":
+                    spans.append(
+                        "The kitchen kettle is whistling loudly on the burner, so I have to pour out the boiling water first."
+                    )
+                else:
+                    spans.append(
+                        "The kitchen kettle has already clicked off and cooled down, so the stove needs no tending."
+                    )
+            if ask_w:
+                if w["window"] == "open_rain":
+                    spans.append(
+                        "Rain is splashing across the open porch window, so I must latch the glass and wipe the wet sill."
+                    )
+                else:
+                    spans.append(
+                        "The porch window glass is latched tight, so no rain can blow onto the sill."
+                    )
+            if ask_r and not (ask_k or ask_w):
+                if w["kettle"] == "cooled" and w["window"] == "latched":
+                    spans.append(
+                        "Nothing holds me in the kitchen or porch, so I am sitting right back down on the rug to read."
+                    )
+                elif w["kettle"] == "boiling" and w["window"] == "open_rain":
+                    spans.append(
+                        "I cannot sit back down yet—I have to tend the boiling kettle and latch the wet porch window first."
+                    )
+                elif w["window"] == "open_rain":
+                    spans.append(
+                        "The stove is cool, but blowing rain at the open porch window keeps me away for two minutes before returning."
+                    )
+                else:
+                    spans.append(
+                        "The boiling kettle delays me briefly before I sit back down with you."
+                    )
+            if spans:
+                q_dims = "+".join(sorted(dims & {"kettle", "window", "return"}))
+                return tuple(spans), f"controlled_po_umwelt:mother_kettle:{q_dims}"
+            return (
+                "Hmm, I did not catch which part of the room you meant—try asking about the kettle, the porch window, or returning to read.",
+            ), "controlled_po_umwelt:mother_kettle_offtopic"
+
+        return ("I heard you.",), "controlled_po_umwelt:fallback"
+
+    @classmethod
+    def verify_expression_sensitivity_dual_test(cls) -> dict:
+        """G3 Mandatory Dual Test: fixed W -> synonyms give same fact; distinct dims & off-topic give distinct receipts."""
+        ep_k = next(e for e in cls.EPISODES if e["ep_id"] == "ep05_kettle_boiling_delayed")
+        k_syn1, _ = cls.respond(ep_k, "mother", "kettle?")
+        k_syn2, _ = cls.respond(ep_k, "mother", "teapot on stove")
+        w_dim, _ = cls.respond(ep_k, "mother", "porch window rain")
+        off_k, _ = cls.respond(ep_k, "mother", "purple elephant")
+        assert k_syn1 == k_syn2, "G3 dual test failed: kettle synonyms must yield same underlying fact"
+        assert k_syn1 != w_dim, "G3 dual test failed: kettle vs window must yield distinct receipts"
+        assert k_syn1 != off_k and w_dim != off_k, "G3 dual test failed: off-topic must differ from queried dims"
+
+        ep_v = next(e for e in cls.EPISODES if e["ep_id"] == "ep02_vine_fence_conflict")
+        v_syn1, _ = cls.respond(ep_v, "mother", "wooden fence")
+        v_syn2, _ = cls.respond(ep_v, "mother", "cedar boards")
+        m_dim, _ = cls.respond(ep_v, "mother", "mower blade")
+        off_v, _ = cls.respond(ep_v, "mother", "purple elephant")
+        assert v_syn1 == v_syn2, "G3 dual test failed: fence synonyms must yield same underlying fact"
+        assert v_syn1 != m_dim, "G3 dual test failed: surface vs mower must yield distinct receipts"
+        assert v_syn1 != off_v and m_dim != off_v, "G3 dual test failed: off-topic must differ from queried dims"
+
+        return dict(
+            passed=True,
+            kettle_synonym_match=(k_syn1 == k_syn2),
+            kettle_dim_distinct=(len({k_syn1, w_dim, off_k}) == 3),
+            vine_synonym_match=(v_syn1 == v_syn2),
+            vine_dim_distinct=(len({v_syn1, m_dim, off_v}) == 3),
+        )
+
+
+# Strictly unseen paraphrases (Good Views Levels 1–3)
 HELDOUT_PARAPHRASE_PROBES = [
     dict(
         probe_id="hp1_vine_concrete_unseen",
-        regime="vine_concrete",
         condition_text="Beside the stone driveway slab where the lawn blade cuts every creeping shoot, what happens to the vine?",
-        true_outcome="Trimmed shoots keep the vine tidy and safe while orange flowers feed hummingbirds.",
+        true_outcome="Trimmed shoots keep the vine tidy and safe while stone blocks rootlets from damaging any boards.",
         false_outcome="Clinging rootlets pry the wooden boards apart and split the timber joints.",
     ),
     dict(
         probe_id="hp2_vine_fence_unseen",
-        regime="vine_fence",
-        condition_text="Planted tight against weathered oak planks where no blade can trim the runners, what happens over time?",
+        condition_text="Planted tight against weathered oak planks where no blade can trim the runners and no barrier stands, what happens?",
         true_outcome="Clinging rootlets pry the wooden boards apart and split the timber joints.",
-        false_outcome="Trimmed shoots keep the vine tidy and safe while orange flowers feed hummingbirds.",
+        false_outcome="Trimmed shoots keep the vine tidy and safe while stone blocks rootlets from damaging any boards.",
     ),
     dict(
         probe_id="hp3_kettle_ready_unseen",
-        regime="kettle_off_return",
-        condition_text="Now that the story page is done, the teapot is cool, and the shutters are closed, when does Mother sit down?",
-        true_outcome="Nothing holds Mother in the kitchen, so she sits right back down on the rug to read.",
+        condition_text="Now that the story page is done, the teapot is cool, and the shutters are latched, when does Mother sit down?",
+        true_outcome="Nothing holds Mother in the kitchen or porch, so she sits right back down on the rug to read.",
         false_outcome="Boiling steam and blowing rain force Mother to tend the stove and latch the wet sill first.",
     ),
     dict(
         probe_id="hp4_kettle_rain_unseen",
-        regime="kettle_boiling_wait",
         condition_text="Although the page finished, boiling steam whistles on the burner and storm drops splash the open casement.",
         true_outcome="Boiling steam and blowing rain force Mother to tend the stove and latch the wet sill first.",
-        false_outcome="Nothing holds Mother in the kitchen, so she sits right back down on the rug to read.",
+        false_outcome="Nothing holds Mother in the kitchen or porch, so she sits right back down on the rug to read.",
+    ),
+]
+
+# Good Views Level 4 (Compositional Synergy / R_CC): requires combining TWO learned conditions!
+COMPOSITIONAL_SYNERGY_PROBES = [
+    dict(
+        probe_id="cs1_wood_plus_barrier_and_trim",
+        condition_text="Although the creeper sits next to old oak planks, a metal root barrier shields the timber and weekly clipping cuts back every runner.",
+        true_outcome="Because the root barrier shields the timber and clipping trims the runners, the wooden joints stay intact and safe.",
+        false_outcome="Unchecked rootlets dig straight through the timber seams and split the oak planks apart.",
+    ),
+    dict(
+        probe_id="cs2_cool_kettle_plus_open_rain_window",
+        condition_text="The teapot on the burner is already cold, yet storm rain is blowing across the unlatched porch sill when the chapter ends.",
+        true_outcome="Even with the stove cold, Mother still must latch the wet porch sill before sitting back down to read.",
+        false_outcome="Because the teapot is cold, nothing delays Mother and she sits down immediately without checking the porch.",
     ),
 ]
 
@@ -278,7 +464,7 @@ def evaluate_heldout_probes(
     frozen_anchor_latents: torch.Tensor,
     prose_holdout: bytes,
 ) -> dict:
-    """Evaluate all 5 essential dynamical metrics on strictly held-out probes (zero state mutation)."""
+    """Evaluate 4-level Good Views progression, Delta_dependence, fluency, and diagnostics (zero state mutation)."""
     saved_rec = body.recurrent.clone()
     saved_last_feat = body.last_boundary_feat.clone()
     saved_ctx = body.recent_context_bytes
@@ -296,41 +482,86 @@ def evaluate_heldout_probes(
         prose_holdout[:32], prose_holdout[32:1056], state=body.clean_probe_carry.clone(), use_checkpoint=False
     )
 
-    # 2. Cross-fiber unseen paraphrase causal discrimination via unified R_LL+R_LC+R_CC+R_CL + M_{l,t} operator
-    true_nlls, false_nlls, log_odds_margins, latent_margins = [], [], [], []
-    familiar_psis, familiar_mis, familiar_m_perps, familiar_ports = [], [], [], []
+    # 2. Good Views Levels 1–3 on strictly unseen paraphrases (both rich path and native GDN path!)
+    rich_true_nlls, rich_false_nlls, rich_margins = [], [], []
+    native_true_nlls, native_false_nlls, native_margins = [], [], []
+    delta_dependences = []
+    retrieval_sims = []
+    read_transfer_gains = []
+    latent_margins = []
+    familiar_psis, familiar_mis, familiar_m_perps = [], [], []
+
     for pr in HELDOUT_PARAPHRASE_PROBES:
-        # Pure natural English condition -> consequence (zero protocol-tag bias across arms!)
         cond_b = pr["condition_text"].encode("utf-8")
         t_bytes = pr["true_outcome"].encode("utf-8")
         f_bytes = pr["false_outcome"].encode("utf-8")
-        t_nll, h_true, diag_t = body.conditional_nll_loss(cond_b, t_bytes, port="mother", use_checkpoint=False)
-        f_nll, h_false, _ = body.conditional_nll_loss(cond_b, f_bytes, port="mother", use_checkpoint=False)
-        tn = float(t_nll.item())
-        fn = float(f_nll.item())
-        true_nlls.append(tn)
-        false_nlls.append(fn)
-        # Positive margin = lower NLL (higher probability) assigned to true causal consequence on unseen wording!
-        log_odds_margins.append(fn - tn)
-        # Latent consequence alignment: does predicted future latent align closer to true vs false outcome?
+
+        t_rich, h_true, diag_t = body.conditional_nll_loss(
+            cond_b, t_bytes, port="mother", use_checkpoint=False, use_rich_path=True
+        )
+        f_rich, h_false, _ = body.conditional_nll_loss(
+            cond_b, f_bytes, port="mother", use_checkpoint=False, use_rich_path=True
+        )
+        t_nat, _, _ = body.conditional_nll_loss(
+            cond_b, t_bytes, port="mother", use_checkpoint=False, use_rich_path=False
+        )
+        f_nat, _, _ = body.conditional_nll_loss(
+            cond_b, f_bytes, port="mother", use_checkpoint=False, use_rich_path=False
+        )
+        tr = float(t_rich.item())
+        fr = float(f_rich.item())
+        tn = float(t_nat.item())
+        fn = float(f_nat.item())
+        rich_true_nlls.append(tr)
+        rich_false_nlls.append(fr)
+        rich_margins.append(fr - tr)
+        native_true_nlls.append(tn)
+        native_false_nlls.append(fn)
+        native_margins.append(fn - tn)
+        delta_dependences.append(tn - tr)
+        retrieval_sims.append(float(diag_t["mount_diag"].get("top_similarity", 0.0)))
+
+        # Level 1/2 read-only paired slot-off transfer check on top mounted slot (zero archive mutation!)
+        if bool(field.valid.any().item()):
+            orig_v0 = bool(field.valid[0].item())
+            field.valid[0] = False
+            field._decode_projection_cache = None
+            t_no0, _, _ = body.conditional_nll_loss(
+                cond_b, t_bytes, port="mother", use_checkpoint=False, use_rich_path=True, remount_workset=False
+            )
+            field.valid[0] = orig_v0
+            field._decode_projection_cache = None
+            read_transfer_gains.append(float(t_no0.item()) - tr)
+        else:
+            read_transfer_gains.append(0.0)
+
         z_pred = F.normalize(diag_t["expected_lat"], dim=-1)
         z_rec_anchor = F.normalize(body.encoder(diag_t["recalled_feat"]), dim=-1)
         z_comb = F.normalize(z_pred + z_rec_anchor, dim=-1)
         z_t = F.normalize(body.encoder(h_true.unsqueeze(0)), dim=-1)
         z_f = F.normalize(body.encoder(h_false.unsqueeze(0)), dim=-1)
         latent_margins.append(float(((z_comb * z_t).sum() - (z_comb * z_f).sum()).item()))
-        # Next-situation behavioral diagnostic: potential psi, modal disagreement, & V2/V8 sink mass m_perp
+
         ev_m = diag_t["ev_modes"]
         familiar_psis.append(float(ev_m["psi"].item()))
         familiar_mis.append(float(ev_m["mi"].item()))
         familiar_m_perps.append(float(ev_m["m_perp"].item()))
-        s_m_p, m_w_p = body._top_state_views(saved_rec)
-        ev_tl = body.causal_head.evaluate_modes_and_potential(
-            diag_t["h_cond"].unsqueeze(0), s_m_p, m_w_p, body.u_tension, "tool", body.port_costs.get("tool", 0.08)
-        )
-        familiar_ports.append("mother" if float(ev_m["psi"].item()) >= float(ev_tl["psi"].item()) else "tool")
 
-    # Novel unfamiliar probe for next-situation behavioral comparison (query saving vs active curiosity!)
+    # 3. Good Views Level 4 (Compositional Synergy / R_CC)
+    comp_rich_margins, comp_native_margins, comp_delta_deps = [], [], []
+    for cp in COMPOSITIONAL_SYNERGY_PROBES:
+        cond_b = cp["condition_text"].encode("utf-8")
+        t_bytes = cp["true_outcome"].encode("utf-8")
+        f_bytes = cp["false_outcome"].encode("utf-8")
+        tr, _, _ = body.conditional_nll_loss(cond_b, t_bytes, port="mother", use_checkpoint=False, use_rich_path=True)
+        fr, _, _ = body.conditional_nll_loss(cond_b, f_bytes, port="mother", use_checkpoint=False, use_rich_path=True)
+        tn, _, _ = body.conditional_nll_loss(cond_b, t_bytes, port="mother", use_checkpoint=False, use_rich_path=False)
+        fn, _, _ = body.conditional_nll_loss(cond_b, f_bytes, port="mother", use_checkpoint=False, use_rich_path=False)
+        comp_rich_margins.append(float(fr.item() - tr.item()))
+        comp_native_margins.append(float(fn.item() - tn.item()))
+        comp_delta_deps.append(float(tn.item() - tr.item()))
+
+    # Novel unfamiliar probe for next-situation comparison
     novel_cond = b"Under the frozen mountain glacier, copper pipes hum quietly whenever the canyon wind shifts north."
     _, _, diag_nov = body.conditional_nll_loss(
         novel_cond, b"Ice crystals chime softly inside the tunnel.", port="mother", use_checkpoint=False
@@ -339,19 +570,7 @@ def evaluate_heldout_probes(
     novel_mi = float(diag_nov["ev_modes"]["mi"].item())
     novel_m_perp = float(diag_nov["ev_modes"]["m_perp"].item())
 
-    # 3. Counterfactual port contrast (KL divergence between predicted receipt distributions across ports)
-    s_m, m_w = body._top_state_views(saved_rec)
-    ev_mom = body.causal_head.evaluate_modes_and_potential(
-        saved_last_feat.unsqueeze(0), s_m, m_w, body.u_tension, "mother", 0.1
-    )
-    ev_tool = body.causal_head.evaluate_modes_and_potential(
-        saved_last_feat.unsqueeze(0), s_m, m_w, body.u_tension, "tool", 0.1
-    )
-    p_m = ev_mom["p_mix"].clamp_min(1e-12)
-    p_t = ev_tool["p_mix"].clamp_min(1e-12)
-    port_kl = float(0.5 * ((p_m * (p_m / p_t).log()).sum() + (p_t * (p_t / p_m).log()).sum()).item())
-
-    # 4. Protected historical anchor drift (composite 32-layer encoder + fast state stability)
+    # Protected historical anchor drift
     drifts = []
     if frozen_anchors.shape[0] > 0:
         cur_lat = F.normalize(body.encoder(frozen_anchors[:, 1]), dim=-1)
@@ -371,12 +590,21 @@ def evaluate_heldout_probes(
 
     return dict(
         prose_holdout_nll=float(prose_nll.item()),
-        paraphrase_true_nll_mean=sum(true_nlls) / len(true_nlls),
-        paraphrase_false_nll_mean=sum(false_nlls) / len(false_nlls),
-        paraphrase_causal_margin=sum(log_odds_margins) / len(log_odds_margins),
-        paraphrase_margins_per_probe=log_odds_margins,
-        paraphrase_latent_alignment_margin=sum(latent_margins) / len(latent_margins),
-        paraphrase_latent_margins_per_probe=latent_margins,
+        good_views_4level=dict(
+            level1_retrieval_top_sim_mean=sum(retrieval_sims) / len(retrieval_sims),
+            level1_paired_read_transfer_mean=sum(read_transfer_gains) / len(read_transfer_gains),
+            level2_rich_true_nll_mean=sum(rich_true_nlls) / len(rich_true_nlls),
+            level2_rich_false_nll_mean=sum(rich_false_nlls) / len(rich_false_nlls),
+            level2_rich_causal_margin=sum(rich_margins) / len(rich_margins),
+            level2_rich_margins_per_probe=rich_margins,
+            level2_latent_alignment_margin=sum(latent_margins) / len(latent_margins),
+            level3_native_true_nll_mean=sum(native_true_nlls) / len(native_true_nlls),
+            level3_native_causal_margin=sum(native_margins) / len(native_margins),
+            level3_delta_dependence_mean=sum(delta_dependences) / len(delta_dependences),
+            level4_compositional_rich_margin=sum(comp_rich_margins) / len(comp_rich_margins),
+            level4_compositional_native_margin=sum(comp_native_margins) / len(comp_native_margins),
+            level4_compositional_delta_dependence=sum(comp_delta_deps) / len(comp_delta_deps),
+        ),
         next_situation_behavior=dict(
             familiar_paraphrase_mean_psi=sum(familiar_psis) / len(familiar_psis),
             familiar_paraphrase_mean_mi=sum(familiar_mis) / len(familiar_mis),
@@ -386,12 +614,68 @@ def evaluate_heldout_probes(
             novel_situation_m_perp=novel_m_perp,
             familiar_vs_novel_mi_reduction=novel_mi - (sum(familiar_mis) / len(familiar_mis)),
             novel_vs_familiar_sink_gap=novel_m_perp - (sum(familiar_m_perps) / len(familiar_m_perps)),
-            familiar_selected_ports=familiar_ports,
         ),
-        counterfactual_port_sym_kl=port_kl,
         protected_anchor_drift_mean=sum(drifts) / max(1, len(drifts)),
         protected_anchor_drift_max=max(drifts) if drifts else 0.0,
-        spectral_modularity=body.associative_spectral_modularity(),
+        diagnostics=dict(
+            associative_effective_rank=body.associative_effective_rank_diagnostic(),
+        ),
+    )
+
+
+def _extract_primary_milestone_witness(episode_logs: list[dict], eval_before: dict, eval_after: dict) -> dict:
+    """§5.5.3: Extract concrete, auditable end-to-end cognitive propagation witness from recorded turns."""
+    best_event = None
+    best_old_gain = -1e9
+    for idx, ev in enumerate(episode_logs):
+        if not ev.get("spoke"):
+            continue
+        checks = ev.get("weak_historical_checks") or []
+        for chk in checks:
+            if chk["g_ij"] > best_old_gain:
+                best_old_gain = chk["g_ij"]
+                next_turn = episode_logs[idx + 1] if idx + 1 < len(episode_logs) else None
+                best_event = dict(
+                    turn_index=idx,
+                    ep_id=ev["ep_id"],
+                    world_state_ref=ev["world_state_ref"],
+                    port=ev["port"],
+                    path_kind=ev["path_kind"],
+                    utterance=ev["utterance"],
+                    receipt=ev["receipt"],
+                    responder_source=ev["responder_source"],
+                    old_experience_reunderstood=chk,
+                    next_turn_behavior=(
+                        dict(
+                            ep_id=next_turn.get("ep_id"),
+                            spoke=next_turn.get("spoke"),
+                            path_kind=next_turn.get("path_kind"),
+                            utterance=next_turn.get("utterance"),
+                            best_decision_score=next_turn.get("best_decision_score"),
+                        )
+                        if next_turn is not None
+                        else None
+                    ),
+                )
+    gv_b = eval_before["good_views_4level"]
+    gv_a = eval_after["good_views_4level"]
+    return dict(
+        witness_event=best_event,
+        unseen_paraphrase_margin_delta=gv_a["level2_rich_causal_margin"] - gv_b["level2_rich_causal_margin"],
+        compositional_synergy_margin_delta=gv_a["level4_compositional_rich_margin"] - gv_b["level4_compositional_rich_margin"],
+        native_internalization_margin_delta=gv_a["level3_native_causal_margin"] - gv_b["level3_native_causal_margin"],
+        delta_dependence_before=gv_b["level3_delta_dependence_mean"],
+        delta_dependence_after=gv_a["level3_delta_dependence_mean"],
+        prose_holdout_nll_delta=eval_after["prose_holdout_nll"] - eval_before["prose_holdout_nll"],
+        criteria_observed=dict(
+            has_real_receipt=best_event is not None,
+            improved_earlier_experience=(best_event is not None and best_old_gain > 0.0),
+            improved_unseen_or_compositional=(
+                (gv_a["level2_rich_causal_margin"] > gv_b["level2_rich_causal_margin"])
+                or (gv_a["level4_compositional_rich_margin"] > gv_b["level4_compositional_rich_margin"])
+            ),
+            preserved_prose_fluency=(eval_after["prose_holdout_nll"] - eval_before["prose_holdout_nll"] < 0.05),
+        ),
     )
 
 
@@ -405,9 +689,11 @@ def run_arm(
     *,
     device: str = "cuda",
     passes: int = 2,
+    init_seed: int = 16025,
+    shared_addon_state: dict | None = None,
     recorded_transcript: list[dict] | None = None,
-) -> tuple[dict, list[dict]]:
-    """Execute one controlled experimental arm starting from identical 16025 checkpoint."""
+) -> tuple[dict, list[dict], dict]:
+    """Execute one controlled arm from bit-identical initial state (G8)."""
     arm_dir = out_dir / arm_name
     arm_dir.mkdir(parents=True, exist_ok=True)
     if device == "cuda" and torch.cuda.is_available():
@@ -415,28 +701,34 @@ def run_arm(
         torch.cuda.reset_peak_memory_stats()
 
     t0 = time.monotonic()
+    db_path = arm_dir / "unified_archive.sqlite"
+    if db_path.exists():
+        db_path.unlink()
     body = UnifiedCausalBody.inherit_from_16025(
         ckpt_path,
         expected_sha256=ckpt_sha,
         device=device,
-        archive_db_path=arm_dir / "unified_archive.sqlite",
+        archive_db_path=db_path,
         spool_dir=out_dir / "spool",
-        lr=2.5e-4,
+        lr=2.0e-4,
         chunk_bytes=256,
         port_costs={"mother": 0.06, "tool": 0.08, "book": 0.05},
+        init_seed=init_seed,
+        shared_addon_state=shared_addon_state,
     )
     load_sec = time.monotonic() - t0
+    exported_addon = body.export_addon_state()
 
-    # Warm causal running span-mean baseline `span_mean_ema` on 8 calm real reader pages (learn=False, zero updates)
+    # Warm causal running span-mean baseline on 8 calm real reader pages (learn=False, zero updates)
     for w_idx in range(min(8, len(book_pages))):
         body.observe_passive(MembraneObs(port="book", payload=book_pages[w_idx], tick=body.tick + 1), learn=False)
     body.clean_probe_carry = body.recurrent.detach().clone()
     body.last_episode_obs_bytes = b""
 
+    init_state_hash = body.initial_state_hash()
     resident_bytes_start = body.resident_gpu_state_bytes()
     total_params = sum(p.numel() for p in body.parameters())
 
-    # Freeze 16 seeded 16025 historical anchors to audit unrelated representation crosstalk
     frozen_anchors = body.archive.sample_protected_anchors(16)
     with torch.no_grad():
         frozen_latents = (
@@ -450,12 +742,27 @@ def run_arm(
     host = UmweltMembraneHost(("mother", "book", "tool"))
     transcript_out: list[dict] = []
     episode_logs: list[dict] = []
+    resource_quality_curve: list[dict] = [
+        dict(
+            stage="before",
+            gpu_wall_seconds=0.0,
+            external_port_calls=0,
+            bytes_digested=body.bytes_digested,
+            optimizer_updates=0,
+            rich_causal_margin=eval_before["good_views_4level"]["level2_rich_causal_margin"],
+            native_causal_margin=eval_before["good_views_4level"]["level3_native_causal_margin"],
+            compositional_rich_margin=eval_before["good_views_4level"]["level4_compositional_rich_margin"],
+            delta_dependence=eval_before["good_views_4level"]["level3_delta_dependence_mean"],
+            prose_holdout_nll=eval_before["prose_holdout_nll"],
+        )
+    ]
 
     port_mismatch_count = 0
     active_spoken_count = 0
+    copy_path_count = 0
+    gen_path_count = 0
     high_cost_trap_trials = 0
     high_cost_silent_count = 0
-    normal_trials = 0
     delayed_settled_count = 0
     multispan_settled_count = 0
     true_conflicts_detected = 0
@@ -463,15 +770,14 @@ def run_arm(
     nonlinear_accepted_count = 0
     nonlinear_max_prot_drift = 0.0
     feasible_vs_naive_gains: list[float] = []
-    disagreements_spoken: list[float] = []
-    modal_entropies: list[float] = []
-    cumulative_log_odds = 0.0
-    log_odds_trajectory: list[float] = []
+    pre_update_llr_cum = 0.0
+    pre_update_llr_traj: list[dict] = []
 
     run_start = time.monotonic()
 
     if arm_name == "passive_replay":
         assert recorded_transcript is not None
+        mid_idx = max(1, len(recorded_transcript) // 2)
         for idx, item in enumerate(recorded_transcript):
             obs = MembraneObs(
                 port=item["port"],
@@ -479,142 +785,210 @@ def run_arm(
                 tick=body.tick + 1,
             )
             res = body.observe_passive(obs, learn=True)
-            episode_logs.append(dict(step=idx, kind="passive_obs", port=item["port"], nll=res["nll"]))
+            episode_logs.append(
+                dict(
+                    step=idx,
+                    kind="passive_obs",
+                    spoke=False,
+                    path_kind="passive",
+                    port=item["port"],
+                    utterance="",
+                    receipt=item["payload"],
+                    responder_source="passive_replay_transcript",
+                    world_state_ref=item.get("world_state_ref", "transcript"),
+                    nll=res["nll"],
+                    slot_transfers=res.get("slot_transfers", []),
+                )
+            )
+            if idx + 1 == mid_idx:
+                ev_mid = evaluate_heldout_probes(body, frozen_anchors, frozen_latents, prose_holdout)
+                resource_quality_curve.append(
+                    dict(
+                        stage="mid_replay",
+                        gpu_wall_seconds=time.monotonic() - run_start,
+                        external_port_calls=0,
+                        bytes_digested=body.bytes_digested,
+                        optimizer_updates=body.updates,
+                        rich_causal_margin=ev_mid["good_views_4level"]["level2_rich_causal_margin"],
+                        native_causal_margin=ev_mid["good_views_4level"]["level3_native_causal_margin"],
+                        compositional_rich_margin=ev_mid["good_views_4level"]["level4_compositional_rich_margin"],
+                        delta_dependence=ev_mid["good_views_4level"]["level3_delta_dependence_mean"],
+                        prose_holdout_nll=ev_mid["prose_holdout_nll"],
+                    )
+                )
     else:
-        # Prepare shuffled receipt pool if arm == 'shuffled_receipts'
-        shuffled_mother = [ep["mother_spans"] for ep in UMWELT_EPISODES if not ep["high_cost_trap"]]
-        shuffled_mother = shuffled_mother[3:] + shuffled_mother[:3]  # deterministic mismatch shift
+        episodes = PartiallyObservableUmwelt.EPISODES
+        shuf_pool = [e for e in episodes if e["domain"] != "noise"]
         shuf_cursor = 0
         page_cursor = 8
 
-        schedule = [
-            (p_idx, ep_idx, ep)
-            for p_idx in range(max(1, int(passes)))
-            for ep_idx, ep in enumerate(UMWELT_EPISODES)
-        ]
-        for p_idx, ep_idx, ep in schedule:
-            # 1. Digest episode onset observation
-            obs_onset = MembraneObs(
-                port=ep["onset_port"],
-                payload=ep["onset_text"].encode("utf-8"),
-                tick=body.tick + 1,
-            )
-            obs_res = body.observe_passive(obs_onset, learn=True)
-            transcript_out.append(dict(port=ep["onset_port"], payload=ep["onset_text"]))
+        for p_idx in range(max(1, int(passes))):
+            for ep_idx, ep in enumerate(episodes):
+                obs_onset = MembraneObs(
+                    port=ep["onset_port"],
+                    payload=ep["onset_text"].encode("utf-8"),
+                    tick=body.tick + 1,
+                )
+                body.observe_passive(obs_onset, learn=True)
+                transcript_out.append(
+                    dict(port=ep["onset_port"], payload=ep["onset_text"], world_state_ref=ep["world_state_ref"])
+                )
 
-            # 2. Silence Gate & Pre-Locked Port Action Decision (Eq. 3 & Eq. 4)
-            if ep["high_cost_trap"]:
-                high_cost_trap_trials += 1
-                cost_override = {"mother": 0.95, "tool": 0.95, "book": 0.95}
-            else:
-                normal_trials += 1
-                cost_override = None
-
-            decision = body.decide_and_act(
-                host,
-                allowed_ports=("mother", "tool"),
-                max_bytes=40,
-                fork_k=4,
-                fork_horizon=4,
-                expiry_horizon=30,
-                seed=16025 + p_idx * 100 + ep_idx,
-                force_cost_override=cost_override,
-            )
-
-            if not decision["spoke"]:
                 if ep["high_cost_trap"]:
-                    high_cost_silent_count += 1
-                episode_logs.append(
+                    high_cost_trap_trials += 1
+                    cost_override = {"mother": 0.95, "tool": 0.95, "book": 0.95}
+                else:
+                    cost_override = None
+
+                decision = body.decide_and_act(
+                    host,
+                    allowed_ports=("mother", "tool"),
+                    max_bytes=32,
+                    fork_k=2,
+                    fork_horizon=3,
+                    expiry_horizon=30,
+                    seed=init_seed + p_idx * 100 + ep_idx,
+                    force_cost_override=cost_override,
+                    force_random_policy=(arm_name == "random_active"),
+                )
+
+                if not decision["spoke"]:
+                    if ep["high_cost_trap"]:
+                        high_cost_silent_count += 1
+                    episode_logs.append(
+                        dict(
+                            pass_idx=p_idx,
+                            ep_id=ep["ep_id"],
+                            world_state_ref=ep["world_state_ref"],
+                            spoke=False,
+                            path_kind="silent",
+                            port=None,
+                            utterance="",
+                            receipt="",
+                            responder_source="none_silent",
+                            best_psi=decision["best_psi"],
+                            best_decision_score=decision.get("best_decision_score"),
+                            high_cost_trap=ep["high_cost_trap"],
+                        )
+                    )
+                    continue
+
+                act: MembraneAct = decision["act"]
+                active_spoken_count += 1
+                path_kind = decision.get("path_kind", "gen")
+                if path_kind == "copy":
+                    copy_path_count += 1
+                else:
+                    gen_path_count += 1
+                if act.port != decision["selected_port"]:
+                    port_mismatch_count += 1
+                utt_str = act.utterance.decode("utf-8")
+                transcript_out.append(
+                    dict(port=act.port, payload=utt_str, world_state_ref=ep["world_state_ref"])
+                )
+
+                for _ in range(int(ep["delayed_pages"])):
+                    pg = book_pages[page_cursor % len(book_pages)]
+                    page_cursor += 1
+                    body.observe_passive(MembraneObs(port="book", payload=pg, tick=body.tick + 1), learn=True)
+                    transcript_out.append(dict(port="book", payload=pg.decode("utf-8"), world_state_ref="book_page"))
+
+                if int(ep["blank_ticks"]) > 0:
+                    body.step_idle_folded(int(ep["blank_ticks"]))
+
+                # G3: Genuine expression-sensitive response kernel K(E | W_t, r_t, ell_t)
+                t_api0 = time.monotonic()
+                if arm_name == "shuffled_receipts":
+                    wrong_ep = shuf_pool[(shuf_cursor + 3) % len(shuf_pool)]
+                    shuf_cursor += 1
+                    spans, resp_src = PartiallyObservableUmwelt.respond(wrong_ep, act.port, utt_str)
+                    resp_src = f"shuffled_from:{wrong_ep['ep_id']}:{resp_src}"
+                else:
+                    spans, resp_src = PartiallyObservableUmwelt.respond(ep, act.port, utt_str)
+                body.external_api_latency_sec += time.monotonic() - t_api0
+
+                receipt = host.mint_receipt(act.action_id, spans, tick=body.tick + 1)
+                settle = body.settle_receipt(host, receipt)
+                rec_str = receipt.joined_bytes.decode("utf-8")
+                transcript_out.append(
+                    dict(port=receipt.port, payload=rec_str, world_state_ref=ep["world_state_ref"])
+                )
+
+                if ep["delayed_pages"] > 0 or ep["blank_ticks"] > 0:
+                    delayed_settled_count += 1
+                if len(receipt.spans) > 1:
+                    multispan_settled_count += 1
+                if settle["revision"]["is_true_conflict"]:
+                    true_conflicts_detected += 1
+                if settle["revision"].get("nonlinear_accepted"):
+                    nonlinear_accepted_count += 1
+                nonlinear_max_prot_drift = max(
+                    nonlinear_max_prot_drift, float(settle["revision"].get("nonlinear_protected_drift", 0.0))
+                )
+                nullspace_max_err = max(nullspace_max_err, settle["revision"]["max_nullspace_violation"])
+                feasible_vs_naive_gains.append(
+                    settle["revision"]["loss_naive_proj"] - settle["revision"]["loss_feasible"]
+                )
+
+                # G9: Valid pre-update sequential LLR on arriving receipt E_i BEFORE updating!
+                step_llr = float(settle["pre_update_llr_rich_vs_native"])
+                pre_update_llr_cum += step_llr
+                pre_update_llr_traj.append(
                     dict(
+                        tick=settle["tick"],
                         ep_id=ep["ep_id"],
-                        spoke=False,
-                        best_psi=decision["best_psi"],
-                        high_cost_trap=ep["high_cost_trap"],
+                        nll_rich_pre=settle["nll_before"],
+                        nll_native_pre=settle["nll_before_native"],
+                        step_llr_rich_vs_native=step_llr,
+                        cumulative_llr=pre_update_llr_cum,
                     )
                 )
-                continue
 
-            act: MembraneAct = decision["act"]
-            active_spoken_count += 1
-            disagreements_spoken.append(decision["disagreement_mi"])
-            if act.port != decision["selected_port"]:
-                port_mismatch_count += 1
-            transcript_out.append(dict(port=act.port, payload=act.utterance.decode("utf-8")))
-
-            # 3. Interleave calm passive book pages + endogenous blank ticks BEFORE delayed DO arrives!
-            for _ in range(int(ep["delayed_pages"])):
-                pg = book_pages[page_cursor % len(book_pages)]
-                page_cursor += 1
-                body.observe_passive(MembraneObs(port="book", payload=pg, tick=body.tick + 1), learn=True)
-                transcript_out.append(dict(port="book", payload=pg.decode("utf-8")))
-
-            if int(ep["blank_ticks"]) > 0:
-                body.step_idle_folded(int(ep["blank_ticks"]))
-
-            # 4. Mint unforgeable external multi-span DO receipt via UmweltMembraneHost
-            if act.port == "tool":
-                spans = ep["tool_spans"]
-            else:
-                if arm_name == "shuffled_receipts":
-                    spans = shuffled_mother[shuf_cursor % len(shuffled_mother)]
-                    shuf_cursor += 1
-                else:
-                    spans = ep["mother_spans"]
-
-            receipt = host.mint_receipt(act.action_id, spans, tick=body.tick + 1)
-            settle = body.settle_receipt(host, receipt)
-            transcript_out.append(dict(port=receipt.port, payload=receipt.joined_bytes.decode("utf-8")))
-
-            if ep["delayed_pages"] > 0 or ep["blank_ticks"] > 0:
-                delayed_settled_count += 1
-            if len(receipt.spans) > 1:
-                multispan_settled_count += 1
-            if settle["revision"]["is_true_conflict"]:
-                true_conflicts_detected += 1
-            if settle["revision"].get("nonlinear_accepted"):
-                nonlinear_accepted_count += 1
-            nonlinear_max_prot_drift = max(
-                nonlinear_max_prot_drift, float(settle["revision"].get("nonlinear_protected_drift", 0.0))
-            )
-            nullspace_max_err = max(nullspace_max_err, settle["revision"]["max_nullspace_violation"])
-            feasible_vs_naive_gains.append(
-                settle["revision"]["loss_naive_proj"] - settle["revision"]["loss_feasible"]
-            )
-            modal_entropies.append(settle["modal_prior_entropy"])
-
-            # Measure step log-likelihood ratio increment on matching held-out regime probe
-            matching_probes = [p for p in HELDOUT_PARAPHRASE_PROBES if p["regime"] == ep["regime"]]
-            if matching_probes:
-                pr = matching_probes[0]
-                cond_b = pr["condition_text"].encode("utf-8")
-                with torch.no_grad():
-                    tn, _, _ = body.conditional_nll_loss(
-                        cond_b, pr["true_outcome"].encode("utf-8"), port="mother", use_checkpoint=False
+                episode_logs.append(
+                    dict(
+                        pass_idx=p_idx,
+                        ep_id=ep["ep_id"],
+                        world_state_ref=ep["world_state_ref"],
+                        spoke=True,
+                        path_kind=path_kind,
+                        alpha_copy=decision.get("alpha_copy"),
+                        port=act.port,
+                        utterance=utt_str,
+                        receipt=rec_str,
+                        responder_source=resp_src,
+                        delayed_pages=ep["delayed_pages"],
+                        blank_ticks=ep["blank_ticks"],
+                        spans_count=settle["spans_count"],
+                        best_psi=decision["best_psi"],
+                        best_decision_score=decision.get("best_decision_score"),
+                        nll_before_rich=settle["nll_before"],
+                        nll_before_native=settle["nll_before_native"],
+                        pre_update_llr_rich_vs_native=step_llr,
+                        loss_ce=settle["loss_ce"],
+                        utility_status=settle["utility_status"],
+                        weak_historical_transfer_mean=settle["weak_historical_transfer_mean"],
+                        weak_historical_checks=settle["weak_historical_checks"],
+                        slot_transfers=settle["slot_transfers"],
+                        delayed_calibrations=settle["delayed_calibrations"],
+                        native_distillations=settle["native_distillations"],
+                        revision=settle["revision"],
                     )
-                    fn, _, _ = body.conditional_nll_loss(
-                        cond_b, pr["false_outcome"].encode("utf-8"), port="mother", use_checkpoint=False
-                    )
-                step_llr = float(fn.item() - tn.item())
-                cumulative_log_odds += step_llr
-                log_odds_trajectory.append(cumulative_log_odds)
+                )
 
-            episode_logs.append(
+            # Resource-to-quality checkpoint B_X(q) after each pass
+            ev_pass = evaluate_heldout_probes(body, frozen_anchors, frozen_latents, prose_holdout)
+            resource_quality_curve.append(
                 dict(
-                    ep_id=ep["ep_id"],
-                    regime=ep["regime"],
-                    spoke=True,
-                    port=act.port,
-                    utterance=act.utterance.decode("utf-8"),
-                    delayed_pages=ep["delayed_pages"],
-                    blank_ticks=ep["blank_ticks"],
-                    spans_count=settle["spans_count"],
-                    disagreement_mi=decision["disagreement_mi"],
-                    mean_byte_tv_tilt=decision["mean_byte_tv_tilt"],
-                    nll_before=settle["nll_before"],
-                    loss_ce=settle["loss_ce"],
-                    modal_prior_entropy=settle["modal_prior_entropy"],
-                    revision=settle["revision"],
-                    tension_norm=settle["tension_norm"],
+                    stage=f"after_pass_{p_idx + 1}",
+                    gpu_wall_seconds=time.monotonic() - run_start,
+                    external_port_calls=body.external_port_calls,
+                    bytes_digested=body.bytes_digested,
+                    optimizer_updates=body.updates,
+                    rich_causal_margin=ev_pass["good_views_4level"]["level2_rich_causal_margin"],
+                    native_causal_margin=ev_pass["good_views_4level"]["level3_native_causal_margin"],
+                    compositional_rich_margin=ev_pass["good_views_4level"]["level4_compositional_rich_margin"],
+                    delta_dependence=ev_pass["good_views_4level"]["level3_delta_dependence_mean"],
+                    prose_holdout_nll=ev_pass["prose_holdout_nll"],
                 )
             )
 
@@ -624,12 +998,8 @@ def run_arm(
     peak_vram_bytes = torch.cuda.max_memory_allocated() if (device == "cuda" and torch.cuda.is_available()) else 0
     peak_vram_mib = peak_vram_bytes / (1024.0 * 1024.0)
 
-    # Effective cognitive gain Delta N_eff: cross-fiber causal margin gain + true-outcome NLL reduction (nats)
-    delta_margin = eval_after["paraphrase_causal_margin"] - eval_before["paraphrase_causal_margin"]
-    delta_true_nll = eval_before["paraphrase_true_nll_mean"] - eval_after["paraphrase_true_nll_mean"]
-    delta_n_eff = max(0.0, delta_margin) + max(0.0, delta_true_nll)
-    cost_b = max(1e-6, body.full_cost_spent)
-    negentropy_flux = delta_n_eff / max(1e-3, wall_sec)
+    gv_b = eval_before["good_views_4level"]
+    gv_a = eval_after["good_views_4level"]
 
     snap_sha = body.save_snapshot(arm_dir / "unified_body_end.pt")
     sqlite_ok = body.archive.db.execute("PRAGMA quick_check").fetchone()[0]
@@ -639,28 +1009,40 @@ def run_arm(
     settled_db = body.archive.db.execute(
         "SELECT COUNT(*) FROM commitments WHERE status='settled'"
     ).fetchone()[0]
+    calibrated_db = body.archive.db.execute(
+        "SELECT COUNT(*) FROM commitments WHERE utility_status='calibrated'"
+    ).fetchone()[0]
     body.archive.close()
+    sqlite_bytes = db_path.stat().st_size if db_path.exists() else 0
+
+    witness = _extract_primary_milestone_witness(episode_logs, eval_before, eval_after)
 
     summary = dict(
         arm=arm_name,
+        initial_state_hash=init_state_hash,
         parameters=total_params,
         source_meta=body.source_meta,
         load_seconds=load_sec,
-        run_wall_seconds=wall_sec,
-        updates=body.updates,
-        bytes_digested=body.bytes_digested,
-        full_cost_spent=body.full_cost_spent,
-        computability_contracts=dict(
+        unbundled_physical_costs=dict(
+            gpu_wall_seconds=wall_sec,
+            external_port_calls=body.external_port_calls,
+            external_api_latency_seconds=body.external_api_latency_sec,
+            bytes_digested=body.bytes_digested,
+            optimizer_updates=body.updates,
+            peak_gpu_vram_mib=peak_vram_mib,
             resident_gpu_state_bytes_start=resident_bytes_start,
             resident_gpu_state_bytes_end=resident_bytes_end,
+            archive_sqlite_bytes=sqlite_bytes,
             o1_exact_byte_invariance=(resident_bytes_start == resident_bytes_end),
-            peak_gpu_vram_mib=peak_vram_mib,
             under_3gb_hard_redline=(peak_vram_mib < 3072.0),
-            throughput_bytes_per_sec=body.bytes_digested / max(1e-3, wall_sec),
-            throughput_cost_per_sec=cost_b / max(1e-3, wall_sec),
-            cognitive_conversion_per_cost=delta_n_eff / cost_b,
-            effective_negentropy_flux_nats_per_sec=negentropy_flux,
-            multi_hop_folding=body.causal_head.multi_hop_folding_summary(),
+        ),
+        action_expression_stats=dict(
+            active_spoken_count=active_spoken_count,
+            copy_path_count=copy_path_count,
+            gen_path_count=gen_path_count,
+            high_cost_silence_rate=f"{high_cost_silent_count}/{high_cost_trap_trials}",
+            distillations_done=body.distillations_done,
+            calibrations_done=body.calibrations_done,
         ),
         defect_16351_regressions=dict(
             gap_a_port_mismatch_rate=f"{port_mismatch_count}/{active_spoken_count}",
@@ -676,26 +1058,36 @@ def run_arm(
             gap_d_delayed_commitments_settled=delayed_settled_count,
             gap_d_multispan_receipts_settled=multispan_settled_count,
             gap_d_settled_in_db=settled_db,
+            gap_d_calibrated_in_db=calibrated_db,
             gap_d_unsettled_leaked_in_db=pending_left,
-            gap_d_high_cost_silence_rate=f"{high_cost_silent_count}/{high_cost_trap_trials}",
         ),
-        essential_closed_loop_metrics=dict(
+        core_cognitive_metrics=dict(
             before=eval_before,
             after=eval_after,
-            delta_paraphrase_true_nll_reduction=delta_true_nll,
-            delta_paraphrase_causal_margin=delta_margin,
-            delta_spectral_modularity=(
-                eval_after["spectral_modularity"] - eval_before["spectral_modularity"]
+            # Raw signed deltas (G9: ZERO max(0, ...) truncation!)
+            delta_rich_paraphrase_causal_margin=gv_a["level2_rich_causal_margin"] - gv_b["level2_rich_causal_margin"],
+            delta_rich_paraphrase_true_nll=gv_a["level2_rich_true_nll_mean"] - gv_b["level2_rich_true_nll_mean"],
+            delta_native_paraphrase_causal_margin=gv_a["level3_native_causal_margin"] - gv_b["level3_native_causal_margin"],
+            delta_dependence_change=gv_a["level3_delta_dependence_mean"] - gv_b["level3_delta_dependence_mean"],
+            delta_compositional_rich_margin=gv_a["level4_compositional_rich_margin"] - gv_b["level4_compositional_rich_margin"],
+            delta_compositional_native_margin=gv_a["level4_compositional_native_margin"] - gv_b["level4_compositional_native_margin"],
+            delta_latent_alignment_margin=gv_a["level2_latent_alignment_margin"] - gv_b["level2_latent_alignment_margin"],
+            delta_prose_holdout_nll=eval_after["prose_holdout_nll"] - eval_before["prose_holdout_nll"],
+            pre_update_sequential_llr=dict(
+                competing_distributions="p_rich(E_i|x_i,a_i) vs p_native(E_i|x_i,a_i) evaluated strictly BEFORE updating on E_i",
+                cumulative_llr=pre_update_llr_cum,
+                steps=len(pre_update_llr_traj),
+                trajectory=pre_update_llr_traj,
             ),
-            mean_spoken_disagreement_mi=(
-                sum(disagreements_spoken) / max(1, len(disagreements_spoken))
-            ),
-            mean_modal_prior_entropy=(
-                sum(modal_entropies) / max(1, len(modal_entropies))
-            ),
+            resource_to_quality_curve=resource_quality_curve,
+            primary_milestone_witness=witness,
+        ),
+        diagnostics=dict(
+            multi_hop_folding=body.causal_head.multi_hop_folding_summary(),
+            potential_and_metabolism=body.causal_head.potential_telemetry(),
+            effective_rank_before=eval_before["diagnostics"]["associative_effective_rank"],
+            effective_rank_after=eval_after["diagnostics"]["associative_effective_rank"],
             true_protection_conflicts_triggered=true_conflicts_detected,
-            submartingale_cumulative_log_odds=cumulative_log_odds,
-            submartingale_log_odds_trajectory=log_odds_trajectory,
         ),
         snapshot_sha256=snap_sha,
         sqlite_integrity=sqlite_ok,
@@ -707,7 +1099,7 @@ def run_arm(
     if device == "cuda" and torch.cuda.is_available():
         torch.cuda.empty_cache()
 
-    return summary, transcript_out
+    return summary, transcript_out, exported_addon
 
 
 def main() -> None:
@@ -718,24 +1110,29 @@ def main() -> None:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path(r"D:\mengli-wt-language-causal-body\scratch\runs\iter1_16025_20261208"),
+        default=Path(r"D:\mengli-wt-language-causal-body\scratch\runs\iter6_16025_20261208"),
     )
     parser.add_argument(
         "--publish-json",
         type=Path,
         default=Path(
-            r"D:\mengli-wt-language-causal-body\results\published\cgb_unified_causal_body_iter1_20261208.json"
+            r"D:\mengli-wt-language-causal-body\results\published\cgb_unified_causal_body_iter6_20261208.json"
         ),
     )
     parser.add_argument("--device", type=str, default="cuda")
     parser.add_argument("--passes", type=int, default=2)
+    parser.add_argument("--init-seed", type=int, default=16025)
     args = parser.parse_args()
+
+    # G3 mandatory pre-flight dual test
+    dual_test = PartiallyObservableUmwelt.verify_expression_sensitivity_dual_test()
+    print(f"[Pre-flight G3 Dual Test] {json.dumps(dual_test)}", flush=True)
 
     args.output.mkdir(parents=True, exist_ok=True)
     book_pages, prose_holdout = load_real_book_pages(args.reader_dir)
 
-    print("[1/3] Running Arm 1: active_unified on real 16025 30.2M GPU body...", flush=True)
-    active_res, transcript = run_arm(
+    print("[1/4] Running Arm 1: active_unified (Ch.5 cross-situation transfer loop)...", flush=True)
+    active_res, transcript, shared_addon = run_arm(
         "active_unified",
         args.checkpoint,
         args.sha256,
@@ -744,25 +1141,54 @@ def main() -> None:
         prose_holdout,
         device=args.device,
         passes=args.passes,
+        init_seed=args.init_seed,
     )
     print(
         json.dumps(
             dict(
                 arm="active_unified",
-                peak_vram_mib=round(active_res["computability_contracts"]["peak_gpu_vram_mib"], 2),
-                prose_nll_after=round(active_res["essential_closed_loop_metrics"]["after"]["prose_holdout_nll"], 4),
-                delta_margin=round(active_res["essential_closed_loop_metrics"]["delta_paraphrase_causal_margin"], 4),
-                negentropy_flux=round(
-                    active_res["computability_contracts"]["effective_negentropy_flux_nats_per_sec"], 5
-                ),
+                init_hash=active_res["initial_state_hash"][:16],
+                wall_s=round(active_res["unbundled_physical_costs"]["gpu_wall_seconds"], 2),
+                peak_vram_mib=round(active_res["unbundled_physical_costs"]["peak_gpu_vram_mib"], 2),
+                delta_rich_margin=round(active_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"], 4),
+                delta_comp_margin=round(active_res["core_cognitive_metrics"]["delta_compositional_rich_margin"], 4),
+                delta_prose_nll=round(active_res["core_cognitive_metrics"]["delta_prose_holdout_nll"], 4),
+                copy_vs_gen=f"{active_res['action_expression_stats']['copy_path_count']}/{active_res['action_expression_stats']['gen_path_count']}",
             ),
             ensure_ascii=False,
         ),
         flush=True,
     )
 
-    print("[2/3] Running Arm 2: passive_replay (identical transcript, passive OBS only)...", flush=True)
-    passive_res, _ = run_arm(
+    print("[2/4] Running Arm 2: random_active (shared init, random port & expression path)...", flush=True)
+    random_res, _, _ = run_arm(
+        "random_active",
+        args.checkpoint,
+        args.sha256,
+        args.output,
+        book_pages,
+        prose_holdout,
+        device=args.device,
+        passes=args.passes,
+        init_seed=args.init_seed,
+        shared_addon_state=shared_addon,
+    )
+    print(
+        json.dumps(
+            dict(
+                arm="random_active",
+                init_hash=random_res["initial_state_hash"][:16],
+                wall_s=round(random_res["unbundled_physical_costs"]["gpu_wall_seconds"], 2),
+                delta_rich_margin=round(random_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"], 4),
+                delta_comp_margin=round(random_res["core_cognitive_metrics"]["delta_compositional_rich_margin"], 4),
+            ),
+            ensure_ascii=False,
+        ),
+        flush=True,
+    )
+
+    print("[3/4] Running Arm 3: passive_replay (shared init, identical UTF-8 transcript as OBS)...", flush=True)
+    passive_res, _, _ = run_arm(
         "passive_replay",
         args.checkpoint,
         args.sha256,
@@ -770,22 +1196,26 @@ def main() -> None:
         book_pages,
         prose_holdout,
         device=args.device,
+        init_seed=args.init_seed,
+        shared_addon_state=shared_addon,
         recorded_transcript=transcript,
     )
     print(
         json.dumps(
             dict(
                 arm="passive_replay",
-                peak_vram_mib=round(passive_res["computability_contracts"]["peak_gpu_vram_mib"], 2),
-                delta_margin=round(passive_res["essential_closed_loop_metrics"]["delta_paraphrase_causal_margin"], 4),
+                init_hash=passive_res["initial_state_hash"][:16],
+                wall_s=round(passive_res["unbundled_physical_costs"]["gpu_wall_seconds"], 2),
+                delta_rich_margin=round(passive_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"], 4),
+                delta_comp_margin=round(passive_res["core_cognitive_metrics"]["delta_compositional_rich_margin"], 4),
             ),
             ensure_ascii=False,
         ),
         flush=True,
     )
 
-    print("[3/3] Running Arm 3: shuffled_receipts (active ACT with mismatched DO receipts)...", flush=True)
-    shuffled_res, _ = run_arm(
+    print("[4/4] Running Arm 4: shuffled_receipts (shared init, causally permuted DO receipts)...", flush=True)
+    shuffled_res, _, _ = run_arm(
         "shuffled_receipts",
         args.checkpoint,
         args.sha256,
@@ -794,50 +1224,67 @@ def main() -> None:
         prose_holdout,
         device=args.device,
         passes=args.passes,
+        init_seed=args.init_seed,
+        shared_addon_state=shared_addon,
     )
     print(
         json.dumps(
             dict(
                 arm="shuffled_receipts",
-                peak_vram_mib=round(shuffled_res["computability_contracts"]["peak_gpu_vram_mib"], 2),
-                delta_margin=round(shuffled_res["essential_closed_loop_metrics"]["delta_paraphrase_causal_margin"], 4),
+                init_hash=shuffled_res["initial_state_hash"][:16],
+                wall_s=round(shuffled_res["unbundled_physical_costs"]["gpu_wall_seconds"], 2),
+                delta_rich_margin=round(shuffled_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"], 4),
+                delta_comp_margin=round(shuffled_res["core_cognitive_metrics"]["delta_compositional_rich_margin"], 4),
             ),
             ensure_ascii=False,
         ),
         flush=True,
     )
 
+    all_hashes = {
+        active_res["initial_state_hash"],
+        random_res["initial_state_hash"],
+        passive_res["initial_state_hash"],
+        shuffled_res["initial_state_hash"],
+    }
+    assert len(all_hashes) == 1, f"G8 violation: arms did not share identical initial state hash: {all_hashes}"
+
+    arms_dict = dict(
+        active_unified=active_res,
+        random_active=random_res,
+        passive_replay=passive_res,
+        shuffled_receipts=shuffled_res,
+    )
     report = dict(
-        experiment="unified_language_causal_body_holistic_iter1",
+        experiment="unified_language_causal_body_iter6_cross_situation_transfer",
         date="2026-12-08",
-        blueprint_ref="docs/information_boltzmann/lifecore_atlas/LANGUAGE_CAUSAL_UNIFIED_BODY_BLUEPRINT_20261207.md",
-        arms=dict(
-            active_unified=active_res,
-            passive_replay=passive_res,
-            shuffled_receipts=shuffled_res,
-        ),
+        blueprint_ref="docs/information_boltzmann/lifecore_atlas/LANGUAGE_CAUSAL_UNIFIED_BODY_BLUEPRINT_20261207.md#L364-L556",
+        g3_dual_test=dual_test,
+        g8_shared_initial_state_hash=active_res["initial_state_hash"],
+        g8_all_arms_identical_init=(len(all_hashes) == 1),
+        arms=arms_dict,
         counterfactual_comparison=dict(
-            active_vs_passive_causal_margin_advantage=(
-                active_res["essential_closed_loop_metrics"]["delta_paraphrase_causal_margin"]
-                - passive_res["essential_closed_loop_metrics"]["delta_paraphrase_causal_margin"]
+            active_vs_random_rich_margin=(
+                active_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"]
+                - random_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"]
             ),
-            active_vs_shuffled_causal_margin_advantage=(
-                active_res["essential_closed_loop_metrics"]["delta_paraphrase_causal_margin"]
-                - shuffled_res["essential_closed_loop_metrics"]["delta_paraphrase_causal_margin"]
+            active_vs_passive_rich_margin=(
+                active_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"]
+                - passive_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"]
             ),
-            active_vs_passive_true_nll_reduction_advantage=(
-                active_res["essential_closed_loop_metrics"]["delta_paraphrase_true_nll_reduction"]
-                - passive_res["essential_closed_loop_metrics"]["delta_paraphrase_true_nll_reduction"]
+            active_vs_shuffled_rich_margin=(
+                active_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"]
+                - shuffled_res["core_cognitive_metrics"]["delta_rich_paraphrase_causal_margin"]
+            ),
+            active_vs_passive_compositional_margin=(
+                active_res["core_cognitive_metrics"]["delta_compositional_rich_margin"]
+                - passive_res["core_cognitive_metrics"]["delta_compositional_rich_margin"]
             ),
             max_peak_vram_mib_across_all_arms=max(
-                active_res["computability_contracts"]["peak_gpu_vram_mib"],
-                passive_res["computability_contracts"]["peak_gpu_vram_mib"],
-                shuffled_res["computability_contracts"]["peak_gpu_vram_mib"],
+                v["unbundled_physical_costs"]["peak_gpu_vram_mib"] for v in arms_dict.values()
             ),
-            all_arms_o1_state_invariant=(
-                active_res["computability_contracts"]["o1_exact_byte_invariance"]
-                and passive_res["computability_contracts"]["o1_exact_byte_invariance"]
-                and shuffled_res["computability_contracts"]["o1_exact_byte_invariance"]
+            all_arms_o1_state_invariant=all(
+                v["unbundled_physical_costs"]["o1_exact_byte_invariance"] for v in arms_dict.values()
             ),
         ),
     )
@@ -845,36 +1292,10 @@ def main() -> None:
     full_report_path = args.output / "full_report.json"
     full_report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    # Save compact reproducible summary to results/published/
+    # G10: Published JSON retains full auditable episode transcripts alongside summary metrics!
     args.publish_json.parent.mkdir(parents=True, exist_ok=True)
-    compact = dict(
-        experiment=report["experiment"],
-        date=report["date"],
-        blueprint_ref=report["blueprint_ref"],
-        counterfactual_comparison=report["counterfactual_comparison"],
-        arms={
-            k: {
-                field: v[field]
-                for field in (
-                    "arm",
-                    "parameters",
-                    "source_meta",
-                    "run_wall_seconds",
-                    "updates",
-                    "bytes_digested",
-                    "full_cost_spent",
-                    "computability_contracts",
-                    "defect_16351_regressions",
-                    "essential_closed_loop_metrics",
-                    "snapshot_sha256",
-                    "sqlite_integrity",
-                )
-            }
-            for k, v in report["arms"].items()
-        },
-    )
-    args.publish_json.write_text(json.dumps(compact, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Saved published report to {args.publish_json}", flush=True)
+    args.publish_json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Saved full auditable Iter 6 report to {args.publish_json}", flush=True)
 
 
 if __name__ == "__main__":

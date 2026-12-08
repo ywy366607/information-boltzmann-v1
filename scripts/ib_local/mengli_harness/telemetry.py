@@ -12,14 +12,28 @@ from typing import Any, Dict, List, Optional
 
 @dataclass
 class MengLiVitalSigns:
+    body_schema: Optional[str] = None
     cycle: Optional[int] = None
     choice: Optional[str] = None
+    path_kind: Optional[str] = None
+    alpha_copy: Optional[float] = None
+    selected_port: Optional[str] = None
     child_text: Optional[str] = None
     mother_reply: Optional[str] = None
     spoke: Optional[bool] = None
     metal_g: Optional[float] = None
     settlement_kind: Optional[str] = None
 
+    # Unified body (§5.3) operational vitals (None = unmeasured, 0 = measured zero)
+    unresolved_sink_mass: Optional[float] = None
+    read_transfer_mean: Optional[float] = None
+    delta_dependence: Optional[float] = None
+    nonlinear_protected_drift: Optional[float] = None
+    peak_vram_mib: Optional[float] = None
+    resident_gpu_state_bytes: Optional[int] = None
+    wall_ms: Optional[float] = None
+
+    # Legacy 16025 fields (strictly left None on unified_causal_body_v2 — never fabricated!)
     q_invariant_norm: Optional[float] = None
     p_momentum_norm: Optional[float] = None
     s_state_norm: Optional[float] = None
@@ -59,14 +73,20 @@ class MengLiVitalSigns:
     def from_metrics_dict(cls, data: Dict[str, Any]) -> MengLiVitalSigns:
         """Project only explicitly reported measurements from a training record."""
         vitals = cls()
+        is_unified = str(data.get("body_schema", "")).startswith("unified_causal_body")
         for name in (
-            "cycle", "choice", "spoke", "metal_g", "settlement_kind",
-            "s_state_norm", "p_momentum_norm", "q_invariant_norm",
+            "body_schema", "cycle", "choice", "path_kind", "alpha_copy", "selected_port",
+            "spoke", "settlement_kind",
+            "unresolved_sink_mass", "read_transfer_mean", "delta_dependence",
+            "nonlinear_protected_drift", "peak_vram_mib", "resident_gpu_state_bytes", "wall_ms",
         ):
             setattr(vitals, name, data.get(name))
+        if not is_unified:
+            for name in ("metal_g", "s_state_norm", "p_momentum_norm", "q_invariant_norm"):
+                setattr(vitals, name, data.get(name))
 
         world = data.get("world") or {}
-        vitals.child_text = world.get("child_text")
+        vitals.child_text = world.get("child_text") if world.get("child_text") is not None else data.get("utterance")
         vitals.mother_reply = world.get("mother_reply")
         harness = world.get("mother_harness") or {}
         vitals.turn_in_segment = harness.get("turn")
@@ -79,16 +99,17 @@ class MengLiVitalSigns:
         vitals.reply_usage = harness.get("reply_usage")
         vitals.summary_usage = harness.get("summary_usage")
 
-        program = data.get("causal_program") or {}
-        vitals.active_relations = program.get("active_relations")
-        vitals.relation_capacity = program.get("relation_capacity")
-        vitals.unknown_identity = (program.get("roles") or {}).get("unknown_identity")
-        vitals.current_evidence_count = program.get("evidence_count")
-        vitals.mother_prequential_mse = (program.get("mother_prequential") or {}).get("mse")
-        vitals.question_norm = program.get("question_norm")
-        vitals.expected_gain = program.get("expected_gain")
-        vitals.candidate_count = program.get("candidate_count")
+        if not is_unified:
+            program = data.get("causal_program") or {}
+            vitals.active_relations = program.get("active_relations")
+            vitals.relation_capacity = program.get("relation_capacity")
+            vitals.unknown_identity = (program.get("roles") or {}).get("unknown_identity")
+            vitals.current_evidence_count = program.get("evidence_count")
+            vitals.mother_prequential_mse = (program.get("mother_prequential") or {}).get("mse")
+            vitals.question_norm = program.get("question_norm")
+            vitals.expected_gain = program.get("expected_gain")
+            vitals.candidate_count = program.get("candidate_count")
 
-        coupling = data.get("learned_head_coupling") or {}
-        vitals.layer_gradient_norms = coupling.get("per_layer_gradient_norm")
+            coupling = data.get("learned_head_coupling") or {}
+            vitals.layer_gradient_norms = coupling.get("per_layer_gradient_norm")
         return vitals

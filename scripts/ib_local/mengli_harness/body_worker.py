@@ -111,9 +111,118 @@ class ContinuationBody:
             raise
 
 
+class UnifiedContinuationBody:
+    """Single-owner worker adapter for UnifiedCausalBody (16025-inherited, §5.3)."""
+
+    @classmethod
+    def load(cls, request):
+        root = str(Path(__file__).resolve().parents[3])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        from scripts.ib_local.mengli_harness.mengli_world_client import (
+            DshMother,
+            branch_for_output,
+        )
+        from scripts.ib_local.unified_causal_body import UnifiedCausalBody
+        from scripts.ib_local.unified_umwelt_bridge import RealBookShelf, UnifiedUmweltBridge
+
+        checkpoint = Path(request['checkpoint']).resolve()
+        output = Path(request['output']).resolve()
+        if not checkpoint.is_file():
+            raise ValueError('checkpoint must name an existing complete snapshot')
+        output.mkdir(parents=True, exist_ok=True)
+        branch_id = request.get('mother_session') or branch_for_output(output)
+        device = request.get('device', 'cuda')
+        dsh_url = request.get('mother_harness_url')
+        dsh_mother = (
+            DshMother(
+                endpoint_url=dsh_url,
+                branch_id=branch_id,
+                policy=request.get('policy', 'umwelt_mother_v3_en'),
+            )
+            if dsh_url
+            else None
+        )
+        body_model = UnifiedCausalBody.inherit_from_16025(
+            checkpoint,
+            expected_sha256=request.get('expected_sha256'),
+            device=device,
+            archive_db_path=output / 'unified_archive.sqlite',
+            spool_dir=output / 'spool',
+        )
+        reader_dir = Path(request['reader_dir']) if request.get('reader_dir') else None
+        books = RealBookShelf(reader_dir=reader_dir)
+        bridge = UnifiedUmweltBridge(
+            body_model,
+            books,
+            dsh_mother=dsh_mother,
+            vitals_path=output / 'metrics.jsonl',
+        )
+        bridge.reconcile_pending_dsh_commits()
+        inst = cls()
+        inst.bridge = bridge
+        inst.output = output
+        inst.branch_id = branch_id
+        inst.life_card_path = Path(request['life_card']) if request.get('life_card') else (output / 'life_card.json')
+        inst.life_card_data = None
+        inst.started = time.perf_counter()
+        inst.poisoned = False
+        return inst
+
+    def status(self):
+        snap_path = (self.output / 'unified_last.pt').resolve()
+        dsh = self.bridge.dsh_mother
+        return dict(
+            body_schema='unified_causal_body_v2',
+            cycle=self.bridge.turn_count,
+            checkpoint=str(snap_path),
+            branch_id=self.branch_id,
+            mother_checkpoint_ref=copy.deepcopy(dsh.checkpoint_ref) if dsh is not None else None,
+            life_card=str(self.life_card_path.resolve()),
+            life_card_data=copy.deepcopy(self.life_card_data),
+        )
+
+    def step(self, request):
+        if self.poisoned:
+            raise RuntimeError('previous cycle failed; restart from the latest committed checkpoint')
+        try:
+            vital = self.bridge.step_cycle(
+                read_pages=int(request.get('read_pages', 1)),
+                delayed_interleave_pages=int(request.get('delayed_interleave_pages', 1)),
+                idle_ticks=int(request.get('idle_ticks', 2)),
+                learn=bool(request.get('learn', True)),
+                seed=request.get('seed'),
+            )
+            snap_path = self.output / 'unified_last.pt'
+            snap_sha = self.bridge.save_session(snap_path)
+            self.life_card_data = self.bridge.export_life_card(
+                self.life_card_path,
+                checkpoint_path=snap_path,
+                checkpoint_sha256=snap_sha,
+                branch_id=self.branch_id,
+            )
+            self.bridge.export_body_ct_trace(self.output / 'body_ct_trace.json')
+            utt_text = vital.get('utterance') or ''
+            return dict(
+                self.status(),
+                caregiver='mother' if vital.get('selected_port') == 'mother' else vital.get('selected_port'),
+                utterance=dict(
+                    text=utt_text,
+                    hex=utt_text.encode('utf-8').hex(),
+                    spoke=bool(vital.get('spoke')),
+                    path_kind=vital.get('path_kind'),
+                ),
+                caregiver_text=vital.get('receipt'),
+                row=vital,
+            )
+        except Exception:
+            self.poisoned = True
+            raise
+
+
 class BodyOwner:
     def __init__(self, session_factory=None):
-        self.session_factory = session_factory or ContinuationBody.load
+        self.session_factory = session_factory
         self.session = None
         self.closed = False
         self.load_attempted = False
@@ -131,7 +240,10 @@ class BodyOwner:
             if not request.get('checkpoint') or not request.get('output'):
                 raise ValueError('load requires explicit checkpoint and output')
             self.load_attempted = True
-            self.session = self.session_factory(request)
+            factory = self.session_factory
+            if factory is None:
+                factory = UnifiedContinuationBody.load if request.get('body_kind') == 'unified' else ContinuationBody.load
+            self.session = factory(request)
             return self.session.status()
         if command == 'step':
             if self.session is None:

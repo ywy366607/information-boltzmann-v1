@@ -29,11 +29,13 @@ function json(file, max = 1024 * 1024) {
   } finally { fs.closeSync(fd); }
 }
 const alive = pid => { try { if (!Number.isSafeInteger(pid) || pid < 1) return false; process.kill(pid, 0); return true; } catch { return false; } };
-const rowKeys = ['cycle', 'updates', 'cumulative_optimizer_updates', 'elapsed_seconds', 'response_nll',
+const rowKeys = ['body_schema', 'cycle', 'updates', 'cumulative_optimizer_updates', 'elapsed_seconds', 'response_nll',
   'since_birth_updates', 'since_birth_external_bytes', 'since_birth_self_bytes',
   'mother_response_nll', 'ambient_response_nll', 'progress', 'joint_progress', 'metal_g', 'witness_g',
-  'choice', 'spoke', 'self_bytes', 'external_bytes', 'fixed_validation', 'water_credit_records',
-  'wood_policy_tv', 'bfss_dynamics', 'learned_head_coupling', 'shared_unknown',
+  'choice', 'spoke', 'path_kind', 'alpha_copy', 'selected_port', 'unresolved_sink_mass',
+  'read_transfer_mean', 'delta_dependence', 'nonlinear_protected_drift', 'peak_vram_mib',
+  'resident_gpu_state_bytes', 'wall_ms', 'self_bytes', 'external_bytes', 'fixed_validation',
+  'water_credit_records', 'wood_policy_tv', 'bfss_dynamics', 'learned_head_coupling', 'shared_unknown',
   'adaptive_dynamics', 'momentum_wood', 'internal_ticks'];
 function compact(row) {
   const result = Object.fromEntries(rowKeys.filter(k => k in row).map(k => [k, row[k]]));
