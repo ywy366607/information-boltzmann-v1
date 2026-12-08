@@ -16,8 +16,10 @@ from torch.nn import functional as F
 from scripts.ib_local.causal_archive import sha256
 from scripts.ib_local.causal_tangent_revision import revise
 from scripts.ib_local.compressed_checkpoint import checkpoint_stream
+from scripts.ib_local.contact_episode_archive import CONTACT_ID_BASE
 from scripts.ib_local.gated_deltanet import GatedDeltaNetLM
-from scripts.ib_local.language_action import read_only_live_probs
+from scripts.ib_local.language_action import prefix_history, read_only_live_probs
+from scripts.ib_local.native_replay_batch import interpretation_scope
 from scripts.ib_local.past_present_coevolution import PastPresentField
 from scripts.ib_local.retrieved_table_credit import RetrievedCreditTable
 from scripts.ib_local.table_gdn import FLOOR, TableGDN
@@ -36,6 +38,7 @@ class CausalMedium(nn.Module):
         self.body.coevolution.admission = config["past_present_coevolution"].get("admission", "legacy")
         self.body._coev_owner = weakref.ref(self)
         self.memory = SimpleNamespace(_read_credit_active=False, read_credit_enabled=False)
+        self.contacts = None
 
     @classmethod
     def inherit(cls, checkpoint, digest, *, device, spool, table_storage=None):
@@ -51,7 +54,9 @@ class CausalMedium(nn.Module):
         model = cls(config, slots=coevolution["slots"], rank=coevolution["rank"])
         inherited = {name: saved["model"][name] for name in model.state_dict()}
         model.load_state_dict(inherited, strict=True)
-        model.to(device).eval()
+        # This medium optimizes the recurrent state. Freezing parameters keeps
+        # the actual state derivative while omitting the weight-update graph.
+        model.to(device).eval().requires_grad_(False)
         state = saved["engine"]["recurrent"]
         if state.shape != model.body.initial_state(1).shape:
             raise ValueError("source recurrent coordinates do not match the inherited medium")
@@ -93,6 +98,48 @@ class CausalMedium(nn.Module):
         raw = np.frombuffer(payload, np.uint8)
         probabilities = read_only_live_probs(self.table, raw, advance_history=False, history=history)
         return self._evaluate(raw, self.state if state is None else state, probabilities, **options)
+
+    @torch.no_grad()
+    def neutral_span(self, payload):
+        """Re-read real bytes in the current medium with no candidate supplied."""
+        field = self.body.coevolution
+        if not payload:
+            raise ValueError("cannot encode an empty evidence span")
+        state, history = self.body.initial_state(1), 0
+        accumulated = state.new_zeros(self.body.base.d)
+        with interpretation_scope(self, torch.zeros_like(field.valid[None])):
+            for offset in range(0, len(payload), 512):
+                block = payload[offset:offset + 512]
+                _, state, out = self.preview(block, state, decode=False,
+                                             span_summary=True, history=history)
+                accumulated += out["span_sum"][0]
+                history = prefix_history(history, block)
+        return accumulated / len(payload)
+
+    @torch.no_grad()
+    def recall_contact(self, context):
+        """One condition-matched reactivation from a fixed recent candidate window."""
+        if self.contacts is None:
+            return None
+        recent = self.contacts.recent(4)
+        if not recent:
+            return None
+        field = self.body.coevolution
+        sources = self.encoder(field.anchors[0, field.valid])
+        center = sources.mean(0) if sources.numel() else 0.
+        query = F.normalize(self.encoder(self.neutral_span(context)) - center, dim=-1)
+        ranked = []
+        for identity in recent:
+            episode = self.contacts.get(identity)
+            if episode is not None:
+                key = F.normalize(self.encoder(self.neutral_span(episode.context)) - center, dim=-1)
+                ranked.append((float(key @ query), identity))
+        if not ranked:
+            return None
+        similarity, identity = max(ranked)
+        if similarity <= 0. or not self.reactivate([identity]):
+            return None
+        return dict(id=identity, similarity=similarity)
 
     @torch.no_grad()
     def observe(self, payload, *, comparison=None):
@@ -199,7 +246,53 @@ class CausalMedium(nn.Module):
             raise ValueError("workset replacement requires distinct, bounded episode identities")
         if not identities:
             return
-        anchors, versions = [], []
+        known = {}
+        inherited = [identity for identity in identities if identity < CONTACT_ID_BASE]
+        if inherited:
+            known.update(self._inherited_anchors(inherited))
+        for identity in identities:
+            if identity < CONTACT_ID_BASE:
+                continue
+            episode = self.contacts.get(identity) if self.contacts is not None else None
+            if episode is None:
+                return False
+            resident = (field.slots_id == identity) & field.valid
+            if resident.any():
+                known[identity] = (field.anchors[:, resident][:, 0], 1)
+                continue
+            source = self.neutral_span(episode.context)
+            action = self.neutral_span(b"To " + episode.port.encode("utf-8") + b": " + episode.expression)
+            actual = self.neutral_span(episode.receipt)
+            known[identity] = (torch.stack((source, action, actual, actual)), 1)
+        anchors, versions = zip(*(known[identity] for identity in identities), strict=True)
+        n = len(identities)
+        device = self.state.device
+        ids = torch.tensor(identities, device=device)
+        version = torch.tensor(versions, device=device)
+        existing = (ids[:, None] == field.slots_id) & (version[:, None] == field.versions) & field.valid
+        retained = existing.any(-1)
+        available = ~existing.any(0)
+        occupied = torch.where(field.valid & available)[0]
+        lowest_preference = field.preference[occupied].argsort(stable=True)
+        vacancies = torch.cat((torch.where(~field.valid & available)[0],
+                               occupied[lowest_preference]))
+        positions = existing.long().argmax(-1)
+        positions[~retained] = vacancies[:n - int(retained.sum())]
+        work = self.state[..., -field.state_size:].unflatten(-1, (field.slots, field.rank))
+        field.anchors[:, positions] = torch.stack(anchors, dim=1)
+        field.slots_id[positions] = ids
+        field.versions[positions] = version
+        field.valid[positions] = True
+        replaced = positions[~retained]
+        field.preference[replaced] = 0.
+        field._decode_projection_cache = None
+        if replaced.numel():
+            _, values = field.project(self)
+            work[..., replaced, :] = values[replaced]
+        return True
+
+    def _inherited_anchors(self, identities):
+        known = {}
         with closing(sqlite3.connect(self.archive.as_uri() + "?mode=ro&immutable=1", uri=True)) as db:
             schema = json.loads(db.execute("SELECT value FROM meta WHERE key='schema'").fetchone()[0])
             columns = {}
@@ -217,30 +310,7 @@ class CausalMedium(nn.Module):
                 decoded = [np.frombuffer(payload, dtype, count, position)
                            for dtype, count, position in
                             (columns[name] for name in ("source", "action", "successor", "long_successor"))]
-                anchors.append(np.stack(decoded))
                 dtype, count, position = columns["read_credit_version"]
-                versions.append(int(np.frombuffer(payload, dtype, count, position)[0]))
-        n = len(identities)
-        device = self.state.device
-        ids = torch.tensor(identities, device=device)
-        version = torch.tensor(versions, device=device)
-        existing = (ids[:, None] == field.slots_id) & (version[:, None] == field.versions) & field.valid
-        retained = existing.any(-1)
-        available = ~existing.any(0)
-        occupied = torch.where(field.valid & available)[0]
-        lowest_preference = field.preference[occupied].argsort(stable=True)
-        vacancies = torch.cat((torch.where(~field.valid & available)[0],
-                               occupied[lowest_preference]))
-        positions = existing.long().argmax(-1)
-        positions[~retained] = vacancies[:n - int(retained.sum())]
-        work = self.state[..., -field.state_size:].unflatten(-1, (field.slots, field.rank))
-        field.anchors[:, positions] = torch.from_numpy(np.stack(anchors, 1)).to(device)
-        field.slots_id[positions] = ids
-        field.versions[positions] = version
-        field.valid[positions] = True
-        replaced = positions[~retained]
-        field.preference[replaced] = 0.
-        field._decode_projection_cache = None
-        if replaced.numel():
-            _, values = field.project(self)
-            work[..., replaced, :] = values[replaced]
+                version = int(np.frombuffer(payload, dtype, count, position)[0])
+                known[identity] = (self.state.new_tensor(np.stack(decoded)), version)
+        return known

@@ -1,6 +1,7 @@
 """Numerical/causal interfaces, not a synthetic capability experiment."""
 import copy
 import importlib.util
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -85,6 +86,37 @@ def test_native_span_summary_is_independent_of_block_boundaries():
     _, _, second = body.predict(ids[:, 3:], carry, lp[:, 3:], decode=False, span_summary=True)
     torch.testing.assert_close(first["span_sum"] + second["span_sum"], whole["span_sum"],
                                atol=3e-6, rtol=3e-5)
+
+
+def test_modal_recomputation_preserves_the_gradient_across_blocks(monkeypatch):
+    from scripts.ib_local import causal_contact_life
+
+    _, e = engine()
+    configure_coevolution(e, SPEC)
+    populated(e)
+    body = e.model.body.eval().requires_grad_(False)
+
+    def preview(payload, state, *, history, **options):
+        ids = torch.tensor(list(payload)).expand(state.shape[1], -1)
+        lp = torch.full((*ids.shape, 256), -5.54517744448)
+        return body.predict(ids, state, lp, **options)
+
+    medium = SimpleNamespace(body=body, table=SimpleNamespace(history=0), preview=preview,
+                             state=e.recurrent, encoder=e.model.encoder)
+    life = causal_contact_life.CausalContactLife(medium, None)
+    start = e.recurrent.detach().requires_grad_()
+
+    def score():
+        _, _, diag = life._modal_forward(b"abcdefgh", start, [0, 1], decode=False, span_summary=True)
+        return diag["span_sum"].square().sum()
+
+    whole = score()
+    whole_gradient, = torch.autograd.grad(whole, start)
+    monkeypatch.setattr(causal_contact_life, "MODAL_BLOCK_BYTES", 3)
+    pieces = score()
+    piece_gradient, = torch.autograd.grad(pieces, start)
+    torch.testing.assert_close(pieces, whole, rtol=1e-5, atol=1e-5)
+    torch.testing.assert_close(piece_gradient, whole_gradient, rtol=1e-4, atol=1e-5)
 
 
 def test_both_directions_and_every_layer_receive_real_loss_gradient():

@@ -26,6 +26,10 @@ from scripts.ib_local.body_weight_update import step_optimizer
 ACTION_BYTES = (48, 49)  # An explicit two-command environment alphabet, not semantic labels.
 
 
+def prefix_history(history: int, payload: bytes) -> int:
+    return int.from_bytes((int(history).to_bytes(8, "big") + payload)[-8:], "big")
+
+
 @numba.njit(cache=True)
 def _peek(byte, history, rows, count, tag, err, orders, heads, slots,
           prior_weight, err_floor):

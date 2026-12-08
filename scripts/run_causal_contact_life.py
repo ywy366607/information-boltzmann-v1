@@ -12,6 +12,7 @@ import torch
 
 from scripts.ib_local.causal_contact_life import CausalContactLife
 from scripts.ib_local.causal_medium import CausalMedium
+from scripts.ib_local.contact_episode_archive import ContactEpisodeArchive
 from scripts.ib_local.event_world_ledger import (
     EventWorldStore, ParticipantObject, WorldEvent, truncate_utf8_safe,
 )
@@ -44,22 +45,34 @@ def retrieve(pages, query):
 
 
 def compare_next(life, comparison, ports, context, args):
-    """Same next real input and sampling, with and without the attributed write."""
-    rng = torch.Generator(device=life.medium.state.device)
-    state, direction = life.medium.state, life.open_direction
-    def probe():
+    """Isolate re-reading the persisted contact from the earlier fast-state write."""
+    body = life.medium
+    field = body.body.coevolution
+    rng = torch.Generator(device=body.state.device)
+    state, direction, last_recall = body.state, life.open_direction, life.last_recall
+    workspace = state[..., -field.state_size:]
+    saved_workspace = workspace.clone()
+    field_snapshot = [(buffer, buffer.clone()) for buffer in field.buffers()]
+
+    def probe(recall):
         action, values = life.decide(ports, context, generator=rng.manual_seed(args.seed),
-                                     contact_cost=args.credits_cost, available_bytes=4)
+                                     contact_cost=args.credits_cost, available_bytes=4, recall=recall)
         contact = (None if action is None else
                    [action.intended_recipients[0], action.payload_bytes.decode("utf-8")])
-        return dict(contact=contact, values=values)
-    coupled = probe()
+        return dict(contact=contact, values=values, recall=life.last_recall)
     try:
-        life.medium.state, life.open_direction = comparison["state"], comparison["direction"]
-        decoupled = probe()
+        retained_state = probe(False)
+        body.state, life.open_direction = comparison["state"], comparison["direction"]
+        text_only = probe(False)
+        body.state, life.open_direction = state, direction
+        reactivated = probe(True)
     finally:
-        life.medium.state, life.open_direction = state, direction
-    return dict(coupled=coupled, decoupled=decoupled)
+        body.state, life.open_direction, life.last_recall = state, direction, last_recall
+        workspace.copy_(saved_workspace)
+        for buffer, saved in field_snapshot:
+            buffer.copy_(saved)
+        field._decode_projection_cache = None
+    return dict(reactivated=reactivated, retained_state=retained_state, text_only=text_only)
 
 
 def main():
@@ -71,15 +84,25 @@ def main():
     p.add_argument("--spool", type=Path, required=True)
     p.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     p.add_argument("--mother-root", type=Path)
+    p.add_argument("--contact-port", choices=("book", "mother"),
+                   help="offer a single contact port while retaining normal book observations")
     p.add_argument("--credits-cost", type=float, default=0.00001, help="contact reservation expressed in nats")
     p.add_argument("--gap", type=int, default=2048)
     p.add_argument("--episodes", type=int, default=2)
+    p.add_argument("--skip-pages", type=int, default=0)
     p.add_argument("--seed", type=int, default=18)
     args = p.parse_args()
-    if args.gap < 512 or args.episodes < 1:
+    if args.gap < 512 or args.episodes < 1 or args.skip_pages < 0:
         p.error("episodes require at least one cross-block gap")
+    if args.contact_port == "mother" and args.mother_root is None:
+        p.error("mother requires the provider's checkout")
+    archive_path = args.output.with_suffix(".contacts.sqlite")
+    if args.output.exists() or archive_path.exists():
+        p.error("choose a fresh output stem for an independent run")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     body = CausalMedium.inherit(args.source, args.sha256, device=args.device, spool=args.spool)
+    body.contacts = ContactEpisodeArchive(archive_path, args.sha256)
     world = EventWorldStore()
     ports = ["book"]
     provider = None
@@ -88,9 +111,11 @@ def main():
         ports.append("mother")
     for port in ports:
         world.register_object(ParticipantObject(port, port.title()))
+    if args.contact_port is not None:
+        ports = [args.contact_port]
     life = CausalContactLife(body, world)
     rng = torch.Generator(device=body.state.device).manual_seed(args.seed)
-    pages = read_pages(args.book)
+    pages = read_pages(args.book)[args.skip_pages:]
     results = []
 
     unread = b"\n\n".join(pages[args.episodes + 5:])
@@ -102,7 +127,7 @@ def main():
         ref = life.world.shared_passage
         action, values = life.decide(ports, context, generator=rng, reference=ref,
                                      contact_cost=args.credits_cost, available_bytes=12)
-        row = dict(values=values, context=context.decode("utf-8"))
+        row = dict(values=values, context=context.decode("utf-8"), recall_at_action=life.last_recall)
         results.append(row)
         if action is None:
             print(json.dumps(row), flush=True)
@@ -134,6 +159,7 @@ def main():
         life.world = resumed
         comparison = {}
         _, settlement = deliver(life, port, response, action=action, comparison=comparison)
+        body.contacts = ContactEpisodeArchive(archive_path, args.sha256)
         held_out = truncate_utf8_safe(pages[args.episodes + episode], 132)
         deliver(life, "book", held_out, comparison=comparison)
         paired = compare_next(life, comparison, ports, held_out, args)
@@ -141,11 +167,11 @@ def main():
                    response_bytes=len(response), settlement=settlement, paired=paired)
         print(json.dumps(row), flush=True)
     provider_calls = provider.delegate.calls if provider is not None else 0
-    result = dict(source_cycle=body.cycle, device=args.device, elapsed_seconds=time.perf_counter()-started,
+    result = dict(source_cycle=body.cycle, device=args.device, offered_ports=ports,
+                  elapsed_seconds=time.perf_counter()-started,
                   table_events=body.table.events, provider_calls=provider_calls,
                   peak_gpu_bytes=torch.cuda.max_memory_allocated() if args.device == "cuda" else 0,
                   episodes=results)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False, indent=2)
 

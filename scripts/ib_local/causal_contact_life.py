@@ -5,16 +5,18 @@ from uuid import uuid4
 
 import torch
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
 
+from scripts.ib_local.contact_episode_archive import CONTACT_PIN_BYTES, MAX_RECEIPT_BYTES, ContactEpisode
 from scripts.ib_local.event_world_ledger import (
     ActionRecord, EventReference, _sha256_bytes, truncate_utf8_safe,
     verify_external_reply_receipt,
 )
+from scripts.ib_local.language_action import prefix_history
 from scripts.ib_local.native_replay_batch import interpretation_scope
 
 
-def prefix_history(history: int, payload: bytes) -> int:
-    return int.from_bytes((int(history).to_bytes(8, "big") + payload)[-8:], "big")
+MODAL_BLOCK_BYTES = 64
 
 
 def utf8_choices(prefix: bytes, remaining: int) -> list[int]:
@@ -55,6 +57,7 @@ class CausalContactLife:
     def __init__(self, medium, world):
         self.medium, self.world = medium, world
         self.open_direction = medium.state.new_zeros(medium.encoder.out_features)
+        self.last_recall = None
 
     def _positions(self, identities):
         current = dict((identity, i) for i, identity in enumerate(
@@ -81,13 +84,33 @@ class CausalContactLife:
         identities = field.slots_id[positions].tolist()
         return identities, codes, scores[positions].log_softmax(dim=0), centers
 
-    def _modal_forward(self, payload, start, positions, **options):
+    def _modal_forward(self, payload, start, positions, *, history=None, **options):
         field = self.medium.body.coevolution
         mask = field.valid.expand(2, -1).clone()
         mask[0, positions[1]] = False
         mask[1, positions[0]] = False
-        with interpretation_scope(self.medium, mask):
-            return self.medium.preview(payload, start.expand(-1, 2, -1), **options)
+        state = start.expand(-1, 2, -1)
+        history = self.medium.table.history if history is None else history
+        span_sum = None
+
+        def read(carry, block, lexical):
+            with interpretation_scope(self.medium, mask):
+                return self.medium.preview(block, carry, history=lexical, **options)
+
+        for offset in range(0, len(payload), MODAL_BLOCK_BYTES):
+            block = payload[offset:offset + MODAL_BLOCK_BYTES]
+            if torch.is_grad_enabled() and state.requires_grad and len(payload) > MODAL_BLOCK_BYTES:
+                logits, state, diagnostics = checkpoint(read, state, block, history,
+                                                        use_reentrant=False)
+            else:
+                logits, state, diagnostics = read(state, block, history)
+            if options.get("span_summary"):
+                part = diagnostics["span_sum"]
+                span_sum = part if span_sum is None else span_sum + part
+            history = prefix_history(history, block)
+        if span_sum is not None:
+            diagnostics["span_sum"] = span_sum
+        return logits, state, diagnostics
 
     def _profile(self, payload, start, positions, codes, *, history=None, embeddings=None,
                  centers=None, prefix_sum=None, prefix_count=0):
@@ -120,16 +143,11 @@ class CausalContactLife:
     def _reply_code(self, payload, codes, centers):
         """Encode real evidence without conditioning it on the winning prediction."""
         if centers is None:  # Outstanding commitments issued with endpoint geometry.
-            ids = torch.tensor(list(payload), device=codes.device)[None]
+            ids = torch.tensor(list(truncate_utf8_safe(payload, 512)), device=codes.device)[None]
             _, _, info = self.medium.body.base.predict_logits(ids, endpoint=True)
             feature = self.medium.encoder(info["endpoint"][0])
         else:
-            neutral = self.medium.body.initial_state(1)
-            field = self.medium.body.coevolution
-            with interpretation_scope(self.medium, torch.zeros_like(field.valid[None])):
-                _, _, info = self.medium.preview(payload, neutral, decode=False,
-                                                 span_summary=True, history=0)
-            feature = self.medium.encoder(info["span_sum"][0] / len(payload)) - centers[2]
+            feature = self.medium.encoder(self.medium.neutral_span(payload)) - centers[2]
         unit = F.normalize(feature, dim=-1)
         return F.pad(4. * (codes @ unit), (0, 1)).softmax(dim=-1)
 
@@ -163,17 +181,20 @@ class CausalContactLife:
 
     @torch.no_grad()
     def decide(self, endpoints, context, *, generator, available_bytes=16,
-               contact_cost=0.001, temperature=0.02, reference=None):
+               contact_cost=0.001, temperature=0.02, reference=None, recall=True):
         """Choose a port, then generate at that port with a one-step value pullback."""
         if (not 1 <= available_bytes <= 64 or not temperature > 0 or contact_cost < 0
                 or not context or len(context) > 160 or reference and not isinstance(reference, EventReference)):
             raise ValueError("invalid contact budget or reference")
         if reference is not None:
             self.world.validate_reference(reference, "mengli", self.world.clocks.world_time)
+        self.last_recall = self.medium.recall_contact(context) if recall else None
         alternatives = self._alternatives(context)
         if alternatives is None:
             return None, {}
         identities, codes, log_prior, centers = alternatives
+        if self.last_recall is not None:
+            self.last_recall["selected_as_mode"] = self.last_recall["id"] in identities
         positions = self._positions(identities)
         start = self.medium.state
         history = self.medium.table.history
@@ -238,12 +259,14 @@ class CausalContactLife:
         if float(information(profile, log_prior)) <= contact_cost:
             return None, costs
         identity = "action:" + uuid4().hex
-        preview = dict(context_hex=cue.hex(), identities=identities, codes=codes.tolist(),
+        preview = dict(context_hex=cue.hex(), episode_context_hex=context.hex(),
+                       identities=identities, codes=codes.tolist(),
                        log_prior=log_prior.tolist(), log_profiles=profile.tolist(),
                        source=port, issued_at=self.medium.table.events, cost=contact_cost,
                        lexical_history=history, centers=centers.tolist(),
                        protected=self._read_protection(context))
-        action = ActionRecord(identity, identity, "mengli", identity, (), None, 0,
+        context_events = (reference.event_id,) if reference is not None else ()
+        action = ActionRecord(identity, identity, "mengli", identity, context_events, None, 0,
                               "speak", (port,), "directed_private", expression,
                               _sha256_bytes(expression), 1, self.world.clocks.world_time,
                               references=used_reference, contact_preview=preview)
@@ -268,6 +291,9 @@ class CausalContactLife:
         port, = action.intended_recipients
         if action.contact_preview is None or action.contact_preview["source"] != port:
             raise ValueError("the generated contact must retain its forecast port")
+        if self.medium.contacts is not None and action.idempotency_key not in self.world.action_by_key:
+            self.medium.contacts.pin(action.contact_preview["identities"],
+                                     action.contact_preview["issued_at"] + CONTACT_PIN_BYTES)
         record, duplicate = self.world.record_action(action)
         if not duplicate:
             self.medium.issued_expression(b"\n" + action.payload_bytes + b"\n")
@@ -289,8 +315,15 @@ class CausalContactLife:
             world, event_id=event_id, action_id=action.action_id,
             expected_recipients=action.intended_recipients, learner_id=learner,
         )[0]:
-            report = self._settle(action, truncate_utf8_safe(event.payload_bytes, 512),
-                                  learn=learn, comparison=comparison)
+            received = truncate_utf8_safe(event.payload_bytes, MAX_RECEIPT_BYTES)
+            report = self._settle(action, received, learn=learn, comparison=comparison)
+            episode_context = action.contact_preview.get("episode_context_hex")
+            archive = getattr(self.medium, "contacts", None)
+            if learn and archive is not None and episode_context is not None:
+                episode = ContactEpisode(action.action_id, event_id, event.producer_id,
+                                         bytes.fromhex(episode_context), action.payload_bytes, received)
+                report["archived_episode"] = archive.remember(episode, now=self.medium.table.events)
+                report["archived_receipt_bytes"] = len(received) if report["archived_episode"] else 0
             world.apply_credit_once(event_id, action.action_id, learner, 1)
         if read is None:
             return report
@@ -314,26 +347,30 @@ class CausalContactLife:
         issued = like.new_tensor(saved["log_profiles"])
         centers = like.new_tensor(saved["centers"]) if "centers" in saved else None
         target = self._reply_code(raw, codes, centers)
+        issued_scores = (issued * target).sum(dim=-1) + log_prior
+        frozen_error = -issued_scores.logsumexp(dim=0)
+        responsibility = issued_scores.softmax(dim=0)
+        report = dict(action=action.action_id, source=saved["source"],
+                      byte_gap=medium.table.events - saved["issued_at"],
+                      issued_error=float(frozen_error), responsibility=responsibility.tolist())
         context = bytes.fromhex(saved["context_hex"]) + action.payload_bytes
         identities = saved["identities"]
         # Re-open the original evidence in the current body, with the immutable
         # forecast retained separately for prequential calibration.
-        medium.reactivate(identities)
+        if not medium.reactivate(identities):
+            if comparison is not None:
+                comparison.update(state=medium.state.clone(), direction=self.open_direction.clone())
+            report["anchor_expired"] = True
+            return report
         if comparison is not None:
             comparison.update(state=medium.state.clone(), direction=self.open_direction.clone())
         positions = self._positions(identities)
-        issued_scores = (issued * target).sum(dim=-1) + log_prior
-        frozen_error = -issued_scores.logsumexp(dim=0)
-        responsibility = issued_scores.softmax(dim=0)
 
         def likelihood(state):
             law = self._profile(context, state, positions, codes,
                                 history=saved.get("lexical_history"), centers=centers)
             return -(responsibility * (law * target).sum(dim=-1)).sum()
 
-        report = dict(action=action.action_id, source=saved["source"],
-                      byte_gap=medium.table.events - saved["issued_at"],
-                      issued_error=float(frozen_error), responsibility=responsibility.tolist())
         if learn:
             entropy = -(target * target.log()).sum().item()
             protected = [(bytes.fromhex(a), bytes.fromhex(b)) for a, b in saved["protected"]]
