@@ -1,5 +1,7 @@
 # Lifecore 总装入口
 
+2026-12-14　[未来用途共同决定求证、接触和修订](#未来用途共同决定求证接触和修订) · [标准补给](../../../results/published/lifecore_future_use_20261214.json) · [低补给](../../../results/published/lifecore_future_use_tight_20261214.json)
+
 2026-12-13　[唯一进度账本 LC01–LC24](Lifecore-assembly-progress.csv) · [跨载体准入 C1–C7](Lifecore-assembly-contract.md) · [历史来源 T01–T26](../lifecore_reduction/REDUCTION_LEDGER.csv) · [三方交叉复验](../../../results/published/lifecore_assembly_audit_20261213.json) · [复验代码](../../../scripts/witness/lifecore_kernel/assembly_audit.py)
 
 **三方已经接入同一条本地历史。** 以 `6fd9ca79` 为共同基线，LC21 为接合任务。一次求解留下可再执行的做法，带上它成立的条件。下一次支付、运行和实收，可以重用这段做法，也可以反驳它。让这段做法本身参加后续组合和修订，便可以检验认识怎样反过来改变身体。
@@ -401,6 +403,74 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 
 如实保留负结果与开放边界：等字节（`384 B`）条件下，自适应宽块因每轮一次参数修订间隔更长（仅 `16` 轮而非 `48` 轮），其全字节前向 NLL（`5.309642`）仍高于逐步高频更新的 `fixed_8b`（`5.257992`），且代理每字节成本（`17.909`）与物理耗时（`3.20 s`）高于基线（`9.276` / `1.49 s`）；同时当前切片仍使用外部固定轮次时钟，`LC22` 保持 `待闭合`。
 
+### 未来用途共同决定求证、接触和修订
+
+2026-12-14。在原工厂 [UnifiedLifecoreBody](../../../scripts/witness/lifecore_kernel/unified_body.py) 接入有迟揭晓用途的原生票据。一个公开选择同时确定是否接受本次提议、是否提前读、读哪份原文、读多长。重查历史的理由也由这个选择给出。若同一项旧证据在两个可行后续中作用相等，它对两者的选择价值恰为零，即使它对各自预测都很重要。
+
+**继承关系。** V21.35 的 public-long-use 给出先准备、后揭晓的时序，adaptive-life 给出三个公开需求模型、0.065 的切换率与只按已揭晓需求更新的规则。交付上限仍用 Phase 6 的 1/3 块观测合同。二者在本实验中以乘积分布组合，保留来源与长度的联合分布。GOB-13 的正反向效应、GOB-15 的有标记分支，分别用于合并公共后续与区分实际和假想参数日程。现役的 Step.pull、pull_tree、eval_tree、Material、原生 Jet、账本、端口和 commit 继续执行。一次用途最多一次提前接触与一次末段补读，和上游两次提前接触的时钟不同。
+
+**为什么可以停算。** 令 \(p\) 为在揭晓前选定的程序，\(g\) 为未来的来源和目标区间，\(e\) 为合法交付分支。令 \(I_{pge}\) 表示能否按期完成该区间，\(d_p\) 表示本次是否修改，\(C\) 是相应的票据净费用及编辑费。只比较最坏分支仍能保护原义务的程序。把共同结果提前收缩，得到
+
+\[
+ V_p(x)=b_p+\sum_g h_{pg}x_g,\qquad
+ b_p=\mathbb E[4 I_{pge}-C/256],\qquad
+ h_{pg}=d_p\sum_e \Pr(g,e)I_{pge}.
+\]
+
+\(x_g\) 用过去同提案来源、同编辑方向和同目标来源的最近完整样本估计。沿实际顺序读完整后缀，保留其他来源对中间状态的作用，只在指定位置相加 \(\ell_{\rm hold}-\ell_{\rm edit}\)，再截到 \([-1,1]\)，以十亿分之一量化。按第一参数增量的符号分组沿用 edit_dir_label。原生候选仍来自提案票据首字节梯度。后用改变是否采纳该提案。缺少相应用例时采用零增益基准，已经有原始用例、还未重算的坐标构成集合 \(J\)。因此下式保证的是这个经验菜单的选择，外推可信度另由后来实收评价。
+
+\[
+ \max_{x_J\in[-1,1]^J}(V_q-V_p)
+ =V_q(\hat x)-V_p(\hat x)+\sum_{g\in J}|h_{qg}-h_{pg}|,
+ \qquad \hat x_J=0 .
+\]
+
+若对每个竞争者都不为正，并列时也守住原顺序，就可停止。若仍有分歧，按可能改变选择的幅度与回读费之比排队，同源的多个区间一次求解。只有剩余选择损失上界超过报价且能保住原有可行菜单，才支付重算和再比较。价格或储备导致的停止单列。这个顺序是有界启发式。完整回放在独立审计端进行，实际控制流拿不到审计答案。[Lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) 在 PaidProgram.accepts 上证明区间判据、相同轨迹的分段加法及部分付款余量。[有限程序](../../../scripts/witness/lifecore_kernel/future_use.py) 额外处理并列顺序。
+
+**接续。** 在已有 issue 后、dispatch 前，用 open_future(ticket, sources=(...)) 登记公开模型，或传入具体分布。commit 在原余额、候选更新和回执事务内选择程序。future() 取回未完成部分，按 request 调用原 issue、dispatch、commit。到 reveal 阶段才可 reveal_future(seed, source, length)，末段最多 8 字节。中间票据继续更新 S、Jet 和界面认识，冻结此次比较的参数日程。目标完成时，同一原点可作为以后核验的正反事实入口。每个作用域保留最近一个用例，求出整段差值后可释放入态和参数副本。未声明用途的票据沿用原入口。新合同要求串行，没有给原异步结算附加伪造的用途。
+
+**同一历史的五次分叉。** [复验入口](../../../scripts/witness/lifecore_kernel/future_use_study.py) 的 same_cut 复制同一主库、计费库、端口与在途提案。实际需求最后一律揭晓为英文 24 字节。给定概率质量依次表示英文长、中文长、英文短、中文短。下表是机制见证，含人为选取的临界分布。
+
+| 质量 | 重查 | 提前行动 | 参数 | 实收完成 |
+|---|---|---|---|---|
+| 6 / 1 / 2 / 1 | 同一旧案 | 英文 16 B | 写入 | 是 |
+| 1 / 6 / 1 / 2 | 同一旧案 | 中文 16 B | 写入 | 否 |
+| 1 / 1 / 1 / 997 | 跳过 | 等待 | 保留 | 否 |
+| 298 / 302 / 200 / 200 | 同一旧案 | 中文 16 B 转为英文 16 B | 保留转为写入 | 是 |
+| 1 / 997 / 1 / 1 | 跳过 | 中文 24 B | 保留 | 否 |
+
+临界分布中，body:4 的一次核验费用为 7，分别得到 8 B 与 24 B 的历史增益 0.067045 和 0.444821 nats。最终参数由 (0, 0) 改为 (−0.037521, −0.130949)。最后两种无需重查的处境分别产生等待和实际接触，内用与外用可以分离。最终需求在行动时仍不可见。
+
+**成对运行。** [原补给报告](../../../results/published/lifecore_future_use_20261214.json) 使用仓库英汉原文、三条需求日程，每条 48 个外部时刻，额定补给 360，钱包上限和初值均为 4096。先后切换需求模型与 3→1→3 块交付上限。每个时刻固定一张 8 B 提案，来源交替。每八个时刻提交原导数读出义务。每组 18 项均按期完成。三个种子改变需求，语料来自相同文件，中文 validation 文件在这里作为输入使用。所有费用为声明的代理单位，未标价的数据库、内存和独立审计开销不算入钱包。
+
+| 策略 | 完成 / 144 | 重算 | 费用 | 分数 | 字节 |
+|---|---:|---:|---:|---:|---:|
+| 按需复用 | 103 | 92 | 32761 | 285.71 | 3312 |
+| 保留生产、切断读用 | 103 | 225 | 33740 | 281.89 | 3312 |
+| 只留原始入口、每次冷算 | 103 | 225 | 33740 | 281.89 | 3312 |
+| 从不建后用用例 | 103 | 0 | 30990 | 290.95 | 3312 |
+| 有可付入口就核验、允许复用 | 103 | 92 | 32761 | 285.71 | 3312 |
+| 固定左侧需求先验 | 108 | 93 | 36173 | 293.02 | 3712 |
+
+分数为每项完成得 4，加上已采用编辑在该次完成区间上的截断增益，减全费 / 256。它随声明的收益和单价变化。每个种子中，复用、切断、冷算、充分核验四组逐次行动与实收损失流哈希一致。复用节约 979 个费用单位，重算减少 59.1%。切断和冷算代价相同，因为当前租金按用例数收取，未区分载荷大小。复用组有 173 次区间读用，31 次一次重算回答多个长度。29 次重查改变了当时的联合选择。独立逐字节重算最大事实误差小于 \(4\times10^{-15}\)。有提前停止的时刻，另用对应历史实收全部补算，原补给各组均未发现选择差异。
+
+与从不建用例相比，按需复用仍多付 1771。67 次编辑里，44 次有完整目标可核验，24 次改善、20 次变差。三条日程的局部配对增益分别为 +0.9144、+0.8621、−0.0915 nats。复用组整体逐字节损失 5.15682，对照 5.18872，第三条日程更差。这个对照也移除了基于用例的编辑。固定先验组接触了更多字节。当前结果支持计算复用，同时把同方向的上一次收益能否迁移和组织能否回本重新列为待检验项。
+
+**低补给复验。** [起始 430、每次补给 190](../../../results/published/lifecore_future_use_tight_20261214.json) 取 V21.35 的起点和本地 Phase 6 的低补给档。其余时钟、交付和揭晓顺序保持配对。保持复用、切断、全程不建用例的完成数依次为 91、87、94，费用为 27990、28030、27529，分数为 254.24、238.55、268.46。复用相对切断在三条日程分别多完成 1、1、2 项，原导数读出仍各完成 18/18。三个组后来访问了不同的字节，比较单位是同一外部时钟下的履约。按需复用组有三次因价格或储备停止，其中两次如果允许免费补算，选择会变。证书判定可以停算的那次，补算后选择保持。固定后缀编辑的局部总增益变为 −0.42485 nats，需保留这条反例。
+
+**原入口与新入口共用的约束。** 原接口的计划命中和新求解都按申请时需要冻结的全款核对可支付性。计划预算使用实际履约所需的导数，已有完整 Jet 时只预留读出；部分 Jet 在新合同时保留至末段的恢复费并考虑检查点到期。持有有条件的否决证书不能免除其他方向的编辑费。空规则和未获资源准入的对象不产生使用资格。燃费单据以 step_id 关联同事务的 lease，恢复只付未付的差额。已落账但未确认的单据可以重复重启，余额不足时下次补给再接续。该保证以独立燃费记录已写入为前提。原入口首个自然票据，提交前中断 3979→3973→3973，提交后中断 4018→4018→4018。[测试](../../../tests/test_lifecore_future_use.py) 还在挂有新用途的票据上实际中断并恢复。
+
+| ID | 原状态→新状态 | 实际替换 | 原件/哈希 | 通过/失败 | 尚缺 | 重开反例 |
+|---|---|---|---|---|---|---|
+| LC02、04、06 | 共同计算已验→保持 | 公开分支与共同差值取代独立筛选 | 两报告 files、Lean public_stop | 共同停止核对通过 | 更一般的相关支撑 | 并列先后或可支付性失真 |
+| LC08、09、12、13、16 | 实际接入已验→保持 | 已声明用途的原生事务内一次选取证、准备和参数修订 | 两报告 files、identical_cut | 通过，代价停止存在改判 | 跨方向及多编辑共同归因 | 实收顺序、位置或证据版本变化 |
+| LC18、19 | 历史已有解法→保持 | 复用与再付费、实际中断后的剩余支付 | 同源三组、测试 8180201e | 低补给多履约，生长总账仍负 | 物理资源、组织留存价值 | 不建组织完成更多 |
+| LC21、22 | 待闭合→保持 | 英汉原文连续提交及后续用途反馈 | 两报告 files | 内外选择实际联动 | 自发形成用途、开放交互及能力迁移 | 第三条日程编辑负收益 |
+
+原总装完整复跑通过，原生顺序、逆序及稠密对照的读出都保持 5/5。低补给原入口交付 368 B，384 B 配对下旧选读全字节损失仍为 5.309642，费用 8202，固定读法为 5.257992 和 3562。原历史报告保留原版本的账，使用本轮入口复验时应以当前代码重算。合计 106 项回归通过，新增 Lean 单文件以警告视为错误编译通过。
+
+下一步依赖 LC15、18、19。在已获得的求证结果上，把“维持一张原始票据、凝结可复用结果、只保留能恢复的条件、释放”也放入同一个可支付菜单，用以后独立到达的用途检验它们。当前租金按案例数收取，留存仍按最近同域用例替换。需要新结果能同时解释为何复用优于切断、又为何全程不建有时更好。
+
 ## 复验入口
 
 在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch、`sympy` 和原实验用的本地 V 线归档。
@@ -422,8 +492,10 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.strict_budget_partition scr
 python -B -X utf8 -m scripts.witness.lifecore_kernel.generative_closure_study scratch/generative-closure-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.phase5_confluence_study scratch/phase5-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.phase6_cumulative_study scratch/phase6-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/future-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/future-tight.json --wallet 430 --grant 190 --controls
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
-python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py $tests
+python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py tests/test_lifecore_future_use.py $tests
 Set-Location -LiteralPath lean/CGBAxioms
 lake env lean -DwarningAsError=true reviews/LifecoreUnifiedReduction.lean
 lake env lean -DwarningAsError=true reviews/LifecorePaidProgram.lean
@@ -432,4 +504,5 @@ lake env lean -DwarningAsError=true reviews/LifecoreMaterialClosure.lean
 lake env lean -DwarningAsError=true reviews/LifecorePlannedClosure.lean
 lake env lean -DwarningAsError=true reviews/LifecoreRuntimePremise.lean
 lake env lean -DwarningAsError=true reviews/LifecoreCumulativeContract.lean
+lake env lean -DwarningAsError=true reviews/LifecoreFutureUse.lean
 ```

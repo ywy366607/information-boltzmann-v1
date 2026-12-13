@@ -47,6 +47,7 @@ from ..v_gob.condition_discovery import discover, least
 from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common
+from .future_use import contact_fees, distribution, envelope, public_programs, remaining, score_curve, signed_score
 from .generative_closure import (
     ALT_BIRTH_FEE,
     ALT_MAINT_FEE,
@@ -192,8 +193,8 @@ class UnifiedArtifactMaterial(MeteredMaterial):
                     stale.append(o)
                     continue
             admitted = o.admits(stock)
-            valid.append((o, admitted))
             if admitted:
+                valid.append((o, admitted))
                 consumes.append(dict(role=role, key=o.key, digest=digest(o.content())))
         return dict(valid=valid, stale=stale, consumes=consumes)
 
@@ -220,6 +221,10 @@ class UnifiedArtifactMaterial(MeteredMaterial):
             return False, None, ComputeMeter(0, reserve_fallback=0), 0
 
         sid = step_id or f'{step_name}:{uuid4().hex[:12]}'
+        if step_id is not None and self.burn_journal.c.execute(
+            'SELECT 1 FROM compute_burn WHERE step_id=?', (sid,)
+        ).fetchone():
+            raise ValueError('compute step already burned')
         meter = ComputeMeter(quota=escrow * int(work_units_per_cash), reserve_fallback=0)
         aborted = False
         unexpected = False
@@ -771,7 +776,14 @@ def unified_body_type(root):
             self.burn_journal = IrreversibleBurnJournal(path)
             self.material = UnifiedArtifactMaterial(self.c, self.burn_journal)
             self._current_commit_ctx = None
+            self._future_admission = None
+            self._reply = None
+            self._use_state = None
             self.c.executescript("""
+                CREATE INDEX IF NOT EXISTS lease_step ON lease(json_extract(detail, '$.step_id'));
+                CREATE TABLE IF NOT EXISTS future_receipt(
+                    seed TEXT PRIMARY KEY, detail TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS interface_state(
                     step INTEGER PRIMARY KEY AUTOINCREMENT,
                     ticket TEXT NOT NULL,
@@ -802,6 +814,7 @@ def unified_body_type(root):
                     byte_val INTEGER NOT NULL,
                     loss REAL NOT NULL
                 );
+                CREATE INDEX IF NOT EXISTS byte_losses_order ON byte_losses(ticket, pos_in_packet);
                 CREATE TABLE IF NOT EXISTS stale_policy_audit(
                     seq INTEGER PRIMARY KEY AUTOINCREMENT,
                     ticket TEXT NOT NULL,
@@ -841,37 +854,69 @@ def unified_body_type(root):
             self.burn_journal.close()
             self.c.close()
 
+        def charge(self, kind, fee, detail):
+            # The lease row IS the proof of payment. It commits alongside the wallet.
+            # This also covers existing, pre-upgrade leases after a lost acknowledgement.
+            own = not self.c.in_transaction
+            if own:
+                self.c.execute('BEGIN IMMEDIATE')
+            try:
+                if isinstance(detail, dict) and 'step_id' in detail:
+                    sid = detail['step_id']
+                    burn = self.burn_journal.c.execute(
+                        'SELECT ledger_kind,fee FROM compute_burn WHERE step_id=?', (sid,)
+                    ).fetchone()
+                    paid = self.c.execute(
+                        "SELECT coalesce(sum(fee),0) FROM lease WHERE json_extract(detail,'$.step_id')=?",
+                        (sid,)
+                    ).fetchone()[0]
+                    if not burn or burn[0] != kind or paid + fee > burn[1]:
+                        raise ValueError(('unbacked or duplicate debit', sid))
+                super().charge(kind, fee, detail)
+                if own:
+                    self.c.commit()
+            except BaseException:
+                if own:
+                    self.c.rollback()
+                raise
+
+        def grant(self, n):
+            super().grant(n)
+            self.reconcile_unsettled_burns()
+
         def reconcile_unsettled_burns(self) -> int:
-            """Reconcile any uncommitted physical compute burn back into main `wallet`, `ledger`, and `lease`."""
+            """Pay only outstanding work. Acknowledgement is dispensable and post-commit."""
+            if self.c.in_transaction:
+                raise RuntimeError('reconcile only at a durable boundary')
             pending = self.burn_journal.unreconciled_rows()
             if not pending:
                 return 0
-            reconciled_ids = []
-            reconciled_cash = 0
-            owns_txn = not self.c.in_transaction
-            if owns_txn:
-                self.c.execute('BEGIN IMMEDIATE')
+            settled, total = [], 0
+            self.c.execute('BEGIN IMMEDIATE')
             try:
                 for row in pending:
-                    fee = int(row['fee'])
-                    if fee > 0:
-                        r, _ = self.state()
-                        payable = min(fee, max(0, int(r['wallet']) - P.SAFE))
-                        if payable > 0:
-                            detail = json.loads(row['detail'])
-                            detail['burn_reconciled'] = True
-                            detail['step_id'] = row['step_id']
-                            self.charge(row['ledger_kind'], payable, detail)
-                            reconciled_cash += payable
-                    reconciled_ids.append(row['step_id'])
-                if owns_txn:
-                    self.c.commit()
-                self.burn_journal.mark_reconciled(reconciled_ids)
-                return reconciled_cash
+                    sid, kind = row['step_id'], row['ledger_kind']
+                    paid, mismatch = self.c.execute(
+                        "SELECT coalesce(sum(fee),0), max(kind<>?) FROM lease "
+                        "WHERE json_extract(detail,'$.step_id')=?", (kind, sid)
+                    ).fetchone()
+                    if mismatch or paid > row['fee']:
+                        raise ValueError(('inconsistent payment', sid))
+                    due = row['fee'] - paid
+                    debit = min(due, max(0, int(self.state()[0]['wallet']) - P.SAFE))
+                    if debit:
+                        detail = json.loads(row['detail'])
+                        detail.update(step_id=sid, burn_reconciled=True)
+                        self.charge(kind, debit, detail)
+                        total += debit
+                    if debit == due:
+                        settled.append(sid)
+                self.c.commit()
             except BaseException:
-                if owns_txn and self.c.in_transaction:
-                    self.c.rollback()
+                self.c.rollback()
                 raise
+            self.burn_journal.mark_reconciled(settled)
+            return total
 
         def init(self, arm='unified_full', carrier='factored', wallet=None, policy='checkpoint'):
             allowed_arms = ('base', 'old_feedback', 'unified_cut', 'unified_full', 'fixed_8b', 'fixed_belief_950')
@@ -903,17 +948,24 @@ def unified_body_type(root):
                 return (ordered[0], '_other')
             return ordered
 
+        def _current_policies(self):
+            version = self._evidence_version_digest()
+            cash = self.state()[0]['wallet']
+            return [o for o in self.continuations('edit_policy')
+                    if o.model == UNIFIED_BODY_MODEL and o.admits(Stock(0, cash))
+                    and o.payload.get('cert', {}).get('evidence_version') == version]
+
         def active_rights(self, cut: int) -> int:
             arm, _ = self.config()
             is_full = arm in ('unified_full',)
             rights = 0
             if self.archive_row(cut) is not None or (is_full and bool(self.continuations('alt_state'))):
                 rights |= RIGHT_PREFIX_STATE
-            if bool(self.continuations('edit_policy')):
+            if self._current_policies():
                 rights |= RIGHT_POLICY_SCOPE
             if is_full and bool(self.continuations('duty_plan')):
                 rights |= RIGHT_DUTY_PLAN
-            if arm in ('unified_full', 'fixed_belief_950') and bool(self.certified_rules()):
+            if arm in ('unified_full', 'fixed_belief_950') and any(self.certified_rules()):
                 rights |= RIGHT_REL_RULE
             if is_full and bool(self.continuations('interface_plan')):
                 rights |= RIGHT_IFACE_PLAN
@@ -924,7 +976,8 @@ def unified_body_type(root):
             if arm in ('base', 'old_feedback', 'fixed_8b', 'unified_cut'):
                 return {}, {}
             for o in self.continuations('relation_rule'):
-                if o.model == REL_MODEL and o.domain.get('generator', {}).get('eq') == REL_MODEL:
+                if (o.matches(REL_MODEL, dict(role='relation_rule', generator=REL_MODEL))
+                        and o.admits(Stock(0, self.state()[0]['wallet']))):
                     r0 = {int(k): tuple(v) for k, v in o.payload.get('rules', {}).items()}
                     r1 = {int(k): tuple(v) for k, v in o.payload.get('b1_rules', {}).items()}
                     return r0, r1
@@ -991,8 +1044,14 @@ def unified_body_type(root):
                     s_pre, _, _ = relational_apply_q(s_pre, j_dummy, loc_b)
                     prev_b = int(b_val)
 
+            live = self.future()
+            if live and not data:
+                self._advance_future(live, t, q, data, theta, theta)
             if carrier == 'dense':
-                return super().refine(t, q, data, theta, Q)
+                result = super().refine(t, q, data, theta, Q)
+                if live:
+                    self._use_state = result[0]
+                return result
 
             active_dirs = (0, 1) if Q.shape[1] == 2 else (1,)
             rules, b1_rules = self.certified_rules()
@@ -1062,6 +1121,8 @@ def unified_body_type(root):
                 'VALUES(?,?,?,?,?,?,?,?)',
                 (t, 'refine', pack(list(active_dirs)), rule_used, comp_prods, app_prods, comp_prods + app_prods, enc_len),
             )
+            if live:
+                self._use_state = S
             return S, J, legacy_work
 
         def recover_alpha(self, start, front):
@@ -1104,10 +1165,363 @@ def unified_body_type(root):
         def commit(self, port, t, crash=None):
             """Commit settled receipt and immediately reconcile any newly recorded burn IDs."""
             self.material.clear_pending_burns()
-            ok = super().commit(port, t, crash=crash)
+            self.reconcile_unsettled_burns()
+            self._future_admission = None
+            live_reply = port.receipt(t)
+            self._reply = json.loads(live_reply['reply']) if live_reply is not None else {}
+            try:
+                ok = super().commit(port, t, crash=crash)
+            except BaseException:
+                self.material.clear_pending_burns()
+                self.reconcile_unsettled_burns()
+                raise
+            finally:
+                self._use_state = self._reply = self._future_admission = None
             if ok:
                 self.material.mark_committed_burns()
             return ok
+
+        # A receipt can close a decision over an announced set of future uses.
+        # Pending work and solved evidence use the existing Material transaction.
+        def future(self):
+            live = self.continuations('future')
+            if not live:
+                return None
+            o = live[0]
+            if (len(live) != 1 or o.key != 'future:active' or
+                    not o.matches(UNIFIED_BODY_MODEL, dict(role='future')) or
+                    o.last != o.payload['cut'] or o.origin != o.payload['seed']):
+                raise ValueError('invalid public continuation')
+            return o.payload
+
+        def _publish_future(self, f):
+            self.material.publish(Organization(
+                'continuation', 'future:active', UNIFIED_BODY_MODEL,
+                {'role': {'eq': 'future'}}, 0, f.get('need', 0), f, f['seed'], f['cut'],
+            ))
+
+        def open_future(self, ticket, prior=None, *, sources=None, price='1/256', reward=4, reuse='retain'):
+            """Bind a public distribution before settling the proposal. No actual goal here."""
+            if reuse not in ('retain', 'cut', 'cold', 'exhaustive', 'never'):
+                raise ValueError('unknown retention contract')
+            price, reward = Fraction(price), Fraction(reward)
+            if price <= 0 or reward <= 0:
+                raise ValueError('nonpositive price or payoff')
+            self.c.execute('BEGIN IMMEDIATE')
+            try:
+                pending = self.c.execute("SELECT id,request FROM ticket WHERE status='pending'").fetchall()
+                if len(pending) != 1 or pending[0]['id'] != ticket or self.future():
+                    raise ValueError('one pending proposal required')
+                model = {}
+                if prior is None:
+                    # V21.35 adaptive_life. Only the last *revealed* goal updates demand.
+                    a, b = sources
+                    if a == b:
+                        raise ValueError('distinct public sources required')
+                    last = self.c.execute('SELECT detail FROM future_receipt ORDER BY rowid DESC LIMIT 1').fetchone()
+                    seen = json.loads(last[0]) if last else {}
+                    goals = [[a, 3*N_BLOCK], [b, 3*N_BLOCK], [a, N_BLOCK], [b, N_BLOCK]]
+                    likelihood = np.array([[6,1,2,1], [1,6,1,2], [0,0,5,5]], dtype=float) / 10
+                    post = np.ones(3)/3
+                    if seen.get('goals') == goals:
+                        post = np.array(seen['prior_model'])*likelihood[:, goals.index(seen['goal'])]
+                        post /= post.sum()
+                    pred = .935*post + .065/3
+                    prior = [[*g, max(1,round(float(p)*1000))] for g,p in zip(goals, pred@likelihood)]
+                    model = dict(goals=goals, prior_model=pred.tolist())
+                elif sources is not None:
+                    raise ValueError('use one forecast')
+                rows = distribution(prior)
+                q = json.loads(pending[0]['request'])
+                cut = int(self.state()[0]['version'])
+                dim = self.medium()[3].shape[1]
+                if (cut != q['version'] or self.config()[0] != 'unified_full' or not dim
+                        or self.c.execute('SELECT count(*) FROM slot').fetchone()[0] != 1):
+                    raise ValueError('requires a current, serial, editable body')
+                # Reject an invalid last-slot utility before reserving this continuation.
+                if reward <= 1 + price*contact_fees(P, dim, N_BLOCK, N_BLOCK)[1]:
+                    raise ValueError('completion does not cover the final slot')
+                if model:
+                    if self.state()[0]['wallet'] <= P.SAFE:
+                        raise ValueError('forecast unaffordable')
+                    self.charge('future-filter', 1, dict(ticket=ticket))
+                self._publish_future(dict(**model, role='future', stage='proposal', seed=ticket, cut=cut,
+                                          rows=rows, price=str(price), reward=str(reward), reuse=reuse))
+                self.c.commit()
+            except BaseException:
+                self.c.rollback()
+                raise
+
+        def issue(self, source, n, crash=None):
+            self.reconcile_unsettled_burns()
+            f = self.future()
+            if self.c.execute("SELECT 1 FROM obligation WHERE status='pending'").fetchone():
+                raise ValueError('settle outstanding readout before moving its front')
+            if f:
+                if (f['stage'] not in ('early', 'late') or [source, n] != f['request']
+                        or self.c.execute('SELECT 1 FROM slot').fetchone()
+                        or f['cut'] != self.state()[0]['version']):
+                    raise ValueError('request outside the public continuation')
+            return super().issue(source, n, crash=crash)
+
+        def submit(self, uid, source):
+            if self.future() and not self.c.execute('SELECT 1 FROM obligation WHERE id=?', (uid,)).fetchone():
+                return 'busy'
+            return super().submit(uid, source)
+
+        def _use_case(self, f, src, span, tickets):
+            """A single intervened history with two labelled parameter schedules."""
+            scope = dict(role='use_case', proposal=f['proposal'], direction=f['direction'],
+                         source=src)
+            key = digest(pack(scope))
+            self.material.publish(Organization(
+                'continuation', 'use:'+key, UNIFIED_BODY_MODEL,
+                {k: {'eq': v} for k, v in scope.items()}, 0, P.SAFE,
+                dict(role='use_case', span=span, source=src, offset=f['starts'][src],
+                     tickets=tickets, state=f['state'], theta=f['theta'], edit=f['edit'],
+                     size=sum(x[1] for x in tickets)), f['seed'], f['cut'],
+            ))
+
+        def _use_replay(self, case, meter):
+            """Recompute only the changed path. The factual prefix was scored in refine."""
+            p = case.payload
+            s = np.asarray(p['state'])
+            theta = np.asarray(p['theta'][1-int(p['edit'])])
+            pieces = []
+            dummy = np.zeros((P.H, 0, P.D, P.D))
+            for tid, size in p['tickets']:
+                meter.spend(1, 'suffix_address')
+                row = self.c.execute(
+                    'SELECT request,reply FROM ticket WHERE id=? AND settled_version IS NOT NULL', (tid,)
+                ).fetchone()
+                q, reply = json.loads(row['request']), json.loads(row['reply'])
+                data = bytes.fromhex(reply['data'])
+                if len(data) != size:
+                    raise ValueError('changed suffix length')
+                meter.spend(2*size, 'paired_byte')
+                factual = self.c.execute(
+                    'SELECT loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet', (tid,)
+                ).fetchall()
+                delta, prev = [], q['prev']
+                for val, (loss,) in zip(data, factual, strict=True):
+                    alt = P.loss(P.predict(s, q['source'], prev), val)
+                    delta.append((alt-loss) if p['edit'] else (loss-alt))
+                    loc = relational_local_q(q['source'], prev, val, theta, (), {}, P)
+                    s, _, _ = relational_apply_q(s, dummy, loc)
+                    prev = val
+                pieces.append((q['source'], q['offset'], delta))
+            return score_curve(pieces, p['source'], p['offset'], p['span'])
+
+        def _select_future(self, f, q, s_after, theta, candidate, floor):
+            rows = f['rows']
+            price, reward = Fraction(f['price']), Fraction(f['reward'])
+            editable = not np.array_equal(candidate, theta)
+            f.update(proposal=q['source'], direction=edit_dir_label(candidate-theta),
+                     starts={}, tickets=[], early_bytes=0, checked=[], hits=[], estimates={})
+            for src, _, _ in rows:
+                r = self.c.execute('SELECT offset FROM cursor WHERE source=?', (src,)).fetchone()
+                f['starts'][src] = int(r[0]) if r else 0
+            _, wide = self.current_interface_belief()
+            f['wide'] = wide
+            # Quote the complete worst branch before any verification. The ongoing
+            # duty reserve is carried through every branch, including losing ones.
+            dim = self.medium()[3].shape[1]
+            def generate(meter):
+                meter.spend(len(rows)*(1+sum(max(n for a,n,_ in rows if a==src)//N_BLOCK
+                                            for src in f['starts']))*2, 'public_effect')
+                return public_programs(P, rows, Fraction(wide, 1000), dim,
+                                       editable, price, reward, floor)
+            def pay(name, emit, tail, bound, info):
+                return self.material.produce_metered_irreversible(
+                    name, 'future-use', 0, 0, 0, self.state()[0]['wallet'], Stock(0, tail),
+                    bound, WORK_UNITS_PER_CASH, self.charge, emit,
+                    detail=dict(ticket=f['seed'], **info))
+            ok, menu, _, _ = pay('public_menu', generate, floor, MAX_STEP_ESCROW, {})
+            known, unresolved = {}, {}
+            # Each contraction prices a program-score vector before touching it.
+            comparison = math.ceil(len(menu)/WORK_UNITS_PER_CASH) if ok else 0
+            ok = ok and min(p.need for p in menu)+comparison <= self.state()[0]['wallet']
+            keep = f['reuse'] != 'never'
+            # Charge formation and a lease for each surviving case before its use.
+            cases = self.continuations('use_case')
+            rent = 1 + len(cases)
+            if not ok or self.state()[0]['wallet'] < min(p.need for p in menu)+comparison+rent:
+                keep = False
+            for o in cases:
+                if not keep:
+                    self.material.release('continuation', o.key)
+                    continue
+                ctx = dict(role='use_case', proposal=f['proposal'], direction=f['direction'],
+                           source=o.payload['source'])
+                if not o.matches(UNIFIED_BODY_MODEL, ctx) or not o.admits(Stock(0, floor)):
+                    continue
+                for i, (src, length, _) in enumerate(rows):
+                    if src != ctx['source'] or length > o.payload['span']:
+                        continue
+                    if 'curve' in o.payload and f['reuse'] == 'cut' and 'state' not in o.payload:
+                        raise ValueError('paired cut must preserve the original raw witness from birth')
+                    if 'curve' in o.payload and f['reuse'] != 'cut':
+                        known[i] = signed_score(math.fsum(o.payload['curve'][:length]))
+                        f['hits'].append([i, o.origin])
+                    else:
+                        unresolved[i] = o
+            if keep:
+                self.charge('future-rent', rent, dict(ticket=f['seed'], cases=len(cases)))
+            keep = keep and editable
+            f['keep'] = keep
+            f['reserve'] = floor
+            if keep:
+                f.update(state=s_after.tolist(), theta=[theta.tolist(), candidate.tolist()])
+            if not ok:
+                f.update(stage='reveal', edit=False, early='', width=0, reason='budget',
+                         need=floor, common=False, regret=None)
+                return
+            while True:
+                def evaluate(meter):
+                    meter.spend(len(menu), 'contract_score_vectors')
+                    after = self.state()[0]['wallet']-comparison
+                    feasible = [p for p in menu if p.need <= after]
+                    return feasible, envelope(feasible, known, unresolved)
+
+                ok, result, _, _ = pay('contract', evaluate, min(p.need for p in menu), comparison, {})
+                if not ok:
+                    raise AssertionError('lost comparison reserve')
+                cash = self.state()[0]['wallet']
+                feasible, (best, common, regret, weights) = result
+                f.setdefault('affordable', cash)
+                f.setdefault('before', list(best.action()))
+                f.setdefault('initial_common', common)
+                if not unresolved or (common and f['reuse'] != 'exhaustive'):
+                    reason = 'resolved' if not unresolved else 'shared'
+                    break
+                # One replay answers every requested prefix of this exposed window.
+                group = {}
+                for i, o in unresolved.items():
+                    group.setdefault(o.origin, []).append(i)
+                bids = []
+                for origin, indexes in group.items():
+                    o = unresolved[indexes[0]]
+                    fee = math.ceil((2*o.payload['size']+len(o.payload['tickets'])) / WORK_UNITS_PER_CASH)
+                    scale = sum(weights.get(i, 0) for i in indexes)
+                    if f['reuse'] != 'exhaustive' and (not scale or regret <= price*(fee+comparison)):
+                        continue
+                    # The verification may not buy an answer by destroying an option.
+                    if cash-fee-comparison >= max(p.need for p in feasible):
+                        bids.append((scale/fee, origin, indexes, fee))
+                if not bids:
+                    reason = 'price_or_reserve'
+                    break
+                _, origin, indexes, fee = max(bids)
+                o = unresolved[indexes[0]]
+                ok, curve, _, debit = pay('verify_use', lambda m: self._use_replay(o, m),
+                                           max(p.need for p in feasible)+comparison, fee, dict(origin=origin))
+                if not ok or debit != fee:
+                    raise AssertionError('quoted replay was not executable')
+                f['checked'].append([origin, indexes, fee, curve[0], math.fsum(curve)])
+                for i in indexes:
+                    known[i] = signed_score(math.fsum(curve[:rows[i][1]]))
+                    del unresolved[i]
+                if f['reuse'] != 'cold':
+                    o.payload['curve'] = curve
+                    # Preserve a cold witness only for the explicit cut control.
+                    if f['reuse'] != 'cut':
+                        del o.payload['state'], o.payload['theta']
+                    self.material.publish(o)
+            f.update(pending={str(i): o.origin for i, o in unresolved.items()},
+                     estimates={str(i): str(v) for i,v in known.items()}, common=common,
+                     reason=reason, regret=str(regret), edit=best.edit, need=best.need,
+                     early=best.source, width=best.width,
+                     request=[best.source, best.width], stage='early' if best.width else 'reveal')
+
+        def _finish_future(self, f):
+            src, n = f['goal']
+            got = self.c.execute('SELECT offset FROM cursor WHERE source=?', (src,)).fetchone()
+            f['covered'] = min(n, (int(got[0]) if got else 0)-f['starts'][src])
+            f['complete'] = f['covered'] == n
+            if f['complete']:
+                # The cursor alone is not evidence. The exact settled positions must
+                # belong to this execution (the last receipt is still in transaction).
+                counted = sum(self.c.execute(
+                    'SELECT COUNT(*) FROM byte_losses WHERE ticket=? AND source=? '
+                    'AND byte_offset>=? AND byte_offset<?',
+                    (ticket, src, f['starts'][src], f['starts'][src]+n)
+                ).fetchone()[0] for ticket, _ in f['tickets'])
+                if counted != n:
+                    raise ValueError('unbacked use')
+            if f['complete'] and f['keep']:
+                self._use_case(f, src, n, f['tickets'])
+            self.material.release('continuation', 'future:active')
+            for k in ('state', 'theta'):
+                f.pop(k, None)
+            f['stage'] = 'done'
+            self.c.execute('INSERT INTO future_receipt VALUES(?,?)', (f['seed'], pack(f)))
+
+        def reveal_future(self, seed, source, length):
+            """A later public mark restricts the same program. Repeating a mark is idempotent."""
+            self.c.execute('BEGIN IMMEDIATE')
+            try:
+                f = self.future()
+                if f is None or f['seed'] != seed:
+                    row = self.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (seed,)).fetchone()
+                    if not row:
+                        raise ValueError('unmatched use')
+                    f = json.loads(row[0])
+                if f['stage'] in ('late', 'done'):
+                    if f['goal'] != [source, length]:
+                        raise ValueError('conflicting use')
+                else:
+                    if f['stage'] != 'reveal' or [source, length] not in [r[:2] for r in f['rows']]:
+                        raise ValueError('use not yet public or outside announced support')
+                    f['goal'] = [source, length]
+                    late = remaining(f['goal'], f['early'], f['early_bytes'])
+                    if late and f['reason'] != 'budget':
+                        f.update(stage='late', request=[source, late])
+                        self._publish_future(f)
+                    else:
+                        self._finish_future(f)
+                self.c.commit()
+                return f['stage']
+            except BaseException:
+                self.c.rollback()
+                raise
+
+        def _advance_future(self, f, t, q, data, theta, cand):
+            if f['cut'] != q['version'] or f['cut'] != self.state()[0]['version']:
+                raise ValueError('stale use')
+            f['cut'] += 1
+            self._future_admission = (t, False)
+            if f['stage'] == 'proposal':
+                if t != f['seed']:
+                    raise ValueError('wrong proposal')
+                if not data:
+                    self.material.release('continuation', 'future:active')
+                    return
+                tail, _ = self.resolve_duty_tail_stock_metered(
+                    t, q['version'], self.causal_source_belief(q['source']), allow_charge=False)
+                if self.medium()[3].shape[1] == 1:
+                    # The inherited plan charges two units per historical operation.
+                    # At most two further contacts before this use terminates.
+                    front = q['version']
+                    arch = self.archive_row(front)
+                    expires = arch is not None and front+3-arch['front'] > U.LEASE
+                    work, _, _ = self.plan_use(dict(front=front), cut=expires)
+                    promised = work + sum(2*n+1 for n in (len(data), max(r[1] for r in f['rows']), N_BLOCK))
+                    tail = Stock(0, P.SAFE + U.READOUT + U.ARCHIVE + 2*promised)
+                self._maybe_certify_relation(t, q, data, theta, q['version'], tail)
+                self._select_future(f, q, self._use_state, theta, cand, max(P.SAFE, tail.cash))
+                self._future_admission = (t, f['edit'])
+            else:
+                if (f['stage'] not in ('early', 'late') or
+                        [q['source'], q['n']] != f['request']):
+                    raise ValueError('unplanned receipt')
+                if f['keep'] and theta.tolist() != f['theta'][int(f['edit'])]:
+                    raise ValueError('wrong schedule')
+                f['tickets'].append([t, len(data)])
+                if f['stage'] == 'late':
+                    self._finish_future(f)
+                    return
+                f.update(stage='reveal', early_bytes=len(data))
+            self._publish_future(f)
 
         # --- LC16 Variable Read Planning (`interface_plan`) ---
 
@@ -1121,6 +1535,11 @@ def unified_body_type(root):
             has_rule = bool(rules)
             op_per_block = 7 if has_rule else 10
             avail = max(0, int(wallet_now) - int(tail_cash))
+            medium, _, _, basis = self.medium()
+
+            def reserve(blk):
+                n = blk*N_BLOCK
+                return contact_fees(P, basis.shape[1], n, n, shadow=medium['shadow'] is not None)[0]
 
             def iface_menu(b_val: int):
                 p_wide = Fraction(b_val, BELIEF_SCALE)
@@ -1151,7 +1570,7 @@ def unified_body_type(root):
                     c_hit = art['valid'][0][0].payload.get('cert')
                     if c_hit is not None:
                         chosen_blk = int(c_hit['action'].split(':')[1])
-                        if avail >= P.BASE + P.BYTE * chosen_blk * N_BLOCK:
+                        if avail >= reserve(chosen_blk):
                             return chosen_blk, b_iface
 
             owns_txn = not self.c.in_transaction
@@ -1199,7 +1618,7 @@ def unified_body_type(root):
                 ok, chosen_blk, _meter, _fee = self.material.produce_metered_irreversible(
                     'plan_interface_read', 'iface-plan', 0, RIGHT_IFACE_PLAN,
                     self.active_rights(int(self.state()[0]['version'])),
-                    wallet_now, Stock(0, tail_cash), 4, WORK_UNITS_PER_CASH,
+                    wallet_now, Stock(0, max(tail_cash, P.SAFE+reserve(1))), 4, WORK_UNITS_PER_CASH,
                     lambda k, f, d: self.charge(k, f, d), _emit_iface,
                     detail=dict(source=source, belief=b_iface, rule=has_rule),
                 )
@@ -1207,8 +1626,7 @@ def unified_body_type(root):
                     self.c.commit()
                     self.material.mark_committed_burns()
                 if ok and chosen_blk is not None:
-                    req_cost = P.BASE + P.BYTE * chosen_blk * N_BLOCK + 2
-                    if avail >= req_cost:
+                    if int(self.state()[0]['wallet']) >= max(P.SAFE, tail_cash)+reserve(chosen_blk):
                         return chosen_blk, b_iface
             except BaseException:
                 self.material.clear_pending_burns()
@@ -1249,13 +1667,8 @@ def unified_body_type(root):
             round_base_cost: int, in_round_hold: int, has_policy: bool,
             src_pair: tuple[str, str],
         ):
-            refuted_sources = set()
-            if has_policy:
-                for o in self.continuations('edit_policy'):
-                    src_dom = o.domain.get('source', {})
-                    if 'eq' in src_dom and o.domain.get('prev_cls', {}).get('in') == list(PREV_CLASSES):
-                        refuted_sources.add(src_dom['eq'])
-
+            # A conditional veto cannot discharge the cost of *all* future edits.
+            # Reserve across all directions, versions, beliefs and source histories.
             def _multi_round_tail_menu(rounds_left: int, terminal_debit: int, r_cost: int):
                 if rounds_left <= 0:
                     return {
@@ -1287,8 +1700,8 @@ def unified_body_type(root):
                 for src, prob in ((s0, p_0), (s1, p_1)):
                     if prob == 0:
                         continue
-                    edit_allowance = 0 if src in refuted_sources else max(1, rem_tickets) * P.EDIT
-                    r_cost = max(0, round_base_cost - (P.EDIT if src in refuted_sources else 0))
+                    edit_allowance = max(1, rem_tickets) * P.EDIT
+                    r_cost = max(0, round_base_cost)
                     current_work = work_bucket + rem_tickets * max_ticket_work
                     current_debit = 2 * current_work + U.READOUT + U.ARCHIVE
                     current_guard = P.SAFE + current_debit + edit_allowance
@@ -1313,6 +1726,11 @@ def unified_body_type(root):
                 work, _, _ = self.plan_use(pending_req)
                 exact_need = P.SAFE + 2 * int(work) + U.READOUT + U.ARCHIVE
                 return Stock(0, exact_need), dict(mode='pending_obligation', need=exact_need, hit=False)
+
+            # Use the same work identity as U.Use.fulfill. A live full Jet
+            # discharges the historical replay obligation for every later span.
+            if self.medium()[3].shape[1] == 2:
+                return Stock(0, P.SAFE + U.READOUT), dict(mode='resident_trace', hit=False)
 
             arch = self.archive_row(cut)
             has_arch = arch is not None
@@ -1354,13 +1772,13 @@ def unified_body_type(root):
             round_base_cost = n_sources * per_ticket_cost
 
             work_bucket = int(math.ceil(work_settled / one_ticket_work) * one_ticket_work) if work_settled > 0 else 0
-            has_pol = bool(self.continuations('edit_policy'))
+            has_pol = bool(self._current_policies())
             rights_now = self.active_rights(cut)
             req_rights = (RIGHT_PREFIX_STATE if has_arch else 0) | (RIGHT_POLICY_SCOPE if has_pol else 0)
 
             src_pair = self.source_alphabet()[:2]
             ev_ver = (
-                f'duty:{int(has_arch)}:{int(has_pol)}:{work_bucket}:{rem_tickets}:'
+                f'duty:v7:{int(has_arch)}:{int(has_pol)}:{work_bucket}:{rem_tickets}:'
                 f'{future_grants}:{grant_obs}:{per_ticket_cost}'
             )
             exact_need_bound = P.SAFE + 2 * (work_settled + rem_tickets * one_ticket_work) + U.READOUT + U.ARCHIVE + P.EDIT
@@ -1424,7 +1842,7 @@ def unified_body_type(root):
             wallet_now = int(self.state()[0]['wallet'])
             consumes_pol = []
             if has_pol:
-                for po in self.continuations('edit_policy'):
+                for po in self._current_policies():
                     consumes_pol.append(dict(role='edit_policy', key=po.key, digest=digest(po.content())))
 
             def _emit_duty(meter: ComputeMeter):
@@ -1580,7 +1998,8 @@ def unified_body_type(root):
             if prior_clashes:
                 for o in self.continuations('edit_policy'):
                     consumes_refs.append(dict(role='edit_policy', key=o.key, digest=digest(o.content())))
-            uses_rights = RIGHT_POLICY_SCOPE if prior_clashes else 0
+            # Old counterexamples are data for a fresh proof, never live policy rights.
+            uses_rights = 0
 
             def _emit_compile(meter: ComputeMeter):
                 rows = self.c.execute(
@@ -1787,8 +2206,7 @@ def unified_body_type(root):
             arm, carrier = self.config()
             cut = int(q['version'])
             # Read receipt status & `eof_truncated` cleanly without parity hacking!
-            t_row = self.c.execute('SELECT reply FROM ticket WHERE id=?', (t,)).fetchone()
-            rep = json.loads(t_row['reply']) if (t_row and t_row['reply']) else {}
+            rep = self._reply or {}
             e_status = rep.get('status', 'ok' if data else 'eof')
             eof_trunc = bool(rep.get('eof_truncated', False))
             req_blocks = max(1, int(q['n']) // N_BLOCK)
@@ -1816,6 +2234,10 @@ def unified_body_type(root):
                 edir_now = edit_dir_label(cand_now - theta_now)
             else:
                 edir_now = 'd0_pos'
+            future = self.future()
+            if future:
+                self._advance_future(future, t, q, data, theta_now, cand_now if Q.shape[1] else theta_now)
+                return
             self._current_commit_ctx = (t, reader_src, reader_pcls, edir_now, belief_b, cut)
 
             if arm in ('base', 'fixed_8b'):
@@ -2231,6 +2653,10 @@ def unified_body_type(root):
 
         def admit_edit(self, t, eligible):
             """Strict call-time `evidence_version` check: stale certificates are REJECTED and audited!"""
+            if self._future_admission is not None:
+                if self._future_admission[0] != t:
+                    raise ValueError('admission belongs to a different ticket')
+                return self._future_admission[1]
             arm, _ = self.config()
             if arm in ('base', 'fixed_8b'):
                 return True

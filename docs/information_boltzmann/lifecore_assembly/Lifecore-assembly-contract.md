@@ -1,5 +1,5 @@
 # Lifecore 总装进度与跨载体准入合同
-更新：2026-12-13；状态：稳定 ID 账本，已记录在线后用接合。V21.35 封卷，不开启 V22。
+更新：2026-12-14；状态：稳定 ID 账本，已记录在线后用接合。V21.35 封卷，不开启 V22。
 
 ## 0. 总装核心（不得丢失）
 总装不是证明旧机制可以共存，而是消去它们独立的生成假设。原型是回归考题，不是器官清单。先继承，后约化，再替换实际计算；不把统一表、统一接口、万能解释器当共同质料。不锁定 GDN，也不排斥它。保持身体与世界的可再生适配 R(B,W)，而非固定身体形态。G/I/R 是不能偷换的责任（生成、可及信息、规范及再生），不是三个器官。共享收缩不意味着正概率和有符号变化的语义相同。
@@ -91,3 +91,8 @@ Phase 6 完成**单一当前运行体累计合流**（[unified_body.py](../../..
 2. **`LC17` 原生替换与 `LC19/14/16` 运行时闭合**：取消 `_record_relational_work` 丢弃旁路，使认证规则直接进入原生 `refine()`（`retain`: `4280 -> 3081`，`slot.op` `147,552 B -> 124,184 B`）与 `recover_alpha()`（`4875 -> 2440`，`-49.95%`）；逐步计量嵌入包回放/域编译/`discover`，`IrreversibleBurnJournal`（`*.burn.sqlite`）在 SQLite 回滚与重开后仍据实扣回 `wallet=498`；`admit_edit` 调用时阻断过时 `evidence_version`（记入 `stale_policy_audit`）并按守卫覆盖全部单元求公共区间；`condition_interface_belief_v6` 修复 $n_{\mathrm{recv}}=\min(n_{\mathrm{req}},n_{\mathrm{cap}})$ 并隔离 `eof`/`changed`/`unavailable`。
 3. **`LC22` 公平全字节前向 NLL 与诚实边界**：`byte_losses` 逐字节记录在线前向损失并取消 `len(data)%2` 人工源重映射（实测仅 `en_reader`/`zh_prose`）；48 轮 `832 B` 与等字节 `384 B` 对照下，`unified_full` 虽将原生矩阵乘法从 `4,080` 降至 `2,825`（`-30.8%`），但因宽块读入期间编辑更新更稀疏且叠加审计成本，全字节 NLL（`5.298039` / `5.309642`）与每字节费用（`17.375` / `17.909`）仍劣于 `fixed_8b`（`5.257992` / `9.276`），`LC22` 保持`待闭合`。
 4. **形式化与全量回归**：[LifecoreCumulativeContract.lean](../../../lean/CGBAxioms/reviews/LifecoreCumulativeContract.lean) 证明 5 条累计合同定理（7 份 Lean 零 `sorryAx` `-DwarningAsError=true` 全通过），[test_lifecore_phase6_cumulative.py](../../../tests/test_lifecore_phase6_cumulative.py) 与既有单测合计 **96 项全部通过**，14 份已发布 JSON 内哈希全一致。
+
+2026-12-14 进一步完成**未来用途联合决定求证、接触与修订合流**（[future_use.py](../../../scripts/witness/lifecore_kernel/future_use.py)、[future_use_study.py](../../../scripts/witness/lifecore_kernel/future_use_study.py)、[unified_body.py](../../../scripts/witness/lifecore_kernel/unified_body.py)，不改 Phase 1–6 冻结 JSON、不增设 LC 编号、保持 `[3, 0, 8, 9, 4]` 最高验收层）：
+1. **统一未来用途公开菜单（LC02 / LC04 / LC09 / LC13 / LC16 / LC21）**：在同一受预算约束公开后续菜单下协同决定向内重查历史、向外提前接触/等待以及是否采纳参数修订，接入 V21.35 迟揭晓需求先验（`0.065` 切换率）与 `LC16` `cap: 3 -> 1 -> 3`；目标区间逐字节 `score_curve` 先求和后截断消去首字节评价 10/25 次异号翻转，`envelope` 与 [LifecoreFutureUse.lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) `public_stop` 在共享未知效应抵消时立即停算并保证单步菜单选择一致。
+2. **原子身份对账与全路径冻结报价（LC06 / LC08 / LC19）**：`lease` 通过 `step_id` 与 wallet 同事务提交并按 `due_after` 补扣未清差额，消除 `commit-after` 强杀重开双扣（`commit-before: 3979 -> 3973 -> 3973`，`commit-after: 4018 -> 4018 -> 4018`）；同步修复空规则误报权利资格、2 维常驻 Jet 历史重读双预留及 `choose_read_blocks` 与 `contact_fees` 选宽/发单报价一致性（`lifecore_phase6_cumulative_20261214.json` 保留作 `01e0168b` 历史对照记录）。
+3. **双补给对照与诚实开放边界（LC12 / LC18 / LC22 / LC24）**：标准补给（`360`）将历史重算由 `225` 次降至 `92` 次（`-59.1%`，`173` 次区间命中，`29` 次重查改选，流哈希与 `<4e-15` 复算一致）；紧补给（`430 / 190`）将省下计算转化为 `+4` 项额外履约（`retain 91 > cut 87`，均守住 `18/18` 原读出义务），同时诚实保留 `never`（`94` / `268.46 > 254.24`）及第 3 条日程局部负编辑增益（`-0.0915` / 紧补给 `-0.42485`）作为 `LC15/18/19/21` 开放边界；全 8 份 Lean 零 `sorryAx` `-DwarningAsError=true` 编译通过，[test_lifecore_future_use.py](../../../tests/test_lifecore_future_use.py) 与既有回归合计 **106 项全部通过**。
