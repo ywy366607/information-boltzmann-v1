@@ -1,0 +1,468 @@
+[
+  {
+    "mode": "base",
+    "schedule": "reverse",
+    "steps": 36,
+    "bytes": 576,
+    "receipts": 72,
+    "sources": {
+      "contract": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+      "history": "9711bcb6850be5629ee1bbf8db2d68bafb1c8ecfc62c03d0af4c9272f9e2e551"
+    },
+    "duplicates": 72,
+    "reopens": 36,
+    "cost": 4065,
+    "fees": {
+      "read_trace_work": 4030,
+      "edit": 35
+    },
+    "counts": {
+      "disabled": 72
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3926,
+    "first_nll": 5.449469776886712,
+    "errors": {
+      "pred": 3.3306690738754696e-16,
+      "frozen": 7.494005416219807e-16,
+      "theta": 4.996003610813204e-16,
+      "grad": 1.3322676295501878e-15,
+      "before": 4.996003610813204e-16,
+      "after": 4.996003610813204e-16,
+      "live_theta": 4.996003610813204e-16,
+      "state": 1.6653345369377348e-15,
+      "jet": 9.992007221626409e-16
+    },
+    "theta": [
+      0.0,
+      -0.13011758156976985
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 72,
+      "wallet": 3983,
+      "digest": "af06e4f7cc900dd0a4bbcb801ce800a2edfee1374da49a1bb4cc04bcf09fad95",
+      "pending": 0,
+      "bytes": 576,
+      "mode": "rank1",
+      "theta": [
+        0.0,
+        -0.13011758156976966
+      ],
+      "jdigest": "2159aa3d54dacc5bbeb4d775a1732e2abc13ec23ca5e80aeb42b76fd8e47a3ee",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 70,
+      "edits": 35,
+      "eligible": 36,
+      "score": -0.0756331039306287,
+      "front": 72,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 1260,
+      "policy": "replay",
+      "archive": null,
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "full",
+    "schedule": "reverse",
+    "steps": 36,
+    "bytes": 576,
+    "receipts": 72,
+    "sources": {
+      "contract": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+      "history": "9711bcb6850be5629ee1bbf8db2d68bafb1c8ecfc62c03d0af4c9272f9e2e551"
+    },
+    "duplicates": 72,
+    "reopens": 36,
+    "cost": 5397,
+    "fees": {
+      "read_trace_work": 5362,
+      "edit": 35
+    },
+    "counts": {
+      "disabled": 72
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3860,
+    "first_nll": 5.448925879309691,
+    "errors": {
+      "pred": 2.7755575615628914e-16,
+      "frozen": 8.604228440844963e-16,
+      "theta": 4.787836793695988e-16,
+      "grad": 1.1102230246251565e-15,
+      "before": 4.787836793695988e-16,
+      "after": 4.787836793695988e-16,
+      "live_theta": 4.787836793695988e-16,
+      "state": 1.3877787807814457e-15,
+      "jet": 7.355227538141662e-16
+    },
+    "theta": [
+      0.13499990857149657,
+      -0.1361549342490817
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 72,
+      "wallet": 3946,
+      "digest": "a08fd4abce4a64e19dc69be4b775c0b20dfa0d6743efa6672a6487a417e612a3",
+      "pending": 0,
+      "bytes": 576,
+      "mode": "full",
+      "theta": [
+        0.13499990857149669,
+        -0.13615493424908212
+      ],
+      "jdigest": "ad6221231de6f51d7d98891c8f3c89eb22309e85802423835410929d676310fd",
+      "trace_bytes": 2048,
+      "shadow_bytes": 1024,
+      "credit_n": 70,
+      "edits": 35,
+      "eligible": 36,
+      "score": -0.07604229249602601,
+      "front": 72,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 1260,
+      "policy": "retain",
+      "archive": null,
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "local",
+    "schedule": "reverse",
+    "steps": 36,
+    "bytes": 576,
+    "receipts": 72,
+    "sources": {
+      "contract": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+      "history": "9711bcb6850be5629ee1bbf8db2d68bafb1c8ecfc62c03d0af4c9272f9e2e551"
+    },
+    "duplicates": 72,
+    "reopens": 36,
+    "cost": 6750,
+    "fees": {
+      "read_trace_work": 4030,
+      "edit": 35,
+      "local_inspect": 35,
+      "local_replay": 2410,
+      "local_birth": 240
+    },
+    "counts": {
+      "no_source": 1,
+      "unavailable_prefix": 36,
+      "recovered": 15,
+      "small": 20
+    },
+    "hits": 14,
+    "replay_bytes": 560,
+    "minwallet": 3528,
+    "first_nll": 5.449090333954531,
+    "errors": {
+      "pred": 2.7755575615628914e-16,
+      "frozen": 8.604228440844963e-16,
+      "theta": 3.7470027081099033e-16,
+      "grad": 7.771561172376096e-16,
+      "before": 3.7470027081099033e-16,
+      "after": 3.7470027081099033e-16,
+      "live_theta": 3.7470027081099033e-16,
+      "state": 1.7763568394002505e-15,
+      "jet": 7.771561172376096e-16,
+      "signal": 5.421010862427522e-18,
+      "missing_gradient": 1.457167719820518e-16,
+      "archive_S": 1.3322676295501878e-15,
+      "archive_J": 1.942890293094024e-16
+    },
+    "theta": [
+      0.07179847290663242,
+      -0.13351930727249098
+    ],
+    "signals": 35,
+    "missed_large": 20,
+    "spurious_small": 0,
+    "body": {
+      "version": 72,
+      "wallet": 3896,
+      "digest": "827e80ee2524bafcd13a9d05a62149621ca6f6f96a910355e9c9779361a1c6fb",
+      "pending": 0,
+      "bytes": 576,
+      "mode": "rank1",
+      "theta": [
+        0.07179847290663254,
+        -0.13351930727249123
+      ],
+      "jdigest": "bfe87f98ac41e58f8786aa5dabb7fd2c316b382e04d2be762c8f87fe12aa41c0",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 70,
+      "edits": 35,
+      "eligible": 36,
+      "score": -0.07578343304490455,
+      "front": 72,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 1260,
+      "policy": "replay",
+      "archive": {
+        "front": 70,
+        "origin": "body:72",
+        "bytes": 2048,
+        "usable": true
+      },
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "dense",
+    "schedule": "reverse",
+    "steps": 36,
+    "bytes": 576,
+    "receipts": 72,
+    "sources": {
+      "contract": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+      "history": "9711bcb6850be5629ee1bbf8db2d68bafb1c8ecfc62c03d0af4c9272f9e2e551"
+    },
+    "duplicates": 72,
+    "reopens": 36,
+    "cost": 6750,
+    "fees": {
+      "read_trace_work": 4030,
+      "edit": 35,
+      "local_inspect": 35,
+      "local_replay": 2410,
+      "local_birth": 240
+    },
+    "counts": {
+      "no_source": 1,
+      "unavailable_prefix": 36,
+      "recovered": 15,
+      "small": 20
+    },
+    "hits": 14,
+    "replay_bytes": 560,
+    "minwallet": 3528,
+    "first_nll": 5.449090333954531,
+    "errors": {
+      "pred": 2.7755575615628914e-16,
+      "frozen": 8.604228440844963e-16,
+      "theta": 3.7470027081099033e-16,
+      "grad": 7.771561172376096e-16,
+      "before": 3.7470027081099033e-16,
+      "after": 3.7470027081099033e-16,
+      "live_theta": 3.7470027081099033e-16,
+      "state": 1.7763568394002505e-15,
+      "jet": 7.771561172376096e-16,
+      "signal": 5.421010862427522e-18,
+      "missing_gradient": 1.5265566588595902e-16,
+      "archive_S": 1.1102230246251565e-15,
+      "archive_J": 2.498001805406602e-16
+    },
+    "theta": [
+      0.07179847290663242,
+      -0.13351930727249098
+    ],
+    "signals": 35,
+    "missed_large": 20,
+    "spurious_small": 0,
+    "body": {
+      "version": 72,
+      "wallet": 3896,
+      "digest": "827e80ee2524bafcd13a9d05a62149621ca6f6f96a910355e9c9779361a1c6fb",
+      "pending": 0,
+      "bytes": 576,
+      "mode": "rank1",
+      "theta": [
+        0.0717984729066325,
+        -0.13351930727249123
+      ],
+      "jdigest": "bfe87f98ac41e58f8786aa5dabb7fd2c316b382e04d2be762c8f87fe12aa41c0",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 70,
+      "edits": 35,
+      "eligible": 36,
+      "score": -0.07578343304490455,
+      "front": 72,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 1260,
+      "policy": "replay",
+      "archive": {
+        "front": 70,
+        "origin": "body:72",
+        "bytes": 2048,
+        "usable": true
+      },
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "cut",
+    "schedule": "reverse",
+    "steps": 36,
+    "bytes": 576,
+    "receipts": 72,
+    "sources": {
+      "contract": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+      "history": "9711bcb6850be5629ee1bbf8db2d68bafb1c8ecfc62c03d0af4c9272f9e2e551"
+    },
+    "duplicates": 72,
+    "reopens": 36,
+    "cost": 15808,
+    "fees": {
+      "read_trace_work": 4030,
+      "edit": 35,
+      "local_inspect": 35,
+      "local_replay": 11516,
+      "local_birth": 192
+    },
+    "counts": {
+      "no_source": 1,
+      "unavailable_prefix": 36,
+      "recovered": 12,
+      "small": 20,
+      "replay_budget": 3
+    },
+    "hits": 0,
+    "replay_bytes": 2704,
+    "minwallet": 508,
+    "first_nll": 5.44909703364225,
+    "errors": {
+      "pred": 2.7755575615628914e-16,
+      "frozen": 8.604228440844963e-16,
+      "theta": 3.7470027081099033e-16,
+      "grad": 7.771561172376096e-16,
+      "before": 3.7470027081099033e-16,
+      "after": 3.7470027081099033e-16,
+      "live_theta": 3.7470027081099033e-16,
+      "state": 1.7763568394002505e-15,
+      "jet": 7.771561172376096e-16,
+      "signal": 5.421010862427522e-18,
+      "missing_gradient": 1.457167719820518e-16,
+      "archive_S": 8.881784197001252e-16,
+      "archive_J": 1.942890293094024e-16
+    },
+    "theta": [
+      0.051732496527155516,
+      -0.13348255516594212
+    ],
+    "signals": 35,
+    "missed_large": 20,
+    "spurious_small": 0,
+    "body": {
+      "version": 72,
+      "wallet": 1730,
+      "digest": "649a6844cbe269988d49618fa1a3044a2e71ac4541e62a5e362226e50bfb1c3c",
+      "pending": 0,
+      "bytes": 576,
+      "mode": "rank1",
+      "theta": [
+        0.051732496527155614,
+        -0.13348255516594235
+      ],
+      "jdigest": "4468500a63cd2f4358b67596db26eb44f3dda886882a22b1e35bb2892d5e1854",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 70,
+      "edits": 35,
+      "eligible": 36,
+      "score": -0.07575352543838434,
+      "front": 72,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 1260,
+      "policy": "replay",
+      "archive": {
+        "front": 64,
+        "origin": "body:66",
+        "bytes": 2048,
+        "usable": true
+      },
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "shared_full",
+    "schedule": "reverse",
+    "steps": 36,
+    "bytes": 576,
+    "receipts": 72,
+    "sources": {
+      "contract": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+      "history": "9711bcb6850be5629ee1bbf8db2d68bafb1c8ecfc62c03d0af4c9272f9e2e551"
+    },
+    "duplicates": 72,
+    "reopens": 36,
+    "cost": 5397,
+    "fees": {
+      "read_trace_work": 5362,
+      "edit": 35
+    },
+    "counts": {
+      "disabled": 72
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3860,
+    "first_nll": 5.448925879309691,
+    "errors": {
+      "pred": 2.220446049250313e-16,
+      "frozen": 7.771561172376096e-16,
+      "theta": 5.273559366969494e-16,
+      "grad": 7.771561172376096e-16,
+      "before": 5.273559366969494e-16,
+      "after": 5.273559366969494e-16,
+      "live_theta": 5.273559366969494e-16,
+      "state": 1.27675647831893e-15,
+      "jet": 8.326672684688674e-16
+    },
+    "theta": [
+      0.13499990857149657,
+      -0.1361549342490817
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 72,
+      "wallet": 3946,
+      "digest": "a716744e5056687944d0bc811ae268055e4a60d2d7fb7b97bb73128d490c71a8",
+      "pending": 0,
+      "bytes": 576,
+      "mode": "full",
+      "theta": [
+        0.1349999085714967,
+        -0.1361549342490821
+      ],
+      "jdigest": "a3c5ccb505b2309c6445a3a0538dc22dd07ac3fe053ead9cb1cb72fe0f564b7b",
+      "trace_bytes": 2048,
+      "shadow_bytes": 1024,
+      "credit_n": 70,
+      "edits": 35,
+      "eligible": 36,
+      "score": -0.07604229249602629,
+      "front": 72,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 1260,
+      "policy": "retain",
+      "archive": null,
+      "pending_uses": 0
+    }
+  }
+]

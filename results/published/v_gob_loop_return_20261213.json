@@ -1,0 +1,205 @@
+[
+  {
+    "seed": 0,
+    "t": 59,
+    "parent": null,
+    "level": 1,
+    "effect": 6.32565610481084e-05,
+    "signal": {
+      "peak": 1.3254684751995427e-06,
+      "margin_fraction": 0.0004126901187973135,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 0,
+      "loss": 3.5050287417216774e-06
+    },
+    "purchase": {
+      "peak": 2.0420130556697558e-05,
+      "margin_fraction": 0.002953837688139784,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 2399,
+      "loss": 6.327587217347039e-05
+    }
+  },
+  {
+    "seed": 21262,
+    "t": 104,
+    "parent": null,
+    "level": 1,
+    "effect": 7.975990256525733e-05,
+    "signal": {
+      "peak": 3.322592434928939e-05,
+      "margin_fraction": 0.0037419266736467725,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 0,
+      "loss": 0.00025665263467154753
+    },
+    "purchase": {
+      "peak": 2.560520510441755e-05,
+      "margin_fraction": 0.0020311628049218978,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 2399,
+      "loss": 0.00038193983272557033
+    }
+  },
+  {
+    "seed": 21262,
+    "t": 107,
+    "parent": null,
+    "level": 1,
+    "effect": 3.88232565629032e-06,
+    "signal": {
+      "peak": 3.6919535688628713e-06,
+      "margin_fraction": 0.0003711812287125871,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 0,
+      "loss": 3.429908805401699e-06
+    },
+    "purchase": {
+      "peak": 0.00014733916447540185,
+      "margin_fraction": 0.005986217664514748,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 2399,
+      "loss": 0.00033243863607234844
+    }
+  },
+  {
+    "seed": 21265,
+    "t": 88,
+    "parent": null,
+    "level": 1,
+    "effect": 2.6318131010061308e-06,
+    "signal": {
+      "peak": 4.05644954348805e-06,
+      "margin_fraction": 9.257486321081396e-05,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 0,
+      "loss": -2.653918929524518e-06
+    },
+    "purchase": {
+      "peak": 0.0006810877438629959,
+      "margin_fraction": 0.13434669813765995,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 2399,
+      "loss": 0.006536811680157479
+    }
+  },
+  {
+    "seed": 21265,
+    "t": 111,
+    "parent": null,
+    "level": 1,
+    "effect": -5.471401321899272e-05,
+    "signal": {
+      "peak": 0.00042620639924928483,
+      "margin_fraction": 0.010798993480516354,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 0,
+      "loss": -0.0005299252090111978
+    },
+    "purchase": {
+      "peak": 0.00040433696623254356,
+      "margin_fraction": 0.009500908202083222,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 2399,
+      "loss": -0.00044922723603213824
+    }
+  },
+  {
+    "seed": 21265,
+    "t": 113,
+    "parent": null,
+    "level": 1,
+    "effect": 3.3801993621906945e-06,
+    "signal": {
+      "peak": 2.79182333762229e-06,
+      "margin_fraction": 0.00017451056505417875,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 0,
+      "loss": -7.193724850598771e-07
+    },
+    "purchase": {
+      "peak": 3.4449436633887665e-05,
+      "margin_fraction": 0.0022899371566212716,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 2399,
+      "loss": 0.00012483304965613118
+    }
+  },
+  {
+    "seed": 21265,
+    "t": 123,
+    "parent": null,
+    "level": 1,
+    "effect": -5.090308223820728e-07,
+    "signal": {
+      "peak": 2.941788828092484e-07,
+      "margin_fraction": 7.961243136916435e-06,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 0,
+      "loss": 5.609307192379342e-07
+    },
+    "purchase": {
+      "peak": 2.9794321717568906e-05,
+      "margin_fraction": 0.00023474236833205067,
+      "pair_flips": 0,
+      "actions": [],
+      "gained": [],
+      "lost": [],
+      "probes": 0,
+      "bill": 2399,
+      "loss": 8.210804804867008e-05
+    }
+  }
+]

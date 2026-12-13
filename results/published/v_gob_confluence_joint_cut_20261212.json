@@ -1,0 +1,107 @@
+[
+  {
+    "seed": 0,
+    "gained": [
+      59
+    ],
+    "lost": [
+      60
+    ],
+    "actions": 0,
+    "scores": 170
+  },
+  {
+    "seed": 1,
+    "gained": [],
+    "lost": [],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 2,
+    "gained": [],
+    "lost": [],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 100,
+    "gained": [],
+    "lost": [
+      168
+    ],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 101,
+    "gained": [],
+    "lost": [],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 102,
+    "gained": [],
+    "lost": [],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 21260,
+    "gained": [],
+    "lost": [],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 21261,
+    "gained": [],
+    "lost": [],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 21262,
+    "gained": [
+      104,
+      107
+    ],
+    "lost": [
+      113
+    ],
+    "actions": 0,
+    "scores": 132
+  },
+  {
+    "seed": 21263,
+    "gained": [],
+    "lost": [
+      165
+    ],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 21264,
+    "gained": [],
+    "lost": [],
+    "actions": 0,
+    "scores": 0
+  },
+  {
+    "seed": 21265,
+    "gained": [
+      88,
+      111,
+      113,
+      123
+    ],
+    "lost": [
+      99,
+      120
+    ],
+    "actions": 0,
+    "scores": 142
+  }
+]

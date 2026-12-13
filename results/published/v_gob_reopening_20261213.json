@@ -1,0 +1,1148 @@
+[
+  {
+    "seed": 421,
+    "world": "switch",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      31
+    ],
+    "requests": 101,
+    "cost": 5844093,
+    "probes": 685,
+    "loss": 591.4767770895287
+  },
+  {
+    "seed": 421,
+    "world": "switch",
+    "arm": "local",
+    "changes": 9,
+    "first": [
+      11
+    ],
+    "requests": 97,
+    "cost": 5876905,
+    "probes": 692,
+    "loss": 597.4695370532997
+  },
+  {
+    "seed": 421,
+    "world": "switch",
+    "arm": "finite",
+    "changes": 33,
+    "first": [
+      11
+    ],
+    "requests": 89,
+    "cost": 5955535,
+    "probes": 702,
+    "loss": 595.6193320073702
+  },
+  {
+    "seed": 421,
+    "world": "switch",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      31
+    ],
+    "requests": 108,
+    "cost": 5805683,
+    "probes": 674,
+    "loss": 572.8661455422013
+  },
+  {
+    "seed": 421,
+    "world": "switch",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      11
+    ],
+    "requests": 92,
+    "cost": 5826039,
+    "probes": 681,
+    "loss": 587.5308787138845
+  },
+  {
+    "seed": 421,
+    "world": "rapid",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      31
+    ],
+    "requests": 106,
+    "cost": 5904337,
+    "probes": 694,
+    "loss": 608.1485253977766
+  },
+  {
+    "seed": 421,
+    "world": "rapid",
+    "arm": "local",
+    "changes": 14,
+    "first": [
+      11
+    ],
+    "requests": 87,
+    "cost": 5959879,
+    "probes": 712,
+    "loss": 606.7842525177958
+  },
+  {
+    "seed": 421,
+    "world": "rapid",
+    "arm": "finite",
+    "changes": 35,
+    "first": [
+      11
+    ],
+    "requests": 76,
+    "cost": 6037497,
+    "probes": 725,
+    "loss": 608.0096724207491
+  },
+  {
+    "seed": 421,
+    "world": "rapid",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      31
+    ],
+    "requests": 97,
+    "cost": 5903247,
+    "probes": 699,
+    "loss": 607.3841442481952
+  },
+  {
+    "seed": 421,
+    "world": "rapid",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      11
+    ],
+    "requests": 101,
+    "cost": 5891761,
+    "probes": 693,
+    "loss": 605.2504316241082
+  },
+  {
+    "seed": 421,
+    "world": "abrupt",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      31
+    ],
+    "requests": 84,
+    "cost": 5937229,
+    "probes": 714,
+    "loss": 574.4751202797743
+  },
+  {
+    "seed": 421,
+    "world": "abrupt",
+    "arm": "local",
+    "changes": 10,
+    "first": [
+      11
+    ],
+    "requests": 88,
+    "cost": 5958243,
+    "probes": 714,
+    "loss": 587.987559171417
+  },
+  {
+    "seed": 421,
+    "world": "abrupt",
+    "arm": "finite",
+    "changes": 37,
+    "first": [
+      11
+    ],
+    "requests": 82,
+    "cost": 6042111,
+    "probes": 720,
+    "loss": 594.3747874648056
+  },
+  {
+    "seed": 421,
+    "world": "abrupt",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      31
+    ],
+    "requests": 94,
+    "cost": 5949657,
+    "probes": 710,
+    "loss": 587.3088532863421
+  },
+  {
+    "seed": 421,
+    "world": "abrupt",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      11
+    ],
+    "requests": 85,
+    "cost": 5939219,
+    "probes": 708,
+    "loss": 588.525947621907
+  },
+  {
+    "seed": 422,
+    "world": "switch",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      27
+    ],
+    "requests": 83,
+    "cost": 5869203,
+    "probes": 702,
+    "loss": 593.1168811175805
+  },
+  {
+    "seed": 422,
+    "world": "switch",
+    "arm": "local",
+    "changes": 17,
+    "first": [
+      19
+    ],
+    "requests": 85,
+    "cost": 5924373,
+    "probes": 707,
+    "loss": 599.5104082529922
+  },
+  {
+    "seed": 422,
+    "world": "switch",
+    "arm": "finite",
+    "changes": 41,
+    "first": [
+      19
+    ],
+    "requests": 87,
+    "cost": 5963859,
+    "probes": 702,
+    "loss": 598.4470074228087
+  },
+  {
+    "seed": 422,
+    "world": "switch",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      27
+    ],
+    "requests": 98,
+    "cost": 5823163,
+    "probes": 685,
+    "loss": 582.4440336560856
+  },
+  {
+    "seed": 422,
+    "world": "switch",
+    "arm": "opening",
+    "changes": 3,
+    "first": [
+      19
+    ],
+    "requests": 92,
+    "cost": 5817521,
+    "probes": 687,
+    "loss": 564.9336518032634
+  },
+  {
+    "seed": 422,
+    "world": "rapid",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      27
+    ],
+    "requests": 12,
+    "cost": 6271149,
+    "probes": 821,
+    "loss": 598.9401754952846
+  },
+  {
+    "seed": 422,
+    "world": "rapid",
+    "arm": "local",
+    "changes": 25,
+    "first": [
+      19
+    ],
+    "requests": 74,
+    "cost": 6027497,
+    "probes": 734,
+    "loss": 588.441835591197
+  },
+  {
+    "seed": 422,
+    "world": "rapid",
+    "arm": "finite",
+    "changes": 56,
+    "first": [
+      19
+    ],
+    "requests": 66,
+    "cost": 6149015,
+    "probes": 749,
+    "loss": 598.2873046932721
+  },
+  {
+    "seed": 422,
+    "world": "rapid",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      27
+    ],
+    "requests": 60,
+    "cost": 6078605,
+    "probes": 755,
+    "loss": 603.0597794351896
+  },
+  {
+    "seed": 422,
+    "world": "rapid",
+    "arm": "opening",
+    "changes": 3,
+    "first": [
+      19
+    ],
+    "requests": 17,
+    "cost": 6294727,
+    "probes": 821,
+    "loss": 602.6648318529644
+  },
+  {
+    "seed": 422,
+    "world": "abrupt",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      27
+    ],
+    "requests": 66,
+    "cost": 5994181,
+    "probes": 736,
+    "loss": 585.3981890668013
+  },
+  {
+    "seed": 422,
+    "world": "abrupt",
+    "arm": "local",
+    "changes": 22,
+    "first": [
+      19
+    ],
+    "requests": 87,
+    "cost": 5928285,
+    "probes": 704,
+    "loss": 595.6069128241244
+  },
+  {
+    "seed": 422,
+    "world": "abrupt",
+    "arm": "finite",
+    "changes": 41,
+    "first": [
+      19
+    ],
+    "requests": 90,
+    "cost": 5957539,
+    "probes": 698,
+    "loss": 593.1896768860692
+  },
+  {
+    "seed": 422,
+    "world": "abrupt",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      27
+    ],
+    "requests": 86,
+    "cost": 5923617,
+    "probes": 711,
+    "loss": 585.8029772239403
+  },
+  {
+    "seed": 422,
+    "world": "abrupt",
+    "arm": "opening",
+    "changes": 3,
+    "first": [
+      19
+    ],
+    "requests": 74,
+    "cost": 5920548,
+    "probes": 717,
+    "loss": 577.9411745440209
+  },
+  {
+    "seed": 423,
+    "world": "switch",
+    "arm": "learn",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6339505,
+    "probes": 832,
+    "loss": 592.4763186969004
+  },
+  {
+    "seed": 423,
+    "world": "switch",
+    "arm": "local",
+    "changes": 26,
+    "first": [
+      55
+    ],
+    "requests": 52,
+    "cost": 6107881,
+    "probes": 749,
+    "loss": 579.7284534169739
+  },
+  {
+    "seed": 423,
+    "world": "switch",
+    "arm": "finite",
+    "changes": 44,
+    "first": [
+      55
+    ],
+    "requests": 68,
+    "cost": 6061149,
+    "probes": 723,
+    "loss": 589.5178199070557
+  },
+  {
+    "seed": 423,
+    "world": "switch",
+    "arm": "content",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6339505,
+    "probes": 832,
+    "loss": 592.4763186969004
+  },
+  {
+    "seed": 423,
+    "world": "switch",
+    "arm": "opening",
+    "changes": 3,
+    "first": [
+      55
+    ],
+    "requests": 37,
+    "cost": 6120387,
+    "probes": 772,
+    "loss": 580.6889338178815
+  },
+  {
+    "seed": 423,
+    "world": "rapid",
+    "arm": "learn",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6339505,
+    "probes": 832,
+    "loss": 592.4763186969004
+  },
+  {
+    "seed": 423,
+    "world": "rapid",
+    "arm": "local",
+    "changes": 31,
+    "first": [
+      55
+    ],
+    "requests": 15,
+    "cost": 6345271,
+    "probes": 813,
+    "loss": 592.7143275624521
+  },
+  {
+    "seed": 423,
+    "world": "rapid",
+    "arm": "finite",
+    "changes": 58,
+    "first": [
+      55
+    ],
+    "requests": 20,
+    "cost": 6392841,
+    "probes": 806,
+    "loss": 597.2204920669425
+  },
+  {
+    "seed": 423,
+    "world": "rapid",
+    "arm": "content",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6339505,
+    "probes": 832,
+    "loss": 592.4763186969004
+  },
+  {
+    "seed": 423,
+    "world": "rapid",
+    "arm": "opening",
+    "changes": 3,
+    "first": [
+      55
+    ],
+    "requests": 9,
+    "cost": 6294455,
+    "probes": 821,
+    "loss": 593.8026618727331
+  },
+  {
+    "seed": 423,
+    "world": "abrupt",
+    "arm": "learn",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6339505,
+    "probes": 832,
+    "loss": 592.4763186969004
+  },
+  {
+    "seed": 423,
+    "world": "abrupt",
+    "arm": "local",
+    "changes": 30,
+    "first": [
+      55
+    ],
+    "requests": 18,
+    "cost": 6294777,
+    "probes": 804,
+    "loss": 599.7694796082396
+  },
+  {
+    "seed": 423,
+    "world": "abrupt",
+    "arm": "finite",
+    "changes": 51,
+    "first": [
+      55
+    ],
+    "requests": 31,
+    "cost": 6333271,
+    "probes": 793,
+    "loss": 593.7998927284001
+  },
+  {
+    "seed": 423,
+    "world": "abrupt",
+    "arm": "content",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6339505,
+    "probes": 832,
+    "loss": 592.4763186969004
+  },
+  {
+    "seed": 423,
+    "world": "abrupt",
+    "arm": "opening",
+    "changes": 3,
+    "first": [
+      55
+    ],
+    "requests": 17,
+    "cost": 6231357,
+    "probes": 807,
+    "loss": 600.4305078672511
+  },
+  {
+    "seed": 424,
+    "world": "switch",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 96,
+    "cost": 5831060,
+    "probes": 680,
+    "loss": 589.6820885368583
+  },
+  {
+    "seed": 424,
+    "world": "switch",
+    "arm": "local",
+    "changes": 9,
+    "first": [
+      7
+    ],
+    "requests": 98,
+    "cost": 5904012,
+    "probes": 697,
+    "loss": 577.7210219842596
+  },
+  {
+    "seed": 424,
+    "world": "switch",
+    "arm": "finite",
+    "changes": 32,
+    "first": [
+      7
+    ],
+    "requests": 102,
+    "cost": 5925806,
+    "probes": 690,
+    "loss": 585.6786202460513
+  },
+  {
+    "seed": 424,
+    "world": "switch",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 101,
+    "cost": 5855184,
+    "probes": 679,
+    "loss": 582.4075870778031
+  },
+  {
+    "seed": 424,
+    "world": "switch",
+    "arm": "opening",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 96,
+    "cost": 5831060,
+    "probes": 680,
+    "loss": 589.6820885368583
+  },
+  {
+    "seed": 424,
+    "world": "rapid",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 93,
+    "cost": 6026624,
+    "probes": 726,
+    "loss": 590.1176904764785
+  },
+  {
+    "seed": 424,
+    "world": "rapid",
+    "arm": "local",
+    "changes": 14,
+    "first": [
+      7
+    ],
+    "requests": 85,
+    "cost": 6021014,
+    "probes": 729,
+    "loss": 593.2204605221145
+  },
+  {
+    "seed": 424,
+    "world": "rapid",
+    "arm": "finite",
+    "changes": 30,
+    "first": [
+      7
+    ],
+    "requests": 66,
+    "cost": 6167196,
+    "probes": 763,
+    "loss": 586.3021380297266
+  },
+  {
+    "seed": 424,
+    "world": "rapid",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 67,
+    "cost": 6127982,
+    "probes": 760,
+    "loss": 579.4172826408891
+  },
+  {
+    "seed": 424,
+    "world": "rapid",
+    "arm": "opening",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 93,
+    "cost": 6026624,
+    "probes": 726,
+    "loss": 590.1176904764785
+  },
+  {
+    "seed": 424,
+    "world": "abrupt",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 92,
+    "cost": 5886136,
+    "probes": 696,
+    "loss": 571.7798548295052
+  },
+  {
+    "seed": 424,
+    "world": "abrupt",
+    "arm": "local",
+    "changes": 6,
+    "first": [
+      7
+    ],
+    "requests": 92,
+    "cost": 5954506,
+    "probes": 711,
+    "loss": 581.7340123758597
+  },
+  {
+    "seed": 424,
+    "world": "abrupt",
+    "arm": "finite",
+    "changes": 26,
+    "first": [
+      7
+    ],
+    "requests": 83,
+    "cost": 6025934,
+    "probes": 724,
+    "loss": 589.1187671145535
+  },
+  {
+    "seed": 424,
+    "world": "abrupt",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 98,
+    "cost": 5879034,
+    "probes": 692,
+    "loss": 571.3996662772582
+  },
+  {
+    "seed": 424,
+    "world": "abrupt",
+    "arm": "opening",
+    "changes": 0,
+    "first": [
+      7
+    ],
+    "requests": 92,
+    "cost": 5886136,
+    "probes": 696,
+    "loss": 571.7798548295052
+  },
+  {
+    "seed": 425,
+    "world": "switch",
+    "arm": "learn",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6322858,
+    "probes": 838,
+    "loss": 597.9254679791028
+  },
+  {
+    "seed": 425,
+    "world": "switch",
+    "arm": "local",
+    "changes": 4,
+    "first": [
+      35
+    ],
+    "requests": 67,
+    "cost": 5982738,
+    "probes": 734,
+    "loss": 575.6994356954632
+  },
+  {
+    "seed": 425,
+    "world": "switch",
+    "arm": "finite",
+    "changes": 15,
+    "first": [
+      39
+    ],
+    "requests": 69,
+    "cost": 5971870,
+    "probes": 724,
+    "loss": 580.0516779400197
+  },
+  {
+    "seed": 425,
+    "world": "switch",
+    "arm": "content",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6322858,
+    "probes": 838,
+    "loss": 597.9254679791028
+  },
+  {
+    "seed": 425,
+    "world": "switch",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      35
+    ],
+    "requests": 41,
+    "cost": 6111876,
+    "probes": 774,
+    "loss": 586.8072500576052
+  },
+  {
+    "seed": 425,
+    "world": "rapid",
+    "arm": "learn",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6322858,
+    "probes": 838,
+    "loss": 597.9254679791028
+  },
+  {
+    "seed": 425,
+    "world": "rapid",
+    "arm": "local",
+    "changes": 5,
+    "first": [
+      35
+    ],
+    "requests": 12,
+    "cost": 6315070,
+    "probes": 829,
+    "loss": 599.2339177896093
+  },
+  {
+    "seed": 425,
+    "world": "rapid",
+    "arm": "finite",
+    "changes": 15,
+    "first": [
+      39
+    ],
+    "requests": 5,
+    "cost": 6373198,
+    "probes": 838,
+    "loss": 600.1487559921484
+  },
+  {
+    "seed": 425,
+    "world": "rapid",
+    "arm": "content",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6322858,
+    "probes": 838,
+    "loss": 597.9254679791028
+  },
+  {
+    "seed": 425,
+    "world": "rapid",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      35
+    ],
+    "requests": 1,
+    "cost": 6336188,
+    "probes": 840,
+    "loss": 598.0002866170839
+  },
+  {
+    "seed": 425,
+    "world": "abrupt",
+    "arm": "learn",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6322858,
+    "probes": 838,
+    "loss": 597.9254679791028
+  },
+  {
+    "seed": 425,
+    "world": "abrupt",
+    "arm": "local",
+    "changes": 4,
+    "first": [
+      35
+    ],
+    "requests": 32,
+    "cost": 6173038,
+    "probes": 791,
+    "loss": 591.3902962035814
+  },
+  {
+    "seed": 425,
+    "world": "abrupt",
+    "arm": "finite",
+    "changes": 15,
+    "first": [
+      39
+    ],
+    "requests": 51,
+    "cost": 6099846,
+    "probes": 759,
+    "loss": 571.5934128966638
+  },
+  {
+    "seed": 425,
+    "world": "abrupt",
+    "arm": "content",
+    "changes": 0,
+    "first": [],
+    "requests": 0,
+    "cost": 6322858,
+    "probes": 838,
+    "loss": 597.9254679791028
+  },
+  {
+    "seed": 425,
+    "world": "abrupt",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      35
+    ],
+    "requests": 23,
+    "cost": 6202530,
+    "probes": 802,
+    "loss": 591.3280844211603
+  },
+  {
+    "seed": 426,
+    "world": "switch",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      15
+    ],
+    "requests": 98,
+    "cost": 5803206,
+    "probes": 675,
+    "loss": 596.0323567099069
+  },
+  {
+    "seed": 426,
+    "world": "switch",
+    "arm": "local",
+    "changes": 15,
+    "first": [
+      15
+    ],
+    "requests": 97,
+    "cost": 5870426,
+    "probes": 690,
+    "loss": 581.4620190347614
+  },
+  {
+    "seed": 426,
+    "world": "switch",
+    "arm": "finite",
+    "changes": 32,
+    "first": [
+      15
+    ],
+    "requests": 99,
+    "cost": 5908834,
+    "probes": 686,
+    "loss": 582.5113870912757
+  },
+  {
+    "seed": 426,
+    "world": "switch",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      15
+    ],
+    "requests": 104,
+    "cost": 5824252,
+    "probes": 676,
+    "loss": 591.1523527689055
+  },
+  {
+    "seed": 426,
+    "world": "switch",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      15
+    ],
+    "requests": 98,
+    "cost": 5806206,
+    "probes": 675,
+    "loss": 596.0323567099069
+  },
+  {
+    "seed": 426,
+    "world": "rapid",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      15
+    ],
+    "requests": 92,
+    "cost": 5993582,
+    "probes": 719,
+    "loss": 577.7435781196392
+  },
+  {
+    "seed": 426,
+    "world": "rapid",
+    "arm": "local",
+    "changes": 31,
+    "first": [
+      15
+    ],
+    "requests": 82,
+    "cost": 6069602,
+    "probes": 731,
+    "loss": 578.6984542234201
+  },
+  {
+    "seed": 426,
+    "world": "rapid",
+    "arm": "finite",
+    "changes": 52,
+    "first": [
+      15
+    ],
+    "requests": 82,
+    "cost": 6167164,
+    "probes": 737,
+    "loss": 587.68528892522
+  },
+  {
+    "seed": 426,
+    "world": "rapid",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      15
+    ],
+    "requests": 75,
+    "cost": 6051446,
+    "probes": 739,
+    "loss": 578.1280237760494
+  },
+  {
+    "seed": 426,
+    "world": "rapid",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      15
+    ],
+    "requests": 92,
+    "cost": 5996582,
+    "probes": 719,
+    "loss": 577.7435781196392
+  },
+  {
+    "seed": 426,
+    "world": "abrupt",
+    "arm": "learn",
+    "changes": 0,
+    "first": [
+      15
+    ],
+    "requests": 93,
+    "cost": 5790364,
+    "probes": 666,
+    "loss": 597.3684301209414
+  },
+  {
+    "seed": 426,
+    "world": "abrupt",
+    "arm": "local",
+    "changes": 19,
+    "first": [
+      15
+    ],
+    "requests": 97,
+    "cost": 5898448,
+    "probes": 693,
+    "loss": 580.0749109583759
+  },
+  {
+    "seed": 426,
+    "world": "abrupt",
+    "arm": "finite",
+    "changes": 34,
+    "first": [
+      15
+    ],
+    "requests": 93,
+    "cost": 5954040,
+    "probes": 697,
+    "loss": 596.1034279729723
+  },
+  {
+    "seed": 426,
+    "world": "abrupt",
+    "arm": "content",
+    "changes": 0,
+    "first": [
+      15
+    ],
+    "requests": 99,
+    "cost": 5769510,
+    "probes": 660,
+    "loss": 596.824731694565
+  },
+  {
+    "seed": 426,
+    "world": "abrupt",
+    "arm": "opening",
+    "changes": 1,
+    "first": [
+      15
+    ],
+    "requests": 93,
+    "cost": 5793364,
+    "probes": 666,
+    "loss": 597.3684301209414
+  }
+]

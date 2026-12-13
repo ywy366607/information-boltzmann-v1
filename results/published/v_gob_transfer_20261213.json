@@ -1,0 +1,1658 @@
+[
+  {
+    "seed": 431,
+    "reverse": false,
+    "arm": "local",
+    "prefix": 2604409,
+    "cost": 2493844,
+    "probes": 279,
+    "nll": 82.94558871247192,
+    "inert": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 16,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 25,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": false,
+    "arm": "transfer",
+    "prefix": 2604409,
+    "cost": 2477844,
+    "probes": 279,
+    "nll": 82.94558871247192,
+    "inert": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": null,
+      "requests": 0,
+      "eligible": 17
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 25,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": false,
+    "arm": "random",
+    "prefix": 2604409,
+    "cost": 2493844,
+    "probes": 279,
+    "nll": 82.94558871247192,
+    "inert": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 16,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 25,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": false,
+    "arm": "refractory",
+    "prefix": 2604409,
+    "cost": 2493844,
+    "probes": 279,
+    "nll": 82.94558871247192,
+    "inert": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 16,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 25,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": false,
+    "arm": "fatigue",
+    "prefix": 2604409,
+    "cost": 2493844,
+    "probes": 279,
+    "nll": 82.94558871247192,
+    "inert": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 16,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 25,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": false,
+    "arm": "forced",
+    "prefix": 2604409,
+    "cost": 2493844,
+    "probes": 279,
+    "nll": 82.94558871247192,
+    "inert": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 16,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 25,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": true,
+    "arm": "local",
+    "prefix": 2604409,
+    "cost": 2521440,
+    "probes": 293,
+    "nll": 83.04229382657971,
+    "active": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": true,
+    "arm": "transfer",
+    "prefix": 2604409,
+    "cost": 2593552,
+    "probes": 315,
+    "nll": 83.69394837685192,
+    "active": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": null,
+      "requests": 0,
+      "eligible": 17
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": true,
+    "arm": "random",
+    "prefix": 2604409,
+    "cost": 2521440,
+    "probes": 293,
+    "nll": 83.04229382657971,
+    "active": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": true,
+    "arm": "refractory",
+    "prefix": 2604409,
+    "cost": 2521440,
+    "probes": 293,
+    "nll": 83.04229382657971,
+    "active": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": true,
+    "arm": "fatigue",
+    "prefix": 2604409,
+    "cost": 2521440,
+    "probes": 293,
+    "nll": 83.04229382657971,
+    "active": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": true,
+    "arm": "forced",
+    "prefix": 2604409,
+    "cost": 2521440,
+    "probes": 293,
+    "nll": 83.04229382657971,
+    "active": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": false,
+    "arm": "local",
+    "prefix": 2601564,
+    "cost": 2515188,
+    "probes": 289,
+    "nll": 81.62962821399496,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 6,
+      "requests": 4,
+      "eligible": 3
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": false,
+    "arm": "transfer",
+    "prefix": 2601564,
+    "cost": 2503698,
+    "probes": 289,
+    "nll": 81.62465944325572,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": null,
+      "requests": 0,
+      "eligible": 14
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": false,
+    "arm": "random",
+    "prefix": 2601564,
+    "cost": 2515188,
+    "probes": 289,
+    "nll": 81.62962821399496,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 6,
+      "requests": 4,
+      "eligible": 3
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": false,
+    "arm": "refractory",
+    "prefix": 2601564,
+    "cost": 2494744,
+    "probes": 282,
+    "nll": 81.649489591355,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 3,
+      "requests": 2,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": false,
+    "arm": "fatigue",
+    "prefix": 2601564,
+    "cost": 2494744,
+    "probes": 282,
+    "nll": 81.649489591355,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 3,
+      "requests": 2,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": false,
+    "arm": "forced",
+    "prefix": 2601564,
+    "cost": 2510358,
+    "probes": 289,
+    "nll": 81.62962821399496,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 2,
+      "requests": 3,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": true,
+    "arm": "local",
+    "prefix": 2601564,
+    "cost": 2508654,
+    "probes": 291,
+    "nll": 82.43035543120229,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 6,
+      "requests": 25,
+      "eligible": 3
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": true,
+    "arm": "transfer",
+    "prefix": 2601564,
+    "cost": 2628244,
+    "probes": 328,
+    "nll": 83.24522170316135,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": null,
+      "requests": 0,
+      "eligible": 14
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": true,
+    "arm": "random",
+    "prefix": 2601564,
+    "cost": 2508654,
+    "probes": 291,
+    "nll": 82.43035543120229,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 6,
+      "requests": 25,
+      "eligible": 3
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": true,
+    "arm": "refractory",
+    "prefix": 2601564,
+    "cost": 2532780,
+    "probes": 297,
+    "nll": 81.9368749874259,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 3,
+      "requests": 22,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": true,
+    "arm": "fatigue",
+    "prefix": 2601564,
+    "cost": 2532780,
+    "probes": 297,
+    "nll": 81.9368749874259,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 3,
+      "requests": 22,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": true,
+    "arm": "forced",
+    "prefix": 2601564,
+    "cost": 2509654,
+    "probes": 291,
+    "nll": 82.43035543120229,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 2,
+      "requests": 26,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": false,
+    "arm": "local",
+    "prefix": 2531963,
+    "cost": 2548166,
+    "probes": 298,
+    "nll": 79.65398412046876,
+    "inert": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 7,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 20,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": false,
+    "arm": "transfer",
+    "prefix": 2531963,
+    "cost": 2553076,
+    "probes": 303,
+    "nll": 79.85757175433959,
+    "inert": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": null,
+      "requests": 0,
+      "eligible": 14
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 20,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": false,
+    "arm": "random",
+    "prefix": 2531963,
+    "cost": 2548166,
+    "probes": 298,
+    "nll": 79.65398412046876,
+    "inert": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 7,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 20,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": false,
+    "arm": "refractory",
+    "prefix": 2531963,
+    "cost": 2548166,
+    "probes": 298,
+    "nll": 79.65398412046876,
+    "inert": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 7,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 20,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": false,
+    "arm": "fatigue",
+    "prefix": 2531963,
+    "cost": 2548166,
+    "probes": 298,
+    "nll": 79.65398412046876,
+    "inert": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 7,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 20,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": false,
+    "arm": "forced",
+    "prefix": 2531963,
+    "cost": 2562314,
+    "probes": 303,
+    "nll": 79.97504464791992,
+    "inert": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 7,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 8,
+      "requests": 12,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": true,
+    "arm": "local",
+    "prefix": 2531963,
+    "cost": 2528622,
+    "probes": 290,
+    "nll": 79.55566215997179,
+    "active": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 5,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": true,
+    "arm": "transfer",
+    "prefix": 2531963,
+    "cost": 2651930,
+    "probes": 329,
+    "nll": 80.59775843712391,
+    "active": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": null,
+      "requests": 0,
+      "eligible": 14
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 5,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": true,
+    "arm": "random",
+    "prefix": 2531963,
+    "cost": 2528622,
+    "probes": 290,
+    "nll": 79.55566215997179,
+    "active": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 5,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": true,
+    "arm": "refractory",
+    "prefix": 2531963,
+    "cost": 2528622,
+    "probes": 290,
+    "nll": 79.55566215997179,
+    "active": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 5,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": true,
+    "arm": "fatigue",
+    "prefix": 2531963,
+    "cost": 2528622,
+    "probes": 290,
+    "nll": 79.55566215997179,
+    "active": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 5,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": true,
+    "arm": "forced",
+    "prefix": 2531963,
+    "cost": 2528622,
+    "probes": 290,
+    "nll": 79.55566215997179,
+    "active": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 8,
+      "requests": 5,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": false,
+    "arm": "local",
+    "prefix": 2601681,
+    "cost": 2643484,
+    "probes": 331,
+    "nll": 81.81190121104906,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": null,
+      "requests": 0,
+      "eligible": 15
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": false,
+    "arm": "transfer",
+    "prefix": 2601681,
+    "cost": 2643484,
+    "probes": 331,
+    "nll": 81.81190121104906,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": null,
+      "requests": 0,
+      "eligible": 15
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": false,
+    "arm": "random",
+    "prefix": 2601681,
+    "cost": 2625006,
+    "probes": 324,
+    "nll": 81.71545696352507,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 25,
+      "requests": 6,
+      "eligible": 12
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": false,
+    "arm": "refractory",
+    "prefix": 2601681,
+    "cost": 2645940,
+    "probes": 331,
+    "nll": 81.87602111974269,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 5,
+      "requests": 1,
+      "eligible": 2
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": false,
+    "arm": "fatigue",
+    "prefix": 2601681,
+    "cost": 2641438,
+    "probes": 330,
+    "nll": 81.79923473435859,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 14,
+      "requests": 1,
+      "eligible": 7
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": false,
+    "arm": "forced",
+    "prefix": 2601681,
+    "cost": 2641302,
+    "probes": 330,
+    "nll": 81.72605302174212,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": true,
+    "arm": "local",
+    "prefix": 2601681,
+    "cost": 2543360,
+    "probes": 300,
+    "nll": 80.97023139663006,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": null,
+      "requests": 0,
+      "eligible": 15
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 22,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": true,
+    "arm": "transfer",
+    "prefix": 2601681,
+    "cost": 2543360,
+    "probes": 300,
+    "nll": 80.97023139663006,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": null,
+      "requests": 0,
+      "eligible": 15
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 22,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": true,
+    "arm": "random",
+    "prefix": 2601681,
+    "cost": 2551440,
+    "probes": 301,
+    "nll": 81.01605759172027,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 25,
+      "requests": 1,
+      "eligible": 12
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 22,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": true,
+    "arm": "refractory",
+    "prefix": 2601681,
+    "cost": 2551304,
+    "probes": 301,
+    "nll": 81.08959466190149,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 5,
+      "requests": 1,
+      "eligible": 2
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 22,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": true,
+    "arm": "fatigue",
+    "prefix": 2601681,
+    "cost": 2541212,
+    "probes": 299,
+    "nll": 80.95770876428422,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 14,
+      "requests": 1,
+      "eligible": 7
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 22,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": true,
+    "arm": "forced",
+    "prefix": 2601681,
+    "cost": 2541178,
+    "probes": 299,
+    "nll": 80.88037320971145,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 22,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": false,
+    "arm": "local",
+    "prefix": 2540952,
+    "cost": 2605290,
+    "probes": 317,
+    "nll": 86.12162893282289,
+    "inert": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 10,
+      "eligible": 3
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": null,
+      "requests": 0,
+      "eligible": 19
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": false,
+    "arm": "transfer",
+    "prefix": 2540952,
+    "cost": 2638838,
+    "probes": 323,
+    "nll": 86.11096453314106,
+    "inert": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 10,
+      "eligible": 3
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 3,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": false,
+    "arm": "random",
+    "prefix": 2540952,
+    "cost": 2603176,
+    "probes": 316,
+    "nll": 86.10759837388304,
+    "inert": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 10,
+      "eligible": 3
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 20,
+      "requests": 1,
+      "eligible": 13
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": false,
+    "arm": "refractory",
+    "prefix": 2540952,
+    "cost": 2630826,
+    "probes": 322,
+    "nll": 86.03618325632505,
+    "inert": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 5,
+      "requests": 7,
+      "eligible": 2
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 4,
+      "requests": 1,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": false,
+    "arm": "fatigue",
+    "prefix": 2540952,
+    "cost": 2602768,
+    "probes": 316,
+    "nll": 86.10255221902196,
+    "inert": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 10,
+      "eligible": 3
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 25,
+      "requests": 1,
+      "eligible": 16
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": false,
+    "arm": "forced",
+    "prefix": 2540952,
+    "cost": 2642508,
+    "probes": 329,
+    "nll": 86.22408206393935,
+    "inert": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 4,
+      "requests": 2,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 3,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": true,
+    "arm": "local",
+    "prefix": 2540952,
+    "cost": 2499458,
+    "probes": 290,
+    "nll": 85.49039754988357,
+    "active": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 23,
+      "eligible": 3
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": null,
+      "requests": 0,
+      "eligible": 19
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": true,
+    "arm": "transfer",
+    "prefix": 2540952,
+    "cost": 2507368,
+    "probes": 291,
+    "nll": 85.56155140319018,
+    "active": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 23,
+      "eligible": 3
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 3,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": true,
+    "arm": "random",
+    "prefix": 2540952,
+    "cost": 2497344,
+    "probes": 289,
+    "nll": 85.47622864743597,
+    "active": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 23,
+      "eligible": 3
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 20,
+      "requests": 1,
+      "eligible": 13
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": true,
+    "arm": "refractory",
+    "prefix": 2540952,
+    "cost": 2511094,
+    "probes": 292,
+    "nll": 85.62844363178887,
+    "active": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 5,
+      "requests": 21,
+      "eligible": 2
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 4,
+      "requests": 1,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": true,
+    "arm": "fatigue",
+    "prefix": 2540952,
+    "cost": 2507504,
+    "probes": 291,
+    "nll": 85.50043663378491,
+    "active": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 23,
+      "eligible": 3
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 25,
+      "requests": 1,
+      "eligible": 16
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": true,
+    "arm": "forced",
+    "prefix": 2540952,
+    "cost": 2508368,
+    "probes": 291,
+    "nll": 85.56155140319018,
+    "active": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 4,
+      "requests": 24,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 3,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": false,
+    "arm": "local",
+    "prefix": 2420935,
+    "cost": 2515108,
+    "probes": 288,
+    "nll": 85.72850622594335,
+    "active": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 6,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": false,
+    "arm": "transfer",
+    "prefix": 2420935,
+    "cost": 2515108,
+    "probes": 288,
+    "nll": 85.72850622594335,
+    "active": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 6,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": false,
+    "arm": "random",
+    "prefix": 2420935,
+    "cost": 2515108,
+    "probes": 288,
+    "nll": 85.72850622594335,
+    "active": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 6,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": false,
+    "arm": "refractory",
+    "prefix": 2420935,
+    "cost": 2515108,
+    "probes": 288,
+    "nll": 85.72850622594335,
+    "active": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 6,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": false,
+    "arm": "fatigue",
+    "prefix": 2420935,
+    "cost": 2515108,
+    "probes": 288,
+    "nll": 85.72850622594335,
+    "active": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 6,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": false,
+    "arm": "forced",
+    "prefix": 2420935,
+    "cost": 2516858,
+    "probes": 287,
+    "nll": 85.82760445332177,
+    "active": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 3,
+      "requests": 7,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": true,
+    "arm": "local",
+    "prefix": 2420935,
+    "cost": 2504162,
+    "probes": 284,
+    "nll": 84.45444678895473,
+    "inert": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 9,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 26,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": true,
+    "arm": "transfer",
+    "prefix": 2420935,
+    "cost": 2504162,
+    "probes": 284,
+    "nll": 84.45444678895473,
+    "inert": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 9,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 26,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": true,
+    "arm": "random",
+    "prefix": 2420935,
+    "cost": 2504162,
+    "probes": 284,
+    "nll": 84.45444678895473,
+    "inert": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 9,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 26,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": true,
+    "arm": "refractory",
+    "prefix": 2420935,
+    "cost": 2504162,
+    "probes": 284,
+    "nll": 84.45444678895473,
+    "inert": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 9,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 26,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": true,
+    "arm": "fatigue",
+    "prefix": 2420935,
+    "cost": 2504162,
+    "probes": 284,
+    "nll": 84.45444678895473,
+    "inert": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 9,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 26,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": true,
+    "arm": "forced",
+    "prefix": 2420935,
+    "cost": 2540608,
+    "probes": 294,
+    "nll": 84.80518251170477,
+    "inert": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 9,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 3,
+      "requests": 21,
+      "eligible": 1
+    }
+  }
+]

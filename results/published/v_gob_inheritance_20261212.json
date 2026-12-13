@@ -1,0 +1,696 @@
+{
+  "provenance": {
+    "v": {
+      "V21.20": {
+        "manifest": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/provenance.json",
+        "sha256": "f15001bbeafbc094e12b3b57ec3ceb16ea9cdf8496f79187834eecd4e7f13c72",
+        "inputs": [
+          {
+            "path": "research/v201_credit/algebra.py",
+            "expected": "61e3ab5d6fc7299e446825a22cc936382ac62337c9ba84c4ee81c685b4110c5e",
+            "located": "解压/V20.1/MengLi-V20.1-versioned-credit-delta/research/v201_credit/algebra.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v201_credit/native_v200.py",
+            "expected": "61673af4cebf2beab6226f5a0149a18f0a5fb09ff2d0dae12c76a8e94f3bd298",
+            "located": "解压/V20.1/MengLi-V20.1-versioned-credit-delta/research/v201_credit/native_v200.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v202_jet/jet.py",
+            "expected": "f959cbd5e0abcb5e825a4abcd978ca217934db648ad48010282a76b1686a94b2",
+            "located": "解压/V20.2/MengLi-V20.2-generative-jet-delta/research/v202_jet/jet.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v204_metabolism/metabolism.py",
+            "expected": "5cec280112a1fd0be1499d737f7893e634b6daef10465eda628ed6626f95a6a4",
+            "located": "解压/V20.4/MengLi-V20.4-credit-metabolism-delta/research/v204_metabolism/metabolism.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v210_relation/relation.py",
+            "expected": "ea3163339f97eff0a2334b467bb1a30385e2cc50dd4145540d8404fd490ca05e",
+            "located": "解压/V21.0/MengLi-V21.0-generative-viability-delta/research/v210_relation/relation.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2110_joint_body/joint.py",
+            "expected": "36ab9082b5469f625c93553efd1b4d22b62ef4a03d2df95eb00b1a413dfec606",
+            "located": "解压/V21.10/MengLi-V21.10-joint-body-witness-delta/research/v2110_joint_body/joint.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2111_objects/objects.py",
+            "expected": "68425c50144f94d79cddcc907346389c0fd8d6a4330ed3638b0588907d61317d",
+            "located": null,
+            "status": "missing"
+          },
+          {
+            "path": "research/v2112_relational/relational.py",
+            "expected": "b1f7d8cfa9a347d4d5fcd8d865241b10b08be8815208a102c3c24feb658f1773",
+            "located": "解压/V21.12/MengLi-V21.12-relational-native-body-delta/research/v2112_relational/relational.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2113_protected/protected.py",
+            "expected": "30e6c7172583ab95834d4d32407bd109e3a17219852868d13e3bc8e968907ccf",
+            "located": "解压/V21.13/MengLi-V21.13-protected-plasticity-delta/research/v2113_protected/protected.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2114_value_geometry/geometry.py",
+            "expected": "5a1a417643196d8814a5a94b7e87f8c8fcb3f82ea112d21c748994ff2cafc040",
+            "located": "解压/V21.14/MengLi-V21.14-value-geometry-delta/research/v2114_value_geometry/geometry.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2115_postuse/postuse.py",
+            "expected": "70d8bc4e91b63e7269feb64ef9464ec7e7606d9d6be7817ce53a7df1f3f019cc",
+            "located": "解压/V21.15/MengLi-V21.15-postuse-plasticity-delta/research/v2115_postuse/postuse.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2116_generation/generation.py",
+            "expected": "bc785a74a7b04f60f92e8c23a13bdc67ca1becdaf97fa58f04bc0d5c5dc25c50",
+            "located": "解压/V21.16/MengLi-V21.16-generation-credit-delta/research/v2116_generation/generation.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2117_discovery/discovery.py",
+            "expected": "cc2391e45d3f404a4bc2906ce0e022422f543c88fc9f5d98daabf1edea2ee4f5",
+            "located": "解压/V21.18/MengLi-V21.18-adaptation-regeneration-delta/research/v2117_discovery/discovery.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2118_adaptation/adapt.py",
+            "expected": "d7f8b86f592781ecc76f59856a92eec453640bf0dc115488d24db3896fc1c1d2",
+            "located": "解压/V21.18/MengLi-V21.18-adaptation-regeneration-delta/research/v2118_adaptation/adapt.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2118_adaptation/audit_adapt.py",
+            "expected": "ccbedb50c44ee4f4390bd5547e697621a31eb739ae9dfffba798b23cf95c9dee",
+            "located": "解压/V21.18/MengLi-V21.18-adaptation-regeneration-delta/research/v2118_adaptation/audit_adapt.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2118_adaptation/flows.json.gz",
+            "expected": "e6017e2f4a5fe340dd3f686bab11e2c9219bdbb29a37abf2e7718767ca698cd1",
+            "located": "解压/V21.18/MengLi-V21.18-adaptation-regeneration-delta/research/v2118_adaptation/flows.json.gz",
+            "status": "match"
+          },
+          {
+            "path": "research/v2118_adaptation/holdout.json.gz",
+            "expected": "ae579319d69c2f9c472991dcce6a763b43752d628c698586987e6b7fa25af28d",
+            "located": "解压/V21.18/MengLi-V21.18-adaptation-regeneration-delta/research/v2118_adaptation/holdout.json.gz",
+            "status": "match"
+          },
+          {
+            "path": "research/v213_unification/relation_growth.py",
+            "expected": "1b8d73070bc696fcd3d0d3fd752dfb598219bbae22edf72dd3113fe237355e05",
+            "located": "解压/V21.3/MengLi-V21.3-relation-unification-delta/research/v213_unification/relation_growth.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v214_joint/measure.py",
+            "expected": "6535e73d89e98e909501af27af4d041be75b536c4e1dab14b1180cc5e1c50243",
+            "located": "解压/V21.4/MengLi-V21.4-joint-measure-delta/research/v214_joint/measure.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v215_value/value.py",
+            "expected": "fb94f989b0032acf805a1f6abedee04ee049a800a6a1b83687166a0379e50f03",
+            "located": "解压/V21.5/MengLi-V21.5-constrained-value-delta-1/research/v215_value/value.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v218_synthesis/synthesis.py",
+            "expected": "473d21d1415ca0398a5386e5e600bcc30558bd25ea778f13d868ce77fdfea94b",
+            "located": "解压/V21.8/MengLi-V21.8-generative-refinement-delta/research/v218_synthesis/synthesis.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v219_closure/CROSSWALK.zh.md",
+            "expected": "48dae01accb6ad1b6b7bfd59bb014956b624a1b4e0b703f503a1956be5ddd1fb",
+            "located": "解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/CROSSWALK.zh.md",
+            "status": "match"
+          },
+          {
+            "path": "research/v219_closure/FINAL_CONTRACT.zh.md",
+            "expected": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+            "located": "解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/FINAL_CONTRACT.zh.md",
+            "status": "match"
+          }
+        ]
+      },
+      "V21.21": {
+        "manifest": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/provenance.json",
+        "sha256": "50947a9c01c6913fdf31f71365f08a91f2f9884bbd96c3dc77698af4a7a94962",
+        "inputs": [
+          {
+            "path": "research/v2120_assembly/assembly.py",
+            "expected": "60da515dd8a210410ce2fb7e9d008ddf81147e89fbcf8d9071a9a6529eb46284",
+            "located": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2120_assembly/flows.json.gz",
+            "expected": "30fe71b5a31fd70d7949714f8d0b6eaea0dfacdd7be1ac50d054d6b36b7559b7",
+            "located": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/flows.json.gz",
+            "status": "match"
+          },
+          {
+            "path": "research/v2120_assembly/provenance.json",
+            "expected": "f15001bbeafbc094e12b3b57ec3ceb16ea9cdf8496f79187834eecd4e7f13c72",
+            "located": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/provenance.json",
+            "status": "match"
+          },
+          {
+            "path": "research/v2120_assembly/test_assembly.py",
+            "expected": "ab4eed46e92578e611e10e063b276e4be333fcd968da02068b1c4218c0e45c02",
+            "located": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/test_assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2120_assembly/verify.py",
+            "expected": "e295b9522e19c2ff6682ba716502171598149b905e9151fb3ce2c9548903f3b1",
+            "located": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/verify.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2120_assembly/rank_certificate.py",
+            "expected": "2b5ca3822c1b3c606147739d833f76f2bd8f7b2fc3c2c4e7ecdffa2175c858aa",
+            "located": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/rank_certificate.py",
+            "status": "match"
+          }
+        ]
+      },
+      "V21.22": {
+        "manifest": "解压/V21.22/MengLi-V21.22-change-assembly-III-delta/research/v2122_change_assembly/provenance.json",
+        "sha256": "f6693d76ffc01fdfd3553068f6cbe81b2d87077e90afb996dd4fc92cff72e9e0",
+        "inputs": [
+          {
+            "path": "research/v2121_semantic_assembly/semantic_assembly.py",
+            "expected": "e75254b98c31154de16153661572121bac753aa924d9f7fc283a88c773a72340",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/semantic_assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2121_semantic_assembly/flows.json.gz",
+            "expected": "30fe71b5a31fd70d7949714f8d0b6eaea0dfacdd7be1ac50d054d6b36b7559b7",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/flows.json.gz",
+            "status": "match"
+          },
+          {
+            "path": "research/v2121_semantic_assembly/provenance.json",
+            "expected": "50947a9c01c6913fdf31f71365f08a91f2f9884bbd96c3dc77698af4a7a94962",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/provenance.json",
+            "status": "match"
+          },
+          {
+            "path": "research/v2121_semantic_assembly/verify.py",
+            "expected": "0720764a96523e72591af089f500f622990baf732821fd35c51d574167618a38",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/verify.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2121_semantic_assembly/test_semantic.py",
+            "expected": "2dc8ac7d6db7e1f02a31a760e380dac1a27011e4c54ea61d6b7801ea43a4e193",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/test_semantic.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2120_assembly/assembly.py",
+            "expected": "60da515dd8a210410ce2fb7e9d008ddf81147e89fbcf8d9071a9a6529eb46284",
+            "located": "解压/V21.20/MengLi-V21.20-unified-assembly-I-delta/research/v2120_assembly/assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v201_credit/algebra.py",
+            "expected": "61e3ab5d6fc7299e446825a22cc936382ac62337c9ba84c4ee81c685b4110c5e",
+            "located": "解压/V20.1/MengLi-V20.1-versioned-credit-delta/research/v201_credit/algebra.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v202_jet/jet.py",
+            "expected": "f959cbd5e0abcb5e825a4abcd978ca217934db648ad48010282a76b1686a94b2",
+            "located": "解压/V20.2/MengLi-V20.2-generative-jet-delta/research/v202_jet/jet.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v201_credit/native_v200.py",
+            "expected": "61673af4cebf2beab6226f5a0149a18f0a5fb09ff2d0dae12c76a8e94f3bd298",
+            "located": "解压/V20.1/MengLi-V20.1-versioned-credit-delta/research/v201_credit/native_v200.py",
+            "status": "match"
+          }
+        ]
+      },
+      "V21.23": {
+        "manifest": "解压/V21.23/MengLi-V21.23-spectral-assembly-IV-delta/research/v2123_spectral_assembly/provenance.json",
+        "sha256": "40cb78709e875e42a1a7cdfc8ddc4608d8fd2e9ac9c3440f658b30fff1caf2aa",
+        "inputs": [
+          {
+            "path": "research/v2122_change_assembly/change.py",
+            "expected": "4e31076255d6fb79ede79f3261bbe14860390156a27569b8d5a6e93f08f3f9b9",
+            "located": "解压/V21.22/MengLi-V21.22-change-assembly-III-delta/research/v2122_change_assembly/change.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2122_change_assembly/verify.py",
+            "expected": "a0efcb1aa170581c6243afb53816d1794a3409642475a109394101bb47d3c39b",
+            "located": "解压/V21.22/MengLi-V21.22-change-assembly-III-delta/research/v2122_change_assembly/verify.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2122_change_assembly/provenance.json",
+            "expected": "f6693d76ffc01fdfd3553068f6cbe81b2d87077e90afb996dd4fc92cff72e9e0",
+            "located": "解压/V21.22/MengLi-V21.22-change-assembly-III-delta/research/v2122_change_assembly/provenance.json",
+            "status": "match"
+          },
+          {
+            "path": "research/v2122_change_assembly/test_change.py",
+            "expected": "49310134dac31a7187e04ce7d0cd75b565d1089773d3f98775566e41257a0194",
+            "located": "解压/V21.22/MengLi-V21.22-change-assembly-III-delta/research/v2122_change_assembly/test_change.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2121_semantic_assembly/semantic_assembly.py",
+            "expected": "e75254b98c31154de16153661572121bac753aa924d9f7fc283a88c773a72340",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/semantic_assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2121_semantic_assembly/flows.json.gz",
+            "expected": "30fe71b5a31fd70d7949714f8d0b6eaea0dfacdd7be1ac50d054d6b36b7559b7",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/flows.json.gz",
+            "status": "match"
+          }
+        ]
+      },
+      "V21.24": {
+        "manifest": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/provenance.json",
+        "sha256": "eba03b39db970881845a926a6b69839240d8491429657f01f84dadd9c889b7a6",
+        "inputs": [
+          {
+            "path": "research/v2123_spectral_assembly/spectral_assembly.py",
+            "expected": "eb1cb34ac4ad7ebb989b7b12ddf223ba8527f4336b6603ef1ac349fbc6bd56c2",
+            "located": "解压/V21.23/MengLi-V21.23-spectral-assembly-IV-delta/research/v2123_spectral_assembly/spectral_assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2123_spectral_assembly/verify.py",
+            "expected": "59f4604981bda6d73f77b139b8bcbe41177c5344bc56848e85a94252d3306989",
+            "located": "解压/V21.23/MengLi-V21.23-spectral-assembly-IV-delta/research/v2123_spectral_assembly/verify.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2123_spectral_assembly/provenance.json",
+            "expected": "40cb78709e875e42a1a7cdfc8ddc4608d8fd2e9ac9c3440f658b30fff1caf2aa",
+            "located": "解压/V21.23/MengLi-V21.23-spectral-assembly-IV-delta/research/v2123_spectral_assembly/provenance.json",
+            "status": "match"
+          },
+          {
+            "path": "research/v2123_spectral_assembly/test_spectral_assembly.py",
+            "expected": "096d0d6bd5c13e1da54590a210893e48bbb68976506d83f2b5f04e45e37064d9",
+            "located": "解压/V21.23/MengLi-V21.23-spectral-assembly-IV-delta/research/v2123_spectral_assembly/test_spectral_assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2116_generation/generation.py",
+            "expected": "bc785a74a7b04f60f92e8c23a13bdc67ca1becdaf97fa58f04bc0d5c5dc25c50",
+            "located": "解压/V21.16/MengLi-V21.16-generation-credit-delta/research/v2116_generation/generation.py",
+            "status": "match"
+          }
+        ]
+      },
+      "V21.25": {
+        "manifest": "解压/V21.25/MengLi-V21.25-catalytic-economy-assembly-VI-delta/research/v2125_catalytic_assembly/provenance.json",
+        "sha256": "461880a2fe11edae82deb5cde2491f111175261cc80ae28841769920e382b764",
+        "inputs": [
+          {
+            "path": "research/v2124_credit_assembly/credit_assembly.py",
+            "expected": "d0d56c1700ef36da7be2f7861f46170755d23d31ae3f4631186beda6fd6d62bb",
+            "located": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/credit_assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2124_credit_assembly/audit_credit.py",
+            "expected": "52c89285cf6540b7dcce91e21f119d0391e0292869df747e67a84c9093326aa7",
+            "located": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/audit_credit.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2124_credit_assembly/verify.py",
+            "expected": "7081e3855330da178811113753307fd4050f96716b76a6eebbe47abc9f908d2d",
+            "located": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/verify.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2124_credit_assembly/provenance.json",
+            "expected": "eba03b39db970881845a926a6b69839240d8491429657f01f84dadd9c889b7a6",
+            "located": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/provenance.json",
+            "status": "match"
+          },
+          {
+            "path": "research/v2124_credit_assembly/test_credit.py",
+            "expected": "1109c37d3de9767038105424933281de3003488fdaa2b48e34acf48066b3c506",
+            "located": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/test_credit.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2121_semantic_assembly/semantic_assembly.py",
+            "expected": "e75254b98c31154de16153661572121bac753aa924d9f7fc283a88c773a72340",
+            "located": "解压/V21.21/MengLi-V21.21-semantic-assembly-II-delta/research/v2121_semantic_assembly/semantic_assembly.py",
+            "status": "match"
+          }
+        ]
+      },
+      "V21.27": {
+        "manifest": "解压/V21.27/MengLi-V21.27-common-economy-assembly-VIII-delta/research/v2127_common_economy/provenance.json",
+        "sha256": "5c42defc8099b429c039a774257c90e8e2cafd18cd79d480386b3a890d0a75b2",
+        "inputs": [
+          {
+            "path": "research/v218_synthesis/synthesis.py",
+            "expected": "473d21d1415ca0398a5386e5e600bcc30558bd25ea778f13d868ce77fdfea94b",
+            "located": "解压/V21.8/MengLi-V21.8-generative-refinement-delta/research/v218_synthesis/synthesis.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v218_synthesis/test_synthesis.py",
+            "expected": "92e9dc64867e318463b8911dea778f2fce77e97a6df991950b0eda37ed6585b9",
+            "located": "解压/V21.8/MengLi-V21.8-generative-refinement-delta/research/v218_synthesis/test_synthesis.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v218_synthesis/audit_synthesis.py",
+            "expected": "083465b160373c33b06b797bec0688e386cfc8ac136c99b55b6da3450b361913",
+            "located": "解压/V21.8/MengLi-V21.8-generative-refinement-delta/research/v218_synthesis/audit_synthesis.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v214_joint/measure.py",
+            "expected": "6535e73d89e98e909501af27af4d041be75b536c4e1dab14b1180cc5e1c50243",
+            "located": "解压/V21.4/MengLi-V21.4-joint-measure-delta/research/v214_joint/measure.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v213_unification/relation_growth.py",
+            "expected": "1b8d73070bc696fcd3d0d3fd752dfb598219bbae22edf72dd3113fe237355e05",
+            "located": "解压/V21.3/MengLi-V21.3-relation-unification-delta/research/v213_unification/relation_growth.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v215_value/value.py",
+            "expected": "fb94f989b0032acf805a1f6abedee04ee049a800a6a1b83687166a0379e50f03",
+            "located": "解压/V21.5/MengLi-V21.5-constrained-value-delta-1/research/v215_value/value.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v210_relation/relation.py",
+            "expected": "ea3163339f97eff0a2334b467bb1a30385e2cc50dd4145540d8404fd490ca05e",
+            "located": "解压/V21.0/MengLi-V21.0-generative-viability-delta/research/v210_relation/relation.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2126_organization_assembly/organization.py",
+            "expected": "4c65088cae8327c129a6ffcdfd0212c9a188bfba1fa1aaa4ece2f94efc99cadb",
+            "located": null,
+            "status": "missing"
+          },
+          {
+            "path": "research/v2126_organization_assembly/recovery.py",
+            "expected": "52ecbcb15d71de2f3150600c60ebcd4d7358abf0c822874f970a30de84d2ab87",
+            "located": null,
+            "status": "missing"
+          },
+          {
+            "path": "research/v219_closure/FINAL_CONTRACT.zh.md",
+            "expected": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+            "located": "解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/FINAL_CONTRACT.zh.md",
+            "status": "match"
+          }
+        ]
+      },
+      "V21.28": {
+        "manifest": "解压/V21.28/MengLi-V21.28-live-economy-assembly-IX-delta/research/v2128_live_economy/provenance.json",
+        "sha256": "e8b64003267cd1348e44f5029bd16790dcc83baaed2721f83485eeefbb536297",
+        "inputs": [
+          {
+            "path": "research/v2125_catalytic_assembly/catalytic.py",
+            "expected": "35205ac390a309b39ff810f9306fe7c0c5e9b527e83d44535e924b5d26bf26fc",
+            "located": "解压/V21.25/MengLi-V21.25-catalytic-economy-assembly-VI-delta/research/v2125_catalytic_assembly/catalytic.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2125_catalytic_assembly/economy.py",
+            "expected": "22c531f3c60ed4379ae6324f44d14b93e5bd8e46e27cfb52a9a2120542fd298a",
+            "located": "解压/V21.25/MengLi-V21.25-catalytic-economy-assembly-VI-delta/research/v2125_catalytic_assembly/economy.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2125_catalytic_assembly/verify.py",
+            "expected": "b76287ff40b4439aedbb5dfb99a74dae4f0f5292f72ee003964ceb5bc65050a4",
+            "located": "解压/V21.25/MengLi-V21.25-catalytic-economy-assembly-VI-delta/research/v2125_catalytic_assembly/verify.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2125_catalytic_assembly/provenance.json",
+            "expected": "461880a2fe11edae82deb5cde2491f111175261cc80ae28841769920e382b764",
+            "located": "解压/V21.25/MengLi-V21.25-catalytic-economy-assembly-VI-delta/research/v2125_catalytic_assembly/provenance.json",
+            "status": "match"
+          },
+          {
+            "path": "research/v2125_catalytic_assembly/test_catalytic.py",
+            "expected": "668a4d2691c228cefe7ea4052b78e8d15dfd036491ef6935f4237b661dedb6c9",
+            "located": "解压/V21.25/MengLi-V21.25-catalytic-economy-assembly-VI-delta/research/v2125_catalytic_assembly/test_catalytic.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2124_credit_assembly/credit_assembly.py",
+            "expected": "d0d56c1700ef36da7be2f7861f46170755d23d31ae3f4631186beda6fd6d62bb",
+            "located": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/credit_assembly.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v2124_credit_assembly/prior.json.gz",
+            "expected": "2dc3c9c5dfa956cfb234e6007dccbf336e0c84243f441dd80c0a6e68eb22b5d5",
+            "located": "合卷/V21.24-credit-assembly-V/research/v2124_credit_assembly/prior.json.gz",
+            "status": "match"
+          },
+          {
+            "path": "research/v2126_organization_assembly/organization.py",
+            "expected": "4c65088cae8327c129a6ffcdfd0212c9a188bfba1fa1aaa4ece2f94efc99cadb",
+            "located": null,
+            "status": "missing"
+          },
+          {
+            "path": "research/v2127_common_economy/common.py",
+            "expected": "e91ebef3b9d2983ad4b49229a5b7a368fb07e6ddca01500bf34d8d866b98c962",
+            "located": "解压/V21.27/MengLi-V21.27-common-economy-assembly-VIII-delta/research/v2127_common_economy/common.py",
+            "status": "match"
+          },
+          {
+            "path": "research/v219_closure/FINAL_CONTRACT.zh.md",
+            "expected": "730c595f03aeeba29a99bae5bb7b8983f4354100933ca23dc0f001a15d3273c4",
+            "located": "解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/FINAL_CONTRACT.zh.md",
+            "status": "match"
+          }
+        ]
+      }
+    },
+    "gob13": {
+      "inherited_files": 44,
+      "manifest": "62415a2bd1b8d84dceaa06a129fc0bcc54c93357b7db0d98272dd06d214cb0da"
+    }
+  },
+  "declared_v_inputs": {
+    "match": 71,
+    "missing": 4
+  },
+  "archived_balances": {
+    "source_hashes": {
+      "解压/V21.28/MengLi-V21.28-live-economy-assembly-IX-delta/research/v2128_live_economy/live.py": "980b81d9eb1b862168a858859086f5583a3016b640934d2a5d5e05e876efbcf1",
+      "解压/V21.18/MengLi-V21.18-adaptation-regeneration-delta/research/v2118_adaptation/adapt.py": "d7f8b86f592781ecc76f59856a92eec453640bf0dc115488d24db3896fc1c1d2",
+      "解压/V21.28/MengLi-V21.28-live-economy-assembly-IX-delta/research/v2128_live_economy/cold_21.json.gz": "84733ffc4ef2e086f76cd42f50521f0020195a88bfcb16247eb61cc9e4fd5622",
+      "解压/V21.28/MengLi-V21.28-live-economy-assembly-IX-delta/research/v2128_live_economy/shared_21.json.gz": "e5508a93735d29d2ebf87a2eee55347d5c25ba5dd369335db6df05b591893caf"
+    },
+    "fields": [
+      "t",
+      "x",
+      "y",
+      "g",
+      "tie",
+      "theta",
+      "after",
+      "scores",
+      "order",
+      "events",
+      "state",
+      "trace",
+      "basis"
+    ],
+    "unit": 1000,
+    "counts": {
+      "paired_tasks": 1416,
+      "paired_receipts": 2163,
+      "net_closing_difference_ticks": 459426,
+      "higher_closing": 1416,
+      "next_openings": 1410,
+      "both_refilled": 1410,
+      "different_next_cash": 0
+    }
+  },
+  "cross_audit": {
+    "python": "3.10.19",
+    "numpy": "2.2.6",
+    "comparison_exact_except_time": false,
+    "output_sha256": "eb40c61750a8145b01baacd3722c35cbd7ad71fd1bc24234049ab1b8d0660137",
+    "outbox_sha256": "2e1b66aedc4e77f20d4647b1edd991b2d99f558dc8089129424de52ad52d45cb",
+    "source_and_data": {
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/compact_plan.py": "c569a6b45ab9c1166a51661eed3d8199d9c426a29c0031d832b6a8b45370e121",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/confluence.py": "110f05e5cbc51fb85d0f8ae61a1ca10873203630428a8fbf8a737afd8d1af140",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/effects.py": "5ef56d2e1db0e4eb733da42dcbb648744fe31ea9f937c0a222c2697cc8095de6",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/fused.py": "e8d24e94bbe9d97bdb5e899381ca8970933a6bf6451adeee0fe4ff0815ffb5ec",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/higher.py": "8490b715c0f786a2913cd1c45453b33496622b31da80179e83428178472d91a5",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/algebra.py": "4e614055cc02728ebc749f5fa0d25f0bd8693b88638f8c97815573ec39611fd0",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/birth.py": "64a4410843753d6c4cddc214ac8f91918d6dc2e928c6425b8875647c9d143cf6",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/ecology.py": "340060f8ae1e0f5aa2cba60eca78ce65c8016791cb62c4d13e311fa255603f94",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/gob1_reference.py": "6f5f1b09c20c09d224d15c51e66231c95bf7fdc2ac373c03aef7482f280f6683",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/historical/probability_witness.py": "08b2aa5efe49a67df7d66fa0501cfbcb621d83ce57d627ad8473325c644ef234",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/joint.py": "0f0d0c2b99b55432a6698530ae8e111837b694d41eafd3594763d443484234a3",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/result_11.json": "3af9a9a9e93e8f038e9518297d0ed7a590a4457ee5e56275a1b3bad91116e1f7",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/result_22.json": "a852f352548f8c386c41cb618f7c7714cde4c386da33420e127913113ca832b8",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/result_33.json": "0c0e11bbfec2a7536fb579be36a58ad5c7860cd2cee62b0846f805cfdeea81ea",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/mismatch_second64.json.gz": "64428edec29f32c9ed07bf737ada8b7c8081809a16093c4e62ecb02018049b52",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/outside_second64.json.gz": "e8cb0a010e611a47292aecd79f1037185faedaad1877a3983f98a1389383d821",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/outside_word_second64.json.gz": "d37eb5d0fefd1e3c1a673f2bdf55d4f044e303ca4f6718b7edf4b03aa084fb1e",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/panel.py": "4991933d9665c1693998d9f60132b93a02e65181a5164b9c59fb3fdd88f3222e",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/reopen.py": "f1de606162bc11c57a7721762441c6b10866d0b1aa29b85d66b12aab2107f3b1",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/tree_witness.json": "0e79369660f7533725cce784df0368a22b248d27c9535b0800fae835a53be7b4",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/tree_witness.py": "94ea3c90769f1ef5685c0a44b18d41f939e56353e7e7c6327a3698ff8e6e0950",
+      "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/valid_second64.json.gz": "87904a70b2aa341d3d57049ba00045d7f82fd1a7206dc2fec161bc6bd7ebadf4",
+      "lean/纯粹数学模型/解压/V20.1/MengLi-V20.1-versioned-credit-delta/research/v201_credit/algebra.py": "61e3ab5d6fc7299e446825a22cc936382ac62337c9ba84c4ee81c685b4110c5e",
+      "lean/纯粹数学模型/解压/V20.1/MengLi-V20.1-versioned-credit-delta/research/v201_credit/native_v200.py": "61673af4cebf2beab6226f5a0149a18f0a5fb09ff2d0dae12c76a8e94f3bd298",
+      "lean/纯粹数学模型/解压/V21.0/MengLi-V21.0-generative-viability-delta/research/v210_relation/relation.py": "ea3163339f97eff0a2334b467bb1a30385e2cc50dd4145540d8404fd490ca05e",
+      "lean/纯粹数学模型/解压/V21.2/MengLi-V21.2-active-recovery-delta/research/v212_recovery/recovery.py": "16b183d95bbf5e63baa2b29be05b0cb2d4589957be71e278f5baf7f5d55e7794",
+      "lean/纯粹数学模型/解压/V21.2/MengLi-V21.2-active-recovery-delta/research/v212_recovery/summary.json": "43c4079a76585db2fbe9c9ded101654ac0cf179010c20edbfd6ff9fff63c347f",
+      "lean/纯粹数学模型/解压/V21.27/MengLi-V21.27-common-economy-assembly-VIII-delta/research/v2127_common_economy/common.py": "e91ebef3b9d2983ad4b49229a5b7a368fb07e6ddca01500bf34d8d866b98c962",
+      "lean/纯粹数学模型/解压/V21.27/MengLi-V21.27-common-economy-assembly-VIII-delta/research/v2127_common_economy/recovery.json": "c1046f6d1414c01a4e3cd7dc41cbaac4b4c1053fa2e0d0671d1fb6c97eadd314",
+      "lean/纯粹数学模型/解压/V21.27/MengLi-V21.27-common-economy-assembly-VIII-delta/research/v2127_common_economy/recovery_common.py": "6bad620d205e94a19be5ad5e6bfab89bceb44c5865b790594998967e8f5a7543",
+      "lean/纯粹数学模型/解压/V21.29/MengLi-V21.29-durable-living-boundary-delta/research/v2129_living_boundary/runtime.py": "1ba4d65ecef59659c45cef9d765b80877148a292b9dec251d56cd39fe6fe02d9",
+      "lean/纯粹数学模型/解压/V21.3/MengLi-V21.3-relation-unification-delta/research/v213_unification/relation_growth.py": "1b8d73070bc696fcd3d0d3fd752dfb598219bbae22edf72dd3113fe237355e05",
+      "lean/纯粹数学模型/解压/V21.4/MengLi-V21.4-joint-measure-delta/research/v214_joint/measure.py": "6535e73d89e98e909501af27af4d041be75b536c4e1dab14b1180cc5e1c50243",
+      "lean/纯粹数学模型/解压/V21.5/MengLi-V21.5-constrained-value-delta-1/research/v215_value/value.py": "fb94f989b0032acf805a1f6abedee04ee049a800a6a1b83687166a0379e50f03",
+      "lean/纯粹数学模型/解压/V21.8/MengLi-V21.8-generative-refinement-delta/research/v218_synthesis/synthesis.py": "473d21d1415ca0398a5386e5e600bcc30558bd25ea778f13d868ce77fdfea94b",
+      "lean/纯粹数学模型/解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/contract.py": "092495a5d33622084504f8a32ebfcdc85b57e1933e4ebffae1999b20a2b80ad8",
+      "scripts/witness/v_gob/audit.py": "0282745c070a9e3fd45f381a54ae1658cc6068e8b098bd1ca7b9ac52499a23af",
+      "scripts/witness/v_gob/conditional_effects.py": "d9046257ca1a54ecf5bcd4c564dcafcac4bbe6709e6ec141ad58acdb86ad605b",
+      "scripts/witness/v_gob/effect_crosswalk.py": "663522846262c6472235f28fbd231a5bcedce139924b0d8dc2f713aadd75658c",
+      "scripts/witness/v_gob/effect_edit_audit.py": "800a428e9178a4ece5e8bda2ec7dfb20faa4183c4125b13d911833d921556bed",
+      "scripts/witness/v_gob/effect_recovery_audit.py": "7a832318accd38d952f12bdbe378b2d7ae2f289f9817b7a278a416ab39c7d662",
+      "scripts/witness/v_gob/effect_replay.py": "4e02b86edc0bd18b9726d430f9a2ea13d68cc83ccce838ac2b02d78fdffe0601",
+      "scripts/witness/v_gob/effect_stream_audit.py": "6c564c919bd37a5c7aa26c5b2a6132a7d99042ffdb8f10504d604e3734258cb3",
+      "scripts/witness/v_gob/recurrence.py": "3ff88befd9e3b829e07c0ded6f1c15cd868ae036fca4de6b41467802520a0a51",
+      "scripts/witness/v_gob/walk_current.py": "9567db718ce300845b8c733e45722a336020bd991ece0a1bb58c3660e25ee74c"
+    },
+    "numeric_comparison": "Independent rerun, wall_seconds excluded, equal non-floating entries, absolute error < 1e-10 on every floating entry."
+  },
+  "regression_suites": {
+    "v212_recovery": {
+      "status": "pass",
+      "count": 8,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.2/MengLi-V21.2-active-recovery-delta/research/v212_recovery/test_recovery.py": "557cea485bd8eb2a6450bbb5c4ae8501153bbecf0cbb83ae4d490129fef1bd20"
+      }
+    },
+    "v214_joint": {
+      "status": "pass",
+      "count": 12,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.4/MengLi-V21.4-joint-measure-delta/research/v214_joint/test_joint.py": "59b529933cde1373b663673a535ea29047002a0b34c70f90ffb93d5744d63cd6"
+      }
+    },
+    "v215_value": {
+      "status": "pass",
+      "count": 8,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.5/MengLi-V21.5-constrained-value-delta-1/research/v215_value/test_value.py": "5d8e29681bfe5929cfc7adb66ff0ae35dcc9418168f4df18bdda470b5ce3f19a"
+      }
+    },
+    "v219_closure": {
+      "status": "pass",
+      "count": 8,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/test_contract.py": "483781ea0b2895c7a67490ddb3b9290034ac75ffc3f9bbbb31dda4203d72fe27"
+      }
+    },
+    "v2127_common_economy": {
+      "status": "pass",
+      "count": 6,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.27/MengLi-V21.27-common-economy-assembly-VIII-delta/research/v2127_common_economy/test_common.py": "685620f505b813eabaab07f5de750a2314802764d739421db827c3b9caac61a0"
+      }
+    },
+    "GOB-13": {
+      "status": "pass",
+      "count": 40,
+      "tests": {
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/test_compact_plan.py": "3410c3b6317cf2e6abdcad9cebbe59ad378cd1906c5aeb4f1d79a805b7378938",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/test_confluence.py": "5ac8850ea2a492eb4a0dff712b866f17cfff18ef017e5863ffb79738c5bb8213",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/test_effects.py": "319320501f925483d94857f226bf62a2d6463aec65a15d84a8d8bfa8bcbfe92a",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/test_higher.py": "809ee2168fd7d6b93689eb1849c3b4a6546a60b17a88c13aab609cb4d0a0a10b",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/test_paid_organization.py": "b3519f4f7a89649ab803f772549cb4568542fab08a8dd009d1750ce0d4b9c32f",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/test_panel.py": "69d04ea8291e794a870d5e206d1245e24aa3c0bea79550ae33dd8505f2f2e386",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/test_reopen.py": "9bed0c78a3ada18574567cb5f84ad7c696155746514d4abc895bd43e163cffe8"
+      }
+    },
+    "GOB-13/inherited": {
+      "status": "pass",
+      "count": 39,
+      "tests": {
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/test_algebra.py": "c484cbf74e0ccd506d83e38d1fb989552446ecbce03b10ad24fbe92df3462296",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/test_birth.py": "31e011757a7e51f42c49b722cab742d65ef721ed055d7a5dd1deee463f0dcf6d",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/test_ecology.py": "f010f01ec60c570eefdaf3800d0eb605441ef190248dd189fa44d7e4e649c1e1",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/test_gob1_reference.py": "62dea882f58d4a7165e06aae1b3dd8f8f56c8a6412050f4458d499bb4ae66bf4",
+        "lean/纯粹数学模型/合卷/GOB-13-dual-effect-confluence/inherited/test_joint.py": "03ad70e75ffc3f3a7589d43fd79464f1ffec2fc32925ebe089d3a84b53b38eae"
+      }
+    },
+    "v217_live": {
+      "status": "pass",
+      "count": 5,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.7/MengLi-V21.7-paid-refinement-delta/research/v217_live/test_live.py": "bc92ad30187aea3bb60aebc8f91dd239bc5cf6caecaaa742d5769b11e1e63f93"
+      }
+    },
+    "v2128_live_economy": {
+      "status": "blocked_at_import",
+      "count": 0,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.28/MengLi-V21.28-live-economy-assembly-IX-delta/research/v2128_live_economy/test_live.py": "1ecf1428aace22e0cfba688f6f2880b403cf6733fa2c67135db686904cafb558"
+      },
+      "last_error": "ModuleNotFoundError: No module named 'objects'",
+      "expected_file": "research/v2111_objects/objects.py"
+    },
+    "v2129_living_boundary": {
+      "status": "pass",
+      "count": 6,
+      "tests": {
+        "lean/纯粹数学模型/解压/V21.29/MengLi-V21.29-durable-living-boundary-delta/research/v2129_living_boundary/test_runtime.py": "8a8e062c64b44928097088582a29e2b552b55da19b2cb4e6fcddef0307294f23"
+      }
+    }
+  },
+  "passed_historical": 132,
+  "additional_files": {
+    "lean/纯粹数学模型/补充原件/V21.19/MengLi-research-inheritance.md": "fda802a1451177c426e6e58cf910214768d2bc0402e8875eca13b7021c57117d",
+    "scripts/witness/v_gob/inheritance.py": "ab1510d4ae0a615a5c8d5208c6c03f55af685f8bf3dff8a8038a97d4579cb664",
+    "tests/test_v_gob_unification.py": "8f47f30c4fec0147a95d474f449cd7b3f0aa48f168c9bded94cc642430d420ea",
+    "lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V2_ChangeRecursionBridge.lean": "710bca85fbdc64e8893ae7d073f6b439cefeefbbba087d57daa8cff6a8ff70fc",
+    "lean/CGBAxioms/lean-toolchain": "d581a24b57a4ae9e0b2132ca8ac7cc3ac336a9fc2751fe6b29414e2d434d54c4",
+    "lean/CGBAxioms/lake-manifest.json": "5b6e4e0d305ca50266c032a823861f1e3de411bc52114f9a98d80d3629899cea",
+    "lean/CGBAxioms/reviews/EditableObservation.lean": "8219af0e82880599a37027422d79ca1d6cfdf37c9e9f03f20a97ba3b9b46ef84",
+    "lean/CGBAxioms/reviews/ConditionalEffectMemory.lean": "80bdd8525782c1d81f6b322786a0415cec884ec8859d705b612aee2eaf77f209",
+    "lean/CGBAxioms/reviews/WalkCurrent.lean": "92cd2f7cab4bab4f2926d41a65342c3d5b958ce17e986109d6830c9f64e506f2"
+  }
+}

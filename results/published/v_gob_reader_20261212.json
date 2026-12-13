@@ -1,0 +1,1571 @@
+{
+  "reserve": [
+    20523,
+    19843,
+    18557,
+    18149
+  ],
+  "intervals": [
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      3,
+      8
+    ]
+  ],
+  "calibration": [
+    {
+      "cap": 28,
+      "seed": 0,
+      "tasks": 232,
+      "max_error": 5.773159728050814e-15
+    },
+    {
+      "cap": 28,
+      "seed": 1,
+      "tasks": 235,
+      "max_error": 9.325873406851315e-15
+    },
+    {
+      "cap": 28,
+      "seed": 2,
+      "tasks": 256,
+      "max_error": 7.993605777301127e-15
+    },
+    {
+      "cap": 28,
+      "seed": 100,
+      "tasks": 222,
+      "max_error": 1.4710455076283324e-14
+    },
+    {
+      "cap": 28,
+      "seed": 101,
+      "tasks": 249,
+      "max_error": 3.674838211509268e-14
+    },
+    {
+      "cap": 28,
+      "seed": 102,
+      "tasks": 222,
+      "max_error": 6.616929226765933e-14
+    },
+    {
+      "cap": 22,
+      "seed": 0,
+      "tasks": 232,
+      "max_error": 4.440892098500626e-16
+    },
+    {
+      "cap": 22,
+      "seed": 1,
+      "tasks": 235,
+      "max_error": 2.220446049250313e-16
+    },
+    {
+      "cap": 22,
+      "seed": 2,
+      "tasks": 256,
+      "max_error": 1.1102230246251565e-16
+    },
+    {
+      "cap": 22,
+      "seed": 100,
+      "tasks": 222,
+      "max_error": 1.1102230246251565e-16
+    },
+    {
+      "cap": 22,
+      "seed": 101,
+      "tasks": 249,
+      "max_error": 1.6653345369377348e-16
+    },
+    {
+      "cap": 22,
+      "seed": 102,
+      "tasks": 222,
+      "max_error": 5.551115123125783e-17
+    }
+  ],
+  "flows": [
+    {
+      "seed": 0,
+      "totals": {
+        "old": {
+          "loss": 129.03136027316108,
+          "probes": 335,
+          "bill": 2761791,
+          "min_wallet": 1622,
+          "refresh": 0,
+          "shadow": 156,
+          "added": 0,
+          "update": 232
+        },
+        "unread": {
+          "loss": 129.03136027316108,
+          "probes": 335,
+          "bill": 2835917,
+          "min_wallet": 1486,
+          "refresh": 0,
+          "shadow": 209,
+          "added": 53,
+          "update": 232
+        },
+        "norm": {
+          "loss": 129.10810517897573,
+          "probes": 335,
+          "bill": 2766846,
+          "min_wallet": 1622,
+          "refresh": 58,
+          "shadow": 118,
+          "added": 0,
+          "update": 232
+        },
+        "reader": {
+          "loss": 129.10842226138973,
+          "probes": 335,
+          "bill": 2766846,
+          "min_wallet": 1622,
+          "refresh": 58,
+          "shadow": 118,
+          "added": 0,
+          "update": 232
+        },
+        "reuse": {
+          "loss": 129.10842226138973,
+          "probes": 335,
+          "bill": 2766846,
+          "min_wallet": 1622,
+          "refresh": 58,
+          "shadow": 118,
+          "added": 0,
+          "update": 232
+        },
+        "cut": {
+          "loss": 129.10842226138973,
+          "probes": 335,
+          "bill": 2824184,
+          "min_wallet": 1486,
+          "refresh": 58,
+          "shadow": 159,
+          "added": 41,
+          "update": 232
+        },
+        "both": {
+          "loss": 129.10847387883908,
+          "probes": 335,
+          "bill": 2824184,
+          "min_wallet": 1486,
+          "refresh": 58,
+          "shadow": 159,
+          "added": 41,
+          "update": 232
+        }
+      },
+      "changes": {
+        "unread/old": {
+          "credit": [
+            227,
+            [
+              5
+            ]
+          ],
+          "basis": [
+            0,
+            []
+          ],
+          "after": [
+            0,
+            []
+          ],
+          "scores": [
+            0,
+            []
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "reader/norm": {
+          "credit": [
+            221,
+            [
+              11
+            ]
+          ],
+          "basis": [
+            224,
+            [
+              8
+            ]
+          ],
+          "after": [
+            224,
+            [
+              8
+            ]
+          ],
+          "scores": [
+            222,
+            [
+              10
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/cut": {
+          "credit": [
+            227,
+            [
+              5
+            ]
+          ],
+          "basis": [
+            224,
+            [
+              8
+            ]
+          ],
+          "after": [
+            224,
+            [
+              8
+            ]
+          ],
+          "scores": [
+            221,
+            [
+              10
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/old": {
+          "credit": [
+            230,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            232,
+            [
+              0
+            ]
+          ],
+          "after": [
+            231,
+            [
+              1
+            ]
+          ],
+          "scores": [
+            230,
+            [
+              2
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/reuse": {
+          "credit": [
+            227,
+            [
+              5
+            ]
+          ],
+          "basis": [
+            224,
+            [
+              8
+            ]
+          ],
+          "after": [
+            224,
+            [
+              8
+            ]
+          ],
+          "scores": [
+            221,
+            [
+              10
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "totals": {
+        "old": {
+          "loss": 141.99284347386498,
+          "probes": 345,
+          "bill": 2824449,
+          "min_wallet": 1622,
+          "refresh": 0,
+          "shadow": 157,
+          "added": 0,
+          "update": 235
+        },
+        "unread": {
+          "loss": 141.99284347386498,
+          "probes": 345,
+          "bill": 2901394,
+          "min_wallet": 1486,
+          "refresh": 0,
+          "shadow": 212,
+          "added": 55,
+          "update": 235
+        },
+        "norm": {
+          "loss": 141.95768265852618,
+          "probes": 344,
+          "bill": 2824019,
+          "min_wallet": 1021,
+          "refresh": 59,
+          "shadow": 118,
+          "added": 0,
+          "update": 235
+        },
+        "reader": {
+          "loss": 141.9575418238814,
+          "probes": 344,
+          "bill": 2824019,
+          "min_wallet": 1021,
+          "refresh": 59,
+          "shadow": 118,
+          "added": 0,
+          "update": 235
+        },
+        "reuse": {
+          "loss": 141.9575418238814,
+          "probes": 344,
+          "bill": 2824019,
+          "min_wallet": 1021,
+          "refresh": 59,
+          "shadow": 118,
+          "added": 0,
+          "update": 235
+        },
+        "cut": {
+          "loss": 141.9575418238814,
+          "probes": 344,
+          "bill": 2881378,
+          "min_wallet": 1021,
+          "refresh": 59,
+          "shadow": 159,
+          "added": 41,
+          "update": 235
+        },
+        "both": {
+          "loss": 141.95834725479574,
+          "probes": 344,
+          "bill": 2881378,
+          "min_wallet": 1021,
+          "refresh": 59,
+          "shadow": 159,
+          "added": 41,
+          "update": 235
+        }
+      },
+      "changes": {
+        "unread/old": {
+          "credit": [
+            193,
+            [
+              42
+            ]
+          ],
+          "basis": [
+            0,
+            []
+          ],
+          "after": [
+            0,
+            []
+          ],
+          "scores": [
+            0,
+            []
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "reader/norm": {
+          "credit": [
+            228,
+            [
+              7
+            ]
+          ],
+          "basis": [
+            231,
+            [
+              4
+            ]
+          ],
+          "after": [
+            231,
+            [
+              4
+            ]
+          ],
+          "scores": [
+            230,
+            [
+              5
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/cut": {
+          "credit": [
+            193,
+            [
+              42
+            ]
+          ],
+          "basis": [
+            191,
+            [
+              44
+            ]
+          ],
+          "after": [
+            191,
+            [
+              44
+            ]
+          ],
+          "scores": [
+            190,
+            [
+              45
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/old": {
+          "credit": [
+            232,
+            [
+              3
+            ]
+          ],
+          "basis": [
+            235,
+            [
+              0
+            ]
+          ],
+          "after": [
+            234,
+            [
+              1
+            ]
+          ],
+          "scores": [
+            233,
+            [
+              2
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            1,
+            [
+              142
+            ]
+          ]
+        },
+        "both/reuse": {
+          "credit": [
+            193,
+            [
+              42
+            ]
+          ],
+          "basis": [
+            191,
+            [
+              44
+            ]
+          ],
+          "after": [
+            191,
+            [
+              44
+            ]
+          ],
+          "scores": [
+            190,
+            [
+              45
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "totals": {
+        "old": {
+          "loss": 144.88630512124152,
+          "probes": 383,
+          "bill": 3125492,
+          "min_wallet": 1622,
+          "refresh": 0,
+          "shadow": 174,
+          "added": 0,
+          "update": 256
+        },
+        "unread": {
+          "loss": 144.88630512124152,
+          "probes": 383,
+          "bill": 3198142,
+          "min_wallet": 1486,
+          "refresh": 0,
+          "shadow": 226,
+          "added": 52,
+          "update": 256
+        },
+        "norm": {
+          "loss": 145.29261909393102,
+          "probes": 383,
+          "bill": 3133987,
+          "min_wallet": 1622,
+          "refresh": 64,
+          "shadow": 135,
+          "added": 0,
+          "update": 255
+        },
+        "reader": {
+          "loss": 145.35006515432718,
+          "probes": 383,
+          "bill": 3133987,
+          "min_wallet": 1622,
+          "refresh": 64,
+          "shadow": 135,
+          "added": 0,
+          "update": 255
+        },
+        "reuse": {
+          "loss": 145.35041206774594,
+          "probes": 383,
+          "bill": 3135288,
+          "min_wallet": 1622,
+          "refresh": 64,
+          "shadow": 136,
+          "added": 1,
+          "update": 255
+        },
+        "cut": {
+          "loss": 145.35006515432718,
+          "probes": 383,
+          "bill": 3184253,
+          "min_wallet": 1486,
+          "refresh": 64,
+          "shadow": 171,
+          "added": 36,
+          "update": 255
+        },
+        "both": {
+          "loss": 145.34350080857362,
+          "probes": 383,
+          "bill": 3184253,
+          "min_wallet": 1486,
+          "refresh": 64,
+          "shadow": 171,
+          "added": 36,
+          "update": 255
+        }
+      },
+      "changes": {
+        "unread/old": {
+          "credit": [
+            254,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            0,
+            []
+          ],
+          "after": [
+            0,
+            []
+          ],
+          "scores": [
+            0,
+            []
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "reader/norm": {
+          "credit": [
+            247,
+            [
+              9
+            ]
+          ],
+          "basis": [
+            248,
+            [
+              8
+            ]
+          ],
+          "after": [
+            248,
+            [
+              8
+            ]
+          ],
+          "scores": [
+            247,
+            [
+              9
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/cut": {
+          "credit": [
+            254,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            252,
+            [
+              4
+            ]
+          ],
+          "after": [
+            252,
+            [
+              4
+            ]
+          ],
+          "scores": [
+            251,
+            [
+              5
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/old": {
+          "credit": [
+            254,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            256,
+            [
+              0
+            ]
+          ],
+          "after": [
+            255,
+            [
+              1
+            ]
+          ],
+          "scores": [
+            254,
+            [
+              2
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/reuse": {
+          "credit": [
+            210,
+            [
+              46
+            ]
+          ],
+          "basis": [
+            208,
+            [
+              48
+            ]
+          ],
+          "after": [
+            208,
+            [
+              48
+            ]
+          ],
+          "scores": [
+            207,
+            [
+              49
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        }
+      }
+    },
+    {
+      "seed": 100,
+      "totals": {
+        "old": {
+          "loss": 179.47295878663095,
+          "probes": 377,
+          "bill": 2908328,
+          "min_wallet": 1622,
+          "refresh": 0,
+          "shadow": 116,
+          "added": 0,
+          "update": 222
+        },
+        "unread": {
+          "loss": 179.47295878663095,
+          "probes": 377,
+          "bill": 3008958,
+          "min_wallet": 1486,
+          "refresh": 0,
+          "shadow": 188,
+          "added": 72,
+          "update": 222
+        },
+        "norm": {
+          "loss": 179.76303933391765,
+          "probes": 378,
+          "bill": 2931589,
+          "min_wallet": 1622,
+          "refresh": 56,
+          "shadow": 89,
+          "added": 0,
+          "update": 222
+        },
+        "reader": {
+          "loss": 179.7848547036725,
+          "probes": 378,
+          "bill": 2931589,
+          "min_wallet": 1622,
+          "refresh": 56,
+          "shadow": 89,
+          "added": 0,
+          "update": 222
+        },
+        "reuse": {
+          "loss": 179.78498016104268,
+          "probes": 378,
+          "bill": 2935688,
+          "min_wallet": 1588,
+          "refresh": 56,
+          "shadow": 92,
+          "added": 3,
+          "update": 222
+        },
+        "cut": {
+          "loss": 179.7848547036725,
+          "probes": 378,
+          "bill": 3002840,
+          "min_wallet": 1486,
+          "refresh": 56,
+          "shadow": 140,
+          "added": 51,
+          "update": 222
+        },
+        "both": {
+          "loss": 179.7885650709154,
+          "probes": 376,
+          "bill": 2992476,
+          "min_wallet": 1486,
+          "refresh": 56,
+          "shadow": 140,
+          "added": 49,
+          "update": 222
+        }
+      },
+      "changes": {
+        "unread/old": {
+          "credit": [
+            220,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            0,
+            []
+          ],
+          "after": [
+            0,
+            []
+          ],
+          "scores": [
+            0,
+            []
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "reader/norm": {
+          "credit": [
+            211,
+            [
+              11
+            ]
+          ],
+          "basis": [
+            214,
+            [
+              8
+            ]
+          ],
+          "after": [
+            214,
+            [
+              8
+            ]
+          ],
+          "scores": [
+            213,
+            [
+              9
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/cut": {
+          "credit": [
+            220,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            218,
+            [
+              4
+            ]
+          ],
+          "after": [
+            218,
+            [
+              4
+            ]
+          ],
+          "scores": [
+            217,
+            [
+              5
+            ]
+          ],
+          "c": [
+            1,
+            [
+              137
+            ]
+          ],
+          "events": [
+            1,
+            [
+              137
+            ]
+          ]
+        },
+        "both/old": {
+          "credit": [
+            220,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            222,
+            [
+              0
+            ]
+          ],
+          "after": [
+            221,
+            [
+              1
+            ]
+          ],
+          "scores": [
+            220,
+            [
+              2
+            ]
+          ],
+          "c": [
+            1,
+            [
+              177
+            ]
+          ],
+          "events": [
+            1,
+            [
+              137
+            ]
+          ]
+        },
+        "both/reuse": {
+          "credit": [
+            217,
+            [
+              5
+            ]
+          ],
+          "basis": [
+            214,
+            [
+              8
+            ]
+          ],
+          "after": [
+            214,
+            [
+              8
+            ]
+          ],
+          "scores": [
+            213,
+            [
+              9
+            ]
+          ],
+          "c": [
+            1,
+            [
+              137
+            ]
+          ],
+          "events": [
+            1,
+            [
+              137
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "seed": 101,
+      "totals": {
+        "old": {
+          "loss": 160.55062870764496,
+          "probes": 367,
+          "bill": 3007435,
+          "min_wallet": 1622,
+          "refresh": 0,
+          "shadow": 157,
+          "added": 0,
+          "update": 249
+        },
+        "unread": {
+          "loss": 160.55062870764496,
+          "probes": 367,
+          "bill": 3075888,
+          "min_wallet": 1486,
+          "refresh": 0,
+          "shadow": 206,
+          "added": 49,
+          "update": 249
+        },
+        "norm": {
+          "loss": 160.4666888308335,
+          "probes": 367,
+          "bill": 3011838,
+          "min_wallet": 1106,
+          "refresh": 63,
+          "shadow": 114,
+          "added": 0,
+          "update": 248
+        },
+        "reader": {
+          "loss": 160.39438298359593,
+          "probes": 367,
+          "bill": 3011838,
+          "min_wallet": 1106,
+          "refresh": 63,
+          "shadow": 114,
+          "added": 0,
+          "update": 248
+        },
+        "reuse": {
+          "loss": 160.39438298359593,
+          "probes": 367,
+          "bill": 3011838,
+          "min_wallet": 1106,
+          "refresh": 63,
+          "shadow": 114,
+          "added": 0,
+          "update": 248
+        },
+        "cut": {
+          "loss": 160.39438298359593,
+          "probes": 367,
+          "bill": 3063601,
+          "min_wallet": 1106,
+          "refresh": 63,
+          "shadow": 151,
+          "added": 37,
+          "update": 248
+        },
+        "both": {
+          "loss": 160.3935130444203,
+          "probes": 367,
+          "bill": 3063601,
+          "min_wallet": 1106,
+          "refresh": 63,
+          "shadow": 151,
+          "added": 37,
+          "update": 248
+        }
+      },
+      "changes": {
+        "unread/old": {
+          "credit": [
+            245,
+            [
+              4
+            ]
+          ],
+          "basis": [
+            0,
+            []
+          ],
+          "after": [
+            0,
+            []
+          ],
+          "scores": [
+            0,
+            []
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "reader/norm": {
+          "credit": [
+            243,
+            [
+              6
+            ]
+          ],
+          "basis": [
+            245,
+            [
+              4
+            ]
+          ],
+          "after": [
+            245,
+            [
+              4
+            ]
+          ],
+          "scores": [
+            244,
+            [
+              5
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/cut": {
+          "credit": [
+            230,
+            [
+              19
+            ]
+          ],
+          "basis": [
+            229,
+            [
+              20
+            ]
+          ],
+          "after": [
+            229,
+            [
+              20
+            ]
+          ],
+          "scores": [
+            228,
+            [
+              21
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/old": {
+          "credit": [
+            246,
+            [
+              3
+            ]
+          ],
+          "basis": [
+            249,
+            [
+              0
+            ]
+          ],
+          "after": [
+            248,
+            [
+              1
+            ]
+          ],
+          "scores": [
+            247,
+            [
+              2
+            ]
+          ],
+          "c": [
+            2,
+            [
+              12
+            ]
+          ],
+          "events": [
+            2,
+            [
+              12
+            ]
+          ]
+        },
+        "both/reuse": {
+          "credit": [
+            230,
+            [
+              19
+            ]
+          ],
+          "basis": [
+            229,
+            [
+              20
+            ]
+          ],
+          "after": [
+            229,
+            [
+              20
+            ]
+          ],
+          "scores": [
+            228,
+            [
+              21
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        }
+      }
+    },
+    {
+      "seed": 102,
+      "totals": {
+        "old": {
+          "loss": 159.1800941287421,
+          "probes": 351,
+          "bill": 2789755,
+          "min_wallet": 1622,
+          "refresh": 0,
+          "shadow": 123,
+          "added": 0,
+          "update": 222
+        },
+        "unread": {
+          "loss": 159.1800941287421,
+          "probes": 351,
+          "bill": 2868057,
+          "min_wallet": 1486,
+          "refresh": 0,
+          "shadow": 179,
+          "added": 56,
+          "update": 222
+        },
+        "norm": {
+          "loss": 159.64150021327902,
+          "probes": 352,
+          "bill": 2804008,
+          "min_wallet": 1055,
+          "refresh": 56,
+          "shadow": 90,
+          "added": 0,
+          "update": 220
+        },
+        "reader": {
+          "loss": 159.53006235900605,
+          "probes": 352,
+          "bill": 2804008,
+          "min_wallet": 1055,
+          "refresh": 56,
+          "shadow": 90,
+          "added": 0,
+          "update": 220
+        },
+        "reuse": {
+          "loss": 159.53006235900605,
+          "probes": 352,
+          "bill": 2804008,
+          "min_wallet": 1055,
+          "refresh": 56,
+          "shadow": 90,
+          "added": 0,
+          "update": 220
+        },
+        "cut": {
+          "loss": 159.53006235900605,
+          "probes": 352,
+          "bill": 2862724,
+          "min_wallet": 1055,
+          "refresh": 56,
+          "shadow": 132,
+          "added": 42,
+          "update": 220
+        },
+        "both": {
+          "loss": 160.03922500557215,
+          "probes": 351,
+          "bill": 2856007,
+          "min_wallet": 1055,
+          "refresh": 56,
+          "shadow": 131,
+          "added": 41,
+          "update": 220
+        }
+      },
+      "changes": {
+        "unread/old": {
+          "credit": [
+            219,
+            [
+              3
+            ]
+          ],
+          "basis": [
+            0,
+            []
+          ],
+          "after": [
+            0,
+            []
+          ],
+          "scores": [
+            0,
+            []
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "reader/norm": {
+          "credit": [
+            217,
+            [
+              5
+            ]
+          ],
+          "basis": [
+            218,
+            [
+              4
+            ]
+          ],
+          "after": [
+            218,
+            [
+              4
+            ]
+          ],
+          "scores": [
+            217,
+            [
+              5
+            ]
+          ],
+          "c": [
+            0,
+            []
+          ],
+          "events": [
+            0,
+            []
+          ]
+        },
+        "both/cut": {
+          "credit": [
+            219,
+            [
+              3
+            ]
+          ],
+          "basis": [
+            218,
+            [
+              4
+            ]
+          ],
+          "after": [
+            218,
+            [
+              4
+            ]
+          ],
+          "scores": [
+            217,
+            [
+              5
+            ]
+          ],
+          "c": [
+            1,
+            [
+              183
+            ]
+          ],
+          "events": [
+            1,
+            [
+              183
+            ]
+          ]
+        },
+        "both/old": {
+          "credit": [
+            220,
+            [
+              2
+            ]
+          ],
+          "basis": [
+            222,
+            [
+              0
+            ]
+          ],
+          "after": [
+            221,
+            [
+              1
+            ]
+          ],
+          "scores": [
+            220,
+            [
+              2
+            ]
+          ],
+          "c": [
+            2,
+            [
+              218
+            ]
+          ],
+          "events": [
+            3,
+            [
+              212
+            ]
+          ]
+        },
+        "both/reuse": {
+          "credit": [
+            219,
+            [
+              3
+            ]
+          ],
+          "basis": [
+            218,
+            [
+              4
+            ]
+          ],
+          "after": [
+            218,
+            [
+              4
+            ]
+          ],
+          "scores": [
+            217,
+            [
+              5
+            ]
+          ],
+          "c": [
+            1,
+            [
+              183
+            ]
+          ],
+          "events": [
+            1,
+            [
+              183
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}

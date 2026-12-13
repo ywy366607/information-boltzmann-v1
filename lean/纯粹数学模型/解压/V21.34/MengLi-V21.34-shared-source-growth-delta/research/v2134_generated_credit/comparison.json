@@ -1,0 +1,190 @@
+{
+  "paired": {
+    "sequential_full": {
+      "receipts": 72,
+      "max_numeric_difference": 1.2212453270876722e-15,
+      "slot_peak_a": 0,
+      "slot_peak_b": 0
+    },
+    "sequential_replay": {
+      "receipts": 72,
+      "max_numeric_difference": 1.942890293094024e-16,
+      "slot_peak_a": 0,
+      "slot_peak_b": 0
+    },
+    "new_sequential_full": {
+      "receipts": 48,
+      "max_numeric_difference": 3.885780586188048e-16,
+      "slot_peak_a": 0,
+      "slot_peak_b": 0
+    },
+    "reverse_full": {
+      "receipts": 72,
+      "max_numeric_difference": 8.881784197001252e-16,
+      "slot_peak_a": 6144,
+      "slot_peak_b": 5128
+    },
+    "reverse_replay": {
+      "receipts": 72,
+      "max_numeric_difference": 8.326672684688674e-17,
+      "slot_peak_a": 4096,
+      "slot_peak_b": 4096
+    },
+    "new_reverse_full": {
+      "receipts": 48,
+      "max_numeric_difference": 6.106226635438361e-16,
+      "slot_peak_a": 6144,
+      "slot_peak_b": 5128
+    }
+  },
+  "operations": {
+    "new_reverse_base": {
+      "local": 384,
+      "compose": 408,
+      "apply": 48,
+      "slot_peak": 4096,
+      "receipts": 48
+    },
+    "new_reverse_full": {
+      "local": 384,
+      "compose": 408,
+      "apply": 48,
+      "slot_peak": 6144,
+      "receipts": 48,
+      "batched_matrix_products": 4320
+    },
+    "new_reverse_local": {
+      "local": 384,
+      "compose": 408,
+      "apply": 48,
+      "slot_peak": 4096,
+      "receipts": 48
+    },
+    "new_reverse_shared_full": {
+      "local": 384,
+      "compose": 408,
+      "apply": 48,
+      "slot_peak": 5128,
+      "receipts": 48,
+      "batched_matrix_products": 3048
+    },
+    "new_sequential_base": {
+      "local": 384,
+      "compose": 384,
+      "apply": 48,
+      "slot_peak": 0,
+      "receipts": 48
+    },
+    "new_sequential_full": {
+      "local": 384,
+      "compose": 384,
+      "apply": 48,
+      "slot_peak": 0,
+      "receipts": 48,
+      "batched_matrix_products": 4080
+    },
+    "new_sequential_local": {
+      "local": 384,
+      "compose": 384,
+      "apply": 48,
+      "slot_peak": 0,
+      "receipts": 48
+    },
+    "new_sequential_shared_full": {
+      "local": 384,
+      "compose": 384,
+      "apply": 48,
+      "slot_peak": 0,
+      "receipts": 48,
+      "batched_matrix_products": 2880
+    },
+    "reverse_base": {
+      "local": 576,
+      "compose": 612,
+      "apply": 72,
+      "slot_peak": 4096,
+      "receipts": 72
+    },
+    "reverse_cut": {
+      "local": 576,
+      "compose": 612,
+      "apply": 72,
+      "slot_peak": 4096,
+      "receipts": 72
+    },
+    "reverse_dense": {
+      "local": 576,
+      "compose": 612,
+      "apply": 72,
+      "slot_peak": 4096,
+      "receipts": 72
+    },
+    "reverse_full": {
+      "local": 576,
+      "compose": 612,
+      "apply": 72,
+      "slot_peak": 6144,
+      "receipts": 72,
+      "batched_matrix_products": 6480
+    },
+    "reverse_local": {
+      "local": 576,
+      "compose": 612,
+      "apply": 72,
+      "slot_peak": 4096,
+      "receipts": 72
+    },
+    "reverse_shared_full": {
+      "local": 576,
+      "compose": 612,
+      "apply": 72,
+      "slot_peak": 5128,
+      "receipts": 72,
+      "batched_matrix_products": 4572
+    },
+    "sequential_base": {
+      "local": 576,
+      "compose": 576,
+      "apply": 72,
+      "slot_peak": 0,
+      "receipts": 72
+    },
+    "sequential_cut": {
+      "local": 576,
+      "compose": 576,
+      "apply": 72,
+      "slot_peak": 0,
+      "receipts": 72
+    },
+    "sequential_dense": {
+      "local": 576,
+      "compose": 576,
+      "apply": 72,
+      "slot_peak": 0,
+      "receipts": 72
+    },
+    "sequential_full": {
+      "local": 576,
+      "compose": 576,
+      "apply": 72,
+      "slot_peak": 0,
+      "receipts": 72,
+      "batched_matrix_products": 6120
+    },
+    "sequential_local": {
+      "local": 576,
+      "compose": 576,
+      "apply": 72,
+      "slot_peak": 0,
+      "receipts": 72
+    },
+    "sequential_shared_full": {
+      "local": 576,
+      "compose": 576,
+      "apply": 72,
+      "slot_peak": 0,
+      "receipts": 72,
+      "batched_matrix_products": 4320
+    }
+  }
+}

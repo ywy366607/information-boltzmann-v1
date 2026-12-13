@@ -1,0 +1,6041 @@
+{
+  "streams": [
+    {
+      "seed": 421,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        31
+      ],
+      "requests": 104,
+      "changes": 3,
+      "received": 103,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8995316000000457,
+      "cost": 5816683,
+      "probes": 678,
+      "loss": 574.3521165190042,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 42,
+          "cost": 1905409,
+          "probes": 213,
+          "loss": 204.07432164270895
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 716334,
+          "probes": 92,
+          "loss": 69.58391452732519
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 15,
+          "cost": 1596420,
+          "probes": 200,
+          "loss": 147.6497834562453
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1598520,
+          "probes": 173,
+          "loss": 153.04409689272416
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 421,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        31
+      ],
+      "requests": 82,
+      "changes": 13,
+      "received": 81,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8430438000000322,
+      "cost": 6015843,
+      "probes": 729,
+      "loss": 599.181712619396,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 28,
+          "cost": 2011995,
+          "probes": 241,
+          "loss": 212.88991396276174
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 6,
+          "cost": 722402,
+          "probes": 92,
+          "loss": 70.99856212991469
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 19,
+          "cost": 1586270,
+          "probes": 196,
+          "loss": 152.47341122443052
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 29,
+          "cost": 1695176,
+          "probes": 200,
+          "loss": 162.81982530228908
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 421,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        31
+      ],
+      "requests": 93,
+      "changes": 5,
+      "received": 92,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8477225000001454,
+      "cost": 5921487,
+      "probes": 706,
+      "loss": 569.5405404600043,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 29,
+          "cost": 2009949,
+          "probes": 240,
+          "loss": 208.53522256707504
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 7,
+          "cost": 728448,
+          "probes": 93,
+          "loss": 61.45317974721203
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 18,
+          "cost": 1565920,
+          "probes": 194,
+          "loss": 145.68456350047825
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 39,
+          "cost": 1617170,
+          "probes": 179,
+          "loss": 153.8675746452393
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 422,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 93,
+      "changes": 6,
+      "received": 92,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7578408999997919,
+      "cost": 5821567,
+      "probes": 688,
+      "loss": 573.9820410331201,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1888711,
+          "probes": 210,
+          "loss": 202.40149053590352
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 719342,
+          "probes": 94,
+          "loss": 69.19714185517421
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1605630,
+          "probes": 209,
+          "loss": 144.96906266224485
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 42,
+          "cost": 1607884,
+          "probes": 175,
+          "loss": 157.41434597979767
+        }
+      ],
+      "continued": 2
+    },
+    {
+      "seed": 422,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 73,
+      "changes": 17,
+      "received": 72,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7888095999996949,
+      "cost": 6051123,
+      "probes": 742,
+      "loss": 616.7202699888111,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 21,
+          "cost": 2047555,
+          "probes": 253,
+          "loss": 221.9507197472562
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 9,
+          "cost": 677514,
+          "probes": 82,
+          "loss": 69.31700281811274
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 23,
+          "cost": 1516166,
+          "probes": 181,
+          "loss": 152.888306884749
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 20,
+          "cost": 1809888,
+          "probes": 226,
+          "loss": 172.56424053869347
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 422,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 83,
+      "changes": 9,
+      "received": 82,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7814720000001216,
+      "cost": 5892374,
+      "probes": 707,
+      "loss": 566.545157222456,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 27,
+          "cost": 1995790,
+          "probes": 240,
+          "loss": 206.54314494076178
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 2,
+          "cost": 710402,
+          "probes": 92,
+          "loss": 68.01812604421053
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 16,
+          "cost": 1551284,
+          "probes": 192,
+          "loss": 142.8337129160677
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 38,
+          "cost": 1634898,
+          "probes": 183,
+          "loss": 149.1501733214168
+        }
+      ],
+      "continued": 2
+    },
+    {
+      "seed": 423,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 50,
+      "changes": 3,
+      "received": 49,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7926880999998502,
+      "cost": 6081519,
+      "probes": 754,
+      "loss": 579.2881513478895,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 36,
+          "cost": 1977407,
+          "probes": 224,
+          "loss": 210.10631225422694
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 722778,
+          "probes": 95,
+          "loss": 65.4768667507581
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1605436,
+          "probes": 211,
+          "loss": 143.19632540778053
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 13,
+          "cost": 1775898,
+          "probes": 224,
+          "loss": 160.50864693512372
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 423,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 15,
+      "changes": 4,
+      "received": 15,
+      "pending": [],
+      "seconds": 0.8150629000001572,
+      "cost": 6301647,
+      "probes": 816,
+      "loss": 591.4141668429374,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 9,
+          "cost": 2150191,
+          "probes": 272,
+          "loss": 220.25071143635734
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 728062,
+          "probes": 96,
+          "loss": 66.05952112828002
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1603436,
+          "probes": 211,
+          "loss": 144.60530176147557
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 5,
+          "cost": 1819958,
+          "probes": 237,
+          "loss": 160.498632516825
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 423,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 18,
+      "changes": 2,
+      "received": 18,
+      "pending": [],
+      "seconds": 0.9842033999998421,
+      "cost": 6251153,
+      "probes": 807,
+      "loss": 598.3674204874436,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 17,
+          "cost": 2106987,
+          "probes": 260,
+          "loss": 217.65644616666432
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 717540,
+          "probes": 95,
+          "loss": 69.37553984521209
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 1,
+          "cost": 1617166,
+          "probes": 214,
+          "loss": 152.6671423567629
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1809460,
+          "probes": 238,
+          "loss": 158.66829211880446
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 424,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        7
+      ],
+      "requests": 102,
+      "changes": 6,
+      "received": 101,
+      "pending": [
+        587
+      ],
+      "seconds": 1.010278400000061,
+      "cost": 5829670,
+      "probes": 682,
+      "loss": 593.2371281427451,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1930678,
+          "probes": 215,
+          "loss": 208.54411728870087
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 709118,
+          "probes": 91,
+          "loss": 69.17534059698355
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 10,
+          "cost": 1584036,
+          "probes": 202,
+          "loss": 151.1047064694378
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1605838,
+          "probes": 174,
+          "loss": 164.41296378762286
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 424,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        7
+      ],
+      "requests": 84,
+      "changes": 12,
+      "received": 83,
+      "pending": [
+        587
+      ],
+      "seconds": 0.9947564000003695,
+      "cost": 6045380,
+      "probes": 734,
+      "loss": 593.8998257640407,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 30,
+          "cost": 2020674,
+          "probes": 242,
+          "loss": 217.31616813289526
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 11,
+          "cost": 678638,
+          "probes": 81,
+          "loss": 67.28295418921675
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 20,
+          "cost": 1580864,
+          "probes": 195,
+          "loss": 149.8245582121189
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 23,
+          "cost": 1765204,
+          "probes": 216,
+          "loss": 159.47614522980973
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 424,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        7
+      ],
+      "requests": 92,
+      "changes": 6,
+      "received": 91,
+      "pending": [
+        587
+      ],
+      "seconds": 1.0104641999996602,
+      "cost": 5954506,
+      "probes": 711,
+      "loss": 581.7340123758597,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 29,
+          "cost": 2039186,
+          "probes": 245,
+          "loss": 218.67227113008286
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 5,
+          "cost": 724380,
+          "probes": 93,
+          "loss": 66.22712859480339
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 17,
+          "cost": 1570782,
+          "probes": 195,
+          "loss": 139.50755712009214
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 41,
+          "cost": 1620158,
+          "probes": 178,
+          "loss": 157.32705553088175
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 425,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 73,
+      "changes": 2,
+      "received": 72,
+      "pending": [
+        587
+      ],
+      "seconds": 1.034321600000112,
+      "cost": 5959486,
+      "probes": 726,
+      "loss": 573.7877335443483,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1923560,
+          "probes": 219,
+          "loss": 206.5090419879249
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 726926,
+          "probes": 96,
+          "loss": 70.37514571624928
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1618404,
+          "probes": 214,
+          "loss": 148.3167196755724
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 32,
+          "cost": 1690596,
+          "probes": 197,
+          "loss": 148.5868261646018
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 425,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 12,
+      "changes": 5,
+      "received": 11,
+      "pending": [
+        587
+      ],
+      "seconds": 0.9531603000000359,
+      "cost": 6315070,
+      "probes": 829,
+      "loss": 599.2339177896093,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 1,
+          "cost": 2186658,
+          "probes": 291,
+          "loss": 222.0472648854352
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 717072,
+          "probes": 94,
+          "loss": 68.96883392365359
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 9,
+          "cost": 1564014,
+          "probes": 199,
+          "loss": 148.23605310438734
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 2,
+          "cost": 1847326,
+          "probes": 245,
+          "loss": 159.98176587613335
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 425,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 32,
+      "changes": 4,
+      "received": 31,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8904410999998618,
+      "cost": 6173038,
+      "probes": 791,
+      "loss": 591.3902962035814,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 23,
+          "cost": 2051000,
+          "probes": 253,
+          "loss": 212.6645367617384
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 717072,
+          "probes": 94,
+          "loss": 69.88205577562773
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1589960,
+          "probes": 207,
+          "loss": 149.61977009716298
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 5,
+          "cost": 1815006,
+          "probes": 237,
+          "loss": 159.22393356905246
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 426,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 92,
+      "changes": 6,
+      "received": 91,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8802513999999064,
+      "cost": 5843470,
+      "probes": 684,
+      "loss": 597.0895163462876,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 46,
+          "cost": 1881986,
+          "probes": 206,
+          "loss": 210.4879551922697
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 685910,
+          "probes": 81,
+          "loss": 71.75685576395759
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1630994,
+          "probes": 211,
+          "loss": 157.06114317437826
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 36,
+          "cost": 1644580,
+          "probes": 186,
+          "loss": 157.78356221568174
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 426,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 83,
+      "changes": 19,
+      "received": 83,
+      "pending": [],
+      "seconds": 0.829009699999915,
+      "cost": 6026578,
+      "probes": 729,
+      "loss": 583.1719748786097,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 28,
+          "cost": 2031380,
+          "probes": 243,
+          "loss": 210.8596968803085
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 8,
+          "cost": 708116,
+          "probes": 88,
+          "loss": 67.5357898695483
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 24,
+          "cost": 1533154,
+          "probes": 184,
+          "loss": 145.65461510305076
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 23,
+          "cost": 1753928,
+          "probes": 214,
+          "loss": 159.12187302570197
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 426,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 101,
+      "changes": 5,
+      "received": 100,
+      "pending": [
+        587
+      ],
+      "seconds": 0.837857299999996,
+      "cost": 5752054,
+      "probes": 656,
+      "loss": 596.2193167470817,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 32,
+          "cost": 1929864,
+          "probes": 218,
+          "loss": 213.29795147190978
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 8,
+          "cost": 668944,
+          "probes": 77,
+          "loss": 71.36907171065238
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 18,
+          "cost": 1554760,
+          "probes": 188,
+          "loss": 155.1131528865413
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1598486,
+          "probes": 173,
+          "loss": 156.43914067797823
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 441,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 108,
+      "changes": 5,
+      "received": 107,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8590157999997245,
+      "cost": 5761468,
+      "probes": 665,
+      "loss": 583.4892543529602,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1914470,
+          "probes": 214,
+          "loss": 211.5717525087193
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 636998,
+          "probes": 69,
+          "loss": 67.69875374306477
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1595104,
+          "probes": 206,
+          "loss": 148.77426396482525
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 42,
+          "cost": 1614896,
+          "probes": 176,
+          "loss": 155.4444841363514
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 441,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 141,
+      "changes": 1,
+      "received": 140,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8427938999998332,
+      "cost": 5570056,
+      "probes": 610,
+      "loss": 598.7251458389876,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1914470,
+          "probes": 214,
+          "loss": 211.5717525087193
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 636998,
+          "probes": 69,
+          "loss": 67.69875374306477
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413090,
+          "probes": 153,
+          "loss": 149.47223989814233
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1605498,
+          "probes": 174,
+          "loss": 169.9823996890616
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 441,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 42,
+      "changes": 16,
+      "received": 42,
+      "pending": [],
+      "seconds": 0.9014569000000847,
+      "cost": 6302604,
+      "probes": 809,
+      "loss": 587.7714015344759,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 20,
+          "cost": 2102088,
+          "probes": 264,
+          "loss": 221.04828160240973
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 7,
+          "cost": 720424,
+          "probes": 91,
+          "loss": 64.07261207179674
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1648256,
+          "probes": 217,
+          "loss": 142.7087916227556
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 10,
+          "cost": 1831836,
+          "probes": 237,
+          "loss": 159.94171623751345
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 442,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 104,
+      "changes": 2,
+      "received": 103,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8733842000001459,
+      "cost": 5784268,
+      "probes": 675,
+      "loss": 588.9448276680429,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 46,
+          "cost": 1886050,
+          "probes": 209,
+          "loss": 205.951773270834
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.41094027128752
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1624310,
+          "probes": 213,
+          "loss": 155.6765419308403
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 37,
+          "cost": 1644024,
+          "probes": 185,
+          "loss": 160.90557219508173
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 442,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 144,
+      "changes": 0,
+      "received": 143,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7269063999997343,
+      "cost": 5549830,
+      "probes": 607,
+      "loss": 567.1550693512102,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 46,
+          "cost": 1886050,
+          "probes": 209,
+          "loss": 205.951773270834
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.41094027128752
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1428432,
+          "probes": 156,
+          "loss": 140.23811158333584
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1605464,
+          "probes": 174,
+          "loss": 154.5542442257532
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 442,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 16,
+      "changes": 8,
+      "received": 16,
+      "pending": [],
+      "seconds": 0.8351379999999153,
+      "cost": 6250024,
+      "probes": 814,
+      "loss": 586.1282159744495,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 6,
+          "cost": 2121114,
+          "probes": 277,
+          "loss": 215.6245680977477
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 722276,
+          "probes": 94,
+          "loss": 65.85354145758377
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1604004,
+          "probes": 209,
+          "loss": 142.13398078473188
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 4,
+          "cost": 1802630,
+          "probes": 234,
+          "loss": 162.51612563438584
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 443,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        27
+      ],
+      "requests": 100,
+      "changes": 4,
+      "received": 99,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8473907000002328,
+      "cost": 5821334,
+      "probes": 683,
+      "loss": 594.7719300990152,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1915012,
+          "probes": 214,
+          "loss": 216.12899254077132
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.95581181075501
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1626642,
+          "probes": 214,
+          "loss": 155.43580494866436
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 36,
+          "cost": 1649796,
+          "probes": 187,
+          "loss": 155.251320798824
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 443,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        27
+      ],
+      "requests": 141,
+      "changes": 0,
+      "received": 140,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7669124999997621,
+      "cost": 5566564,
+      "probes": 610,
+      "loss": 593.1441039059338,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1915012,
+          "probes": 214,
+          "loss": 216.12899254077132
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.95581181075501
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1418204,
+          "probes": 154,
+          "loss": 146.76079112465177
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603464,
+          "probes": 174,
+          "loss": 162.29850842975603
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 443,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        27
+      ],
+      "requests": 30,
+      "changes": 11,
+      "received": 30,
+      "pending": [],
+      "seconds": 0.8278375999998389,
+      "cost": 6294386,
+      "probes": 816,
+      "loss": 587.1904205724657,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 15,
+          "cost": 2116050,
+          "probes": 269,
+          "loss": 217.5948248239646
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 3,
+          "cost": 727152,
+          "probes": 95,
+          "loss": 66.57615110992822
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1630132,
+          "probes": 214,
+          "loss": 143.91816950479628
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 6,
+          "cost": 1821052,
+          "probes": 238,
+          "loss": 159.1012751337765
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 444,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 105,
+      "changes": 5,
+      "received": 104,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7825359000003118,
+      "cost": 5741279,
+      "probes": 654,
+      "loss": 569.3983870415206,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1914589,
+          "probes": 210,
+          "loss": 207.2998923204664
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637032,
+          "probes": 69,
+          "loss": 63.7378110326982
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1579750,
+          "probes": 198,
+          "loss": 144.26230211951136
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 40,
+          "cost": 1609908,
+          "probes": 177,
+          "loss": 154.0983815688448
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 444,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 141,
+      "changes": 1,
+      "received": 140,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7624157999998715,
+      "cost": 5552833,
+      "probes": 603,
+      "loss": 575.00160121845,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1914589,
+          "probes": 210,
+          "loss": 207.2998923204664
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637032,
+          "probes": 69,
+          "loss": 63.7378110326982
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1407976,
+          "probes": 152,
+          "loss": 142.31562269376911
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1593236,
+          "probes": 172,
+          "loss": 161.6482751715169
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 444,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 49,
+      "changes": 15,
+      "received": 49,
+      "pending": [],
+      "seconds": 0.8417559999998048,
+      "cost": 6274475,
+      "probes": 794,
+      "loss": 590.7749342991058,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 18,
+          "cost": 2134285,
+          "probes": 266,
+          "loss": 223.0871329749504
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 7,
+          "cost": 719514,
+          "probes": 90,
+          "loss": 66.7292940468931
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 12,
+          "cost": 1604582,
+          "probes": 205,
+          "loss": 142.9786504330107
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 12,
+          "cost": 1816094,
+          "probes": 233,
+          "loss": 157.9798568442521
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 445,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 95,
+      "changes": 3,
+      "received": 94,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8210076000000299,
+      "cost": 5841783,
+      "probes": 690,
+      "loss": 586.2406330839576,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1897525,
+          "probes": 211,
+          "loss": 207.5232224635357
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.60756623469901
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 7,
+          "cost": 1628266,
+          "probes": 211,
+          "loss": 153.91430877470455
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 26,
+          "cost": 1686108,
+          "probes": 200,
+          "loss": 157.19553561101867
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 445,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 143,
+      "changes": 0,
+      "received": 142,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8308003000001918,
+      "cost": 5546167,
+      "probes": 606,
+      "loss": 578.0795565673789,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1897525,
+          "probes": 211,
+          "loss": 207.5232224635357
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.60756623469901
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1420408,
+          "probes": 154,
+          "loss": 145.0730291606624
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1598350,
+          "probes": 173,
+          "loss": 157.8757387084819
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 445,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 23,
+      "changes": 12,
+      "received": 23,
+      "pending": [],
+      "seconds": 0.913971599999968,
+      "cost": 6366503,
+      "probes": 830,
+      "loss": 600.689350643592,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 12,
+          "cost": 2141757,
+          "probes": 276,
+          "loss": 222.6048037294283
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 5,
+          "cost": 716288,
+          "probes": 91,
+          "loss": 70.02648761210608
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 3,
+          "cost": 1666666,
+          "probes": 220,
+          "loss": 148.05230029073059
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 3,
+          "cost": 1841792,
+          "probes": 243,
+          "loss": 160.00575901132643
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 446,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        23
+      ],
+      "requests": 103,
+      "changes": 5,
+      "received": 102,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8005537000003642,
+      "cost": 5809777,
+      "probes": 676,
+      "loss": 582.2192424781895,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 44,
+          "cost": 1898049,
+          "probes": 210,
+          "loss": 212.51101715046784
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.14913417832781
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 7,
+          "cost": 1628444,
+          "probes": 210,
+          "loss": 149.65129791722867
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 35,
+          "cost": 1648286,
+          "probes": 187,
+          "loss": 153.90779323216498
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 446,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        23
+      ],
+      "requests": 142,
+      "changes": 0,
+      "received": 141,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7396518999998989,
+      "cost": 5544589,
+      "probes": 605,
+      "loss": 589.5107667398029,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 44,
+          "cost": 1898049,
+          "probes": 210,
+          "loss": 212.51101715046784
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.14913417832781
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1407976,
+          "probes": 152,
+          "loss": 146.2805457754066
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603566,
+          "probes": 174,
+          "loss": 164.57006963560093
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 446,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        23
+      ],
+      "requests": 35,
+      "changes": 14,
+      "received": 35,
+      "pending": [],
+      "seconds": 0.9657593000001725,
+      "cost": 6305461,
+      "probes": 809,
+      "loss": 599.3790088570582,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 15,
+          "cost": 2161349,
+          "probes": 275,
+          "loss": 227.27824493281898
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 724494,
+          "probes": 94,
+          "loss": 65.98174507742483
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 8,
+          "cost": 1636626,
+          "probes": 211,
+          "loss": 147.42518941237194
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 8,
+          "cost": 1782992,
+          "probes": 229,
+          "loss": 158.69382943444228
+        }
+      ],
+      "continued": 2
+    },
+    {
+      "seed": 461,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 102,
+      "changes": 7,
+      "received": 101,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8157580000001872,
+      "cost": 5812526,
+      "probes": 675,
+      "loss": 567.2314066820411,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1926764,
+          "probes": 217,
+          "loss": 202.1612007851992
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.02313560309074
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1619992,
+          "probes": 208,
+          "loss": 143.90261253587454
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 40,
+          "cost": 1635886,
+          "probes": 182,
+          "loss": 155.14445775787675
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 461,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 139,
+      "changes": 3,
+      "received": 138,
+      "pending": [
+        587
+      ],
+      "seconds": 0.79207869999982,
+      "cost": 5573236,
+      "probes": 612,
+      "loss": 571.2196903237445,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1926764,
+          "probes": 217,
+          "loss": 202.1612007851992
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.02313560309074
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413124,
+          "probes": 153,
+          "loss": 144.94507619462593
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603464,
+          "probes": 174,
+          "loss": 158.09027774082864
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 461,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 16,
+      "changes": 12,
+      "received": 16,
+      "pending": [],
+      "seconds": 0.9034848999999667,
+      "cost": 6322491,
+      "probes": 826,
+      "loss": 591.1270102890434,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 6,
+          "cost": 2144759,
+          "probes": 280,
+          "loss": 216.72632199343138
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 3,
+          "cost": 690266,
+          "probes": 88,
+          "loss": 60.98625451892218
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 3,
+          "cost": 1634254,
+          "probes": 214,
+          "loss": 151.13177982540654
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 4,
+          "cost": 1853212,
+          "probes": 244,
+          "loss": 162.2826539512832
+        }
+      ],
+      "continued": 3
+    },
+    {
+      "seed": 462,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 106,
+      "changes": 8,
+      "received": 105,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8396436999996695,
+      "cost": 5762415,
+      "probes": 664,
+      "loss": 592.2073506656506,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 40,
+          "cost": 1948509,
+          "probes": 219,
+          "loss": 214.77534411045292
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 68.6663069276379
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 9,
+          "cost": 1573876,
+          "probes": 200,
+          "loss": 149.53886432854654
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 40,
+          "cost": 1610146,
+          "probes": 177,
+          "loss": 159.2268352990133
+        }
+      ],
+      "continued": 2
+    },
+    {
+      "seed": 462,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 138,
+      "changes": 1,
+      "received": 137,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6745915999999852,
+      "cost": 5600095,
+      "probes": 615,
+      "loss": 575.4555552837821,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 40,
+          "cost": 1948509,
+          "probes": 219,
+          "loss": 214.77534411045292
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 68.6663069276379
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1418204,
+          "probes": 154,
+          "loss": 136.54344199313212
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603498,
+          "probes": 174,
+          "loss": 155.47046225255843
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 462,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 31,
+      "changes": 16,
+      "received": 30,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7671800000002804,
+      "cost": 6234253,
+      "probes": 799,
+      "loss": 597.7242395382833,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 9,
+          "cost": 2138139,
+          "probes": 274,
+          "loss": 221.04218352458292
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 3,
+          "cost": 710824,
+          "probes": 92,
+          "loss": 67.44277273328882
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 11,
+          "cost": 1563138,
+          "probes": 198,
+          "loss": 144.2387080308409
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 8,
+          "cost": 1822152,
+          "probes": 235,
+          "loss": 165.00057524957037
+        }
+      ],
+      "continued": 2
+    },
+    {
+      "seed": 463,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 59,
+      "changes": 3,
+      "received": 58,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7142319000004136,
+      "cost": 6069259,
+      "probes": 748,
+      "loss": 592.4366140736381,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1969045,
+          "probes": 222,
+          "loss": 211.48788207755263
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.43843699405505
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 1,
+          "cost": 1610222,
+          "probes": 213,
+          "loss": 150.79633253906366
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 4,
+          "cost": 1854994,
+          "probes": 244,
+          "loss": 163.71396246296743
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 463,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 135,
+      "changes": 2,
+      "received": 134,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6860618000000613,
+      "cost": 5625711,
+      "probes": 619,
+      "loss": 583.3404506274898,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1969045,
+          "probes": 222,
+          "loss": 211.48788207755263
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.43843699405505
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1418204,
+          "probes": 154,
+          "loss": 143.4087676390705
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603464,
+          "probes": 174,
+          "loss": 162.00536391681177
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 463,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 3,
+      "changes": 3,
+      "received": 3,
+      "pending": [],
+      "seconds": 0.7794968000002882,
+      "cost": 6276151,
+      "probes": 821,
+      "loss": 585.5266754296915,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 2,
+          "cost": 2132625,
+          "probes": 274,
+          "loss": 214.2498066134066
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 704504,
+          "probes": 92,
+          "loss": 61.767128589820196
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1597300,
+          "probes": 211,
+          "loss": 145.3387592078847
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 1,
+          "cost": 1841722,
+          "probes": 244,
+          "loss": 164.17098101858008
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 464,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 100,
+      "changes": 4,
+      "received": 99,
+      "pending": [
+        587
+      ],
+      "seconds": 0.9431426000001011,
+      "cost": 5839167,
+      "probes": 683,
+      "loss": 572.5047507102814,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 36,
+          "cost": 1963937,
+          "probes": 224,
+          "loss": 204.45990496195324
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 64.12499428789539
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1646996,
+          "probes": 218,
+          "loss": 147.21248350872236
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1593236,
+          "probes": 172,
+          "loss": 156.7073679517107
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 464,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 134,
+      "changes": 0,
+      "received": 133,
+      "pending": [
+        587
+      ],
+      "seconds": 0.9638190999999097,
+      "cost": 5605261,
+      "probes": 618,
+      "loss": 557.0887338353828,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 36,
+          "cost": 1963937,
+          "probes": 224,
+          "loss": 204.45990496195324
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 64.12499428789539
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413090,
+          "probes": 153,
+          "loss": 133.30034272500458
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1593236,
+          "probes": 172,
+          "loss": 155.20349186052985
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 464,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 32,
+      "changes": 13,
+      "received": 32,
+      "pending": [],
+      "seconds": 1.0307791999998699,
+      "cost": 6310613,
+      "probes": 812,
+      "loss": 585.2263900056685,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 15,
+          "cost": 2128245,
+          "probes": 268,
+          "loss": 215.1288977630483
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 5,
+          "cost": 725142,
+          "probes": 93,
+          "loss": 67.37962680172691
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1632438,
+          "probes": 214,
+          "loss": 141.5986513354187
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 6,
+          "cost": 1824788,
+          "probes": 237,
+          "loss": 161.11921410547365
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 465,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 54,
+      "changes": 1,
+      "received": 54,
+      "pending": [],
+      "seconds": 0.9980478999996194,
+      "cost": 6084595,
+      "probes": 761,
+      "loss": 583.8088662333018,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1945969,
+          "probes": 225,
+          "loss": 215.07992073899774
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 644316,
+          "probes": 70,
+          "loss": 60.64388378348225
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1657792,
+          "probes": 222,
+          "loss": 145.0144417694861
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1836518,
+          "probes": 244,
+          "loss": 163.07061994133625
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 465,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 135,
+      "changes": 1,
+      "received": 134,
+      "pending": [
+        587
+      ],
+      "seconds": 0.9711981000000378,
+      "cost": 5601725,
+      "probes": 621,
+      "loss": 564.6726158473598,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1945969,
+          "probes": 225,
+          "loss": 215.07992073899774
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 644316,
+          "probes": 70,
+          "loss": 60.64388378348225
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413090,
+          "probes": 153,
+          "loss": 134.37596564235793
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1598350,
+          "probes": 173,
+          "loss": 154.5728456825214
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 465,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 2,
+      "changes": 2,
+      "received": 2,
+      "pending": [],
+      "seconds": 1.0123884999998154,
+      "cost": 6359879,
+      "probes": 844,
+      "loss": 606.8435553975705,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 1,
+          "cost": 2152951,
+          "probes": 285,
+          "loss": 227.18297100507064
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 709448,
+          "probes": 93,
+          "loss": 68.06094031634319
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 1,
+          "cost": 1660962,
+          "probes": 222,
+          "loss": 148.53737186758508
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1836518,
+          "probes": 244,
+          "loss": 163.0622722085717
+        }
+      ],
+      "continued": 0
+    },
+    {
+      "seed": 466,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 58,
+      "changes": 2,
+      "received": 58,
+      "pending": [],
+      "seconds": 0.9158072999998694,
+      "cost": 6002037,
+      "probes": 743,
+      "loss": 602.9235230331902,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1908015,
+          "probes": 216,
+          "loss": 212.5499770002782
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637236,
+          "probes": 69,
+          "loss": 67.91961434687754
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1625040,
+          "probes": 216,
+          "loss": 156.98331406488373
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1831746,
+          "probes": 242,
+          "loss": 165.4706176211498
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 466,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 139,
+      "changes": 2,
+      "received": 138,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8434388999999101,
+      "cost": 5553781,
+      "probes": 610,
+      "loss": 596.958144583012,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1908015,
+          "probes": 216,
+          "loss": 212.5499770002782
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637236,
+          "probes": 69,
+          "loss": 67.91961434687754
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1407976,
+          "probes": 152,
+          "loss": 149.81359405086357
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1600554,
+          "probes": 173,
+          "loss": 166.67495918499256
+        }
+      ],
+      "continued": 1
+    },
+    {
+      "seed": 466,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 6,
+      "changes": 4,
+      "received": 6,
+      "pending": [],
+      "seconds": 0.7769255000002886,
+      "cost": 6329413,
+      "probes": 836,
+      "loss": 591.7997223247002,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 3,
+          "cost": 2152759,
+          "probes": 284,
+          "loss": 222.76437480971367
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 731734,
+          "probes": 97,
+          "loss": 66.66905867654296
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 3,
+          "cost": 1626960,
+          "probes": 215,
+          "loss": 142.2247015270434
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1817960,
+          "probes": 240,
+          "loss": 160.14158731139943
+        }
+      ],
+      "continued": 2
+    }
+  ],
+  "trace": {
+    "old": {
+      "cost": 5625711,
+      "visits": [
+        {
+          "t": 47,
+          "paid": 0,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            2,
+            4,
+            1
+          ],
+          "belief": 0.4999999999999999,
+          "quote": null
+        },
+        {
+          "t": 51,
+          "paid": 3,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            1,
+            4
+          ],
+          "belief": 0.4999999999999999,
+          "quote": {
+            "read": 0.4999999999999999,
+            "high": 4307.692307692308,
+            "low": -8000.0,
+            "weight": 1.0,
+            "delta": 2034.3750000000002,
+            "margin": -1846.1538461538476,
+            "choice": true
+          }
+        },
+        {
+          "t": 55,
+          "paid": 3,
+          "used": 3,
+          "origin": 51,
+          "match": true,
+          "order": [
+            1
+          ],
+          "belief": 0.6364285714285715,
+          "quote": {
+            "read": 0.6364285714285715,
+            "high": 4142.857142857143,
+            "low": -8000.0,
+            "weight": 0.9255489795918367,
+            "delta": 562.8437500000002,
+            "margin": -271.93877551020387,
+            "choice": true
+          }
+        },
+        {
+          "t": 59,
+          "paid": 3,
+          "used": 3,
+          "origin": 55,
+          "match": true,
+          "order": [
+            2
+          ],
+          "belief": 0.7343103448275862,
+          "quote": {
+            "read": 0.7343103448275862,
+            "high": 4000.0,
+            "low": -8000.0,
+            "weight": 0.7803946492271107,
+            "delta": -292.7465624999995,
+            "margin": 811.724137931034,
+            "choice": true
+          }
+        },
+        {
+          "t": 63,
+          "paid": 3,
+          "used": 3,
+          "origin": 59,
+          "match": true,
+          "order": [
+            4
+          ],
+          "belief": 0.798637538522716,
+          "quote": {
+            "read": 0.798637538522716,
+            "high": 3875.0,
+            "low": -8000.0,
+            "weight": 0.6432624823403732,
+            "delta": -817.5997156249995,
+            "margin": 1483.8207699572529,
+            "choice": true
+          }
+        },
+        {
+          "t": 67,
+          "paid": 3,
+          "used": 3,
+          "origin": 63,
+          "match": true,
+          "order": [
+            2
+          ],
+          "belief": 0.8394084116898026,
+          "quote": {
+            "read": 0.8394084116898026,
+            "high": 4187.5,
+            "low": -8000.0,
+            "weight": 0.5392077202968218,
+            "delta": -1158.6432696562497,
+            "margin": 2230.2900174694696,
+            "choice": true
+          }
+        }
+      ]
+    },
+    "path": {
+      "cost": 5625711,
+      "visits": [
+        {
+          "t": 47,
+          "paid": 0,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            2,
+            4,
+            1
+          ],
+          "belief": 0.4999999999999999,
+          "quote": null
+        },
+        {
+          "t": 51,
+          "paid": 3,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            1,
+            4
+          ],
+          "belief": 0.4999999999999999,
+          "quote": {
+            "read": 0.4999999999999999,
+            "high": 4307.692307692308,
+            "low": -8000.0,
+            "weight": 1.0,
+            "delta": 2034.3750000000002,
+            "margin": -1846.1538461538476,
+            "choice": true,
+            "path": "start",
+            "continuation_of": null
+          }
+        },
+        {
+          "t": 55,
+          "paid": 3,
+          "used": 3,
+          "origin": 51,
+          "match": true,
+          "order": [
+            1
+          ],
+          "belief": 0.6364285714285715,
+          "quote": {
+            "read": 0.6364285714285715,
+            "high": 4142.857142857143,
+            "low": -8000.0,
+            "weight": 0.9255489795918367,
+            "delta": 562.8437500000002,
+            "margin": -271.93877551020387,
+            "choice": true,
+            "path": "continue",
+            "continuation_of": 51
+          }
+        },
+        {
+          "t": 59,
+          "paid": 3,
+          "used": 3,
+          "origin": 55,
+          "match": true,
+          "order": [
+            2
+          ],
+          "belief": 0.7343103448275862,
+          "quote": {
+            "read": 0.7343103448275862,
+            "high": 4000.0,
+            "low": -8000.0,
+            "weight": 0.7803946492271107,
+            "delta": -292.7465624999995,
+            "margin": 811.724137931034,
+            "choice": true,
+            "path": null,
+            "continuation_of": null
+          }
+        },
+        {
+          "t": 63,
+          "paid": 3,
+          "used": 3,
+          "origin": 59,
+          "match": true,
+          "order": [
+            4
+          ],
+          "belief": 0.798637538522716,
+          "quote": {
+            "read": 0.798637538522716,
+            "high": 3875.0,
+            "low": -8000.0,
+            "weight": 0.6432624823403732,
+            "delta": -817.5997156249995,
+            "margin": 1483.8207699572529,
+            "choice": true,
+            "path": null,
+            "continuation_of": null
+          }
+        },
+        {
+          "t": 67,
+          "paid": 3,
+          "used": 3,
+          "origin": 63,
+          "match": true,
+          "order": [
+            2
+          ],
+          "belief": 0.8394084116898026,
+          "quote": {
+            "read": 0.8394084116898026,
+            "high": 4187.5,
+            "low": -8000.0,
+            "weight": 0.5392077202968218,
+            "delta": -1158.6432696562497,
+            "margin": 2230.2900174694696,
+            "choice": true,
+            "path": null,
+            "continuation_of": null
+          }
+        }
+      ]
+    },
+    "cut_read": {
+      "cost": 5627973,
+      "visits": [
+        {
+          "t": 47,
+          "paid": 0,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            2,
+            4,
+            1
+          ],
+          "belief": 0.4999999999999999,
+          "quote": null
+        },
+        {
+          "t": 51,
+          "paid": 3,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            1,
+            4
+          ],
+          "belief": 0.4999999999999999,
+          "quote": {
+            "read": 0.4999999999999999,
+            "high": 4307.692307692308,
+            "low": -8000.0,
+            "weight": 1.0,
+            "delta": 2034.3750000000002,
+            "margin": -1846.1538461538476,
+            "choice": true,
+            "path": "start",
+            "continuation_of": null
+          }
+        },
+        {
+          "t": 55,
+          "paid": 0,
+          "used": 3,
+          "origin": 51,
+          "match": true,
+          "order": [
+            1
+          ],
+          "belief": 0.6364285714285715,
+          "quote": {
+            "read": 0.6364285714285715,
+            "high": 4142.857142857143,
+            "low": -8000.0,
+            "weight": 0.9255489795918367,
+            "delta": 562.8437500000002,
+            "margin": -271.93877551020387,
+            "choice": false,
+            "path": null,
+            "continuation_of": null
+          }
+        },
+        {
+          "t": 59,
+          "paid": 0,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            1,
+            2,
+            4
+          ],
+          "belief": 0.6191928571428572,
+          "quote": null
+        },
+        {
+          "t": 63,
+          "paid": 3,
+          "used": 0,
+          "origin": null,
+          "match": null,
+          "order": [
+            1,
+            4
+          ],
+          "belief": 0.6078263571428572,
+          "quote": {
+            "read": 0.6078263571428572,
+            "high": 4187.5,
+            "low": -8000.0,
+            "weight": 0.953493906821204,
+            "delta": 1030.0718750000003,
+            "margin": -592.1162723214284,
+            "choice": true,
+            "path": "start",
+            "continuation_of": null
+          }
+        },
+        {
+          "t": 67,
+          "paid": 3,
+          "used": 3,
+          "origin": 63,
+          "match": true,
+          "order": [
+            2
+          ],
+          "belief": 0.7200660743437602,
+          "quote": {
+            "read": 0.7200660743437602,
+            "high": 4500.0,
+            "low": -8000.0,
+            "weight": 0.8062836916917063,
+            "delta": 21.801718750000365,
+            "margin": 1000.8259292970033,
+            "choice": true,
+            "path": null,
+            "continuation_of": 63
+          }
+        }
+      ]
+    }
+  },
+  "comparison": [
+    {
+      "seed": 421,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        31
+      ],
+      "requests": 104,
+      "changes": 3,
+      "received": 103,
+      "pending": [
+        587
+      ],
+      "seconds": 0.8383535999996639,
+      "cost": 5816683,
+      "probes": 678,
+      "loss": 574.3521165190042,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 42,
+          "cost": 1905409,
+          "probes": 213,
+          "loss": 204.07432164270895
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 716334,
+          "probes": 92,
+          "loss": 69.58391452732519
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 15,
+          "cost": 1596420,
+          "probes": 200,
+          "loss": 147.6497834562453
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1598520,
+          "probes": 173,
+          "loss": 153.04409689272416
+        }
+      ],
+      "subsidized": 3
+    },
+    {
+      "seed": 421,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        31
+      ],
+      "requests": 82,
+      "changes": 13,
+      "received": 81,
+      "pending": [
+        587
+      ],
+      "seconds": 0.778413399999863,
+      "cost": 6015843,
+      "probes": 729,
+      "loss": 599.181712619396,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 28,
+          "cost": 2011995,
+          "probes": 241,
+          "loss": 212.88991396276174
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 6,
+          "cost": 722402,
+          "probes": 92,
+          "loss": 70.99856212991469
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 19,
+          "cost": 1586270,
+          "probes": 196,
+          "loss": 152.47341122443052
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 29,
+          "cost": 1695176,
+          "probes": 200,
+          "loss": 162.81982530228908
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 421,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        31
+      ],
+      "requests": 93,
+      "changes": 5,
+      "received": 92,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7297972000001209,
+      "cost": 5921487,
+      "probes": 706,
+      "loss": 569.5405404600043,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 29,
+          "cost": 2009949,
+          "probes": 240,
+          "loss": 208.53522256707504
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 7,
+          "cost": 728448,
+          "probes": 93,
+          "loss": 61.45317974721203
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 18,
+          "cost": 1565920,
+          "probes": 194,
+          "loss": 145.68456350047825
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 39,
+          "cost": 1617170,
+          "probes": 179,
+          "loss": 153.8675746452393
+        }
+      ],
+      "subsidized": 3
+    },
+    {
+      "seed": 422,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 93,
+      "changes": 6,
+      "received": 92,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7277323999996952,
+      "cost": 5821567,
+      "probes": 688,
+      "loss": 573.9820410331201,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1888711,
+          "probes": 210,
+          "loss": 202.40149053590352
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 719342,
+          "probes": 94,
+          "loss": 69.19714185517421
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1605630,
+          "probes": 209,
+          "loss": 144.96906266224485
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 42,
+          "cost": 1607884,
+          "probes": 175,
+          "loss": 157.41434597979767
+        }
+      ],
+      "subsidized": 6
+    },
+    {
+      "seed": 422,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 77,
+      "changes": 13,
+      "received": 76,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7632690000000366,
+      "cost": 5974219,
+      "probes": 725,
+      "loss": 612.0615878358929,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 24,
+          "cost": 2017881,
+          "probes": 245,
+          "loss": 221.2456984701549
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 9,
+          "cost": 677514,
+          "probes": 82,
+          "loss": 67.80820034706448
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 19,
+          "cost": 1550362,
+          "probes": 190,
+          "loss": 152.47564209166748
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 25,
+          "cost": 1728462,
+          "probes": 208,
+          "loss": 170.5320469270064
+        }
+      ],
+      "subsidized": 5
+    },
+    {
+      "seed": 422,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 83,
+      "changes": 9,
+      "received": 82,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7394675000000461,
+      "cost": 5892374,
+      "probes": 707,
+      "loss": 566.545157222456,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 27,
+          "cost": 1995790,
+          "probes": 240,
+          "loss": 206.54314494076178
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 2,
+          "cost": 710402,
+          "probes": 92,
+          "loss": 68.01812604421053
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 16,
+          "cost": 1551284,
+          "probes": 192,
+          "loss": 142.8337129160677
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 38,
+          "cost": 1634898,
+          "probes": 183,
+          "loss": 149.1501733214168
+        }
+      ],
+      "subsidized": 9
+    },
+    {
+      "seed": 423,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 50,
+      "changes": 3,
+      "received": 49,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7359224000001632,
+      "cost": 6081519,
+      "probes": 754,
+      "loss": 579.2881513478895,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 36,
+          "cost": 1977407,
+          "probes": 224,
+          "loss": 210.10631225422694
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 722778,
+          "probes": 95,
+          "loss": 65.4768667507581
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1605436,
+          "probes": 211,
+          "loss": 143.19632540778053
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 13,
+          "cost": 1775898,
+          "probes": 224,
+          "loss": 160.50864693512372
+        }
+      ],
+      "subsidized": 3
+    },
+    {
+      "seed": 423,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 15,
+      "changes": 4,
+      "received": 15,
+      "pending": [],
+      "seconds": 0.7560276999997768,
+      "cost": 6301647,
+      "probes": 816,
+      "loss": 591.4141668429374,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 9,
+          "cost": 2150191,
+          "probes": 272,
+          "loss": 220.25071143635734
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 728062,
+          "probes": 96,
+          "loss": 66.05952112828002
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1603436,
+          "probes": 211,
+          "loss": 144.60530176147557
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 5,
+          "cost": 1819958,
+          "probes": 237,
+          "loss": 160.498632516825
+        }
+      ],
+      "subsidized": 4
+    },
+    {
+      "seed": 423,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 18,
+      "changes": 2,
+      "received": 18,
+      "pending": [],
+      "seconds": 0.7864933999999266,
+      "cost": 6251153,
+      "probes": 807,
+      "loss": 598.3674204874436,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 17,
+          "cost": 2106987,
+          "probes": 260,
+          "loss": 217.65644616666432
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 717540,
+          "probes": 95,
+          "loss": 69.37553984521209
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 1,
+          "cost": 1617166,
+          "probes": 214,
+          "loss": 152.6671423567629
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1809460,
+          "probes": 238,
+          "loss": 158.66829211880446
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 424,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        7
+      ],
+      "requests": 102,
+      "changes": 6,
+      "received": 101,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6841024000000289,
+      "cost": 5829670,
+      "probes": 682,
+      "loss": 593.2371281427451,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1930678,
+          "probes": 215,
+          "loss": 208.54411728870087
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 709118,
+          "probes": 91,
+          "loss": 69.17534059698355
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 10,
+          "cost": 1584036,
+          "probes": 202,
+          "loss": 151.1047064694378
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1605838,
+          "probes": 174,
+          "loss": 164.41296378762286
+        }
+      ],
+      "subsidized": 5
+    },
+    {
+      "seed": 424,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        7
+      ],
+      "requests": 84,
+      "changes": 12,
+      "received": 83,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6933372000003146,
+      "cost": 6045380,
+      "probes": 734,
+      "loss": 593.8998257640407,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 30,
+          "cost": 2020674,
+          "probes": 242,
+          "loss": 217.31616813289526
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 11,
+          "cost": 678638,
+          "probes": 81,
+          "loss": 67.28295418921675
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 20,
+          "cost": 1580864,
+          "probes": 195,
+          "loss": 149.8245582121189
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 23,
+          "cost": 1765204,
+          "probes": 216,
+          "loss": 159.47614522980973
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 424,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        7
+      ],
+      "requests": 92,
+      "changes": 6,
+      "received": 91,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6835496999997304,
+      "cost": 5954506,
+      "probes": 711,
+      "loss": 581.7340123758597,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 29,
+          "cost": 2039186,
+          "probes": 245,
+          "loss": 218.67227113008286
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 5,
+          "cost": 724380,
+          "probes": 93,
+          "loss": 66.22712859480339
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 17,
+          "cost": 1570782,
+          "probes": 195,
+          "loss": 139.50755712009214
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 41,
+          "cost": 1620158,
+          "probes": 178,
+          "loss": 157.32705553088175
+        }
+      ],
+      "subsidized": 4
+    },
+    {
+      "seed": 425,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 73,
+      "changes": 2,
+      "received": 72,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6912518999997701,
+      "cost": 5959486,
+      "probes": 726,
+      "loss": 573.7877335443483,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1923560,
+          "probes": 219,
+          "loss": 206.5090419879249
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 726926,
+          "probes": 96,
+          "loss": 70.37514571624928
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1618404,
+          "probes": 214,
+          "loss": 148.3167196755724
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 32,
+          "cost": 1690596,
+          "probes": 197,
+          "loss": 148.5868261646018
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 425,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 12,
+      "changes": 5,
+      "received": 11,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7126103000000512,
+      "cost": 6315070,
+      "probes": 829,
+      "loss": 599.2339177896093,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 1,
+          "cost": 2186658,
+          "probes": 291,
+          "loss": 222.0472648854352
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 717072,
+          "probes": 94,
+          "loss": 68.96883392365359
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 9,
+          "cost": 1564014,
+          "probes": 199,
+          "loss": 148.23605310438734
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 2,
+          "cost": 1847326,
+          "probes": 245,
+          "loss": 159.98176587613335
+        }
+      ],
+      "subsidized": 5
+    },
+    {
+      "seed": 425,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 32,
+      "changes": 4,
+      "received": 31,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7021236000000499,
+      "cost": 6173038,
+      "probes": 791,
+      "loss": 591.3902962035814,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 23,
+          "cost": 2051000,
+          "probes": 253,
+          "loss": 212.6645367617384
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 717072,
+          "probes": 94,
+          "loss": 69.88205577562773
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1589960,
+          "probes": 207,
+          "loss": 149.61977009716298
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 5,
+          "cost": 1815006,
+          "probes": 237,
+          "loss": 159.22393356905246
+        }
+      ],
+      "subsidized": 4
+    },
+    {
+      "seed": 426,
+      "world": "switch",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 92,
+      "changes": 6,
+      "received": 91,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6700323000000026,
+      "cost": 5843470,
+      "probes": 684,
+      "loss": 597.0895163462876,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 46,
+          "cost": 1881986,
+          "probes": 206,
+          "loss": 210.4879551922697
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 685910,
+          "probes": 81,
+          "loss": 71.75685576395759
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1630994,
+          "probes": 211,
+          "loss": 157.06114317437826
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 36,
+          "cost": 1644580,
+          "probes": 186,
+          "loss": 157.78356221568174
+        }
+      ],
+      "subsidized": 6
+    },
+    {
+      "seed": 426,
+      "world": "rapid",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 83,
+      "changes": 18,
+      "received": 82,
+      "pending": [
+        587
+      ],
+      "seconds": 0.673837000000276,
+      "cost": 6017430,
+      "probes": 728,
+      "loss": 576.2115246347357,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 26,
+          "cost": 2050950,
+          "probes": 248,
+          "loss": 210.30475602547537
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 8,
+          "cost": 708116,
+          "probes": 88,
+          "loss": 66.37088296159973
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 24,
+          "cost": 1533154,
+          "probes": 184,
+          "loss": 142.71415037219546
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 25,
+          "cost": 1725210,
+          "probes": 208,
+          "loss": 156.82173527546504
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 426,
+      "world": "abrupt",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 98,
+      "changes": 8,
+      "received": 97,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6571850999998787,
+      "cost": 5759520,
+      "probes": 658,
+      "loss": 598.5433759063259,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 33,
+          "cost": 1930864,
+          "probes": 218,
+          "loss": 213.29795147190978
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 685400,
+          "probes": 81,
+          "loss": 71.6466071210018
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 18,
+          "cost": 1539622,
+          "probes": 185,
+          "loss": 152.3230835644034
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603634,
+          "probes": 174,
+          "loss": 161.2757337490109
+        }
+      ],
+      "subsidized": 7
+    },
+    {
+      "seed": 441,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 108,
+      "changes": 6,
+      "received": 107,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6643417000000227,
+      "cost": 5764468,
+      "probes": 665,
+      "loss": 583.4892543529602,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1917470,
+          "probes": 214,
+          "loss": 211.5717525087193
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 636998,
+          "probes": 69,
+          "loss": 67.69875374306477
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1595104,
+          "probes": 206,
+          "loss": 148.77426396482525
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 42,
+          "cost": 1614896,
+          "probes": 176,
+          "loss": 155.4444841363514
+        }
+      ],
+      "subsidized": 4
+    },
+    {
+      "seed": 441,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 141,
+      "changes": 2,
+      "received": 140,
+      "pending": [
+        587
+      ],
+      "seconds": 0.7257614999998623,
+      "cost": 5573056,
+      "probes": 610,
+      "loss": 598.7251458389876,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1917470,
+          "probes": 214,
+          "loss": 211.5717525087193
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 636998,
+          "probes": 69,
+          "loss": 67.69875374306477
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413090,
+          "probes": 153,
+          "loss": 149.47223989814233
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1605498,
+          "probes": 174,
+          "loss": 169.9823996890616
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 441,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 42,
+      "changes": 17,
+      "received": 42,
+      "pending": [],
+      "seconds": 0.7811182999998891,
+      "cost": 6305604,
+      "probes": 809,
+      "loss": 587.7714015344759,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 20,
+          "cost": 2105088,
+          "probes": 264,
+          "loss": 221.04828160240973
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 7,
+          "cost": 720424,
+          "probes": 91,
+          "loss": 64.07261207179674
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1648256,
+          "probes": 217,
+          "loss": 142.7087916227556
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 10,
+          "cost": 1831836,
+          "probes": 237,
+          "loss": 159.94171623751345
+        }
+      ],
+      "subsidized": 6
+    },
+    {
+      "seed": 442,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 104,
+      "changes": 2,
+      "received": 103,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6892244999999093,
+      "cost": 5784268,
+      "probes": 675,
+      "loss": 588.9448276680429,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 46,
+          "cost": 1886050,
+          "probes": 209,
+          "loss": 205.951773270834
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.41094027128752
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1624310,
+          "probes": 213,
+          "loss": 155.6765419308403
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 37,
+          "cost": 1644024,
+          "probes": 185,
+          "loss": 160.90557219508173
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 442,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 144,
+      "changes": 0,
+      "received": 143,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6422828999998274,
+      "cost": 5549830,
+      "probes": 607,
+      "loss": 567.1550693512102,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 46,
+          "cost": 1886050,
+          "probes": 209,
+          "loss": 205.951773270834
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.41094027128752
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1428432,
+          "probes": 156,
+          "loss": 140.23811158333584
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1605464,
+          "probes": 174,
+          "loss": 154.5542442257532
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 442,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 16,
+      "changes": 8,
+      "received": 16,
+      "pending": [],
+      "seconds": 0.7017135000000962,
+      "cost": 6250024,
+      "probes": 814,
+      "loss": 586.1282159744495,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 6,
+          "cost": 2121114,
+          "probes": 277,
+          "loss": 215.6245680977477
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 1,
+          "cost": 722276,
+          "probes": 94,
+          "loss": 65.85354145758377
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1604004,
+          "probes": 209,
+          "loss": 142.13398078473188
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 4,
+          "cost": 1802630,
+          "probes": 234,
+          "loss": 162.51612563438584
+        }
+      ],
+      "subsidized": 8
+    },
+    {
+      "seed": 443,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        27
+      ],
+      "requests": 100,
+      "changes": 5,
+      "received": 99,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6892801999997573,
+      "cost": 5824334,
+      "probes": 683,
+      "loss": 594.7719300990152,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1918012,
+          "probes": 214,
+          "loss": 216.12899254077132
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.95581181075501
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1626642,
+          "probes": 214,
+          "loss": 155.43580494866436
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 36,
+          "cost": 1649796,
+          "probes": 187,
+          "loss": 155.251320798824
+        }
+      ],
+      "subsidized": 4
+    },
+    {
+      "seed": 443,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        27
+      ],
+      "requests": 141,
+      "changes": 1,
+      "received": 140,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6637491000001319,
+      "cost": 5569564,
+      "probes": 610,
+      "loss": 593.1441039059338,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1918012,
+          "probes": 214,
+          "loss": 216.12899254077132
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.95581181075501
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1418204,
+          "probes": 154,
+          "loss": 146.76079112465177
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603464,
+          "probes": 174,
+          "loss": 162.29850842975603
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 443,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        27
+      ],
+      "requests": 30,
+      "changes": 12,
+      "received": 30,
+      "pending": [],
+      "seconds": 0.7074878000003082,
+      "cost": 6297386,
+      "probes": 816,
+      "loss": 587.1904205724657,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 15,
+          "cost": 2119050,
+          "probes": 269,
+          "loss": 217.5948248239646
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 3,
+          "cost": 727152,
+          "probes": 95,
+          "loss": 66.57615110992822
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1630132,
+          "probes": 214,
+          "loss": 143.91816950479628
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 6,
+          "cost": 1821052,
+          "probes": 238,
+          "loss": 159.1012751337765
+        }
+      ],
+      "subsidized": 10
+    },
+    {
+      "seed": 444,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 99,
+      "changes": 6,
+      "received": 98,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6850978000002215,
+      "cost": 5782759,
+      "probes": 664,
+      "loss": 570.0063255443309,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1914589,
+          "probes": 210,
+          "loss": 207.2998923204664
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637032,
+          "probes": 69,
+          "loss": 63.7378110326982
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 5,
+          "cost": 1580364,
+          "probes": 197,
+          "loss": 142.71117450406794
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 34,
+          "cost": 1650774,
+          "probes": 188,
+          "loss": 156.25744768709822
+        }
+      ],
+      "subsidized": 5
+    },
+    {
+      "seed": 444,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 141,
+      "changes": 1,
+      "received": 140,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6513567000001785,
+      "cost": 5552833,
+      "probes": 603,
+      "loss": 575.00160121845,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 43,
+          "cost": 1914589,
+          "probes": 210,
+          "loss": 207.2998923204664
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637032,
+          "probes": 69,
+          "loss": 63.7378110326982
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1407976,
+          "probes": 152,
+          "loss": 142.31562269376911
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1593236,
+          "probes": 172,
+          "loss": 161.6482751715169
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 444,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 49,
+      "changes": 15,
+      "received": 49,
+      "pending": [],
+      "seconds": 0.6981729999997697,
+      "cost": 6274475,
+      "probes": 794,
+      "loss": 590.7749342991058,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 18,
+          "cost": 2134285,
+          "probes": 266,
+          "loss": 223.0871329749504
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 7,
+          "cost": 719514,
+          "probes": 90,
+          "loss": 66.7292940468931
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 12,
+          "cost": 1604582,
+          "probes": 205,
+          "loss": 142.9786504330107
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 12,
+          "cost": 1816094,
+          "probes": 233,
+          "loss": 157.9798568442521
+        }
+      ],
+      "subsidized": 7
+    },
+    {
+      "seed": 445,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 95,
+      "changes": 3,
+      "received": 94,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6828973000001497,
+      "cost": 5841783,
+      "probes": 690,
+      "loss": 586.2406330839576,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1897525,
+          "probes": 211,
+          "loss": 207.5232224635357
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.60756623469901
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 7,
+          "cost": 1628266,
+          "probes": 211,
+          "loss": 153.91430877470455
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 26,
+          "cost": 1686108,
+          "probes": 200,
+          "loss": 157.19553561101867
+        }
+      ],
+      "subsidized": 3
+    },
+    {
+      "seed": 445,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 143,
+      "changes": 0,
+      "received": 142,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6537579000000733,
+      "cost": 5546167,
+      "probes": 606,
+      "loss": 578.0795565673789,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 45,
+          "cost": 1897525,
+          "probes": 211,
+          "loss": 207.5232224635357
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 67.60756623469901
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1420408,
+          "probes": 154,
+          "loss": 145.0730291606624
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1598350,
+          "probes": 173,
+          "loss": 157.8757387084819
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 445,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 23,
+      "changes": 12,
+      "received": 23,
+      "pending": [],
+      "seconds": 0.7074195000000145,
+      "cost": 6366503,
+      "probes": 830,
+      "loss": 600.689350643592,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 12,
+          "cost": 2141757,
+          "probes": 276,
+          "loss": 222.6048037294283
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 5,
+          "cost": 716288,
+          "probes": 91,
+          "loss": 70.02648761210608
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 3,
+          "cost": 1666666,
+          "probes": 220,
+          "loss": 148.05230029073059
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 3,
+          "cost": 1841792,
+          "probes": 243,
+          "loss": 160.00575901132643
+        }
+      ],
+      "subsidized": 12
+    },
+    {
+      "seed": 446,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        23
+      ],
+      "requests": 103,
+      "changes": 5,
+      "received": 102,
+      "pending": [
+        587
+      ],
+      "seconds": 0.684712700000091,
+      "cost": 5809777,
+      "probes": 676,
+      "loss": 582.2192424781895,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 44,
+          "cost": 1898049,
+          "probes": 210,
+          "loss": 212.51101715046784
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.14913417832781
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 7,
+          "cost": 1628444,
+          "probes": 210,
+          "loss": 149.65129791722867
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 35,
+          "cost": 1648286,
+          "probes": 187,
+          "loss": 153.90779323216498
+        }
+      ],
+      "subsidized": 5
+    },
+    {
+      "seed": 446,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        23
+      ],
+      "requests": 142,
+      "changes": 0,
+      "received": 141,
+      "pending": [
+        587
+      ],
+      "seconds": 0.657112700000198,
+      "cost": 5544589,
+      "probes": 605,
+      "loss": 589.5107667398029,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 44,
+          "cost": 1898049,
+          "probes": 210,
+          "loss": 212.51101715046784
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.14913417832781
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1407976,
+          "probes": 152,
+          "loss": 146.2805457754066
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603566,
+          "probes": 174,
+          "loss": 164.57006963560093
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 446,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        23
+      ],
+      "requests": 35,
+      "changes": 14,
+      "received": 35,
+      "pending": [],
+      "seconds": 0.6977095999995981,
+      "cost": 6305461,
+      "probes": 809,
+      "loss": 599.3790088570582,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 15,
+          "cost": 2161349,
+          "probes": 275,
+          "loss": 227.27824493281898
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 4,
+          "cost": 724494,
+          "probes": 94,
+          "loss": 65.98174507742483
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 8,
+          "cost": 1636626,
+          "probes": 211,
+          "loss": 147.42518941237194
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 8,
+          "cost": 1782992,
+          "probes": 229,
+          "loss": 158.69382943444228
+        }
+      ],
+      "subsidized": 11
+    },
+    {
+      "seed": 461,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 102,
+      "changes": 8,
+      "received": 101,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6740200999997796,
+      "cost": 5815526,
+      "probes": 675,
+      "loss": 567.2314066820411,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1929764,
+          "probes": 217,
+          "loss": 202.1612007851992
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.02313560309074
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1619992,
+          "probes": 208,
+          "loss": 143.90261253587454
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 40,
+          "cost": 1635886,
+          "probes": 182,
+          "loss": 155.14445775787675
+        }
+      ],
+      "subsidized": 4
+    },
+    {
+      "seed": 461,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 139,
+      "changes": 4,
+      "received": 138,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6515590999997585,
+      "cost": 5576236,
+      "probes": 612,
+      "loss": 571.2196903237445,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1929764,
+          "probes": 217,
+          "loss": 202.1612007851992
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 66.02313560309074
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413124,
+          "probes": 153,
+          "loss": 144.94507619462593
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603464,
+          "probes": 174,
+          "loss": 158.09027774082864
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 461,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        15
+      ],
+      "requests": 14,
+      "changes": 11,
+      "received": 14,
+      "pending": [],
+      "seconds": 0.6934582000003502,
+      "cost": 6337049,
+      "probes": 830,
+      "loss": 591.3683983939598,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 6,
+          "cost": 2144759,
+          "probes": 280,
+          "loss": 216.72632199343138
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 3,
+          "cost": 690266,
+          "probes": 88,
+          "loss": 60.98625451892218
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 3,
+          "cost": 1634560,
+          "probes": 214,
+          "loss": 150.8466800235048
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 2,
+          "cost": 1867464,
+          "probes": 248,
+          "loss": 162.80914185810155
+        }
+      ],
+      "subsidized": 11
+    },
+    {
+      "seed": 462,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 107,
+      "changes": 7,
+      "received": 106,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6745149000003039,
+      "cost": 5765381,
+      "probes": 664,
+      "loss": 587.8345121478704,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 40,
+          "cost": 1948509,
+          "probes": 219,
+          "loss": 214.77534411045292
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 68.6663069276379
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 9,
+          "cost": 1573876,
+          "probes": 200,
+          "loss": 149.53886432854654
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 41,
+          "cost": 1613112,
+          "probes": 177,
+          "loss": 154.85399678123326
+        }
+      ],
+      "subsidized": 7
+    },
+    {
+      "seed": 462,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 138,
+      "changes": 1,
+      "received": 137,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6593265999999858,
+      "cost": 5600095,
+      "probes": 615,
+      "loss": 575.4555552837821,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 40,
+          "cost": 1948509,
+          "probes": 219,
+          "loss": 214.77534411045292
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 629884,
+          "probes": 68,
+          "loss": 68.6663069276379
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1418204,
+          "probes": 154,
+          "loss": 136.54344199313212
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603498,
+          "probes": 174,
+          "loss": 155.47046225255843
+        }
+      ],
+      "subsidized": 1
+    },
+    {
+      "seed": 462,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        19
+      ],
+      "requests": 25,
+      "changes": 14,
+      "received": 25,
+      "pending": [],
+      "seconds": 0.7040161999998418,
+      "cost": 6258253,
+      "probes": 807,
+      "loss": 593.97120188922,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 9,
+          "cost": 2138139,
+          "probes": 274,
+          "loss": 221.04218352458292
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 3,
+          "cost": 710824,
+          "probes": 92,
+          "loss": 67.44277273328882
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 8,
+          "cost": 1589706,
+          "probes": 204,
+          "loss": 144.27256166784284
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 5,
+          "cost": 1819584,
+          "probes": 237,
+          "loss": 161.21368396350488
+        }
+      ],
+      "subsidized": 14
+    },
+    {
+      "seed": 463,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 59,
+      "changes": 3,
+      "received": 58,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6920086000000083,
+      "cost": 6069259,
+      "probes": 748,
+      "loss": 592.4366140736381,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1969045,
+          "probes": 222,
+          "loss": 211.48788207755263
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.43843699405505
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 1,
+          "cost": 1610222,
+          "probes": 213,
+          "loss": 150.79633253906366
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 4,
+          "cost": 1854994,
+          "probes": 244,
+          "loss": 163.71396246296743
+        }
+      ],
+      "subsidized": 3
+    },
+    {
+      "seed": 463,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 135,
+      "changes": 2,
+      "received": 134,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6572249000000738,
+      "cost": 5625711,
+      "probes": 619,
+      "loss": 583.3404506274898,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1969045,
+          "probes": 222,
+          "loss": 211.48788207755263
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 66.43843699405505
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1418204,
+          "probes": 154,
+          "loss": 143.4087676390705
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1603464,
+          "probes": 174,
+          "loss": 162.00536391681177
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 463,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 3,
+      "changes": 3,
+      "received": 3,
+      "pending": [],
+      "seconds": 0.6905503000002682,
+      "cost": 6276151,
+      "probes": 821,
+      "loss": 585.5266754296915,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 2,
+          "cost": 2132625,
+          "probes": 274,
+          "loss": 214.2498066134066
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 704504,
+          "probes": 92,
+          "loss": 61.767128589820196
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1597300,
+          "probes": 211,
+          "loss": 145.3387592078847
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 1,
+          "cost": 1841722,
+          "probes": 244,
+          "loss": 164.17098101858008
+        }
+      ],
+      "subsidized": 3
+    },
+    {
+      "seed": 464,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 100,
+      "changes": 4,
+      "received": 99,
+      "pending": [
+        587
+      ],
+      "seconds": 0.669005499999912,
+      "cost": 5839167,
+      "probes": 683,
+      "loss": 572.5047507102814,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 36,
+          "cost": 1963937,
+          "probes": 224,
+          "loss": 204.45990496195324
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 64.12499428789539
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 4,
+          "cost": 1646996,
+          "probes": 218,
+          "loss": 147.21248350872236
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1593236,
+          "probes": 172,
+          "loss": 156.7073679517107
+        }
+      ],
+      "subsidized": 4
+    },
+    {
+      "seed": 464,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 134,
+      "changes": 0,
+      "received": 133,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6575410999998894,
+      "cost": 5605261,
+      "probes": 618,
+      "loss": 557.0887338353828,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 36,
+          "cost": 1963937,
+          "probes": 224,
+          "loss": 204.45990496195324
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 634998,
+          "probes": 69,
+          "loss": 64.12499428789539
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413090,
+          "probes": 153,
+          "loss": 133.30034272500458
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1593236,
+          "probes": 172,
+          "loss": 155.20349186052985
+        }
+      ],
+      "subsidized": 0
+    },
+    {
+      "seed": 464,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        55
+      ],
+      "requests": 32,
+      "changes": 13,
+      "received": 32,
+      "pending": [],
+      "seconds": 0.6898740000001453,
+      "cost": 6310613,
+      "probes": 812,
+      "loss": 585.2263900056685,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 15,
+          "cost": 2128245,
+          "probes": 268,
+          "loss": 215.1288977630483
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 5,
+          "cost": 725142,
+          "probes": 93,
+          "loss": 67.37962680172691
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 6,
+          "cost": 1632438,
+          "probes": 214,
+          "loss": 141.5986513354187
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 6,
+          "cost": 1824788,
+          "probes": 237,
+          "loss": 161.11921410547365
+        }
+      ],
+      "subsidized": 10
+    },
+    {
+      "seed": 465,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 54,
+      "changes": 1,
+      "received": 54,
+      "pending": [],
+      "seconds": 0.6810537000001204,
+      "cost": 6084595,
+      "probes": 761,
+      "loss": 583.8088662333018,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1945969,
+          "probes": 225,
+          "loss": 215.07992073899774
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 644316,
+          "probes": 70,
+          "loss": 60.64388378348225
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1657792,
+          "probes": 222,
+          "loss": 145.0144417694861
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1836518,
+          "probes": 244,
+          "loss": 163.07061994133625
+        }
+      ],
+      "subsidized": 1
+    },
+    {
+      "seed": 465,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 135,
+      "changes": 1,
+      "received": 134,
+      "pending": [
+        587
+      ],
+      "seconds": 0.657124400000157,
+      "cost": 5601725,
+      "probes": 621,
+      "loss": 564.6726158473598,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 37,
+          "cost": 1945969,
+          "probes": 225,
+          "loss": 215.07992073899774
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 644316,
+          "probes": 70,
+          "loss": 60.64388378348225
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1413090,
+          "probes": 153,
+          "loss": 134.37596564235793
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1598350,
+          "probes": 173,
+          "loss": 154.5728456825214
+        }
+      ],
+      "subsidized": 1
+    },
+    {
+      "seed": 465,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        51
+      ],
+      "requests": 2,
+      "changes": 2,
+      "received": 2,
+      "pending": [],
+      "seconds": 0.7120942000001378,
+      "cost": 6359879,
+      "probes": 844,
+      "loss": 606.8435553975705,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 1,
+          "cost": 2152951,
+          "probes": 285,
+          "loss": 227.18297100507064
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 709448,
+          "probes": 93,
+          "loss": 68.06094031634319
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 1,
+          "cost": 1660962,
+          "probes": 222,
+          "loss": 148.53737186758508
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1836518,
+          "probes": 244,
+          "loss": 163.0622722085717
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 466,
+      "world": "return",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 58,
+      "changes": 2,
+      "received": 58,
+      "pending": [],
+      "seconds": 0.6870410999999876,
+      "cost": 6002037,
+      "probes": 743,
+      "loss": 602.9235230331902,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1908015,
+          "probes": 216,
+          "loss": 212.5499770002782
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637236,
+          "probes": 69,
+          "loss": 67.91961434687754
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 0,
+          "cost": 1625040,
+          "probes": 216,
+          "loss": 156.98331406488373
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1831746,
+          "probes": 242,
+          "loss": 165.4706176211498
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 466,
+      "world": "stable",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 139,
+      "changes": 2,
+      "received": 138,
+      "pending": [
+        587
+      ],
+      "seconds": 0.6603404999996201,
+      "cost": 5553781,
+      "probes": 610,
+      "loss": 596.958144583012,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 41,
+          "cost": 1908015,
+          "probes": 216,
+          "loss": 212.5499770002782
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 17,
+          "cost": 637236,
+          "probes": 69,
+          "loss": 67.91961434687754
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 38,
+          "cost": 1407976,
+          "probes": 152,
+          "loss": 149.81359405086357
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 43,
+          "cost": 1600554,
+          "probes": 173,
+          "loss": 166.67495918499256
+        }
+      ],
+      "subsidized": 2
+    },
+    {
+      "seed": 466,
+      "world": "silent",
+      "arm": "evidence",
+      "first": [
+        35
+      ],
+      "requests": 6,
+      "changes": 4,
+      "received": 6,
+      "pending": [],
+      "seconds": 0.714880500000163,
+      "cost": 6329413,
+      "probes": 836,
+      "loss": 591.7997223247002,
+      "phases": [
+        {
+          "start": 0,
+          "stop": 196,
+          "requests": 3,
+          "cost": 2152759,
+          "probes": 284,
+          "loss": 222.76437480971367
+        },
+        {
+          "start": 196,
+          "stop": 264,
+          "requests": 0,
+          "cost": 731734,
+          "probes": 97,
+          "loss": 66.66905867654296
+        },
+        {
+          "start": 264,
+          "stop": 416,
+          "requests": 3,
+          "cost": 1626960,
+          "probes": 215,
+          "loss": 142.2247015270434
+        },
+        {
+          "start": 416,
+          "stop": 588,
+          "requests": 0,
+          "cost": 1817960,
+          "probes": 240,
+          "loss": 160.14158731139943
+        }
+      ],
+      "subsidized": 4
+    }
+  ]
+}

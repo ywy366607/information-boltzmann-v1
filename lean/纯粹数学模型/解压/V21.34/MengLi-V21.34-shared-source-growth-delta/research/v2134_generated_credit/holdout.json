@@ -1,0 +1,591 @@
+[
+  {
+    "mode": "base",
+    "schedule": "sequential",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 2686,
+    "fees": {
+      "read_trace_work": 2639,
+      "edit": 47
+    },
+    "counts": {
+      "disabled": 48
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3955,
+    "first_nll": 5.4543645399457255,
+    "errors": {
+      "pred": 2.220446049250313e-16,
+      "frozen": 7.771561172376096e-16,
+      "theta": 4.440892098500626e-16,
+      "grad": 6.106226635438361e-16,
+      "before": 4.440892098500626e-16,
+      "after": 4.440892098500626e-16,
+      "live_theta": 4.440892098500626e-16,
+      "state": 1.4432899320127035e-15,
+      "jet": 7.216449660063518e-16
+    },
+    "theta": [
+      0.0,
+      -0.6629275919791295
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3984,
+      "digest": "0e86c6a04900562847a4480fd23b45652405950bd674db598ae1fdbac56d2b2d",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "rank1",
+      "theta": [
+        0.0,
+        -0.6629275919791299
+      ],
+      "jdigest": "65129c5618097a3f2d306e7a3e8fe630d9fe4362a49c1d73af3d44fe56680c95",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 47,
+      "edits": 47,
+      "eligible": 48,
+      "score": -0.09838474410920187,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 816,
+      "policy": "replay",
+      "archive": null,
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "full",
+    "schedule": "sequential",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 3550,
+    "fees": {
+      "read_trace_work": 3503,
+      "edit": 47
+    },
+    "counts": {
+      "disabled": 48
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3904,
+    "first_nll": 5.454676044273999,
+    "errors": {
+      "pred": 2.220446049250313e-16,
+      "frozen": 7.771561172376096e-16,
+      "theta": 1.4224732503009818e-16,
+      "grad": 5.551115123125783e-16,
+      "before": 1.4224732503009818e-16,
+      "after": 1.4224732503009818e-16,
+      "live_theta": 1.4224732503009818e-16,
+      "state": 1.3322676295501878e-15,
+      "jet": 1.0547118733938987e-15
+    },
+    "theta": [
+      0.081080059412755,
+      -0.6626046286341036
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3948,
+      "digest": "4889fbe2008d635ba7db24d2be584b2003583807a20499b007148fbef43e377e",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "full",
+      "theta": [
+        0.08108005941275505,
+        -0.6626046286341036
+      ],
+      "jdigest": "5c8ba7110d5ef0374626784d1ab766703759350117ecb45724ff1d314daf3c34",
+      "trace_bytes": 2048,
+      "shadow_bytes": 1024,
+      "credit_n": 47,
+      "edits": 47,
+      "eligible": 48,
+      "score": -0.09827230696380634,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 816,
+      "policy": "retain",
+      "archive": null,
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "local",
+    "schedule": "sequential",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 4637,
+    "fees": {
+      "read_trace_work": 2639,
+      "edit": 47,
+      "local_inspect": 47,
+      "local_replay": 1632,
+      "local_birth": 272
+    },
+    "counts": {
+      "no_source": 1,
+      "small": 30,
+      "recovered": 17
+    },
+    "hits": 16,
+    "replay_bytes": 376,
+    "minwallet": 3760,
+    "first_nll": 5.455358703862008,
+    "errors": {
+      "pred": 3.3306690738754696e-16,
+      "frozen": 8.881784197001252e-16,
+      "theta": 1.1102230246251565e-15,
+      "grad": 1.2212453270876722e-15,
+      "before": 1.1102230246251565e-15,
+      "after": 1.1102230246251565e-15,
+      "live_theta": 1.1102230246251565e-15,
+      "state": 1.2212453270876722e-15,
+      "jet": 8.604228440844963e-16,
+      "signal": 5.637851296924623e-18,
+      "missing_gradient": 1.249000902703301e-16,
+      "archive_S": 1.2212453270876722e-15,
+      "archive_J": 3.0531133177191805e-16
+    },
+    "theta": [
+      -0.07081945443394752,
+      -0.6561049881047639
+    ],
+    "signals": 47,
+    "missed_large": 26,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3828,
+      "digest": "ef539f3fe30c6d8adee42255cec6f1a6f95af9b3eeebaa11fdd7821dcb177ea2",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "rank1",
+      "theta": [
+        -0.07081945443394752,
+        -0.6561049881047631
+      ],
+      "jdigest": "c703666c1a2e8abf8351b8778aff6edd743454094eb70a63b9df648e128e0b03",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 47,
+      "edits": 47,
+      "eligible": 48,
+      "score": -0.09893970944044789,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 816,
+      "policy": "replay",
+      "archive": {
+        "front": 47,
+        "origin": "body:48",
+        "bytes": 2048,
+        "usable": true
+      },
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "shared_full",
+    "schedule": "sequential",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 3550,
+    "fees": {
+      "read_trace_work": 3503,
+      "edit": 47
+    },
+    "counts": {
+      "disabled": 48
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3904,
+    "first_nll": 5.454676044273999,
+    "errors": {
+      "pred": 2.220446049250313e-16,
+      "frozen": 6.38378239159465e-16,
+      "theta": 3.3306690738754696e-16,
+      "grad": 7.771561172376096e-16,
+      "before": 3.3306690738754696e-16,
+      "after": 3.3306690738754696e-16,
+      "live_theta": 3.3306690738754696e-16,
+      "state": 1.1102230246251565e-15,
+      "jet": 7.771561172376096e-16
+    },
+    "theta": [
+      0.081080059412755,
+      -0.6626046286341036
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3948,
+      "digest": "ed4d656e02eb2f345c3ad7b9cab78678e8db86166c03defdf90ef924c9bf379e",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "full",
+      "theta": [
+        0.08108005941275506,
+        -0.6626046286341034
+      ],
+      "jdigest": "155a7274aed4ee76d2fcd2a501a247af9d7b4cffba3c81af9fba4045215a9452",
+      "trace_bytes": 2048,
+      "shadow_bytes": 1024,
+      "credit_n": 47,
+      "edits": 47,
+      "eligible": 48,
+      "score": -0.09827230696380612,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 816,
+      "policy": "retain",
+      "archive": null,
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "base",
+    "schedule": "reverse",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 2709,
+    "fees": {
+      "read_trace_work": 2686,
+      "edit": 23
+    },
+    "counts": {
+      "disabled": 48
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3926,
+    "first_nll": 5.40025320982575,
+    "errors": {
+      "pred": 2.220446049250313e-16,
+      "frozen": 8.049116928532385e-16,
+      "theta": 3.122502256758253e-16,
+      "grad": 9.159339953157541e-16,
+      "before": 3.122502256758253e-16,
+      "after": 3.122502256758253e-16,
+      "live_theta": 3.122502256758253e-16,
+      "state": 1.2212453270876722e-15,
+      "jet": 6.661338147750939e-16
+    },
+    "theta": [
+      0.0,
+      0.23532643481014093
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3983,
+      "digest": "85b8c2464694d423567185dbb6b4695e5e06fafb4ceb201f154c8f4e2d92d44d",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "rank1",
+      "theta": [
+        0.0,
+        0.23532643481014118
+      ],
+      "jdigest": "606c6733a8254707e96689edcf7aaf5d94e85d7ec851dad373b46fb2fe331b99",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 46,
+      "edits": 23,
+      "eligible": 24,
+      "score": 0.006401150374127456,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 840,
+      "policy": "replay",
+      "archive": null,
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "full",
+    "schedule": "reverse",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 3597,
+    "fees": {
+      "read_trace_work": 3574,
+      "edit": 23
+    },
+    "counts": {
+      "disabled": 48
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3860,
+    "first_nll": 5.400383294499776,
+    "errors": {
+      "pred": 2.220446049250313e-16,
+      "frozen": 6.800116025829084e-16,
+      "theta": 2.983724378680108e-16,
+      "grad": 1.0547118733938987e-15,
+      "before": 2.983724378680108e-16,
+      "after": 2.983724378680108e-16,
+      "live_theta": 2.983724378680108e-16,
+      "state": 1.4432899320127035e-15,
+      "jet": 7.771561172376096e-16
+    },
+    "theta": [
+      0.08215236237109949,
+      0.23159682629524192
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3946,
+      "digest": "e33c92395254eb59211d4deafbbf38c613f117499a5cd9ef0d3a91aa7d650a86",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "full",
+      "theta": [
+        0.08215236237109944,
+        0.2315968262952422
+      ],
+      "jdigest": "0acd2784a69b8481155752bc95c47ea14afdc1e84da0cfcf6b14850ff0971e1d",
+      "trace_bytes": 2048,
+      "shadow_bytes": 1024,
+      "credit_n": 46,
+      "edits": 23,
+      "eligible": 24,
+      "score": 0.006519828274045278,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 840,
+      "policy": "retain",
+      "archive": null,
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "local",
+    "schedule": "reverse",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 4512,
+    "fees": {
+      "read_trace_work": 2686,
+      "edit": 23,
+      "local_inspect": 23,
+      "local_replay": 1588,
+      "local_birth": 192
+    },
+    "counts": {
+      "no_source": 1,
+      "unavailable_prefix": 24,
+      "small": 11,
+      "recovered": 12
+    },
+    "hits": 11,
+    "replay_bytes": 368,
+    "minwallet": 3528,
+    "first_nll": 5.400395578685288,
+    "errors": {
+      "pred": 3.3306690738754696e-16,
+      "frozen": 7.216449660063518e-16,
+      "theta": 6.730727086790012e-16,
+      "grad": 8.049116928532385e-16,
+      "before": 6.730727086790012e-16,
+      "after": 6.730727086790012e-16,
+      "live_theta": 6.730727086790012e-16,
+      "state": 1.5543122344752192e-15,
+      "jet": 1.1657341758564144e-15,
+      "signal": 6.965998958219366e-18,
+      "missing_gradient": 2.0816681711721685e-16,
+      "archive_S": 1.3322676295501878e-15,
+      "archive_J": 2.498001805406602e-16
+    },
+    "theta": [
+      0.029661301977645466,
+      0.23492358592391047
+    ],
+    "signals": 23,
+    "missed_large": 11,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3896,
+      "digest": "44c4bfca1f06d6ae91f2cf0b6750566cdf548434c6e3bfa8d09a62ae724f2d32",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "rank1",
+      "theta": [
+        0.02966130197764544,
+        0.23492358592391094
+      ],
+      "jdigest": "220be203343d44dca7ce15d2075739653c4433e3c6f2e1b6ac92e45c5aa5b636",
+      "trace_bytes": 1024,
+      "shadow_bytes": 1024,
+      "credit_n": 46,
+      "edits": 23,
+      "eligible": 24,
+      "score": 0.006395977045355418,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 840,
+      "policy": "replay",
+      "archive": {
+        "front": 46,
+        "origin": "body:48",
+        "bytes": 2048,
+        "usable": true
+      },
+      "pending_uses": 0
+    }
+  },
+  {
+    "mode": "shared_full",
+    "schedule": "reverse",
+    "steps": 24,
+    "bytes": 384,
+    "receipts": 48,
+    "sources": {
+      "contract": "b0bb51013aa8e8c3e18a9a314d7e7272e74e4044309a25ee3de5a7b4d63ccd3e",
+      "history": "a73e8020d4adbfead59a9067d7f77356f8a44bfb59ce295365954b52b43c5c4a"
+    },
+    "duplicates": 48,
+    "reopens": 24,
+    "cost": 3597,
+    "fees": {
+      "read_trace_work": 3574,
+      "edit": 23
+    },
+    "counts": {
+      "disabled": 48
+    },
+    "hits": 0,
+    "replay_bytes": 0,
+    "minwallet": 3860,
+    "first_nll": 5.400383294499776,
+    "errors": {
+      "pred": 3.3306690738754696e-16,
+      "frozen": 6.661338147750939e-16,
+      "theta": 2.5673907444456745e-16,
+      "grad": 7.771561172376096e-16,
+      "before": 2.5673907444456745e-16,
+      "after": 2.5673907444456745e-16,
+      "live_theta": 2.5673907444456745e-16,
+      "state": 1.2212453270876722e-15,
+      "jet": 8.881784197001252e-16
+    },
+    "theta": [
+      0.08215236237109949,
+      0.23159682629524192
+    ],
+    "signals": 0,
+    "missed_large": 0,
+    "spurious_small": 0,
+    "body": {
+      "version": 48,
+      "wallet": 3946,
+      "digest": "3997caae865a2f951cd04b175c25e9148679e93fe07e2ab4ed25f96d9122a40a",
+      "pending": 0,
+      "bytes": 384,
+      "mode": "full",
+      "theta": [
+        0.0821523623710994,
+        0.23159682629524217
+      ],
+      "jdigest": "a59df9f1e58be4631f87c757b9a9467e5d6dd81cdd7d53310b299c1eff5d2140",
+      "trace_bytes": 2048,
+      "shadow_bytes": 1024,
+      "credit_n": 46,
+      "edits": 23,
+      "eligible": 24,
+      "score": 0.0065198282740456664,
+      "front": 48,
+      "compact": true,
+      "tail": 0,
+      "slot_bytes": 0,
+      "work": 840,
+      "policy": "retain",
+      "archive": null,
+      "pending_uses": 0
+    }
+  }
+]

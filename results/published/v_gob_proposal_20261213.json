@@ -1,0 +1,278 @@
+[
+  {
+    "seed": 431,
+    "reverse": false,
+    "arm": "proposal",
+    "prefix": 2604409,
+    "cost": 2493844,
+    "probes": 279,
+    "nll": 82.94558871247192,
+    "inert": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 16,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 25,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 431,
+    "reverse": true,
+    "arm": "proposal",
+    "prefix": 2604409,
+    "cost": 2521440,
+    "probes": 293,
+    "nll": 83.04229382657971,
+    "active": {
+      "goal": 5,
+      "prior": 0.13246604895954095,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.5425802565175937,
+      "first": 6,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": false,
+    "arm": "proposal",
+    "prefix": 2601564,
+    "cost": 2515188,
+    "probes": 289,
+    "nll": 81.62962821399496,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 6,
+      "requests": 4,
+      "eligible": 3
+    }
+  },
+  {
+    "seed": 432,
+    "reverse": true,
+    "arm": "proposal",
+    "prefix": 2601564,
+    "cost": 2508654,
+    "probes": 291,
+    "nll": 82.43035543120229,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": 4,
+      "requests": 1,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.2024812780217812,
+      "first": 6,
+      "requests": 25,
+      "eligible": 3
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": false,
+    "arm": "proposal",
+    "prefix": 2531963,
+    "cost": 2548166,
+    "probes": 298,
+    "nll": 79.65398412046876,
+    "inert": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 7,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 20,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 433,
+    "reverse": true,
+    "arm": "proposal",
+    "prefix": 2531963,
+    "cost": 2528622,
+    "probes": 290,
+    "nll": 79.55566215997179,
+    "active": {
+      "goal": 5,
+      "prior": 0.3548819994086651,
+      "first": 4,
+      "requests": 27,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9574993873072128,
+      "first": 11,
+      "requests": 5,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": false,
+    "arm": "proposal",
+    "prefix": 2601681,
+    "cost": 2643484,
+    "probes": 331,
+    "nll": 81.81190121104906,
+    "active": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": null,
+      "requests": 0,
+      "eligible": 15
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 434,
+    "reverse": true,
+    "arm": "proposal",
+    "prefix": 2601681,
+    "cost": 2543360,
+    "probes": 300,
+    "nll": 80.97023139663006,
+    "inert": {
+      "goal": 5,
+      "prior": 0.5425802565175937,
+      "first": null,
+      "requests": 0,
+      "eligible": 15
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.37225923044721887,
+      "first": 9,
+      "requests": 22,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": false,
+    "arm": "proposal",
+    "prefix": 2540952,
+    "cost": 2638838,
+    "probes": 323,
+    "nll": 86.11096453314106,
+    "inert": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 10,
+      "eligible": 3
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 3,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 435,
+    "reverse": true,
+    "arm": "proposal",
+    "prefix": 2540952,
+    "cost": 2507368,
+    "probes": 291,
+    "nll": 85.56155140319018,
+    "active": {
+      "goal": 5,
+      "prior": 0.37225923044721887,
+      "first": 8,
+      "requests": 23,
+      "eligible": 3
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.9546583108792535,
+      "first": 3,
+      "requests": 1,
+      "eligible": 1
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": false,
+    "arm": "proposal",
+    "prefix": 2420935,
+    "cost": 2515108,
+    "probes": 288,
+    "nll": 85.72850622594335,
+    "active": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 26,
+      "eligible": 1
+    },
+    "inert": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 6,
+      "eligible": 2
+    }
+  },
+  {
+    "seed": 436,
+    "reverse": true,
+    "arm": "proposal",
+    "prefix": 2420935,
+    "cost": 2504162,
+    "probes": 284,
+    "nll": 84.45444678895473,
+    "inert": {
+      "goal": 5,
+      "prior": 0.9597072360425084,
+      "first": 5,
+      "requests": 9,
+      "eligible": 1
+    },
+    "active": {
+      "goal": 7,
+      "prior": 0.6538975558087228,
+      "first": 5,
+      "requests": 26,
+      "eligible": 2
+    }
+  }
+]

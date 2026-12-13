@@ -1,0 +1,148 @@
+[
+  {
+    "grant": 5,
+    "mode": "joint",
+    "dwell": 3,
+    "states": 2304,
+    "boundary_safe": 0,
+    "boundary_recurrent": 0,
+    "initial_safe": false,
+    "initial_recurrent": false,
+    "max_rank": 0,
+    "iterations": [
+      2304,
+      2072,
+      1906,
+      1772,
+      1509,
+      1306,
+      1139,
+      783,
+      522,
+      285,
+      48,
+      0
+    ]
+  },
+  {
+    "grant": 5,
+    "mode": "joint_uncoupled",
+    "dwell": 3,
+    "states": 2304,
+    "boundary_safe": 0,
+    "boundary_recurrent": 0,
+    "initial_safe": false,
+    "initial_recurrent": false,
+    "max_rank": 0,
+    "iterations": [
+      2304,
+      2048,
+      1872,
+      1734,
+      1464,
+      1264,
+      1099,
+      750,
+      497,
+      268,
+      44,
+      0
+    ]
+  },
+  {
+    "grant": 6,
+    "mode": "joint",
+    "dwell": 3,
+    "states": 2304,
+    "boundary_safe": 712,
+    "boundary_recurrent": 683,
+    "initial_safe": false,
+    "initial_recurrent": false,
+    "max_rank": 4,
+    "iterations": [
+      2304,
+      2174,
+      2119,
+      2094,
+      2090
+    ]
+  },
+  {
+    "grant": 6,
+    "mode": "joint_uncoupled",
+    "dwell": 3,
+    "states": 2304,
+    "boundary_safe": 698,
+    "boundary_recurrent": 667,
+    "initial_safe": false,
+    "initial_recurrent": false,
+    "max_rank": 5,
+    "iterations": [
+      2304,
+      2150,
+      2083,
+      2057,
+      2055
+    ]
+  },
+  {
+    "grant": 8,
+    "mode": "joint",
+    "dwell": 3,
+    "states": 2304,
+    "boundary_safe": 768,
+    "boundary_recurrent": 768,
+    "initial_safe": true,
+    "initial_recurrent": true,
+    "max_rank": 6,
+    "iterations": [
+      2304
+    ]
+  },
+  {
+    "grant": 8,
+    "mode": "joint_uncoupled",
+    "dwell": 3,
+    "states": 2304,
+    "boundary_safe": 768,
+    "boundary_recurrent": 768,
+    "initial_safe": true,
+    "initial_recurrent": true,
+    "max_rank": 6,
+    "iterations": [
+      2304
+    ]
+  },
+  {
+    "grant": 8,
+    "mode": "joint",
+    "dwell": 0,
+    "states": 576,
+    "boundary_safe": 192,
+    "boundary_recurrent": 0,
+    "initial_safe": true,
+    "initial_recurrent": false,
+    "max_rank": 0,
+    "iterations": [
+      576,
+      96,
+      0
+    ]
+  },
+  {
+    "grant": 8,
+    "mode": "joint_uncoupled",
+    "dwell": 0,
+    "states": 576,
+    "boundary_safe": 192,
+    "boundary_recurrent": 0,
+    "initial_safe": true,
+    "initial_recurrent": false,
+    "max_rank": 0,
+    "iterations": [
+      576,
+      96,
+      0
+    ]
+  }
+]
