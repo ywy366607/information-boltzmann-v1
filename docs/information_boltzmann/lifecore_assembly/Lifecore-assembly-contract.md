@@ -22,6 +22,8 @@
 | 实际接入已验 | 9 |
 | 待闭合 | 4 |
 
+（账本另设`当前运行体累计覆盖`列区分单项接合见证与单一当前运行体累计成立：`单一运行体联合已验` 9、`单运行体内核调用（抽象层已验）` 8、`单运行体局部见证（待完整闭合）` 5、`待跨载体/历史补全` 2。）
+
 LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿真实 submit/fulfill 建立有偿首用读数、守卫修订与高阶生成同一闭环。候选生成、求解、分离、验证、存储、替换与再生都要计费，旧政策与合法替代路径保留。随后迁入 LC13–18 的旧体已验能力，不能再次把它们当新理论。LC04/10/11 的联合残留程序迁移应复用 Astra 原360留出流及原失败切口，不能只做另一批小守卫赋值。LC20 的一般高阶概率部分性精化与 LC24 的历史补齐按真实需要推进；LC22/23 不是已完成的生命。
 
 ## 3. 跨载体的共同合同（候选）
@@ -83,3 +85,9 @@ Phase 4 完成六份上游原件归档与全依赖原装运行核验、全操作
 Phase 5 修复三项运行时前提合同并完成 `LC16`、`LC17` 迁入合流（**LC16、LC17 升至 `实际接入已验`**，至此旧体接入已验层清零）：
 1. **`ComputeMeter` 并入 `Material.produce` 与 `menu_sig` 价值版本安全（LC19 / LC14）**：`MeteredMaterial.produce_metered` 在 `emit_fn` 内部计量一切规划与 `discover` 搜索（零自由预求解，中断必入账）；`menu_sig` 绑定 `evidence_version` 与全分支有理奖励，[LifecoreRuntimePremise.lean](../../../lean/CGBAxioms/reviews/LifecoreRuntimePremise.lean) 形式化并单测验证 $Q_{\mathrm{old}}=-1 \to Q_{\mathrm{new}}=3b-2$ 反例，阻断跨价值函数误合并并重验作废 $b=750$。
 2. **真产物继承、可变读切换与连续双语 UTF-8 切片（LC17 / LC16 / LC15 / LC22）**：取消手工编码折扣；`LC17` 经 `sympy` 多项式证明驻留 `rel:native` 使总矩阵乘法下降 28%（`4,280 -> 3,081`）、载荷下降 15.8%（第 10 轮切除后自然再生）；`AdaptivePort` + `interface_plan` 在 `cap: 3 -> 1 -> 3` 下 2 轮适应紧缩、3 轮恢复 3 块读取；48 轮不重置英汉双语 UTF-8 纵切完成 `832 B`、`6/6` 义务（耗时 `10.6544 s`、峰值 `272.2 KiB`），诚实保留首字节 NLL 与绝对费用高于固定 `8B` 及开放对话尚缺边界。
+
+Phase 6 完成**单一当前运行体累计合流**（[unified_body.py](../../../scripts/witness/lifecore_kernel/unified_body.py)，不改 Phase 1–5 冻结文件、不增设 LC 编号）：
+1. **单运行体同厂通过 Phase 4 + Phase 5 + Phase 6 合同**：`UnifiedLifecoreBody` 同时保留 Phase 4 多轮 `U.LEASE` `duty_plan`、`alt_state` 续算（13/10/3 次 `org` 命中）、四掩码 Shapley $\Gamma_{12}\neq 0$（6/5 次）与 `dense` parity（`<1.8e-15`），并在同一运行体上跑通 `LC16` 世界切换、`LC17` 原生减算与 `LC22` 双语流；账本新增`当前运行体累计覆盖`列（`[9, 8, 5, 2]`），`当前最高验收层`保持 `[3, 0, 8, 9, 4]`。
+2. **`LC17` 原生替换与 `LC19/14/16` 运行时闭合**：取消 `_record_relational_work` 丢弃旁路，使认证规则直接进入原生 `refine()`（`retain`: `4280 -> 3081`，`slot.op` `147,552 B -> 124,184 B`）与 `recover_alpha()`（`4875 -> 2440`，`-49.95%`）；逐步计量嵌入包回放/域编译/`discover`，`IrreversibleBurnJournal`（`*.burn.sqlite`）在 SQLite 回滚与重开后仍据实扣回 `wallet=498`；`admit_edit` 调用时阻断过时 `evidence_version`（记入 `stale_policy_audit`）并按守卫覆盖全部单元求公共区间；`condition_interface_belief_v6` 修复 $n_{\mathrm{recv}}=\min(n_{\mathrm{req}},n_{\mathrm{cap}})$ 并隔离 `eof`/`changed`/`unavailable`。
+3. **`LC22` 公平全字节前向 NLL 与诚实边界**：`byte_losses` 逐字节记录在线前向损失并取消 `len(data)%2` 人工源重映射（实测仅 `en_reader`/`zh_prose`）；48 轮 `832 B` 与等字节 `384 B` 对照下，`unified_full` 虽将原生矩阵乘法从 `4,080` 降至 `2,825`（`-30.8%`），但因宽块读入期间编辑更新更稀疏且叠加审计成本，全字节 NLL（`5.298039` / `5.309642`）与每字节费用（`17.375` / `17.909`）仍劣于 `fixed_8b`（`5.257992` / `9.276`），`LC22` 保持`待闭合`。
+4. **形式化与全量回归**：[LifecoreCumulativeContract.lean](../../../lean/CGBAxioms/reviews/LifecoreCumulativeContract.lean) 证明 5 条累计合同定理（7 份 Lean 零 `sorryAx` `-DwarningAsError=true` 全通过），[test_lifecore_phase6_cumulative.py](../../../tests/test_lifecore_phase6_cumulative.py) 与既有单测合计 **96 项全部通过**，14 份已发布 JSON 内哈希全一致。

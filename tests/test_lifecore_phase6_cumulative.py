@@ -1,0 +1,276 @@
+"""Phase 6 Cumulative Contract & Counterexample Suite on ONE `UnifiedLifecoreBody`.
+
+Proves ALL historical and new contracts hold simultaneously on the single canonical
+`unified_body_type` factory:
+1. `LC17` native replacement in `refine()` (`rank1` beta + `full` alpha/beta) and
+   `recover_alpha()` (`alpha`) with `<= 1e-12` parity, real `slot.op` byte shrink,
+   mid-stream lesion/rebirth, and zero discarded shadow computation;
+2. `LC19` step-by-step replay `ComputeMeter` and rollback/crash-surviving
+   `IrreversibleBurnJournal` reconciling back into `wallet` + `ledger` + `lease`;
+3. `LC14` call-time `evidence_version` invalidation (`stale_policy_audit`) when
+   recompilation is skipped/unfunded, plus multi-cell guard common-interval
+   intersection (`intersect_guard_certificates`);
+4. `LC16` action-compatible observation likelihood (`n_received = min(req, cap)`),
+   zero zero-sum posteriors (`req=2, seen=2 -> [0,1]`), and clean separation of
+   `eof` / `changed` / `unavailable` / `eof_truncated`;
+5. Simultaneous cumulative pass on ONE `UnifiedLifecoreBody` of Phase 4 (`5/5`
+   obligations, `wait=0`, 4-mask `Gamma_12`, `alt_state` org hits, `duty_plan`,
+   `LC20` `consumes` DAG), Phase 5 (`LC16` `3->1->3` world shift + native `LC17`
+   drop), and `LC22` full-byte causal prequential NLL with native `en_reader`/`zh_prose`.
+"""
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+
+from scripts.witness.lifecore_kernel.assembly_audit import unpack
+from scripts.witness.lifecore_kernel.metered_material import N_BLOCK
+from scripts.witness.lifecore_kernel.phase6_cumulative_study import (
+    EN_CORPUS,
+    ZH_CORPUS,
+    reconcile_v6,
+    run_phase4_exam,
+    run_phase5_world_shift_native,
+)
+from scripts.witness.lifecore_kernel.strict_budget_partition import BudgetExhausted, ComputeMeter
+from scripts.witness.lifecore_kernel.unified_body import (
+    UNIFIED_BODY_MODEL,
+    certify_gate_relation_v6,
+    condition_interface_belief_v6,
+    decode_rel_op,
+    encode_rel_op,
+    intersect_guard_certificates,
+    relational_apply_q,
+    relational_compile_packet_for_q,
+    unified_body_type,
+)
+from scripts.witness.lifecore_kernel.unified_material import Organization, Stock
+
+
+@pytest.fixture(scope='module')
+def runtime(tmp_path_factory):
+    root, _ = unpack(tmp_path_factory.mktemp('pinned_phase6'))
+    before = list(sys.path)
+    archive_root = (Path(__file__).resolve().parents[1] / 'lean' / '纯粹数学模型').resolve()
+    stashed = {}
+    for name, mod in list(sys.modules.items()):
+        file = getattr(mod, '__file__', None)
+        if file and Path(file).resolve().is_relative_to(archive_root):
+            stashed[name] = sys.modules.pop(name)
+    try:
+        yield root, *unified_body_type(root)
+    finally:
+        sys.path[:] = before
+        for name, mod in list(sys.modules.items()):
+            file = getattr(mod, '__file__', None)
+            if file and Path(file).resolve().is_relative_to(root.resolve()):
+                del sys.modules[name]
+        sys.modules.update(stashed)
+
+
+def test_lc17_native_refine_and_recover_alpha_exact_equivalence_and_product_drop(runtime):
+    _root, Body, Port, U, _A = runtime
+    P = U.P
+    th = np.array([0.1, -0.25])
+    pkt = b'lifecore'
+    r0_s, r1_s, _ = certify_gate_relation_v6('contract', 65, pkt, th, P)
+    r0 = {int(k): tuple(v) for k, v in r0_s.items()}
+    r1 = {int(k): tuple(v) for k, v in r1_s.items()}
+    assert r0 == {0: (1, -1, 0)}
+
+    # Check exact parity vs `P.compile_packet` & `P.apply` across `rank1` `(1,)` and `full` `(0,1)`
+    for Q, dirs in [(P.basis('rank1'), (1,)), (P.basis('full'), (0, 1))]:
+        ref_t, _ = P.compile_packet('contract', 65, pkt, th, Q)
+        S0, J0 = np.zeros(U.SHAPE), np.zeros((P.H, len(dirs), P.D, P.D))
+        sr_ref, jr_ref = P.apply(S0, J0, ref_t)
+
+        op_cold, p_cold, b_cold = relational_compile_packet_for_q('contract', 65, pkt, th, dirs, {}, P)
+        op_cert, p_cert, b_cert = relational_compile_packet_for_q('contract', 65, pkt, th, dirs, r0, P, r1)
+        sc, jc, ac_cold = relational_apply_q(S0, J0, op_cold)
+        sr, jr, ac_cert = relational_apply_q(S0, J0, op_cert)
+        rt = decode_rel_op(encode_rel_op(op_cert), len(dirs), P.H, P.D)
+        sr2, jr2, _ = relational_apply_q(S0, J0, rt)
+
+        assert max(
+            float(np.max(np.abs(sc - sr_ref))),
+            float(np.max(np.abs(jc - jr_ref))),
+            float(np.max(np.abs(sr - sr_ref))),
+            float(np.max(np.abs(jr - jr_ref))),
+            float(np.max(np.abs(sr2 - sr_ref))),
+            float(np.max(np.abs(jr2 - jr_ref))),
+        ) <= 1e-12
+        if dirs == (0, 1):
+            assert (p_cold, p_cert) == (80, 56)
+            assert (ac_cold, ac_cert) == (5, 4)
+            assert b_cert < b_cold
+
+
+def test_lc19_stepwise_meter_and_irreversible_burn_across_rollback_and_reopen(runtime, tmp_path):
+    _root, Body, _Port, U, _A = runtime
+    P = U.P
+
+    # 1. Step-by-step replay meter halts BEFORE exceeding quota
+    meter = ComputeMeter(quota=5, reserve_fallback=0)
+    with pytest.raises(BudgetExhausted):
+        relational_compile_packet_for_q(
+            'contract', 65, b'lifecore', np.array([0.1, -0.2]), (0, 1), {}, P,
+            meter=meter, per_row_units=1, per_byte_units=2,
+        )
+    assert meter.spent == 5
+
+    # 2. Irreversible burn persists across unexpected DB transaction rollback AND reconciles on reopen!
+    bp = tmp_path / 'burn_body'
+    b = Body(bp)
+    try:
+        b.init('unified_full', 'factored', wallet=500)
+        b.c.execute('BEGIN IMMEDIATE')
+        with pytest.raises(RuntimeError):
+            try:
+                b.material.produce_metered_irreversible(
+                    'rollback_work', 'plan-cert', 0, 0, 0,
+                    wallet_now=500, tail_stock=Stock(0, 100),
+                    max_escrow_cash=4, work_units_per_cash=8,
+                    charge_fn=lambda k, f, d: b.charge(k, f, d),
+                    emit_fn=lambda m: (m.spend(12, 'work'), (_ for _ in ()).throw(RuntimeError('boom'))),
+                    detail=dict(tag='rollback'),
+                )
+            except BaseException:
+                b.c.rollback()
+                raise
+        assert int(b.state()[0]['wallet']) == 500
+        assert b.burn_journal.totals()['unreconciled_fee'] == 2
+    finally:
+        b.close()
+
+    b2 = Body(bp)
+    try:
+        fin = reconcile_v6(b2, P, init_wallet=500)
+        assert fin['wallet'] == 498 and fin['costs']['plan-cert'] == 2
+        assert fin['burn']['unreconciled_fee'] == 0
+    finally:
+        b2.close()
+
+
+def test_lc14_stale_certificate_rejected_and_multicell_guard_intersection(runtime, tmp_path):
+    _root, Body, _Port, _U, _A = runtime
+    b = Body(tmp_path / 'stale_body')
+    try:
+        b.init('unified_full', 'factored', wallet=400)
+        b.c.execute('BEGIN IMMEDIATE')
+        stale_cert = dict(
+            context_tag='guard:0=0_1=0_2=0', evidence_version='ev:1:1',
+            menu_sig='sig_1', lo=100, hi=900, action='skip', shape=['skip', []], need=16,
+        )
+        b.material.publish(Organization(
+            'continuation', 'policy:stale_test', UNIFIED_BODY_MODEL,
+            {
+                'role': {'eq': 'edit_policy'}, 'source': {'eq': 'contract'},
+                'prev_cls': {'eq': 'init'}, 'edit_dir': {'eq': 'd0_pos'},
+                'belief': {'interval': [100, 900]},
+            },
+            0, 16, dict(role='edit_policy', action='skip', cert=stale_cert), 't0', 1,
+        ))
+        b.c.execute(
+            "INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,"
+            "value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,belief_permille,detail) "
+            "VALUES('r1',1,1,2,1,'cold','observed',-0.1,-0.1,-0.1,'contract','init','d0_pos','contract','init',500,'{}')"
+        )
+        b.c.execute(
+            "INSERT INTO ticket(id,source,request,pred,fee,status,reply,settled_version) "
+            "VALUES('t_h','history','{\"id\":\"t_h\",\"source\":\"history\",\"prev\":-1,\"version\":1}',"
+            "'[0.5]',10,'ok','{}',1)"
+        )
+        b.c.execute(
+            "INSERT INTO ticket(id,source,request,pred,fee,status,reply,settled_version) "
+            "VALUES('t_probe','contract','{\"id\":\"t_probe\",\"source\":\"contract\",\"prev\":-1,\"version\":2}',"
+            "'[0.5]',10,'pending',NULL,NULL)"
+        )
+        b.c.commit()
+        # Ev version (`ev:1:1`) != current (`ev:1:1` vs `ev:1:1`? Insert 2nd row to make `ev:2:2`)
+        b.c.execute(
+            "INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,"
+            "value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,belief_permille,detail) "
+            "VALUES('r2',2,1,2,1,'cold','observed',-0.1,-0.1,-0.1,'contract','init','d0_pos','history','init',500,'{}')"
+        )
+        assert b.admit_edit('t_probe', 1) is True
+        assert int(b.c.execute('SELECT COUNT(*) FROM stale_policy_audit').fetchone()[0]) == 1
+    finally:
+        b.close()
+
+    ok_ov, c_ov, _, _ = intersect_guard_certificates(
+        ((0, 1), (1, 0)),
+        {(1, 0, 0): dict(cert=dict(lo=250, hi=500, shape=['skip'], need=16)),
+         (1, 0, 1): dict(cert=dict(lo=500, hi=750, shape=['skip'], need=16))},
+        set(), set(), 500, 16, 'ev:x', dims=(2, 1, 2),
+    )
+    assert ok_ov and (c_ov['lo'], c_ov['hi']) == (500, 500)
+
+    ok_dj, _, rsn_dj, _ = intersect_guard_certificates(
+        ((0, 1), (1, 0)),
+        {(1, 0, 0): dict(cert=dict(lo=200, hi=400, shape=['skip'], need=16)),
+         (1, 0, 1): dict(cert=dict(lo=600, hi=800, shape=['skip'], need=16))},
+        set(), set(), 300, 16, 'ev:x', dims=(2, 1, 2),
+    )
+    assert not ok_dj and rsn_dj == 'disjoint_or_out_of_range'
+
+
+def test_lc16_action_compatible_observation_no_zero_posterior_and_eof_separation():
+    p0 = np.array([0.4, 0.6])
+    p22, t22 = condition_interface_belief_v6(p0, req_blocks=2, seen_bytes=16, status='ok')
+    assert t22 == 'updated' and np.allclose(p22, [0.0, 1.0])
+
+    p11, t11 = condition_interface_belief_v6(p0, req_blocks=1, seen_bytes=8, status='ok')
+    assert t11 == 'uninformative' and np.allclose(p11, p0)
+
+    p21, t21 = condition_interface_belief_v6(p0, req_blocks=2, seen_bytes=8, status='ok')
+    assert t21 == 'updated' and np.allclose(p21, [1.0, 0.0])
+
+    for st, trunc in [('eof', False), ('changed', False), ('unavailable', False), ('ok', True)]:
+        p_nc, t_nc = condition_interface_belief_v6(p0, req_blocks=2, seen_bytes=0 if st != 'ok' else 8, status=st, eof_truncated=trunc)
+        assert np.allclose(p_nc, p0) and t_nc.startswith('non_capacity_')
+
+    with pytest.raises(ValueError):
+        condition_interface_belief_v6(p0, req_blocks=2, seen_bytes=24, status='ok')
+
+
+def test_single_unified_body_passes_phase4_and_phase5_and_lc22_fair_nll(runtime, tmp_path):
+    rt_four = (runtime[1], runtime[2], runtime[3], runtime[4])
+    for sub in ('p4', 'p5_cut', 'p5_full', 'p5_les'):
+        (tmp_path / sub).mkdir(parents=True, exist_ok=True)
+    p4 = run_phase4_exam(rt_four, tmp_path / 'p4', 'sequential', 512, 'unified_full', 'factored')
+    assert p4['uses'] == '5/5' and p4['wait_grants'] == 0
+    assert p4['org_hits'] > 0 and p4['nonadditive_joint'] > 0
+    assert p4['lc20_consumes_links'] > 0 and p4['recover_alpha_products'] < 4875
+
+    p5_cut = run_phase5_world_shift_native(rt_four, tmp_path / 'p5_cut', 'unified_cut', 320, policy='retain')
+    p5_full = run_phase5_world_shift_native(rt_four, tmp_path / 'p5_full', 'unified_full', 320, policy='retain')
+    p5_lesion = run_phase5_world_shift_native(rt_four, tmp_path / 'p5_les', 'unified_full', 320, policy='retain', lesion_round=10)
+    assert p5_full['uses'] == '4/4' and p5_full['shift_b_adapt_rounds'] == 2 and p5_full['shift_c_recover_rounds'] == 3
+    assert p5_full['refine_products'] < p5_cut['refine_products']
+    assert p5_full['refine_slot_bytes'] < p5_cut['refine_slot_bytes']
+    assert p5_lesion['lesion_event']['released'] >= 1 and p5_lesion['rebuilt_rule_after_lesion'] is True
+
+    # Verify full-byte prequential logging on natural bilingual corpus with ZERO parity source remapping
+    Body, Port, U, _A = rt_four
+    P = U.P
+    b, port = Body(tmp_path / 'biling_b'), Port(tmp_path / 'biling_p')
+    try:
+        b.init('unified_full', 'factored', wallet=P.CAP, policy='retain')
+        port.register('en_reader', EN_CORPUS)
+        port.register('zh_prose', ZH_CORPUS)
+        for rnd in range(1, 13):
+            b.grant(360)
+            src = 'en_reader' if rnd % 2 == 1 else 'zh_prose'
+            blk, _ = b.choose_read_blocks(src, int(b.state()[0]['wallet']), P.SAFE + 200)
+            tk = b.issue(src, blk * N_BLOCK)
+            b.dispatch(port, tk)
+            assert b.commit(port, tk)
+        fin = reconcile_v6(b, P)
+        n_bytes = int(b.c.execute('SELECT COUNT(*) FROM byte_losses').fetchone()[0])
+        assert n_bytes == sum(r['seen_bytes'] for r in b.c.execute('SELECT seen_bytes FROM interface_state'))
+        ev_srcs = {r[0] for r in b.c.execute('SELECT DISTINCT reader_source FROM evidence')}
+        assert ev_srcs.issubset({'en_reader', 'zh_prose'}) and fin['cost'] > 0
+    finally:
+        b.close()
+        port.c.close()

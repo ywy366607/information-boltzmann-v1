@@ -381,9 +381,29 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 | LC14/15/19 | 实际接入已验 / 历史已有解法→保持 | `MeteredMaterial` 将 `ComputeMeter` 嵌进 `produce_metered`；`menu_sig` 绑定 `evidence_version+value_vector` | `phase5_confluence_study` `files`、`LifecoreRuntimePremise.lean` | `escrow=0` 零执行、`5u` 中断扣 `1`；阻断 `Q_old=-1 -> Q_new=3b-2` 越界合并并捕捉 `b=750` 翻转；`discover` 复用反例 `6u->3u` | 真实物理 CPU/GPU 耗时租金统一与丰裕世界建树抑制 | 收费前免费求解；跨版本假合并 |
 | LC22/24 | 待闭合→保持 | 同一身体 48 轮不重置连续读取 `early_reader.bin` + 中文 `validation.bin`；6 份 Lean 文件全过 | `test_lifecore_phase5_runtime.py`、`LifecoreRuntimePremise.lean` | 实收 `832B`、`6/6` 义务、`prods/B` 降 `31.1%`；**91 项联合单测**与 6 份 Lean 零 `sorryAx` 全通过 | 开放妈妈/视界连续自然对话与 `V0-13` 早期缺件 | `adaptive_unified` 首字节 NLL 与绝对耗时高于固定 8B |
 
+### 单一当前运行体累计合流、原生 `LC17` 替换与 `LC22` 公平全字节评测
+
+[单一运行体内核](../../../scripts/witness/lifecore_kernel/unified_body.py) · [Phase 6 累计合流研究](../../../scripts/witness/lifecore_kernel/phase6_cumulative_study.py) · [Phase 6 结果 JSON](../../../results/published/lifecore_phase6_cumulative_20261214.json) · [Lean 累计合同定理](../../../lean/CGBAxioms/reviews/LifecoreCumulativeContract.lean) · [Phase 6 累计单测](../../../tests/test_lifecore_phase6_cumulative.py)
+
+针对 `83269080` 源码审阅指出的「Phase 5 与 Phase 4 分别继承 `PaidProgram`、未在同一个当前运行体同时成立」以及 `LC17`/`LC19`/`LC14`/`LC16`/`LC22` 五处深入运行时边界，本轮在不改动任何 Phase 1–5 冻结文件、不增设 `LC` 编号的前提下构建单一运行体工厂 `UnifiedLifecoreBody` 并完成同体累计验收：
+
+1. **同一运行体同时通过 Phase 4 与 Phase 5 考题（`单一运行体联合已验` 9 项：`LC07–09, LC12–17`）**：在 `UnifiedLifecoreBody` 上直接复跑 Phase 4 闭环流（`sequential 512/256`、`reverse 512`、`dense`），全部达成 `uses=5/5`、`wait=0`、`max_error <= 1.78e-15`，实测 `alt_state` `org` 续算命中（`13 / 10 / 3`）、四掩码非线性 $\Gamma_{12}\neq 0$（`6 / 5`）、多轮 `duty_plan` 回拉及 `LC20` `consumes` 消耗链（`7` 条）；同时同一身体跑通 Phase 5 的 `LC16` 世界切换（`cap: 3 -> 1 -> 3`：2 轮适应紧缩、3 轮恢复 3 块读取）与 `LC17` 原生减算及第 10 轮损伤再生。台账新增`当前运行体累计覆盖`列明确区分 `单一运行体联合已验`（`9`）、`单运行体内核调用（抽象层已验）`（`8`）、`单运行体局部见证（待完整闭合）`（`5`）、`待跨载体/历史补全`（`2`）。
+2. **`LC17` 原生进入 `refine()` 与 `recover_alpha()`（零丢弃旁路）**：认证标量规则 $\mathrm{d}A_\alpha=(1-a)A$ 直接驱动 `refine()`（`retain` 模式下实际总乘法 `4,280 -> 3,081`、真实 `slot.op` 紧凑编码 `b'R6'` 字节载荷 `147,552 B -> 124,184 B`；两档补给 `320 / 190` 下皆为 `3,081`）与 `recover_alpha()`（`checkpoint` 模式下实际乘法由 `4,875` 降至 `2,440`，实降 **`-49.95%`**），最大数值误差 `1.11e-16`（`< 3e-11`）。
+3. **逐步 `LC19` 计量与独立 `IrreversibleBurnJournal` 跨回滚入账**：逐字节回放（`relational_compile_packet_for_q`）、域证明（`metered_domain_and_quotient`）与反例搜索均受 `ComputeMeter` 逐步约束（`5u` 即触发 `BudgetExhausted`）；独立自动提交日志 `*.burn.sqlite` 在模拟 SQLite 主事务崩溃回滚后仍保留 `12u / fee=2` 物理耗功，并于重开时自动对账扣入 `body.wallet`（`500 -> 498`）、`ledger` 与 `lease`。
+4. **`LC14` 调用时版本失效、`discover` 多单元交集与 `LC16` 作用相容观测**：`admit_edit` 在 `evidence` 更新（`ev:1:1 -> ev:2:2`）且未重编译时拒绝旧策略并发出 `stale_policy_audit`（回退合法 `'apply'`）；`intersect_guard_certificates` 对守卫覆盖全部单元求交集（`[250,500] ∩ [500,750] = [500,500]`），交集为空（`[200,400] ∩ [600,800]`）时拒绝合并并退回单单元守卫；`condition_interface_belief_v6` 采用 $n_{\mathrm{recv}}=\min(n_{\mathrm{req}},n_{\mathrm{cap}})$（`req=2, seen=16 -> [0,1]`、`req=1, seen=8` 保持先验、`eof`/`changed`/`unavailable` 与截断不误判容量）。
+5. **`LC22` 公平全字节在线前向 NLL 与等字节对照（取消 `len(data)%2` 源重映射）**：在 `refine()` 内部逐字节先预测后结算写入 `byte_losses`，并按实际注册源 `('en_reader', 'zh_prose')` 动态构造源信念（`evidence` 零 `'contract'`/`'history'` 伪标签）：
+
+| `LC22` 双语流对照臂 | 轮数 / 实收字节 | 全字节 NLL（英 / 中） | 公共 `384 B` NLL | 首字节 NLL | 原生 `refine` 乘法 / 槽载荷 | 代理总费（每字节费） | 物理耗时（吞吐 / 峰值内存） |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `fixed_8b_48r` | 48 / 384 B | **5.257992**（5.107031 / 5.408953） | **5.257992** | **5.264544** | 4,080 / 295,104 B | **3,562**（**9.276/B**） | 1.4856 s（258.47 B/s / 100.25 KiB） |
+| `unified_full_48r` | 48 / 832 B | 5.298039（5.139343 / 5.456735） | 5.309642 | 5.441450 | 6,089 / 247,352 B | 14,456（17.375/B） | 8.2085 s（101.36 B/s / 278.37 KiB） |
+| `unified_full_matched_384B` | 16 / 384 B | 5.309642（5.158895 / 5.460389） | 5.309642 | 5.383306 | **2,825**（**-30.8%**）/ **83,128 B** | 6,877（17.909/B） | 3.2014 s（119.95 B/s / 221.30 KiB） |
+
+如实保留负结果与开放边界：等字节（`384 B`）条件下，自适应宽块因每轮一次参数修订间隔更长（仅 `16` 轮而非 `48` 轮），其全字节前向 NLL（`5.309642`）仍高于逐步高频更新的 `fixed_8b`（`5.257992`），且代理每字节成本（`17.909`）与物理耗时（`3.20 s`）高于基线（`9.276` / `1.49 s`）；同时当前切片仍使用外部固定轮次时钟，`LC22` 保持 `待闭合`。
+
 ## 复验入口
 
-在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch 和原实验用的本地 V 线归档。
+在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch、`sympy` 和原实验用的本地 V 线归档。
 
 ```powershell
 git fetch --no-tags ib-repo research/lifecore-assembly-ledger-20261213
@@ -401,8 +421,9 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.wallet_partition_study scra
 python -B -X utf8 -m scripts.witness.lifecore_kernel.strict_budget_partition scratch/strict-budget-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.generative_closure_study scratch/generative-closure-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.phase5_confluence_study scratch/phase5-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.phase6_cumulative_study scratch/phase6-recheck.json
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
-python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py $tests
+python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py $tests
 Set-Location -LiteralPath lean/CGBAxioms
 lake env lean -DwarningAsError=true reviews/LifecoreUnifiedReduction.lean
 lake env lean -DwarningAsError=true reviews/LifecorePaidProgram.lean
@@ -410,4 +431,5 @@ lake env lean -DwarningAsError=true reviews/LifecoreOnlineCondition.lean
 lake env lean -DwarningAsError=true reviews/LifecoreMaterialClosure.lean
 lake env lean -DwarningAsError=true reviews/LifecorePlannedClosure.lean
 lake env lean -DwarningAsError=true reviews/LifecoreRuntimePremise.lean
+lake env lean -DwarningAsError=true reviews/LifecoreCumulativeContract.lean
 ```

@@ -1,0 +1,2278 @@
+"""LC01–LC22 Single Canonical Runtime Body (`UnifiedLifecoreBody`).
+
+Unifies Phase 4 (`GenerativeClosureBody`) and Phase 5 (`MeteredContinuationBody`)
+into ONE running body substrate where ALL historical and new contracts hold
+simultaneously:
+
+1. **Phase 4 + Phase 5 Confluence**:
+   - Real multi-round `U.LEASE` `duty_plan` (`Step.pull` + `Need.both`) compiled inside
+     `produce_metered_irreversible` (zero free `preview_cert`).
+   - Phase 4 `alt_state` continuation reuse (`first_common` + `prefix_digest` + guards),
+     `postgate` shadow counterfactuals, and V20.6/9 4-mask joint variation (`Gamma_12` +
+     `shapley_four_mask`) executed inside step-by-step `ComputeMeter`.
+   - `LC14` value-version-safe region merging (`menu_sig`, `evidence_version`) +
+     call-time certificate invalidation in `admit_edit` (no stale reuse when unfunded) +
+     multi-cell guard common-interval intersection (`intersect_guard_certificates`).
+2. **Native `LC17` Replacement**:
+   - `refine()` (`rank1` beta & `full` alpha+beta) and `recover_alpha()` (`alpha`)
+     natively compile, compose, serialize (`encode_rel_op` with `b'R6'` compact binary
+     header), and apply certified scalar rules (`dA_alpha = (1 - a) A`), logging REAL
+     executed `compose_products`, `apply_products`, and `slot.op` bytes in
+     `native_compute_log` (zero discarded `_record_relational_work` shadow calls).
+   - Full-byte online causal prequential losses recorded directly inside `refine()` into
+     `byte_losses` (supporting both full-byte NLL and same-byte-offset comparisons).
+3. **Real `LC19` Step-by-Step Metering & `IrreversibleBurnJournal`**:
+   - Step-by-step `ComputeMeter` gates replay bytes, `A.domain`, `discover`, planning,
+     and certification BEFORE computation happens.
+   - Irreversible physical compute burn persists in an autocommit companion SQLite DB
+     (`*.burn.sqlite`) across main-DB rollbacks, exceptions, crashes, and reopens, and
+     reconciles back into `body.wallet` + `ledger` + `lease`.
+4. **`LC16` Action-Compatible Observation Model**:
+   - `condition_interface_belief_v6` models `n_received = min(n_requested, n_available)`,
+     prevents zero-sum posteriors, separates EOF / `changed` / `unavailable`, and runs
+     with zero artificial source parity remapping (`len(data) % 2`).
+"""
+from fractions import Fraction
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+import sqlite3
+import struct
+from uuid import uuid4
+
+import numpy as np
+
+from ..v_gob.condition_discovery import discover, least
+from ..v_gob.production import Step
+from ..v_gob.requirements import Phase, Stock
+from .continuation import first_common
+from .generative_closure import (
+    ALT_BIRTH_FEE,
+    ALT_MAINT_FEE,
+    BELIEF_SCALE,
+    EDIT_DIRS,
+    PHYS_MAX_CONTINUATIONS,
+    PREV_CLASSES,
+    QUANT_SCALE,
+    RIGHT_DUTY_PLAN,
+    RIGHT_POLICY_SCOPE,
+    RIGHT_PREFIX_STATE,
+    dyadic_anchor,
+    edit_dir_label,
+    instantiate_shape,
+    pull_tree,
+    shapley_four_mask,
+    solve_public_menu,
+    tree_shape,
+)
+from .metered_material import (
+    HAZARD,
+    MAX_STEP_ESCROW,
+    N_BLOCK,
+    REL_GRAMMAR,
+    REL_MODEL,
+    RIGHT_IFACE_PLAN,
+    RIGHT_REL_RULE,
+    WORK_UNITS_PER_CASH,
+    MeteredMaterial,
+    certify_gate_relation_metered,
+    certify_public_tree_metered,
+    certify_symbolic_identity,
+    merge_value_safe_region,
+    rel_coeff,
+    relational_factors,
+    revalidate_region_under_new_value,
+    transport_interface_belief,
+)
+from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data
+from .strict_budget_partition import BudgetExhausted, ComputeMeter
+from .unified_material import Organization, digest, pack, prefix_digest, prev_class
+
+UNIFIED_BODY_MODEL = 'lifecore_unified_body_v6'
+LEGACY_SOURCES = ('contract', 'history')
+
+
+class IrreversibleBurnJournal:
+    """Dedicated autocommit SQLite journal tracking irreversible compute burn.
+
+    Separated from the main DB connection so computing burn NEVER deadlocks with
+    `BEGIN IMMEDIATE` and NEVER vanishes when state/organization transactions roll back.
+    """
+
+    def __init__(self, main_db_path):
+        s = str(main_db_path)
+        self.path = ':memory:' if s == ':memory:' else f'{s}.burn.sqlite'
+        self.c = sqlite3.connect(self.path, isolation_level=None)
+        self.c.row_factory = sqlite3.Row
+        self.c.execute("""
+            CREATE TABLE IF NOT EXISTS compute_burn(
+                seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                step_id TEXT UNIQUE NOT NULL,
+                step_name TEXT NOT NULL,
+                ledger_kind TEXT NOT NULL,
+                spent_units INTEGER NOT NULL,
+                fee INTEGER NOT NULL,
+                aborted INTEGER NOT NULL,
+                reconciled INTEGER NOT NULL DEFAULT 0,
+                detail TEXT NOT NULL
+            )
+        """)
+
+    def record_burn(
+        self,
+        step_id: str,
+        step_name: str,
+        ledger_kind: str,
+        spent_units: int,
+        fee: int,
+        aborted: bool,
+        detail: dict,
+    ):
+        self.c.execute(
+            'INSERT OR IGNORE INTO compute_burn(step_id, step_name, ledger_kind, spent_units, fee, aborted, reconciled, detail) '
+            'VALUES(?,?,?,?,?,?,0,?)',
+            (str(step_id), str(step_name), str(ledger_kind), int(spent_units), int(fee), int(bool(aborted)), pack(detail)),
+        )
+
+    def mark_reconciled(self, step_ids):
+        for sid in step_ids:
+            self.c.execute('UPDATE compute_burn SET reconciled=1 WHERE step_id=?', (str(sid),))
+
+    def unreconciled_rows(self):
+        return self.c.execute('SELECT * FROM compute_burn WHERE reconciled=0 ORDER BY seq').fetchall()
+
+    def totals(self) -> dict:
+        row = self.c.execute(
+            'SELECT COUNT(*) AS cnt, COALESCE(SUM(spent_units),0) AS units, '
+            'COALESCE(SUM(fee),0) AS fees, COALESCE(SUM(aborted),0) AS aborts, '
+            'COALESCE(SUM(CASE WHEN reconciled=0 THEN fee ELSE 0 END),0) AS unreconciled_fee '
+            'FROM compute_burn'
+        ).fetchone()
+        return {
+            'burn_records': int(row['cnt']),
+            'spent_units': int(row['units']),
+            'total_fee': int(row['fees']),
+            'aborted_burns': int(row['aborts']),
+            'unreconciled_fee': int(row['unreconciled_fee']),
+        }
+
+    def close(self):
+        self.c.close()
+
+
+class UnifiedArtifactMaterial(MeteredMaterial):
+    """Single `Material` with irreversible burn journaling & `LC20` artifact consumption."""
+
+    def __init__(self, c, burn_journal: IrreversibleBurnJournal):
+        super().__init__(c)
+        self.burn_journal = burn_journal
+        self._pending_reconcile_ids: list[str] = []
+
+    def consume_artifacts(
+        self,
+        role: str,
+        model: str,
+        context: dict,
+        stock: Stock,
+        expected_evidence_version: str | None = None,
+    ) -> dict:
+        """Higher-order `LC20` artifact consumer checking context match, stock rights, and version validity."""
+        valid = []
+        stale = []
+        consumes = []
+        for o in self.rows('continuation'):
+            if o.domain.get('role', {}).get('eq') != role:
+                continue
+            if not o.matches(model, context):
+                continue
+            if expected_evidence_version is not None:
+                cert_ev = o.payload.get('cert', {}).get('evidence_version')
+                if cert_ev != expected_evidence_version:
+                    stale.append(o)
+                    continue
+            admitted = o.admits(stock)
+            valid.append((o, admitted))
+            if admitted:
+                consumes.append(dict(role=role, key=o.key, digest=digest(o.content())))
+        return dict(valid=valid, stale=stale, consumes=consumes)
+
+    def produce_metered_irreversible(
+        self,
+        step_name: str,
+        ledger_kind: str,
+        uses_rights: int,
+        makes_rights: int,
+        rights_now: int,
+        wallet_now: int,
+        tail_stock: Stock,
+        max_escrow_cash: int,
+        work_units_per_cash: int,
+        charge_fn,
+        emit_fn,
+        detail: dict | None = None,
+        step_id: str | None = None,
+    ):
+        avail_cash = max(0, int(wallet_now) - int(tail_stock.cash))
+        escrow = min(int(max_escrow_cash), avail_cash)
+        has_rights = (int(rights_now) & int(uses_rights)) == int(uses_rights)
+        if not has_rights or escrow <= 0:
+            return False, None, ComputeMeter(0, reserve_fallback=0), 0
+
+        sid = step_id or f'{step_name}:{uuid4().hex[:12]}'
+        meter = ComputeMeter(quota=escrow * int(work_units_per_cash), reserve_fallback=0)
+        aborted = False
+        unexpected = False
+        result = None
+        try:
+            result = emit_fn(meter)
+        except BudgetExhausted:
+            aborted = True
+        except BaseException:
+            unexpected = True
+            raise
+        finally:
+            fee = math.ceil(meter.spent / work_units_per_cash) if meter.spent > 0 else 0
+            assert fee <= escrow, (fee, escrow, meter.spent)
+            if meter.spent > 0:
+                meta_burn = dict(detail or {})
+                meta_burn.update(
+                    step=step_name,
+                    spent_units=meter.spent,
+                    quota=meter.quota,
+                    aborted=bool(aborted or unexpected),
+                    by_op=dict(meter.by_op),
+                    makes_rights=int(makes_rights),
+                )
+                self.burn_journal.record_burn(
+                    sid, step_name, ledger_kind, meter.spent, fee, bool(aborted or unexpected), meta_burn,
+                )
+
+        if fee > 0:
+            meta = dict(detail or {})
+            meta.update(
+                step=step_name,
+                step_id=sid,
+                spent_units=meter.spent,
+                quota=meter.quota,
+                aborted=aborted,
+                by_op=dict(meter.by_op),
+                makes_rights=int(makes_rights),
+            )
+            charge_fn(ledger_kind, int(fee), meta)
+            self._pending_reconcile_ids.append(sid)
+
+        if aborted:
+            return False, None, meter, int(fee)
+        return True, result, meter, int(fee)
+
+    def mark_committed_burns(self):
+        if self._pending_reconcile_ids:
+            self.burn_journal.mark_reconciled(self._pending_reconcile_ids)
+            self._pending_reconcile_ids.clear()
+
+    def clear_pending_burns(self):
+        self._pending_reconcile_ids.clear()
+
+
+# ---------------------------------------------------------------------------
+# Native LC17 Relational Jet Compilation, Composition, Serialization & Apply
+# ---------------------------------------------------------------------------
+
+def _is_scalar(x) -> bool:
+    return np.ndim(x) == 0
+
+
+def _to_matrix(x, A: np.ndarray) -> np.ndarray:
+    return float(x) * A if _is_scalar(x) else x
+
+
+def relational_local_q(
+    source: str,
+    prev: int,
+    byte_val: int,
+    theta: np.ndarray,
+    active_dirs: tuple[int, ...],
+    rules: dict[int, tuple[int, int, int]],
+    P,
+    block1_rules: dict[int, tuple[int, int, int]] | None = None,
+):
+    """Build single-byte affine Jet operator matching `P.local_jet` for `active_dirs`."""
+    k, v, av, bv = relational_factors(source, prev, byte_val, theta, P)
+    kk = k[:, :, None] * k[:, None, :]
+    vk = v[None, :, None] * k[:, None, :]
+    I0 = np.eye(P.D)
+    Q = I0 - bv * kk
+    A = av * Q
+    B = bv * vk
+    da = (av * (1.0 - av), 0.0)
+    db = (0.0, bv * (1.0 - bv))
+    b1r = block1_rules or {}
+    dA = []
+    dB = []
+    for d in active_dirs:
+        if d in rules:
+            dA.append(float(rel_coeff(rules[d], av, bv)))
+        else:
+            dA.append(da[d] * Q - av * db[d] * kk)
+        if d in b1r:
+            dB.append(float(rel_coeff(b1r[d], av, bv)) * B)
+        else:
+            dB.append(db[d] * vk)
+    return A, B, tuple(dA), tuple(dB)
+
+
+def relational_ident_q(active_dirs: tuple[int, ...], rules: dict[int, tuple[int, int, int]], H: int, D: int):
+    A = np.broadcast_to(np.eye(D, dtype=np.float64), (H, D, D)).copy()
+    z = np.zeros_like(A)
+    dA = tuple(0.0 if d in rules else z.copy() for d in active_dirs)
+    dB = tuple(z.copy() for _ in active_dirs)
+    return A, z, dA, dB
+
+
+def relational_compose_q(x, y):
+    """Exact matrix-product-counted Jet composition (`10->7` full, `6->3` rank1 alpha, `6->6` beta)."""
+    A, B, DA, DB = x
+    C, E, DC, DE = y
+    bc = B @ C
+    products = 2  # A@C and B@C
+    dA, dB = [], []
+    for u, v, w, z in zip(DA, DC, DB, DE, strict=True):
+        if _is_scalar(u) and _is_scalar(v):
+            dA.append(float(u) + float(v))
+        else:
+            dA.append(_to_matrix(u, A) @ C + A @ _to_matrix(v, C))
+            products += 2
+        if _is_scalar(v):
+            dB.append(w @ C + float(v) * bc + z)
+            products += 1
+        else:
+            dB.append(w @ C + B @ v + z)
+            products += 2
+    return (A @ C, bc + E, tuple(dA), tuple(dB)), products
+
+
+def relational_apply_q(S: np.ndarray, J: np.ndarray, x):
+    """Exact matrix-product-counted apply (`5->4` full, `3->2` alpha)."""
+    A, B, DA, DB = x
+    sa = S @ A
+    products = 1
+    out = []
+    for k_idx, (u, v) in enumerate(zip(DA, DB, strict=True)):
+        out.append(J[:, k_idx] @ A + (float(u) * sa if _is_scalar(u) else S @ u) + v)
+        products += 1 + int(not _is_scalar(u))
+    if not out:
+        j_out = J.copy()
+    else:
+        j_out = np.stack(out, axis=1)
+    return sa + B, j_out, products
+
+
+def encode_rel_op(op) -> bytes:
+    """Serialize affine Jet operator storing certified scalar `dA` as 8-byte float64."""
+    A, B, DA, DB = op
+    k_dirs = len(DA)
+    mask = 0
+    for idx, val in enumerate(DA):
+        if _is_scalar(val):
+            mask |= (1 << idx)
+    parts = [b'R6', struct.pack('<BB', k_dirs, mask), A.astype('<f8').tobytes(), B.astype('<f8').tobytes()]
+    for val in DA:
+        if _is_scalar(val):
+            parts.append(struct.pack('<d', float(val)))
+        else:
+            parts.append(np.asarray(val, dtype='<f8').tobytes())
+    for val in DB:
+        parts.append(np.asarray(val, dtype='<f8').tobytes())
+    return b''.join(parts)
+
+
+def decode_rel_op(blob: bytes, k_dirs: int, H: int, D: int):
+    """Deserialize compact `b'R6'` operator OR fallback to legacy cold raw tensor layout."""
+    mat_bytes = H * D * D * 8
+    if blob.startswith(b'R6'):
+        k_enc, mask = struct.unpack('<BB', blob[2:4])
+        assert k_enc == k_dirs, (k_enc, k_dirs)
+        pos = 4
+        A = np.frombuffer(blob[pos:pos + mat_bytes], dtype='<f8').reshape(H, D, D).copy()
+        pos += mat_bytes
+        B = np.frombuffer(blob[pos:pos + mat_bytes], dtype='<f8').reshape(H, D, D).copy()
+        pos += mat_bytes
+        DA = []
+        for idx in range(k_dirs):
+            if mask & (1 << idx):
+                DA.append(struct.unpack('<d', blob[pos:pos + 8])[0])
+                pos += 8
+            else:
+                DA.append(np.frombuffer(blob[pos:pos + mat_bytes], dtype='<f8').reshape(H, D, D).copy())
+                pos += mat_bytes
+        DB = []
+        for _ in range(k_dirs):
+            DB.append(np.frombuffer(blob[pos:pos + mat_bytes], dtype='<f8').reshape(H, D, D).copy())
+            pos += mat_bytes
+        assert pos == len(blob)
+        return A, B, tuple(DA), tuple(DB)
+
+    expected = 2 * mat_bytes * (1 + k_dirs)
+    assert len(blob) == expected, (len(blob), expected)
+    pos = 0
+    A = np.frombuffer(blob[pos:pos + mat_bytes], dtype='<f8').reshape(H, D, D).copy()
+    pos += mat_bytes
+    B = np.frombuffer(blob[pos:pos + mat_bytes], dtype='<f8').reshape(H, D, D).copy()
+    pos += mat_bytes
+    DA_arr = np.frombuffer(blob[pos:pos + k_dirs * mat_bytes], dtype='<f8').reshape(k_dirs, H, D, D).copy()
+    pos += k_dirs * mat_bytes
+    DB_arr = np.frombuffer(blob[pos:pos + k_dirs * mat_bytes], dtype='<f8').reshape(k_dirs, H, D, D).copy()
+    return A, B, tuple(DA_arr[i] for i in range(k_dirs)), tuple(DB_arr[i] for i in range(k_dirs))
+
+
+def relational_compile_packet_for_q(
+    source: str,
+    prev: int,
+    data: bytes,
+    theta: np.ndarray,
+    active_dirs: tuple[int, ...],
+    rules: dict[int, tuple[int, int, int]],
+    P,
+    block1_rules: dict[int, tuple[int, int, int]] | None = None,
+    meter: ComputeMeter | None = None,
+    per_row_units: int = 0,
+    per_byte_units: int = 2,
+):
+    """Compile one packet natively with optional step-by-step `ComputeMeter` gating BEFORE work."""
+    if meter is not None and per_row_units > 0:
+        meter.spend(per_row_units, 'rel_pkt_hdr')
+    op = relational_ident_q(active_dirs, rules, P.H, P.D)
+    products = 0
+    cur_prev = int(prev)
+    for byte_val in data:
+        if meter is not None and per_byte_units > 0:
+            meter.spend(per_byte_units, 'rel_pkt_byte')
+        loc = relational_local_q(source, cur_prev, byte_val, theta, active_dirs, rules, P, block1_rules)
+        op, comp_prod = relational_compose_q(op, loc)
+        products += comp_prod
+        cur_prev = int(byte_val)
+    enc = encode_rel_op(op)
+    return op, products, len(enc)
+
+
+def certify_gate_relation_v6(source: str, prev: int, data: bytes, theta: np.ndarray, P, meter: ComputeMeter | None = None):
+    """Certify BOTH block 0 (`dA_alpha = (1-a)A`) and local block 1 (`dB_beta = (1-b)B`) via `sympy`."""
+    basis = P.torch.from_numpy(np.vstack([np.zeros((2 * P.D, 2)), np.eye(2)]))
+    av, bv = 1.0 / (1.0 + np.exp(-(P.BASE_RAW + theta + np.array([4.0, 0.0]))))
+    observations = []
+    cur_prev = int(prev)
+    for b_val in data:
+        if meter is not None:
+            meter.spend(1, 'rel_obs_jet')
+        raw = P.raw(source, cur_prev, b_val, theta)
+        op = P.local_jet(raw, basis)
+        observations.append(tuple(x.numpy()[0] for x in op))
+        cur_prev = int(b_val)
+
+    rules = {}
+    b1_rules = {}
+    checks = 0
+    proofs = 0
+    for block in range(2):
+        for direction in range(2):
+            proved = []
+            for c in REL_GRAMMAR:
+                if meter is not None and checks % 4 == 0:
+                    meter.spend(1, 'rel_grammar_scan')
+                checks += 1
+                scalar = rel_coeff(c, av, bv)
+                if all(float(np.max(np.abs(x[block + 2][:, direction] - scalar * x[block]))) <= 1e-12 for x in observations):
+                    if meter is not None:
+                        meter.spend(2, 'rel_poly_proof')
+                    proofs += 1
+                    if certify_symbolic_identity(block, direction, c):
+                        proved.append(c)
+            if block == 0 and proved:
+                rules[str(direction)] = list(proved[0])
+            elif block == 1 and proved:
+                b1_rules[str(direction)] = list(proved[0])
+    return rules, b1_rules, dict(model=REL_MODEL, observed_bytes=len(data), checks=checks, proofs=proofs)
+
+
+# ---------------------------------------------------------------------------
+# Step-by-Step Metered Domain / Quotient / Discover & Guard Intersection
+# ---------------------------------------------------------------------------
+
+def metered_domain_and_quotient(A, rows_slice: list, chosen: list, meter: ComputeMeter):
+    """Meter domain enumeration, boundedness checks, and quotient `discover` BEFORE work."""
+    meter.spend(32, 'proof_init')
+    n_masks = 2 ** len(chosen)
+    n_rows = max(1, len(rows_slice))
+    # Pre-check each variant cost step-by-step matching `proof = variants * (2*(cut-inert) + 16) + 32`
+    for _ in range(n_masks):
+        meter.spend(16, 'proof_variant_hdr')
+        for _row in rows_slice:
+            meter.spend(2, 'proof_variant_row')
+
+    K, recipes, paths, invalid = A.domain(rows_slice, chosen, A.Arena())
+    selected, kept = quotient(K, paths)
+    return K, recipes, paths, invalid, selected, kept
+
+
+def discover_metered_with_clash_hotstart_v6(
+    refuted_cells: set[tuple[int, int, int]],
+    admitted_cells: set[tuple[int, int, int]],
+    unknown_cells: set[tuple[int, int, int]],
+    meter: ComputeMeter,
+    prior_clashes: list[list[int]] | None = None,
+    dims: tuple[int, int, int] = (2, 3, 2),
+):
+    """Unknown-protected `discover` inside `meter`, supporting dynamic source cardinality."""
+    protected = set(admitted_cells) | set(unknown_cells)
+    assert refuted_cells.isdisjoint(protected)
+    if not refuted_cells:
+        return [], list(prior_clashes or [])
+    if not protected:
+        meter.spend(len(refuted_cells), 'discover_trivial')
+        return [(tuple((i, c[i]) for i in range(3)), c) for c in sorted(refuted_cells)], []
+
+    bad_regions = [{0: {c[0]}, 1: {c[1]}, 2: {c[2]}} for c in sorted(protected)]
+    known_clashes = [tuple(c) for c in (prior_clashes or ())]
+    out = []
+    seen_guards = set()
+    all_clashes = set(known_clashes)
+
+    for cell in sorted(refuted_cells):
+        trace = {0: cell[0], 1: cell[1], 2: cell[2]}
+        reusable = [cl for cl in known_clashes if all(k in (0, 1, 2) for k in cl)]
+        keys = (0, 1, 2)
+        trials = {}
+        for r_cell in bad_regions:
+            diff = tuple(i for i in keys if trace[i] not in r_cell[i])
+            if not diff:
+                raise ValueError('compatible completion falsifies refuted cell')
+            trials.setdefault(diff, r_cell)
+        order = sorted(trials, key=lambda x: (len(x), x))
+
+        rejected = []
+        for cl in reusable:
+            meter.spend(1, 'discover_reuse_verify')
+            t_cell = trials.get(cl)
+            if t_cell is not None:
+                edited = dict(trace)
+                for qk, vals in t_cell.items():
+                    if trace[qk] not in vals:
+                        edited[qk] = next(v for v in vals)
+                if (edited[0], edited[1], edited[2]) in protected:
+                    rejected.append(cl)
+
+        while True:
+            guard_idx = least(rejected)
+            change = next((d for d in order if set(guard_idx).isdisjoint(d)), None)
+            if change is None:
+                break
+            meter.spend(2, 'discover_cold_probe')
+            edited = dict(trace)
+            for qk, vals in trials[change].items():
+                if trace[qk] not in vals:
+                    edited[qk] = next(v for v in vals)
+            assert (edited[0], edited[1], edited[2]) in protected
+            cl_new = tuple(i for i in keys if edited[i] != trace[i])
+            rejected.append(cl_new)
+            all_clashes.add(cl_new)
+
+        guard = tuple((i, trace[i]) for i in least(rejected))
+        for u in unknown_cells:
+            assert not all(u[idx] == val for idx, val in guard)
+        if guard not in seen_guards:
+            seen_guards.add(guard)
+            out.append((guard, cell))
+
+    return out, [list(c) for c in sorted(all_clashes)]
+
+
+def intersect_guard_certificates(
+    guard: tuple[tuple[int, int], ...],
+    refuted_certs: dict,
+    admitted_ids: set[tuple[int, int, int]],
+    unknown_ids: set[tuple[int, int, int]],
+    belief_b: int,
+    safe_floor: int,
+    ev_ver: str,
+    meter: ComputeMeter | None = None,
+    dims: tuple[int, int, int] = (2, 3, 2),
+):
+    """LC14 multi-cell guard common validity interval: intersect `[lo, hi]` over ALL cells matching `guard`!
+
+    Rejects guard-level merge if covered cells have disjoint intervals (`lo_common > hi_common`)
+    or if any covered cell fails optimality at either endpoint `(lo_common, hi_common)`.
+    """
+    n_s, n_p, n_d = dims
+    all_universe = [(i, j, k) for i in range(n_s) for j in range(n_p) for k in range(n_d)]
+    covered = [c for c in all_universe if all(c[idx] == val for idx, val in guard)]
+    assert covered, ('empty_guard_coverage', guard)
+    protected = set(admitted_ids) | set(unknown_ids)
+    assert all(c not in protected and c in refuted_certs for c in covered), (guard, covered)
+
+    lo_common = max(int(refuted_certs[c]['cert']['lo']) for c in covered)
+    hi_common = min(int(refuted_certs[c]['cert']['hi']) for c in covered)
+    if lo_common > hi_common or not (lo_common <= int(belief_b) <= hi_common):
+        return False, None, 'disjoint_or_out_of_range', covered
+
+    rep_cert = refuted_certs[covered[0]]['cert']
+    common_cert = dict(
+        rep_cert,
+        lo=lo_common,
+        hi=hi_common,
+        covered_cells=[list(c) for c in covered],
+    )
+    for c in covered:
+        if meter is not None:
+            meter.spend(1, 'guard_cell_intersect_check')
+        info = refuted_certs[c]
+        menu_fn = info.get('menu_fn')
+        c_cert = info['cert']
+        if c_cert['shape'] != rep_cert['shape'] or c_cert['need'] != rep_cert['need']:
+            return False, None, 'shape_or_need_mismatch', covered
+        if menu_fn is not None:
+            for pt in sorted({lo_common, hi_common}):
+                if meter is not None:
+                    meter.spend(1, 'guard_endpoint_verify')
+                m_pt = menu_fn(pt)
+                t_pt, _ = solve_public_menu(m_pt, ('apply', 'skip'))
+                if tree_shape(t_pt) != rep_cert['shape'] or pull_tree(t_pt, safe_floor) != rep_cert['need']:
+                    return False, None, f'cell_refuted_at_{pt}', covered
+
+    # Re-anchor endpoints accurately across covered hull
+    common_cert['evidence_version'] = str(ev_ver)
+    return True, common_cert, 'ok', covered
+
+
+# ---------------------------------------------------------------------------
+# LC16 Action-Compatible Observation Model
+# ---------------------------------------------------------------------------
+
+def condition_interface_belief_v6(
+    prior_p: np.ndarray,
+    req_blocks: int,
+    seen_bytes: int,
+    status: str = 'ok',
+    eof_truncated: bool = False,
+) -> tuple[np.ndarray, str]:
+    """Action-compatible likelihood: `n_received = min(n_requested, n_available)` for `cap in {1, 3}`.
+
+    - Separates `eof` / `changed` / `unavailable` / EOF tail truncation from world capacity shift.
+    - `req=1, seen=1` -> likelihood `(1, 1)` (uninformative, preserves prior).
+    - `req=2, seen=2` -> likelihood `(0, 1)` (`cap=3` confirmed, NEVER returns zero-sum!).
+    - `req=2, seen=1` -> likelihood `(1, 0)` (`cap=1` confirmed).
+    - Impossible observation (e.g., `req=2, seen=3` or zero-support contradiction) raises `ValueError`.
+    """
+    p_arr = np.asarray(prior_p, dtype=float)
+    if status != 'ok' or eof_truncated:
+        return p_arr.copy(), f'non_capacity_{status}'
+    if seen_bytes <= 0 or (seen_bytes % N_BLOCK) != 0:
+        return p_arr.copy(), 'partial_block_non_capacity'
+    seen_blocks = int(seen_bytes // N_BLOCK)
+    like = np.array(
+        [float(min(int(req_blocks), 1) == seen_blocks), float(min(int(req_blocks), 3) == seen_blocks)],
+        dtype=float,
+    )
+    w = p_arr * like
+    s = float(w.sum())
+    if s <= 0.0:
+        raise ValueError(('impossible_action_compatible_observation', req_blocks, seen_blocks, p_arr.tolist()))
+    post = w / s
+    tag = 'uninformative' if (like[0] == 1.0 and like[1] == 1.0) else 'updated'
+    return post, tag
+
+
+# ---------------------------------------------------------------------------
+# Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
+# ---------------------------------------------------------------------------
+
+def unified_body_type(root):
+    """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
+    PaidProgram, U, A = base_body_type(root)
+    T, P = A.T, U.P
+
+    class ActionCompatibleAdaptivePort(P.Port):
+        """Short-read interface (`cap in {1, 3}`) separating EOF truncation from capacity shift."""
+
+        def __init__(self, path):
+            super().__init__(path)
+            self.c.execute('CREATE TABLE IF NOT EXISTS interface(id INTEGER PRIMARY KEY CHECK(id=1), cap INTEGER, wrap_eof INTEGER)')
+            self.c.execute('INSERT OR IGNORE INTO interface VALUES(1, 3, 1)')
+
+        def world_cap(self, cap: int):
+            if cap not in (1, 3):
+                raise ValueError(cap)
+            self.c.execute('UPDATE interface SET cap=? WHERE id=1', (int(cap),))
+
+        def set_wrap_eof(self, wrap_eof: bool):
+            self.c.execute('UPDATE interface SET wrap_eof=? WHERE id=1', (int(bool(wrap_eof)),))
+
+        def get_cap(self) -> int:
+            return int(self.c.execute('SELECT cap FROM interface WHERE id=1').fetchone()[0])
+
+        def get_wrap_eof(self) -> bool:
+            return bool(self.c.execute('SELECT wrap_eof FROM interface WHERE id=1').fetchone()[0])
+
+        def execute(self, request, crash=None):
+            assert crash is None
+            r = json.loads(request)
+            t = r['id']
+            self.c.execute('BEGIN IMMEDIATE')
+            try:
+                old = self.c.execute('SELECT * FROM receipt WHERE ticket=?', (t,)).fetchone()
+                if old:
+                    if old['request'] != request:
+                        raise ValueError('ticket collision')
+                    self.c.commit()
+                    return old['reply']
+                src = self.c.execute('SELECT * FROM source WHERE name=?', (r['source'],)).fetchone()
+                data = b''
+                status = 'error'
+                eof_truncated = False
+                if src:
+                    try:
+                        content = Path(src['path']).read_bytes()
+                        if P.sha(content) == src['digest']:
+                            cap = self.get_cap()
+                            wrap = self.get_wrap_eof()
+                            take = min(int(r['n']), cap * N_BLOCK)
+                            off = int(r['offset'])
+                            data = content[off:off + take]
+                            if len(data) < take and content:
+                                if wrap:
+                                    w_off = off % len(content)
+                                    data = content[w_off:w_off + take]
+                                    if len(data) < take:
+                                        data = (content[w_off:] + content)[:take]
+                                else:
+                                    eof_truncated = True
+                            status = 'ok' if data else 'eof'
+                        else:
+                            status = 'changed'
+                    except OSError:
+                        status = 'unavailable'
+                reply = P.pack(dict(
+                    id=t, request_hash=P.sha(request.encode()), status=status,
+                    data=data.hex(), eof_truncated=eof_truncated,
+                ))
+                self.c.execute('INSERT INTO receipt VALUES(?,?,?)', (t, request, reply))
+                self.c.commit()
+                return reply
+            except BaseException:
+                self.c.rollback()
+                raise
+
+    class UnifiedLifecoreBody(PaidProgram):
+        """Canonical cumulative runtime body passing Phase 4, Phase 5, and Phase 6 contracts together."""
+
+        def __init__(self, path):
+            self.db_path = path
+            super().__init__(path)
+            self.burn_journal = IrreversibleBurnJournal(path)
+            self.material = UnifiedArtifactMaterial(self.c, self.burn_journal)
+            self._current_commit_ctx = None
+            self.c.executescript("""
+                CREATE TABLE IF NOT EXISTS interface_state(
+                    step INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ticket TEXT NOT NULL,
+                    prior_p TEXT NOT NULL,
+                    posterior_p TEXT NOT NULL,
+                    obs_tag TEXT NOT NULL,
+                    seen_bytes INTEGER NOT NULL,
+                    req_blocks INTEGER NOT NULL,
+                    chosen_blocks INTEGER NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS native_compute_log(
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ticket TEXT NOT NULL,
+                    stage TEXT NOT NULL,
+                    q_dirs TEXT NOT NULL,
+                    rule_active INTEGER NOT NULL,
+                    compose_products INTEGER NOT NULL,
+                    apply_products INTEGER NOT NULL,
+                    total_products INTEGER NOT NULL,
+                    slot_bytes INTEGER NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS byte_losses(
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ticket TEXT NOT NULL,
+                    source TEXT NOT NULL,
+                    byte_offset INTEGER NOT NULL,
+                    pos_in_packet INTEGER NOT NULL,
+                    byte_val INTEGER NOT NULL,
+                    loss REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS stale_policy_audit(
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                    ticket TEXT NOT NULL,
+                    policy_key TEXT NOT NULL,
+                    policy_ev TEXT NOT NULL,
+                    current_ev TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS evidence(
+                    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                    reader TEXT NOT NULL,
+                    edit INTEGER NOT NULL,
+                    edit_applied INTEGER NOT NULL DEFAULT 1,
+                    cut INTEGER NOT NULL,
+                    obs_index INTEGER NOT NULL,
+                    route TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    gain REAL,
+                    shapley_gain REAL,
+                    joint_partner INTEGER,
+                    joint_gamma REAL,
+                    value REAL,
+                    edit_source TEXT NOT NULL,
+                    edit_prev_cls TEXT NOT NULL,
+                    edit_dir TEXT NOT NULL DEFAULT 'd0_pos',
+                    reader_source TEXT NOT NULL,
+                    reader_prev_cls TEXT NOT NULL,
+                    belief_permille INTEGER NOT NULL DEFAULT 500,
+                    detail TEXT NOT NULL
+                );
+            """)
+            # Reconcile any unreconciled burn left by a prior rollback or crash!
+            has_body = self.c.execute("SELECT 1 FROM body WHERE id=1").fetchone()
+            if has_body is not None:
+                self.reconcile_unsettled_burns()
+
+        def close(self):
+            self.burn_journal.close()
+            self.c.close()
+
+        def reconcile_unsettled_burns(self) -> int:
+            """Reconcile any uncommitted physical compute burn back into main `wallet`, `ledger`, and `lease`."""
+            pending = self.burn_journal.unreconciled_rows()
+            if not pending:
+                return 0
+            reconciled_ids = []
+            reconciled_cash = 0
+            owns_txn = not self.c.in_transaction
+            if owns_txn:
+                self.c.execute('BEGIN IMMEDIATE')
+            try:
+                for row in pending:
+                    fee = int(row['fee'])
+                    if fee > 0:
+                        r, _ = self.state()
+                        payable = min(fee, max(0, int(r['wallet']) - P.SAFE))
+                        if payable > 0:
+                            detail = json.loads(row['detail'])
+                            detail['burn_reconciled'] = True
+                            detail['step_id'] = row['step_id']
+                            self.charge(row['ledger_kind'], payable, detail)
+                            reconciled_cash += payable
+                    reconciled_ids.append(row['step_id'])
+                if owns_txn:
+                    self.c.commit()
+                self.burn_journal.mark_reconciled(reconciled_ids)
+                return reconciled_cash
+            except BaseException:
+                if owns_txn and self.c.in_transaction:
+                    self.c.rollback()
+                raise
+
+        def init(self, arm='unified_full', carrier='factored', wallet=None, policy='checkpoint'):
+            allowed_arms = ('base', 'old_feedback', 'unified_cut', 'unified_full', 'fixed_8b', 'fixed_belief_950')
+            if arm not in allowed_arms or carrier not in ('dense', 'factored') or policy not in ('checkpoint', 'retain'):
+                raise ValueError(('unsupported unified config', arm, carrier, policy))
+            w_init = P.CAP if wallet is None else int(wallet)
+            U.Use.init(self, wallet=w_init, policy=policy)
+            self.c.execute('INSERT INTO continuation VALUES(1,?,?)', (arm, carrier))
+
+        def continuations(self, role: str | None = None) -> list[Organization]:
+            rows = self.material.rows('continuation')
+            if role is None:
+                return rows
+            return [o for o in rows if o.domain.get('role', {}).get('eq') == role]
+
+        def source_alphabet(self, current_source: str | None = None) -> tuple[str, ...]:
+            """Dynamic natural source alphabet (never maps corpora via `len(data) % 2`!)."""
+            found = set()
+            for r in self.c.execute('SELECT source FROM cursor'):
+                found.add(r['source'])
+            for r in self.c.execute('SELECT DISTINCT source FROM ticket'):
+                found.add(r['source'])
+            if current_source:
+                found.add(current_source)
+            if not found or found.issubset(LEGACY_SOURCES):
+                return LEGACY_SOURCES
+            ordered = tuple(sorted(found))
+            if len(ordered) == 1:
+                return (ordered[0], '_other')
+            return ordered
+
+        def active_rights(self, cut: int) -> int:
+            arm, _ = self.config()
+            is_full = arm in ('unified_full',)
+            rights = 0
+            if self.archive_row(cut) is not None or (is_full and bool(self.continuations('alt_state'))):
+                rights |= RIGHT_PREFIX_STATE
+            if bool(self.continuations('edit_policy')):
+                rights |= RIGHT_POLICY_SCOPE
+            if is_full and bool(self.continuations('duty_plan')):
+                rights |= RIGHT_DUTY_PLAN
+            if arm in ('unified_full', 'fixed_belief_950') and bool(self.certified_rules()):
+                rights |= RIGHT_REL_RULE
+            if is_full and bool(self.continuations('interface_plan')):
+                rights |= RIGHT_IFACE_PLAN
+            return rights
+
+        def certified_rules(self) -> tuple[dict[int, tuple[int, int, int]], dict[int, tuple[int, int, int]]]:
+            arm, _ = self.config()
+            if arm in ('base', 'old_feedback', 'fixed_8b', 'unified_cut'):
+                return {}, {}
+            for o in self.continuations('relation_rule'):
+                if o.model == REL_MODEL and o.domain.get('generator', {}).get('eq') == REL_MODEL:
+                    r0 = {int(k): tuple(v) for k, v in o.payload.get('rules', {}).items()}
+                    r1 = {int(k): tuple(v) for k, v in o.payload.get('b1_rules', {}).items()}
+                    return r0, r1
+            return {}, {}
+
+        def _evidence_version_digest(self) -> str:
+            row = self.c.execute(
+                "SELECT COALESCE(MAX(seq), 0) AS mseq, COUNT(*) AS cnt FROM evidence WHERE status='observed'"
+            ).fetchone()
+            return f"ev:{int(row['mseq'])}:{int(row['cnt'])}"
+
+        def causal_source_belief(self, current_source: str | None = None) -> int:
+            alpha = self.source_alphabet(current_source)
+            s0, s1 = alpha[0], alpha[1]
+            rows = self.c.execute(
+                'SELECT source FROM ticket WHERE settled_version IS NOT NULL ORDER BY settled_version DESC LIMIT 15'
+            ).fetchall()
+            srcs = [r['source'] for r in rows]
+            if current_source in (s0, s1):
+                srcs.append(current_source)
+            valid = [s for s in srcs if s in (s0, s1)]
+            if not valid:
+                return 500
+            return int(round(BELIEF_SCALE * sum(1 for s in valid if s == s0) / len(valid)))
+
+        def current_interface_belief(self) -> tuple[np.ndarray, int]:
+            arm, _ = self.config()
+            if arm == 'fixed_belief_950':
+                return np.array([0.05, 0.95], dtype=float), 950
+            row = self.c.execute(
+                'SELECT posterior_p FROM interface_state ORDER BY step DESC LIMIT 1'
+            ).fetchone()
+            old = np.array(json.loads(row['posterior_p']), dtype=float) if row else np.array([0.5, 0.5], dtype=float)
+            p_next = transport_interface_belief(old)
+            b_permille = int(round(BELIEF_SCALE * float(p_next[1])))
+            return p_next, b_permille
+
+        # --- Native LC17 Relational Compilation in `refine` & `recover_alpha` ---
+
+        def refine(self, t, q, data, theta, Q):
+            """Native `LC17` refine: certified rules directly eliminate matrix products & `slot.op` bytes,
+            while recording causal full-byte online prequential losses into `byte_losses`!
+            """
+            _, carrier = self.config()
+            c = self.c.execute('SELECT * FROM chain WHERE id=1').fetchone()
+            S = P.read(c['S'], (P.H, P.D, P.D))
+            J = P.read(c['J'], (P.H, Q.shape[1], P.D, P.D))
+            front = c['front']
+
+            # Online causal byte-by-byte prequential scoring BEFORE seeing each settled byte!
+            if data:
+                s_pre = self.state()[1].copy()
+                j_dummy = np.zeros((P.H, 0, P.D, P.D))
+                prev_b = int(q['prev'])
+                base_off = int(q['offset'])
+                for idx_b, b_val in enumerate(data):
+                    pred_b = P.predict(s_pre, q['source'], prev_b)
+                    self.c.execute(
+                        'INSERT INTO byte_losses(ticket, source, byte_offset, pos_in_packet, byte_val, loss) '
+                        'VALUES(?,?,?,?,?,?)',
+                        (t, q['source'], base_off + idx_b, idx_b, int(b_val), float(P.loss(pred_b, int(b_val)))),
+                    )
+                    loc_b = relational_local_q(q['source'], prev_b, int(b_val), theta, (), {}, P)
+                    s_pre, _, _ = relational_apply_q(s_pre, j_dummy, loc_b)
+                    prev_b = int(b_val)
+
+            if carrier == 'dense':
+                return super().refine(t, q, data, theta, Q)
+
+            active_dirs = (0, 1) if Q.shape[1] == 2 else (1,)
+            rules, b1_rules = self.certified_rules()
+            op, comp_prods, enc_len = relational_compile_packet_for_q(
+                q['source'], q['prev'], data, theta, active_dirs, rules, P, b1_rules,
+            )
+            legacy_work = 2 * len(data)
+            app_prods = 0
+
+            slot = self.c.execute('SELECT * FROM slot WHERE ticket=?', (t,)).fetchone()
+            assert slot is not None and slot['op'] is None
+            seq = slot['seq']
+            late = int(self.c.execute('SELECT COUNT(*) FROM slot WHERE seq>? AND op IS NOT NULL', (seq,)).fetchone()[0] > 0)
+            self.c.execute('UPDATE slot SET op=? WHERE ticket=?', (encode_rel_op(op), t))
+            rows = list(self.c.execute('SELECT * FROM slot ORDER BY seq'))
+
+            if c['compact']:
+                merged = []
+                for row in rows:
+                    row = dict(row)
+                    if merged and row['op'] is not None and merged[-1]['op'] is not None:
+                        left = merged[-1]
+                        assert left['endseq'] + 1 == row['seq']
+                        c_op, mp = relational_compose_q(
+                            decode_rel_op(left['op'], len(active_dirs), P.H, P.D),
+                            decode_rel_op(row['op'], len(active_dirs), P.H, P.D),
+                        )
+                        comp_prods += mp
+                        left['op'] = encode_rel_op(c_op)
+                        left['endseq'] = row['endseq']
+                        legacy_work += 1
+                        self.c.execute(
+                            'UPDATE slot SET op=?, endseq=? WHERE seq=?', (left['op'], left['endseq'], left['seq']),
+                        )
+                        self.c.execute('DELETE FROM slot WHERE seq=?', (row['seq'],))
+                    else:
+                        merged.append(row)
+                rows = merged
+
+            for row in rows:
+                if row['op'] is None:
+                    break
+                assert row['seq'] == front + 1
+                S, J, ap = relational_apply_q(S, J, decode_rel_op(row['op'], len(active_dirs), P.H, P.D))
+                app_prods += ap
+                legacy_work += 1
+                front = row['endseq']
+
+            self.c.execute('UPDATE chain SET front=?, S=?, J=? WHERE id=1', (front, P.array(S), P.array(J)))
+            self.c.execute('DELETE FROM slot WHERE seq<=?', (front,))
+            tail = [row for row in rows if row['seq'] > front]
+            for row in tail:
+                if row['op'] is not None:
+                    S, J, ap = relational_apply_q(S, J, decode_rel_op(row['op'], len(active_dirs), P.H, P.D))
+                    app_prods += ap
+                    legacy_work += 1
+
+            assert legacy_work <= P.reserve(q['n'])
+            size = sum(len(row['op'] or b'') for row in tail)
+            self.c.execute(
+                'INSERT INTO refine VALUES(?,?,?,?,?,?,?)',
+                (t, legacy_work, legacy_work * P.WORK, late, len(tail), front, size),
+            )
+            rule_used = int(any(d in rules for d in active_dirs))
+            self.c.execute(
+                'INSERT INTO native_compute_log(ticket, stage, q_dirs, rule_active, compose_products, apply_products, total_products, slot_bytes) '
+                'VALUES(?,?,?,?,?,?,?,?)',
+                (t, 'refine', pack(list(active_dirs)), rule_used, comp_prods, app_prods, comp_prods + app_prods, enc_len),
+            )
+            return S, J, legacy_work
+
+        def recover_alpha(self, start, front):
+            """Native `LC17` `recover_alpha`: directly uses certified scalar `(A, c_alpha)` rules!"""
+            _, carrier = self.config()
+            if carrier == 'dense':
+                return super().recover_alpha(start, front)
+
+            state, alpha = np.zeros(U.SHAPE), np.zeros(U.JSHAPE)
+            if start:
+                old = self.archive_row(front)
+                if old is None or old['front'] != start:
+                    raise ValueError('lost checkpoint during transaction')
+                state, alpha = P.read(old['S'], U.SHAPE), P.read(old['J'], U.JSHAPE)
+            rows = [row_data(x) for x in self.c.execute(
+                ROWS + 'ticket.rowid>? AND ticket.rowid<=? ORDER BY ticket.rowid', (start, front),
+            )]
+            rules, b1_rules = self.certified_rules()
+            op = relational_ident_q((0,), rules, P.H, P.D)
+            comp_prods = 0
+            enc_bytes = 0
+            for r_row in rows:
+                th = np.array(json.loads(r_row['frozen']['theta']))
+                rq = r_row['request']
+                pkt_op, cp, eb = relational_compile_packet_for_q(
+                    rq['source'], rq['prev'], T.data(r_row), th, (0,), rules, P, b1_rules,
+                )
+                op, mc = relational_compose_q(op, pkt_op)
+                comp_prods += cp + mc
+                enc_bytes += eb
+            s_out, j_out, app_prods = relational_apply_q(state, alpha, op) if rows else (state, alpha, 0)
+            legacy_work = sum(2 * len(T.data(x)) + 1 for x in rows)
+            self.c.execute(
+                'INSERT INTO native_compute_log(ticket, stage, q_dirs, rule_active, compose_products, apply_products, total_products, slot_bytes) '
+                'VALUES(?,?,?,?,?,?,?,?)',
+                (f'recover:{start}:{front}', 'recover_alpha', pack([0]), int(0 in rules), comp_prods, app_prods, comp_prods + app_prods, enc_bytes),
+            )
+            return s_out, j_out, legacy_work
+
+        def commit(self, port, t, crash=None):
+            """Commit settled receipt and immediately reconcile any newly recorded burn IDs."""
+            self.material.clear_pending_burns()
+            ok = super().commit(port, t, crash=crash)
+            if ok:
+                self.material.mark_committed_burns()
+            return ok
+
+        # --- LC16 Variable Read Planning (`interface_plan`) ---
+
+        def choose_read_blocks(self, source: str, wallet_now: int, tail_cash: int) -> tuple[int, int]:
+            arm, _ = self.config()
+            _p_vec, b_iface = self.current_interface_belief()
+            if arm in ('fixed_8b', 'base', 'old_feedback'):
+                return 1, b_iface
+
+            rules, _ = self.certified_rules()
+            has_rule = bool(rules)
+            op_per_block = 7 if has_rule else 10
+            avail = max(0, int(wallet_now) - int(tail_cash))
+
+            def iface_menu(b_val: int):
+                p_wide = Fraction(b_val, BELIEF_SCALE)
+                p_short = Fraction(BELIEF_SCALE - b_val, BELIEF_SCALE)
+                out = {}
+                for blk in (1, 2, 3):
+                    n_bytes = blk * N_BLOCK
+                    est_fee = P.BASE + P.BYTE * n_bytes + 2 * (1 + op_per_block // 5)
+                    r_wide = Fraction(blk * 120 - est_fee, 1000)
+                    r_short = Fraction(120 - est_fee - (blk - 1) * 18, 1000)
+                    edges = []
+                    if p_wide > 0:
+                        edges.append(['cap3', p_wide, r_wide, P.SAFE + est_fee, est_fee, None])
+                    if p_short > 0:
+                        edges.append(['cap1', p_short, r_short, P.SAFE + est_fee, est_fee, None])
+                    out[f'read:{blk}'] = edges
+                return out
+
+            ev_ver = f'iface:{int(has_rule)}'
+            act_order = ('read:1', 'read:2', 'read:3')
+            ctx = {'role': 'interface_plan', 'rule_ready': has_rule, 'belief': int(b_iface)}
+            if arm == 'unified_full':
+                art = self.material.consume_artifacts(
+                    'interface_plan', UNIFIED_BODY_MODEL, ctx, Stock(self.active_rights(0), avail + P.SAFE),
+                    expected_evidence_version=ev_ver,
+                )
+                if art['valid']:
+                    c_hit = art['valid'][0][0].payload.get('cert')
+                    if c_hit is not None:
+                        chosen_blk = int(c_hit['action'].split(':')[1])
+                        if avail >= P.BASE + P.BYTE * chosen_blk * N_BLOCK:
+                            return chosen_blk, b_iface
+
+            owns_txn = not self.c.in_transaction
+            if owns_txn:
+                self.c.execute('BEGIN IMMEDIATE')
+            try:
+                consumes_rel = []
+                if arm == 'unified_full' and has_rule:
+                    rel_art = self.material.consume_artifacts(
+                        'relation_rule', REL_MODEL, {'role': 'relation_rule', 'generator': REL_MODEL},
+                        Stock(self.active_rights(0), wallet_now),
+                    )
+                    consumes_rel = rel_art['consumes']
+
+                def _emit_iface(meter: ComputeMeter):
+                    cert = certify_public_tree_metered(
+                        iface_menu, act_order, b_iface, P.SAFE, ev_ver, f'iface:{int(has_rule)}',
+                        meter=meter, extra_anchor=(arm == 'unified_full'),
+                    )
+                    if arm == 'unified_full':
+                        for old_o in self.continuations('interface_plan'):
+                            old_c = old_o.payload.get('cert')
+                            if old_c is not None and old_c.get('evidence_version') != ev_ver:
+                                self.material.release('continuation', old_o.key)
+                            elif old_c is not None:
+                                cand_c, did_m = merge_value_safe_region(cert, old_c)
+                                if did_m or (cand_c['menu_sig'] == old_c.get('menu_sig') and cand_c['lo'] == old_c['lo'] and cand_c['hi'] == old_c['hi']):
+                                    self.material.release('continuation', old_o.key)
+                                    cert = cand_c
+                        dom = {
+                            'role': {'eq': 'interface_plan'},
+                            'rule_ready': {'eq': has_rule},
+                            'belief': {'interval': [int(cert['lo']), int(cert['hi'])]},
+                        }
+                        org = Organization(
+                            'continuation',
+                            f'iface:{int(has_rule)}:{cert["lo"]}:{cert["hi"]}:{cert["action"]}',
+                            UNIFIED_BODY_MODEL, dom, 0, int(cert['need']),
+                            dict(role='interface_plan', makes=RIGHT_IFACE_PLAN, cert=cert, consumes=consumes_rel),
+                            f'iface:{b_iface}', int(self.state()[0]['version']),
+                        )
+                        self.material.publish(org)
+                    return int(cert['action'].split(':')[1])
+
+                ok, chosen_blk, _meter, _fee = self.material.produce_metered_irreversible(
+                    'plan_interface_read', 'iface-plan', 0, RIGHT_IFACE_PLAN,
+                    self.active_rights(int(self.state()[0]['version'])),
+                    wallet_now, Stock(0, tail_cash), 4, WORK_UNITS_PER_CASH,
+                    lambda k, f, d: self.charge(k, f, d), _emit_iface,
+                    detail=dict(source=source, belief=b_iface, rule=has_rule),
+                )
+                if owns_txn:
+                    self.c.commit()
+                    self.material.mark_committed_burns()
+                if ok and chosen_blk is not None:
+                    req_cost = P.BASE + P.BYTE * chosen_blk * N_BLOCK + 2
+                    if avail >= req_cost:
+                        return chosen_blk, b_iface
+            except BaseException:
+                self.material.clear_pending_burns()
+                if owns_txn and self.c.in_transaction:
+                    self.c.rollback()
+                self.reconcile_unsettled_burns()
+                raise
+
+            return 1, b_iface
+
+        # --- Unified Phase 4 Multi-Round `duty_plan` Inside `produce_metered_irreversible` ---
+
+        def _byte_rent(self) -> int:
+            arm, _ = self.config()
+            if arm != 'unified_full':
+                return 0
+            total_bytes = self.material.payload_bytes('continuation')
+            return math.ceil(total_bytes / 4096) if total_bytes > 0 else 0
+
+        def _observed_grant_and_ticket_cost(self, max_req_n: int) -> tuple[int, int]:
+            g_row = self.c.execute("SELECT delta FROM ledger WHERE kind='grant' ORDER BY seq DESC LIMIT 1").fetchone()
+            grant_obs = int(g_row['delta']) if g_row else 0
+            n_settled = int(self.c.execute('SELECT COUNT(*) FROM events').fetchone()[0])
+            if n_settled > 0:
+                net_inter = int(self.c.execute(
+                    "SELECT COALESCE(-SUM(delta), 0) FROM ledger "
+                    "WHERE kind IN ('reserve', 'refund', 'edit') AND ticket IN "
+                    "(SELECT id FROM ticket WHERE settled_version IS NOT NULL)"
+                ).fetchone()[0])
+                per_ticket = max(1, int(math.ceil(net_inter / n_settled)))
+            else:
+                per_ticket = int(max_req_n * P.BYTE + (2 * max_req_n + 1) * 2 * P.WORK + P.EDIT)
+            return grant_obs, per_ticket
+
+        def _duty_menu_builder(
+            self, work_bucket: int, max_ticket_work: int, rem_tickets: int,
+            future_grants: int, horizon_work: int, grant_obs: int,
+            round_base_cost: int, in_round_hold: int, has_policy: bool,
+            src_pair: tuple[str, str],
+        ):
+            refuted_sources = set()
+            if has_policy:
+                for o in self.continuations('edit_policy'):
+                    src_dom = o.domain.get('source', {})
+                    if 'eq' in src_dom and o.domain.get('prev_cls', {}).get('in') == list(PREV_CLASSES):
+                        refuted_sources.add(src_dom['eq'])
+
+            def _multi_round_tail_menu(rounds_left: int, terminal_debit: int, r_cost: int):
+                if rounds_left <= 0:
+                    return {
+                        'protect_duty': [
+                            ['fulfill', Fraction(1), Fraction(1), P.SAFE + terminal_debit, terminal_debit, None]
+                        ]
+                    }
+
+                def next_fn():
+                    return _multi_round_tail_menu(rounds_left - 1, terminal_debit, r_cost)
+
+                sub_tree, _ = solve_public_menu(next_fn(), ('protect_duty',))
+                sub_need = pull_tree(sub_tree, P.SAFE)
+                pulled_after_grant = max(P.SAFE, sub_need + r_cost - grant_obs)
+                eff_debit = max(0, pulled_after_grant - P.SAFE)
+                return {
+                    'protect_duty': [
+                        ['round', Fraction(1), Fraction(0), P.SAFE + eff_debit, eff_debit, None]
+                    ]
+                }
+
+            s0, s1 = src_pair
+
+            def menu_at(b: int):
+                p_0 = Fraction(b, BELIEF_SCALE)
+                p_1 = Fraction(BELIEF_SCALE - b, BELIEF_SCALE)
+                edges = []
+                terminal_debit = min(P.CAP - P.SAFE, 2 * horizon_work + U.READOUT + U.ARCHIVE + in_round_hold)
+                for src, prob in ((s0, p_0), (s1, p_1)):
+                    if prob == 0:
+                        continue
+                    edit_allowance = 0 if src in refuted_sources else max(1, rem_tickets) * P.EDIT
+                    r_cost = max(0, round_base_cost - (P.EDIT if src in refuted_sources else 0))
+                    current_work = work_bucket + rem_tickets * max_ticket_work
+                    current_debit = 2 * current_work + U.READOUT + U.ARCHIVE
+                    current_guard = P.SAFE + current_debit + edit_allowance
+                    child_fn = (lambda fl=future_grants, td=terminal_debit, rc=r_cost:
+                                _multi_round_tail_menu(fl, td, rc))
+                    edges.append([src, prob, Fraction(1), current_guard, 0, child_fn])
+                return {'protect_duty': edges}
+
+            return menu_at
+
+        def resolve_duty_tail_stock_metered(
+            self, t: str | None, cut: int, belief_b: int, allow_charge: bool = True,
+        ) -> tuple[Stock, dict]:
+            arm, _ = self.config()
+            if arm in ('base', 'old_feedback', 'fixed_8b'):
+                return Stock(0, P.SAFE + 200), dict(mode='legacy_200', need=P.SAFE + 200, hit=False)
+
+            pending_req = self.c.execute(
+                "SELECT * FROM obligation WHERE status='pending' ORDER BY rowid LIMIT 1"
+            ).fetchone()
+            if pending_req is not None:
+                work, _, _ = self.plan_use(pending_req)
+                exact_need = P.SAFE + 2 * int(work) + U.READOUT + U.ARCHIVE
+                return Stock(0, exact_need), dict(mode='pending_obligation', need=exact_need, hit=False)
+
+            arch = self.archive_row(cut)
+            has_arch = arch is not None
+            start = int(arch['front']) if has_arch else 0
+            work_settled = int(self.c.execute(
+                'SELECT COALESCE(SUM(2*events.n+1),0) FROM events '
+                'JOIN ticket ON events.ticket=ticket.id '
+                'WHERE ticket.rowid>? AND ticket.rowid<=?',
+                (start, cut),
+            ).fetchone()[0])
+            max_req_n = int(self.c.execute('SELECT COALESCE(MAX(n), 8) FROM events').fetchone()[0] or 8)
+            one_ticket_work = 2 * max_req_n + 1
+
+            inflight_rows = self.c.execute(
+                'SELECT ticket.request FROM slot JOIN ticket ON slot.ticket=ticket.id'
+            ).fetchall()
+            inflight_other = max(0, len(inflight_rows) - (1 if t is not None else 0))
+            n_sources = max(1, int(self.c.execute('SELECT COUNT(*) FROM cursor').fetchone()[0] or 2))
+            last_grant_seq = self.c.execute("SELECT COALESCE(MAX(seq), 0) FROM ledger WHERE kind='grant'").fetchone()[0]
+            settled_since_grant = int(self.c.execute(
+                "SELECT COUNT(*) FROM ledger WHERE seq>? AND kind='refund'", (last_grant_seq,),
+            ).fetchone()[0])
+            rem_unissued = max(0, n_sources - settled_since_grant - len(inflight_rows))
+            rem_tickets = inflight_other + rem_unissued + (1 if t is not None else 0)
+
+            tickets_since_start = max(0, cut - start)
+            half_lease_tickets = U.LEASE // 2
+            if has_arch:
+                expiry_tickets = start + U.LEASE + n_sources
+                rem_lease_rounds = max(0, (U.LEASE - tickets_since_start) // n_sources)
+                horizon_tickets = expiry_tickets
+                future_grants = rem_lease_rounds
+            else:
+                horizon_tickets = max(tickets_since_start + rem_tickets, half_lease_tickets)
+                future_grants = max(0, (horizon_tickets - tickets_since_start - rem_tickets) // n_sources)
+            horizon_work = horizon_tickets * one_ticket_work
+            grant_obs, per_ticket_cost = self._observed_grant_and_ticket_cost(max_req_n)
+            in_round_hold = int(P.reserve(max_req_n) * 2)
+            round_base_cost = n_sources * per_ticket_cost
+
+            work_bucket = int(math.ceil(work_settled / one_ticket_work) * one_ticket_work) if work_settled > 0 else 0
+            has_pol = bool(self.continuations('edit_policy'))
+            rights_now = self.active_rights(cut)
+            req_rights = (RIGHT_PREFIX_STATE if has_arch else 0) | (RIGHT_POLICY_SCOPE if has_pol else 0)
+
+            src_pair = self.source_alphabet()[:2]
+            ev_ver = (
+                f'duty:{int(has_arch)}:{int(has_pol)}:{work_bucket}:{rem_tickets}:'
+                f'{future_grants}:{grant_obs}:{per_ticket_cost}'
+            )
+            exact_need_bound = P.SAFE + 2 * (work_settled + rem_tickets * one_ticket_work) + U.READOUT + U.ARCHIVE + P.EDIT
+            if not allow_charge:
+                # Look up cached duty_plan in Material WITHOUT calling solve_public_menu free of charge!
+                if arm == 'unified_full':
+                    ctx = {
+                        'role': 'duty_plan', 'archive_ready': bool(has_arch), 'policy_ready': bool(has_pol),
+                        'work_bucket': int(work_bucket), 'rem_tickets': int(rem_tickets), 'belief': int(belief_b),
+                    }
+                    art = self.material.consume_artifacts(
+                        'duty_plan', UNIFIED_BODY_MODEL, ctx, Stock(rights_now, int(self.state()[0]['wallet'])),
+                        expected_evidence_version=ev_ver,
+                    )
+                    if art['valid']:
+                        return Stock(0, int(art['valid'][0][0].cash)), dict(mode='duty_plan_hit', need=int(art['valid'][0][0].cash), hit=True)
+                return Stock(0, exact_need_bound), dict(mode='direct_bound', need=exact_need_bound, hit=False)
+
+            menu_fn = self._duty_menu_builder(
+                work_bucket, one_ticket_work, rem_tickets, future_grants,
+                horizon_work, grant_obs, round_base_cost, in_round_hold, has_pol, src_pair,
+            )
+
+            if arm == 'unified_full' and t is not None and self.c.in_transaction:
+                ctx = {
+                    'role': 'duty_plan', 'archive_ready': bool(has_arch), 'policy_ready': bool(has_pol),
+                    'work_bucket': int(work_bucket), 'rem_tickets': int(rem_tickets), 'belief': int(belief_b),
+                }
+                wallet_now = int(self.state()[0]['wallet'])
+                art = self.material.consume_artifacts(
+                    'duty_plan', UNIFIED_BODY_MODEL, ctx, Stock(rights_now, wallet_now),
+                    expected_evidence_version=ev_ver,
+                )
+                if art['valid']:
+                    org_hit = art['valid'][0][0]
+
+                    def _emit_replay(meter: ComputeMeter):
+                        meter.spend(4, 'duty_plan_replay_instantiate')
+                        inst = instantiate_shape(org_hit.payload['shape'], menu_fn(belief_b))
+                        if inst is None:
+                            return None
+                        need_cash = pull_tree(inst, P.SAFE)
+                        assert need_cash == int(org_hit.cash)
+                        upd_payload = dict(org_hit.payload, hits=org_hit.payload.get('hits', 0) + 1)
+                        self.material.publish(Organization(
+                            'continuation', org_hit.key, UNIFIED_BODY_MODEL, org_hit.domain,
+                            org_hit.rights, org_hit.cash, upd_payload, org_hit.origin, cut,
+                        ))
+                        return need_cash
+
+                    ok_rep, rep_cash, _, _ = self.material.produce_metered_irreversible(
+                        'replay_duty_plan', 'plan-replay', req_rights, RIGHT_DUTY_PLAN,
+                        rights_now, wallet_now, Stock(0, int(org_hit.cash)),
+                        1, WORK_UNITS_PER_CASH,
+                        lambda k, f, d: self.charge(k, f, d), _emit_replay,
+                        detail=dict(ticket=t, key=org_hit.key, belief=belief_b),
+                    )
+                    if ok_rep and rep_cash is not None:
+                        return Stock(0, int(rep_cash)), dict(mode='duty_plan_hit', need=int(rep_cash), hit=True)
+
+            wallet_now = int(self.state()[0]['wallet'])
+            consumes_pol = []
+            if has_pol:
+                for po in self.continuations('edit_policy'):
+                    consumes_pol.append(dict(role='edit_policy', key=po.key, digest=digest(po.content())))
+
+            def _emit_duty(meter: ComputeMeter):
+                cert = certify_public_tree_metered(
+                    menu_fn, ('protect_duty',), belief_b, P.SAFE, ev_ver, ev_ver,
+                    meter=meter, extra_anchor=(arm == 'unified_full'),
+                )
+                need_cash = int(cert['need'])
+                if arm == 'unified_full':
+                    for old_o in self.continuations('duty_plan'):
+                        old_c = old_o.payload.get('cert')
+                        if old_o.domain.get('work_bucket', {}).get('eq') != int(work_bucket):
+                            self.material.release('continuation', old_o.key)
+                        elif old_c is not None:
+                            cand_c, did_m = merge_value_safe_region(cert, old_c)
+                            if did_m or (cand_c['menu_sig'] == old_c.get('menu_sig') and cand_c['lo'] == old_c['lo'] and cand_c['hi'] == old_c['hi']):
+                                self.material.release('continuation', old_o.key)
+                                cert = cand_c
+                    key = f'duty:{int(has_arch)}:{int(has_pol)}:{work_bucket}:{rem_tickets}:{cert["lo"]}:{cert["hi"]}'
+                    dom = {
+                        'role': {'eq': 'duty_plan'}, 'archive_ready': {'eq': bool(has_arch)},
+                        'policy_ready': {'eq': bool(has_pol)}, 'work_bucket': {'eq': int(work_bucket)},
+                        'rem_tickets': {'eq': int(rem_tickets)},
+                        'belief': {'interval': [int(cert['lo']), int(cert['hi'])]},
+                    }
+                    org = Organization(
+                        'continuation', key, UNIFIED_BODY_MODEL, dom,
+                        req_rights, need_cash,
+                        dict(role='duty_plan', makes=RIGHT_DUTY_PLAN, shape=cert['shape'], cert=cert, hits=0, consumes=consumes_pol),
+                        str(t), cut,
+                    )
+                    self.material.publish(org)
+                return need_cash
+
+            ok, need_res, _meter, _fee = self.material.produce_metered_irreversible(
+                'certify_duty_plan', 'plan-cert', req_rights, RIGHT_DUTY_PLAN,
+                rights_now, wallet_now, Stock(0, exact_need_bound),
+                2, WORK_UNITS_PER_CASH,
+                lambda k, f, d: self.charge(k, f, d), _emit_duty,
+                detail=dict(ticket=t, belief=belief_b),
+            )
+            final_need = int(need_res) if (ok and need_res is not None) else exact_need_bound
+            return Stock(0, final_need), dict(mode='duty_plan_metered' if ok else 'duty_unfunded_bound', need=final_need, hit=False)
+
+        def enough(self, fee, cut=None):
+            v_cut = int(cut if cut is not None else self.state()[0]['version'])
+            b_now = self.causal_source_belief()
+            tail, _ = self.resolve_duty_tail_stock_metered(None, v_cut, b_now, allow_charge=False)
+            req = Step('check', 0, Phase(int(fee), int(fee)), 0, lambda: None).pull(tail)
+            return Stock(self.active_rights(v_cut), int(self.state()[0]['wallet'])).covers(req)
+
+        def _prune_uneconomical_continuations(self, cut: int):
+            for o in self.continuations('alt_state'):
+                front = int(o.payload['front'])
+                v_edit = int(o.payload['edit'])
+                seen_readers = int(self.c.execute(
+                    "SELECT COUNT(DISTINCT reader_source) FROM evidence WHERE status='observed' AND edit=?",
+                    (v_edit,),
+                ).fetchone()[0])
+                cnt_edit = int(self.c.execute(
+                    "SELECT COUNT(*) FROM evidence WHERE status='observed' AND edit=?",
+                    (v_edit,),
+                ).fetchone()[0])
+                if (seen_readers >= 2 and cnt_edit >= 3) or (cut - front > U.LEASE):
+                    self.material.release('continuation', o.key)
+
+            protected_roles = ('edit_policy', 'relation_rule')
+            non_policy = [
+                o for o in self.material.rows('continuation')
+                if o.domain.get('role', {}).get('eq') not in protected_roles
+            ]
+            n_prot = sum(
+                1 for o in self.material.rows('continuation')
+                if o.domain.get('role', {}).get('eq') in protected_roles
+            )
+            keep_non_pol = max(4, PHYS_MAX_CONTINUATIONS - n_prot)
+            for o in non_policy[keep_non_pol:]:
+                self.material.release('continuation', o.key)
+
+        def _mask_supported_by_guards(self, masks, guards, recipes_meta, rows_suffix, v, signed_vec):
+            valid_masks = set()
+            alt_target = recipes_meta.get('alt')
+            base_target = recipes_meta.get('base')
+            for m in masks:
+                found = {pid for g, pid in guards if all(m[k] == val for k, val in g)}
+                expected_pid = alt_target if m[0] == 1 else base_target
+                if len(found) != 1 or next(iter(found)) != expected_pid:
+                    continue
+                bounds_ok = True
+                for row in rows_suffix:
+                    th = np.array(json.loads(row['frozen']['theta']))
+                    if m[0] == 1 and T.issued(row) >= v:
+                        th = th - signed_vec
+                    if len(m) > 1 and m[1] == 1 and 'other_delta' in recipes_meta and T.issued(row) >= recipes_meta['other_v']:
+                        th = th - np.asarray(recipes_meta['other_delta'])
+                    if not np.all(np.abs(th) <= P.BOUND + 1e-12):
+                        bounds_ok = False
+                        break
+                if bounds_ok:
+                    valid_masks.add(m)
+            return frozenset(valid_masks)
+
+        def _maybe_certify_relation(self, t: str, q: dict, data: bytes, theta_frozen: np.ndarray, cut: int, tail: Stock):
+            arm, _ = self.config()
+            if arm not in ('unified_full', 'fixed_belief_950') or not data:
+                return
+            if self.certified_rules()[0]:
+                return
+            wallet_now = int(self.state()[0]['wallet'])
+
+            def _emit_rel(meter: ComputeMeter):
+                rules, b1_rules, cert_info = certify_gate_relation_v6(
+                    q['source'], q['prev'], data, theta_frozen, P, meter=meter,
+                )
+                org = Organization(
+                    'continuation', 'rel:native', REL_MODEL,
+                    {'role': {'eq': 'relation_rule'}, 'generator': {'eq': REL_MODEL}},
+                    0, 0,
+                    dict(role='relation_rule', makes=RIGHT_REL_RULE, rules=rules, b1_rules=b1_rules, certificate=cert_info),
+                    t, cut,
+                )
+                self.material.publish(org)
+                return rules
+
+            self.material.produce_metered_irreversible(
+                'certify_relation', 'rel-cert', 0, RIGHT_REL_RULE,
+                self.active_rights(cut), wallet_now, tail,
+                MAX_STEP_ESCROW, WORK_UNITS_PER_CASH,
+                lambda k, f, d: self.charge(k, f, d), _emit_rel,
+                detail=dict(ticket=t, cut=cut),
+            )
+
+        def _update_edit_policies_metered(self, t: str, cut: int, belief_b: int, tail: Stock):
+            arm, _ = self.config()
+            if arm not in ('unified_full', 'unified_cut'):
+                return
+
+            ev_ver = self._evidence_version_digest()
+            wallet_now = int(self.state()[0]['wallet'])
+            src_pair = self.source_alphabet()[:2]
+            src_to_id = {src_pair[0]: 0, src_pair[1]: 1}
+            id_to_src = {0: src_pair[0], 1: src_pair[1]}
+            pcls_to_id = {'init': 0, 'ascii': 1, 'utf8': 2}
+            id_to_pcls = {0: 'init', 1: 'ascii', 2: 'utf8'}
+            dir_to_id = {'d0_pos': 0, 'd0_neg': 1}
+            id_to_dir = {0: 'd0_pos', 1: 'd0_neg'}
+
+            prior_clashes = []
+            for o in self.continuations('edit_policy'):
+                prior_clashes.extend(o.payload.get('rejected_clashes', []))
+            alt_orgs = self.continuations('alt_state')
+            consumes_refs = [dict(role='alt_state', key=o.key, digest=digest(o.content())) for o in alt_orgs]
+            if prior_clashes:
+                for o in self.continuations('edit_policy'):
+                    consumes_refs.append(dict(role='edit_policy', key=o.key, digest=digest(o.content())))
+            uses_rights = RIGHT_POLICY_SCOPE if prior_clashes else 0
+
+            def _emit_compile(meter: ComputeMeter):
+                rows = self.c.execute(
+                    "SELECT edit_source, edit_prev_cls, edit_dir, reader_source, "
+                    "COUNT(*) AS cnt, COALESCE(AVG(shapley_gain), 0.0) AS gmean "
+                    "FROM evidence WHERE status='observed' "
+                    "GROUP BY edit_source, edit_prev_cls, edit_dir, reader_source"
+                ).fetchall()
+                distinct_rows = self.c.execute(
+                    "SELECT edit_source, edit_prev_cls, edit_dir, COUNT(DISTINCT edit) AS total_edits "
+                    "FROM evidence WHERE status='observed' "
+                    "GROUP BY edit_source, edit_prev_cls, edit_dir"
+                ).fetchall()
+                cell_d_edits = {
+                    (r['edit_source'], r['edit_prev_cls'], r['edit_dir']): int(r['total_edits'])
+                    for r in distinct_rows
+                }
+                stats = {}
+                for r in rows:
+                    meter.spend(1, 'ev_cell_agg')
+                    stats.setdefault((r['edit_source'], r['edit_prev_cls'], r['edit_dir']), {})[r['reader_source']] = (
+                        int(r['cnt']), float(r['gmean'])
+                    )
+
+                refuted_certs, admitted_ids, unknown_ids = {}, set(), set()
+                need_s0, need_s1 = (belief_b > 0), (belief_b < BELIEF_SCALE)
+
+                def _menu_factory(r0_val: Fraction, r1_val: Fraction):
+                    def _menu_at(bv: int):
+                        w0 = Fraction(bv, BELIEF_SCALE)
+                        w1 = Fraction(BELIEF_SCALE - bv, BELIEF_SCALE)
+                        app_e, skp_e = [], []
+                        for rs, w, rw in ((src_pair[0], w0, r0_val), (src_pair[1], w1, r1_val)):
+                            if w == 0:
+                                continue
+                            app_e.append([rs, w, rw, P.SAFE + P.EDIT, P.EDIT, None])
+                            skp_e.append([rs, w, Fraction(0), P.SAFE, 0, None])
+                        return {'apply': app_e, 'skip': skp_e}
+                    return _menu_at
+
+                for s in src_pair:
+                    for pc in PREV_CLASSES:
+                        for ed in EDIT_DIRS:
+                            cid = (src_to_id[s], pcls_to_id[pc], dir_to_id[ed])
+                            by_r = stats.get((s, pc, ed), {})
+                            c0, m0 = by_r.get(src_pair[0], (0, 0.0))
+                            c1, m1 = by_r.get(src_pair[1], (0, 0.0))
+                            n_ed = cell_d_edits.get((s, pc, ed), 0)
+                            if (need_s0 and c0 == 0) or (need_s1 and c1 == 0) or n_ed < 2 or (c0 + c1 < 3):
+                                unknown_ids.add(cid)
+                                continue
+                            r_0 = Fraction(int(round(m0 * QUANT_SCALE)), QUANT_SCALE)
+                            r_1 = Fraction(int(round(m1 * QUANT_SCALE)), QUANT_SCALE)
+                            m_fn = _menu_factory(r_0, r_1)
+                            ctx_tag = f'edit_pol:{s}:{pc}:{ed}'
+                            cert = certify_public_tree_metered(
+                                m_fn, ('apply', 'skip'), belief_b, P.SAFE,
+                                ev_ver, ctx_tag, meter=meter, extra_anchor=(c0 >= 1 and c1 >= 1),
+                            )
+                            credible = (belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi'])
+                            if cert['action'] == 'skip' and credible:
+                                refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=m0, m1=m1)
+                            else:
+                                admitted_ids.add(cid)
+
+                guards, clashes_used = discover_metered_with_clash_hotstart_v6(
+                    set(refuted_certs.keys()), admitted_ids, unknown_ids,
+                    meter=meter, prior_clashes=prior_clashes,
+                )
+
+                old_policies = {o.key: o for o in self.continuations('edit_policy')}
+                for ok_key in list(old_policies):
+                    self.material.release('continuation', ok_key)
+
+                published = 0
+                for guard, rep_cid in guards:
+                    # LC14 multi-cell guard common-interval intersection!
+                    ok_common, common_cert, _reason, covered = intersect_guard_certificates(
+                        guard, refuted_certs, admitted_ids, unknown_ids, belief_b, P.SAFE, ev_ver, meter=meter,
+                    )
+                    if ok_common and common_cert is not None:
+                        publish_units = [(guard, rep_cid, common_cert)]
+                    else:
+                        # Split into per-cell full guards so no covered cell claims an invalid merged interval!
+                        publish_units = [
+                            (tuple((idx, c_cell[idx]) for idx in range(3)), c_cell, refuted_certs[c_cell]['cert'])
+                            for c_cell in covered
+                        ]
+
+                    for g_item, cell_id, cert_to_use in publish_units:
+                        g_list = [[int(idx), int(val)] for idx, val in g_item]
+                        g_tag = '_'.join(f'{idx}={val}' for idx, val in g_item)
+                        cert_for_merge = dict(cert_to_use, context_tag=f'guard:{g_tag}')
+                        for old_o in old_policies.values():
+                            old_c = old_o.payload.get('cert')
+                            if old_c is not None and old_c.get('context_tag') == cert_for_merge['context_tag']:
+                                cert_for_merge, _ = merge_value_safe_region(cert_for_merge, old_c)
+
+                        dom = {'role': {'eq': 'edit_policy'}}
+                        for idx, val in g_item:
+                            if idx == 0:
+                                dom['source'] = {'eq': id_to_src[val]}
+                            elif idx == 1:
+                                dom['prev_cls'] = {'eq': id_to_pcls[val]}
+                            elif idx == 2:
+                                dom['edit_dir'] = {'eq': id_to_dir[val]}
+                        dom.setdefault('source', {'in': list(src_pair)})
+                        dom.setdefault('prev_cls', {'in': list(PREV_CLASSES)})
+                        dom.setdefault('edit_dir', {'in': list(EDIT_DIRS)})
+                        dom['belief'] = {'interval': [int(cert_for_merge['lo']), int(cert_for_merge['hi'])]}
+                        org = Organization(
+                            'continuation',
+                            f'policy:{g_tag}:{cert_for_merge["lo"]}:{cert_for_merge["hi"]}',
+                            UNIFIED_BODY_MODEL, dom, 0, int(cert_for_merge['need']),
+                            dict(
+                                role='edit_policy', makes=RIGHT_POLICY_SCOPE,
+                                action=cert_for_merge['action'], guard=g_list,
+                                cert=cert_for_merge, rejected_clashes=clashes_used,
+                                cut=cut, consumes=consumes_refs,
+                            ),
+                            t, cut,
+                        )
+                        self.material.publish(org)
+                        published += 1
+                return published
+
+            self.material.produce_metered_irreversible(
+                'compile_edit_policy', 'cond-compile', uses_rights, RIGHT_POLICY_SCOPE,
+                self.active_rights(cut), wallet_now, tail,
+                8, WORK_UNITS_PER_CASH,
+                lambda k, f, d: self.charge(k, f, d), _emit_compile,
+                detail=dict(ticket=t, cut=cut, ev_ver=ev_ver),
+            )
+
+        def _candidate_edits(self, cut: int):
+            applied_edits = []
+            shadow_probes = []
+            for x in self.c.execute(
+                "SELECT c.ticket, c.settle_version, c.grad, c.theta_before, c.theta_after, c.reason, t.request AS req_json "
+                "FROM credit c JOIN ticket t ON t.id=c.ticket "
+                "WHERE c.reason IN ('edit', 'postgate') AND c.settle_version<=? ORDER BY c.settle_version",
+                (cut,),
+            ):
+                eq = json.loads(x['req_json'])
+                esrc = eq['source']
+                epcls = prev_class(eq['prev'])
+                v = int(x['settle_version'])
+                if x['reason'] == 'edit':
+                    delta = np.array(json.loads(x['theta_after'])) - np.array(json.loads(x['theta_before']))
+                    applied_edits.append((v, delta, esrc, epcls, edit_dir_label(delta), 1))
+                elif x['reason'] == 'postgate' and x['grad'] is not None:
+                    th_before = np.array(json.loads(x['theta_before']))
+                    grad = np.array(json.loads(x['grad']))
+                    cand = np.clip(th_before - P.RATE * np.clip(grad, -1, 1), -P.BOUND, P.BOUND)
+                    delta_prop = cand - th_before
+                    if not np.array_equal(cand, th_before):
+                        shadow_probes.append((v, -delta_prop, esrc, epcls, edit_dir_label(delta_prop), 0))
+            return applied_edits, shadow_probes
+
+        def _select_verification_target(self, arm: str, applied_edits: list, shadow_probes: list,
+                                        exposed: int, reader_src: str):
+            obs_by_edit = {}
+            sources_by_edit = {}
+            for r in self.c.execute(
+                "SELECT edit, reader_source, COUNT(*) AS cnt FROM evidence WHERE status='observed' GROUP BY edit, reader_source"
+            ):
+                ev_id = int(r['edit'])
+                obs_by_edit[ev_id] = obs_by_edit.get(ev_id, 0) + int(r['cnt'])
+                sources_by_edit.setdefault(ev_id, set()).add(r['reader_source'])
+
+            cell_branch_cnt = {}
+            for r in self.c.execute(
+                "SELECT edit_source, edit_prev_cls, edit_dir, reader_source, COUNT(*) AS cnt "
+                "FROM evidence WHERE status='observed' GROUP BY edit_source, edit_prev_cls, edit_dir, reader_source"
+            ):
+                cell_branch_cnt[(r['edit_source'], r['edit_prev_cls'], r['edit_dir'], r['reader_source'])] = int(r['cnt'])
+
+            if arm == 'old_feedback':
+                return next((e for e in applied_edits if e[0] <= exposed and obs_by_edit.get(e[0], 0) == 0), None), obs_by_edit
+
+            persisted_edits = {
+                (int(o.payload['edit']), int(o.payload['applied']))
+                for o in self.continuations('alt_state')
+            }
+            all_chronological = sorted(applied_edits + shadow_probes, key=lambda e: e[0])
+
+            def needs_more_evidence(e):
+                v, _vec, esrc, epcls, edir, is_app = e
+                if v > exposed:
+                    return False
+                cnt = obs_by_edit.get(v, 0)
+                seen_srcs = sources_by_edit.get(v, set())
+                cell_here = cell_branch_cnt.get((esrc, epcls, edir, reader_src), 0)
+                if not is_app:
+                    return cnt == 0 or (reader_src not in seen_srcs and cnt < 2)
+                return cnt == 0 or (reader_src not in seen_srcs) or (cell_here < 2 and cnt < 3)
+
+            active = next((e for e in all_chronological if (e[0], e[5]) in persisted_edits and needs_more_evidence(e)), None)
+            if active is None:
+                active = next((e for e in all_chronological if needs_more_evidence(e)), None)
+            return active, obs_by_edit
+
+        def postuse_credit(self, t, q, data, p):
+            arm, carrier = self.config()
+            cut = int(q['version'])
+            # Read receipt status & `eof_truncated` cleanly without parity hacking!
+            t_row = self.c.execute('SELECT reply FROM ticket WHERE id=?', (t,)).fetchone()
+            rep = json.loads(t_row['reply']) if (t_row and t_row['reply']) else {}
+            e_status = rep.get('status', 'ok' if data else 'eof')
+            eof_trunc = bool(rep.get('eof_truncated', False))
+            req_blocks = max(1, int(q['n']) // N_BLOCK)
+            prior_p, _ = self.current_interface_belief()
+            post_p, obs_tag = condition_interface_belief_v6(
+                prior_p, req_blocks, len(data), status=e_status, eof_truncated=eof_trunc,
+            )
+            self.c.execute(
+                'INSERT INTO interface_state(ticket, prior_p, posterior_p, obs_tag, seen_bytes, req_blocks, chosen_blocks) '
+                'VALUES(?,?,?,?,?,?,?)',
+                (t, pack(prior_p.tolist()), pack(post_p.tolist()), obs_tag, len(data), req_blocks, len(data) // N_BLOCK),
+            )
+
+            reader_src = q['source']
+            reader_pcls = prev_class(q['prev'])
+            belief_b = self.causal_source_belief(reader_src)
+
+            f_row = self.c.execute('SELECT theta, dlogit FROM frozen WHERE ticket=?', (t,)).fetchone()
+            _, theta_now, _, Q = self.medium()
+            theta_frozen = np.array(json.loads(f_row['theta'])) if f_row is not None else theta_now
+            if Q.shape[1] and f_row is not None and data:
+                dl = np.array(json.loads(f_row['dlogit'])).reshape(Q.shape[1], T.D)
+                grad_now = Q @ (dl @ (np.asarray(p) - T.bits(data[0])))
+                cand_now = np.clip(theta_now - P.RATE * np.clip(grad_now, -1, 1), -P.BOUND, P.BOUND)
+                edir_now = edit_dir_label(cand_now - theta_now)
+            else:
+                edir_now = 'd0_pos'
+            self._current_commit_ctx = (t, reader_src, reader_pcls, edir_now, belief_b, cut)
+
+            if arm in ('base', 'fixed_8b'):
+                return
+
+            self._prune_uneconomical_continuations(cut)
+            tail, duty_info = self.resolve_duty_tail_stock_metered(t, cut, belief_b, allow_charge=True)
+            if data:
+                self._maybe_certify_relation(t, q, data, theta_frozen, cut, tail)
+
+            if cut < 2 or not data:
+                return
+
+            # Metered `post_scan` (`work_units_per_cash = 1`, step-by-step per settled row!)
+            rent = self._byte_rent()
+            scan = 1 + 2 * cut + rent
+            wallet_now = int(self.state()[0]['wallet'])
+
+            def _emit_postscan(meter: ComputeMeter):
+                meter.spend(1 + rent, 'post_scan_hdr')
+                out_rows = []
+                for x in self.c.execute(ROWS + 'ticket.settled_version<=? ORDER BY ticket.rowid', (cut,)):
+                    meter.spend(2, 'post_scan_row')
+                    out_rows.append(row_data(x))
+                return out_rows
+
+            ok_scan, rows, _, _ = self.material.produce_metered_irreversible(
+                'post_scan', 'post-scan', 0, 0, self.active_rights(cut),
+                wallet_now, tail, scan, 1,
+                lambda k, f, d: self.charge(k, f, d), _emit_postscan,
+                detail=dict(reader=t, cut=cut, rent=rent, duty_need=tail.cash),
+            )
+            if not ok_scan or rows is None:
+                self.c.execute(
+                    'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                    'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                    'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (t, 0, 1, cut, 1, 'none', 'scan-budget', None, None, None, None, None,
+                     'none', 'init', 'd0_pos', reader_src, reader_pcls, belief_b,
+                     P.pack(dict(scan=scan, tail=tail.cash, duty_mode=duty_info['mode']))),
+                )
+                if arm == 'old_feedback':
+                    self.mark(t, None, 'scan-budget', fee=0)
+                return
+
+            if len(rows) != cut:
+                raise ValueError('missing settled history')
+
+            exposed = max((T.issued(x) for x in rows if T.data(x)), default=-1)
+            applied_edits, shadow_probes = self._candidate_edits(cut)
+            active, obs_counts = self._select_verification_target(arm, applied_edits, shadow_probes, exposed, reader_src)
+            if active is None:
+                self.c.execute(
+                    'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                    'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                    'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (t, 0, 1, cut, 1, 'none', 'unexposed', None, None, None, None, None,
+                     'none', 'init', 'd0_pos', reader_src, reader_pcls, belief_b,
+                     P.pack(dict(scan=scan, duty_need=tail.cash))),
+                )
+                if arm == 'old_feedback':
+                    self.mark(t, None, 'unexposed', scan=scan)
+                return
+
+            v, signed_vec, edit_src, edit_pcls, edit_dir, is_applied = active
+            obs_index = obs_counts.get(v, 0) + 1
+            joint_exposed_partner = None
+            other = None
+            if is_applied and arm in ('unified_full', 'unified_cut'):
+                joint_exposed_partner = next((e for e in reversed(applied_edits) if e[0] <= exposed and e[0] != v), None)
+            other = joint_exposed_partner if joint_exposed_partner is not None else next(
+                (e for e in reversed(applied_edits) if e[0] > exposed), None,
+            )
+
+            chosen = [(v, signed_vec)] + ([(other[0], other[1])] if other is not None else [])
+            variants = 2 ** len(chosen)
+            min_active_v = min(x[0] for x in chosen)
+            inert = 0
+            for row in rows:
+                if T.issued(row) >= min_active_v:
+                    break
+                th = json.loads(row['frozen']['theta'])
+                if not all(-P.BOUND <= x <= P.BOUND for x in th):
+                    raise ValueError('invalid factual prefix')
+                inert += 1
+
+            proof = variants * (2 * (cut - inert) + 16) + 32
+            work = [2 * len(T.data(x)) + 1 for x in rows]
+            alt_mask = (1,) + (0,) * (len(chosen) - 1)
+            base_mask = (0,) * len(chosen)
+            support = frozenset({base_mask, alt_mask})
+
+            # 1. Phase 4 `alt_state` continuation reuse via `first_common` + step-by-step metered suffix replay!
+            candidates = []
+            org_obj = None
+            org_rejected_reason = None
+            if arm == 'unified_full':
+                for o in self.continuations('alt_state'):
+                    if o.key == f'alt:{v}:{is_applied}':
+                        org_obj = o
+                        break
+                if org_obj is not None:
+                    front = int(org_obj.payload['front'])
+                    guards = org_obj.payload['guards']
+                    rec_meta = org_obj.payload['recipes_meta']
+                    dom_match = (
+                        0 < front < cut
+                        and org_obj.matches(UNIFIED_BODY_MODEL, {'role': 'alt_state', 'word_prefix': prefix_digest(rows[:front])})
+                        and all(x['settled'] <= front for x in rows[:front])
+                        and digest(org_obj.payload['S_alt']) == org_obj.payload['S_digest']
+                    )
+                    if not dom_match:
+                        org_rejected_reason = 'invalidated_prefix_or_digest'
+                        self.material.release('continuation', org_obj.key)
+                        candidates.append((('org', front, org_obj), frozenset()))
+                    else:
+                        inc_work = sum(work[front:])
+                        inc_fee = ALT_MAINT_FEE + inc_work
+                        wallet_now = int(self.state()[0]['wallet'])
+                        req_inc = Step('check_inc', RIGHT_PREFIX_STATE, Phase(inc_fee, inc_fee), 0, lambda: None).pull(tail)
+                        if not Stock(self.active_rights(cut), wallet_now).covers(req_inc):
+                            org_rejected_reason = 'unaffordable'
+                            candidates.append((('org', front, org_obj), frozenset()))
+                        else:
+                            s1_base = (0,) * len(rec_meta.get('mask_len_tuple', [0]))
+                            s1_alt = (1,) + (0,) * (len(s1_base) - 1)
+                            sup1 = frozenset({s1_base, s1_alt})
+                            d_org = self._mask_supported_by_guards(sup1, guards, rec_meta, rows[front:cut], v, signed_vec)
+                            if d_org != sup1:
+                                org_rejected_reason = 'guard_mismatch'
+                                candidates.append((('org', front, org_obj), frozenset()))
+                            else:
+                                candidates.append((('org', front, org_obj), support))
+
+            if candidates:
+                verdict_org = first_common(support, lambda u, w, _op: u - w, candidates)
+                if verdict_org.accepted:
+                    _, front, o = verdict_org.program
+                    inc_work = sum(work[front:])
+                    wallet_now = int(self.state()[0]['wallet'])
+
+                    def _emit_maint(meter: ComputeMeter):
+                        meter.spend(ALT_MAINT_FEE, 'alt_state_maint')
+                        return True
+
+                    ok_maint, _, _, _ = self.material.produce_metered_irreversible(
+                        'continue_alt_state', 'cond-maint', RIGHT_PREFIX_STATE, RIGHT_PREFIX_STATE,
+                        self.active_rights(cut), wallet_now, tail,
+                        ALT_MAINT_FEE, 1,
+                        lambda k, f, d: self.charge(k, f, d), _emit_maint,
+                        detail=dict(reader=t, edit=v, front=front, cut=cut),
+                    )
+                    if ok_maint:
+                        rules, b1_rules = self.certified_rules()
+
+                        def _emit_suffix_replay(meter: ComputeMeter):
+                            s_alt = P.read(bytes.fromhex(o.payload['S_alt']), U.SHAPE)
+                            th_suffix = [
+                                np.array(json.loads(x['frozen']['theta'])) - (signed_vec if T.issued(x) >= v else 0.0)
+                                for x in rows[front:cut]
+                            ]
+                            if carrier == 'dense':
+                                for r_row in rows[front:cut]:
+                                    meter.spend(1 + 2 * len(T.data(r_row)), 'cf_dense_row')
+                                s_out, _ = contract(A, carrier, rows[front:cut], th_suffix, s_alt)
+                            else:
+                                j_dum = np.zeros((P.H, 0, P.D, P.D))
+                                s_out = s_alt
+                                for r_row, th_r in zip(rows[front:cut], th_suffix, strict=True):
+                                    rq = r_row['request']
+                                    op_r, _, _ = relational_compile_packet_for_q(
+                                        rq['source'], rq['prev'], T.data(r_row), th_r, (), rules, P, b1_rules,
+                                        meter=meter, per_row_units=1, per_byte_units=2,
+                                    )
+                                    s_out, _, _ = relational_apply_q(s_out, j_dum, op_r)
+                            new_hex = P.array(s_out).hex()
+                            updated = Organization(
+                                'continuation', o.key, UNIFIED_BODY_MODEL,
+                                {'role': {'eq': 'alt_state'}, 'word_prefix': {'eq': prefix_digest(rows[:cut])}},
+                                0, ALT_MAINT_FEE,
+                                dict(
+                                    role='alt_state', makes=RIGHT_PREFIX_STATE, edit=v, applied=is_applied,
+                                    front=cut, inert=int(o.payload['inert']), guards=o.payload['guards'],
+                                    recipes_meta=o.payload['recipes_meta'], S_alt=new_hex, S_digest=digest(new_hex),
+                                    hits=o.payload.get('hits', 0) + 1,
+                                    consumes=[dict(role='alt_state', key=o.key, digest=digest(o.content()))],
+                                ),
+                                t, cut,
+                            )
+                            self.material.publish(updated)
+                            return s_out
+
+                        ok_build, s_alt, _, _ = self.material.produce_metered_irreversible(
+                            'post_build_org', 'post-build', RIGHT_PREFIX_STATE, RIGHT_PREFIX_STATE,
+                            self.active_rights(cut), int(self.state()[0]['wallet']), tail,
+                            inc_work, 1,
+                            lambda k, f, d: self.charge(k, f, d), _emit_suffix_replay,
+                            detail=dict(reader=t, edit=v, start=front, route='org', applied=is_applied),
+                        )
+                        if ok_build and s_alt is not None:
+                            loss_alt = float(T.loss(T.logit(s_alt, q), data[0]))
+                            loss_fact = float(P.loss(p, data[0]))
+                            gain = (loss_alt - loss_fact) if is_applied else (loss_fact - loss_alt)
+                            val_sc = float(np.clip(gain / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
+                            self.c.execute(
+                                'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                                'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                                'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                                (t, v, is_applied, cut, obs_index, 'org', 'observed', gain, gain, None, None, val_sc,
+                                 edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
+                                 P.pack(dict(cut=cut, front=front, fee=ALT_MAINT_FEE + inc_work, tail=tail.cash,
+                                             duty_mode=duty_info['mode'], applied=is_applied))),
+                            )
+                            self._compile_policies_entry(t, cut, belief_b, tail)
+                            return
+
+            # 2. Metered cold/archive domain proof + step-by-step replay (`{(1,0)}` or 4-mask Shapley)
+            wallet_now = int(self.state()[0]['wallet'])
+
+            def _emit_proof(meter: ComputeMeter):
+                return metered_domain_and_quotient(A, rows[inert:], chosen, meter)
+
+            ok_proof, domain_pack, _, _ = self.material.produce_metered_irreversible(
+                'post_proof', 'post-proof', 0, 0, self.active_rights(cut),
+                wallet_now, tail, proof, 1,
+                lambda k, f, d: self.charge(k, f, d), _emit_proof,
+                detail=dict(reader=t, edit=v, cut=cut, variants=variants, applied=is_applied),
+            )
+            if not ok_proof or domain_pack is None:
+                self.c.execute(
+                    'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                    'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                    'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (t, v, is_applied, cut, obs_index, 'none', 'proof-budget', None, None, None, None, None,
+                     edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
+                     P.pack(dict(cut=cut, quote=proof, tail=tail.cash, invalidated=org_rejected_reason))),
+                )
+                if arm == 'old_feedback' and obs_index == 1 and is_applied:
+                    self.mark(t, v, 'proof-budget', scan=scan, quote=proof)
+                return
+
+            K, recipes, _paths, _invalid, selected, _kept = domain_pack
+            raw_guards = []
+            for m_sel, pid_sel in selected.items():
+                good_set = K.wp({pid_sel})
+                bad_list = [dict(enumerate(({val} for val in mask))) for mask in K.src if mask not in good_set]
+                g_sel, _ = discover(
+                    dict(enumerate(m_sel)), bad_list,
+                    lambda x, gs=good_set, ln=len(m_sel): tuple(x[k] for k in range(ln)) not in gs,
+                )
+                raw_guards.append([[[int(k), int(val)] for k, val in g_sel], int(pid_sel)])
+
+            if alt_mask not in selected:
+                self.c.execute(
+                    'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                    'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                    'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (t, v, is_applied, cut, obs_index, 'none', 'invalid', None, None, None, None, None,
+                     edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
+                     P.pack(dict(cut=cut, scan=scan, proof=proof, applied=is_applied))),
+                )
+                if arm == 'old_feedback' and obs_index == 1 and is_applied:
+                    self.mark(t, v, 'invalid', scan=scan, proof=proof)
+                return
+
+            starts = self.starts(cut)
+            can_4mask = (
+                joint_exposed_partner is not None
+                and len(chosen) == 2
+                and all(m in selected for m in ((0, 0), (1, 0), (0, 1), (1, 1)))
+            )
+            best = common_prefix(rows, recipes, selected, starts, inert)
+            label, n = best.program
+            single_work = sum(work[n:])
+            joint_fee = 3 * single_work
+            rights_now = self.active_rights(cut)
+            already_joint = int(self.c.execute(
+                "SELECT COUNT(*) FROM evidence WHERE status='observed' AND edit=? AND joint_partner IS NOT NULL", (v,),
+            ).fetchone()[0])
+            do_joint = False
+            if can_4mask and already_joint == 0:
+                req_j = Step('check_joint', 0, Phase(2 * joint_fee, joint_fee), 0, lambda: None).pull(tail)
+                do_joint = Stock(rights_now, int(self.state()[0]['wallet'])).covers(req_j)
+
+            build_fee = joint_fee if do_joint else single_work
+            use_arch_right = RIGHT_PREFIX_STATE if label == 'archive' else 0
+            rules, b1_rules = self.certified_rules()
+
+            def _emit_build(meter: ComputeMeter):
+                init_s = np.zeros(U.SHAPE) if not n else P.read(starts[best.program], U.SHAPE)
+                th_pre = [np.array(json.loads(x['frozen']['theta'])) for x in rows[n:inert]]
+
+                def _run_mask(m_key):
+                    _, suf = recipes[selected[m_key]]
+                    th_full = list(th_pre) + list(suf[max(0, n - inert):])
+                    if carrier == 'dense':
+                        for r_row in rows[n:]:
+                            meter.spend(1 + 2 * len(T.data(r_row)), 'cf_dense_row')
+                        s_m, _ = contract(A, carrier, rows[n:], th_full, init_s)
+                        return s_m
+                    j_dum = np.zeros((P.H, 0, P.D, P.D))
+                    s_cur = init_s
+                    for r_row, th_r in zip(rows[n:], th_full, strict=True):
+                        rq = r_row['request']
+                        op_r, _, _ = relational_compile_packet_for_q(
+                            rq['source'], rq['prev'], T.data(r_row), th_r, (), rules, P, b1_rules,
+                            meter=meter, per_row_units=1, per_byte_units=2,
+                        )
+                        s_cur, _, _ = relational_apply_q(s_cur, j_dum, op_r)
+                    return s_cur
+
+                s_10 = _run_mask(alt_mask)
+                if not do_joint:
+                    return s_10, None, None
+                s_01 = _run_mask((0, 1))
+                s_11 = _run_mask((1, 1))
+                return s_10, s_01, s_11
+
+            ok_build, built_states, _, _ = self.material.produce_metered_irreversible(
+                'post_build', 'post-build', use_arch_right, 0, rights_now,
+                int(self.state()[0]['wallet']), tail, build_fee, 1,
+                lambda k, f, d: self.charge(k, f, d), _emit_build,
+                detail=dict(reader=t, edit=v, start=n, route=label, joint=do_joint, applied=is_applied),
+            )
+            if not ok_build or built_states is None:
+                self.c.execute(
+                    'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                    'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                    'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                    (t, v, is_applied, cut, obs_index, label, 'build-budget', None, None, None, None, None,
+                     edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
+                     P.pack(dict(cut=cut, quote=build_fee, tail=tail.cash, invalidated=org_rejected_reason))),
+                )
+                if arm == 'old_feedback' and obs_index == 1 and is_applied:
+                    self.mark(t, v, 'build-budget', scan=scan, quote=build_fee)
+                return
+
+            s_10, s_01, s_11 = built_states
+            l00 = float(P.loss(p, data[0]))
+            l10 = float(T.loss(T.logit(s_10, q), data[0]))
+            gain = (l10 - l00) if is_applied else (l00 - l10)
+            shapley_g = gain
+            j_partner = None
+            j_gamma = None
+            joint_detail = {}
+
+            if do_joint and s_01 is not None and s_11 is not None:
+                l01 = float(T.loss(T.logit(s_01, q), data[0]))
+                l11 = float(T.loss(T.logit(s_11, q), data[0]))
+                jf = shapley_four_mask(l00, l10, l01, l11)
+                shapley_g = jf['g_hat1']
+                j_partner = int(joint_exposed_partner[0])
+                j_gamma = jf['gamma']
+                joint_detail = dict(
+                    d1=jf['d1'], d2=jf['d2'], d12=jf['d12'],
+                    gamma=jf['gamma'], g_hat1=jf['g_hat1'], g_hat2=jf['g_hat2'],
+                )
+
+            value = float(np.clip(shapley_g / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
+
+            born_org = False
+            if arm == 'unified_full' and proof > ALT_BIRTH_FEE and obs_index < 3:
+                def _emit_alt_birth(meter: ComputeMeter):
+                    meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
+                    s_hex = P.array(s_10).hex()
+                    rec_meta = dict(
+                        base=int(selected[base_mask]), alt=int(selected[alt_mask]),
+                        mask_len_tuple=list(base_mask),
+                        other_v=int(other[0]) if other is not None else -1,
+                        other_delta=other[1].tolist() if other is not None else [],
+                    )
+                    org = Organization(
+                        'continuation', f'alt:{v}:{is_applied}', UNIFIED_BODY_MODEL,
+                        {'role': {'eq': 'alt_state'}, 'word_prefix': {'eq': prefix_digest(rows[:cut])}},
+                        0, ALT_MAINT_FEE,
+                        dict(
+                            role='alt_state', makes=RIGHT_PREFIX_STATE, edit=v, applied=is_applied,
+                            front=cut, inert=inert, guards=raw_guards, recipes_meta=rec_meta,
+                            S_alt=s_hex, S_digest=digest(s_hex), hits=0,
+                        ),
+                        t, cut,
+                    )
+                    self.material.publish(org)
+                    return True
+
+                ok_birth, _, _, _ = self.material.produce_metered_irreversible(
+                    'birth_alt_state', 'cond-birth', 0, RIGHT_PREFIX_STATE,
+                    self.active_rights(cut), int(self.state()[0]['wallet']), tail,
+                    ALT_BIRTH_FEE, 1,
+                    lambda k, f, d: self.charge(k, f, d), _emit_alt_birth,
+                    detail=dict(reader=t, edit=v, front=cut, applied=is_applied),
+                )
+                born_org = bool(ok_birth)
+
+            self.c.execute(
+                'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                (t, v, is_applied, cut, obs_index, label, 'observed', gain, shapley_g, j_partner, j_gamma, value,
+                 edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
+                 P.pack(dict(
+                     cut=cut, start=n, proof=proof, fee=build_fee, tail=tail.cash,
+                     born_org=born_org, invalidated=org_rejected_reason,
+                     applied=is_applied, duty_mode=duty_info['mode'], joint=joint_detail,
+                 ))),
+            )
+            if arm == 'old_feedback' and obs_index == 1 and is_applied:
+                self.mark(t, v, 'observed', gain=gain, value=value, route=label, cut=cut, fee=build_fee)
+            self._compile_policies_entry(t, cut, belief_b, tail)
+
+        def _compile_policies_entry(self, t: str, cut: int, belief_b: int, tail: Stock):
+            self._update_edit_policies_metered(t, cut, belief_b, tail)
+
+        def admit_edit(self, t, eligible):
+            """Strict call-time `evidence_version` check: stale certificates are REJECTED and audited!"""
+            arm, _ = self.config()
+            if arm in ('base', 'fixed_8b'):
+                return True
+            if arm == 'old_feedback':
+                values = [
+                    r['value'] for r in self.c.execute(
+                        "SELECT value FROM evidence WHERE status='observed' AND obs_index=1 AND edit_applied=1"
+                    )
+                ]
+                return not values or sum(values) / (4 + len(values)) > 0 or eligible % P.LAG == 0
+
+            if self._current_commit_ctx is not None and self._current_commit_ctx[0] == t:
+                _, esrc, epcls, edir, belief_b, cut = self._current_commit_ctx
+            else:
+                row = self.c.execute('SELECT request FROM ticket WHERE id=?', (t,)).fetchone()
+                q = json.loads(row['request'])
+                esrc = q['source']
+                epcls = prev_class(q['prev'])
+                edir = 'd0_pos'
+                belief_b = self.causal_source_belief(esrc)
+                cut = int(q['version'])
+
+            ctx = {'role': 'edit_policy', 'source': esrc, 'prev_cls': epcls, 'edit_dir': edir, 'belief': int(belief_b)}
+            wallet_now = int(self.state()[0]['wallet'])
+            cur_ev = self._evidence_version_digest()
+            art = self.material.consume_artifacts(
+                'edit_policy', UNIFIED_BODY_MODEL, ctx,
+                Stock(self.active_rights(cut), wallet_now + P.EDIT),
+                expected_evidence_version=cur_ev,
+            )
+            if art['stale']:
+                for st_o in art['stale']:
+                    old_ev = str(st_o.payload.get('cert', {}).get('evidence_version', ''))
+                    self.c.execute(
+                        'INSERT INTO stale_policy_audit(ticket, policy_key, policy_ev, current_ev) VALUES(?,?,?,?)',
+                        (t, st_o.key, old_ev, cur_ev),
+                    )
+            if not art['valid']:
+                return True
+            org, admitted = art['valid'][0]
+            if not admitted:
+                return True
+            return org.payload.get('action', 'skip') != 'skip'
+
+    return UnifiedLifecoreBody, ActionCompatibleAdaptivePort, U, A
