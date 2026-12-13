@@ -259,15 +259,95 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 | LC21 | 待闭合→保持 | 多回执上下文证据 $\Delta_e(c)$ 经 `Material` 控学并在自身后续中实测 | `closed_loop` `files` | 顺序两档首次超越 `base` 损失，512 保住 `5/5` 原义务 | 低补给 `256` 下兼顾 `5/5` 义务、逆序全流优化及退出固定 `DEMANDS` | 只用全局标量阈值；低补给挤占原义务 |
 | LC24 | 待闭合→保持 | 五份 V21.35 原件入库并记录三项上游引用指纹 | `V2135_CONFLUENCE.sha256` | 4 个 Lean 审查文件 `-DwarningAsError=true` 与零 `sorryAx` 编译通过 | 上游未随包的三项脚本、旧体全量运行追溯 | 缺件替身或只报静态通过当运行态通过 |
 
+### 单一后续质料、事前预算精化与上游原件闭环
+
+[上游原件指纹清单](../../../research/lifecore_assembly/V2135_UPSTREAM.sha256) · [V21.35 全包原装复验结果](../../../results/published/lifecore_v2135_full_rerun_20261213.json) · [全包原装复验入口](../../../scripts/witness/lifecore_kernel/v2135_full_rerun.py) · [全操作事前计费结果](../../../results/published/lifecore_strict_budget_partition_20261213.json) · [全操作事前计费实现](../../../scripts/witness/lifecore_kernel/strict_budget_partition.py) · [单一后续质料实现](../../../scripts/witness/lifecore_kernel/generative_closure.py) · [生成闭合对比与反例研究](../../../scripts/witness/lifecore_kernel/generative_closure_study.py) · [生成闭合实测结果](../../../results/published/lifecore_generative_closure_20261213.json) · [七条 Lean 定理](../../../lean/CGBAxioms/reviews/LifecorePlannedClosure.lean) · [Phase 4 合同单测](../../../tests/test_lifecore_planned_closure.py)
+
+针对 `205f7af2` 的源码审阅与七项合流约束，本轮不再为已有模块叠加局部补丁，而是将三类组织机制压回同一条有偿后续生成关系 $p: x \xrightarrow[D_p]{C_p} y$，并同步闭合历史原件运行链与事前计算预算合同：
+
+#### 1. 本轮实际消去的重复计算、独立生产路径与手写假设
+
+| 既往独立机制 / 手写假设 | 消元后归入的共同计算 |
+|---|---|
+| `counterfactual` / `revision_scope` / `plan_region` 三类分立组织结构 | `Material` 内唯一的 `Organization(kind='continuation')`，统一共享域匹配 $D_p$、`Step.pull` 资源回拉 $C_p$、字节租金与权利位依赖（`RIGHT_PREFIX_STATE`、`RIGHT_POLICY_SCOPE`、`RIGHT_DUTY_PLAN`） |
+| `Material.produce(..., lambda: True)` 空布尔门控与外置手工扣费 | 真实事务生产 `run_step`：`emit()` 内完成实际收缩、策略树实例化或 `discover` 编译并在同一 SQLite 事务内计入 `lease` / `ledger`（新增显式 `cond-compile`、`plan-cert`、`plan-replay` 入账） |
+| 硬编码 `MIN_FLOOR_MARGIN=200` 与 `2*(work+34)+READOUT` | 继承 `LC13` `regenerate.py` 的公开条件树 `Step.pull` + `Need.both` + `reveal(grant)` 多轮回拉，结合公开 `U.LEASE=32` 到期边界内生导出每步义务保底额 |
+| 硬编码 `ORG_SLOTS=4` 与 `obs_counts < 3` | 按全表 `ceil(payload_bytes / 4096)` 字节租金与双读源分支覆盖度（跨两个读源且具备独立编辑复制后自然释放）内生代谢 |
+| `eligible % (2 * P.LAG) == 0` 周期盲目改写活体参数探针 | 对门控跳过（`postgate`）的候选修订执行非侵入式影子反事实续算（`edit_applied=0`、$\theta_{\mathrm{frozen}}+\delta_{\mathrm{cand}}$），在不污染活体 $\theta$ 的前提下打破自我确认闭锁 |
+| 仅按出生处境 `(source, prev_cls)` 聚合、将未知单元连带封禁且忽略重叠编辑 | 仅用 $H_t$ 可测历史信念 $b_t\in[0,1000]$ 的 `LC13/14` 仿射期望条件树 $Q(e\mid H_t)$（零未来 $c_{\mathrm{use}}$ 泄漏）、严格内点 $(0,1000)$ 凸区间合并、`discover` 未知保护（$G\cap\mathrm{Unknown}=\varnothing$）、独立编辑复制门槛（`COUNT(DISTINCT edit) >= 2`）及 V20.6/9 四掩码 Shapley 联合归因（$\widehat g_1+\widehat g_2=\Delta_{12}$） |
+| `wallet_partition_study` 求解后 `min(escrow, solve_fee)` 事后截断与免计费留存/BDD | `ComputeMeter` 在索引、BDD 拆分、叶片求值、编译、守卫校验、留存与 `O(1)` 保守回退**发生前**扣减配额；预算耗尽时已执行功必入账、未覆盖支撑保持 `unknown` 且已付部分分支树跨拍续算 |
+
+#### 2. V21.35 全包上游原件恢复与原装运行核验（LC24 / LC13–17）
+
+将找回的三份上游原件 `MengLi-V21.35-{adaptive-life-confluence,life-continuation-audit,public-long-use-confluence}.zip` 连同 `MengLi-V21.35-relational-compiler-delta.zip`、`MengLi-V21.34-shared-source-growth-delta.zip`、`MengLi-V20.10-world-affordance-part1.zip` 原样归档至 [V2135_UPSTREAM.sha256](../../../research/lifecore_assembly/V2135_UPSTREAM.sha256)（6 份上游包 + 5 份合流包共 11 份原件 ZIP 逐字节校验）。在隔离临时树中解析全部 9 个 `v2135_*` 包的 `dependencies.sha256`：**115 / 115 条依赖源码指纹零缺失、零失配**；原样执行 **16 / 16 条 V21.35 原装单测与审计命令（46 项 unittest + 7 项轨迹/覆盖复核）全部 `returncode=0` 且 10 份 `summary.json` 逐字一致**。同时严格遵守 `LC24` 诚实记录原则：原样保留 `v2134_generated_credit/test_growth.py` 在 Windows 与 Linux BLAS 间因 `1.11e-16`（`0.5 ULP`）浮点尾差触发的原始断言失败（独立核验其离散决策、余额与规则 100% 一致，全轨迹最大浮点差 $2.66\times 10^{-15}$），以及 `v2134` 引用的单份未随包清单文本 `v2133_use_continuation/dependencies.sha256`（`use.py` 本体指纹 `c9e53c3a...` 已核验一致）。
+
+#### 3. 全操作事前预算约束与紧资源世界自催化扩域（LC19 / LC18）
+
+在 [strict_budget_partition.py](../../../scripts/witness/lifecore_kernel/strict_budget_partition.py) 中，以 `1 cash = 8 work_units` 建立事前 `ComputeMeter`（当 `escrow > 0` 时预留 `1` 单位给 `O(1)` 保守留存回退；当 `escrow == 0` 时执行 `0` 次 BDD 查询与 `0` 次求解，直接履行 `O(1)` 安全静默留存合同）。全部 360 条留出流、17,280 拍均无需任何事后截断即满足 `org_fee = ceil(spent / 8) <= escrow` 与 `wallet >= C.RES`：
+
+| 世界 / 360 留出流总计 | `free_oracle_ref`（`cert` / 总费） | `strict_cold`（`cert` / 总费） | `strict_org_cut`（`cert` / 总费） | `strict_org_adaptive`（`cert` / 总费 / 组织费 / 恢复） |
+|---|---:|---:|---:|---:|
+| `expensive` | 185 / 6,336 | 56 / 9,991 | 57 / 9,805 | **70** / **9,604** / 4,257 / 19 |
+| `rich` | 544 / 7,869 | 165 / 9,356 | 120 / 8,863 | 126 / 8,703 / 4,032 / 43 |
+| `scarce` | 149 / 4,647 | 6 / 7,470 | 6 / 7,471 | **37** / 7,939 / 3,798 / 0 |
+| `switch` | 593 / 8,125 | 166 / 9,347 | 120 / 8,858 | 127 / 8,704 / 4,032 / 43 |
+| `uniform` | 1,041 / 10,806 | 229 / 9,069 | 203 / 8,884 | 213 / 9,005 / 4,100 / 16 |
+| **合计（17,280 拍）** | **2,512 / 37,783** | **622 / 45,233** | **506 / 43,881** | **573 / 43,955 / 20,219 / 121** |
+
+把隐藏在 BDD 拆分（`6,397` 单位）、索引（`40,491` 单位）、守卫校验（`39,062` 单位）、编译（`1,813` 单位）与留存回退（`207` 单位）中的免费计算全部显式入账后，真相更加清晰：`strict_org_adaptive` 将真实叶片求值从 `21,008` 压至 `1,555`（减少 **92.6%**），在预算耗尽中断后跨拍恢复已付部分分支 **121 次**（完结 9 棵完整树），在**全部 5 个世界**上均优于切断续用的 `strict_org_cut`（`573 > 506`）；尤其在资源紧缺的 `scarce` 世界（履约 `37 vs 6`，提升 **6.17 倍**）与高成本 `expensive` 世界（`70 vs 56` 且总成本下降 `387`），已有条件组织显著扩大了未来可达履约集合（共 **66 条留出流**超越 `strict_cold`）。同时如实保留丰裕短叶世界（`rich`/`switch`/`uniform`）中维护校验开销（`33,692` 单位）高于直接冷求值导致总 `cert` `573 < strict_cold 622` 的经济边界。
+
+#### 4. 单一 `continuation` 生成闭合、三元因果准入与五项反例见证（LC13 / LC14 / LC15 / LC09 / LC10 / LC21）
+
+在 [generative_closure.py](../../../scripts/witness/lifecore_kernel/generative_closure.py) 与 [generative_closure_study.py](../../../scripts/witness/lifecore_kernel/generative_closure_study.py) 中，20 条配对事务流（`sequential`/`reverse` × `512`/`256` × 5 臂，含 `dense` 后端对照）逐拍通过独立 `A.cold_reference` 单删及四掩码联合删除核验（最大数值差 $<3\times 10^{-11}$），10 类 `lease` 与 `ledger` 全额对平，`factored` 与 `dense` 决策哈希、损失、余额、费用与 36 钟快照逐项全同：
+
+| 到达方式与补给 | 策略臂 | 总费用 | 全流 NLL | 后 40 张 NLL | 实际编辑（门控阻断） | 观测数（联合四掩码 / org 续用） | 等待补给 / 36 钟完成义务（回执） | 驻留 `edit_policy` / `duty_plan` |
+|---|---|---:|---:|---:|---|---|---|---:|
+| `sequential 512` | `base` | 7,180 | 5.413746 | 5.439128 | 71 (0) | 0 (0 / 0) | 0 / **5/5** (72) | 0 / 0 |
+| `sequential 512` | `old_feedback` | 14,484 | 5.497406 | 5.513806 | 24 (47) | 23 (0 / 0) | 0 / 5/5 (72) | 0 / 0 |
+| `sequential 512` | `gen_closure_cut` | 21,149 | 5.411047 | 5.438481 | 70 (1) | 14 (5 / 0) | 0 / 5/5 (72) | 0 / 0 |
+| `sequential 512` | `gen_closure` / `dense` | **20,795** | **5.413067** | 5.442660 | 50 (21) | **22** (6 / **13**) | **0** / **5/5** (72) | 1（`[250,500]`） / 1 |
+| `sequential 256` | `base` | 7,180 | 5.413746 | 5.439128 | 71 (0) | 0 (0 / 0) | 0 / **5/5** (72) | 0 / 0 |
+| `sequential 256` | `old_feedback` | 13,396 | 5.497406 | 5.513806 | 24 (47) | 21 (0 / 0) | 3 / 4/5 (68) | 0 / 0 |
+| `sequential 256` | `gen_closure_cut` | 12,250 | 5.436254 | 5.462191 | 43 (28) | 10 (4 / 0) | 0 / 5/5 (72) | 1 / 0 |
+| `sequential 256` | `gen_closure` / `dense` | **12,232** | **5.411047** | **5.438481** | 70 (1) | **17** (5 / **10**) | **0** / **5/5** (72) | 0 / 1 |
+| `reverse 512` | `base` | 7,215 | **5.449470** | **5.503853** | 35 (0) | 0 (0 / 0) | 0 / **5/5** (72) | 0 / 0 |
+| `reverse 512` | `old_feedback` | 22,052 | 5.449470 | 5.503853 | 35 (0) | 24 (0 / 0) | 4 / 4/5 (64) | 0 / 0 |
+| `reverse 512` | `gen_closure_cut` | 20,731 | 5.449470 | 5.503853 | 35 (0) | 15 (5 / 0) | 0 / 5/5 (72) | 0 / 0 |
+| `reverse 512` | `gen_closure` / `dense` | **20,656** | **5.449470** | **5.503853** | 35 (0) | 15 (5 / **3**) | **0** / **5/5** (72) | 0 / 1 |
+| `reverse 256` | `base` | 7,215 | **5.449470** | **5.503853** | 35 (0) | 0 (0 / 0) | 0 / **5/5** (72) | 0 / 0 |
+| `reverse 256` | `old_feedback` | 14,448 | 5.449470 | 5.503853 | 35 (0) | 15 (0 / 0) | 8 / 3/5 (60) | 0 / 0 |
+| `reverse 256` | `gen_closure_cut` | 12,150 | 5.449470 | 5.503853 | 35 (0) | 11 (4 / 0) | 0 / 5/5 (72) | 0 / 0 |
+| `reverse 256` | `gen_closure` / `dense` | 12,171 | **5.449470** | **5.503853** | 35 (0) | **12** (4 / **3**) | **0** / **5/5** (72) | 0 / 1 |
+
+两处上一轮遗留缺口均由共同机制自然消解：**（一）低补给 `256` 下 `wait=0` 与 `5/5` 义务完结**：`duty_plan` 依据公开 `U.LEASE=32` 到期边界（`use:10` 存档在第 52 张票据到期后回退冷起点 `work=1020`）通过多轮 `Step.pull` + `reveal(grant)` 提前留足余额，使 `sequential 256` 与 `reverse 256` 在第 36 次补给钟全部达成 `wait=0`、`5/5` 原义务与 `72/72` 回执；且 `sequential 256` 上 `gen_closure`（`5.411047`）显著优于切断续用的 `gen_closure_cut`（`5.436254`）与 `base`（`5.413746`）；**（二）`reverse` 逆序微退消除**：逆序流中 `(history, ascii, d0_pos)` 在两类读源上呈现正负相反的刀锋抵消（`c_mean=-0.02782`、`h_mean=+0.02731`），仅在单点 `b=500` 微弱为负而在二进锚点 `250` 为正（`lo==hi==500`），`LC04+LC14` 置信区间共同最优判据拒绝将单点抵消冒充区间反证，从而消除逆序退化（保持 `5.449470`）。
+
+五项专门反例见证同步验证通过：
+1. **未见条件与未知保护**（`unseen_unknown_protection`）：10 个未观测单元与正单元同入保护集，`discover` 精确输出三元守卫 `[[0,1],[1,0],[2,0]]`，绝不越界封禁未见 `(contract, init)` 或反向 `d0_neg`；内点 `[300,600]` 合法合并，边界 `b=0` 跨支撑合并被拒。
+2. **非线性联合变化非加性**（`joint_edit_nonadditivity`）：20 流中实测 **58 次** $\Gamma_{12}\neq 0$（如 `body:5` 上 $\Delta_1=+0.002047,\Delta_2=+0.010624,\Delta_{12}=+0.013378,\Gamma_{12}=+0.000707$），Shapley 归因严格满足 $\widehat g_1+\widehat g_2=\Delta_{12}$。
+3. **极端紧预算保护**（`tight_budget_180`）：补给压至 `180` 时全程最低余额 `58 >= SAFE`（注：`P.SAFE=32`），`5/5` 原义务全部兑现，NLL `5.411047`。
+4. **世界切换与影子反事实破除自证闭锁**（`world_shift_shadow_recovery`）：在零周期盲改写（`periodic_blind_mutation_used=false`）条件下，被 `edit_policy` 门控跳过的 `history` 修订继续获得 `2` 次真实回执影子反事实核验（`edit_applied=0`）。
+5. **跨组织依赖切断与在线再生**（`cross_org_lesion_regeneration`）：持有 `RIGHT_PREFIX_STATE` 将策略编译费由冷态 `3` 降至 `1`；第 18 步强制清空全部 `7` 个在驻 `continuation` 后，身体在后续真实事务中自主有偿再生新组织，完成 `5/5` 原义务（NLL `5.412571`）。
+
+| ID | 原状态→新状态 | 实际替换 | 原件/哈希 | 通过/失败 | 尚缺 | 重开反例 |
+|---|---|---|---|---|---|---|
+| LC13 | 旧体接入已验→**实际接入已验** | 原装复跑 `plan_regeneration`；公开条件树 `Step.pull`+`Need.both`+`U.LEASE` 多轮回拉迁入 `continuation` 替代硬编码 `200/34` | `V2135_UPSTREAM.sha256`、`generative_closure` `files` | 原装 `4/4` 单测+回放通过；20 流（含 `256` 低补给）全部 `wait=0`、`5/5` 履约 | 扩展至开放外部语言对话的多步动作树 | 可执行误当最优；忽略租期到期跳跃 |
+| LC14 | 旧体接入已验→**实际接入已验** | 原装复跑 `policy_region`；严格内点 `(0,1000)` 同 `shape`/同菜单/同 `need` 凸信念区间合并迁入 `duty_plan` 与 `edit_policy` | `V2135_UPSTREAM.sha256`、`LifecorePlannedClosure.lean` | 原装 `5/5` 单测+`cover_audit` 通过；内点 `[250,500]`/`[300,600]` 合并且拦截 `0/1000` 端点与异费同名动作 | 高维多源信念单纯形多面体合并 | 端点同值或同名动作跨合同合并 |
+| LC15 | 实际接入已验→保持 | 三类组织消解为单一 `kind='continuation'` 与真实 `Material.produce`；`RIGHT_PREFIX_STATE` 跨组织降编译费 `3->1` | `generative_closure` `files` | 消除 `lambda:True` 空门控；第 18 步清空 7 组织后在线有偿再生并通过 `5/5` 义务 | 多级高阶生成产物的深层再生网络 | 三器官固化；空门控绕过事务扣费 |
+| LC09/10/11/12 | 实际接入已验 / 共同计算已验→保持 | 因果三元期望价值 $Q(e\mid H_t)$、未知保护 `discover`、四掩码 Shapley 联合归因及跳过项影子反事实 | `generative_closure` `files`、`LifecorePlannedClosure.lean` | 58 次非加性联合见证；10 未知单元零越界；`sequential 256` 降至 `5.411047` 且 `reverse` 零退化 | 连续非有限特征上下文与高阶联合截断 | 未来 $c_{\mathrm{use}}$ 泄漏；单编辑多回执冒充独立复制 |
+| LC16/17 | 旧体接入已验→保持 | 找回三份 V21.35 上游包及 `relational_compiler`、`V21.34`、`V20.10`，完成原装运行复验 | `V2135_UPSTREAM.sha256`、`v2135_full_rerun` `files` | 9 包 `115/115` 依赖指纹、`16/16` V21.35 命令（46 单测）全通过 | 可变读粒度与符号关系认证迁入当前 `continuation` 内核 | 原装通过冒充新核已接；固定 8 字节锁定接口 |
+| LC18/19 | 历史已有解法→保持 | `ComputeMeter` 事前约束索引/BDD/叶片/编译/守卫/留存/回退全操作；中断必入账、未覆盖保 `unknown`、部分树跨拍恢复 | `strict_budget_partition` `files`、`LifecorePlannedClosure.lean` | `escrow=0` 零计算；360 流 `121` 次跨拍恢复，全部 5 世界胜 `cut`（`573>506`），`scarce` `37>6`、`expensive` `70>56` | 丰裕短叶世界免建高维护树；并入真实 CPU/GPU 物理耗时租金 | 事后截断藏免费计算；回滚抹去已做功 |
+| LC21/24 | 待闭合→保持 | 单一 `continuation` 闭环达成 `512/256` 全 `wait=0` 与 `NLL<=base`；11 份原件 ZIP 与 5 份 Lean 零 `sorryAx` 闭合 | 三份新结果 JSON、`LifecorePlannedClosure.lean` | 86+ 项单测与 5 份 Lean `-DwarningAsError=true` 全通过；原样保留 `v2134` BLAS `<=4 ULP` 记录 | 脱离固定 `DEMANDS` 进入连续语言生活；补 `V0–13` 与 `V21.11/26` 早期源 | 自选简单考题删原责任；新码冒充旧原件 |
+
 ## 复验入口
 
-在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读四个归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch 和原实验用的本地 V 线归档。
+在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch 和原实验用的本地 V 线归档。
 
 ```powershell
 git fetch --no-tags ib-repo research/lifecore-assembly-ledger-20261213
 $env:OMP_NUM_THREADS='1'
 $env:OPENBLAS_NUM_THREADS='1'
 python -B -X utf8 -m scripts.witness.lifecore_kernel.v2135_confluence_audit scratch/v2135-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.v2135_full_rerun scratch/v2135-full-rerun.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.assembly_audit scratch/assembly-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.joint_study scratch/joint-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.paid_study scratch/paid-recheck.json
@@ -275,11 +355,14 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.online_partition scratch/on
 python -B -X utf8 -m scripts.witness.lifecore_kernel.paid_condition_study scratch/paid-condition-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.closed_loop_study scratch/closed-loop-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.wallet_partition_study scratch/wallet-partition-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.strict_budget_partition scratch/strict-budget-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.generative_closure_study scratch/generative-closure-recheck.json
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
-python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py $tests
+python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py $tests
 Set-Location -LiteralPath lean/CGBAxioms
 lake env lean -DwarningAsError=true reviews/LifecoreUnifiedReduction.lean
 lake env lean -DwarningAsError=true reviews/LifecorePaidProgram.lean
 lake env lean -DwarningAsError=true reviews/LifecoreOnlineCondition.lean
 lake env lean -DwarningAsError=true reviews/LifecoreMaterialClosure.lean
+lake env lean -DwarningAsError=true reviews/LifecorePlannedClosure.lean
 ```

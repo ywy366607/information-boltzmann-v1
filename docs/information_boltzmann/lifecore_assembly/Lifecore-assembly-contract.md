@@ -17,9 +17,9 @@
 | 状态 | 条目数 |
 |---|---:|
 | 历史已有解法 | 3 |
-| 旧体接入已验 | 4 |
+| 旧体接入已验 | 2 |
 | 共同计算已验 | 8 |
-| 实际接入已验 | 5 |
+| 实际接入已验 | 7 |
 | 待闭合 | 4 |
 
 LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿真实 submit/fulfill 建立有偿首用读数、守卫修订与高阶生成同一闭环。候选生成、求解、分离、验证、存储、替换与再生都要计费，旧政策与合法替代路径保留。随后迁入 LC13–18 的旧体已验能力，不能再次把它们当新理论。LC04/10/11 的联合残留程序迁移应复用 Astra 原360留出流及原失败切口，不能只做另一批小守卫赋值。LC20 的一般高阶概率部分性精化与 LC24 的历史补齐按真实需要推进；LC22/23 不是已完成的生命。
@@ -58,7 +58,13 @@ LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿�
 - `MengLi-V21.35-changing-interface-confluence.zip` SHA-256 `bfeee49b6799a3cbbb50cc4364c54f22bccb8eb56ed1251fc798b7e6d64ab27a`
 - `MengLi-V21.35-common-organization-material-confluence.zip` SHA-256 `6127933cd7d9803216c4580ede834ae64e9907578246256ad6c74ba53d80af9b`
 - `MengLi-V21.35-paid-plan-regeneration-confluence.zip` SHA-256 `4167d3bb1f404a9bc8a4884263ad307f38ac8e4b6c82949f7c290956bf062e41`
-- `MengLi-V21.35-policy-validity-region-confluence.zip` SHA-256 `b62396ef5d8bd9fb54122fd134d3c983a7cc78f2fd1e8970682bd4316c0d96eb`（另于 [v2135 核验结果](../../../results/published/lifecore_v2135_confluence_audit_20261213.json) 登记未随五包发布的三项上游引用指纹：`v2135_adaptive_life`、`v2135_long_use`、`v2135_life_cut`）
+- `MengLi-V21.35-policy-validity-region-confluence.zip` SHA-256 `b62396ef5d8bd9fb54122fd134d3c983a7cc78f2fd1e8970682bd4316c0d96eb`
+- `MengLi-V21.35-adaptive-life-confluence.zip` SHA-256 `58a9d036edab6bfab09435ed8330dc76dcc67367f7f669924437a089e762fbad`（[V2135_UPSTREAM.sha256](../../../research/lifecore_assembly/V2135_UPSTREAM.sha256)）
+- `MengLi-V21.35-life-continuation-audit.zip` SHA-256 `0896197d32da80557dd3ba2d93bca3fdd4a1dfe1b233b196bafdba30c7d88811`
+- `MengLi-V21.35-public-long-use-confluence.zip` SHA-256 `6ca9b8b9d7339ee6d3698f796edcac666c7fef2f68783abfcfa17292de9bf2e3`
+- `MengLi-V21.35-relational-compiler-delta.zip` SHA-256 `16ab1844c7dfc17d64af066bbac63c3b0b9de8c4d0ab35bde694c9e17356b7b8`
+- `MengLi-V21.34-shared-source-growth-delta.zip` SHA-256 `ff98803db8197c73ce3421448bd3c6467aebfc48509cf3f5672c8d14b3e90737`
+- `MengLi-V20.10-world-affordance-part1.zip` SHA-256 `fca7022903f940146bfcb85bcb42449c070da4b6f3d8d6305340cc1bba5f2b5f`（[V21.35 全包原装复验](../../../results/published/lifecore_v2135_full_rerun_20261213.json)：9 包 115/115 依赖指纹、16/16 V21.35 原装测试与审计全通过）
 
 ## 6. 本轮增量与远端基线（2026-12-13）
 基于编码 AI 的 `21c830d224c21b8cdd895114e910750005b9f93f` 建立独立分支 `research/lifecore-assembly-ledger-20261213`，不改原研究分支。LC09 共同计算已验→实际接入已验：57次有偿后用在实际回执事务中读出；反馈改变34次修订选择，顺序流预测损失恶化，拒绝替换原政策。LC08增加事务验收，LC10/11保持原状态，LC19/21保持原状态。完整结果见 `Lifecore-online-assembly.zip`。后续直接继承LC12/13/14的检查点、规划凝结与有偿有效域，避免反事实冷复算；LC04/10/11的一般联合支撑与跨事务高阶对象仍需接合。每轮保留原反例及费用，CSV为主账本，Excel同步。
@@ -68,3 +74,8 @@ LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿�
 三方提交已快进到同一条历史，并已完成条件在线形成与有偿维护接合。按 [总装实测及合同记录](README.md#一次求解留下什么) 接续。LC04、10、11 共同计算已验，LC12 实际接入已验，LC21 保持待闭合。向前保留所有相容解释的共同选项（并在零离线预计算下实现全生活流 92.53% 在线命中与租期淘汰）；向后凭 `DUTY_RESERVE=560` 保护低补给下的 4/5 原义务准时兑现，并以 `cond-birth`/`cond-maint` 实现多回执低费独立复核，查明逾半数单字节首用信号会被后续独立回执反转。逆序低补给多等、全冷启动罕见余额淘汰导致单步闭口下降、以及逾半数首用符号反转，均作为重开条件原样保留。LC23 两种数值实现通过同源核验，跨架构验收仍保留。
 
 Phase 3 进一步消除审阅指出的三处结构裂缝：五份 V21.35 合流原件逐字节归档核验；**LC15 升至 `实际接入已验`**（`UnifiedMaterialBody` 以 V21.35 共同 `organization` 表统一 `'counterfactual'` 与 `'revision_scope'`，让 `first_common` 按 `prefix_digest`、`discover` 守卫与 `Step.pull` 动态预留真实筛域，消除硬编码 `560/24/3`）；上下文条件化证据 $\Delta_e(c)$ 自主识别 `init` 与 `history∧utf8` 负作用域并控制真实编辑轨迹，使顺序 `512/256` 全流损失首次优于 `base`（`5.413746 -> 5.412264`）并在 `512` 维持 `5/5` 原义务；V-GOB 求解与条件维护直接进入 `Sites.play` 真钱包（`2,512 -> 1,884 / 1,868 / 1,870`，`17,280` 拍零违约），并保留低补给 `256` `4/5` 义务、逆序全流均值微升（`5.450085`）与单步 `solve_fee == MAINT_FEE` 时 `1,870 < cold_billed 1,884` 作为 `LC18/19/21` 重开反例。
+
+Phase 4 完成六份上游原件归档与全依赖原装运行核验、全操作事前预算精化，以及单一 `continuation` 生成质料合流（**LC13、LC14 升至 `实际接入已验`**）：
+1. **历史原件恢复与原装运行分离（LC24 / LC13–17）**：`V2135_UPSTREAM.sha256` 补齐 `adaptive_life`、`long_use`、`life_cut`、`relational_compiler`、`V21.34`、`V20.10` 六份原件 ZIP，9 个 V21.35 包共 `115/115` 依赖指纹零缺失，16 条 V21.35 原装单测与审计命令（46 项 unittest）100% 原样通过，并原样保留 `v2134` 跨平台 BLAS `<=4 ULP` 浮点断言差异与 `v2133/dependencies.sha256` 未随包清单文本。
+2. **全操作事前预算约束（LC19 / LC18）**：`StrictBudgetPartition` 以 `ComputeMeter` 在索引、BDD 支撑拆分、叶片求值、条件编译、守卫验证、留存与 `O(1)` 保守回退发生前强制扣减配额，消除事后 `min(escrow, fee)` 截断；中断已做功必入账、未覆盖支撑保持 `unknown` 并跨拍恢复（360 流 `121` 次部分树恢复），在全部 5 世界超越 `strict_org_cut`（`573 > 506`），并在紧资源 `scarce`（`37 > 6`）与 `expensive`（`70 > 56`）世界显著扩域（66 条流超越冷求解），同时保留丰裕世界维护开销使总计 `573 < strict_cold 622` 的重开边界。
+3. **消去三器官分化与独立学习控制器（LC13 / LC14 / LC15 / LC09 / LC10 / LC21）**：`GenerativeClosureBody` 将反事实续算、义务规划与修订准入统一为单一 `Organization(kind='continuation')` 及真实 `Material.produce` 生产事务（消除 `lambda: True` 空门控、`MIN_FLOOR_MARGIN=200`、`34`、`ORG_SLOTS=4`、`MAX_OBS=3` 及 `eligible % (2*LAG)` 盲探针）；学习准入化归为仅依赖 $H_t$ 可测信念 $b_t$ 的 `LC13/14` 公开条件树规划与严格内点 `(0, 1000)` 凸区间合并，`discover` 严格保护未知单元（`G ∩ Unknown = ∅`），四掩码 Shapley 归因消除重叠编辑双算，被阻断编辑通过非侵入影子反事实打破自我确认闭锁。20 条闭环流在 `512` 与 `256` 顺序/逆序下全部达成 `wait=0` 与 `5/5` 原义务，`sequential 512/256` NLL 降至 `5.413067 / 5.411047 < base 5.413746`，`reverse` 消除此前微退（`5.449470 == base`）。外部固定 `DEMANDS` 与真实连续语言生活仍保持 `LC21/22` 待闭合。

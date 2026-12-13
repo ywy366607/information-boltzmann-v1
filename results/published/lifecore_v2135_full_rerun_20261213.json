@@ -1,0 +1,554 @@
+{
+  "schema": 1,
+  "seconds": 130.9684,
+  "confluence_archives": {
+    "MengLi-V21.35-body-world-fit-confluence.zip": {
+      "sha256": "bd5bf7933dd407b0b5b094612bb65e3ea448af75ca4c0d7f30769375afb24ebb",
+      "bytes": 241000
+    },
+    "MengLi-V21.35-changing-interface-confluence.zip": {
+      "sha256": "bfeee49b6799a3cbbb50cc4364c54f22bccb8eb56ed1251fc798b7e6d64ab27a",
+      "bytes": 185900
+    },
+    "MengLi-V21.35-common-organization-material-confluence.zip": {
+      "sha256": "6127933cd7d9803216c4580ede834ae64e9907578246256ad6c74ba53d80af9b",
+      "bytes": 100054
+    },
+    "MengLi-V21.35-paid-plan-regeneration-confluence.zip": {
+      "sha256": "4167d3bb1f404a9bc8a4884263ad307f38ac8e4b6c82949f7c290956bf062e41",
+      "bytes": 212653
+    },
+    "MengLi-V21.35-policy-validity-region-confluence.zip": {
+      "sha256": "b62396ef5d8bd9fb54122fd134d3c983a7cc78f2fd1e8970682bd4316c0d96eb",
+      "bytes": 216618
+    }
+  },
+  "upstream_archives": {
+    "MengLi-V21.35-adaptive-life-confluence.zip": {
+      "sha256": "58a9d036edab6bfab09435ed8330dc76dcc67367f7f669924437a089e762fbad",
+      "bytes": 406177
+    },
+    "MengLi-V21.35-life-continuation-audit.zip": {
+      "sha256": "0896197d32da80557dd3ba2d93bca3fdd4a1dfe1b233b196bafdba30c7d88811",
+      "bytes": 168899
+    },
+    "MengLi-V21.35-public-long-use-confluence.zip": {
+      "sha256": "6ca9b8b9d7339ee6d3698f796edcac666c7fef2f68783abfcfa17292de9bf2e3",
+      "bytes": 15916
+    },
+    "MengLi-V21.35-relational-compiler-delta.zip": {
+      "sha256": "16ab1844c7dfc17d64af066bbac63c3b0b9de8c4d0ab35bde694c9e17356b7b8",
+      "bytes": 268917
+    },
+    "MengLi-V21.34-shared-source-growth-delta.zip": {
+      "sha256": "ff98803db8197c73ce3421448bd3c6467aebfc48509cf3f5672c8d14b3e90737",
+      "bytes": 582936
+    },
+    "MengLi-V20.10-world-affordance-part1.zip": {
+      "sha256": "fca7022903f940146bfcb85bcb42449c070da4b6f3d8d6305340cc1bba5f2b5f",
+      "bytes": 2839406
+    }
+  },
+  "dependency_audit": {
+    "v2135_packages": {
+      "v2135_adaptive_life": {
+        "verified": 5,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_changing_port": {
+        "verified": 16,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_common_material": {
+        "verified": 19,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_fit_confluence": {
+        "verified": 14,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_life_cut": {
+        "verified": 8,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_long_use": {
+        "verified": 11,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_plan_regeneration": {
+        "verified": 11,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_policy_region": {
+        "verified": 15,
+        "missing": [],
+        "mismatch": []
+      },
+      "v2135_relational_compiler": {
+        "verified": 16,
+        "missing": [],
+        "mismatch": []
+      }
+    },
+    "v2135_total_verified": 115,
+    "v2135_missing_count": 0,
+    "v2135_mismatch_count": 0,
+    "v2134_upstream": {
+      "verified": 10,
+      "unbundled_metadata": [
+        {
+          "path": "../v2133_use_continuation/dependencies.sha256",
+          "expected": "645398a744be9e71914de30d895f204103ea17de09051382efa112b696d817c9"
+        }
+      ],
+      "mismatch": []
+    }
+  },
+  "original_execution": {
+    "v2135_total_commands": 16,
+    "v2135_passed_commands": 16,
+    "v2135_failed_commands": 0,
+    "v2135_total_unittests": 46,
+    "total_commands": 17,
+    "passed_commands": 16,
+    "failed_commands": 1,
+    "total_unittests": 54,
+    "runs": [
+      {
+        "label": "LC16/22 long_use unittest",
+        "cwd": "v2135_long_use",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_long_use"
+        ],
+        "returncode": 0,
+        "seconds": 5.3437,
+        "unittest_count": 6,
+        "output_tail": [
+          "test_original_bellman_independent_recursion (test_long_use.Tests) ... ok",
+          "test_reply_not_new_evidence (test_long_use.Tests) ... ok",
+          "test_wrong_prior (test_long_use.Tests) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 6 tests in 2.563s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC16/22 life_cut continuation unittest",
+        "cwd": "v2135_life_cut",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_continuation"
+        ],
+        "returncode": 0,
+        "seconds": 7.6904,
+        "unittest_count": 3,
+        "output_tail": [
+          "test_no_available_overflow (test_continuation.TestContinuation) ... ok",
+          "test_preparation_matched (test_continuation.TestContinuation) ... ok",
+          "test_prior_read_is_reusable_without_new_external_evidence (test_continuation.TestContinuation) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 3 tests in 5.146s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC16 adaptive_life unittest",
+        "cwd": "v2135_adaptive_life",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_adaptive"
+        ],
+        "returncode": 0,
+        "seconds": 2.9794,
+        "unittest_count": 6,
+        "output_tail": [
+          "test_future_not_visible (test_adaptive.Tests) ... ok",
+          "test_model_probability_support (test_adaptive.Tests) ... ok",
+          "test_support_not_probability (test_adaptive.Tests) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 6 tests in 0.427s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC16 adaptive_life trace audit",
+        "cwd": "v2135_adaptive_life",
+        "command": [
+          "python.exe",
+          "audit_adaptive.py"
+        ],
+        "returncode": 0,
+        "seconds": 3.1313,
+        "unittest_count": null,
+        "output_tail": [
+          "      \"recurrent\": 58,",
+          "      \"entrance\": true,",
+          "      \"outer\": [",
+          "        58",
+          "      ]",
+          "    }",
+          "  }",
+          "}"
+        ]
+      },
+      {
+        "label": "LC16 body_world_fit unittest",
+        "cwd": "v2135_fit_confluence",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_fit"
+        ],
+        "returncode": 0,
+        "seconds": 4.4302,
+        "unittest_count": 6,
+        "output_tail": [
+          "test_plan_waits_in_supported_entrance (test_fit.Fit) ... ok",
+          "test_same_effect_without_planning (test_fit.Fit) ... ok",
+          "test_saved_trace (test_fit.Fit) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 6 tests in 1.847s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC16 body_world_fit trace audit",
+        "cwd": "v2135_fit_confluence",
+        "command": [
+          "python.exe",
+          "audit_fit.py"
+        ],
+        "returncode": 0,
+        "seconds": 4.3415,
+        "unittest_count": null,
+        "output_tail": [
+          "    \"net\": 0.7208,",
+          "    \"large\": 18,",
+          "    \"preparations\": 0,",
+          "    \"tickets\": 39,",
+          "    \"bytes\": 1200",
+          "  }",
+          "}",
+          "[{'entry': 190, 'states': 8162, 'safe': 7702, 'initial': True, 'min_cold': 258, 'min_warm': 234, 'iterations': 2, 'recurrent': 7702}, {'entry': 80, 'states': 8162, 'safe': 0, 'initial': False, 'min_cold': None, 'min_warm': None, 'iterations': 40, 'recurrent': 0}]"
+        ]
+      },
+      {
+        "label": "LC16 changing_port unittest",
+        "cwd": "v2135_changing_port",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_changing"
+        ],
+        "returncode": 0,
+        "seconds": 3.3528,
+        "unittest_count": 5,
+        "output_tail": [
+          "test_deferred_paid_replay (test_changing.Tests) ... ok",
+          "test_observation_support (test_changing.Tests) ... ok",
+          "test_saved (test_changing.Tests) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 5 tests in 0.794s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC16 changing_port trace audit",
+        "cwd": "v2135_changing_port",
+        "command": [
+          "python.exe",
+          "audit_changing.py"
+        ],
+        "returncode": 0,
+        "seconds": 2.5718,
+        "unittest_count": null,
+        "output_tail": []
+      },
+      {
+        "label": "LC13 plan_regeneration unittest",
+        "cwd": "v2135_plan_regeneration",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_regeneration"
+        ],
+        "returncode": 0,
+        "seconds": 5.1408,
+        "unittest_count": 4,
+        "output_tail": [
+          "test_minimum_and_all_branches (test_regeneration.Tests) ... ok",
+          "test_saved_paid_flows (test_regeneration.Tests) ... ok",
+          "test_upstream_identity (test_regeneration.Tests) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 4 tests in 2.589s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC13 plan_regeneration replay verifier",
+        "cwd": "v2135_plan_regeneration",
+        "command": [
+          "python.exe",
+          "verify_regeneration.py"
+        ],
+        "returncode": 0,
+        "seconds": 12.2504,
+        "unittest_count": null,
+        "output_tail": [
+          "    \"birth\": 8,",
+          "    \"hit\": 32,",
+          "    \"fallback_hit\": 19,",
+          "    \"net\": 0.405375",
+          "  }",
+          "}",
+          "pairs [{'entry': 80, 'seed': 0, 'actions_differ': 6, 'tickets_equal': False, 'cut_tickets_equal': False}, {'entry': 80, 'seed': 1, 'actions_differ': 7, 'tickets_equal': False, 'cut_tickets_equal': False}, {'entry': 190, 'seed': 0, 'actions_differ': 0, 'tickets_equal': True, 'cut_tickets_equal': True}, {'entry': 190, 'seed': 1, 'actions_differ': 0, 'tickets_equal': True, 'cut_tickets_equal': True}]",
+          "certificates {'0:500': {'need': 524, 'nodes': 463, 'proof_nodes': 21, 'buildfee': 15, 'value': '177/500'}, '1:968': {'need': 234, 'nodes': 519, 'proof_nodes': 13, 'buildfee': 17, 'value': '39641/62500'}, '1:938': {'need': 234, 'nodes': 519, 'proof_nodes': 13, 'buildfee': 17, 'value': '38531/62500'}, '1:910': {'need': 234, 'nodes': 519, 'proof_nodes': 13, 'buildfee': 17, 'value': '7499/12500'}, '1:32': {'need': 500, 'nodes': 519, 'proof_nodes': 21, 'buildfee': 17, 'value': '162891/625000'}, '1:62': {'need': 500, 'nodes': 519, 'proof_nodes': 21, 'buildfee': 17, 'value': '335187/1250000'}, '1:883': {'need': 234, 'nodes': 519, 'proof_nodes': 13, 'buildfee': 17, 'value': '9124/15625'}}"
+        ]
+      },
+      {
+        "label": "LC14 policy_region unittest",
+        "cwd": "v2135_policy_region",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_region"
+        ],
+        "returncode": 0,
+        "seconds": 20.0587,
+        "unittest_count": 5,
+        "output_tail": [
+          "test_no_free_expansion (test_region.Tests) ... ok",
+          "test_outside_region_can_be_wrong (test_region.Tests) ... ok",
+          "test_saved (test_region.Tests) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 5 tests in 17.457s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC14 policy_region replay verifier",
+        "cwd": "v2135_policy_region",
+        "command": [
+          "python.exe",
+          "verify_region.py"
+        ],
+        "returncode": 0,
+        "seconds": 17.2384,
+        "unittest_count": null,
+        "output_tail": [
+          "    \"endpoint_solves\": 128,",
+          "    \"full\": 36,",
+          "    \"fallback\": 28,",
+          "    \"tie_shape_diff\": 0,",
+          "    \"net\": 0.352671875",
+          "  }",
+          "}",
+          "[{'entry': 190, 'seed': 0, 'arm': 'merge_only', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 190, 'seed': 0, 'arm': 'region', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 190, 'seed': 0, 'arm': 'region_cut', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 190, 'seed': 1, 'arm': 'merge_only', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 190, 'seed': 1, 'arm': 'region', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 190, 'seed': 1, 'arm': 'region_cut', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 80, 'seed': 0, 'arm': 'merge_only', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 80, 'seed': 0, 'arm': 'region', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 80, 'seed': 0, 'arm': 'region_cut', 'actions_differ': 12, 'tickets_equal': False}, {'entry': 80, 'seed': 1, 'arm': 'merge_only', 'actions_differ': 0, 'tickets_equal': True}, {'entry': 80, 'seed': 1, 'arm': 'region', 'actions_differ': 4, 'tickets_equal': False}, {'entry': 80, 'seed': 1, 'arm': 'region_cut', 'actions_differ': 10, 'tickets_equal': False}]"
+        ]
+      },
+      {
+        "label": "LC14 policy_region cover audit",
+        "cwd": "v2135_policy_region",
+        "command": [
+          "python.exe",
+          "cover_audit.py"
+        ],
+        "returncode": 0,
+        "seconds": 4.6719,
+        "unittest_count": null,
+        "output_tail": [
+          "[{'known': False, 'scale': 1000, 'domain': [1, 999], 'cross': '478500/853', 'probability': '957/1706', 'cross_value': '787509/2132500', 'left_need': 524, 'right_need': 258, 'endpoint_values': [['572127/2500000', '1197873/2500000'], ['1181/31250', '9822/15625']], 'solve_fees': [15, 15, 15], 'excluded_endpoints': [{'b': 0, 'proof_nodes': 11}, {'b': 1000, 'proof_nodes': 11}]}, {'known': True, 'scale': 1000, 'domain': [1, 999], 'cross': '478500/853', 'probability': '957/1706', 'cross_value': '838689/2132500', 'left_need': 500, 'right_need': 234, 'endpoint_values': [['632127/2500000', '1257873/2500000'], ['1931/31250', '10197/15625']], 'solve_fees': [17, 17, 17], 'excluded_endpoints': [{'b': 0, 'proof_nodes': 11}, {'b': 1000, 'proof_nodes': 11}]}]",
+          "grid checks 32"
+        ]
+      },
+      {
+        "label": "LC15 common_material unittest",
+        "cwd": "v2135_common_material",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_material"
+        ],
+        "returncode": 0,
+        "seconds": 8.2787,
+        "unittest_count": 4,
+        "output_tail": [
+          "test_integrity_version_and_transaction (test_material.Tests) ... ok",
+          "test_release_rule_rebirth (test_material.Tests) ... ok",
+          "test_shared_generation_budget (test_material.Tests) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 4 tests in 5.735s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC15 common_material summary recompute",
+        "cwd": "v2135_common_material",
+        "command": [
+          "python.exe",
+          "summarize.py"
+        ],
+        "returncode": 0,
+        "seconds": 0.1063,
+        "unittest_count": null,
+        "output_tail": [
+          "    \"planfee\": 1144,",
+          "    \"tickets\": 254,",
+          "    \"bytes\": 5968,",
+          "    \"full\": 133,",
+          "    \"fallback\": 27,",
+          "    \"hits\": 132",
+          "  }",
+          "}"
+        ]
+      },
+      {
+        "label": "LC17 relational_compiler unittest",
+        "cwd": "v2135_relational_compiler",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_discover"
+        ],
+        "returncode": 0,
+        "seconds": 9.4152,
+        "unittest_count": 7,
+        "output_tail": [
+          "test_native_and_mixed_schedule (test_discover.Test) ... ok",
+          "test_propose_then_certify (test_discover.Test) ... ok",
+          "test_version_guard (test_discover.Test) ... ok",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 7 tests in 6.822s",
+          "",
+          "OK"
+        ]
+      },
+      {
+        "label": "LC07/17 v2134_generated_credit unittest",
+        "cwd": "v2134_generated_credit",
+        "command": [
+          "python.exe",
+          "-m",
+          "unittest",
+          "-v",
+          "test_growth"
+        ],
+        "returncode": 1,
+        "seconds": 12.6652,
+        "unittest_count": 8,
+        "output_tail": [
+          "    s,t=run('shared_full','reverse');old=json.loads((HERE/'reverse.json').read_text());self.assertEqual(s,next(x for x in old if x['mode']=='shared_full'));self.assertEqual(json.loads(pack(t)),json.load(gzip.open(HERE/'reverse_shared_full.json.gz')))",
+          "AssertionError: {'mod[474 chars]ed': 3.3306690738754696e-16, 'frozen': 7.77156[882 chars]: 0}} != {'mod[474 chars]ed': 2.220446049250313e-16, 'frozen': 7.771561[884 chars]: 0}}",
+          "Diff is 2523 characters long. Set self.maxDiff to None to see it.",
+          "",
+          "----------------------------------------------------------------------",
+          "Ran 8 tests in 10.554s",
+          "",
+          "FAILED (failures=1)"
+        ]
+      }
+    ],
+    "v2134_cross_platform_ulp_audit": {
+      "mode": "shared_full_reverse",
+      "discrete_fields_identical": true,
+      "max_summary_float_diff": 1.1102230246251565e-16,
+      "max_trace_float_diff": 2.6645352591003757e-15,
+      "float_buffer_sha256_diffs": 0,
+      "explanation": "Unaltered test_growth asserts exact dict equality on float64 error diagnostics and raw float64 buffer SHA-256s; Windows vs Linux BLAS differs by <= 8.88e-16 (<= 4 ULP of float64) with 100% identical discrete decisions, wallet, and rules"
+    },
+    "summary_comparisons": {
+      "v2135_long_use/results.json": {
+        "exact_json_match": true
+      },
+      "v2135_life_cut/summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_life_cut/future_summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_adaptive_life/summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_fit_confluence/summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_changing_port/summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_plan_regeneration/summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_policy_region/summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_common_material/summary.json": {
+        "exact_json_match": true
+      },
+      "v2135_relational_compiler/summary.json": {
+        "exact_json_match": true
+      }
+    },
+    "preserved_original_failure_logs": [
+      "v2135_life_cut/initial_base_failure.log",
+      "v2135_life_cut/initial_future_failure.log",
+      "v2135_life_cut/initial_future_test_failure.log",
+      "v2135_life_cut/initial_import_failure.log"
+    ]
+  },
+  "remaining_historical_gaps": [
+    "V0-V13 early prototype sources remain partially archived via Lifecore-theory-assembly REDUCTION_LEDGER.csv",
+    "V21.11 / V21.26 intermediate standalone ZIPs remain referenced via inheritance ledger rather than full standalone bundles",
+    "v2133_use_continuation/dependencies.sha256 manifest text is unbundled in Lifecore-threeway-assembly (while use.py itself matches sha256 c9e53c3a...)"
+  ],
+  "files": {
+    "v2135_full_rerun.py": "2a25f2db5179e01b78dd609820aa5b4d6b2804b2981f488e9ff0ea3ebc689187",
+    "V2135_CONFLUENCE.sha256": "cdfa28d4fbe6c08cbdb6273af84865cf87df0c155f4c46d37a6445fe2ed24c38",
+    "V2135_UPSTREAM.sha256": "90a23b54d136e6c6427ed6ae017879550fc68458956e9ca35f9ba700b304b312"
+  }
+}
