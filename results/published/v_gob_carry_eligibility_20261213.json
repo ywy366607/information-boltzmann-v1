@@ -1,0 +1,135 @@
+{
+  "refill": 8939,
+  "entry": 4799,
+  "events": 588,
+  "actual": {
+    "receipt": {
+      "t": 235,
+      "goal": 1,
+      "paid": 0,
+      "used_fee": 2,
+      "origin_use": 231,
+      "match": false,
+      "belief": 0.09460671676112789,
+      "cost": 18741,
+      "cash_before_fee": 3259,
+      "cash": 3259,
+      "binding_before": [
+        8000,
+        3000,
+        3000,
+        3000,
+        -2000,
+        3000,
+        -7000,
+        -2000
+      ],
+      "binding_after": [
+        3000,
+        3000,
+        3000,
+        -2000,
+        3000,
+        -7000,
+        -2000,
+        -2000
+      ],
+      "order": [
+        2,
+        4,
+        1
+      ]
+    },
+    "next": {
+      "t": 236,
+      "goal": 4,
+      "paid": 0,
+      "used_fee": 0,
+      "origin_use": null,
+      "match": null,
+      "belief": 0.4999999999999999,
+      "cost": 10912,
+      "cash_before_fee": 1286,
+      "cash": 1286,
+      "binding_before": null,
+      "binding_after": null,
+      "order": [
+        2
+      ]
+    },
+    "method": "reuse",
+    "effect": -4.5200224635388864e-05,
+    "funding": {
+      "opening": 12198,
+      "stock": 4799,
+      "depth": 1,
+      "entry": 4799
+    },
+    "cost": 7197346
+  },
+  "cut_read": {
+    "receipt": {
+      "t": 235,
+      "goal": 1,
+      "paid": 2,
+      "used_fee": 2,
+      "origin_use": 231,
+      "match": false,
+      "belief": 0.09460671676112789,
+      "cost": 20741,
+      "cash_before_fee": 3259,
+      "cash": 1259,
+      "binding_before": [
+        8000,
+        3000,
+        3000,
+        3000,
+        -2000,
+        3000,
+        -7000,
+        -2000
+      ],
+      "binding_after": [
+        3000,
+        3000,
+        3000,
+        -2000,
+        3000,
+        -7000,
+        -2000,
+        -2000
+      ],
+      "order": [
+        2,
+        4,
+        1
+      ]
+    },
+    "next": {
+      "t": 236,
+      "goal": 4,
+      "paid": 0,
+      "used_fee": 0,
+      "origin_use": null,
+      "match": null,
+      "belief": 0.4999999999999999,
+      "cost": 8513,
+      "cash_before_fee": 1685,
+      "cash": 1685,
+      "binding_before": null,
+      "binding_after": null,
+      "order": [
+        2
+      ]
+    },
+    "method": null,
+    "effect": null,
+    "funding": {
+      "opening": 10198,
+      "stock": 2799,
+      "depth": 1,
+      "entry": null
+    },
+    "cost": 7187437
+  }
+}

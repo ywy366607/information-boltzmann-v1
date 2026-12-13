@@ -28,6 +28,16 @@ class Recheck(Choice):
     def choose_request(self, g, price, fallback, high, low):
         return self.prefer_request(g,price,fallback)
 
+    def choose_fee(self, wallet, g, price, fallback, high, low):
+        if wallet.can(2*UNIT) and (g,2) not in self.history:
+            return 2
+        if wallet.can(3*UNIT) and self.choose_request(g,price,fallback,high,low):
+            return 3
+        return 2 if wallet.can(2*UNIT) and fallback>0 else 0
+
+    def binding_gains(self, g):
+        return self.history.get((g,2),[0])
+
     def settle(self, wallet, t, g, x, winner, order, depth):
         origin, feature, previous = self.pending.pop(g,(None,None,0))
         rank = order.index(winner)+1
@@ -40,7 +50,7 @@ class Recheck(Choice):
         p = self.predict(g,p,match if previous==3 else None)
         self.belief[g] = p
         high = PROBE*np.mean(self.ranks[g])-3*UNIT
-        low = np.mean(self.history.get((g,2),[0]))-UNIT
+        low = np.mean(self.binding_gains(g))-UNIT
         fallback = max(0.,low+UNIT)
         value = p*high+(1-p)*low
         # Conditional on success, the next choice can improve. Failures go to fallback.
@@ -48,13 +58,7 @@ class Recheck(Choice):
         future = lambda q: max(fallback,q*high+(1-q)*low)
         info = (1+p)/2*future(good)+(1-p)/2*future(.04)-future(.04+.92*p)
         price = value + (0 if self.mode=='myopic' else max(0.,info))
-        fee = 0
-        if wallet.can(2*UNIT) and (g,2) not in self.history:
-            fee = 2
-        elif wallet.can(3*UNIT) and self.choose_request(g,price,fallback,high,low):
-            fee = 3
-        elif wallet.can(2*UNIT) and fallback>0:
-            fee = 2
+        fee = self.choose_fee(wallet,g,price,fallback,high,low)
         if fee:
             wallet.pay('bind',2*UNIT)
             self.pending[g] = (t,x[winner.bit_length()-1],fee)

@@ -33,7 +33,33 @@ def observe(origin, match):
     return Plan(Stock(ISSUED),(step,)).run(Stock(ISSUED),{ISSUED:origin})[0][output]
 
 
+def shortest_path(q,w,hazards,d,high,low,limit):
+    # Pull a positive native quote back through viable paid continuations.
+    w = w.copy()
+    for length in range(1,limit+1):
+        q = advance(q,w,hazards,True)
+        p = float(w@q)
+        d = spend(d,1)
+        margin = low+(high-low)*p
+        if margin>0:
+            return length
+        if margin+.7*PROBE*(d[0]-d[1])*4*p*(1-p)<=0:
+            break
+    return 0
+
+
 class ReceiptPath(Evidence):
+    horizon = 2
+
+    def plan_length(self, g, d, hi, lo):
+        w = self.weights[g].copy()
+        q = advance(self.states[g],w,self.hazards,True)
+        p1 = float(w@q)
+        q = advance(q,w,self.hazards,True)
+        p2 = float(w@q)
+        n = spend(d,1)
+        correction = .7*PROBE*(n[0]-n[1])*4*p1*(1-p1)
+        return 2 if lo+(hi-lo)*p1+correction>0 and lo+(hi-lo)*p2>0 else 0
     def __init__(self, seed, cut=None):
         super().__init__(seed)
         self.omit = cut
@@ -45,7 +71,8 @@ class ReceiptPath(Evidence):
         self.stop = False
         self.path = None
         pending = self.pending.get(g)
-        ticket = self.intent.pop(g,None)
+        self.length = 0
+        ticket, self.remaining = self.intent.pop(g,(None,0))
         if ticket is not None and pending is not None and pending[0]==ticket:
             match = pending[1]==x[winner.bit_length()-1]
             if ticket!=self.omit and match:
@@ -55,10 +82,12 @@ class ReceiptPath(Evidence):
             if not match:
                 observe(ticket,False)
         row = super().settle(wallet,t,g,x,winner,order,depth)
-        if self.path=='start' and row['paid']==3:
-            self.intent[g] = t
+        if self.length>1 and row['paid']==3:
+            self.intent[g] = (t,self.length-1)
         if row['quote'] is not None:
             row['quote'].update(path=self.path, continuation_of=self.origin)
+            if self.horizon>2:
+                row['quote']['length'] = self.length
         return row
 
     def choose_request(self,g,price,fallback,high,low):
@@ -72,25 +101,26 @@ class ReceiptPath(Evidence):
             held = Stock(MATCH,self.cash.cash)
             plan = choose(CONTINUE,held)
             if plan and plan.run(held,{MATCH:self.origin})[0][ISSUED]:
-                self.path = 'continue'
+                self.path, self.length = 'continue', self.remaining
                 return True
         elif not self.stop and ENTRY.holds(self.cash):
-            w = self.weights[g].copy()
-            q = advance(self.states[g],w,self.hazards,True)
-            p1 = float(w@q)
-            q = advance(q,w,self.hazards,True)
-            p2 = float(w@q)
-            n = spend(d,1)
-            penalty = .7*PROBE*(n[0]-n[1])*4*p1*(1-p1)
-            if lo+(hi-lo)*p1+penalty>0 and lo+(hi-lo)*p2>0:
+            length = self.plan_length(g,d,hi,lo)
+            if length:
                 plan = choose(START,self.cash)
                 if plan and plan.run(self.cash,{})[0][ISSUED]:
-                    self.path = 'start'
+                    self.path, self.length = 'start', length
                     return True
         self.changes -= 1
         self.deficit[g] = spend(d,0)
         self.quote['choice'] = False
         return False
+
+
+class VariablePath(ReceiptPath):
+    horizon = 4
+
+    def plan_length(self,g,d,hi,lo):
+        return shortest_path(self.states[g],self.weights[g],self.hazards,d,hi,lo,self.horizon)
 
 
 def study():

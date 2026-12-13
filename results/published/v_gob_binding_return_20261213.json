@@ -1,0 +1,3927 @@
+{
+  "streams": [
+    {
+      "seed": 421,
+      "world": "switch",
+      "events": 588,
+      "bindings": 7
+    },
+    {
+      "seed": 421,
+      "world": "rapid",
+      "events": 588,
+      "bindings": 7
+    },
+    {
+      "seed": 421,
+      "world": "abrupt",
+      "events": 588,
+      "bindings": 7
+    },
+    {
+      "seed": 422,
+      "world": "switch",
+      "events": 588,
+      "bindings": 6
+    },
+    {
+      "seed": 422,
+      "world": "rapid",
+      "events": 588,
+      "bindings": 6
+    },
+    {
+      "seed": 422,
+      "world": "abrupt",
+      "events": 588,
+      "bindings": 6
+    },
+    {
+      "seed": 423,
+      "world": "switch",
+      "events": 588,
+      "bindings": 20
+    },
+    {
+      "seed": 423,
+      "world": "rapid",
+      "events": 588,
+      "bindings": 20
+    },
+    {
+      "seed": 423,
+      "world": "abrupt",
+      "events": 588,
+      "bindings": 20
+    },
+    {
+      "seed": 424,
+      "world": "switch",
+      "events": 588,
+      "bindings": 5
+    },
+    {
+      "seed": 424,
+      "world": "rapid",
+      "events": 588,
+      "bindings": 5
+    },
+    {
+      "seed": 424,
+      "world": "abrupt",
+      "events": 588,
+      "bindings": 5
+    },
+    {
+      "seed": 425,
+      "world": "switch",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 425,
+      "world": "rapid",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 425,
+      "world": "abrupt",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 426,
+      "world": "switch",
+      "events": 588,
+      "bindings": 28
+    },
+    {
+      "seed": 426,
+      "world": "rapid",
+      "events": 588,
+      "bindings": 9
+    },
+    {
+      "seed": 426,
+      "world": "abrupt",
+      "events": 588,
+      "bindings": 39
+    },
+    {
+      "seed": 441,
+      "world": "return",
+      "events": 588,
+      "bindings": 7
+    },
+    {
+      "seed": 441,
+      "world": "stable",
+      "events": 588,
+      "bindings": 7
+    },
+    {
+      "seed": 441,
+      "world": "silent",
+      "events": 588,
+      "bindings": 7
+    },
+    {
+      "seed": 442,
+      "world": "return",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 442,
+      "world": "stable",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 442,
+      "world": "silent",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 443,
+      "world": "return",
+      "events": 588,
+      "bindings": 6
+    },
+    {
+      "seed": 443,
+      "world": "stable",
+      "events": 588,
+      "bindings": 6
+    },
+    {
+      "seed": 443,
+      "world": "silent",
+      "events": 588,
+      "bindings": 6
+    },
+    {
+      "seed": 444,
+      "world": "return",
+      "events": 588,
+      "bindings": 30
+    },
+    {
+      "seed": 444,
+      "world": "stable",
+      "events": 588,
+      "bindings": 15
+    },
+    {
+      "seed": 444,
+      "world": "silent",
+      "events": 588,
+      "bindings": 18
+    },
+    {
+      "seed": 445,
+      "world": "return",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 445,
+      "world": "stable",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 445,
+      "world": "silent",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 446,
+      "world": "return",
+      "events": 588,
+      "bindings": 9
+    },
+    {
+      "seed": 446,
+      "world": "stable",
+      "events": 588,
+      "bindings": 9
+    },
+    {
+      "seed": 446,
+      "world": "silent",
+      "events": 588,
+      "bindings": 9
+    },
+    {
+      "seed": 461,
+      "world": "return",
+      "events": 588,
+      "bindings": 23
+    },
+    {
+      "seed": 461,
+      "world": "stable",
+      "events": 588,
+      "bindings": 10
+    },
+    {
+      "seed": 461,
+      "world": "silent",
+      "events": 588,
+      "bindings": 7
+    },
+    {
+      "seed": 462,
+      "world": "return",
+      "events": 588,
+      "bindings": 12
+    },
+    {
+      "seed": 462,
+      "world": "stable",
+      "events": 588,
+      "bindings": 11
+    },
+    {
+      "seed": 462,
+      "world": "silent",
+      "events": 588,
+      "bindings": 12
+    },
+    {
+      "seed": 463,
+      "world": "return",
+      "events": 588,
+      "bindings": 17
+    },
+    {
+      "seed": 463,
+      "world": "stable",
+      "events": 588,
+      "bindings": 17
+    },
+    {
+      "seed": 463,
+      "world": "silent",
+      "events": 588,
+      "bindings": 17
+    },
+    {
+      "seed": 464,
+      "world": "return",
+      "events": 588,
+      "bindings": 15
+    },
+    {
+      "seed": 464,
+      "world": "stable",
+      "events": 588,
+      "bindings": 15
+    },
+    {
+      "seed": 464,
+      "world": "silent",
+      "events": 588,
+      "bindings": 15
+    },
+    {
+      "seed": 465,
+      "world": "return",
+      "events": 588,
+      "bindings": 5
+    },
+    {
+      "seed": 465,
+      "world": "stable",
+      "events": 588,
+      "bindings": 5
+    },
+    {
+      "seed": 465,
+      "world": "silent",
+      "events": 588,
+      "bindings": 5
+    },
+    {
+      "seed": 466,
+      "world": "return",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 466,
+      "world": "stable",
+      "events": 588,
+      "bindings": 3
+    },
+    {
+      "seed": 466,
+      "world": "silent",
+      "events": 588,
+      "bindings": 3
+    }
+  ],
+  "witnesses": [
+    {
+      "seed": 421,
+      "world": "switch",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5816683,
+      "cut_cost": 5869197
+    },
+    {
+      "seed": 421,
+      "world": "rapid",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6015843,
+      "cut_cost": 5962557
+    },
+    {
+      "seed": 421,
+      "world": "abrupt",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5921487,
+      "cut_cost": 5935329
+    },
+    {
+      "seed": 422,
+      "world": "switch",
+      "at": 5,
+      "actual": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10441,
+        "cash_before_fee": 13559,
+        "cash": 11559,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 5,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 8441,
+        "cash_before_fee": 13559,
+        "cash": 13559,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 6,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 5,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11441,
+        "cash_before_fee": 12559,
+        "cash": 10559,
+        "binding_before": [
+          3000
+        ],
+        "binding_after": [
+          3000,
+          -2000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 6,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11441,
+        "cash_before_fee": 12559,
+        "cash": 10559,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 5821567,
+      "cut_cost": 5821567
+    },
+    {
+      "seed": 422,
+      "world": "rapid",
+      "at": 5,
+      "actual": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10441,
+        "cash_before_fee": 13559,
+        "cash": 11559,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 5,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 8441,
+        "cash_before_fee": 13559,
+        "cash": 13559,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 6,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 5,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11441,
+        "cash_before_fee": 12559,
+        "cash": 10559,
+        "binding_before": [
+          3000
+        ],
+        "binding_after": [
+          3000,
+          -2000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 6,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11441,
+        "cash_before_fee": 12559,
+        "cash": 10559,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 6051123,
+      "cut_cost": 6051123
+    },
+    {
+      "seed": 422,
+      "world": "abrupt",
+      "at": 5,
+      "actual": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10441,
+        "cash_before_fee": 13559,
+        "cash": 11559,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 5,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 8441,
+        "cash_before_fee": 13559,
+        "cash": 13559,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 6,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 5,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11441,
+        "cash_before_fee": 12559,
+        "cash": 10559,
+        "binding_before": [
+          3000
+        ],
+        "binding_after": [
+          3000,
+          -2000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 6,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11441,
+        "cash_before_fee": 12559,
+        "cash": 10559,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 5892374,
+      "cut_cost": 5892374
+    },
+    {
+      "seed": 423,
+      "world": "switch",
+      "at": 1,
+      "actual": {
+        "t": 1,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10324,
+        "cash_before_fee": 13676,
+        "cash": 11676,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 1,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11324,
+        "cash_before_fee": 13676,
+        "cash": 10676,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11478,
+        "cash_before_fee": 12522,
+        "cash": 10522,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11478,
+        "cash_before_fee": 12522,
+        "cash": 10522,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6081519,
+      "cut_cost": 6060485
+    },
+    {
+      "seed": 423,
+      "world": "rapid",
+      "at": 1,
+      "actual": {
+        "t": 1,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10324,
+        "cash_before_fee": 13676,
+        "cash": 11676,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 1,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11324,
+        "cash_before_fee": 13676,
+        "cash": 10676,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11478,
+        "cash_before_fee": 12522,
+        "cash": 10522,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11478,
+        "cash_before_fee": 12522,
+        "cash": 10522,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6301647,
+      "cut_cost": 6275669
+    },
+    {
+      "seed": 423,
+      "world": "abrupt",
+      "at": 1,
+      "actual": {
+        "t": 1,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10324,
+        "cash_before_fee": 13676,
+        "cash": 11676,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 1,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11324,
+        "cash_before_fee": 13676,
+        "cash": 10676,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11478,
+        "cash_before_fee": 12522,
+        "cash": 10522,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11478,
+        "cash_before_fee": 12522,
+        "cash": 10522,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6251153,
+      "cut_cost": 6230561
+    },
+    {
+      "seed": 424,
+      "world": "switch",
+      "at": 23,
+      "actual": {
+        "t": 23,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 19,
+        "match": false,
+        "belief": 0.6900020072020951,
+        "cost": 18821,
+        "cash_before_fee": 3179,
+        "cash": 3179,
+        "binding_before": [
+          3000,
+          -2000
+        ],
+        "binding_after": [
+          3000,
+          -2000,
+          -2000
+        ],
+        "order": [
+          2,
+          1,
+          4
+        ]
+      },
+      "cut": {
+        "t": 23,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 19,
+        "match": false,
+        "belief": 0.6900020072020951,
+        "cost": 20821,
+        "cash_before_fee": 3179,
+        "cash": 1179,
+        "binding_before": [
+          3000,
+          -2000
+        ],
+        "binding_after": [
+          3000,
+          -2000,
+          -2000
+        ],
+        "order": [
+          2,
+          1,
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 24,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9513,
+        "cash_before_fee": 12487,
+        "cash": 12487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 24,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9513,
+        "cash_before_fee": 12487,
+        "cash": 12487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5829670,
+      "cut_cost": 5920816
+    },
+    {
+      "seed": 424,
+      "world": "rapid",
+      "at": 23,
+      "actual": {
+        "t": 23,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 19,
+        "match": false,
+        "belief": 0.6900020072020951,
+        "cost": 18821,
+        "cash_before_fee": 3179,
+        "cash": 3179,
+        "binding_before": [
+          3000,
+          -2000
+        ],
+        "binding_after": [
+          3000,
+          -2000,
+          -2000
+        ],
+        "order": [
+          2,
+          1,
+          4
+        ]
+      },
+      "cut": {
+        "t": 23,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 19,
+        "match": false,
+        "belief": 0.6900020072020951,
+        "cost": 20821,
+        "cash_before_fee": 3179,
+        "cash": 1179,
+        "binding_before": [
+          3000,
+          -2000
+        ],
+        "binding_after": [
+          3000,
+          -2000,
+          -2000
+        ],
+        "order": [
+          2,
+          1,
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 24,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9513,
+        "cash_before_fee": 12487,
+        "cash": 12487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 24,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9513,
+        "cash_before_fee": 12487,
+        "cash": 12487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6045380,
+      "cut_cost": 6166798
+    },
+    {
+      "seed": 424,
+      "world": "abrupt",
+      "at": 23,
+      "actual": {
+        "t": 23,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 19,
+        "match": false,
+        "belief": 0.6900020072020951,
+        "cost": 18821,
+        "cash_before_fee": 3179,
+        "cash": 3179,
+        "binding_before": [
+          3000,
+          -2000
+        ],
+        "binding_after": [
+          3000,
+          -2000,
+          -2000
+        ],
+        "order": [
+          2,
+          1,
+          4
+        ]
+      },
+      "cut": {
+        "t": 23,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 19,
+        "match": false,
+        "belief": 0.6900020072020951,
+        "cost": 20821,
+        "cash_before_fee": 3179,
+        "cash": 1179,
+        "binding_before": [
+          3000,
+          -2000
+        ],
+        "binding_after": [
+          3000,
+          -2000,
+          -2000
+        ],
+        "order": [
+          2,
+          1,
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 24,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9513,
+        "cash_before_fee": 12487,
+        "cash": 12487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 24,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9513,
+        "cash_before_fee": 12487,
+        "cash": 12487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5954506,
+      "cut_cost": 6024662
+    },
+    {
+      "seed": 426,
+      "world": "switch",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11495,
+        "cash_before_fee": 13505,
+        "cash": 10505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cost": 5843470,
+      "cut_cost": 5911784
+    },
+    {
+      "seed": 426,
+      "world": "rapid",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11495,
+        "cash_before_fee": 13505,
+        "cash": 10505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cost": 6017430,
+      "cut_cost": 6046194
+    },
+    {
+      "seed": 426,
+      "world": "abrupt",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11495,
+        "cash_before_fee": 13505,
+        "cash": 10505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10495,
+        "cash_before_fee": 13505,
+        "cash": 11505,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cost": 5752054,
+      "cut_cost": 5868516
+    },
+    {
+      "seed": 441,
+      "world": "return",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10486,
+        "cash_before_fee": 13514,
+        "cash": 11514,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11486,
+        "cash_before_fee": 13514,
+        "cash": 10514,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8486,
+        "cash_before_fee": 13514,
+        "cash": 13514,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8486,
+        "cash_before_fee": 13514,
+        "cash": 13514,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 5764468,
+      "cut_cost": 5804623
+    },
+    {
+      "seed": 441,
+      "world": "stable",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10486,
+        "cash_before_fee": 13514,
+        "cash": 11514,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11486,
+        "cash_before_fee": 13514,
+        "cash": 10514,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8486,
+        "cash_before_fee": 13514,
+        "cash": 13514,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8486,
+        "cash_before_fee": 13514,
+        "cash": 13514,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 5573056,
+      "cut_cost": 5613483
+    },
+    {
+      "seed": 441,
+      "world": "silent",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10486,
+        "cash_before_fee": 13514,
+        "cash": 11514,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11486,
+        "cash_before_fee": 13514,
+        "cash": 10514,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8486,
+        "cash_before_fee": 13514,
+        "cash": 13514,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8486,
+        "cash_before_fee": 13514,
+        "cash": 13514,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 6305604,
+      "cut_cost": 6291422
+    },
+    {
+      "seed": 443,
+      "world": "return",
+      "at": 11,
+      "actual": {
+        "t": 11,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 7,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 11,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 7,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 12,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 3,
+        "origin_use": 9,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          4
+        ]
+      },
+      "next_cut": {
+        "t": 12,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 3,
+        "origin_use": 9,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          4
+        ]
+      },
+      "cost": 5824334,
+      "cut_cost": 5738991
+    },
+    {
+      "seed": 443,
+      "world": "stable",
+      "at": 11,
+      "actual": {
+        "t": 11,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 7,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 11,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 7,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 12,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 3,
+        "origin_use": 9,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          4
+        ]
+      },
+      "next_cut": {
+        "t": 12,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 3,
+        "origin_use": 9,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          4
+        ]
+      },
+      "cost": 5569564,
+      "cut_cost": 5536769
+    },
+    {
+      "seed": 443,
+      "world": "silent",
+      "at": 11,
+      "actual": {
+        "t": 11,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 7,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 11,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 7,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 12,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 3,
+        "origin_use": 9,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          4
+        ]
+      },
+      "next_cut": {
+        "t": 12,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 3,
+        "origin_use": 9,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          4
+        ]
+      },
+      "cost": 6297386,
+      "cut_cost": 6323568
+    },
+    {
+      "seed": 444,
+      "world": "return",
+      "at": 2,
+      "actual": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10351,
+        "cash_before_fee": 13649,
+        "cash": 11649,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 2,
+        "goal": 2,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11351,
+        "cash_before_fee": 13649,
+        "cash": 10649,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 3,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 19887,
+        "cash_before_fee": 2113,
+        "cash": 2113,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1,
+          4,
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 3,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 19887,
+        "cash_before_fee": 2113,
+        "cash": 2113,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1,
+          4,
+          2
+        ]
+      },
+      "cost": 5741279,
+      "cut_cost": 5744279
+    },
+    {
+      "seed": 444,
+      "world": "stable",
+      "at": 2,
+      "actual": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10351,
+        "cash_before_fee": 13649,
+        "cash": 11649,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 2,
+        "goal": 2,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11351,
+        "cash_before_fee": 13649,
+        "cash": 10649,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 3,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 19887,
+        "cash_before_fee": 2113,
+        "cash": 2113,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1,
+          4,
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 3,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 19887,
+        "cash_before_fee": 2113,
+        "cash": 2113,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1,
+          4,
+          2
+        ]
+      },
+      "cost": 5552833,
+      "cut_cost": 5555833
+    },
+    {
+      "seed": 444,
+      "world": "silent",
+      "at": 2,
+      "actual": {
+        "t": 2,
+        "goal": 2,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10351,
+        "cash_before_fee": 13649,
+        "cash": 11649,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 2,
+        "goal": 2,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11351,
+        "cash_before_fee": 13649,
+        "cash": 10649,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 3,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 19887,
+        "cash_before_fee": 2113,
+        "cash": 2113,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1,
+          4,
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 3,
+        "goal": 1,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 19887,
+        "cash_before_fee": 2113,
+        "cash": 2113,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1,
+          4,
+          2
+        ]
+      },
+      "cost": 6274475,
+      "cut_cost": 6277475
+    },
+    {
+      "seed": 446,
+      "world": "return",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 5809777,
+      "cut_cost": 5794926
+    },
+    {
+      "seed": 446,
+      "world": "stable",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 5544589,
+      "cut_cost": 5552724
+    },
+    {
+      "seed": 446,
+      "world": "silent",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 6305461,
+      "cut_cost": 6301637
+    },
+    {
+      "seed": 461,
+      "world": "return",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5812526,
+      "cut_cost": 5845102
+    },
+    {
+      "seed": 461,
+      "world": "stable",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5573236,
+      "cut_cost": 5590868
+    },
+    {
+      "seed": 461,
+      "world": "silent",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10504,
+        "cash_before_fee": 13496,
+        "cash": 11496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11504,
+        "cash_before_fee": 13496,
+        "cash": 10496,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8504,
+        "cash_before_fee": 13496,
+        "cash": 13496,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6322491,
+      "cut_cost": 6303459
+    },
+    {
+      "seed": 462,
+      "world": "return",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10513,
+        "cash_before_fee": 13487,
+        "cash": 11487,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11513,
+        "cash_before_fee": 13487,
+        "cash": 10487,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8513,
+        "cash_before_fee": 13487,
+        "cash": 13487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8513,
+        "cash_before_fee": 13487,
+        "cash": 13487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5762415,
+      "cut_cost": 5748321
+    },
+    {
+      "seed": 462,
+      "world": "stable",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10513,
+        "cash_before_fee": 13487,
+        "cash": 11487,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11513,
+        "cash_before_fee": 13487,
+        "cash": 10487,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8513,
+        "cash_before_fee": 13487,
+        "cash": 13487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8513,
+        "cash_before_fee": 13487,
+        "cash": 13487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5600095,
+      "cut_cost": 5599925
+    },
+    {
+      "seed": 462,
+      "world": "silent",
+      "at": 7,
+      "actual": {
+        "t": 7,
+        "goal": 1,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10513,
+        "cash_before_fee": 13487,
+        "cash": 11487,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 7,
+        "goal": 1,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 3,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11513,
+        "cash_before_fee": 13487,
+        "cash": 10487,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8513,
+        "cash_before_fee": 13487,
+        "cash": 13487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 8,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 8513,
+        "cash_before_fee": 13487,
+        "cash": 13487,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6234253,
+      "cut_cost": 6237839
+    },
+    {
+      "seed": 463,
+      "world": "return",
+      "at": 4,
+      "actual": {
+        "t": 4,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 2,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11459,
+        "cash_before_fee": 12541,
+        "cash": 10541,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 4,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 2,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 12459,
+        "cash_before_fee": 12541,
+        "cash": 9541,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 5,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9459,
+        "cash_before_fee": 12541,
+        "cash": 12541,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 5,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9459,
+        "cash_before_fee": 12541,
+        "cash": 12541,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 6069259,
+      "cut_cost": 6070259
+    },
+    {
+      "seed": 463,
+      "world": "stable",
+      "at": 4,
+      "actual": {
+        "t": 4,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 2,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11459,
+        "cash_before_fee": 12541,
+        "cash": 10541,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 4,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 2,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 12459,
+        "cash_before_fee": 12541,
+        "cash": 9541,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 5,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9459,
+        "cash_before_fee": 12541,
+        "cash": 12541,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 5,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9459,
+        "cash_before_fee": 12541,
+        "cash": 12541,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 5625711,
+      "cut_cost": 5626711
+    },
+    {
+      "seed": 463,
+      "world": "silent",
+      "at": 4,
+      "actual": {
+        "t": 4,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 2,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11459,
+        "cash_before_fee": 12541,
+        "cash": 10541,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "cut": {
+        "t": 4,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 2,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 12459,
+        "cash_before_fee": 12541,
+        "cash": 9541,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          1
+        ]
+      },
+      "next_actual": {
+        "t": 5,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9459,
+        "cash_before_fee": 12541,
+        "cash": 12541,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "next_cut": {
+        "t": 5,
+        "goal": 2,
+        "paid": 0,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 9459,
+        "cash_before_fee": 12541,
+        "cash": 12541,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          1
+        ]
+      },
+      "cost": 6276151,
+      "cut_cost": 6277151
+    },
+    {
+      "seed": 464,
+      "world": "return",
+      "at": 4,
+      "actual": {
+        "t": 4,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 4,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 12396,
+        "cash_before_fee": 12604,
+        "cash": 9604,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": [
+          8000
+        ],
+        "binding_after": [
+          8000,
+          -2000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 3,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5839167,
+      "cut_cost": 5842167
+    },
+    {
+      "seed": 464,
+      "world": "stable",
+      "at": 4,
+      "actual": {
+        "t": 4,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 4,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 12396,
+        "cash_before_fee": 12604,
+        "cash": 9604,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": [
+          8000
+        ],
+        "binding_after": [
+          8000,
+          -2000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 3,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5605261,
+      "cut_cost": 5608261
+    },
+    {
+      "seed": 464,
+      "world": "silent",
+      "at": 4,
+      "actual": {
+        "t": 4,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "cut": {
+        "t": 4,
+        "goal": 4,
+        "paid": 3,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 12396,
+        "cash_before_fee": 12604,
+        "cash": 9604,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          8000
+        ],
+        "order": [
+          4
+        ]
+      },
+      "next_actual": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": [
+          8000
+        ],
+        "binding_after": [
+          8000,
+          -2000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 5,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 3,
+        "origin_use": 4,
+        "match": true,
+        "belief": 0.6364285714285715,
+        "cost": 11396,
+        "cash_before_fee": 12604,
+        "cash": 10604,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6310613,
+      "cut_cost": 6313613
+    },
+    {
+      "seed": 465,
+      "world": "return",
+      "at": 1,
+      "actual": {
+        "t": 1,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10261,
+        "cash_before_fee": 13739,
+        "cash": 11739,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 1,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 8261,
+        "cash_before_fee": 13739,
+        "cash": 13739,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 2,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11261,
+        "cash_before_fee": 12739,
+        "cash": 10739,
+        "binding_before": [
+          3000
+        ],
+        "binding_after": [
+          3000,
+          -2000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 2,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11261,
+        "cash_before_fee": 12739,
+        "cash": 10739,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6084595,
+      "cut_cost": 6083140
+    },
+    {
+      "seed": 465,
+      "world": "stable",
+      "at": 1,
+      "actual": {
+        "t": 1,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10261,
+        "cash_before_fee": 13739,
+        "cash": 11739,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 1,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 8261,
+        "cash_before_fee": 13739,
+        "cash": 13739,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 2,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11261,
+        "cash_before_fee": 12739,
+        "cash": 10739,
+        "binding_before": [
+          3000
+        ],
+        "binding_after": [
+          3000,
+          -2000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 2,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11261,
+        "cash_before_fee": 12739,
+        "cash": 10739,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 5601725,
+      "cut_cost": 5598270
+    },
+    {
+      "seed": 465,
+      "world": "silent",
+      "at": 1,
+      "actual": {
+        "t": 1,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 10261,
+        "cash_before_fee": 13739,
+        "cash": 11739,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "cut": {
+        "t": 1,
+        "goal": 4,
+        "paid": 0,
+        "used_fee": 2,
+        "origin_use": 0,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 8261,
+        "cash_before_fee": 13739,
+        "cash": 13739,
+        "binding_before": [
+          0
+        ],
+        "binding_after": [
+          3000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_actual": {
+        "t": 2,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 2,
+        "origin_use": 1,
+        "match": true,
+        "belief": 0.4999999999999999,
+        "cost": 11261,
+        "cash_before_fee": 12739,
+        "cash": 10739,
+        "binding_before": [
+          3000
+        ],
+        "binding_after": [
+          3000,
+          -2000
+        ],
+        "order": [
+          2
+        ]
+      },
+      "next_cut": {
+        "t": 2,
+        "goal": 4,
+        "paid": 2,
+        "used_fee": 0,
+        "origin_use": null,
+        "match": null,
+        "belief": 0.4999999999999999,
+        "cost": 11261,
+        "cash_before_fee": 12739,
+        "cash": 10739,
+        "binding_before": null,
+        "binding_after": null,
+        "order": [
+          2
+        ]
+      },
+      "cost": 6359879,
+      "cut_cost": 6367094
+    }
+  ]
+}

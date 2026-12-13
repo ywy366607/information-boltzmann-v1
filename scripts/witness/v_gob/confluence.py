@@ -4,7 +4,7 @@ import json
 import numpy as np
 
 from .credit_reader import carrier, Plate, UNIT, BOUND, PROBE, RES
-from .production import Step, choose, derive
+from .production import Organization, Step, derive
 from .requirements import Phase, Stock
 from .means_history import HIT, MISS
 from ..use_time_report import module, read_trace
@@ -37,7 +37,8 @@ def compile_cycle():
         if hits:
             price = UNIT+hits*HIT+(7-hits)*MISS
             steps.append(Step('reuse',1|2,Phase(price,price),4,lambda fn,_:fn()))
-        routes[depth] = derive(Stock(8,RES+UNIT+2*BOUND),steps)
+        routes[depth] = Organization(tuple(derive(Stock(8,RES+UNIT+2*BOUND),steps)),
+                                     lambda observed, depth=depth: observed==depth)
     return routes
 
 
@@ -53,9 +54,13 @@ def simulate(live, b, meta, route, routes, omit_signal=(), omit_purchase=(), omi
         stage(old,p,l,dl,hazard,activate)
     body.stage2 = project
     memory = {}
+    refill = meta.get('refill')
+    funding = meta.get('funding')
     prev, rights = 0, 1 | (2 if route.reuse else 0)
     for row in A.schedule(meta['seed'],meta['variant']):
         t,x,y,g = (row[k] for k in ('t','x','y','g'))
+        if refill is not None:
+            wallet.grant = refill(t)
         opening = wallet.open()
         meter.set_mode('shared')
         old, theta = body.p.copy(), body.theta.copy()
@@ -93,7 +98,9 @@ def simulate(live, b, meta, route, routes, omit_signal=(), omit_purchase=(), omi
                 # Under the cut the unneeded probes' allowance remains locked until refill.
                 locked = 0 if route.release else (3-depth)*PROBE
                 stock = Stock(rights,wallet.r-locked)
-                plan = choose(routes[depth],stock)
+                _, plan = routes[depth].admit(depth,stock)
+                if funding is not None:
+                    funding(t,opening,stock,plan,depth)
                 if route.recall:
                     if stock.cash >= RES+3*UNIT+2*BOUND and t not in omit_purchase:
                         wallet.pay('bind_and_recall',2*UNIT)

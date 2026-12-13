@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from functools import reduce
 from typing import Callable
 
-from .requirements import Need, Phase, Stock, need, one
+from .requirements import Need, Phase, Stock, free, need, one
 
 
 @dataclass(frozen=True)
@@ -65,6 +65,19 @@ def derive(goal: Stock, rules: list[Step]):
 def choose(plans, stock):
     return min((p for p in plans if stock.covers(p.entry)),
                key=lambda p: (p.entry.cash, len(p.steps)), default=None)
+
+
+@dataclass(frozen=True)
+class Organization:
+    plans: tuple[Plan, ...]
+    valid: Callable
+    reserve: Need = free
+
+    def admit(self, public, stock):
+        if not self.valid(public):
+            return 'outside', None
+        plan = choose(self.plans,stock) if self.reserve.holds(stock) else None
+        return ('ready',plan) if plan is not None else ('unfunded',None)
 
 
 def requirement(plans, granted=0):
