@@ -1,0 +1,260 @@
+"""One paid continuation, instantiated inside V21.32 commit and V21.33 fulfill.
+
+Checkpoint S is a partial evaluation at zero. It can serve ALL requested
+deletions up to their first disagreement, even when the caller originally
+paid for (S, alpha). A later suffix never gains permission to issue receipts.
+"""
+import json
+import sys
+
+import numpy as np
+
+from ..v_gob.condition_discovery import discover
+from .continuation import first_common
+from .kernel import AffineMacroKernel
+
+
+def row_data(x):
+    return dict(ticket=x['id'], request=json.loads(x['request']), reply=json.loads(x['reply']),
+                settled=x['settled_version'], frozen=dict(theta=x['theta']))
+
+
+ROWS = """SELECT ticket.id, ticket.request, ticket.reply, ticket.settled_version, frozen.theta
+          FROM ticket JOIN frozen ON frozen.ticket=ticket.id WHERE """
+
+
+def common_prefix(rows, recipes, paths, candidates, inert=0):
+    """An admissible prefix has to be both chronologically available and
+    unchanged for every required execution. A hole filled later can reorder
+    the first n issued tickets even when n settled receipts were known.
+    """
+    base = recipes[paths[tuple(0 for _ in next(iter(paths)))]][0]
+    support = frozenset(paths)
+    def options():
+        for label, n in sorted(candidates, key=lambda c: -c[1]):
+            chronological = 0 <= n <= len(rows) and all(x['settled'] <= n for x in rows[:n])
+            ok = frozenset(m for m, j in paths.items() if chronological
+                           and recipes[j][0][:max(0,n-inert)] == base[:max(0,n-inert)])
+            yield (label, n), ok
+    return first_common(support, lambda u, v, op: u - v, options())
+
+
+def quotient(K, paths):
+    """Prove which edit literals actually matter before buying a replay."""
+    guards = []
+    for m, j in paths.items():
+        good = K.wp({j})
+        bad = [dict(enumerate(({v} for v in mask))) for mask in K.src if mask not in good]
+        guard, _ = discover(dict(enumerate(m)), bad,
+                            lambda x: tuple(x[k] for k in range(len(m))) not in good)
+        guards.append((guard, j))
+    selected = {}
+    for m in K.src:
+        found = {j for g, j in guards if all(m[k] == v for k, v in g)}
+        if m in paths and found == {paths[m]}:
+            selected[m] = found.pop()
+        elif found or m in paths:
+            raise ValueError('ambiguous or missing public program')
+    return selected, sum(len(g) for g, _ in guards)
+
+
+def contract(A, carrier, rows, theta, state, alpha=None):
+    """Lower one ordered word to block matrices or to per-head factors."""
+    T = A.T
+    if not rows:
+        return state, alpha
+    if carrier == 'dense':
+        rank = int(alpha is not None)
+        program = A.Arena(r=rank).build(rows, theta)
+        x = T.zero(rank)
+        x[:, :, :T.D] = state
+        if rank:
+            x[:, :, T.N:T.N+T.D] = alpha[:, 0]
+        out = program.run(x)
+        return T.state(out), T.jet(out, 1) if rank else None
+    if carrier != 'factored':
+        raise ValueError(carrier)
+    op = None
+    for row, th in zip(rows, theta, strict=True):
+        a, b = T.sigmoid(T.BASE + th)
+        r = row['request']
+        prev = r['prev']
+        for byte in T.data(row):
+            step = AffineMacroKernel.from_gdn_step(T.key(r['source'], prev), T.bits(byte), a, b)
+            op = step if op is None else op.compose(step)
+            prev = byte
+    if op is None:
+        return state, alpha
+    if alpha is not None:
+        alpha = alpha[:, 0] @ op.A + state @ op.dA_alpha() + op.V_alpha
+        alpha = alpha[:, None]
+    return state @ op.A + op.B, alpha
+
+
+def body_type(root):
+    """Load the hash-checked historical dependencies in a fresh worker."""
+    sys.path[:0] = [str(root/'online'), str(root/'research/v2133_use_continuation')]
+    import online
+    import assembly as A
+    import use as U
+    from pathlib import Path
+    if U.P is not online.P or any(not Path(m.__file__).resolve().is_relative_to(root.resolve())
+                                  for m in (online, A, A.T, U, U.P)):
+        raise RuntimeError('load the pinned archive in a fresh process')
+    T, P = A.T, U.P
+
+    class PaidProgram(U.Use):
+        # Use's archive and obligation have a single writer. Commit remains Paid.commit.
+        mark = online.Online.mark
+        enough = online.Online.enough
+
+        def __init__(self, path):
+            super().__init__(path)
+            self.c.executescript("""
+                CREATE TABLE IF NOT EXISTS continuation(id INTEGER PRIMARY KEY CHECK(id=1),
+                    arm TEXT, carrier TEXT);
+                CREATE TABLE IF NOT EXISTS postuse(reader TEXT PRIMARY KEY,edit INTEGER,
+                    status TEXT, detail TEXT);
+                CREATE UNIQUE INDEX IF NOT EXISTS once_postuse ON postuse(edit)
+                    WHERE status='observed';
+            """)
+
+        def init(self, arm='base', carrier='factored'):
+            if arm not in ('base', 'cold', 'cut', 'reuse', 'feedback', 'full') or carrier not in ('dense','factored'):
+                raise ValueError('unsupported experiment')
+            super().init(policy='replay' if arm == 'cold' else 'checkpoint')
+            self.c.execute('INSERT INTO continuation VALUES(1,?,?)', (arm, carrier))
+
+        def config(self):
+            return tuple(self.c.execute('SELECT arm,carrier FROM continuation').fetchone())
+
+        def archive_row(self, cut):
+            x = self.c.execute('SELECT * FROM archive').fetchone()
+            if x is None or not 0 <= cut-x['front'] <= U.LEASE:
+                return None
+            origin = self.c.execute("""SELECT * FROM obligation WHERE id=? AND status='done'
+                                      AND front=? AND version=?""",
+                                    (x['origin'], x['front'], x['front'])).fetchone()
+            if origin is None or P.sha(x['S']+x['J']) != x['digest']:
+                return None
+            return x if self.matches(x['front'], x['S']) else None
+
+        def matches(self, version, data):
+            digest = self.c.execute('SELECT digest FROM events WHERE version=?', (version,)).fetchone()
+            return digest is not None and digest[0] == P.sha(data)
+
+        def plan_use(self, req, cut=False):
+            return super().plan_use(req, cut=cut or self.archive_row(req['front']) is None)
+
+        def recover_alpha(self, start, front):
+            state, alpha = np.zeros(U.SHAPE), np.zeros(U.JSHAPE)
+            if start:
+                old = self.archive_row(front)
+                if old is None or old['front'] != start:
+                    raise ValueError('lost checkpoint during transaction')
+                state, alpha = P.read(old['S'], U.SHAPE), P.read(old['J'], U.JSHAPE)
+            rows = [row_data(x) for x in self.c.execute(
+                ROWS+'ticket.rowid>? AND ticket.rowid<=? ORDER BY ticket.rowid', (start,front))]
+            theta = [np.array(json.loads(x['frozen']['theta'])) for x in rows]
+            s, j = contract(A, self.config()[1], rows, theta, state, alpha)
+            return s, j, sum(2*len(T.data(x))+1 for x in rows)
+
+        def starts(self, cut):
+            # Free alternative in EVERY arm: the body already keeps the state
+            # just before its last nonempty commit. Bind to the actual origin.
+            sources = {('cold', 0): None}
+            m = self.medium()[0]
+            if m['shadow'] is not None:
+                v = self.c.execute('SELECT settled_version FROM ticket WHERE id=?',
+                                   (m['origin'],)).fetchone()[0]-1
+                if 0 < v <= cut and self.matches(v, m['shadow']):
+                    sources['shadow', v] = m['shadow']
+            archive = self.archive_row(cut)
+            if archive is not None:
+                sources['archive', archive['front']] = archive['S']
+            return sources
+
+        def postuse_credit(self, t, q, data, p):
+            arm, carrier = self.config()
+            cut = q['version']
+            if arm == 'base' or cut < 2:
+                return
+            scan = 1+2*cut
+            if not self.enough(scan):
+                return self.mark(t,None,'scan-budget',fee=0)
+            self.charge('post-scan',scan,dict(reader=t,cut=cut))
+            rows = [row_data(x) for x in self.c.execute(
+                ROWS+'ticket.settled_version<=? ORDER BY ticket.rowid', (cut,))]
+            if len(rows) != cut:
+                raise ValueError('missing settled history')
+            edits = [(x['settle_version'], np.array(json.loads(x['theta_after']))-
+                      np.array(json.loads(x['theta_before']))) for x in self.c.execute("""
+                      SELECT * FROM credit WHERE reason='edit' AND settle_version<=?
+                      AND settle_version NOT IN (SELECT edit FROM postuse WHERE status='observed')
+                      ORDER BY settle_version""", (cut,))]
+            exposed = max((T.issued(x) for x in rows if T.data(x)), default=-1)
+            active = next((e for e in edits if e[0] <= exposed), None)
+            if active is None:
+                return self.mark(t,None,'unexposed',scan=scan)
+            v, delta = active
+            other = next((e for e in reversed(edits) if e[0] > exposed), None)
+            chosen = [active] + ([other] if other is not None else [])
+            # Factor the largest literal common prefix BEFORE expanding edit
+            # masks. Every issued theta in it is the same for all variants.
+            # Scan pays for reading the original rows. Bind a min-version
+            # certificate once, including a separate check of the parameter box.
+            variants = 2**len(chosen)
+            inert = 0
+            if arm != 'full':
+                for row in rows:
+                    if T.issued(row) >= v:
+                        break
+                    th = json.loads(row['frozen']['theta'])
+                    if not all(-P.BOUND <= x <= P.BOUND for x in th):
+                        raise ValueError('invalid factual prefix')
+                    inert += 1
+            proof = variants*(2*(cut-inert)+16)+32
+            if not self.enough(proof):
+                return self.mark(t,v,'proof-budget',scan=scan,quote=proof)
+            self.charge('post-proof',proof,dict(reader=t,edit=v,cut=cut,variants=variants))
+            K, recipes, paths, invalid = A.domain(rows[inert:], chosen, A.Arena())
+            selected, kept = quotient(K, paths)
+            alt = (1,)+(0,)*(len(chosen)-1)
+            info = dict(cut=cut,scan=scan,inert=inert,proof=proof,edits=[i for i,_ in chosen],
+                        full=len(paths)*len(chosen),kept=kept,invalid=len(invalid))
+            if alt not in selected:
+                return self.mark(t,v,'invalid',**info)
+            starts = self.starts(cut)
+            direct = [s for s in starts if s[0] != 'archive']
+            cheap = common_prefix(rows, recipes, selected, direct, inert)
+            best = common_prefix(rows, recipes, selected, starts, inert)
+            route = best if arm in ('reuse','feedback','full') else cheap
+            label, n = route.program
+            work = [2*len(T.data(x))+1 for x in rows]
+            fee, without = sum(work[n:]), sum(work[cheap.program[1]:])
+            cash = self.state()[0]['wallet']
+            info.update(route=label,start=n,alternative=without,quote=fee,
+                        cash=cash,minimum=P.SAFE+200,blocked=len(route.rejected),
+                        extra=not self.enough(without),available=best.program)
+            if not self.enough(fee):
+                return self.mark(t,v,'build-budget',**info)
+            self.charge('post-build',fee,dict(reader=t,edit=v,start=n,route=label))
+            init = np.zeros(U.SHAPE) if not n else P.read(starts[route.program],U.SHAPE)
+            _, suffix = recipes[selected[alt]]
+            theta = [np.array(json.loads(x['frozen']['theta'])) for x in rows[n:inert]]
+            theta.extend(suffix[max(0,n-inert):])
+            s, _ = contract(A, carrier, rows[n:], theta, init)
+            gain = T.loss(T.logit(s,q),data[0])-P.loss(p,data[0])
+            value = float(np.clip(gain/max(float(np.linalg.norm(delta)),.001),-1,1))
+            self.mark(t,v,'observed',**info,fee=fee,gain=gain,value=value)
+
+        def admit_edit(self, t, eligible):
+            if self.config()[0] != 'feedback':
+                return True
+            # Negative control only. Retain the exact old admission rule.
+            values = [json.loads(x[0])['value'] for x in self.c.execute(
+                "SELECT detail FROM postuse WHERE status='observed'")]
+            return not values or sum(values)/(4+len(values)) > 0 or eligible % P.LAG == 0
+
+    return PaidProgram, U, A
+

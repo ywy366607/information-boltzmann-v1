@@ -1,0 +1,1075 @@
+{
+  "commits": [
+    "da3772a16d1d21d5eb6c7f38d3a09940afeee36b",
+    "21c830d224c21b8cdd895114e910750005b9f93f",
+    "6fd9ca7931a2ca28a81a969dc65b9d6f03f44202"
+  ],
+  "files": {
+    "assembly_audit.py": "9fa93d8764cf559a08a8ff470bb3d0ab8aeabe0d018e7ddedbcefc6560276a80",
+    "kernel.py": "87b2300069f2b59de85a71694ce861a6b88200dfe71d7a240eea88295ce3e774",
+    "condition_discovery.py": "2f42ab70ede135cbb007e6b1fd80698df20684e43381646e3cb2a23a70da25ce",
+    "v_gob_condition_guards_20261213.json": "0b4b27d32d82b0a49c741ebcbf2b4ad0b378d195da2c0b10c40695e5987d1187",
+    "v_gob_condition_discovery_20261213.json": "1bbeaf284a070ec412967ca10303d6c3d2926b7d46134b66d7024064a104ffb8"
+  },
+  "archives": {
+    "archives/Lifecore-theory-assembly.zip": "4b2afde127be945d9e6bf7cb7e57eea98b1a87b21339aca347966176285af9f1",
+    "archives/Lifecore-temporal-assembly.zip": "d1280ca5aec58da01bf0bc2d0a8b0c32c3acdebb1a5b9afcbaf64562dfdbb50b",
+    "archives/Lifecore-threeway-assembly.zip": "7125fff9b676d8c49509f1f194c88ae196f3826e8a9b305728f26fb75650c675",
+    "archives/Lifecore-online-assembly.zip": "bb15f169be99b91f962347a10e6b369afc529a129ddabf955d67a1d9ee2aa21f"
+  },
+  "online": {
+    "audit": {
+      "totals": {
+        "gate_checks": 288,
+        "feedback_blocks": 34,
+        "flows": 12,
+        "receipts": 384,
+        "reopens": 192,
+        "duplicates": 384,
+        "paid_observed": 57,
+        "full_conditions": 402,
+        "retained_conditions": 210,
+        "parent_compositions": 524,
+        "stale_checks": 96,
+        "same_world_pairs": 4
+      },
+      "max_gain_error": 1.7763568394002505e-15
+    },
+    "substituted": {
+      "discovery_calls": 210,
+      "program_packets": 638,
+      "jet_checks": 384,
+      "jet_max_error": 5.551115123125783e-16,
+      "max_gain_difference": 0,
+      "max_value_difference": 0
+    },
+    "summary": [
+      {
+        "schedule": "sequential",
+        "grant": 512,
+        "policy": "base",
+        "post": {},
+        "cost": 1790,
+        "nll": 5.38201865489942,
+        "edits": {
+          "zero": 1,
+          "edit": 31
+        }
+      },
+      {
+        "schedule": "sequential",
+        "grant": 512,
+        "policy": "sham",
+        "post": {
+          "unexposed": 1,
+          "observed": 10,
+          "build-budget": 17,
+          "scan-budget": 2
+        },
+        "cost": 10824,
+        "nll": 5.38201865489942,
+        "edits": {
+          "zero": 1,
+          "edit": 31
+        }
+      },
+      {
+        "schedule": "sequential",
+        "grant": 512,
+        "policy": "feedback",
+        "post": {
+          "unexposed": 14,
+          "observed": 12,
+          "build-budget": 4
+        },
+        "cost": 10403,
+        "nll": 5.476905981682629,
+        "edits": {
+          "zero": 1,
+          "edit": 14,
+          "postgate": 17
+        }
+      },
+      {
+        "schedule": "sequential",
+        "grant": 256,
+        "policy": "base",
+        "post": {},
+        "cost": 1790,
+        "nll": 5.38201865489942,
+        "edits": {
+          "zero": 1,
+          "edit": 31
+        }
+      },
+      {
+        "schedule": "sequential",
+        "grant": 256,
+        "policy": "sham",
+        "post": {
+          "unexposed": 1,
+          "observed": 7,
+          "build-budget": 22
+        },
+        "cost": 6674,
+        "nll": 5.38201865489942,
+        "edits": {
+          "zero": 1,
+          "edit": 31
+        }
+      },
+      {
+        "schedule": "sequential",
+        "grant": 256,
+        "policy": "feedback",
+        "post": {
+          "unexposed": 3,
+          "observed": 8,
+          "build-budget": 19
+        },
+        "cost": 6771,
+        "nll": 5.476905981682629,
+        "edits": {
+          "zero": 1,
+          "edit": 14,
+          "postgate": 17
+        }
+      },
+      {
+        "schedule": "reverse",
+        "grant": 512,
+        "policy": "base",
+        "post": {},
+        "cost": 1805,
+        "nll": 5.381490597319579,
+        "edits": {
+          "zero": 1,
+          "stale": 16,
+          "edit": 15
+        }
+      },
+      {
+        "schedule": "reverse",
+        "grant": 512,
+        "policy": "sham",
+        "post": {
+          "unexposed": 9,
+          "observed": 6,
+          "build-budget": 15
+        },
+        "cost": 8539,
+        "nll": 5.381490597319579,
+        "edits": {
+          "zero": 1,
+          "stale": 16,
+          "edit": 15
+        }
+      },
+      {
+        "schedule": "reverse",
+        "grant": 512,
+        "policy": "feedback",
+        "post": {
+          "unexposed": 9,
+          "observed": 6,
+          "build-budget": 15
+        },
+        "cost": 8539,
+        "nll": 5.381490597319579,
+        "edits": {
+          "zero": 1,
+          "stale": 16,
+          "edit": 15
+        }
+      },
+      {
+        "schedule": "reverse",
+        "grant": 256,
+        "policy": "base",
+        "post": {},
+        "cost": 1805,
+        "nll": 5.381490597319579,
+        "edits": {
+          "zero": 1,
+          "stale": 16,
+          "edit": 15
+        }
+      },
+      {
+        "schedule": "reverse",
+        "grant": 256,
+        "policy": "sham",
+        "post": {
+          "unexposed": 8,
+          "observed": 4,
+          "build-budget": 18
+        },
+        "cost": 5915,
+        "nll": 5.381490597319579,
+        "edits": {
+          "zero": 1,
+          "stale": 16,
+          "edit": 15
+        }
+      },
+      {
+        "schedule": "reverse",
+        "grant": 256,
+        "policy": "feedback",
+        "post": {
+          "unexposed": 8,
+          "observed": 4,
+          "build-budget": 18
+        },
+        "cost": 5915,
+        "nll": 5.381490597319579,
+        "edits": {
+          "zero": 1,
+          "stale": 16,
+          "edit": 15
+        }
+      }
+    ]
+  },
+  "held_out": {
+    "missed": {
+      "counts": {
+        "conflicting": 3,
+        "no_common": 39,
+        "reusable_entry": 5,
+        "would_close": 3,
+        "unsupported": 59,
+        "common": 28,
+        "same_program_union": 1,
+        "one_box": 4
+      },
+      "cuts": [
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 25,
+          "hypotheses": 4,
+          "common": false,
+          "cover": "conflicting",
+          "post_hit": true
+        },
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 27,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 30,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 31,
+          "hypotheses": 18,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 33,
+          "hypotheses": 26,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 37,
+          "hypotheses": 24,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 39,
+          "hypotheses": 19,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "rich",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 47,
+          "hypotheses": 19,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 26,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 31,
+          "hypotheses": 18,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 26,
+          "hypotheses": 2,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 31,
+          "hypotheses": 14,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 32,
+          "hypotheses": 6,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 36,
+          "hypotheses": 6,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 42,
+          "hypotheses": 6,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 43,
+          "hypotheses": 6,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 25,
+          "hypotheses": 3,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 30,
+          "hypotheses": 12,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "switch",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 31,
+          "hypotheses": 12,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 25,
+          "hypotheses": 4,
+          "common": false,
+          "cover": "conflicting",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 32,
+          "hypotheses": 16,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 33,
+          "hypotheses": 26,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 36,
+          "hypotheses": 24,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 37,
+          "hypotheses": 19,
+          "common": true,
+          "cover": "same_program_union",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 38,
+          "hypotheses": 19,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 39,
+          "hypotheses": 12,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 40,
+          "hypotheses": 479,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 41,
+          "hypotheses": 140,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 42,
+          "hypotheses": 118,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 43,
+          "hypotheses": 118,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27210,
+          "law": "dihedral",
+          "start": 2,
+          "t": 44,
+          "hypotheses": 116,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 0,
+          "t": 25,
+          "hypotheses": 8,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 0,
+          "t": 26,
+          "hypotheses": 2,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 0,
+          "t": 37,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 0,
+          "t": 42,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 0,
+          "t": 43,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 1,
+          "t": 24,
+          "hypotheses": 2,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 1,
+          "t": 25,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "one_box",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 1,
+          "t": 31,
+          "hypotheses": 2,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 1,
+          "t": 42,
+          "hypotheses": 2,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 1,
+          "t": 43,
+          "hypotheses": 2,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 24,
+          "hypotheses": 3,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 25,
+          "hypotheses": 2,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 31,
+          "hypotheses": 14,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 32,
+          "hypotheses": 6,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 36,
+          "hypotheses": 6,
+          "common": true,
+          "cover": "one_box",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 42,
+          "hypotheses": 6,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "cyclic",
+          "start": 2,
+          "t": 43,
+          "hypotheses": 6,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 0,
+          "t": 25,
+          "hypotheses": 5,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 0,
+          "t": 26,
+          "hypotheses": 3,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 0,
+          "t": 27,
+          "hypotheses": 3,
+          "common": false,
+          "cover": "conflicting",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 1,
+          "t": 24,
+          "hypotheses": 3,
+          "common": true,
+          "cover": "one_box",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 1,
+          "t": 25,
+          "hypotheses": 3,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 1,
+          "t": 37,
+          "hypotheses": 24,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 1,
+          "t": 38,
+          "hypotheses": 14,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 1,
+          "t": 39,
+          "hypotheses": 13,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 1,
+          "t": 42,
+          "hypotheses": 12,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 24,
+          "hypotheses": 3,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 25,
+          "hypotheses": 3,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 36,
+          "hypotheses": 12,
+          "common": true,
+          "cover": "one_box",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 43,
+          "hypotheses": 12,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 44,
+          "hypotheses": 12,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": false
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 45,
+          "hypotheses": 12,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27211,
+          "law": "unstructured",
+          "start": 2,
+          "t": 46,
+          "hypotheses": 8,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27212,
+          "law": "unstructured",
+          "start": 1,
+          "t": 37,
+          "hypotheses": 12,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27212,
+          "law": "unstructured",
+          "start": 1,
+          "t": 38,
+          "hypotheses": 6,
+          "common": true,
+          "cover": "unsupported",
+          "post_hit": true
+        },
+        {
+          "world": "uniform",
+          "seed": 27212,
+          "law": "unstructured",
+          "start": 1,
+          "t": 39,
+          "hypotheses": 11,
+          "common": false,
+          "cover": "unsupported",
+          "post_hit": true
+        }
+      ]
+    },
+    "compiled": {
+      "programs": 1284
+    },
+    "totals": {
+      "original": {
+        "streams": 360,
+        "steps": 17280,
+        "complete": 113,
+        "cert": 2512,
+        "cost": 37783,
+        "reopens": 140,
+        "entry": 16005,
+        "post": 16475,
+        "closed": 15957,
+        "paid": 767,
+        "paid_closed": 426,
+        "paid_success": 339,
+        "late_paid": 112,
+        "late_paid_closed": 2,
+        "paid_entry": 474,
+        "paid_post": 553,
+        "reopened_closed": 101,
+        "multiple_closed": 61
+      },
+      "equal": {
+        "streams": 360,
+        "steps": 17280,
+        "complete": 133,
+        "cert": 2512,
+        "cost": 37783,
+        "reopens": 140,
+        "entry": 16235,
+        "post": 16638,
+        "closed": 16161,
+        "paid": 767,
+        "paid_closed": 455,
+        "paid_success": 357,
+        "late_paid": 112,
+        "late_paid_closed": 11,
+        "paid_entry": 491,
+        "paid_post": 609,
+        "reopened_closed": 104,
+        "multiple_closed": 86
+      },
+      "wide": {
+        "streams": 360,
+        "steps": 17280,
+        "complete": 153,
+        "cert": 2512,
+        "cost": 37783,
+        "reopens": 140,
+        "entry": 16334,
+        "post": 16866,
+        "closed": 16288,
+        "paid": 767,
+        "paid_closed": 492,
+        "paid_success": 386,
+        "late_paid": 112,
+        "late_paid_closed": 17,
+        "paid_entry": 509,
+        "paid_post": 688,
+        "reopened_closed": 106,
+        "multiple_closed": 89,
+        "strict_prefix": 7967,
+        "strict_complete_paid": 102,
+        "strict_complete_cert": 153
+      }
+    },
+    "forks": {
+      "old_cert": 2512,
+      "old_cost": 37783,
+      "old_attempts": 767,
+      "old_open": 70,
+      "old_reopens": 140,
+      "trial_cert": 2512,
+      "trial_cost": 37781,
+      "trial_attempts": 766,
+      "trial_open": 68,
+      "trial_reopens": 140,
+      "streams": 360,
+      "win": 0,
+      "loss": 0,
+      "different_plan": 1,
+      "would_resolve": 30,
+      "split_but_unresolved": 14,
+      "changed": 1
+    },
+    "matched_schedules": 360
+  }
+}

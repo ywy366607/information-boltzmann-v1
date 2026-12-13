@@ -208,6 +208,8 @@ def verify_oracle_1_v2131_35_credit_compiler() -> dict[str, Any]:
 @contextmanager
 def _temp_sys_path(paths: list[Path]):
     old = list(sys.path)
+    before_mods = dict(sys.modules)
+    resolved = [p.resolve() for p in paths]
     for p in reversed(paths):
         s = str(p)
         if s not in sys.path:
@@ -216,6 +218,19 @@ def _temp_sys_path(paths: list[Path]):
         yield
     finally:
         sys.path[:] = old
+        for name, mod in list(sys.modules.items()):
+            file = getattr(mod, "__file__", None)
+            if not file:
+                continue
+            try:
+                mod_path = Path(file).resolve()
+            except OSError:
+                continue
+            if any(mod_path.is_relative_to(rp) for rp in resolved):
+                if name in before_mods:
+                    sys.modules[name] = before_mods[name]
+                else:
+                    del sys.modules[name]
 
 
 def verify_oracle_2_gob13_v219_v2127() -> dict[str, Any]:
