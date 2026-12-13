@@ -173,6 +173,42 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 
 下一项把形成集里预先算出的分区改成由实际求解留下、由后来的调用支付维护费的条件程序。沿用同一个公开判据。切断它的后用时保留原始求解、已有近路和合法重建。在相同补给时钟下，核对下一件原有义务是否按时完成，以及后来独立的证据到底支持哪次改变。
 
+### 条件在线形成、有偿维护与后续独立证据
+
+[在线分区结果](../../../results/published/lifecore_online_partition_20261213.json) · [在线分区入口](../../../scripts/witness/lifecore_kernel/online_partition.py) · [有偿条件续用结果](../../../results/published/lifecore_paid_condition_20261213.json) · [有偿条件事务](../../../scripts/witness/lifecore_kernel/paid_condition.py) · [独立后续研究](../../../scripts/witness/lifecore_kernel/paid_condition_study.py) · [四条 Lean 定理](../../../lean/CGBAxioms/reviews/LifecoreOnlineCondition.lean) · [在线条件单测](../../../tests/test_lifecore_online_condition.py)
+
+这一刀消除了前两步之间的最后一条裂缝：不再在形成集免费预计算 1,643,562 次分区，也不再在每张回执上重复发现并丢弃条件守卫，而把**条件生成、有偿续命、洞口作废、义务保底与多次独立验证**放进同一条闭环。
+
+1. **V-GOB 360 留出流（零离线预计算 `effects.contest`）**：遇到 `Residual` 未命中或从零启动时，只对当前联合支撑尚未覆盖的子支撑调用 `Direct.price`（`AnonRead`），把真实读取轨迹写进匿名分支树并在四分支全同时折叠冗余读数，按调用续租（`lease_steps=24` / `240`）、到期清除。所有 360 条留出流及 360 条训练流逐拍轨迹、回执、费用（37,783 / 37,781）与 `cert`（2,512）与独立 `Direct` / `Inquiry` 完全一致。
+
+| 策略臂 | 完整通过 / 360 | 付费步骤闭口 / 767 | 全条件树直通 | 部分复用 | 在线求解叶片数 | 到期清除数 |
+|---|---:|---:|---:|---:|---:|---:|
+| `cut`（切断条件形成，仅保原 `Residual` 近路） | 113 | 426 | 0 | 0 | 8,149 | 0 |
+| `online_stream`（单流内零预计算形成，`lease=24`） | 113 | 426 | 298 | 42 | 4,813 | 602 |
+| `online_life`（全零冷启动连跑 `27200..27215`，`lease=240`） | 126 | 362 | 15,990 | 118 | 6,211 | 760（+786） |
+| `online_probe`（在线条件 + 主动求证） | 113 | 426 | 300 | 40 | 4,806 | 602 |
+
+`online_stream` 在保留原近路前提下将未闭口求解叶片从 8,149 降到 4,813（`cond_maint_calls=340`、`cond_birth_fee=9,626`）。全冷启动的 `online_life` 跨流在留出集达到 **15,990 / 17,280（92.53%）** 全条件树直通命中（97 条长寿入口存活至终点），完整通过增至 126/360；同时也暴露真实代价：`tails`/`code` 需同步在线积累且 `lease=240` 会淘汰罕见余额条件，故 `online_life` 的单拍 `paid_closed` 低于预装 `prior` 臂（362 < 426，如实保留）。
+
+2. **SQLite 持久化条件续用、义务保护与多回执独立验证**：在 [paid_condition.py](../../../scripts/witness/lifecore_kernel/paid_condition.py) 中，每条条件反事实程序以 `COND_BIRTH=12` 落盘，后续独立回执以 `COND_MAINT=4` + 增量字节工作量续算推进（每条编辑最多跟踪 `MAX_OBS=3` 次独立检验，`COND_LEASE=24`）；`cond_duty` 臂在 `P.SAFE` 之上显式预留 `DUTY_RESERVE=560` 保护原 `Use` 义务。20 条配对流（`sequential`/`reverse` × `512`/`256` × 5 臂，含 `dense` 后端对照）全部与独立冷重建 `A.cold_reference` 一致（最大误差 $1.78\times 10^{-15}$），`factored` 与 `dense` 费用、等待与增量收益完全对齐，账本 7 类费用逐笔对平。
+
+| 到达方式与补给 | 策略臂 | 总费用 | 独立观测总数（cond 续用） | 额外等待补给 | 36 补给钟完成义务 / 5（已结回执） | 后续追踪编辑（同号 / 反转） |
+|---|---|---:|---:|---:|---|---|
+| `sequential 512` | `cut_cond` | 23,110 | 18 (0) | 4 | 4 (64) | 6 (3 / 3) |
+| `sequential 512` | `cond_reuse` | 22,470 | 39 (26) | 4 | 4 (64) | 13 (6 / 7) |
+| `sequential 512` | `cond_duty` / `dense` | 21,675 | 36 (24) | 3 | 4 (66) | 12 (6 / 6) |
+| `sequential 256` | `cut_cond` | 15,231 | 14 (0) | 10 | 3 (60) | 5 (2 / 3) |
+| `sequential 256` | `cond_reuse` | 14,641 | 24 (16) | 8 | 3 (60) | 8 (4 / 4) |
+| `sequential 256` | `cond_duty` / `dense` | 13,987 | 24 (16) | **6** | **4** (60) | 8 (4 / 4) |
+| `reverse 512` | `cut_cond` | 22,832 | 18 (0) | 4 | 4 (64) | 6 (2 / 4) |
+| `reverse 512` | `cond_reuse` | 22,624 | 24 (8) | 4 | 4 (64) | 8 (3 / 5) |
+| `reverse 512` | `cond_duty` / `dense` | 21,754 | 23 (8) | 3 | 4 (66) | 8 (3 / 5) |
+| `reverse 256` | `cut_cond` | 14,499 | 13 (0) | 8 | 3 (60) | 4 (2 / 2) |
+| `reverse 256` | `cond_reuse` | 14,510 | 17 (6) | 8 | 3 (60) | 6 (2 / 4) |
+| `reverse 256` | `cond_duty` / `dense` | 13,798 | 15 (5) | **6** | **4** (60) | 5 (2 / 3) |
+
+两项清晰结论直接服务下一步 `LC21`：**（一）义务保护不靠猜**：256 低补给下，没有保护余量的 `cut_cond` 与 `cond_reuse` 都只按时完成 3/5 件原 `Use` 义务，而 `cond_duty` 把等待补给从 10/8 降到 **6**，顺序与逆序两条流都在第 36 次补给时钟准时完成 **4/5** 件原义务；**（二）单张回执首字节信号高度带噪**：跨全表取得后续独立回执的编辑里，`cond_reuse` 有 **20/35（57.1%）**、`cond_duty` 有 **18/33（54.5%）** 的编辑，其首张回执 `gain_first` 符号与后续独立回执累计和 `gain_later_sum` **完全相反**（例如 `sequential 512 cond_duty` 中 `edit=2` 首字节 $+2.77\times 10^{-5}$ 而后续独立两张为 $-0.007980$，`edit=5` 首字节 $+0.001327$ 而后续为 $-0.028036$；`edit=4` 则从 $+0.034101$ 被后续强化到 $+0.119093$）。这从独立实测解释了此前单拍 1 字节 `feedback` 准入退化的物理原因。
+
 ## 复验入口
 
 在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读四个归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch 和原实验用的本地 V 线归档。
@@ -184,9 +220,12 @@ $env:OPENBLAS_NUM_THREADS='1'
 python -B -X utf8 -m scripts.witness.lifecore_kernel.assembly_audit scratch/assembly-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.joint_study scratch/joint-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.paid_study scratch/paid-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.online_partition scratch/online-partition-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.paid_condition_study scratch/paid-condition-recheck.json
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
-python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py $tests
+python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py $tests
 Set-Location -LiteralPath lean/CGBAxioms
 lake env lean -DwarningAsError=true reviews/LifecoreUnifiedReduction.lean
 lake env lean -DwarningAsError=true reviews/LifecorePaidProgram.lean
+lake env lean -DwarningAsError=true reviews/LifecoreOnlineCondition.lean
 ```
