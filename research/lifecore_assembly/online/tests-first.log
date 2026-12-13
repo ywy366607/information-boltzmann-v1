@@ -1,0 +1,14 @@
+F....                                                                    [100%]
+=================================== FAILURES ===================================
+___________________________ test_saved_online_replay ___________________________
+
+    def test_saved_online_replay():
+        data=json.loads((HERE/'results.json').read_text())
+>       a=audit(data);assert a['totals']['paid_observed']==57 and a['totals']['feedback_blocks']==34
+          ^^^^^^^^^^^
+E       TypeError: audit() takes 0 positional arguments but 1 was given
+
+online/test_online.py:10: TypeError
+=========================== short test summary info ============================
+FAILED online/test_online.py::test_saved_online_replay - TypeError: audit() takes 0 positional arguments but 1 was given
+1 failed, 4 passed in 2.34s

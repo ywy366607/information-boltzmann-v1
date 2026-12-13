@@ -1,0 +1,6 @@
+# Sources
+- Input original V21.31 archive: `inputs/MengLi-V21.31-causal-continuation-delta.zip`, SHA256 in recent/exposed JSON and manifest. 12 merged flows, no synthetic new world.
+- `material.py`, `temporal.py`, `prior_temporal_results.json`: from Lifecore-temporal-assembly.zip. `gob_guard_extract.json`: from Lifecore-theory-assembly.zip, exact subset of original rich/[7,5] data read from GitHub da3772a1, guard JSON git blob f7ab72f312868feaca3d2681dbb82f63202bd3dd.
+- `astra_guard.py`: manually transcribed exact functions `least` / `discover` from `scripts/witness/v_gob/condition_discovery.py` at da3772a16d1d21d5eb6c7f38d3a09940afeee36b, git blob 1689d74a915e6920f57c453f0cb5a502f1f0a9a2, imports and ANSWERS added. No whole-file identity claimed.
+- Same commit Lean V1D_ChangeAlgebraAndLearning.lean blob cde727dfcd85a7934a074f7e46b38ca9ab20589d, V2_ChangeRecursionBridge.lean blob e65ab808f00da8aad8c627ea62240cd29c2f47f5. Read declarations and prior V2 body; not recompiled.
+- `research/`: original files from historical V21.20 source snapshot, V21.7/9/28–33 archives, unchanged. V20.6/7/8/9 reports and V21.7/32 code are historical reference, not newly claimed whole-policy re-execution.

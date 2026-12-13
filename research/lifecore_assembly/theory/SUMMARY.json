@@ -1,0 +1,40 @@
+{
+  "scope": "finite algebraic reduction, not a complete Lifecore",
+  "verified": {
+    "historical_graphs": 12,
+    "states": 816,
+    "historical_value_checks": 19816,
+    "small_contracts": 10000,
+    "small_value_checks": 67264,
+    "cover": 2850,
+    "compiled_program_replays": 600,
+    "marked_composition": {
+      "conditional_rows": 4750,
+      "posterior_branches": 3525
+    },
+    "paid_production": {
+      "stock_goal_pairs": 802816,
+      "production_kernels": 256
+    },
+    "native_jet": {
+      "paths": 8,
+      "steps": 96,
+      "row_checks": 1536,
+      "max_state": 2.7755575615628914e-16,
+      "max_tangent": 5.551115123125783e-16,
+      "max_macro": 6.661338147750939e-16,
+      "max_fd": 8.241585192081402e-11
+    },
+    "gob13_programs": 2424,
+    "gob13_max_forward_error": 1.3322676295501878e-14,
+    "guard_assignments": 4096,
+    "guard_covered": 2938
+  },
+  "limits": [
+    "no Lean compiler",
+    "no full V0\u201321 replay",
+    "no new living-body implementation",
+    "no physical cost comparison",
+    "not a proof of arbitrary recursive-domain computability"
+  ]
+}

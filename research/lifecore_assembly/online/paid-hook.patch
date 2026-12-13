@@ -1,0 +1,19 @@
+--- a/research/v2132_paid_continuation/paid.py
++++ b/research/v2132_paid_continuation/paid.py
+@@ -131,11 +131,16 @@
+                     benefit=loss(np.array(json.loads(f['shadow_pred'])),data[0])-first;score=.9*score+.1*benefit;credit_n+=1
+                 self.c.execute('INSERT INTO cursor VALUES(?,?,?) ON CONFLICT(source) DO UPDATE SET offset=excluded.offset,prev=excluded.prev',(q['source'],q['offset']+len(data),data[-1]))
+                 if Q.shape[1]:shadow=array(oldS);origin=t
++                # Lifecore: optional paid first-use evaluation, in the existing commit.
++                if hasattr(self,'postuse_credit'):
++                    self.postuse_credit(t,q,data,p)
++                    r,_=self.state()  # the hook may have paid from the same wallet
+                 reason='fixed'
+                 if Q.shape[1]:
+                     if q['version']==r['version']:eligible+=1
+                     if q['version']!=r['version']:reason='stale'
+                     elif m['mode']=='gated' and (eligible%LAG!=0 or score<=0):reason='gate'
++                    elif hasattr(self,'admit_edit') and not self.admit_edit(t,eligible):reason='postgate'
+                     elif r['wallet']+refund-EDIT<SAFE:reason='budget'
+                     else:
+                         candidate=np.clip(theta-RATE*np.clip(grad,-1,1),-BOUND,BOUND)

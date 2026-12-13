@@ -1,0 +1,15 @@
+﻿历史理论,来源,原问题,约化,剩余假设,证据等级,保留反例
+V0–13,V2_ChangeRecursionBridge.lean; V21.9 CROSSWALK,高阶对象、递归域、部分性,有类型合法编辑与组合；有限Map只是特例,一般递归域/统计Monad的可计算精化,源码选读;未重验,任意跨类型变化不能矩阵差
+V14–18,V21.9 CROSSWALK; EditableObservation.lean,联合标记、可及性、变化、未来读数,投影/组合/配对读数,可学的连续世界模型;合法编辑身份,继承合同;未全量复跑,相同边缘不同联合
+V19,继承账本; V-GOB_CONTINUATION,自催化、擦除、再生,共同后续域与有偿生产,有限预算自主生成、替代路径、真实后用,部分有限推导;未重跑原自催化,闭环存在不保证启动
+V20.2,oracle/jet.py; oracle/native_v200.py,固定方向仿射Jet,块Map收缩,局部生成函数和方向仍给定,实测8路径96步1536行,同值异导数
+V20.3–10,V21.9 CROSSWALK;继承账本,动态谱、价值、程序及世界作用,受保护读数与组合,动态投影、预算搜索和后用读者,合同继承未重验,固定Jet不可恢复任意编辑
+V21.0/5/9,"oracle/worlds.py,value.py,contract.py",精确商、Bellman、安全恢复,Map投影、Kernel.wp与pull,公开递推图、目标、正支持风险,12图816状态19816值;10000小合同67264值,小TV大安全差
+V21.2,oracle/recovery.py,公共主动恢复,同一Kernel.wp反求每个公共分支,有限菜单预算、包络,2850预算判定;600入口树重放,两两可行整体不可行
+V21.4,oracle/measure.py,联合过滤/条件复合,同一Map.push/then与合法行wp,正质量、实际回执语义,4750条件复合行;3525后验分支,零质量不能作安全
+V21.7–28,V21.9 CROSSWALK;继承账本,有偿精化、谱凝结、共同经济,预算状态上的适用域,真实有限搜索成本、在线生长,仅约化合同;未重验,补给抹平历史省钱
+V21.29–35,common-material README; V21.9合同,持存、冻结信用与再生,有限Map与共同作用域只覆盖部分,事务、票据、实际版本、真实首用,未迁入新内核,重复证据和历史反事实
+GOB13,oracle/gob13/tree_witness.py; effects.py,共享后向效应,Map.pull,模型与菜单由旧档给定,2424公开程序;12先验,隐藏分支选最优非法
+Astra production,oracle/astra/production.py; GeneratedContinuation.lean,单调有偿生成反求,同一正核wp,固定生产语法/资源单调,256核802816库存目标判定,产物不能启动自身
+Astra condition,da3772a1 ConditionDiscovery; gob_guard_extract.json,读数反证和条件放宽,坏集合投影;共同域包含,完整分离器及原守卫认证,真实14条规则4096读数重查;非整流复跑,联合支撑不能边缘化
+Lifecore,本轮,可自我生成、编辑、再生的质料,有限代数仅部分基础,高阶在线生成/物理预算/真实语言生活,开放;未建成,统一容器不等于生成机制统一

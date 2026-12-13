@@ -1,0 +1,17 @@
+{
+  "totals": {
+    "gate_checks": 288,
+    "feedback_blocks": 34,
+    "flows": 12,
+    "receipts": 384,
+    "reopens": 192,
+    "duplicates": 384,
+    "paid_observed": 57,
+    "full_conditions": 402,
+    "retained_conditions": 210,
+    "parent_compositions": 524,
+    "stale_checks": 96,
+    "same_world_pairs": 4
+  },
+  "max_gain_error": 2.6645352591003757e-15
+}
