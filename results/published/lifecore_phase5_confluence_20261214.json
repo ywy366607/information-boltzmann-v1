@@ -1,0 +1,516 @@
+{
+  "schema": 1,
+  "seconds": 30.5627,
+  "revision": "6fd9ca7931a2ca28a81a969dc65b9d6f03f44202",
+  "archives": {
+    "archives/Lifecore-theory-assembly.zip": "4b2afde127be945d9e6bf7cb7e57eea98b1a87b21339aca347966176285af9f1",
+    "archives/Lifecore-temporal-assembly.zip": "d1280ca5aec58da01bf0bc2d0a8b0c32c3acdebb1a5b9afcbaf64562dfdbb50b",
+    "archives/Lifecore-threeway-assembly.zip": "7125fff9b676d8c49509f1f194c88ae196f3826e8a9b305728f26fb75650c675",
+    "archives/Lifecore-online-assembly.zip": "bb15f169be99b91f962347a10e6b369afc529a129ddabf955d67a1d9ee2aa21f"
+  },
+  "section_a_contracts": {
+    "preexecution_zero_escrow": {
+      "emit_calls": 0,
+      "spent": 0,
+      "fee": 0
+    },
+    "preexecution_partial_abort": {
+      "aborted": true,
+      "spent": 5,
+      "billed_fee": 1
+    },
+    "lc14_value_shift_counterexample": {
+      "old_interval": [
+        250,
+        750
+      ],
+      "new_at_250_action": "skip",
+      "cross_version_merge_blocked": true,
+      "revalidated_under_new": false,
+      "refuted_endpoints": [
+        750
+      ]
+    },
+    "lc17_product_inheritance": {
+      "certified_rules": {
+        "0": [
+          1,
+          -1,
+          0
+        ]
+      },
+      "certify_checks": 108,
+      "certify_poly_proofs": 3,
+      "certify_meter_units": 41,
+      "packet_compose_products_cold": 80,
+      "packet_compose_products_certified": 56,
+      "apply_products_cold": 5,
+      "apply_products_certified": 4,
+      "encoded_bytes_cold": 6145,
+      "encoded_bytes_certified": 5129
+    },
+    "lc15_clash_hotstart": {
+      "cold_discover_units": 6,
+      "hotstart_discover_units": 3,
+      "guards_identical": true
+    }
+  },
+  "section_bc_lc16_lc17": {
+    "lc16_world_shift_runs": [
+      {
+        "arm": "fixed_8b",
+        "grant": 320,
+        "rounds": 24,
+        "cost": 2230,
+        "costs": {
+          "interaction": 1319,
+          "edit": 23,
+          "use": 824,
+          "archive": 64
+        },
+        "wallet": 3818,
+        "minimum_wallet": 3818,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.416694,
+        "total_bytes_received": 192,
+        "cost_per_block": 92.917,
+        "metered_units": 0,
+        "compose_products": 1920,
+        "apply_products": 120,
+        "total_products": 2040,
+        "encoded_bytes": 147480,
+        "rule_active_steps": 0,
+        "rule_inactive_steps": 24,
+        "phase_mean_blocks": {
+          "p1": 1.0,
+          "p2": 1.0,
+          "p3": 1.0
+        },
+        "phase_mean_belief": {
+          "p1": 500.0,
+          "p2": 500.0,
+          "p3": 500.0
+        },
+        "shift_b_adapt_rounds": 1,
+        "shift_c_recover_rounds": null,
+        "interface_continuations": 0,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      },
+      {
+        "arm": "fixed_belief_950",
+        "grant": 320,
+        "rounds": 24,
+        "cost": 4937,
+        "costs": {
+          "iface-plan": 24,
+          "interaction": 2855,
+          "edit": 23,
+          "post-scan": 62,
+          "post-build": 61,
+          "use": 1848,
+          "archive": 64
+        },
+        "wallet": 3327,
+        "minimum_wallet": 3327,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.386825,
+        "total_bytes_received": 448,
+        "cost_per_block": 88.161,
+        "metered_units": 219,
+        "compose_products": 4480,
+        "apply_products": 120,
+        "total_products": 4600,
+        "encoded_bytes": 147480,
+        "rule_active_steps": 0,
+        "rule_inactive_steps": 24,
+        "phase_mean_blocks": {
+          "p1": 3.0,
+          "p2": 3.0,
+          "p3": 3.0
+        },
+        "phase_mean_belief": {
+          "p1": 950.0,
+          "p2": 950.0,
+          "p3": 950.0
+        },
+        "shift_b_adapt_rounds": null,
+        "shift_c_recover_rounds": 1,
+        "interface_continuations": 0,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      },
+      {
+        "arm": "adaptive_cut",
+        "grant": 320,
+        "rounds": 24,
+        "cost": 4641,
+        "costs": {
+          "iface-plan": 24,
+          "interaction": 2663,
+          "plan-cert": 24,
+          "edit": 23,
+          "post-scan": 62,
+          "post-build": 61,
+          "use": 1720,
+          "archive": 64
+        },
+        "wallet": 3326,
+        "minimum_wallet": 3326,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.505887,
+        "total_bytes_received": 416,
+        "cost_per_block": 89.25,
+        "metered_units": 267,
+        "compose_products": 4160,
+        "apply_products": 120,
+        "total_products": 4280,
+        "encoded_bytes": 147480,
+        "rule_active_steps": 0,
+        "rule_inactive_steps": 24,
+        "phase_mean_blocks": {
+          "p1": 3.0,
+          "p2": 1.5,
+          "p3": 2.5
+        },
+        "phase_mean_belief": {
+          "p1": 880.6,
+          "p2": 243.1,
+          "p3": 663.9
+        },
+        "shift_b_adapt_rounds": 2,
+        "shift_c_recover_rounds": 3,
+        "interface_continuations": 0,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      },
+      {
+        "arm": "adaptive_unified",
+        "grant": 320,
+        "rounds": 24,
+        "cost": 4678,
+        "costs": {
+          "iface-plan": 7,
+          "interaction": 2663,
+          "plan-cert": 22,
+          "rel-cert": 8,
+          "edit": 22,
+          "post-scan": 62,
+          "post-build": 61,
+          "cond-compile": 49,
+          "use": 1720,
+          "archive": 64
+        },
+        "wallet": 3324,
+        "minimum_wallet": 3324,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.503475,
+        "total_bytes_received": 416,
+        "cost_per_block": 89.962,
+        "metered_units": 607,
+        "compose_products": 2984,
+        "apply_products": 97,
+        "total_products": 3081,
+        "encoded_bytes": 124112,
+        "rule_active_steps": 23,
+        "rule_inactive_steps": 1,
+        "phase_mean_blocks": {
+          "p1": 3.0,
+          "p2": 1.5,
+          "p3": 2.5
+        },
+        "phase_mean_belief": {
+          "p1": 880.6,
+          "p2": 243.1,
+          "p3": 663.9
+        },
+        "shift_b_adapt_rounds": 2,
+        "shift_c_recover_rounds": 3,
+        "interface_continuations": 2,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      },
+      {
+        "arm": "fixed_8b",
+        "grant": 190,
+        "rounds": 24,
+        "cost": 2230,
+        "costs": {
+          "interaction": 1319,
+          "edit": 23,
+          "use": 824,
+          "archive": 64
+        },
+        "wallet": 3818,
+        "minimum_wallet": 3818,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.416694,
+        "total_bytes_received": 192,
+        "cost_per_block": 92.917,
+        "metered_units": 0,
+        "compose_products": 1920,
+        "apply_products": 120,
+        "total_products": 2040,
+        "encoded_bytes": 147480,
+        "rule_active_steps": 0,
+        "rule_inactive_steps": 24,
+        "phase_mean_blocks": {
+          "p1": 1.0,
+          "p2": 1.0,
+          "p3": 1.0
+        },
+        "phase_mean_belief": {
+          "p1": 500.0,
+          "p2": 500.0,
+          "p3": 500.0
+        },
+        "shift_b_adapt_rounds": 1,
+        "shift_c_recover_rounds": null,
+        "interface_continuations": 0,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      },
+      {
+        "arm": "fixed_belief_950",
+        "grant": 190,
+        "rounds": 24,
+        "cost": 4937,
+        "costs": {
+          "iface-plan": 24,
+          "interaction": 2855,
+          "edit": 23,
+          "post-scan": 62,
+          "post-build": 61,
+          "use": 1848,
+          "archive": 64
+        },
+        "wallet": 3145,
+        "minimum_wallet": 3145,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.386825,
+        "total_bytes_received": 448,
+        "cost_per_block": 88.161,
+        "metered_units": 219,
+        "compose_products": 4480,
+        "apply_products": 120,
+        "total_products": 4600,
+        "encoded_bytes": 147480,
+        "rule_active_steps": 0,
+        "rule_inactive_steps": 24,
+        "phase_mean_blocks": {
+          "p1": 3.0,
+          "p2": 3.0,
+          "p3": 3.0
+        },
+        "phase_mean_belief": {
+          "p1": 950.0,
+          "p2": 950.0,
+          "p3": 950.0
+        },
+        "shift_b_adapt_rounds": null,
+        "shift_c_recover_rounds": 1,
+        "interface_continuations": 0,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      },
+      {
+        "arm": "adaptive_cut",
+        "grant": 190,
+        "rounds": 24,
+        "cost": 4641,
+        "costs": {
+          "iface-plan": 24,
+          "interaction": 2663,
+          "plan-cert": 24,
+          "edit": 23,
+          "post-scan": 62,
+          "post-build": 61,
+          "use": 1720,
+          "archive": 64
+        },
+        "wallet": 3326,
+        "minimum_wallet": 3326,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.505887,
+        "total_bytes_received": 416,
+        "cost_per_block": 89.25,
+        "metered_units": 267,
+        "compose_products": 4160,
+        "apply_products": 120,
+        "total_products": 4280,
+        "encoded_bytes": 147480,
+        "rule_active_steps": 0,
+        "rule_inactive_steps": 24,
+        "phase_mean_blocks": {
+          "p1": 3.0,
+          "p2": 1.5,
+          "p3": 2.5
+        },
+        "phase_mean_belief": {
+          "p1": 880.6,
+          "p2": 243.1,
+          "p3": 663.9
+        },
+        "shift_b_adapt_rounds": 2,
+        "shift_c_recover_rounds": 3,
+        "interface_continuations": 0,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      },
+      {
+        "arm": "adaptive_unified",
+        "grant": 190,
+        "rounds": 24,
+        "cost": 4678,
+        "costs": {
+          "iface-plan": 7,
+          "interaction": 2663,
+          "plan-cert": 22,
+          "rel-cert": 8,
+          "edit": 22,
+          "post-scan": 62,
+          "post-build": 61,
+          "cond-compile": 49,
+          "use": 1720,
+          "archive": 64
+        },
+        "wallet": 3324,
+        "minimum_wallet": 3324,
+        "uses_fulfilled": 4,
+        "mean_nll": 5.503475,
+        "total_bytes_received": 416,
+        "cost_per_block": 89.962,
+        "metered_units": 607,
+        "compose_products": 2984,
+        "apply_products": 97,
+        "total_products": 3081,
+        "encoded_bytes": 124112,
+        "rule_active_steps": 23,
+        "rule_inactive_steps": 1,
+        "phase_mean_blocks": {
+          "p1": 3.0,
+          "p2": 1.5,
+          "p3": 2.5
+        },
+        "phase_mean_belief": {
+          "p1": 880.6,
+          "p2": 243.1,
+          "p3": 663.9
+        },
+        "shift_b_adapt_rounds": 2,
+        "shift_c_recover_rounds": 3,
+        "interface_continuations": 2,
+        "lesion_event": null,
+        "rebuilt_rule_after_lesion": null
+      }
+    ],
+    "lc17_lesion_witness": {
+      "arm": "adaptive_unified",
+      "grant": 320,
+      "rounds": 24,
+      "cost": 4686,
+      "costs": {
+        "iface-plan": 9,
+        "interaction": 2663,
+        "plan-cert": 22,
+        "rel-cert": 14,
+        "edit": 22,
+        "post-scan": 62,
+        "post-build": 61,
+        "cond-compile": 49,
+        "use": 1720,
+        "archive": 64
+      },
+      "wallet": 3324,
+      "minimum_wallet": 3324,
+      "uses_fulfilled": 4,
+      "mean_nll": 5.503475,
+      "total_bytes_received": 416,
+      "cost_per_block": 90.115,
+      "metered_units": 664,
+      "compose_products": 3008,
+      "apply_products": 98,
+      "total_products": 3106,
+      "encoded_bytes": 125128,
+      "rule_active_steps": 22,
+      "rule_inactive_steps": 2,
+      "phase_mean_blocks": {
+        "p1": 3.0,
+        "p2": 1.5,
+        "p3": 2.5
+      },
+      "phase_mean_belief": {
+        "p1": 880.6,
+        "p2": 243.1,
+        "p3": 663.9
+      },
+      "shift_b_adapt_rounds": 2,
+      "shift_c_recover_rounds": 3,
+      "interface_continuations": 2,
+      "lesion_event": {
+        "round": 10,
+        "released": 1,
+        "had_rule": true
+      },
+      "rebuilt_rule_after_lesion": true
+    }
+  },
+  "section_d_lc22_utf8_slice": [
+    {
+      "arm": "fixed_8b",
+      "rounds": 48,
+      "resets": 0,
+      "wall_seconds": 1.7516,
+      "peak_memory_kib": 138.25,
+      "total_bytes_received": 384,
+      "uses_fulfilled": "6/6",
+      "cost": 4426,
+      "minimum_wallet": 3750,
+      "overall_nll": 5.268158,
+      "en_reader_nll": 5.046849,
+      "zh_prose_nll": 5.489466,
+      "total_matrix_products": 4080,
+      "encoded_bytes": 294960,
+      "mean_blocks_p1": 1.0,
+      "mean_blocks_p2": 1.0,
+      "mean_blocks_p3": 1.0,
+      "continuations": 0
+    },
+    {
+      "arm": "adaptive_unified",
+      "rounds": 48,
+      "resets": 0,
+      "wall_seconds": 10.6544,
+      "peak_memory_kib": 272.2,
+      "total_bytes_received": 832,
+      "uses_fulfilled": "6/6",
+      "cost": 9549,
+      "minimum_wallet": 3120,
+      "overall_nll": 5.441723,
+      "en_reader_nll": 5.306606,
+      "zh_prose_nll": 5.576839,
+      "total_matrix_products": 6089,
+      "encoded_bytes": 247208,
+      "mean_blocks_p1": 3.0,
+      "mean_blocks_p2": 1.0,
+      "mean_blocks_p3": 2.5,
+      "continuations": 4
+    }
+  ],
+  "honest_open_bounds": [
+    "LC22 runs a 48-round continuous non-resetting bilingual UTF-8 corpus slice with external fixed clock & obligation schedule; full open-ended Mother/Horizon natural dialogue remains open (`待闭合`).",
+    "Adaptive byte reading costs more total tokens than staying at minimal 8B per round because wider packets compile 16B-24B and run postuse audits, trading higher absolute cost for higher useful throughput and lower per-byte cost.",
+    "Dense/factored numerical equivalence already passed in Phase 4 (`<3e-11`); substantially distinct architecture validation (`LC23`) and recursive domain closure (`LC20`) remain open."
+  ],
+  "files": {
+    "phase5_confluence_study.py": "bac67c7f2f8b061ead3311c65c477356ab6061ea478223d590cef6c5eed1a998",
+    "metered_material.py": "01c672d507b0cf68e45895bc42ce608e1e3c220100e8226309c7eb4ff79beb32",
+    "generative_closure.py": "c5d83e9c2cb9ff779c7285a7dc024c9be8912dcd9ec9a4bb7f4ad3f808b7b835",
+    "strict_budget_partition.py": "45ad5c05f836378661faee4b36f43f90bcb80822220f9bf1e2a3c8a78fd1dc69",
+    "unified_material.py": "4409c35e26b6341ab0644b50cccb77965f73a2d33dc5fb9c285abe793d74392e",
+    "paid_program.py": "ec06c0521a2b89bd438e9306c59ba46838ebb1b311fbf7ecdf21d94177a6ae18",
+    "continuation.py": "ec91560e1ae27a66555e1d9f526c6c504d51188c2d03a9234777751f3b637bda",
+    "kernel.py": "87b2300069f2b59de85a71694ce861a6b88200dfe71d7a240eea88295ce3e774",
+    "assembly_audit.py": "9fa93d8764cf559a08a8ff470bb3d0ab8aeabe0d018e7ddedbcefc6560276a80"
+  }
+}

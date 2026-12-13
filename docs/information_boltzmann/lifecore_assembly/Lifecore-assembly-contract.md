@@ -17,9 +17,9 @@
 | 状态 | 条目数 |
 |---|---:|
 | 历史已有解法 | 3 |
-| 旧体接入已验 | 2 |
+| 旧体接入已验 | 0 |
 | 共同计算已验 | 8 |
-| 实际接入已验 | 7 |
+| 实际接入已验 | 9 |
 | 待闭合 | 4 |
 
 LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿真实 submit/fulfill 建立有偿首用读数、守卫修订与高阶生成同一闭环。候选生成、求解、分离、验证、存储、替换与再生都要计费，旧政策与合法替代路径保留。随后迁入 LC13–18 的旧体已验能力，不能再次把它们当新理论。LC04/10/11 的联合残留程序迁移应复用 Astra 原360留出流及原失败切口，不能只做另一批小守卫赋值。LC20 的一般高阶概率部分性精化与 LC24 的历史补齐按真实需要推进；LC22/23 不是已完成的生命。
@@ -78,4 +78,8 @@ Phase 3 进一步消除审阅指出的三处结构裂缝：五份 V21.35 合流�
 Phase 4 完成六份上游原件归档与全依赖原装运行核验、全操作事前预算精化，以及单一 `continuation` 生成质料合流（**LC13、LC14 升至 `实际接入已验`**）：
 1. **历史原件恢复与原装运行分离（LC24 / LC13–17）**：`V2135_UPSTREAM.sha256` 补齐 `adaptive_life`、`long_use`、`life_cut`、`relational_compiler`、`V21.34`、`V20.10` 六份原件 ZIP，9 个 V21.35 包共 `115/115` 依赖指纹零缺失，16 条 V21.35 原装单测与审计命令（46 项 unittest）100% 原样通过，并原样保留 `v2134` 跨平台 BLAS `<=4 ULP` 浮点断言差异与 `v2133/dependencies.sha256` 未随包清单文本。
 2. **全操作事前预算约束（LC19 / LC18）**：`StrictBudgetPartition` 以 `ComputeMeter` 在索引、BDD 支撑拆分、叶片求值、条件编译、守卫验证、留存与 `O(1)` 保守回退发生前强制扣减配额，消除事后 `min(escrow, fee)` 截断；中断已做功必入账、未覆盖支撑保持 `unknown` 并跨拍恢复（360 流 `121` 次部分树恢复），在全部 5 世界超越 `strict_org_cut`（`573 > 506`），并在紧资源 `scarce`（`37 > 6`）与 `expensive`（`70 > 56`）世界显著扩域（66 条流超越冷求解），同时保留丰裕世界维护开销使总计 `573 < strict_cold 622` 的重开边界。
-3. **消去三器官分化与独立学习控制器（LC13 / LC14 / LC15 / LC09 / LC10 / LC21）**：`GenerativeClosureBody` 将反事实续算、义务规划与修订准入统一为单一 `Organization(kind='continuation')` 及真实 `Material.produce` 生产事务（消除 `lambda: True` 空门控、`MIN_FLOOR_MARGIN=200`、`34`、`ORG_SLOTS=4`、`MAX_OBS=3` 及 `eligible % (2*LAG)` 盲探针）；学习准入化归为仅依赖 $H_t$ 可测信念 $b_t$ 的 `LC13/14` 公开条件树规划与严格内点 `(0, 1000)` 凸区间合并，`discover` 严格保护未知单元（`G ∩ Unknown = ∅`），四掩码 Shapley 归因消除重叠编辑双算，被阻断编辑通过非侵入影子反事实打破自我确认闭锁。20 条闭环流在 `512` 与 `256` 顺序/逆序下全部达成 `wait=0` 与 `5/5` 原义务，`sequential 512/256` NLL 降至 `5.413067 / 5.411047 < base 5.413746`，`reverse` 消除此前微退（`5.449470 == base`）。外部固定 `DEMANDS` 与真实连续语言生活仍保持 `LC21/22` 待闭合。
+3. **消去三器官分化与独立学习控制器（LC13 / LC14 / LC15 / LC09 / LC10 / LC21）**：`GenerativeClosureBody` 将反事实续算、义务规划与修订准入统一为单一 `Organization(kind='continuation')` 及真实 `Material.produce` 生产事务（消除 `lambda: True` 空门控、`MIN_FLOOR_MARGIN=200`、`34`、`ORG_SLOTS=4`、`MAX_OBS=3` 及 `eligible % (2*LAG)` 盲探针）；学习准入化归为仅依赖 $H_t$ 可测信念 $b_t$ 的 `LC13/14` 公开条件树规划与严格内点 `(0, 1000)` 凸区间合并，`discover` 严格保护未知单元（`G ∩ Unknown = ∅`），四掩码 Shapley 归因消除重叠编辑双算，被阻断编辑通过非侵入影子反事实打破自我确认闭锁。20 条闭环流中新闭合臂在 `512` 与 `256` 顺序/逆序下均达成 `wait=0` 与 `5/5` 原义务，`sequential 512/256` NLL 降至 `5.413067 / 5.411047 < base 5.413746`，`reverse` 消除此前微退（`5.449470 == base`；`180` 紧补给最低余额 `26 >= P.SAFE=16`、`wait_grants=2`）。外部固定 `DEMANDS` 与真实连续语言生活仍保持 `LC21/22` 待闭合。
+
+Phase 5 修复三项运行时前提合同并完成 `LC16`、`LC17` 迁入合流（**LC16、LC17 升至 `实际接入已验`**，至此旧体接入已验层清零）：
+1. **`ComputeMeter` 并入 `Material.produce` 与 `menu_sig` 价值版本安全（LC19 / LC14）**：`MeteredMaterial.produce_metered` 在 `emit_fn` 内部计量一切规划与 `discover` 搜索（零自由预求解，中断必入账）；`menu_sig` 绑定 `evidence_version` 与全分支有理奖励，[LifecoreRuntimePremise.lean](../../../lean/CGBAxioms/reviews/LifecoreRuntimePremise.lean) 形式化并单测验证 $Q_{\mathrm{old}}=-1 \to Q_{\mathrm{new}}=3b-2$ 反例，阻断跨价值函数误合并并重验作废 $b=750$。
+2. **真产物继承、可变读切换与连续双语 UTF-8 切片（LC17 / LC16 / LC15 / LC22）**：取消手工编码折扣；`LC17` 经 `sympy` 多项式证明驻留 `rel:native` 使总矩阵乘法下降 28%（`4,280 -> 3,081`）、载荷下降 15.8%（第 10 轮切除后自然再生）；`AdaptivePort` + `interface_plan` 在 `cap: 3 -> 1 -> 3` 下 2 轮适应紧缩、3 轮恢复 3 块读取；48 轮不重置英汉双语 UTF-8 纵切完成 `832 B`、`6/6` 义务（耗时 `10.6544 s`、峰值 `272.2 KiB`），诚实保留首字节 NLL 与绝对费用高于固定 `8B` 及开放对话尚缺边界。

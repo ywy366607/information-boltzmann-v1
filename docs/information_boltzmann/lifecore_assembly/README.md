@@ -324,7 +324,8 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 五项专门反例见证同步验证通过：
 1. **未见条件与未知保护**（`unseen_unknown_protection`）：10 个未观测单元与正单元同入保护集，`discover` 精确输出三元守卫 `[[0,1],[1,0],[2,0]]`，绝不越界封禁未见 `(contract, init)` 或反向 `d0_neg`；内点 `[300,600]` 合法合并，边界 `b=0` 跨支撑合并被拒。
 2. **非线性联合变化非加性**（`joint_edit_nonadditivity`）：20 流中实测 **58 次** $\Gamma_{12}\neq 0$（如 `body:5` 上 $\Delta_1=+0.002047,\Delta_2=+0.010624,\Delta_{12}=+0.013378,\Gamma_{12}=+0.000707$），Shapley 归因严格满足 $\widehat g_1+\widehat g_2=\Delta_{12}$。
-3. **极端紧预算保护**（`tight_budget_180`）：补给压至 `180` 时全程最低余额 `58 >= SAFE`（注：`P.SAFE=32`），`5/5` 原义务全部兑现，NLL `5.411047`。
+3. **极端紧预算保护**（`tight_budget_180`）：补给压至 `180` 时全程最低余额 `26 >= P.SAFE=16`（原始 V21.29/32 运行时安全底线为 `16`），`wait_grants=2`，`5/5` 原义务全部兑现，NLL `5.411047`。
+   （附诚实对照说明：上表 `wait=0` 与 `5/5` 均针对 `gen_closure` / `gen_closure_cut` / `dense` 新闭合臂，不包括 `old_feedback` 负对照臂；`sequential 512` 下完整臂 NLL `5.413067` 略逊于切断臂 `5.411047` 与 Phase 3 的 `5.412264`，完整代理成本约为 `base` 的 `1.69–2.90` 倍。）
 4. **世界切换与影子反事实破除自证闭锁**（`world_shift_shadow_recovery`）：在零周期盲改写（`periodic_blind_mutation_used=false`）条件下，被 `edit_policy` 门控跳过的 `history` 修订继续获得 `2` 次真实回执影子反事实核验（`edit_applied=0`）。
 5. **跨组织依赖切断与在线再生**（`cross_org_lesion_regeneration`）：持有 `RIGHT_PREFIX_STATE` 将策略编译费由冷态 `3` 降至 `1`；第 18 步强制清空全部 `7` 个在驻 `continuation` 后，身体在后续真实事务中自主有偿再生新组织，完成 `5/5` 原义务（NLL `5.412571`）。
 
@@ -336,7 +337,49 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 | LC09/10/11/12 | 实际接入已验 / 共同计算已验→保持 | 因果三元期望价值 $Q(e\mid H_t)$、未知保护 `discover`、四掩码 Shapley 联合归因及跳过项影子反事实 | `generative_closure` `files`、`LifecorePlannedClosure.lean` | 58 次非加性联合见证；10 未知单元零越界；`sequential 256` 降至 `5.411047` 且 `reverse` 零退化 | 连续非有限特征上下文与高阶联合截断 | 未来 $c_{\mathrm{use}}$ 泄漏；单编辑多回执冒充独立复制 |
 | LC16/17 | 旧体接入已验→保持 | 找回三份 V21.35 上游包及 `relational_compiler`、`V21.34`、`V20.10`，完成原装运行复验 | `V2135_UPSTREAM.sha256`、`v2135_full_rerun` `files` | 9 包 `115/115` 依赖指纹、`16/16` V21.35 命令（46 单测）全通过 | 可变读粒度与符号关系认证迁入当前 `continuation` 内核 | 原装通过冒充新核已接；固定 8 字节锁定接口 |
 | LC18/19 | 历史已有解法→保持 | `ComputeMeter` 事前约束索引/BDD/叶片/编译/守卫/留存/回退全操作；中断必入账、未覆盖保 `unknown`、部分树跨拍恢复 | `strict_budget_partition` `files`、`LifecorePlannedClosure.lean` | `escrow=0` 零计算；360 流 `121` 次跨拍恢复，全部 5 世界胜 `cut`（`573>506`），`scarce` `37>6`、`expensive` `70>56` | 丰裕短叶世界免建高维护树；并入真实 CPU/GPU 物理耗时租金 | 事后截断藏免费计算；回滚抹去已做功 |
-| LC21/24 | 待闭合→保持 | 单一 `continuation` 闭环达成 `512/256` 全 `wait=0` 与 `NLL<=base`；11 份原件 ZIP 与 5 份 Lean 零 `sorryAx` 闭合 | 三份新结果 JSON、`LifecorePlannedClosure.lean` | 86+ 项单测与 5 份 Lean `-DwarningAsError=true` 全通过；原样保留 `v2134` BLAS `<=4 ULP` 记录 | 脱离固定 `DEMANDS` 进入连续语言生活；补 `V0–13` 与 `V21.11/26` 早期源 | 自选简单考题删原责任；新码冒充旧原件 |
+| LC21/24 | 待闭合→保持 | 单一 `continuation` 闭环新闭合臂达成 `512/256` `wait=0` 与 `NLL<=base`；11 份原件 ZIP 与 5 份 Lean 零 `sorryAx` 闭合 | 三份新结果 JSON、`LifecorePlannedClosure.lean` | 86+ 项单测与 5 份 Lean `-DwarningAsError=true` 全通过；原样保留 `v2134` BLAS `<=4 ULP` 记录 | 脱离固定 `DEMANDS` 进入连续语言生活；补 `V0–13` 与 `V21.11/26` 早期源 | 自选简单考题删原责任；新码冒充旧原件 |
+
+### 运行时前提闭合、`LC16/17` 迁入与 `LC22` 双语 UTF-8 纵切
+
+[Phase 5 闭环内核](../../../scripts/witness/lifecore_kernel/metered_material.py) · [Phase 5 综合实证](../../../scripts/witness/lifecore_kernel/phase5_confluence_study.py) · [Phase 5 结果 JSON](../../../results/published/lifecore_phase5_confluence_20261214.json) · [五条 Lean 运行时前提定理](../../../lean/CGBAxioms/reviews/LifecoreRuntimePremise.lean) · [Phase 5 合同与反例单测](../../../tests/test_lifecore_phase5_runtime.py)
+
+本轮先关闭 `2c98e84a` 源码审阅指出的三项共同质料合同缺口，随后直接迁入唯一尚留的 `LC16` 与 `LC17` 两块旧体已验能力，并以 48 轮不重置的双语 UTF-8 连续流开启 `LC22` 入口实测：
+
+1. **消除「先计算，后准入」（`LC19 + LC15`）**：[MeteredMaterial](../../../scripts/witness/lifecore_kernel/metered_material.py) 将 `ComputeMeter` 嵌入 `produce_metered` 事务内部，把 `certify_public_tree_metered`、细胞统计、未知保护 `discover_metered_with_clash_hotstart` 及 `sympy` 多项式证明全部移入 `emit_fn(meter)`。`escrow=0` 时调用次数 `0`、消耗 `0`；`max_escrow=1`（`8u`）中途耗时 `5u` 触发 `BudgetExhausted` 后仍按 `ceil(5/8)=1` 实时入账（绝不抹除已执行计算）。
+2. **修复 `LC14` 跨价值函数误合并（`LC14 + LC10`）**：每张延续证书的 `menu_sig` 现完整绑定 `evidence_version` 与全部合法动作的分枝有理数奖励向量 `value_vector`。在审阅给出的真实反例 $Q_{\mathrm{old}}(b)=-1$ vs $Q_{\mathrm{new}}(b)=3b-2$ 上：尽管两者在 $b=250$ 同选 `skip` 且树形、资源要求相同，但 `merge_value_safe_region` 拒绝跨版本合并，`revalidate_region_under_new_value` 重验端点并准确捕捉到 $b=750$ 处翻转（`apply` 净得 $+0.25 > 0$），同时由 [LifecoreRuntimePremise.lean](../../../lean/CGBAxioms/reviews/LifecoreRuntimePremise.lean) 形式化证明反例与同 `menu_sig` 保序条件。
+3. **取消手工编制折扣，改由真实产物继承减功降费（`LC17 + LC15 + LC20`）**：删除了此前的固定 `3 -> 1` 价格折扣。当 `Material` 经 `sympy` 多项式环证明并驻留 `rel:native`（认证 $\mathrm{d}A_\alpha=(1-a)A$，同时拒绝不闭合的 `block=1` 与 `direction=1`）时，下游包收缩从每字节 `10` 次 `(H,D,D)` 矩阵乘法实际降至 `7` 次（8 字节包 `80 -> 56`）、应用由 `5` 降至 `4`、单包字节由 `6,145` 降至 `5,129`（`-16.5%`）；增量 `discover` 复用上游 `rejected_clashes` 将计算单元从 `6u` 降至 `3u`（`guards_identical=true`）。
+4. **`LC16` 可变读粒度、变化界面与真实世界切换恢复**：`AdaptivePort`（`cap ∈ {1, 3}`）与 `MeteredContinuationBody.choose_read_blocks`（`blocks ∈ {1, 2, 3}`，不再锁死 8 字节）共享 `interface_plan` 与 `HAZARD=0.065` 公开后验过滤，在 24 轮世界切换流（`cap: 3 -> 1 -> 3`）下对比 4 臂（两档补给 `320 / 190`）：
+
+| 补给与策略臂 | 实收字节 | 总费用（`iface-plan`） | 实际矩阵乘法（`compose / apply`） | 三阶段平均块数（`p1 / p2 / p3`） | 适应 `p2` / 恢复 `p3` 轮数 | 4/4 原义务 |
+|---|---:|---:|---:|---|---:|---:|
+| `320` `fixed_8b` | 192 | 2,230（0） | 2,040（1,920 / 120） | `1.0 / 1.0 / 1.0` | `1 / —` | 4 |
+| `320` `fixed_belief_950` | 448 | 4,937（24） | 4,600（4,480 / 120） | `3.0 / 3.0 / 3.0` | `— / 1`（盲问3块） | 4 |
+| `320` `adaptive_cut` | 416 | 4,641（24） | 4,280（4,160 / 120） | `3.0 / 1.5 / 2.5` | `2 / 3` | 4 |
+| `320` `adaptive_unified` | **416** | 4,678（**7**） | **3,081**（**2,984 / 97**） | **`3.0 / 1.5 / 2.5`** | **`2 / 3`** | **4** |
+| `190` `adaptive_unified` | **416** | 4,678（**7**） | **3,081**（**2,984 / 97**） | **`3.0 / 1.5 / 2.5`** | **`2 / 3`** | **4** |
+
+`adaptive_unified` 在界膜从 `cap=3` 突缩至 `cap=1` 后 **2 轮**即降为单块（`phase_mean_belief: 880.6 -> 243.1`），`cap=3` 恢复后 **3 轮**自主重新试探并恢复 3 块读取（`663.9`）；复用 `interface_plan` 将 `iface-plan` 规划费从 `24` 压至 `7`，并通过共享 `relation_rule` 将总矩阵乘法从 `4,280` 压至 `3,081`（`-28.0%`）、序列化状态载荷从 `147,480 B` 压至 `124,112 B`（`-15.8%`）。第 10 轮强制切除 `rel:native` 后先自然退回 `70+` 乘法的稠密收缩（不损坏 `S/J/wallet`），紧接着在下一实收包重新有偿认证恢复（`rebuilt_rule_after_lesion=true`）。
+
+5. **`LC22` 首段连续不重置双语 UTF-8 纵切与诚实开放边界**：将同一 `adaptive_unified` 身体连续 48 轮直接接入真实英语早教流（`data/cgb_early_english_reader_20261204/early_reader.bin`）与中文散文多字节 UTF-8 流（`data/cgb_chinese_gentle_prose_20261126/validation.bin`），中段加入 `cap=1` 界面收紧与 6 次 `Use` 义务：
+
+| 双语 48 轮不重置切片（`resets=0`） | `fixed_8b` | `adaptive_unified` |
+|---|---:|---:|
+| 实收有效字节 | 384 B | **832 B（2.17×）** |
+| 6/6 原义务兑现 / `quick_check` | 6/6 / `ok` | **6/6 / `ok`** |
+| 三阶段平均块数（`p1 / p2 / p3`） | `1.0 / 1.0 / 1.0` | `3.0 / 1.0 / 2.5` |
+| 实际矩阵乘法 / 每字节乘法 | 4,080 / 10.625 | 6,089 / **7.319（-31.1%）** |
+| 序列化载荷字节 | 294,960 B | **247,208 B（-16.2%）** |
+| 首字节前向 NLL（总 / 英 / 中） | **5.268158**（5.046849 / 5.489466） | 5.441723（5.306606 / 5.576839） |
+| 代理总费 / 实测耗时 / 峰值内存 | 4,426 / 1.7516 s / 138.25 KiB | 9,549 / 10.6544 s / 272.20 KiB |
+
+如实保留两项负结果与开放边界：**（一）** 读取更大有效字节（`832 B vs 384 B`）使代理总成本与物理耗时更高（`9,549 vs 4,426`、`10.65s vs 1.75s`），且更快推进到后段更难的中英文文本使首字节均损高于停留在前 384B 的 `fixed_8b`；**（二）** 48 轮仍由外部时钟触发固定义务，故 `LC22` 保持 `待闭合`，尚待自然妈妈/视界开放对话检验。
+
+| ID | 原状态→新状态 | 实际替换 | 原件/哈希 | 通过/失败 | 尚缺 | 重开反例 |
+|---|---|---|---|---|---|---|
+| LC16 | 旧体接入已验→**实际接入已验** | `AdaptivePort` + `choose_read_blocks` + `HAZARD=0.065` 滤子与 `interface_plan` 迁入共同 `continuation` 内核，解除固定 8B 锁死 | `lifecore_phase5_confluence_20261214.json`、`LifecoreRuntimePremise.lean` | 24 轮 `3->1->3` 切换：2 轮适应紧缩、3 轮恢复 3 块；`iface-plan` `24->7` 且 `4/4` 义务全通过 | 多源异步不等步长并发竞态调度 | 固定8B退化；短读错识或未恢复 |
+| LC17 | 旧体接入已验→**实际接入已验** | `sympy` 多项式符号认证 `rel:native` 与标量闭合收缩迁入同一 `Material`，消去手写价格折扣 | `lifecore_phase5_confluence_20261214.json`、`LifecoreRuntimePremise.lean` | 实际矩阵乘法 `80->56` / `3081 vs 4280`（`-28%`）、字节 `-16.5%`，第 10 轮切除后自然再生 | 从连续学习率变化自身发现新符号律替代离散分类 | 未经多项式证明误认标量；手工折扣冒充减算 |
+| LC14/15/19 | 实际接入已验 / 历史已有解法→保持 | `MeteredMaterial` 将 `ComputeMeter` 嵌进 `produce_metered`；`menu_sig` 绑定 `evidence_version+value_vector` | `phase5_confluence_study` `files`、`LifecoreRuntimePremise.lean` | `escrow=0` 零执行、`5u` 中断扣 `1`；阻断 `Q_old=-1 -> Q_new=3b-2` 越界合并并捕捉 `b=750` 翻转；`discover` 复用反例 `6u->3u` | 真实物理 CPU/GPU 耗时租金统一与丰裕世界建树抑制 | 收费前免费求解；跨版本假合并 |
+| LC22/24 | 待闭合→保持 | 同一身体 48 轮不重置连续读取 `early_reader.bin` + 中文 `validation.bin`；6 份 Lean 文件全过 | `test_lifecore_phase5_runtime.py`、`LifecoreRuntimePremise.lean` | 实收 `832B`、`6/6` 义务、`prods/B` 降 `31.1%`；**91 项联合单测**与 6 份 Lean 零 `sorryAx` 全通过 | 开放妈妈/视界连续自然对话与 `V0-13` 早期缺件 | `adaptive_unified` 首字节 NLL 与绝对耗时高于固定 8B |
 
 ## 复验入口
 
@@ -357,12 +400,14 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.closed_loop_study scratch/c
 python -B -X utf8 -m scripts.witness.lifecore_kernel.wallet_partition_study scratch/wallet-partition-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.strict_budget_partition scratch/strict-budget-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.generative_closure_study scratch/generative-closure-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.phase5_confluence_study scratch/phase5-recheck.json
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
-python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py $tests
+python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py $tests
 Set-Location -LiteralPath lean/CGBAxioms
 lake env lean -DwarningAsError=true reviews/LifecoreUnifiedReduction.lean
 lake env lean -DwarningAsError=true reviews/LifecorePaidProgram.lean
 lake env lean -DwarningAsError=true reviews/LifecoreOnlineCondition.lean
 lake env lean -DwarningAsError=true reviews/LifecoreMaterialClosure.lean
 lake env lean -DwarningAsError=true reviews/LifecorePlannedClosure.lean
+lake env lean -DwarningAsError=true reviews/LifecoreRuntimePremise.lean
 ```
