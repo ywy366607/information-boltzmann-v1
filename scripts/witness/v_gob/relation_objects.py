@@ -7,12 +7,13 @@ import sys
 from .purpose import Purpose, Sites, Uses, archive, module, port, seeds, Selector
 
 
-def partition(events,mode='learn'):
+def partitions(events,mode='learn'):
     # Events: fresh handle, public mount, ordered parent handles (empty for seeds).
     # Restricted growth strings enumerate partitions up to renaming within a mount.
     def visit(j,labels,rules,counts,limit):
         if j==len(events):
-            return labels,rules
+            yield labels,rules
+            return
         handle,slot,inputs = events[j]
         pair = tuple(labels[x] for x in inputs)
         if mode=='mount':
@@ -27,14 +28,19 @@ def partition(events,mode='learn'):
         for z in choices:
             nxt = counts.copy()
             nxt[slot] = max(nxt[slot],z//3+1)
-            found = visit(j+1,{**labels,handle:z}, {**rules,pair:z} if pair else rules,nxt,limit)
-            if found:
-                return found
+            yield from visit(j+1,{**labels,handle:z}, {**rules,pair:z} if pair else rules,nxt,limit)
     for limit in range(len({s for _,s,_ in events}),len(events)+1):
         result = visit(0,{},{},[0]*3,limit)
-        if result:
-            return result
+        first = next(result,None)
+        if first is not None:
+            yield first
+            yield from result
+            return
     raise ValueError('identical histories produced incompatible observations')
+
+
+def partition(events,mode='learn'):
+    return next(partitions(events,mode))
 
 
 def environment(seed,law,initial):

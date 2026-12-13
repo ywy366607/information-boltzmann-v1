@@ -80,7 +80,7 @@ class Purpose(Discovery):
             self.tables[key] = known(book,self.mode)
         return self.tables[key]
 
-    def value(self,items,cash,make,g,cue,table):
+    def value(self,items,cash,make,g,cue,table,offers=None):
         p,C = self.p,self.p.C
         mask = sum(1<<i for i in items)
         fee,ops = self.uses.answer(mask,cash,g,cue,make)
@@ -100,6 +100,8 @@ class Purpose(Discovery):
                 later += self.uses.future(
                     sum(1<<i for i in present),next_cash,sum(1<<i for i in repair))
             score = (int(bool(ops)),int(len(keep)>=2),later,-fee-rent-make*p.gate)
+            if offers is not None:
+                offers[keep] = score
             if best is None or score>best[0]:
                 best = score,ops,keep
         return best

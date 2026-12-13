@@ -1,0 +1,770 @@
+{
+  "counts": {
+    "streams": 360,
+    "steps": 17280,
+    "paid": 767,
+    "paid_answer": 339,
+    "fallback_after_cut": 879,
+    "fallback_before_cut": 805,
+    "active_late": 112,
+    "active_t0": 231,
+    "active_closed": 426,
+    "active_closed_late": 2,
+    "active_closed_after_start": 228,
+    "active_closed_t0": 198,
+    "produced_then_used": 178,
+    "produced_then_parent": 265,
+    "changed_prediction": 4,
+    "closed": 15957,
+    "new": 74,
+    "new_both_seen": 39,
+    "new_work": 74,
+    "new_active": 74,
+    "new_active_answer": 71,
+    "new_active_both_seen": 39,
+    "new_active_answer_both_seen": 39,
+    "new_active_used": 43,
+    "new_active_after_start": 70,
+    "new_complete_origins": 39,
+    "new_with_prior_head": 74,
+    "different_readout": 32,
+    "different_keep": 25,
+    "same_receipt": 9,
+    "different_keep_same_receipt": 2
+  },
+  "examples": {
+    "two_donors": {
+      "world": "rich",
+      "seed": 27208,
+      "law": "dihedral",
+      "start": 2,
+      "t": 8,
+      "action": {
+        "t": 8,
+        "entry": -1,
+        "post_hits": 1,
+        "old_hits": 1,
+        "post_misses": 0,
+        "from_preview": 1,
+        "composed": false,
+        "pre_reopen": 0,
+        "foreign_post": 1,
+        "changed_task": true,
+        "reopen": false,
+        "closed": true,
+        "parents": [
+          0,
+          7
+        ],
+        "receipt": 1,
+        "before": 1,
+        "after": 1,
+        "keep": [
+          1,
+          2
+        ],
+        "writes": [
+          [
+            8,
+            [
+              1,
+              2,
+              4
+            ]
+          ],
+          [
+            8,
+            [
+              1,
+              1,
+              6
+            ]
+          ]
+        ],
+        "g": 7,
+        "cue": 4,
+        "ops": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            2,
+            0
+          ],
+          [
+            1,
+            2,
+            4
+          ],
+          [
+            1,
+            1,
+            6
+          ]
+        ],
+        "wallet": 1,
+        "answer": 1,
+        "cost": 11,
+        "forecast": [
+          [
+            null,
+            1
+          ]
+        ]
+      },
+      "head_origin": {
+        "world": "rich",
+        "seed": 27200,
+        "law": "dihedral",
+        "start": 2,
+        "t": 8
+      },
+      "tail_origin": {
+        "world": "rich",
+        "seed": 27206,
+        "law": "dihedral",
+        "start": 0,
+        "t": 5
+      },
+      "new_links": [
+        [
+          89,
+          266
+        ]
+      ],
+      "cut_at_post": 1,
+      "prior_keep": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "same_receipt_keep": []
+    },
+    "other_new": {
+      "world": "rich",
+      "seed": 27208,
+      "law": "unstructured",
+      "start": 2,
+      "t": 1,
+      "action": {
+        "t": 1,
+        "entry": -1,
+        "post_hits": 1,
+        "old_hits": 1,
+        "post_misses": 0,
+        "from_preview": 1,
+        "composed": false,
+        "pre_reopen": 0,
+        "foreign_post": 1,
+        "changed_task": false,
+        "reopen": true,
+        "closed": true,
+        "parents": [
+          0,
+          -1
+        ],
+        "receipt": 2,
+        "before": 1,
+        "after": 1,
+        "keep": [
+          0,
+          1,
+          2
+        ],
+        "writes": [
+          [
+            -1,
+            [
+              0,
+              2,
+              4
+            ]
+          ],
+          [
+            0,
+            [
+              1,
+              1,
+              6
+            ]
+          ]
+        ],
+        "g": 7,
+        "cue": 1,
+        "ops": [
+          [
+            0,
+            2,
+            4
+          ],
+          [
+            1,
+            6,
+            0
+          ],
+          [
+            1,
+            1,
+            6
+          ]
+        ],
+        "wallet": 1,
+        "answer": 0,
+        "cost": 11,
+        "forecast": [
+          [
+            null,
+            1
+          ]
+        ]
+      },
+      "head_origin": {
+        "world": "rich",
+        "seed": 27203,
+        "law": "unstructured",
+        "start": 2,
+        "t": 1
+      },
+      "tail_origin": null,
+      "new_links": [
+        [
+          177,
+          134
+        ]
+      ],
+      "cut_at_post": 1,
+      "prior_keep": [
+        [
+          0,
+          1
+        ]
+      ],
+      "same_receipt_keep": []
+    },
+    "different_keep_1": {
+      "old": {
+        "world": "rich",
+        "seed": 27204,
+        "law": "cyclic",
+        "start": 0,
+        "t": 7,
+        "action": {
+          "t": 7,
+          "entry": -1,
+          "post_hits": 1,
+          "old_hits": 1,
+          "post_misses": 0,
+          "from_preview": 0,
+          "composed": false,
+          "pre_reopen": 0,
+          "foreign_post": 1,
+          "changed_task": false,
+          "reopen": false,
+          "closed": true,
+          "parents": [
+            6,
+            0
+          ],
+          "receipt": 1,
+          "before": 1,
+          "after": 1,
+          "keep": [
+            1,
+            2
+          ],
+          "writes": [
+            [
+              0,
+              [
+                0,
+                2,
+                4
+              ]
+            ],
+            [
+              0,
+              [
+                0,
+                1,
+                6
+              ]
+            ]
+          ],
+          "g": 7,
+          "cue": 0,
+          "ops": [
+            [
+              0,
+              2,
+              4
+            ],
+            [
+              0,
+              1,
+              6
+            ],
+            [
+              1,
+              7,
+              0
+            ]
+          ],
+          "wallet": 1,
+          "answer": 0,
+          "cost": 10,
+          "forecast": [
+            [
+              null,
+              1
+            ]
+          ]
+        }
+      },
+      "current": {
+        "world": "rich",
+        "seed": 27213,
+        "law": "cyclic",
+        "start": 1,
+        "t": 3,
+        "action": {
+          "t": 3,
+          "entry": -1,
+          "post_hits": 1,
+          "old_hits": 1,
+          "post_misses": 0,
+          "from_preview": 1,
+          "composed": false,
+          "pre_reopen": 0,
+          "foreign_post": 1,
+          "changed_task": false,
+          "reopen": true,
+          "closed": true,
+          "parents": [
+            1,
+            -1
+          ],
+          "receipt": 1,
+          "before": 1,
+          "after": 1,
+          "keep": [
+            0,
+            2
+          ],
+          "writes": [
+            [
+              -1,
+              [
+                0,
+                2,
+                4
+              ]
+            ],
+            [
+              -1,
+              [
+                0,
+                1,
+                6
+              ]
+            ]
+          ],
+          "g": 7,
+          "cue": 0,
+          "ops": [
+            [
+              0,
+              2,
+              4
+            ],
+            [
+              0,
+              1,
+              6
+            ],
+            [
+              1,
+              7,
+              0
+            ]
+          ],
+          "wallet": 1,
+          "answer": 0,
+          "cost": 10,
+          "forecast": [
+            [
+              null,
+              1
+            ]
+          ]
+        }
+      },
+      "old_keeps": [
+        [
+          1,
+          2
+        ]
+      ],
+      "new_links": [
+        [
+          108,
+          41
+        ]
+      ],
+      "both": false
+    },
+    "different_keep_2": {
+      "old": {
+        "world": "switch",
+        "seed": 27204,
+        "law": "cyclic",
+        "start": 0,
+        "t": 7,
+        "action": {
+          "t": 7,
+          "entry": -1,
+          "post_hits": 1,
+          "old_hits": 1,
+          "post_misses": 0,
+          "from_preview": 0,
+          "composed": false,
+          "pre_reopen": 0,
+          "foreign_post": 1,
+          "changed_task": false,
+          "reopen": false,
+          "closed": true,
+          "parents": [
+            6,
+            0
+          ],
+          "receipt": 1,
+          "before": 1,
+          "after": 1,
+          "keep": [
+            1,
+            2
+          ],
+          "writes": [
+            [
+              0,
+              [
+                0,
+                2,
+                4
+              ]
+            ],
+            [
+              0,
+              [
+                0,
+                1,
+                6
+              ]
+            ]
+          ],
+          "g": 7,
+          "cue": 0,
+          "ops": [
+            [
+              0,
+              2,
+              4
+            ],
+            [
+              0,
+              1,
+              6
+            ],
+            [
+              1,
+              7,
+              0
+            ]
+          ],
+          "wallet": 1,
+          "answer": 0,
+          "cost": 10,
+          "forecast": [
+            [
+              null,
+              1
+            ]
+          ]
+        }
+      },
+      "current": {
+        "world": "switch",
+        "seed": 27213,
+        "law": "cyclic",
+        "start": 1,
+        "t": 3,
+        "action": {
+          "t": 3,
+          "entry": -1,
+          "post_hits": 1,
+          "old_hits": 1,
+          "post_misses": 0,
+          "from_preview": 1,
+          "composed": false,
+          "pre_reopen": 0,
+          "foreign_post": 1,
+          "changed_task": false,
+          "reopen": true,
+          "closed": true,
+          "parents": [
+            1,
+            -1
+          ],
+          "receipt": 1,
+          "before": 1,
+          "after": 1,
+          "keep": [
+            0,
+            2
+          ],
+          "writes": [
+            [
+              -1,
+              [
+                0,
+                2,
+                4
+              ]
+            ],
+            [
+              -1,
+              [
+                0,
+                1,
+                6
+              ]
+            ]
+          ],
+          "g": 7,
+          "cue": 0,
+          "ops": [
+            [
+              0,
+              2,
+              4
+            ],
+            [
+              0,
+              1,
+              6
+            ],
+            [
+              1,
+              7,
+              0
+            ]
+          ],
+          "wallet": 1,
+          "answer": 0,
+          "cost": 10,
+          "forecast": [
+            [
+              null,
+              1
+            ]
+          ]
+        }
+      },
+      "old_keeps": [
+        [
+          1,
+          2
+        ]
+      ],
+      "new_links": [
+        [
+          109,
+          43
+        ]
+      ],
+      "both": false
+    }
+  },
+  "worlds": {
+    "rich": {
+      "streams": 72,
+      "steps": 3456,
+      "paid": 150,
+      "paid_answer": 94,
+      "fallback_after_cut": 141,
+      "fallback_before_cut": 124,
+      "active_late": 10,
+      "active_t0": 51,
+      "active_closed": 96,
+      "active_closed_late": 0,
+      "active_closed_after_start": 54,
+      "active_closed_t0": 42,
+      "produced_then_used": 43,
+      "produced_then_parent": 58,
+      "changed_prediction": 0,
+      "closed": 3221,
+      "new": 17,
+      "new_both_seen": 8,
+      "new_work": 17,
+      "new_active": 17,
+      "new_active_answer": 16,
+      "new_active_both_seen": 8,
+      "new_active_answer_both_seen": 8,
+      "new_active_used": 5,
+      "new_active_after_start": 17,
+      "new_complete_origins": 8,
+      "new_with_prior_head": 17,
+      "different_readout": 9,
+      "different_keep": 6,
+      "same_receipt": 2,
+      "different_keep_same_receipt": 1,
+      "observed_pairs": 246
+    },
+    "scarce": {
+      "streams": 72,
+      "steps": 3456,
+      "paid": 56,
+      "paid_answer": 10,
+      "fallback_after_cut": 82,
+      "fallback_before_cut": 81,
+      "active_late": 0,
+      "active_t0": 21,
+      "closed": 3353,
+      "active_closed": 30,
+      "active_closed_late": 0,
+      "active_closed_after_start": 12,
+      "active_closed_t0": 18,
+      "produced_then_used": 10,
+      "produced_then_parent": 8,
+      "changed_prediction": 0,
+      "new": 1,
+      "new_both_seen": 0,
+      "new_work": 1,
+      "new_active": 1,
+      "new_active_answer": 0,
+      "new_active_both_seen": 0,
+      "new_active_answer_both_seen": 0,
+      "new_active_used": 0,
+      "new_active_after_start": 1,
+      "new_complete_origins": 0,
+      "new_with_prior_head": 1,
+      "different_readout": 1,
+      "different_keep": 1,
+      "same_receipt": 0,
+      "different_keep_same_receipt": 0,
+      "observed_pairs": 66
+    },
+    "switch": {
+      "streams": 72,
+      "steps": 3456,
+      "paid": 171,
+      "paid_answer": 92,
+      "fallback_after_cut": 192,
+      "fallback_before_cut": 177,
+      "active_late": 19,
+      "active_t0": 51,
+      "active_closed": 92,
+      "active_closed_late": 1,
+      "active_closed_after_start": 50,
+      "active_closed_t0": 42,
+      "produced_then_used": 43,
+      "produced_then_parent": 55,
+      "changed_prediction": 0,
+      "closed": 3169,
+      "new": 15,
+      "new_both_seen": 9,
+      "new_work": 15,
+      "new_active": 15,
+      "new_active_answer": 15,
+      "new_active_both_seen": 9,
+      "new_active_answer_both_seen": 9,
+      "new_active_used": 7,
+      "new_active_after_start": 15,
+      "new_complete_origins": 9,
+      "new_with_prior_head": 15,
+      "different_readout": 10,
+      "different_keep": 7,
+      "same_receipt": 2,
+      "different_keep_same_receipt": 1,
+      "observed_pairs": 250
+    },
+    "uniform": {
+      "streams": 72,
+      "steps": 3456,
+      "paid": 313,
+      "paid_answer": 143,
+      "fallback_after_cut": 367,
+      "fallback_before_cut": 327,
+      "active_late": 83,
+      "active_t0": 63,
+      "active_closed": 143,
+      "active_closed_late": 1,
+      "active_closed_after_start": 89,
+      "active_closed_t0": 54,
+      "produced_then_used": 82,
+      "produced_then_parent": 116,
+      "changed_prediction": 4,
+      "closed": 2886,
+      "new": 40,
+      "new_both_seen": 22,
+      "new_work": 40,
+      "new_active": 40,
+      "new_active_answer": 40,
+      "new_active_both_seen": 22,
+      "new_active_answer_both_seen": 22,
+      "new_active_used": 31,
+      "new_active_after_start": 36,
+      "new_complete_origins": 22,
+      "new_with_prior_head": 40,
+      "different_readout": 12,
+      "different_keep": 11,
+      "same_receipt": 5,
+      "different_keep_same_receipt": 0,
+      "observed_pairs": 451
+    },
+    "expensive": {
+      "streams": 72,
+      "steps": 3456,
+      "paid": 77,
+      "paid_answer": 0,
+      "fallback_after_cut": 97,
+      "fallback_before_cut": 96,
+      "active_late": 0,
+      "active_t0": 45,
+      "active_closed": 65,
+      "active_closed_late": 0,
+      "active_closed_after_start": 23,
+      "active_closed_t0": 42,
+      "produced_then_used": 0,
+      "produced_then_parent": 28,
+      "changed_prediction": 0,
+      "closed": 3328,
+      "new": 1,
+      "new_both_seen": 0,
+      "new_work": 1,
+      "new_active": 1,
+      "new_active_answer": 0,
+      "new_active_both_seen": 0,
+      "new_active_answer_both_seen": 0,
+      "new_active_used": 0,
+      "new_active_after_start": 1,
+      "new_complete_origins": 0,
+      "new_with_prior_head": 1,
+      "different_readout": 0,
+      "different_keep": 0,
+      "same_receipt": 0,
+      "different_keep_same_receipt": 0,
+      "observed_pairs": 122
+    }
+  },
+  "experiment_sha256": "6d0a3331915e3346ffb9dca2ffca99248bfb89b083a66406175b82f5199d65c5",
+  "input_sha256": "6de110148f1d093bd3d08f24dc30646fd5689d5feb5254bb200d24aee4c97f0c"
+}
