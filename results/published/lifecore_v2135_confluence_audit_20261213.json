@@ -1,0 +1,336 @@
+{
+  "schema": 1,
+  "archives": {
+    "MengLi-V21.35-body-world-fit-confluence.zip": {
+      "sha256": "bd5bf7933dd407b0b5b094612bb65e3ea448af75ca4c0d7f30769375afb24ebb",
+      "bytes": 241000
+    },
+    "MengLi-V21.35-changing-interface-confluence.zip": {
+      "sha256": "bfeee49b6799a3cbbb50cc4364c54f22bccb8eb56ed1251fc798b7e6d64ab27a",
+      "bytes": 185900
+    },
+    "MengLi-V21.35-common-organization-material-confluence.zip": {
+      "sha256": "6127933cd7d9803216c4580ede834ae64e9907578246256ad6c74ba53d80af9b",
+      "bytes": 100054
+    },
+    "MengLi-V21.35-paid-plan-regeneration-confluence.zip": {
+      "sha256": "4167d3bb1f404a9bc8a4884263ad307f38ac8e4b6c82949f7c290956bf062e41",
+      "bytes": 212653
+    },
+    "MengLi-V21.35-policy-validity-region-confluence.zip": {
+      "sha256": "b62396ef5d8bd9fb54122fd134d3c983a7cc78f2fd1e8970682bd4316c0d96eb",
+      "bytes": 216618
+    }
+  },
+  "material_check": {
+    "material_live_test": "ok",
+    "bytes_org_len": 175
+  },
+  "summaries": {
+    "lc13": {
+      "certificates": 7,
+      "planfee_190_cut": 1418,
+      "planfee_190_reuse": 392,
+      "flows": 12,
+      "sample_cost_190_0_reuse": 11262
+    },
+    "lc14": {
+      "flows": 12,
+      "groups": {
+        "190_merge_only": {
+          "done": 50,
+          "planfee": 392,
+          "cost": 21866,
+          "maxbytes": 2733,
+          "merged": 4,
+          "interior_hit": 0,
+          "full_hit": 54
+        },
+        "190_region": {
+          "done": 50,
+          "planfee": 420,
+          "cost": 21894,
+          "maxbytes": 2836,
+          "merged": 0,
+          "interior_hit": 7,
+          "full_hit": 58
+        },
+        "190_region_cut": {
+          "done": 50,
+          "planfee": 2568,
+          "cost": 24042,
+          "maxbytes": 2836,
+          "merged": 0,
+          "interior_hit": 0,
+          "full_hit": 0
+        },
+        "80_merge_only": {
+          "done": 45,
+          "planfee": 539,
+          "cost": 19037,
+          "maxbytes": 2787,
+          "merged": 6,
+          "interior_hit": 2,
+          "full_hit": 33
+        },
+        "80_region": {
+          "done": 44,
+          "planfee": 505,
+          "cost": 18881,
+          "maxbytes": 2836,
+          "merged": 0,
+          "interior_hit": 16,
+          "full_hit": 41
+        },
+        "80_region_cut": {
+          "done": 42,
+          "planfee": 2697,
+          "cost": 19429,
+          "maxbytes": 2837,
+          "merged": 0,
+          "interior_hit": 0,
+          "full_hit": 0
+        }
+      }
+    },
+    "lc15": {
+      "standard": {
+        "n": 128,
+        "done": 95,
+        "cost": 40903,
+        "planfee": 931,
+        "tickets": 200,
+        "bytes": 4672,
+        "full": 102,
+        "fallback": 26,
+        "hits": 106
+      },
+      "lesion_extra_cost_190_0": 41,
+      "flows": 5
+    },
+    "lc16": {
+      "changing": {
+        "190_adaptive": {
+          "n": 64,
+          "done": 50,
+          "cost": 22332,
+          "tickets": 107,
+          "bytes": 2512,
+          "diag": 57,
+          "short": 31,
+          "prep": 56,
+          "unobserved": 7,
+          "deferred": 0,
+          "mean_cost": 348.9375,
+          "net": 0.4323125,
+          "phases": [
+            16,
+            9,
+            16,
+            9
+          ]
+        },
+        "190_fixed": {
+          "n": 64,
+          "done": 39,
+          "cost": 16319,
+          "tickets": 64,
+          "bytes": 1824,
+          "diag": 50,
+          "short": 25,
+          "prep": 0,
+          "unobserved": 14,
+          "deferred": 0,
+          "mean_cost": 254.984375,
+          "net": 0.354390625,
+          "phases": [
+            16,
+            3,
+            16,
+            4
+          ]
+        },
+        "190_mixed": {
+          "n": 64,
+          "done": 50,
+          "cost": 25044,
+          "tickets": 124,
+          "bytes": 2848,
+          "diag": 67,
+          "short": 32,
+          "prep": 74,
+          "unobserved": 4,
+          "deferred": 0,
+          "mean_cost": 391.3125,
+          "net": 0.3899375,
+          "phases": [
+            16,
+            9,
+            16,
+            9
+          ]
+        },
+        "190_oracle": {
+          "n": 64,
+          "done": 50,
+          "cost": 22542,
+          "tickets": 112,
+          "bytes": 2592,
+          "diag": 25,
+          "short": 0,
+          "prep": 64,
+          "unobserved": 39,
+          "deferred": 0,
+          "mean_cost": 352.21875,
+          "net": 0.42903125,
+          "phases": [
+            16,
+            9,
+            16,
+            9
+          ]
+        },
+        "190_react": {
+          "n": 64,
+          "done": 39,
+          "cost": 15432,
+          "tickets": 64,
+          "bytes": 1824,
+          "diag": 50,
+          "short": 25,
+          "prep": 0,
+          "unobserved": 14,
+          "deferred": 0,
+          "mean_cost": 241.125,
+          "net": 0.36824999999999997,
+          "phases": [
+            16,
+            3,
+            16,
+            4
+          ]
+        },
+        "80_adaptive": {
+          "n": 32,
+          "done": 23,
+          "cost": 9715,
+          "tickets": 46,
+          "bytes": 1104,
+          "diag": 25,
+          "short": 13,
+          "prep": 23,
+          "unobserved": 7,
+          "deferred": 0,
+          "mean_cost": 303.59375,
+          "net": 0.41515625,
+          "phases": [
+            7,
+            6,
+            7,
+            3
+          ]
+        },
+        "80_react": {
+          "n": 32,
+          "done": 20,
+          "cost": 7452,
+          "tickets": 31,
+          "bytes": 880,
+          "diag": 23,
+          "short": 11,
+          "prep": 0,
+          "unobserved": 9,
+          "deferred": 0,
+          "mean_cost": 232.875,
+          "net": 0.392125,
+          "phases": [
+            7,
+            3,
+            8,
+            2
+          ]
+        }
+      },
+      "fit": {
+        "190_fixed": {
+          "n": 120,
+          "done": 96,
+          "cost": 37871,
+          "mean_cost": 315.59166666666664,
+          "net": 0.48440833333333333,
+          "large": 0,
+          "preparations": 188,
+          "tickets": 264,
+          "bytes": 4224
+        },
+        "190_flex": {
+          "n": 120,
+          "done": 120,
+          "cost": 36675,
+          "mean_cost": 305.625,
+          "net": 0.6943750000000001,
+          "large": 66,
+          "preparations": 0,
+          "tickets": 120,
+          "bytes": 4032
+        },
+        "190_react": {
+          "n": 120,
+          "done": 120,
+          "cost": 34002,
+          "mean_cost": 283.35,
+          "net": 0.7166499999999999,
+          "large": 66,
+          "preparations": 0,
+          "tickets": 120,
+          "bytes": 4032
+        },
+        "80_fixed": {
+          "n": 40,
+          "done": 31,
+          "cost": 11214,
+          "mean_cost": 280.35,
+          "net": 0.49465000000000003,
+          "large": 0,
+          "preparations": 52,
+          "tickets": 78,
+          "bytes": 1248
+        },
+        "80_flex": {
+          "n": 40,
+          "done": 39,
+          "cost": 10991,
+          "mean_cost": 274.775,
+          "net": 0.700225,
+          "large": 18,
+          "preparations": 0,
+          "tickets": 39,
+          "bytes": 1200
+        },
+        "80_react": {
+          "n": 40,
+          "done": 39,
+          "cost": 10168,
+          "mean_cost": 254.2,
+          "net": 0.7208,
+          "large": 18,
+          "preparations": 0,
+          "tickets": 39,
+          "bytes": 1200
+        }
+      }
+    },
+    "unbundled_upstream_sha256": {
+      "../v2135_adaptive_life/adaptive.py": "53c2602acd94d317e60e4e4e52014cfab9b336d39d3391feb8e0f1b2237e24f1",
+      "../v2135_adaptive_life/inherit.py": "789bbae11fbaec15cd990325de51a6dae67ad8d4d0a2ca47e81cd694ea58a17c",
+      "../v2135_adaptive_life/audit_adaptive.py": "9d2635341c70c81ca3d1b37dc2def9fcc0895bba317a1fa6792195b7a75504b7",
+      "../v2135_adaptive_life/inherited/adapt.py": "d7f8b86f592781ecc76f59856a92eec453640bf0dc115488d24db3896fc1c1d2",
+      "../v2135_adaptive_life/inherited/paid.py": "cafed799f6bfd3cb3ddac72f7db53a71b333dd4cae4e36c81dcf248233324003",
+      "../v2135_long_use/long_use.py": "bbb68847322c894110e8825e82a9567bedbefcf59e4a1f7a6089eb19929a4edb",
+      "../v2135_life_cut/continuation.py": "b20a8b3d16fedbb9a781ab3d951952a5b5f1024d87c9993a80f34770a039dcc7"
+    }
+  },
+  "files": {
+    "v2135_confluence_audit.py": "9417aec85108e52c003a469ac72f990b8440bea54169879e2d7d3e9feec134ab"
+  }
+}

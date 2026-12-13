@@ -17,9 +17,9 @@
 | 状态 | 条目数 |
 |---|---:|
 | 历史已有解法 | 3 |
-| 旧体接入已验 | 5 |
+| 旧体接入已验 | 4 |
 | 共同计算已验 | 8 |
-| 实际接入已验 | 4 |
+| 实际接入已验 | 5 |
 | 待闭合 | 4 |
 
 LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿真实 submit/fulfill 建立有偿首用读数、守卫修订与高阶生成同一闭环。候选生成、求解、分离、验证、存储、替换与再生都要计费，旧政策与合法替代路径保留。随后迁入 LC13–18 的旧体已验能力，不能再次把它们当新理论。LC04/10/11 的联合残留程序迁移应复用 Astra 原360留出流及原失败切口，不能只做另一批小守卫赋值。LC20 的一般高阶概率部分性精化与 LC24 的历史补齐按真实需要推进；LC22/23 不是已完成的生命。
@@ -54,6 +54,11 @@ LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿�
 - `Lifecore-temporal-assembly.zip` SHA-256 `d1280ca5aec58da01bf0bc2d0a8b0c32c3acdebb1a5b9afcbaf64562dfdbb50b`
 - `Lifecore-threeway-assembly.zip` SHA-256 `7125fff9b676d8c49509f1f194c88ae196f3826e8a9b305728f26fb75650c675`
 - `研究继承与合流账本.md` SHA-256 `8bff825fc4a3f1a348db047a2197c7b6869d35f9e7620972f2345b656fba00d8`
+- `MengLi-V21.35-body-world-fit-confluence.zip` SHA-256 `bd5bf7933dd407b0b5b094612bb65e3ea448af75ca4c0d7f30769375afb24ebb`（[V2135_CONFLUENCE.sha256](../../../research/lifecore_assembly/V2135_CONFLUENCE.sha256)）
+- `MengLi-V21.35-changing-interface-confluence.zip` SHA-256 `bfeee49b6799a3cbbb50cc4364c54f22bccb8eb56ed1251fc798b7e6d64ab27a`
+- `MengLi-V21.35-common-organization-material-confluence.zip` SHA-256 `6127933cd7d9803216c4580ede834ae64e9907578246256ad6c74ba53d80af9b`
+- `MengLi-V21.35-paid-plan-regeneration-confluence.zip` SHA-256 `4167d3bb1f404a9bc8a4884263ad307f38ac8e4b6c82949f7c290956bf062e41`
+- `MengLi-V21.35-policy-validity-region-confluence.zip` SHA-256 `b62396ef5d8bd9fb54122fd134d3c983a7cc78f2fd1e8970682bd4316c0d96eb`（另于 [v2135 核验结果](../../../results/published/lifecore_v2135_confluence_audit_20261213.json) 登记未随五包发布的三项上游引用指纹：`v2135_adaptive_life`、`v2135_long_use`、`v2135_life_cut`）
 
 ## 6. 本轮增量与远端基线（2026-12-13）
 基于编码 AI 的 `21c830d224c21b8cdd895114e910750005b9f93f` 建立独立分支 `research/lifecore-assembly-ledger-20261213`，不改原研究分支。LC09 共同计算已验→实际接入已验：57次有偿后用在实际回执事务中读出；反馈改变34次修订选择，顺序流预测损失恶化，拒绝替换原政策。LC08增加事务验收，LC10/11保持原状态，LC19/21保持原状态。完整结果见 `Lifecore-online-assembly.zip`。后续直接继承LC12/13/14的检查点、规划凝结与有偿有效域，避免反事实冷复算；LC04/10/11的一般联合支撑与跨事务高阶对象仍需接合。每轮保留原反例及费用，CSV为主账本，Excel同步。
@@ -61,3 +66,5 @@ LC21 是当前主线，直接用 V20.6/9、V21.7/32、V21.33 的旧解法，沿�
 ## 7. 本地接合与重开条件（2026-12-13）
 
 三方提交已快进到同一条历史，并已完成条件在线形成与有偿维护接合。按 [总装实测及合同记录](README.md#一次求解留下什么) 接续。LC04、10、11 共同计算已验，LC12 实际接入已验，LC21 保持待闭合。向前保留所有相容解释的共同选项（并在零离线预计算下实现全生活流 92.53% 在线命中与租期淘汰）；向后凭 `DUTY_RESERVE=560` 保护低补给下的 4/5 原义务准时兑现，并以 `cond-birth`/`cond-maint` 实现多回执低费独立复核，查明逾半数单字节首用信号会被后续独立回执反转。逆序低补给多等、全冷启动罕见余额淘汰导致单步闭口下降、以及逾半数首用符号反转，均作为重开条件原样保留。LC23 两种数值实现通过同源核验，跨架构验收仍保留。
+
+Phase 3 进一步消除审阅指出的三处结构裂缝：五份 V21.35 合流原件逐字节归档核验；**LC15 升至 `实际接入已验`**（`UnifiedMaterialBody` 以 V21.35 共同 `organization` 表统一 `'counterfactual'` 与 `'revision_scope'`，让 `first_common` 按 `prefix_digest`、`discover` 守卫与 `Step.pull` 动态预留真实筛域，消除硬编码 `560/24/3`）；上下文条件化证据 $\Delta_e(c)$ 自主识别 `init` 与 `history∧utf8` 负作用域并控制真实编辑轨迹，使顺序 `512/256` 全流损失首次优于 `base`（`5.413746 -> 5.412264`）并在 `512` 维持 `5/5` 原义务；V-GOB 求解与条件维护直接进入 `Sites.play` 真钱包（`2,512 -> 1,884 / 1,868 / 1,870`，`17,280` 拍零违约），并保留低补给 `256` `4/5` 义务、逆序全流均值微升（`5.450085`）与单步 `solve_fee == MAINT_FEE` 时 `1,870 < cold_billed 1,884` 作为 `LC18/19/21` 重开反例。

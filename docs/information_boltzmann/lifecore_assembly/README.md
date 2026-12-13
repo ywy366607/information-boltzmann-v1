@@ -209,6 +209,56 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 
 两项清晰结论直接服务下一步 `LC21`：**（一）义务保护不靠猜**：256 低补给下，没有保护余量的 `cut_cond` 与 `cond_reuse` 都只按时完成 3/5 件原 `Use` 义务，而 `cond_duty` 把等待补给从 10/8 降到 **6**，顺序与逆序两条流都在第 36 次补给时钟准时完成 **4/5** 件原义务；**（二）单张回执首字节信号高度带噪**：跨全表取得后续独立回执的编辑里，`cond_reuse` 有 **20/35（57.1%）**、`cond_duty` 有 **18/33（54.5%）** 的编辑，其首张回执 `gain_first` 符号与后续独立回执累计和 `gain_later_sum` **完全相反**（例如 `sequential 512 cond_duty` 中 `edit=2` 首字节 $+2.77\times 10^{-5}$ 而后续独立两张为 $-0.007980$，`edit=5` 首字节 $+0.001327$ 而后续为 $-0.028036$；`edit=4` 则从 $+0.034101$ 被后续强化到 $+0.119093$）。这从独立实测解释了此前单拍 1 字节 `feedback` 准入退化的物理原因。
 
+### 共同组织基板、条件化修订闭环与真钱包入账
+
+[V21.35 五包原件核验](../../../results/published/lifecore_v2135_confluence_audit_20261213.json) · [核验脚本](../../../scripts/witness/lifecore_kernel/v2135_confluence_audit.py) · [指纹清单](../../../research/lifecore_assembly/V2135_CONFLUENCE.sha256) · [条件化修订闭环结果](../../../results/published/lifecore_closed_loop_20261213.json) · [共同 Material 实现](../../../scripts/witness/lifecore_kernel/unified_material.py) · [闭环研究](../../../scripts/witness/lifecore_kernel/closed_loop_study.py) · [真钱包分区计费结果](../../../results/published/lifecore_wallet_partition_20261213.json) · [真钱包研究](../../../scripts/witness/lifecore_kernel/wallet_partition_study.py) · [四条 Lean 定理](../../../lean/CGBAxioms/reviews/LifecoreMaterialClosure.lean) · [闭环合同单测](../../../tests/test_lifecore_material_closure.py)
+
+围绕对 `c753fb19` 的源码审阅意见，这一轮依次完成了原件归档、共同 `Material` 基板合流、条件化证据闭环控学，以及 V-GOB 计算成本进入真实钱包的核验：
+
+1. **五份 V21.35 合流原件逐字节入库与核验**：将 `MengLi-V21.35-{body-world-fit,changing-interface,common-organization-material,paid-plan-regeneration,policy-validity-region}-confluence.zip` 全部迁入 [archives](../../../research/lifecore_assembly/archives/) 并校验 [V2135_CONFLUENCE.sha256](../../../research/lifecore_assembly/V2135_CONFLUENCE.sha256)，五包文件均与包内 `SHA256SUMS.json` 逐字节一致。离线复验确认：共同 `Material` SQLite 生命周期、`LC13` 7 张规划证书（`190` 下规划费 `1,418 -> 392`）、`LC14` `190/80` 有效域合并（`80` 下 `merged=6`、最大字节 `2,787`）、`LC15` 共同 `Material` 释放切断 `+41` 额外费用（`95/128` 履约），以及 `LC16` `changing` `50/64` 与 `fit` `120/120` 适配结论；同时诚实标注上游未随五包发布的 `v2135_adaptive_life`、`v2135_long_use`、`v2135_life_cut` 三项源码哈希，故 `LC13`、`LC14`、`LC16` 维持 `旧体接入已验`。
+2. **消除伪 `first_common`、接通共同 `Material` 与 `Step.pull` 资源反求（`LC15` 升至 `实际接入已验`）**：在 [unified_material.py](../../../scripts/witness/lifecore_kernel/unified_material.py) 中，以 V21.35 共同 `organization` SQLite 表替代独立的 `cond_program` 表，同时承载 `'counterfactual'` 与 `'revision_scope'` 两类组织，消除此前固定传入完整支撑的伪 `first_common` 与硬编码常数 `DUTY_RESERVE=560`、`COND_LEASE=24`、`MAX_OBS=3`。候选子集 $D_p \subseteq U$ 现由规范化 `Program.word` `prefix_digest`、经 `discover` 写入的 `guards` 位掩码校验及 `Step.pull` 内生预留的可支付域联合确定；任一条件被证伪时（如篡改 `S_digest` 或掩码不符），`first_common` 真实淘汰该组织并留下非空反例集合。
+3. **条件化后用证据 $\Delta_e(c)$ 真正控制学习并生成自身后继**：对上下文 $c=(\text{source},\text{prev\_cls})$ 累积多回执独立后用读数，交由 `discover` 提取最小负收益反证守卫存入 `Material`（`'revision_scope'`），令 `admit_edit` 真正改写参数轨迹与预测后继（另保留 `2*LAG` 周期探针以允许分布变化时重测）。20 条闭环流（`sequential`/`reverse` × `512`/`256` × 5 臂，含 `dense` 后端对照）全部与冷重建参考对齐（最大误差 $1.78\times 10^{-15}$），`factored` 与 `dense` 两载体结果一致（累计 `gsum` 差 $<5\times 10^{-15}$）：
+
+| 到达方式与补给 | 策略臂 | 总费用 | 全流 NLL | 后 40 张 NLL | 实际编辑（门控阻断） | 独立观测（org 续用） | 等待 / 36 钟义务（回执） | 发现的负作用域 |
+|---|---|---:|---:|---:|---|---:|---|---|
+| `sequential 512` | `base` | 7,180 | 5.413746 | 5.439128 | 71 (0) | 0 (0) | 0 / 5/5 (72) | 0 |
+| `sequential 512` | `old_feedback` | 14,484 | 5.497406 | 5.513806 | 24 (47) | 23 (0) | 0 / 5/5 (72) | 0 |
+| `sequential 512` | `cond_policy_cut` | 20,965 | 5.413746 | 5.439128 | 71 (0) | 18 (12) | 0 / 5/5 (72) | 1（`init`） |
+| `sequential 512` | `cond_policy` / `dense` | 20,965 | **5.412264** | **5.437048** | 56 (15) | 36 (24) | 1 / **5/5** (70) | **2**（`init` + `history∧utf8`） |
+| `sequential 256` | `base` | 7,180 | 5.413746 | 5.439128 | 71 (0) | 0 (0) | 0 / 5/5 (72) | 0 |
+| `sequential 256` | `old_feedback` | 13,396 | 5.497406 | 5.513806 | 24 (47) | 21 (0) | 3 / 4/5 (68) | 0 |
+| `sequential 256` | `cond_policy_cut` | 13,237 | 5.413746 | 5.439128 | 71 (0) | 14 (9) | 2 / 4/5 (68) | 1（`init`） |
+| `sequential 256` | `cond_policy` / `dense` | 13,177 | **5.412264** | **5.437048** | 56 (15) | 24 (16) | 2 / 4/5 (68) | **2**（`init` + `history∧utf8`） |
+| `reverse 512` | `base` | 7,215 | **5.449470** | 5.503853 | 35 (0) | 0 (0) | 0 / 5/5 (72) | 0 |
+| `reverse 512` | `old_feedback` | 22,052 | 5.449470 | 5.503853 | 35 (0) | 24 (0) | 4 / 4/5 (64) | 0 |
+| `reverse 512` | `cond_policy_cut` | 20,808 | 5.450085 | 5.500485 | 17 (18) | 18 (12) | 0 / 5/5 (72) | 1（`utf8`） |
+| `reverse 512` | `cond_policy` / `dense` | 20,479 | 5.450085 | **5.500485** | 17 (18) | 23 (15) | 0 / **5/5** (72) | 1（`utf8`） |
+| `reverse 256` | `base` | 7,215 | **5.449470** | 5.503853 | 35 (0) | 0 (0) | 0 / 5/5 (72) | 0 |
+| `reverse 256` | `old_feedback` | 14,448 | 5.449470 | 5.503853 | 35 (0) | 15 (0) | 8 / 3/5 (60) | 0 |
+| `reverse 256` | `cond_policy_cut` | 13,075 | 5.449470 | 5.503853 | 35 (0) | 13 (8) | 2 / 4/5 (68) | 0 |
+| `reverse 256` | `cond_policy` / `dense` | 13,009 | 5.450085 | **5.500485** | 17 (18) | 17 (11) | 2 / 4/5 (68) | 1（`utf8`） |
+
+在 `sequential 512/256` 中，`cond_policy` 凭借 `Material` 延续续用获得了 36/24 次独立观测，自主从负后用样本里分出单维条件 `prev_cls == 'init'`（`[[1, 0]]`，累计 `-0.007952`）与二元联合条件 `source == 'history' ∧ prev_cls == 'utf8'`（`[[0, 1], [1, 2]]`，`512` 下 `cnt=9, gsum=-0.141973`），而保留净正收益的 `'contract' + 'utf8'`；由此仅阻断 15 次有害修改，将全流损失首次降到 `base` 之下（`5.413746 -> 5.412264`，后 40 张 `5.439128 -> 5.437048`），并在 `512` 补给下保持 36 钟 `5/5` 原义务完结；切断 `Material` 延续的 `cond_policy_cut` 仅获得 18/14 次观测，未能发现二元联合守卫，因此停留在 `base` 轨迹（`5.413746`）。同时如实保留未闭口现象：`sequential 256` 下仍因核实费占用在 36 钟完成 `4/5` 义务（`wait=2`）；`reverse` 下后 40 张降至 `5.500485`，但全流均值略升（`5.449470 -> 5.450085`），且外部固定 `DEMANDS` 负载尚未替代，故 `LC21` 保持 `待闭合`。
+4. **V-GOB 求解与条件维护进入 `Sites.play` 真钱包并暴露计算摊还阈值**：在 [wallet_partition_study.py](../../../scripts/witness/lifecore_kernel/wallet_partition_study.py) 中，以预托管 `MAX_ESCROW=4` 与 `LEAF_UNIT=8, BIRTH_FEE=1, MAINT_FEE=1` 将每次真实求解叶片数、条件树诞生与调用维护费直接从 `makers.build_fee`（`wallet`）扣减。360 条留出流、17,280 拍全部满足 `wallet >= C.RES`：
+
+| 计费对照臂 | 合计 `cert` | 总成本 | 钱包扣缴计算费（`solve / birth / maint`） | 条件全直通 / 部分复用 |
+|---|---:|---:|---|---:|
+| `free_oracle_ref`（免费求解对照） | 2,512 | 37,783 | 0 | 0 / 0 |
+| `cold_billed`（逐拍真实求解计费） | 1,884 | 49,936 | 17,320 (`17,320 / 0 / 0`) | 0 / 0 |
+| `org_cut_billed`（建树计费但切断续用） | 1,868 | 49,832 | 17,341 (`17,321 / 20 / 0`) | 0 / 0 |
+| `org_paid_adaptive`（在线条件全计费续用） | 1,870 | 49,852 | 17,342 (`17,281 / 17 / 44`) | 44 / 5 |
+
+从 `2,512` 降到 `1,884 / 1,870` 实证了此前免费求解遮盖的真实预算约束；同时可见有偿条件续用优于切断续用的 `org_cut_billed`（`1,870 > 1,868`，`uniform` 世界 `723 > 721`，且有 2 条留出流高于 `cold_billed`），但也如实暴露负结果：5 个世界中 4 个（`expensive`/`rich`/`scarce`/`switch`）单拍求解叶片多在 1–8 内，即 `solve_fee = 1 == MAINT_FEE`，叠加 `BIRTH_FEE = 1` 后在局部无摊还余量，使总 `cert` 仍低于 `cold_billed`（`1,870 < 1,884`）。这为 [compute_saving_expands_actions](../../../lean/CGBAxioms/reviews/LifecoreMaterialClosure.lean) 所证 `maintCost < coldCost` 前提提供了直接定量反例。
+
+| ID | 原状态→新状态 | 实际替换 | 原件/哈希 | 通过/失败 | 尚缺 | 重开反例 |
+|---|---|---|---|---|---|---|
+| LC15 | 旧体接入已验→**实际接入已验** | V21.35 `Material` 替换 `cond_program` 统一两类组织；原五包入库 | `V2135_CONFLUENCE.sha256`、`closed_loop` `files` | 20 闭环流 + V21.35 原件释切 `+41` 费用全部复验通过 | 一般跨任务多表释放经济重标 | `Material` 内含不可解组织或伪释放 |
+| LC09/10/12 | 实际接入已验 / 共同计算已验 / 实际接入已验→保持 | `discover` 守卫 + `Step.pull` 动态预留接入真实学习控学与 `first_common` 选域 | `closed_loop`、`v2135_audit` `files` | `sequential` 发现 `init` 与 `history∧utf8` 二元守卫并降 `nll` 至 `5.412264` | 连续非有限离散上下文与跨世界自动重训 | 单个二元条件漏记；探针周期过期滞后 |
+| LC13/14/16 | 旧体接入已验→保持 | 五份合流原件逐字节入库；LC14 凸区间最优由 Lean 形式化 | `V2135_CONFLUENCE.sha256` | 原件哈希、规划证书 `1418->392`、有效域 `304` 与切换 `50/64` 全通过 | 补齐未随包发布的三项上游分支文件后迁入当前内核 | 缺文件用摘要替补；跨合同合并有效域 |
+| LC18/19 | 历史已有解法→保持 | 求解叶片与组织诞生/续费进入 `Sites.play` 真钱包并满足硬保底 | `wallet_partition` `files`、`compute_saving_expands_actions` | `17,280` 拍全部 `wallet >= C.RES`；`org_paid_adaptive` `1,870 > cut 1,868` | 在多叶分摊窗口内达到严格省费并消除冷重启优势 | 单步 `solve_fee == MAINT_FEE` 仍建树并声称扩域 |
+| LC21 | 待闭合→保持 | 多回执上下文证据 $\Delta_e(c)$ 经 `Material` 控学并在自身后续中实测 | `closed_loop` `files` | 顺序两档首次超越 `base` 损失，512 保住 `5/5` 原义务 | 低补给 `256` 下兼顾 `5/5` 义务、逆序全流优化及退出固定 `DEMANDS` | 只用全局标量阈值；低补给挤占原义务 |
+| LC24 | 待闭合→保持 | 五份 V21.35 原件入库并记录三项上游引用指纹 | `V2135_CONFLUENCE.sha256` | 4 个 Lean 审查文件 `-DwarningAsError=true` 与零 `sorryAx` 编译通过 | 上游未随包的三项脚本、旧体全量运行追溯 | 缺件替身或只报静态通过当运行态通过 |
+
 ## 复验入口
 
 在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读四个归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch 和原实验用的本地 V 线归档。
@@ -217,15 +267,19 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 git fetch --no-tags ib-repo research/lifecore-assembly-ledger-20261213
 $env:OMP_NUM_THREADS='1'
 $env:OPENBLAS_NUM_THREADS='1'
+python -B -X utf8 -m scripts.witness.lifecore_kernel.v2135_confluence_audit scratch/v2135-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.assembly_audit scratch/assembly-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.joint_study scratch/joint-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.paid_study scratch/paid-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.online_partition scratch/online-partition-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.paid_condition_study scratch/paid-condition-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.closed_loop_study scratch/closed-loop-recheck.json
+python -B -X utf8 -m scripts.witness.lifecore_kernel.wallet_partition_study scratch/wallet-partition-recheck.json
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
-python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py $tests
+python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py $tests
 Set-Location -LiteralPath lean/CGBAxioms
 lake env lean -DwarningAsError=true reviews/LifecoreUnifiedReduction.lean
 lake env lean -DwarningAsError=true reviews/LifecorePaidProgram.lean
 lake env lean -DwarningAsError=true reviews/LifecoreOnlineCondition.lean
+lake env lean -DwarningAsError=true reviews/LifecoreMaterialClosure.lean
 ```
