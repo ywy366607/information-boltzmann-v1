@@ -933,39 +933,6 @@ def _advance_visit(layers, depth, values):
     return values[depth - 1]
 
 
-def _scope_memo_key(m_state, eff_h, p_match, visit_wallet, visit_rows, visit_menu,
-                    wide_frac, price, comparison, emp_by_src,
-                    revoke_after_use, allow_fold, allow_kernel_merge):
-    return (
-        m_state, int(eff_h), p_match, int(visit_wallet), tuple(map(tuple, visit_rows)),
-        tuple(visit_menu), wide_frac, price, comparison, tuple(sorted(emp_by_src.items())),
-        bool(revoke_after_use), bool(allow_fold), bool(allow_kernel_merge),
-    )
-
-
-def _read_paid_substate_bound(memo, m_key, depth, bound_lim, meter):
-    """Read a previously paid exact layer + envelope at another root of the SAME law.
-
-    This is a read, not a new proof, new evidence, or resumed computation. Only
-    materialized depth/limit pairs qualify. No persistent index, no extra memory
-    across cuts, and no aliasing of another root's mutable DP generator. The
-    search is charged before each probe; a miss retains the ordinary cold path.
-    """
-    if m_key in memo:
-        return None  # existing warm path remains authoritative
-    target = m_key[0]
-    for donor_key, entry in memo.items():
-        if meter.remaining_active <= 0:
-            break
-        meter.spend(1, 'paid_substate_probe')
-        if donor_key[1:] != m_key[1:]:
-            continue
-        env = entry[6].get((int(depth), int(bound_lim)))
-        if env is not None and target in env.get(int(depth), {}) and target in env.get(int(bound_lim), {}):
-            return env[int(depth)][target], env[int(bound_lim)][target]
-    return None
-
-
 def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visit_menu,
                          wide_frac, price, comparison, visit_wallet, emp_by_src, budget_clocks,
                          meter, *, revoke_after_use=False, allow_fold=True, memo=None,
@@ -1000,10 +967,10 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
         }
 
     if memo is not None:
-        m_key = _scope_memo_key(
-            m_state, eff_h, p_match, visit_wallet, visit_rows, visit_menu,
-            wide_frac, price, comparison, emp_by_src,
-            revoke_after_use, allow_fold, allow_kernel_merge,
+        m_key = (
+            m_state, eff_h, p_match, int(visit_wallet), tuple(map(tuple, visit_rows)),
+            tuple(visit_menu), wide_frac, price, comparison, tuple(sorted(emp_by_src.items())),
+            bool(revoke_after_use), bool(allow_fold), bool(allow_kernel_merge),
         )
         if m_key in memo:
             layers, values, ub_params, _state_meta, root_si, state_tuples, env_cache = memo[m_key]
@@ -2592,7 +2559,6 @@ def solve_renewal_cut(
     oracle_emp_dists=None, oracle_support_counts=None, oracle_next_proposals=None,
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
     allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
-    share_paid_substates=False,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -3487,18 +3453,6 @@ def solve_renewal_cut(
     def refine_tail(key, depth):
         joint, time, limit, cold_src = key
         dist = emp_cur if cold_src is None else {**emp_cur, cold_src: _birth_dist(cold_src)}
-        # A donor root already paid for the requested substate's layer. Reuse
-        # only its materialized exact value and envelope, not its generator.
-        if share_paid_substates:
-            d_read = 1 if revoke_after_use else min(int(depth), int(limit))
-            m_key = _scope_memo_key(
-                joint, time, p_match0, est_visit_wallet, pred_rows, pred_visit_menu,
-                pred_wide, price, comparison, dist,
-                revoke_after_use, allow_fold, allow_kernel_merge,
-            )
-            shared = _read_paid_substate_bound(dp_memo, m_key, d_read, int(limit), meter)
-            if shared is not None:
-                return shared
         val, bounds = scope_residual_value(
             joint, time, min(depth, limit), p_match0, pred_rows, pred_visit_menu, pred_wide,
             price, comparison, est_visit_wallet, dist, time, meter,
@@ -3844,10 +3798,10 @@ def solve_renewal_cut(
             def _key_min_work(k_item, d_target):
                 joint, time, limit, cold_src = k_item
                 dist = emp_cur if cold_src is None else {**emp_cur, cold_src: _birth_dist(cold_src)}
-                m_key = _scope_memo_key(
-                    joint, time, p_match0, est_visit_wallet, pred_rows, pred_visit_menu,
-                    pred_wide, price, comparison, dist,
-                    revoke_after_use, allow_fold, allow_kernel_merge,
+                m_key = (
+                    joint, time, p_match0, int(est_visit_wallet), tuple(map(tuple, pred_rows)),
+                    tuple(pred_visit_menu), pred_wide, price, comparison, tuple(sorted(dist.items())),
+                    bool(revoke_after_use), bool(allow_fold), bool(allow_kernel_merge),
                 )
                 entry = dp_memo.get(m_key)
                 if entry is None:
