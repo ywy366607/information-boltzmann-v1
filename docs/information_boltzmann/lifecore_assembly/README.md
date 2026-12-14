@@ -1,6 +1,6 @@
 # Lifecore 总装入口
 
-2026-12-14　[凝结求解办法与判断自身的形成规律](#凝结求解办法与判断自身的形成规律) · [覆盖见证标准补给](../../../results/published/lifecore_coverage_20261214.json) · [覆盖见证紧预算](../../../results/published/lifecore_coverage_tight_20261214.json) · [未来用途共同决定求证、接触和修订](#未来用途共同决定求证接触和修订) · [标准补给](../../../results/published/lifecore_future_use_20261214.json) · [低补给](../../../results/published/lifecore_future_use_tight_20261214.json)
+2026-12-14　[一个组织凭什么再活一拍](#一个组织凭什么再活一拍) · [统一继续标准补给](../../../results/published/lifecore_renewal_20261214.json) · [统一继续紧预算](../../../results/published/lifecore_renewal_tight_20261214.json) · [留出与三世界适应](../../../results/published/lifecore_renewal_heldout_20261214.json) · [凝结求解办法与判断自身的形成规律](#凝结求解办法与判断自身的形成规律) · [覆盖见证标准补给](../../../results/published/lifecore_coverage_20261214.json) · [覆盖见证紧预算](../../../results/published/lifecore_coverage_tight_20261214.json) · [未来用途共同决定求证、接触和修订](#未来用途共同决定求证接触和修订) · [标准补给](../../../results/published/lifecore_future_use_20261214.json) · [低补给](../../../results/published/lifecore_future_use_tight_20261214.json)
 
 2026-12-13　[唯一进度账本 LC01–LC24](Lifecore-assembly-progress.csv) · [跨载体准入 C1–C7](Lifecore-assembly-contract.md) · [历史来源 T01–T26](../lifecore_reduction/REDUCTION_LEDGER.csv) · [三方交叉复验](../../../results/published/lifecore_assembly_audit_20261213.json) · [复验代码](../../../scripts/witness/lifecore_kernel/assembly_audit.py)
 
@@ -549,6 +549,59 @@ V_{\rm now}-V_{\rm later}=L\,[p m k-(1-p)h R].
 | LC15、18、19 | 实际接入/历史解法→保持 | 元形成门控（上界停算+体制寿命净收益准入）约束编译与租金；修正显式 `prior` 与无偏计数 | 报告 `b4cd453364f1`、`meta_rule_amortization` | 紧预算完成 `91 > 90 / 89`，形成费 `477` 最低 | 长期演化的 `never` 净胜问题尚未解决 | `never`（`94` / `268.46`）仍领先；第 3 种子负编辑增益 |
 | LC21、24 | 待闭合→保持 | 单一总装 8 份 Lean（14 条 `LifecoreFutureUse` 定理零 `sorryAx`）与 115 项全回归闭合 | 全 8 Lean `-DwarningAsError=true`、115 pytest | 115 项全过，SHA-256 全验 | 脱离外部固定时钟与第 3 种子编辑正迁移 | 手写港口捷径或隐瞒 `never` 负对照 |
 
+### 一个组织凭什么再活一拍
+
+2026-12-14，按 [统一生命律交接](GEMINI_RENEWAL_HANDOFF_20261214.md) 接续 `LC04 / 05 / 06 / 09 / 12 / 15 / 16 / 18 / 19 / 21 / 22 / 24`。在单一 [UnifiedLifecoreBody](../../../scripts/witness/lifecore_kernel/unified_body.py) 原生提案与 `future` 事务上，以同一个有限视野残余继续价值 Bellman 求解器替换此前三套互相分裂的寿命假设——新生 `formation_terms` 单次回访报价、`select` 逐钟短租以及 `meta_should_condense` 的无限视野 `1/HAZARD` 摊还——使**组织形成、多钟存续/有偿核验/释放、求解方法自身存废**出自同一种继续价值比较：
+
+\[
+D_h(m)=Q_h^m-Q_h^0,\qquad
+D^{\mathrm{fixed}}=\mathbb E\!\left[\Delta G_{[0,\tau)}+V_{h-\tau}(z_\tau^+)-V_{h-\tau}(z_\tau^0)\right].
+\]
+
+**1. 共同继续求解、事件止损折叠与严格 V21.9 独立对照。** 在 [future_use.py](../../../scripts/witness/lifecore_kernel/future_use.py) 中，`scope_residual_value` 对受控可达状态空间以有限视野 \(H=16\) 联合评估当前作用域保留子集 \(M_\sigma \subseteq O_\sigma\)、有偿冷重算（`replay_once`）、后继核验与释放（默认不丢失每钟零费退出权）；`folded_wait_value` 对空等待段执行 \(O(1)\) 几何 Bellman 折叠（非可行分支立即清零，可行分支精确等于逐钟最大算子展开）；`solve_renewal_cut` 在 `open_future` **扣除租金与冻结外部动作前**先预留 `Step.pull` 基线保护，再按同一价值尺度同步选择新生 `use_case` 形态（`skip / later / now`）、既有组织存留/释放及 `future:renewal_method`（覆盖见证 + `surv_certs` 域存留证书）；`empirical_postuse_distribution` 仅从已结算有偿 `_use_replay` 回执（按 `origin` 去重、受 `EXPLORE_BUDGET_CAP=64` 有界冷探索约束、严禁读取 `cold_curve` 或未购分支真值）在线校准后继分布。三项对照核验均零误差通过：
+- **V21.9 独立精确 DP（`audit_v219_dp_oracle`）**：在 `(recipe_1, quot_2) × h ∈ {1,2,3,4,16} × revoke ∈ {False, True}` 共 20 项组合上，`folded_wait_value` 与无折叠逐钟 `enumerate_public_renewal_dp` 及 `scope_residual_value(..., allow_fold=False)` 最大有理差 **`0`**（`v219_contract_verified=True`；`h=16` 下 `recipe_1` 折叠耗 `6` 功单位 vs 逐钟 `96`，`quot_2` `9` vs `144`）。
+- **Lean 形式化新增 4 条（累计 18 条零 `sorryAx`）**：[LifecoreFutureUse.lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) 新增 `folded_horizon_split`（止损拆分）、`confluence_zero_tail`（汇合零尾）、`geometric_wait_fold_exact`（离散最优带退出的 Bellman 折叠双向等价）与 `joint_deletion_nonadditive`（协同增效与冗余可同时出现非加性）。
+
+**2. 七臂同源对照与存留重建审计。** 在开发种子 `(35, 135, 235)`（每种子 48 次提案、合计 144 次，保持 `price='1/256', reward=4, rent=1` 不变）的标准补给（`wallet=4096, grant=360`）与紧预算（`wallet=430, grant=190`）下实测：
+
+| 模式 | [标准补给](../../../results/published/lifecore_renewal_20261214.json) 完成 / 总费 / 总分 / 增益 / 租金 | [紧预算](../../../results/published/lifecore_renewal_tight_20261214.json) 完成 / 总费 / 总分 / 增益 / 租金 / 预算停算 | 多用 `origin`（最大复用） |
+|---|---|---|---|
+| `never` | `103` / `30990` / `290.95` / `+0.0000` / `0` | `94` / `27529` / `268.46` / `+0.0000` / `0` / `0` | `0` (`0`) |
+| `project` | `103` / `32761` / `285.71` / `+1.6851` / `1048` | `91` / `27990` / `254.24` / `-0.4248` / `990` / `0` | `46` (`12`) · 紧 `49` (`9`) |
+| `cover` | `103` / `32893` / `285.33` / `+1.8175` / `784` | `91` / `28194` / `253.86` / `-0.0054` / `665` / `0` | `36` (`11`) · 紧 `30` (`9`) |
+| `cover_direct` | `103` / `33022` / `284.83` / `+1.8175` / `784` | `90` / `28115` / `250.55` / `+0.3767` / `593` / `0` | `36` (`11`) · 紧 `31` (`6`) |
+| `renewal` | `103` / `32536` / `285.92` / `+1.0114` / **`128`** | `85` / `28118` / `230.53` / **`+0.3639`** / **`106`** / **`11`** | **`2`** (`2`) · 紧 **`2`** (`3`) |
+| `renewal_once` | `103` / `32226` / `287.27` / `+1.1546` / `101` | `88` / `27917` / `242.92` / `-0.0267` / `59` / `9` | `0` (`1`) · 紧 `0` (`1`) |
+| `renewal_direct` | `102` / `32709` / `281.24` / `+1.0114` / `118` | `85` / `27927` / `230.83` / `-0.0776` / `90` / `10` | `2` (`2`) · 紧 `1` (`2`) |
+
+存留表逐条重建（全部满足 `opened_total + rent_clocks_total == costs['future-rent']`）：
+- **标准档**：`cover` 开启 `92` 次、支付 `692` 钟存留租（合计 `784`），完成记录 `71` 条，但 `178` 次读用中竟有 **`135` 次未改变任何动作（`zero_marginal_reads=135`）**；`renewal` 仅开启 `66` 次、支付 **`62`** 钟存留租（合计 `128`，总租金下降 **`83.7%`**），其中 **`36` 条由求解器主动及时释放（`released_by_solver=36`）**，`zero_marginal_reads` 由 `135` 剧降至 **`6/20`（降 `95.6%`）**，总费 `32,536` 低于 `cover`（`32,893`）、`cover_direct`（`33,022`）及未凝结的 `renewal_direct`（`32,709`，且后者在种子 35 触发 `1` 次 `budget_stop` 少完成 1 项），同时多读记录 `multi_read_records=2` 证实允许合法多次复用，而首用撤销基线 `renewal_once` 为 `0`（`max_uses_per_origin=1`）。
+- **紧预算**：`cover` 开启 `106`、存留租 `559`（合计 `665`，`107/138` 次零边际读用、总编辑增益 `−0.0054`）；`renewal` 开启 `77`、存留租 **`29`**（合计 `106`，降 **`84.1%`**，`released_by_solver=42`，`zero_marginal_reads=1/8`，总编辑增益保持正值 `+0.3639`）。
+
+**3. 真实流纵切全过程实例、同切口联合非加性与因果踏脚石。**
+- **无效组织及时代谢 vs 多读长期保留（真实流实例）**：在种子 35 第 2 拍诞生的 `origin='body:4'`（提案 `zh_prose`，`d0_neg`，目标 `en_reader 24 B`，实测前缀分 `[-0.005, -0.1731, -0.1416]` 无法跨过编辑门槛），`cover` 将其留存 **`30` 钟**至第 32 拍被覆写，期间付出 `5` 次零边际读用（时钟 `[8, 14, 20, 22, 32]`）而改变决策 **`0` 次**；而 `renewal` 于次拍（第 3 拍）判定 $p^+(o)=p^0(\varnothing)$ 立即 `released_by_solver`，`rent_clocks=0`。相对地，具有真实高分值的种子 35 `body:16`（`[0.1161, 0.2169, 0.3007]`）存留 `6` 钟并于 `[10, 12]` 两次独立读用，种子 135 `body:13`（`[0.011, 0.5169, 0.7437]`）存留 `4` 钟并于 `[7, 9]` 两次读用且 **两次均实际改变动作（`changed=2`）**；而 `renewal_once` 在首次读用后即写入 `revoked_after_use` 并退出。
+- **同切口联合二组织删除非加性（`same_cut_joint_audit`）**：在标准档 `cover` 种子 35 第 7 拍（`body:19`）检查同作用域两条记录 `['body:13', 'body:7']`，四掩码估值与最优动作真实分化为 \(Q_{11}=568862675742447/2\times 10^{14}\)（`en 16B+edit`）、\(Q_{10}=568894810424047/2\times 10^{14}\)（`en 16B+edit`）、\(Q_{01}=Q_{00}=638492409/256000000\)（`en 16B+hold`），算得严格非零交互项 **\(\Gamma_{12}=-1255261/7812500000\neq 0\)**；而紧预算第 15 拍（`body:30`）四掩码动作均保持 `en 16B+hold`，动作边际与 \(\Gamma_{12}\) 均为 `0`。
+- **跨组织因果踏脚石（`stepping_stone_lesion`）**：在 `w0=476` 冻结快照分叉检验中，持有 `o1=future:renewal_method` 省下前端判定算力使剩余可支付余额维持 `331`（`solve_fee=9, meta='hit'`），触发下游组织 `o2`（`en_reader 16B`）以 `form='now'`（`work_reserve=7`）诞生；切断 `o1` 边（`lesion_o1_edge_severed`）后需重算前端导致 `budget_meter` 超限（`affordable=340, solve_fee=9`），`o2` 退化为 `form='skip'`。此外紧预算实流中共捕获 **3 次自然紧预算踏脚石分叉**（种子 35 第 6 拍、种子 135 第 6 拍、种子 235 第 47 拍：`renewal` 得以支付 `['en_reader', 16, False, ...]`，而未凝结 `renewal_direct` 被压回静默 `['', 0, False, False]`）。
+
+**4. 预注册未见 UTF-8 留出语料与三种世界体制适应（诚实边界保留）。** 在不碰训练/开发切片的预注册留出区段（`early_reader.bin[4096:9117]` `5,021 B` SHA-256 `0acaa2d603...`；`validation.bin[6146:15630]` `9,484 B` SHA-256 `9a4b35890c...`）及新种子 `(335, 435, 535)` 与三类世界变化上（[留出与三世界报告](../../../results/published/lifecore_renewal_heldout_20261214.json)，`25c2d0be6454`）：
+
+| 测试场景 | `never` 完成 / 总费 / 总分 | `cover` 完成 / 总费 / 总分 / 增益 / 租 | `renewal` 完成 / 总费 / 总分 / 增益 / 租 | `renewal_direct` 完成 / 总费 / 总分 / 增益 / 租 |
+|---|---|---|---|---|
+| 留出·标准 | `107` / `30981` / `306.98` | `107` / `32852` / `300.48` / `+0.8125` / `723` | `107` / `32283` / `301.99` / `+0.0967` / **`83`** | `107` / `32503` / `301.13` / `+0.0967` / `83` |
+| 留出·紧预算 | `96` / `27794` / `275.43` | `91` / `27995` / `255.24` / `+0.5952` / `572` | `90` / `28063` / `250.55` / `+0.1681` / **`87`**（`bstop=9`） | `87` / `27866` / `239.20` / `+0.0516` / `108`（`bstop=12`） |
+| 世界·`dense_return` | `99` / `34461` / `261.39` | `99` / `36448` / `256.05` / `+2.4234` / `644` | `99` / `36072` / `256.97` / `+1.8754` / **`113`** | `99` / `36368` / `255.81` / `+1.8754` / `112` |
+| 世界·`sparse_return` | `116` / `24322` / `368.99` | `116` / `26163` / `361.72` / `−0.0790` / `844` | `116` / **`25505`** / **`364.40`** / **`+0.0251`** / **`71`** | `116` / `25698` / `363.62` / `−0.0012` / `68` |
+| 世界·`bursty_tight` | `96` / `27794` / `275.43` | `91` / `28070` / `255.07` / `+0.7216` / `533` | `91` / **`27873`** / `255.33` / `+0.2112` / **`84`**（`bstop=13`） | `92` / `27933` / `259.11` / `+0.2221` / `103`（`bstop=9`） |
+
+（`bursty_tight` 中 `renewal_once` 完成 `94` / `28213` / `266.04` / `+0.2509` / `81`。）必须诚实保留的开放边界：（一）在维持 `price='1/256', reward=4, rent=1` 不变的前提下，**`never`（不建任何组织）在全部标准/紧预算与留出/世界切换对照的总分上仍居第一**（开发标准 `290.95 > 285.92`，开发紧预算 `268.46 > 230.53`，留出标准 `306.98 > 301.99`），说明当前有限视野在线计算与冷启动校准的边际费用仍高于字节预测微调回报；（二）开发与留出紧预算下，`renewal` 为先守住 `Step.pull` 基线主动触发 `budget_stop`（开发紧预算 `11` 次、完成 `85 < cover 91`；留出紧预算 `9` 次、完成 `90 < cover 91`），虽保住了正编辑增益（`+0.3639 / +0.1681`、留出紧 `5/0` 零负编辑）和最低残余钱包安全（`71 / 80 >= 63`），但在完成条数与分数上让步，故 `LC18 / LC19 / LC21 / LC22` 继续保持原验收层级而不提前升级。
+
+| ID | 原状态→新状态 | 实际替换 | 原件/哈希 | 通过/失败 | 尚缺 | 重开反例 |
+|---|---|---|---|---|---|---|
+| LC04、05、06 | 共同计算已验→保持 | `solve_renewal_cut` + `scope_residual_value` + `folded_wait_value` 以单一 \(D_h(m)\) 与 `Step.pull` 基线先保取代三套寿命规则 | 报告 `bb56a5cf57e3`、Lean `geometric_wait_fold_exact` | V21.9 DP 20 项误差 `0`；紧预算保护触发 `bstop=11` | 多维/长期非稳态环境下自动自适应视野与先验 | `never` 总分仍最高；紧预算 `bstop` 牺牲 `85<91` 完成 |
+| LC09、12、15 | 实际接入已验→保持 | 统一控制 `use_case` 出生/多读复用/即时释放与 `future:renewal_method`；按已结算 `_use_replay` 校准后继分布 | 报告 `bb56a5cf57e3`、`3107ad35194b` | 租降 `83.7%`，零边际降 `95.6%`，\(\Gamma_{12}\neq 0\)，`renewal_once` 正确撤销 | 在高回报/高复用语言处境下形成稳定正净收益 | 首用即废导致 `multi_read` 仅 2 条；第 3 种子微负 |
+| LC16、18、19 | 实际接入/历史解法→保持 | 留出与三世界适应实测；`w0=476` + 3 次自然紧预算踏脚石；严格有界冷探索、零 Oracle 泄漏 | 报告 `25c2d0be6454`、`stepping_stone_lesion` | `sparse_return` `+0.0251 > cover -0.0790`；7/7 哈希全匹配 | 解决固定 `price=1/256` 下自催化相对 `never` 净负账 | `never` 全面领先 `score`；仅在特定紧步与 `sparse` 胜过 `cover` |
+| LC21、22、24 | 待闭合→保持 | 预注册未见 UTF-8 双语留出切片（`5,021B/9,484B`）与 8 份 Lean（`LifecoreFutureUse` 18 定理）+ 123 项单测闭合 | 3 份 JSON、全 8 Lean `-DwarningAsError=true`、123 pytest | 123 项全过，零 `sorryAx`，历史 JSON 逐字节保留 | 脱离外部固定时钟进入自主语言生活与长期净回本 | 人工改价/配额凑正净值；抹除 `never` 负对照 |
+
 ## 复验入口
 
 在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch、`sympy` 和原实验用的本地 V 线归档。
@@ -578,6 +631,9 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/fo
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/formation-tight.json --formation --wallet 430 --grant 190
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/coverage.json --coverage
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/coverage-tight.json --coverage --wallet 430 --grant 190
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/renewal.json --renewal
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/renewal-tight.json --renewal --wallet 430 --grant 190
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/renewal-heldout.json --renewal-heldout
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
 python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py tests/test_lifecore_future_use.py $tests
 Set-Location -LiteralPath lean/CGBAxioms

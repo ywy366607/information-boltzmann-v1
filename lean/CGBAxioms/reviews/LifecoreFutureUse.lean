@@ -285,4 +285,126 @@ theorem meta_rule_amortization (L p save rent build : ℝ) :
     have hmul : L * (p * save - rent) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos h2 hle
     linarith
 
+/-! Residual continuation value and event-stopped waiting fold:
+    formalize segmented horizon splits over a stopping time τ, exact
+    zero-tail confluence, exact O(1) geometric Bellman folding with
+    optional free exit, and non-additive joint organization deletion. -/
+
+/-- Event-stopped horizon difference split: under identical pre-event
+    weights, the expected continuation difference up to stopping event τ
+    separates cleanly into immediate net flow difference plus post-event
+    residual value difference. -/
+theorem folded_horizon_split {Ω : Type*} [Fintype Ω]
+    (prob deltaG vPlus vZero : Ω → ℝ) :
+    (∑ ω : Ω, prob ω * (deltaG ω + vPlus ω)) - (∑ ω : Ω, prob ω * vZero ω) =
+      ∑ ω : Ω, prob ω * (deltaG ω + (vPlus ω - vZero ω)) := by
+  rw [← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl ?_
+  intro ω _
+  simp only [mul_add, mul_sub]
+  linarith
+
+/-- Confluence zero-tail: when both branches enter the identical public
+    post-event state `statePlus ω = stateZero ω`, the residual continuation
+    difference vanishes identically for any state value function `V`. -/
+theorem confluence_zero_tail {Ω S : Type*} [Fintype Ω]
+    (prob deltaG : Ω → ℝ) (V : S → ℝ) (statePlus stateZero : Ω → S)
+    (hconf : ∀ ω, statePlus ω = stateZero ω) :
+    (∑ ω : Ω, prob ω * (deltaG ω + V (statePlus ω))) -
+        (∑ ω : Ω, prob ω * V (stateZero ω)) =
+      ∑ ω : Ω, prob ω * deltaG ω := by
+  rw [folded_horizon_split]
+  refine Finset.sum_congr rfl ?_
+  intro ω _
+  rw [hconf ω, sub_self, add_zero]
+
+/-- Discrete-clock optimal Bellman waiting value with zero-cost exit option
+    at every clock: `p` is match probability, `W` is net value of a match,
+    and `cr` is per-clock survival rent. -/
+noncomputable def bellmanWait : ℕ → ℝ → ℝ → ℝ → ℝ
+  | 0, _, _, _ => 0
+  | h + 1, p, W, cr => max 0 (-cr + p * W + (1 - p) * bellmanWait h p W cr)
+
+/-- Both non-viable exit and stationary O(1) geometric folding are exact
+    equivalents of the clock-by-clock Bellman equation `bellmanWait`:
+    1. When `p * W ≤ cr`, immediate exit dominates forever (`bellmanWait = 0`).
+    2. When `0 < p ≤ 1` and `cr ≤ p * W`, folding over `h` clocks without
+       losing exit options equals `((1 - (1 - p) ^ h) / p) * (p * W - cr)`. -/
+theorem geometric_wait_fold_exact (p W cr : ℝ) :
+    ((p * W ≤ cr ∧ 0 ≤ p ∧ p ≤ 1) → ∀ h : ℕ, bellmanWait h p W cr = 0) ∧
+    ((0 < p ∧ p ≤ 1 ∧ cr ≤ p * W) →
+      ∀ h : ℕ, bellmanWait h p W cr = ((1 - (1 - p) ^ h) / p) * (p * W - cr)) := by
+  constructor
+  · rintro ⟨hle, hp0, hp1⟩ h
+    induction h with
+    | zero => rfl
+    | succ h ih =>
+      simp only [bellmanWait, ih, mul_zero, add_zero]
+      apply max_eq_left
+      linarith
+  · rintro ⟨hp0, hp1, hle⟩ h
+    have hpne : p ≠ 0 := ne_of_gt hp0
+    have hq0 : 0 ≤ 1 - p := sub_nonneg.mpr hp1
+    induction h with
+    | zero =>
+      simp [bellmanWait]
+    | succ h ih =>
+      simp only [bellmanWait, ih]
+      have hpow0 : 0 ≤ (1 - p) ^ h := pow_nonneg hq0 h
+      have hpow1 : (1 - p) ^ h ≤ 1 := pow_le_one₀ hq0 (by linarith)
+      have hnum0 : 0 ≤ 1 - (1 - p) ^ h := sub_nonneg.mpr hpow1
+      have hgain0 : 0 ≤ p * W - cr := sub_nonneg.mpr hle
+      have hstep : -cr + p * W + (1 - p) * (((1 - (1 - p) ^ h) / p) * (p * W - cr)) =
+          ((1 - (1 - p) ^ (h + 1)) / p) * (p * W - cr) := by
+        let q : ℝ := 1 - p
+        let A : ℝ := (1 - q ^ h) / p
+        have h1 : -cr + p * W = 1 * (p * W - cr) := by linarith
+        have h2 : (1 - p) * (A * (p * W - cr)) = (q * A) * (p * W - cr) := by
+          dsimp [q, A]
+          rw [mul_assoc]
+        have h3 : (1 + q * A) * p = p + q * (A * p) := by
+          rw [add_mul, one_mul, mul_assoc]
+        have h4 : A * p = 1 - q ^ h := div_mul_cancel₀ (1 - q ^ h) hpne
+        have h5 : p + q * (1 - q ^ h) = 1 - q ^ (h + 1) := by
+          have hps : q ^ (h + 1) = q * q ^ h := pow_succ' q h
+          have hqdef : q = 1 - p := rfl
+          have hqmul : q * (1 - q ^ h) = q - q * q ^ h := by rw [mul_sub, mul_one]
+          linarith
+        have hcoef : 1 + q * A = (1 - (1 - p) ^ (h + 1)) / p := by
+          apply (eq_div_iff hpne).mpr
+          rw [h3, h4]
+          exact h5
+        rw [h1, h2, ← add_mul, hcoef]
+      have hnonneg : 0 ≤ ((1 - (1 - p) ^ (h + 1)) / p) * (p * W - cr) := by
+        have hnum1 : 0 ≤ 1 - (1 - p) ^ (h + 1) :=
+          sub_nonneg.mpr (pow_le_one₀ hq0 (by linarith))
+        exact mul_nonneg (div_nonneg hnum1 hp0.le) hgain0
+      rw [hstep]
+      exact max_eq_right hnonneg
+
+/-- Joint deletion non-additivity: on a 2-action menu with two organizations,
+    the interaction term `Γ₁₂ = V(T,T) + V(F,F) - V(T,F) - V(F,T)` can be
+    strictly positive (synergy: together unlocking a superior action) or
+    strictly negative (redundancy: each alone already justifies the same edit),
+    proving single-organization deletion margins cannot be added. -/
+theorem joint_deletion_nonadditive :
+    let optV (val : Bool × Bool → Fin 2 → ℝ) (m : Bool × Bool) : ℝ :=
+      max (val m 0) (val m 1)
+    let valSynergy : Bool × Bool → Fin 2 → ℝ := fun m a =>
+      if a = 0 then 0 else
+        match m with
+        | (true, true) => 2
+        | _ => -1
+    let valRedundant : Bool × Bool → Fin 2 → ℝ := fun m a =>
+      if a = 0 then 0 else
+        match m with
+        | (false, false) => -1
+        | _ => 2
+    (optV valSynergy (true, true) + optV valSynergy (false, false) -
+      optV valSynergy (true, false) - optV valSynergy (false, true) > 0) ∧
+    (optV valRedundant (true, true) + optV valRedundant (false, false) -
+      optV valRedundant (true, false) - optV valRedundant (false, true) < 0) := by
+  dsimp only
+  norm_num [Fin.isValue]
+
 end MengLi.FutureUse

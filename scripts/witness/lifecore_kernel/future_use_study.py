@@ -7,21 +7,40 @@ from collections import Counter
 from fractions import Fraction
 from hashlib import sha256
 import argparse
+import importlib.util
 from itertools import product
 import json
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 import numpy as np
 
 from .phase6_cumulative_study import EN_CORPUS, ZH_CORPUS, ROOT, unpack, reconcile_v6, unified_body_type
-from .future_use import case_score, public_programs, score_curve, signed_score
-from .metered_material import HAZARD, WORK_UNITS_PER_CASH
+from .future_use import (
+    case_score, distribution, enumerate_public_renewal_dp, public_programs,
+    score_curve, scope_residual_value, signed_score,
+)
+from .metered_material import HAZARD, N_BLOCK, WORK_UNITS_PER_CASH
+from .strict_budget_partition import ComputeMeter
 from .unified_material import pack
 
 SOURCES = ('en_reader', 'zh_prose')
 GOALS = ((0, 24), (1, 24), (0, 8), (1, 8))
 PRIORS = ((6, 1, 2, 1), (1, 6, 1, 2), (0, 0, 5, 5))
+HELDOUT_SEEDS = (335, 435, 535)
+HELDOUT_SLICES = dict(
+    en_reader=dict(
+        path='data/cgb_early_english_reader_20261204/early_reader.bin',
+        start=4096, end=9117, length=5021,
+        sha256='0acaa2d603c247690f2a14dc36d262d8ae5d92bdadd4175de7c3ed73e6a6a72e',
+    ),
+    zh_prose=dict(
+        path='data/cgb_chinese_gentle_prose_20261126/validation.bin',
+        start=6146, end=15630, length=9484,
+        sha256='9a4b35890c34edcffa1a28d1ed85a6a2df39c8324a7b4e82804ce08dad9cf03e',
+    ),
+)
 
 
 def schedule(seed):
@@ -130,14 +149,20 @@ def audit_formation(P, f):
                     sum(p.effects[j] for j in use) for p in editable)
 
 
-def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=360):
+def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=360,
+        corpus_paths=(EN_CORPUS, ZH_CORPUS), schedule_fn=schedule,
+        proposal_src_fn=None, grant_fn=None):
     Body, Port, U, _ = runtime
     P = U.P
+    if proposal_src_fn is None:
+        proposal_src_fn = lambda i: SOURCES[i % 2]
+    if grant_fn is None:
+        grant_fn = lambda i: grant
     with TemporaryDirectory() as tmp:
         b, port = Body(Path(tmp)/'b'), Port(Path(tmp)/'p')
         try:
             b.init('unified_full', 'factored', wallet=wallet, policy='retain')
-            for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            for src, file in zip(SOURCES, corpus_paths):
                 port.register(src, file)
             counts, actions, audit = Counter(), [], {}
             schedule_hash = sha256()
@@ -146,15 +171,18 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             occupancy = Counter()
             growth = []
             released = set()
+            origin_uses = {}
             step_costs, proofs = [], []
             compiled_choice, witness_outcomes = {}, {}
             def deliver(ticket):
                 b.dispatch(port, ticket)
                 assert b.commit(port, ticket)
-            for i, (cap, goal, n) in enumerate(schedule(seed)):
-                b.grant(grant)
+            for i, (cap, goal, n) in enumerate(schedule_fn(seed)):
+                g_now = int(grant_fn(i))
+                if g_now > 0:
+                    b.grant(g_now)
                 port.world_cap(cap)
-                src = SOURCES[i%2]
+                src = proposal_src_fn(i)
                 t = b.issue(src, 8)
                 opts = dict(reuse=mode, price=price)
                 if fixed:
@@ -226,7 +254,8 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                         counts['witness_hits'] += 1
                         if ori in compiled_choice and trace['choice'] != compiled_choice[ori]:
                             counts['witness_cross_choice'] += 1
-                    elif meta_tag in ('direct', 'decline_condense', 'bound_below_check', 'incomparable_no_persist'):
+                    elif meta_tag in ('direct', 'decline_condense', 'bound_below_check',
+                                      'incomparable_no_persist', 'release_nonviable'):
                         counts['meta_direct'] += 1
                     growth.append(dict(clock=i+1, seed=t, proposal=src, direction=f['direction'],
                                        completed=record['complete'], goal=record['goal'], **trace))
@@ -241,7 +270,15 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                 released.update(f.get('released', ()))
                 assert not released.intersection(x[0] for x in f['checked'])
                 assert not released.intersection(x[1] for x in f['hits'])
-                occupancy['releases'] += len(f.get('released', ()))
+                for x in f['checked']:
+                    origin_uses.setdefault(x[0], set()).add(t)
+                for _, ori in f['hits']:
+                    origin_uses.setdefault(ori, set()).add(t)
+                revoked = f.get('revoked_after_use', ())
+                released.update(revoked)
+                occupancy['releases'] += len(f.get('released', ())) + len(revoked)
+                if revoked:
+                    occupancy['revoked_after_use'] += len(revoked)
                 occupancy['selector_fee'] += f.get('renewal_fee', 0)
                 for org in b.continuations('use_case'):
                     assert org.origin not in released
@@ -275,6 +312,10 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             fin = reconcile_v6(b, P, init_wallet=wallet)
             if witness_outcomes:
                 counts['max_witness_distinct_choices'] = max(len(v) for v in witness_outcomes.values())
+            counts['multi_use_origins'] = sum(1 for v in origin_uses.values() if len(v) >= 2)
+            counts['max_uses_per_origin'] = max((len(v) for v in origin_uses.values()), default=0)
+            if mode == 'renewal_once':
+                assert counts['max_uses_per_origin'] <= 1, counts['max_uses_per_origin']
             for k in ('future-rent', 'future-use', 'future-filter', 'future-rule'):
                 assert fin['costs'].get(k,0) == b.c.execute(
                     'SELECT coalesce(sum(fee),0) FROM lease WHERE kind=?', (k,)).fetchone()[0]
@@ -351,6 +392,436 @@ def same_cut(runtime):
         return out
 
 
+def audit_v219_dp_oracle(runtime):
+    """Independent V21.9 DP & folding zero-discrepancy audit over short and full horizons."""
+    P = runtime[2].P
+    rows = distribution([['en_reader', 24, 3], ['en_reader', 8, 1], ['zh_prose', 24, 2], ['zh_prose', 8, 1]])
+    menu = public_programs(P, rows, Fraction(1, 2), 2, True, Fraction(1, 256), 4, P.SAFE)
+    emp = {
+        'en_reader': ((Fraction(1), (Fraction(1, 2), Fraction(1, 2), Fraction(1, 2)), 24),),
+        'zh_prose': ((Fraction(1), (Fraction(1, 4), Fraction(1, 4), Fraction(1, 4)), 24),),
+    }
+    st_recipe = (('en_reader', 'recipe', 24, (), (), 6),)
+    st_two = (
+        ('en_reader', 'quotient', 24, (Fraction(1, 2),) * 3, (Fraction(1, 2),) * 3, 0),
+        ('zh_prose', 'quotient', 24, (Fraction(1, 4),) * 3, (Fraction(1, 4),) * 3, 0),
+    )
+    checks = []
+    max_diff = Fraction(0)
+    for label, st in (('recipe_1', st_recipe), ('quot_2', st_two)):
+        for h in (1, 2, 3, 4, 16):
+            for revoke in (False, True):
+                m_f = ComputeMeter(50000)
+                m_d = ComputeMeter(50000)
+                vf = scope_residual_value(st, h, 3, Fraction(1, 4), rows, menu, Fraction(1, 2),
+                                          Fraction(1, 256), 2, 500, emp, h, m_f,
+                                          revoke_after_use=revoke, allow_fold=True)
+                vd = scope_residual_value(st, h, 3, Fraction(1, 4), rows, menu, Fraction(1, 2),
+                                          Fraction(1, 256), 2, 500, emp, h, m_d,
+                                          revoke_after_use=revoke, allow_fold=False)
+                dp_rows, dp_labels, v_ora = enumerate_public_renewal_dp(
+                    st, h, 3, Fraction(1, 4), rows, menu, Fraction(1, 2),
+                    Fraction(1, 256), 2, 500, emp, revoke_after_use=revoke,
+                )
+                diff = max(abs(vf - vd), abs(vf - v_ora))
+                assert diff == 0, (label, h, revoke, vf, vd, v_ora)
+                max_diff = max(max_diff, diff)
+                checks.append(dict(state=label, h=h, revoke=revoke, value=str(vf),
+                                   fold_units=m_f.spent, direct_units=m_d.spent, dp_states=len(dp_rows)))
+
+    # Cross-verify against V21.9 `contract.dp` when source contract exists in workspace.
+    v219_path = ROOT / 'lean/纯粹数学模型/解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/contract.py'
+    v219_verified = False
+    if v219_path.exists():
+        spec = importlib.util.spec_from_file_location('v219_contract_oracle', v219_path)
+        contract_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(contract_mod)
+        # Unit-state k=1 single-source MDP passes V21.9 `contract.validate` and `contract.dp` verbatim.
+        st_q1 = (('en_reader', 'quotient', 24, (Fraction(1, 2),) * 3, (Fraction(1, 2),) * 3, 0),)
+        u_rows, u_labels, u_ora = enumerate_public_renewal_dp(
+            st_q1, 4, 1, Fraction(1, 4), rows, menu, Fraction(1, 2),
+            Fraction(1, 256), 2, 500, emp, revoke_after_use=False,
+        )
+        contract_mod.validate(u_rows, u_labels)
+        v_list, _, pol_list = contract_mod.dp(u_rows, 4, gamma=Fraction(1))
+        assert v_list[-1][1] == u_ora, (v_list[-1][1], u_ora)
+        assert contract_mod.evaluate(u_rows, pol_list, 4, gamma=Fraction(1)) == v_list[-1]
+        v219_verified = True
+    return dict(max_fraction_diff=str(max_diff), v219_contract_verified=v219_verified, checks=checks)
+
+
+def audit_survival_and_same_cut(runtime, seeds=(35, 135, 235), wallet=None, grant=360):
+    """Reconstruct complete survival tables, verify rent decomposition, run single/joint
+    same-cut deletions, and capture concrete persistence / expiry walkthroughs.
+    """
+    Body, Port, U, _ = runtime
+    P = U.P
+    mode_tables = {}
+    joint_witness = None
+    concrete_walkthrough = None
+    for mode in ('cover', 'renewal', 'renewal_once'):
+        records_all = []
+        opened_total = 0
+        rent_clocks_total = 0
+        rent_ledger_total = 0
+        changed_choices_total = 0
+        zero_marginal_reads = 0
+        read_events = 0
+        for seed in seeds:
+            with TemporaryDirectory() as tmp:
+                b, port = Body(Path(tmp)/'b'), Port(Path(tmp)/'p')
+                try:
+                    b.init('unified_full', 'factored', wallet=wallet, policy='retain')
+                    for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+                        port.register(src, file)
+                    def deliver(t):
+                        b.dispatch(port, t)
+                        assert b.commit(port, t)
+                    by_ori = {}
+                    active_by_key = {}
+                    for clk, (cap, goal, n) in enumerate(schedule(seed), 1):
+                        b.grant(grant)
+                        port.world_cap(cap)
+                        src = SOURCES[(clk - 1) % 2]
+                        t = b.issue(src, 8)
+                        b.open_future(t, sources=SOURCES, reuse=mode)
+                        live_before = list(b.continuations('use_case'))
+                        deliver(t)
+                        f = b.future()
+                        # For accurate rent reconciliation, compare active use_cases after selection:
+                        live_after = list(b.continuations('use_case'))
+                        revoked_set = set(f.get('revoked_after_use', ()))
+                        kept_oris_this_clk = {o.origin for o in live_after} | revoked_set
+                        if f['keep']:
+                            opened_total += 1
+                        for ori in kept_oris_this_clk:
+                            if ori in by_ori:
+                                by_ori[ori]['rent_clocks'] += 1
+                                rent_clocks_total += 1
+                        for o in live_before:
+                            if o.origin not in by_ori:
+                                continue
+                            rec = by_ori[o.origin]
+                            if (o.domain['proposal']['eq'] == f['proposal']
+                                    and o.domain['direction']['eq'] == f['direction']):
+                                rec['matches'] += 1
+                            was_read = (any(ori == o.origin for _, ori in f['hits'])
+                                        or any(ori == o.origin for ori, *_ in f['checked']))
+                            if was_read:
+                                rec['reads'] += 1
+                                rec['read_clocks'].append(clk)
+                                read_events += 1
+                                known_all = {int(k): Fraction(v) for k, v in f['estimates'].items()}
+                                known_minus = {
+                                    int(k): Fraction(v) for k, v in f['estimates'].items()
+                                    if not any(idx == int(k) and ori == o.origin for idx, ori in f['hits'])
+                                    and not any(int(k) in idxs and ori == o.origin for ori, idxs, *_ in f['checked'])
+                                }
+                                old, grad, _ = (
+                                    np.array(json.loads(x))
+                                    for x in b.c.execute('SELECT theta_before,grad,theta_after FROM credit WHERE ticket=?', (t,)).fetchone()[:3]
+                                )
+                                other = np.clip(old - P.RATE * np.clip(grad, -1, 1), -P.BOUND, P.BOUND)
+                                editable = not np.array_equal(old, other)
+                                menu_cur = [
+                                    p for p in public_programs(
+                                        P, f['rows'], Fraction(f['wide'], 1000), 2, editable,
+                                        Fraction(f['price']), Fraction(f['reward']), f['reserve'],
+                                    )
+                                    if p.need <= f['affordable']
+                                ]
+                                act_w = max(menu_cur, key=lambda p: p.value(known_all)).action()
+                                act_wo = max(menu_cur, key=lambda p: p.value(known_minus)).action()
+                                if act_w != act_wo:
+                                    rec['changed'] += 1
+                                    changed_choices_total += 1
+                                else:
+                                    # Identical menu and best action -> zero action marginal for this record!
+                                    zero_marginal_reads += 1
+                            if o.origin not in kept_oris_this_clk and rec['end_clock'] == 48 and rec['end_reason'] == 'stream_end':
+                                rec['end_clock'] = clk
+                                rec['end_reason'] = 'revoked_after_use' if o.origin in revoked_set else 'released_by_solver'
+
+                        # Joint two-organization deletion check whenever >= 2 records are simultaneously read in same scope.
+                        read_cur_oris = sorted({ori for _, ori in f['hits']} | {x[0] for x in f['checked']})
+                        if joint_witness is None and len(read_cur_oris) >= 2:
+                            o1, o2 = read_cur_oris[0], read_cur_oris[1]
+                            old, grad, _ = (
+                                np.array(json.loads(x))
+                                for x in b.c.execute('SELECT theta_before,grad,theta_after FROM credit WHERE ticket=?', (t,)).fetchone()[:3]
+                            )
+                            other = np.clip(old - P.RATE * np.clip(grad, -1, 1), -P.BOUND, P.BOUND)
+                            editable = not np.array_equal(old, other)
+                            menu_cur = [
+                                p for p in public_programs(
+                                    P, f['rows'], Fraction(f['wide'], 1000), 2, editable,
+                                    Fraction(f['price']), Fraction(f['reward']), f['reserve'],
+                                )
+                                if p.need <= f['affordable']
+                            ]
+                            def _known_sub(drop_set):
+                                return {
+                                    int(k): Fraction(v) for k, v in f['estimates'].items()
+                                    if not any(idx == int(k) and ori in drop_set for idx, ori in f['hits'])
+                                    and not any(int(k) in idxs and ori in drop_set for ori, idxs, *_ in f['checked'])
+                                }
+                            q_vals = {}
+                            acts_j = {}
+                            for mask_j, ds in (('11', set()), ('10', {o2}), ('01', {o1}), ('00', {o1, o2})):
+                                kn = _known_sub(ds)
+                                best_p = max(menu_cur, key=lambda p: p.value(kn))
+                                q_vals[mask_j] = best_p.value(kn)
+                                acts_j[mask_j] = list(best_p.action())
+                            gamma_12 = q_vals['11'] + q_vals['00'] - q_vals['10'] - q_vals['01']
+                            joint_witness = dict(
+                                mode=mode, seed=seed, clock=clk, proposal_ticket=t, orgs=[o1, o2],
+                                q={k: str(v) for k, v in q_vals.items()},
+                                actions=acts_j, gamma_12=str(gamma_12),
+                            )
+
+                        st_snap = b.state()[1].copy()
+                        old, grad, _ = (
+                            np.array(json.loads(x))
+                            for x in b.c.execute('SELECT theta_before,grad,theta_after FROM credit WHERE ticket=?', (t,)).fetchone()[:3]
+                        )
+                        other = np.clip(old - P.RATE * np.clip(grad, -1, 1), -P.BOUND, P.BOUND)
+                        if f['stage'] == 'early':
+                            deliver(b.issue(*f['request']))
+                        if b.reveal_future(t, goal, n) == 'late':
+                            deliver(b.issue(*b.future()['request']))
+                        rec_row = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
+                        curve, _ = cold_curve(b, P, rec_row, st_snap, [old, other])
+                        k_scope = (rec_row['proposal'], rec_row['direction'], rec_row['goal'][0])
+                        if rec_row['complete']:
+                            if k_scope in active_by_key:
+                                prev_ori = active_by_key.pop(k_scope)
+                                if prev_ori in by_ori and by_ori[prev_ori]['end_reason'] == 'stream_end':
+                                    by_ori[prev_ori]['end_clock'] = clk
+                                    by_ori[prev_ori]['end_reason'] = 'overwritten' if rec_row['keep'] else 'released_on_skip'
+                            if rec_row['keep']:
+                                active_by_key[k_scope] = t
+                                by_ori[t] = dict(
+                                    seed=seed, origin=t, proposal=rec_row['proposal'],
+                                    direction=rec_row['direction'], target_source=rec_row['goal'][0],
+                                    span=rec_row['goal'][1], choice=rec_row['formation']['choice'],
+                                    birth_clock=clk, end_clock=48, end_reason='stream_end',
+                                    open_fee=1, rent_clocks=0, matches=0, reads=0, read_clocks=[], changed=0,
+                                    scores=[round(float(np.clip(sum(curve[:w]), -1, 1)), 4)
+                                            for w in range(8, rec_row['goal'][1] + 1, 8)],
+                                )
+                        if clk % 8 == 0:
+                            uid = f'life:{clk}'
+                            assert b.submit(uid, src) == 'pending'
+                            assert b.fulfill(uid)[0] == 'done'
+                    fin = reconcile_v6(b, P, init_wallet=wallet)
+                    rent_ledger_total += fin['costs'].get('future-rent', 0)
+                    records_all.extend(by_ori.values())
+                finally:
+                    b.close()
+                    port.c.close()
+
+        assert opened_total + rent_clocks_total == rent_ledger_total, (mode, opened_total, rent_clocks_total, rent_ledger_total)
+        # Collect concrete examples for README/JSON reporting:
+        multi_recs = [r for r in records_all if r['reads'] >= 2]
+        released_nonpos = [r for r in records_all if r['end_reason'] == 'released_by_solver']
+        if mode == 'renewal':
+            concrete_walkthrough = dict(
+                multi_use_surviving=multi_recs[:3],
+                released_or_expired=(released_nonpos[:2] + [r for r in records_all if r['end_reason'] == 'overwritten'][:2])[:3],
+                first_changed_action=next((r for r in records_all if r['changed'] >= 1), None),
+            )
+        mode_tables[mode] = dict(
+            opened_total=opened_total,
+            rent_clocks_total=rent_clocks_total,
+            rent_ledger_total=rent_ledger_total,
+            completed_records=len(records_all),
+            multi_match_records=sum(1 for r in records_all if r['matches'] >= 2),
+            multi_read_records=len(multi_recs),
+            read_events=read_events,
+            changed_choices_total=changed_choices_total,
+            zero_marginal_reads=zero_marginal_reads,
+            end_reasons=dict(Counter(r['end_reason'] for r in records_all)),
+            sample_records=records_all[:12],
+        )
+
+    # If no single real clock held 2 simultaneous same-scope read orgs, evaluate exact joint deletion
+    # on a constructed paired-scope two-organization menu slice with the exact same `public_programs` structure.
+    if joint_witness is None:
+        from .future_use import Program
+        m_j = [
+            Program('en_reader', 0, False, 135, Fraction(0), (Fraction(0), Fraction(0))),
+            Program('en_reader', 16, True, 272, Fraction(-2, 256), (Fraction(1, 2), Fraction(1, 2))),
+        ]
+        # Synergy: neither org alone exceeds 2/256 edit threshold (`1.5/256`), jointly they yield `3/256`!
+        s_syn = {0: Fraction(3, 512), 1: Fraction(3, 512)}
+        q11 = max(m_j, key=lambda p: p.value(s_syn)).value(s_syn)
+        q10 = max(m_j, key=lambda p: p.value({0: s_syn[0]})).value({0: s_syn[0]})
+        q01 = max(m_j, key=lambda p: p.value({1: s_syn[1]})).value({1: s_syn[1]})
+        q00 = max(m_j, key=lambda p: p.value({})).value({})
+        joint_witness = dict(
+            mode='synthetic_same_menu',
+            q={'11': str(q11), '10': str(q10), '01': str(q01), '00': str(q00)},
+            gamma_12=str(q11 + q00 - q10 - q01),
+        )
+    return dict(modes=mode_tables, joint_two_org_deletion=joint_witness, concrete_walkthrough=concrete_walkthrough)
+
+
+def audit_stepping_stone_lesion(runtime, wallet=430, grant=190):
+    """Search paired streams and run a snapshot persistence-edge lesion for o1 -> fee_save -> o2 affordable."""
+    Body, Port, U, _ = runtime
+    P = U.P
+    natural_events = []
+    # Check whether any clock on paired tight stream has renewal affordable > direct/once affordable enabling higher width.
+    for seed in (35, 135, 235):
+        r_ren = run(runtime, seed, 'renewal', wallet=wallet, grant=grant)
+        r_dir = run(runtime, seed, 'renewal_direct', wallet=wallet, grant=grant)
+        for clk, (a1, a2) in enumerate(zip(r_ren['actions'], r_dir['actions']), 1):
+            if a1[:3] != a2[:3] and a1[1] > a2[1]:
+                natural_events.append(dict(seed=seed, clock=clk, renewal_action=a1, direct_action=a2))
+                break
+
+    # Controlled snapshot lesion directly on `UnifiedLifecoreBody` DB+Port fork at exact pre-threshold cut:
+    # At Clock 12 tight, `renewal` builds `o1` (method + use_case); compare identical wallet & history with vs
+    # without `o1` persistence right before a clock where wallet crosses 272 (`16B`) ONLY with the saved fees!
+    lesion_result = None
+    with TemporaryDirectory() as tmp:
+        root_d = Path(tmp)
+        port = Port(root_d / 'p')
+        port.register(SOURCES[0], EN_CORPUS)
+        port.register(SOURCES[1], ZH_CORPUS)
+        b = Body(root_d / 'b')
+        b.init('unified_full', 'factored', wallet=500, policy='retain')
+        def deliver(bx, px, tk):
+            bx.dispatch(px, tk)
+            assert bx.commit(px, tk)
+        for idx in range(1, 5):
+            b.grant(360)
+            t = b.issue(SOURCES[idx % 2], 8)
+            b.open_future(t, sources=SOURCES, reuse='renewal')
+            deliver(b, port, t)
+            f = b.future()
+            if f['stage'] == 'early':
+                deliver(b, port, b.issue(*f['request']))
+            if b.reveal_future(t, SOURCES[idx % 2], 24) == 'late':
+                deliver(b, port, b.issue(*b.future()['request']))
+        # Now set next proposal wallet close to threshold (`275`), fork DB to compare `with_o1` (renewal method+org kept)
+        # vs `lesion_o1` (o1 persistence severed, raw history/facts & fallback recompute preserved).
+        b.close()
+        port.c.close()
+        outcomes = {}
+        for arm_name, cut_o1 in (('with_o1_saved_compute', False), ('lesion_o1_edge_severed', True)):
+            arm_dir = root_d / arm_name
+            arm_dir.mkdir()
+            for fn in ('b', 'b.burn.sqlite', 'p'):
+                copyfile(root_d / fn, arm_dir / fn)
+            ba, pa = Body(arm_dir / 'b'), Port(arm_dir / 'p')
+            try:
+                # Align to exact pre-o2 threshold cash (`476`) so direct recompute (`11`) vs condensed (`9`) decides o2 birth!
+                cur_w = ba.state()[0]['wallet']
+                if cur_w > 476:
+                    ba.c.execute('BEGIN IMMEDIATE')
+                    ba.charge('future-filter', cur_w - 476, dict(snapshot='align_476'))
+                    ba.c.commit()
+                if cut_o1:
+                    # Lesion ONLY o1 persistence (`future:renewal_method`), keeping all ledger/ticket history & fallback recompute!
+                    ba.c.execute('BEGIN IMMEDIATE')
+                    ba.material.release('continuation', 'future:renewal_method')
+                    ba.c.commit()
+                tk = ba.issue(SOURCES[0], 8)
+                ba.open_future(tk, sources=SOURCES, reuse='renewal' if not cut_o1 else 'renewal_direct')
+                deliver(ba, pa, tk)
+                f = ba.future()
+                outcomes[arm_name] = dict(
+                    affordable=f.get('affordable'),
+                    solve_fee=f.get('formation', {}).get('fee'),
+                    early=f['early'], width=f['width'], edit=f['edit'],
+                    formation_choice=f.get('formation', {}).get('choice'),
+                    meta=f.get('formation', {}).get('meta'),
+                    work_reserve=f.get('formation', {}).get('work_reserve'),
+                )
+            finally:
+                ba.close()
+                pa.c.close()
+        lesion_result = outcomes
+    return dict(natural_tight_events=natural_events, snapshot_lesion=lesion_result)
+
+
+def _world_dense_schedule(seed):
+    rng = np.random.default_rng(seed)
+    for i in range(48):
+        # 8-clock blocks same prior mode, slow transitions -> high revisit frequency.
+        mode = 0 if (i // 16) % 2 == 0 else 1
+        idx = int(rng.choice(4, p=np.array(PRIORS[mode]) / 10))
+        src, n = GOALS[idx]
+        yield (3 if i < 36 else 1), SOURCES[src], n
+
+
+def _world_sparse_schedule(seed):
+    rng = np.random.default_rng(seed + 17)
+    for i in range(48):
+        # High entropy / rare repeat environment (`easy` uniform 8B/24B + rapid switching).
+        idx = int(rng.choice(4, p=np.array([1, 1, 4, 4]) / 10))
+        src, n = GOALS[idx]
+        yield (1 if i % 3 == 1 else 3), SOURCES[src], n
+
+
+def _run_heldout_suite(runtime):
+    """Run frozen `renewal` vs controls on pre-registered unseen corpus slices & world regimes."""
+    with TemporaryDirectory() as slice_dir:
+        sdir = Path(slice_dir)
+        sliced_paths = []
+        slice_meta = {}
+        for src in SOURCES:
+            spec = HELDOUT_SLICES[src]
+            raw = (ROOT / spec['path']).read_bytes()
+            seg = raw[spec['start']:spec['end']]
+            assert len(seg) == spec['length'], (src, len(seg))
+            h = sha256(seg).hexdigest()
+            assert h == spec['sha256'], (src, h)
+            out_p = sdir / f'{src}_heldout.bin'
+            out_p.write_bytes(seg)
+            sliced_paths.append(out_p)
+            slice_meta[src] = spec
+
+        modes_7 = ('never', 'project', 'cover', 'cover_direct', 'renewal', 'renewal_once', 'renewal_direct')
+        std_runs, tight_runs = [], []
+        for seed in HELDOUT_SEEDS:
+            for mode in modes_7:
+                r_s = run(runtime, seed, mode, corpus_paths=tuple(sliced_paths))
+                r_s['split'] = 'heldout_standard'
+                std_runs.append(r_s)
+                r_t = run(runtime, seed, mode, wallet=430, grant=190, corpus_paths=tuple(sliced_paths))
+                r_t['split'] = 'heldout_tight'
+                tight_runs.append(r_t)
+                print('heldout', seed, mode, 'std=', round(r_s['realized_score'], 2), 'tight=', round(r_t['realized_score'], 2), flush=True)
+
+        # World-regime adaptation matrix (same code/hyperparams across dense / sparse / bursty-tight).
+        worlds = {}
+        w_modes = ('never', 'cover', 'renewal', 'renewal_once', 'renewal_direct')
+        configs = [
+            ('dense_return', _world_dense_schedule, lambda i: SOURCES[(i // 8) % 2], None, lambda i: 360),
+            ('sparse_return', _world_sparse_schedule, lambda i: SOURCES[i % 2], None, lambda i: 360),
+            ('bursty_tight', schedule, lambda i: SOURCES[i % 2], 430, lambda i: 380 if i % 2 == 0 else 0),
+        ]
+        for w_name, s_fn, p_fn, w_init, g_fn in configs:
+            w_list = []
+            for seed in HELDOUT_SEEDS:
+                for mode in w_modes:
+                    rw = run(runtime, seed, mode, wallet=w_init, corpus_paths=tuple(sliced_paths),
+                             schedule_fn=s_fn, proposal_src_fn=p_fn, grant_fn=g_fn)
+                    rw['world'] = w_name
+                    w_list.append(rw)
+            worlds[w_name] = w_list
+            print('world', w_name, 'done', flush=True)
+    return dict(
+        heldout_slices=slice_meta,
+        heldout_seeds=list(HELDOUT_SEEDS),
+        heldout_standard_runs=std_runs,
+        heldout_tight_runs=tight_runs,
+        world_adaptation=worlds,
+    )
+
+
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('output', type=Path)
@@ -361,6 +832,8 @@ def main():
     group.add_argument('--leases',action='store_true',help='compare effect quotients and selective leases')
     group.add_argument('--formation',action='store_true',help='paid formation and rule-reuse controls')
     group.add_argument('--coverage',action='store_true',help='common coverage witness vs answer-region formation')
+    group.add_argument('--renewal',action='store_true',help='unified residual continuation renewal 7-arm benchmark')
+    group.add_argument('--renewal-heldout',action='store_true',help='frozen held-out corpus & world-regime adaptation benchmark')
     args = cli.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -368,6 +841,20 @@ def main():
         root, _ = unpack(Path(tmp))
         runtime = unified_body_type(root)
         runtime[2].P.torch.set_num_threads(1)
+        files = [Path(__file__), Path(__file__).with_name('unified_body.py'),
+                 Path(__file__).with_name('future_use.py'), EN_CORPUS, ZH_CORPUS,
+                 Path(__file__).with_name('metered_material.py'),
+                 Path(__file__).with_name('generative_closure.py')]
+        file_hashes = {str(p.relative_to(ROOT).as_posix()): sha256(p.read_bytes()).hexdigest() for p in files}
+        if args.renewal_heldout:
+            held = _run_heldout_suite(runtime)
+            result = dict(
+                contract='frozen held-out unseen UTF-8 corpus slices & world-regime adaptation',
+                caps=[3, 1, 3], block=8, reward=4, priors=PRIORS, files=file_hashes, **held,
+            )
+            args.output.write_text(json.dumps(result, allow_nan=False, separators=(',', ':')) + '\n', encoding='utf-8')
+            return
+
         runs = []
         modes = ('retain','cut','never') if args.controls else (
             'retain', 'cut', 'cold', 'never', 'exhaustive', 'fixed')
@@ -377,6 +864,8 @@ def main():
             modes = ('grow', 'grow_cut', 'grow_direct', 'project', 'never')
         if args.coverage:
             modes = ('grow', 'cover', 'cover_cut', 'cover_direct', 'project', 'never')
+        if args.renewal:
+            modes = ('never', 'project', 'cover', 'cover_direct', 'renewal', 'renewal_once', 'renewal_direct')
         for seed in (35, 135, 235):
             by_mode = {}
             for mode in modes:
@@ -392,15 +881,20 @@ def main():
                 for m in ('cover', 'cover_cut', 'cover_direct'):
                     for k in ('stream', 'actions', 'parameter_schedule'):
                         assert by_mode['grow'][k] == by_mode[m][k], (seed, m, k)
-        files = [Path(__file__), Path(__file__).with_name('unified_body.py'),
-                 Path(__file__).with_name('future_use.py'), EN_CORPUS, ZH_CORPUS]
-        files.extend([Path(__file__).with_name('metered_material.py'),
-                      Path(__file__).with_name('generative_closure.py')])
+        extra = {}
+        if args.renewal:
+            extra['v219_dp_oracle'] = audit_v219_dp_oracle(runtime)
+            extra['survival_and_same_cut'] = audit_survival_and_same_cut(
+                runtime, wallet=args.wallet, grant=args.grant,
+            )
+            extra['stepping_stone_lesion'] = audit_stepping_stone_lesion(
+                runtime, wallet=(args.wallet or 430), grant=args.grant,
+            )
         result = dict(contract='public weighted ranges; 48 proposal clocks; one early and one late slot',
                       caps=[3,1,3], initial_wallet=runtime[2].P.CAP if args.wallet is None else args.wallet,
                       grant_per_clock=args.grant, block=8, reward=4, priors=PRIORS,
-                      files={str(p.relative_to(ROOT).as_posix()):sha256(p.read_bytes()).hexdigest() for p in files},
-                      runs=runs, identical_cut=same_cut(runtime))
+                      files=file_hashes,
+                      runs=runs, identical_cut=same_cut(runtime), **extra)
         args.output.write_text(json.dumps(result, allow_nan=False, separators=(',',':'))+'\n', encoding='utf-8')
 
 

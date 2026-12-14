@@ -11,11 +11,13 @@ import pytest
 
 from scripts.witness.lifecore_kernel.future_use import (
     FORMATION, Program, case_score, compile_coverage_witness, coverage_signature,
-    distribution, envelope, exposure_slices, formation_choice, formation_region,
+    distribution, empirical_postuse_distribution, enumerate_public_renewal_dp, envelope,
+    exposure_slices, folded_wait_value, formation_choice, formation_region,
     meta_check_worthwhile, meta_should_condense, omission_bound, prefix_scores,
-    public_programs, region_accepts, score_curve, verify_coverage_witness,
+    public_programs, region_accepts, scope_residual_value, score_curve,
+    solve_renewal_cut, verify_coverage_witness,
 )
-from scripts.witness.lifecore_kernel.future_use_study import same_cut, SOURCES
+from scripts.witness.lifecore_kernel.future_use_study import audit_v219_dp_oracle, same_cut, schedule, SOURCES
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import (
     EN_CORPUS, ZH_CORPUS, reconcile_v6, unified_body_type, unpack,
 )
@@ -515,6 +517,265 @@ for s in ('en_reader', 'zh_prose'):
         b.commit(p, tk)
 t_crash = b.issue('en_reader', 8)
 b.open_future(t_crash, sources=('en_reader', 'zh_prose'), reuse='cover')
+b.dispatch(p, t_crash)
+b.commit(p, t_crash, crash=sys.argv[3])
+"""
+    run = subprocess.run([sys.executable, '-B', '-X', 'utf8', '-c', child, str(root),
+                          str(crash_dir), stage], cwd=Path(__file__).resolve().parents[1])
+    assert run.returncode == 91
+    db = sqlite3.connect(crash_dir / 'body')
+    balance, version = db.execute('SELECT wallet, version FROM body').fetchone()
+    db.close()
+    expected_w = None
+    for attempt in range(2):
+        bc = B(crash_dir / 'body')
+        try:
+            fee = bc.burn_journal.totals()['total_fee']
+            assert fee > 0 and bc.burn_journal.totals()['unreconciled_fee'] == 0
+            lease_fee = bc.c.execute(
+                "SELECT sum(fee) FROM lease WHERE json_extract(detail,'$.step_id') IS NOT NULL"
+            ).fetchone()[0]
+            assert lease_fee == fee
+            w_now = bc.state()[0]['wallet']
+            assert w_now <= balance and version > 0
+            if attempt == 0:
+                expected_w = w_now
+            else:
+                assert w_now == expected_w
+        finally:
+            bc.close()
+
+
+def test_renewal_folding_matches_v219_clock_by_clock_dp(runtime):
+    P = runtime[2].P
+    oracle = audit_v219_dp_oracle(runtime)
+    assert oracle['max_fraction_diff'] == '0'
+    assert oracle['v219_contract_verified']
+    # Non-viable constant waiting folds to 0 in O(1) and equals clock-by-clock DP.
+    m_nonviable = ComputeMeter(100)
+    v_nv = folded_wait_value(16, F(1, 5), F(4), F(1), 16, m_nonviable, allow_fold=True)
+    v_nv_dir = folded_wait_value(16, F(1, 5), F(4), F(1), 16, ComputeMeter(100), allow_fold=False)
+    assert v_nv == v_nv_dir == 0 and m_nonviable.spent == 1
+    # Viable stationary geometric closed form matches clock-by-clock Bellman DP.
+    v_ok = folded_wait_value(10, F(1, 4), F(8), F(1), 10, ComputeMeter(100), allow_fold=True)
+    v_ok_dir = folded_wait_value(10, F(1, 4), F(8), F(1), 10, ComputeMeter(100), allow_fold=False)
+    assert v_ok == v_ok_dir > 0
+
+
+def test_renewal_multi_visit_reuse_vs_first_use_revocation(runtime, tmp_path):
+    B, Port, U, _ = runtime
+    results = {}
+    for mode in ('renewal', 'renewal_once'):
+        (tmp_path / mode).mkdir()
+        b, p = B(tmp_path / mode / 'b'), Port(tmp_path / mode / 'p')
+        try:
+            b.init('unified_full', 'factored', policy='retain')
+            for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+                p.register(src, file)
+            def deliver(t):
+                b.dispatch(p, t)
+                assert b.commit(p, t)
+            uses = {}
+            for i, (cap, goal, n) in enumerate(list(schedule(35))[:24]):
+                b.grant(360)
+                p.world_cap(cap)
+                t = b.issue(SOURCES[i % 2], 8)
+                b.open_future(t, sources=SOURCES, reuse=mode)
+                deliver(t)
+                f = b.future()
+                for x in f['checked']:
+                    uses.setdefault(x[0], set()).add(t)
+                for _, ori in f['hits']:
+                    uses.setdefault(ori, set()).add(t)
+                if f['stage'] == 'early':
+                    deliver(b.issue(*f['request']))
+                if b.reveal_future(t, goal, n) == 'late':
+                    deliver(b.issue(*b.future()['request']))
+            reconcile_v6(b, U.P)
+            results[mode] = dict(
+                uses=uses,
+                max_uses=max((len(v) for v in uses.values()), default=0),
+                edit_rows=b.c.execute("SELECT COUNT(*) FROM credit WHERE reason='edit'").fetchone()[0],
+            )
+        finally:
+            b.close()
+            p.c.close()
+    assert results['renewal']['max_uses'] >= 2
+    assert results['renewal_once']['max_uses'] == 1
+    assert results['renewal_once']['edit_rows'] >= 1
+
+
+def test_renewal_joint_two_org_deletion_and_zero_action_marginal():
+    # Two same-scope records can have strictly nonzero joint interaction Gamma_12 != 0
+    # and can yield zero immediate action marginal whenever legal best choice is unchanged.
+    p_hold = Program('en_reader', 0, False, 135, F(0), (F(0), F(0)))
+    p_edit = Program('en_reader', 16, True, 272, F(-2, 256), (F(1, 2), F(1, 2)))
+    menu = [p_hold, p_edit]
+    # Synergy: neither coordinate (5/512 -> 2.5/512 effect) suffices alone; jointly 5/512 > 2/256!
+    q11 = max(menu, key=lambda p: p.value({0: F(5, 512), 1: F(5, 512)})).value({0: F(5, 512), 1: F(5, 512)})
+    q10 = max(menu, key=lambda p: p.value({0: F(5, 512)})).value({0: F(5, 512)})
+    q01 = max(menu, key=lambda p: p.value({1: F(5, 512)})).value({1: F(5, 512)})
+    q00 = max(menu, key=lambda p: p.value({})).value({})
+    assert q11 + q00 - q10 - q01 > 0
+    # When score shift cannot beat p_hold, optimal action stays p_hold -> action marginal is 0.
+    sub_thr = {0: F(1, 512)}
+    assert max(menu, key=lambda p: p.value(sub_thr)) == p_hold
+    assert p_hold.value(sub_thr) - p_hold.value({}) == 0
+
+
+def test_renewal_wallet_only_difference_and_no_blind_rent_squeeze(runtime, tmp_path):
+    B, Port, U, _ = runtime
+    P = U.P
+    rows = distribution([['en_reader', 24, 9], ['zh_prose', 8, 1]])
+    menu = public_programs(P, rows, F(1, 2), 2, True, F(1, 256), 4, P.SAFE)
+    tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, 1, 8, '1/256', '4', P.SAFE)
+    # Active verified case in another scope (`zh_prose`) vs current scope `en_reader` (empty).
+    o_other = Organization(
+        'continuation', 'use:other', 'unified',
+        {'role': {'eq': 'use_case'}, 'proposal': {'eq': 'zh_prose'},
+         'direction': {'eq': 'd0_pos'}, 'source': {'eq': 'zh_prose'}},
+        0, P.SAFE, dict(role='use_case', source='zh_prose', span=24, scores=['1/2', '1/2', '1/2']),
+        'old:1', 1,
+    )
+    settled = [dict(origin='old:1', proposal='zh_prose', direction='d0_pos',
+                    source='zh_prose', span=24, scores=['1/2', '1/2', '1/2'], prob='1')]
+    # Wallet 273: comparison=2 -> 271 available (`16B` hold need=271): MUST drop o_other rent (1) rather than squeezing 16B!
+    res_tight = solve_renewal_cut(
+        P, 2, False, tariff, menu, 273, P.SAFE, 2, F(1, 256), 4, 8,
+        'en_reader', 'd0_pos', True, rows, 500, None, None, 2,
+        [o_other], None, {}, {}, settled, 0, {}, 't1',
+        use_method=False, meter=ComputeMeter(500),
+    )
+    assert res_tight['chosen_program'].width == 16 and not res_tight['kept_orgs']
+    # Wallet 500: identical beliefs/orgs, plenty of headroom -> keeps profitable o_other!
+    res_rich = solve_renewal_cut(
+        P, 2, False, tariff, menu, 500, P.SAFE, 2, F(1, 256), 4, 8,
+        'en_reader', 'd0_pos', True, rows, 500, None, None, 2,
+        [o_other], None, {}, {}, settled, 0, {}, 't1',
+        use_method=False, meter=ComputeMeter(500),
+    )
+    assert len(res_rich['kept_orgs']) == 1 and res_rich['form_choice'] in ('later', 'now')
+
+
+def test_renewal_evidence_overwrite_and_incomparable_pareto_fallback(runtime, tmp_path):
+    B, Port, U, _ = runtime
+    b, p = B(tmp_path / 'b'), Port(tmp_path / 'p')
+    try:
+        b.init(policy='retain')
+        for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, file)
+        def dlv(t):
+            b.dispatch(p, t)
+            assert b.commit(p, t)
+        latest_by_scope = {}
+        for idx in range(5):
+            b.grant(360)
+            t = b.issue(SOURCES[0], 8)
+            b.open_future(t, [[SOURCES[0], 24, 1]], reuse='renewal')
+            dlv(t)
+            f = b.future()
+            if f['stage'] == 'early':
+                dlv(b.issue(*f['request']))
+            if b.reveal_future(t, SOURCES[0], 24) == 'late':
+                dlv(b.issue(*b.future()['request']))
+            rec = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
+            if rec['complete'] and rec['keep']:
+                latest_by_scope[(rec['proposal'], rec['direction'], rec['goal'][0])] = t
+        # Each `(proposal, direction, source)` scope holds at most ONE surviving latest origin after overwrite!
+        for o in b.continuations('use_case'):
+            k_o = (o.domain['proposal']['eq'], o.domain['direction']['eq'], o.payload['source'])
+            assert o.origin == latest_by_scope.get(k_o)
+        assert len({o.key for o in b.continuations('use_case')}) == len(b.continuations('use_case'))
+        reconcile_v6(b, U.P)
+    finally:
+        b.close()
+        p.c.close()
+
+    # Disjoint two-action incomparable menu emits pareto set instead of phantom dominator.
+    p_x = Program('s', 8, True, 100, F(0), (F(1, 2), F(0)), (), (1, 0))
+    p_y = Program('s', 16, True, 120, F(0), (F(0), F(1, 2)), (), (0, 2))
+    w = compile_coverage_witness([p_x, p_y], [p_x, p_y], [['s', 8, 1], ['s', 24, 1]], 16, ['s'], ComputeMeter(200))
+    assert w['sources']['s']['kind'] == 'pareto' and w['max_k'] == 2
+
+
+def test_renewal_delayed_reveal_idempotence_and_origin_sample_dedup(runtime, tmp_path):
+    B, Port, U, _ = runtime
+    b, p = B(tmp_path / 'b'), Port(tmp_path / 'p')
+    try:
+        b.init(policy='retain')
+        for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, file)
+        b.grant(360)
+        t1 = b.issue(SOURCES[0], 8)
+        b.open_future(t1, [[SOURCES[0], 24, 1]], reuse='renewal')
+        b.dispatch(p, t1)
+        assert b.commit(p, t1)
+        assert not b.commit(p, t1)
+        f1 = b.future()
+        if f1['stage'] == 'early':
+            tk = b.issue(*f1['request'])
+            b.dispatch(p, tk)
+            assert b.commit(p, tk)
+        stage = b.reveal_future(t1, SOURCES[0], 24)
+        assert b.reveal_future(t1, SOURCES[0], 24) == stage
+        if stage == 'late':
+            tk2 = b.issue(*b.future()['request'])
+            b.dispatch(p, tk2)
+            assert b.commit(p, tk2)
+        assert b.reveal_future(t1, SOURCES[0], 24) == 'done'
+        rec = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t1,)).fetchone()[0])
+        # Uneditable first clock -> skip -> unobserved, empty settled_postuse.
+        assert rec['formation']['choice'] == 'skip' and rec.get('settled_postuse', []) == []
+
+        # Duplicate origin entries passed to empirical_postuse_distribution never double-count independent sample support!
+        dup_samples = [
+            dict(origin='t:dup', proposal='en_reader', direction='d0_pos', source='en_reader',
+                 span=24, scores=['1/2', '1/2', '1/2'], prob='1'),
+            dict(origin='t:dup', proposal='en_reader', direction='d0_pos', source='en_reader',
+                 span=24, scores=['1/2', '1/2', '1/2'], prob='1'),
+        ]
+        dist, sup = empirical_postuse_distribution(dup_samples, 'en_reader', 'd0_pos', 'en_reader')
+        assert sup == 1 and len(dist) == 1 and dist[0][0] == F(1)
+        reconcile_v6(b, U.P)
+    finally:
+        b.close()
+        p.c.close()
+
+
+@pytest.mark.parametrize('stage', ['commit-before', 'commit-after'])
+def test_renewal_cold_reopen_and_subprocess_crash_exit(runtime, tmp_path, stage):
+    B, _, U, _ = runtime
+    crash_dir = tmp_path / f'crash_{stage}'
+    crash_dir.mkdir()
+    root = next(pr for pr in Path(U.__file__).resolve().parents
+                if pr.name == 'Lifecore-threeway-assembly')
+    child = """
+import sys
+from pathlib import Path
+from scripts.witness.lifecore_kernel.phase6_cumulative_study import EN_CORPUS, ZH_CORPUS, unified_body_type
+B, Port, U, _ = unified_body_type(Path(sys.argv[1]))
+U.P.torch.set_num_threads(1)
+d = Path(sys.argv[2])
+b, p = B(d/'body'), Port(d/'port')
+b.init(policy='retain')
+p.register('en_reader', EN_CORPUS)
+p.register('zh_prose', ZH_CORPUS)
+for s in ('en_reader', 'zh_prose'):
+    t = b.issue(s, 8)
+    b.open_future(t, sources=('en_reader', 'zh_prose'), reuse='renewal')
+    b.dispatch(p, t)
+    b.commit(p, t)
+    f = b.future()
+    if f['stage'] == 'early':
+        tk = b.issue(*f['request'])
+        b.dispatch(p, tk)
+        b.commit(p, tk)
+    if b.reveal_future(t, s, 24) == 'late':
+        tk = b.issue(*b.future()['request'])
+        b.dispatch(p, tk)
+        b.commit(p, tk)
+t_crash = b.issue('en_reader', 8)
+b.open_future(t_crash, sources=('en_reader', 'zh_prose'), reuse='renewal')
 b.dispatch(p, t_crash)
 b.commit(p, t_crash, crash=sys.argv[3])
 """

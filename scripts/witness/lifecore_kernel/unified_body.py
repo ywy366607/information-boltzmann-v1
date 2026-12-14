@@ -48,11 +48,12 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common
 from .future_use import (
-    FORMATION, case_score, compile_coverage_witness, contact_fees, coverage_signature,
-    distribution, envelope, exposure_slices, formation_choice, formation_region,
-    formation_terms, meta_check_worthwhile, meta_should_condense, omission_bound,
-    prefix_scores, public_programs, region_accepts, remaining, replay_fee, score_curve,
-    signed_score, verify_coverage_witness,
+    FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
+    compile_coverage_witness, contact_fees, coverage_signature, distribution,
+    envelope, exposure_slices, formation_choice, formation_region, formation_terms,
+    meta_check_worthwhile, meta_should_condense, omission_bound, prefix_scores,
+    public_programs, region_accepts, remaining, replay_fee, score_curve, signed_score,
+    solve_renewal_cut, verify_coverage_witness,
 )
 from .generative_closure import (
     ALT_BIRTH_FEE,
@@ -99,8 +100,10 @@ from .unified_material import Organization, digest, pack, prefix_digest, prev_cl
 UNIFIED_BODY_MODEL = 'lifecore_unified_body_v6'
 FORMATION_MODEL = digest(pack([UNIFIED_BODY_MODEL, 'first-return-1', list(FORMATION.items())]))
 COVERAGE_MODEL = digest(pack([UNIFIED_BODY_MODEL, 'common-coverage-1', list(FORMATION.items())]))
+RENEWAL_MODEL = digest(pack([UNIFIED_BODY_MODEL, 'residual-renewal-1', RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS]))
 GROW_MODES = ('grow', 'grow_cut', 'grow_direct')
 COVER_MODES = ('cover', 'cover_cut', 'cover_direct')
+RENEWAL_MODES = ('renewal', 'renewal_once', 'renewal_direct')
 FORMATION_ALL_MODES = (*GROW_MODES, *COVER_MODES)
 LEGACY_SOURCES = ('contract', 'history')
 
@@ -1217,7 +1220,7 @@ def unified_body_type(root):
             Grow/Cover decide formation before funding a new witness.
             """
             if reuse not in ('retain', 'cut', 'cold', 'exhaustive', 'never',
-                             'project', 'select', 'select_cut', *FORMATION_ALL_MODES):
+                             'project', 'select', 'select_cut', *FORMATION_ALL_MODES, *RENEWAL_MODES):
                 raise ValueError('unknown retention contract')
             price, reward = Fraction(price), Fraction(reward)
             if price <= 0 or reward <= 0:
@@ -1258,11 +1261,17 @@ def unified_body_type(root):
                     prior = [[*g, max(1,round(float(p)*1000))] for g,p in zip(goals, pred@likelihood)]
                     model.update(goals=goals, prior_model=pred.tolist())
                 rows = distribution(prior)
-                if reuse in FORMATION_ALL_MODES:
+                if reuse in (*FORMATION_ALL_MODES, *RENEWAL_MODES):
                     if self.state()[0]['wallet'] <= P.SAFE:
                         raise ValueError('scope forecast unaffordable')
                     self.charge('future-filter', 1, dict(ticket=ticket, scope=True))
                     model['scope_counts'] = seen.get('scope_counts', {})
+                    if reuse in RENEWAL_MODES:
+                        model['settled_postuse'] = seen.get('settled_postuse', [])
+                        model['explore_spent'] = int(seen.get('explore_spent', 0))
+                        model['censor_streaks'] = seen.get('censor_streaks', {})
+                        model['origin_use_proposals'] = seen.get('origin_use_proposals', {})
+                        model['surv_certs'] = seen.get('surv_certs', {})
                 if 'prior_model' in model:
                     if self.state()[0]['wallet'] <= P.SAFE:
                         raise ValueError('forecast unaffordable')
@@ -1563,7 +1572,351 @@ def unified_body_type(root):
                 raise AssertionError('formation consumed a funded continuation')
             return True
 
+        def _select_renewal(self, f, q, s_after, theta, candidate, floor):
+            """Unified residual continuation solver for RENEWAL_MODES."""
+            rows = f['rows']
+            price, reward = Fraction(f['price']), Fraction(f['reward'])
+            editable = not np.array_equal(candidate, theta)
+            f.update(proposal=q['source'], direction=edit_dir_label(candidate - theta),
+                     starts={}, tickets=[], early_bytes=0, checked=[], hits=[], estimates={},
+                     released=[], revoked_after_use=[])
+            for src, _, _ in rows:
+                r = self.c.execute('SELECT offset FROM cursor WHERE source=?', (src,)).fetchone()
+                f['starts'][src] = int(r[0]) if r else 0
+            _, wide = self.current_interface_belief()
+            f['wide'] = wide
+            unit = WORK_UNITS_PER_CASH
+            dim = self.medium()[3].shape[1]
+            self.material.release('continuation', 'future:formation')
+            self.material.release('continuation', 'future:coverage')
+
+            def generate(meter):
+                meter.spend(len(rows) * (1 + sum(max(n for a, n, _ in rows if a == src) // N_BLOCK
+                                                for src in f['starts'])) * 2, 'public_effect')
+                return public_programs(P, rows, Fraction(wide, 1000), dim, editable, price, reward, floor)
+
+            def pay(name, emit, tail, bound, info):
+                return self.material.produce_metered_irreversible(
+                    name, 'future-use', 0, 0, 0, self.state()[0]['wallet'], Stock(0, tail),
+                    bound, WORK_UNITS_PER_CASH, self.charge, emit,
+                    detail=dict(ticket=f['seed'], **info))
+
+            ok, menu, _, _ = pay('public_menu', generate, floor, MAX_STEP_ESCROW, {})
+            comparison = math.ceil(len(menu) / unit) if ok else 0
+            ok = ok and min(p.need for p in menu) + comparison <= self.state()[0]['wallet']
+
+            # Unbiased clock count across all clocks (including uneditable and budget skips).
+            prior_hist = dict(f.get('scope_counts', {}))
+            alphabet = sorted({pack([s, d]) for s in f['starts'] for d in ('d0_neg', 'd0_pos')})
+            uneditable_prior = int(prior_hist.get('uneditable', 0))
+            edit_prior_sum = sum(int(prior_hist.get(a, 0)) for a in alphabet)
+            name = pack([f['proposal'], f['direction']])
+            next_hist = {a: int(prior_hist.get(a, 0)) for a in alphabet}
+            if editable:
+                next_hist[name] = next_hist.get(name, 0) + 1
+                if uneditable_prior:
+                    next_hist['uneditable'] = uneditable_prior
+            else:
+                next_hist['uneditable'] = uneditable_prior + 1
+            f['scope_counts'] = next_hist
+
+            all_cases = self.continuations('use_case')
+            cases = []
+            for o in all_cases:
+                if o.model == UNIFIED_BODY_MODEL and o.admits(Stock(0, floor)):
+                    cases.append(o)
+                else:
+                    self.material.release('continuation', o.key)
+                    f['released'].append(o.origin)
+
+            use_method = f['reuse'] != 'renewal_direct'
+            revoke_after_use = f['reuse'] == 'renewal_once'
+            allow_fold = True
+            active_method_org = next((o for o in self.continuations('renewal_method')
+                                      if o.key == 'future:renewal_method'), None)
+            if active_method_org is not None and (not use_method or not active_method_org.admits(Stock(0, floor))):
+                self.material.release('continuation', 'future:renewal_method')
+                active_method_org = None
+
+            if not ok:
+                for o in cases:
+                    self.material.release('continuation', o.key)
+                    f['released'].append(o.origin)
+                self.material.release('continuation', 'future:renewal_method')
+                f['keep'] = False
+                f['reserve'] = floor
+                f['formation'] = dict(choice='skip', room=0, hit=False, fee=0, reserve=floor,
+                                      meta='budget', reason='budget', truncated_by_budget=True)
+                f.update(stage='reveal', edit=False, early='', width=0, reason='budget',
+                         need=floor, common=False, regret=None, pending={})
+                return
+
+            wallet_now = int(self.state()[0]['wallet'])
+            baseline_feasible = [p for p in menu if p.need <= wallet_now - comparison]
+            baseline_reserve = max(p.need for p in baseline_feasible)
+            free_room = wallet_now - baseline_reserve - comparison
+
+            if free_room <= 0:
+                for o in cases:
+                    self.material.release('continuation', o.key)
+                    f['released'].append(o.origin)
+                self.material.release('continuation', 'future:renewal_method')
+                pay('contract', lambda m: m.spend(len(menu), 'contract_score_vectors'),
+                    min(p.need for p in menu), comparison, {})
+                w_fb = int(self.state()[0]['wallet'])
+                feas_fb = [p for p in menu if p.need <= w_fb] or baseline_feasible
+                best = max(feas_fb, key=lambda p: p.value({}))
+                aff_cut = w_fb
+                f['keep'] = False
+                f['reserve'] = floor
+                f['affordable'] = aff_cut
+                f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=0,
+                                      reserve=baseline_reserve, meta='budget', reason='budget', truncated_by_budget=True)
+                f.update(pending={}, estimates={}, common=True, reason='budget', regret='0',
+                         edit=best.edit, need=best.need, early=best.source, width=best.width,
+                         request=[best.source, best.width], stage='early' if best.width else 'reveal',
+                         before=list(best.action()), initial_common=True)
+                return
+
+            tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, U.LEASE, unit, f['price'], f['reward'], floor)
+            shadow = self.medium()[0]['shadow'] is not None
+            grant_rows = [int(r[0]) for r in self.c.execute(
+                "SELECT delta FROM ledger WHERE kind='grant' ORDER BY seq DESC LIMIT 4"
+            ).fetchall()]
+            recent_headroom = (sum(grant_rows) // len(grant_rows) - max(p.need for p in menu)) if grant_rows else None
+            escrow = min(free_room, 24)
+            settled_samples = list(f.get('settled_postuse', []))
+            explore_spent = int(f.get('explore_spent', 0))
+            censor_streaks = dict(f.get('censor_streaks', {}))
+            active_surv_certs = dict(f.get('surv_certs', {}))
+
+            def _run_solver(meter):
+                return solve_renewal_cut(
+                    P, dim, shadow, tariff, menu, wallet_now, floor, comparison, price, reward, unit,
+                    f['proposal'], f['direction'], editable, rows, wide,
+                    f.get('prior_model'), f.get('goals'), f['cut'],
+                    cases, active_method_org, active_surv_certs,
+                    prior_hist, settled_samples, explore_spent, censor_streaks, f['seed'],
+                    use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
+                    recent_grant_headroom=recent_headroom, meter=meter,
+                )
+
+            ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, baseline_reserve + comparison, escrow, {})
+            if not ok_plan:
+                for o in cases:
+                    self.material.release('continuation', o.key)
+                    f['released'].append(o.origin)
+                self.material.release('continuation', 'future:renewal_method')
+                best = max(baseline_feasible, key=lambda p: p.value({}))
+                w_after = int(self.state()[0]['wallet'])
+                f['keep'] = False
+                f['reserve'] = floor
+                f['affordable'] = w_after
+                f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=plan_cost,
+                                      reserve=baseline_reserve, meta='budget_meter', reason='budget_meter', truncated_by_budget=True)
+                f.update(pending={}, estimates={}, common=True, reason='budget', regret='0',
+                         edit=best.edit, need=best.need, early=best.source, width=best.width,
+                         request=[best.source, best.width], stage='early' if best.width else 'reveal',
+                         before=list(best.action()), initial_common=True)
+                return
+
+            # Settle method witness rule charges (`rent` and/or `birth`) inside post-plan wallet.
+            m_res = plan['method']
+            w_post = int(self.state()[0]['wallet'])
+            m_rent = int(bool(m_res['rent'] and active_method_org is not None and w_post - baseline_reserve >= 1))
+            m_birth = int(bool(m_res['birth'] and (w_post - baseline_reserve >= m_rent + 1)))
+            if m_rent + m_birth:
+                self.charge('future-rule', m_rent + m_birth, dict(ticket=f['seed'], rent=m_rent, birth=m_birth))
+            if m_birth and m_res['new_payload'] is not None:
+                self.material.publish(Organization(
+                    'continuation', 'future:renewal_method', RENEWAL_MODEL,
+                    {'role': {'eq': 'renewal_method'}}, 0, P.SAFE, m_res['new_payload'], f['seed'], f['cut'],
+                ))
+            elif m_res['keep_org'] is None:
+                self.material.release('continuation', 'future:renewal_method')
+
+            # Enforce strict cash solvency after metered planning fee.
+            kept_orgs = list(plan['kept_orgs'])
+            released_orgs = list(plan['released_orgs'])
+            chosen_p = plan['chosen_program']
+            form_choice = plan['form_choice']
+            work_reserve = int(plan['work_reserve'])
+            ver_sources = set(plan['verify_sources'])
+
+            def _ver_cost(orgs_lst):
+                cur_sc = {o.payload['source']: o for o in orgs_lst
+                          if o.domain['proposal']['eq'] == f['proposal'] and o.domain['direction']['eq'] == f['direction']}
+                return sum(replay_fee(cur_sc[s].payload, unit) + comparison
+                           for s in ver_sources if s in cur_sc and 'scores' not in cur_sc[s].payload)
+
+            w_now = int(self.state()[0]['wallet'])
+            while kept_orgs and chosen_p.need + len(kept_orgs) + int(form_choice != 'skip') + work_reserve + _ver_cost(kept_orgs) > w_now:
+                # Drop lowest-priority non-current orgs first, then current orgs if still tight.
+                non_cur_idx = next(
+                    (idx for idx, o in enumerate(kept_orgs)
+                     if o.domain['proposal']['eq'] != f['proposal'] or o.domain['direction']['eq'] != f['direction']),
+                    len(kept_orgs) - 1,
+                )
+                released_orgs.append(kept_orgs.pop(non_cur_idx))
+            if chosen_p.need + len(kept_orgs) + int(form_choice != 'skip') + work_reserve + _ver_cost(kept_orgs) > w_now:
+                if form_choice == 'now':
+                    form_choice = 'later'
+                    work_reserve = 0
+                if chosen_p.need + len(kept_orgs) + int(form_choice != 'skip') > w_now:
+                    form_choice = 'skip'
+                    work_reserve = 0
+                if chosen_p.need + len(kept_orgs) > w_now:
+                    ver_sources.clear()
+                    while kept_orgs and chosen_p.need + len(kept_orgs) > w_now:
+                        released_orgs.append(kept_orgs.pop())
+
+            for o in released_orgs:
+                self.material.release('continuation', o.key)
+                f['released'].append(o.origin)
+
+            form_rent = int(form_choice != 'skip')
+            total_rent = len(kept_orgs) + form_rent
+            if total_rent:
+                self.charge('future-rent', total_rent, dict(ticket=f['seed'], cases=len(kept_orgs), formation=form_choice))
+
+            # Execute paid verification replay ONLY for retained current-scope recipes selected by solver.
+            known = {}
+            orgs_cur_kept = {
+                o.payload['source']: o for o in kept_orgs
+                if o.domain['proposal']['eq'] == f['proposal'] and o.domain['direction']['eq'] == f['direction']
+            }
+            for src_v in sorted(ver_sources):
+                o = orgs_cur_kept.get(src_v)
+                if o is None or 'scores' in o.payload:
+                    continue
+                fee = replay_fee(o.payload, unit)
+                need_tail = max(chosen_p.need, baseline_reserve) + work_reserve
+                if int(self.state()[0]['wallet']) - fee < need_tail:
+                    continue
+                ok_v, curve, _, debit = pay('verify_use', lambda m, obj=o: self._use_replay(obj, m),
+                                            need_tail, fee, dict(origin=o.origin))
+                if not ok_v or debit != fee:
+                    continue
+                indexes = [i for i, (s, n, _) in enumerate(rows) if s == src_v and n <= o.payload['span']]
+                f['checked'].append([o.origin, indexes, fee, curve[0], math.fsum(curve)])
+                scores_list = prefix_scores(curve)
+                o.payload = dict(role='use_case', source=src_v, span=o.payload['span'], scores=scores_list)
+                self.material.publish(o)
+                if all(item.get('origin') != o.origin for item in settled_samples):
+                    settled_samples.append(dict(
+                        origin=o.origin, proposal=f['proposal'], direction=f['direction'],
+                        source=src_v, span=int(o.payload['span']), scores=scores_list, prob='1',
+                    ))
+                censor_streaks[pack([f['proposal'], f['direction'], src_v])] = 0
+
+            read_origins = set()
+            for o in orgs_cur_kept.values():
+                if 'scores' not in o.payload:
+                    continue
+                src_o = o.payload['source']
+                for i, (s, length, _) in enumerate(rows):
+                    if s == src_o and length <= o.payload['span']:
+                        known[i] = case_score(o.payload, length)
+                        f['hits'].append([i, o.origin])
+                        read_origins.add(o.origin)
+
+            origin_uses = {k: list(v) for k, v in f.get('origin_use_proposals', {}).items()}
+            for ori in sorted(read_origins):
+                lst = origin_uses.setdefault(ori, [])
+                if f['seed'] not in lst:
+                    lst.append(f['seed'])
+            f['origin_use_proposals'] = origin_uses
+
+            # In `renewal_once`, perform the full first use above, then immediately revoke ongoing calling rights!
+            if revoke_after_use and read_origins:
+                kept_after_revoke = []
+                for o in kept_orgs:
+                    if o.origin in read_origins:
+                        self.material.release('continuation', o.key)
+                        f['revoked_after_use'].append(o.origin)
+                    else:
+                        kept_after_revoke.append(o)
+                kept_orgs = kept_after_revoke
+
+            w_final = int(self.state()[0]['wallet']) - work_reserve
+            feas_final = [p for p in menu if p.need <= w_final]
+            if not feas_final:
+                form_choice = 'skip'
+                work_reserve = 0
+                w_final = int(self.state()[0]['wallet'])
+                feas_final = [p for p in menu if p.need <= w_final]
+            if form_choice != 'skip':
+                cand_f = [p for p in feas_final if p.suffixes]
+                if not cand_f:
+                    form_choice = 'skip'
+                    work_reserve = 0
+                    cand_f = feas_final
+            else:
+                cand_f = feas_final
+            best = max(cand_f, key=lambda p: p.value(known))
+            p0_final = max(feas_final, key=lambda p: p.value({}))
+
+            f['keep'] = editable and (form_choice != 'skip')
+            f['reserve'] = floor
+            f['affordable'] = w_final
+            f['settled_postuse'] = settled_samples
+            f['censor_streaks'] = censor_streaks
+            f['surv_certs'] = plan['new_surv_certs']
+            if f['keep']:
+                f.update(state=s_after.tolist(), theta=[theta.tolist(), candidate.tolist()])
+            f['formation'] = dict(
+                choice=form_choice,
+                room=free_room,
+                fee=plan_cost,
+                reserve=baseline_reserve,
+                rule_rent=m_rent,
+                rule_birth=m_birth,
+                work_reserve=work_reserve,
+                meta=m_res['action'],
+                hit=(m_res['action'] == 'hit'),
+                origin=(m_res['keep_org'].origin if m_res['keep_org'] is not None else None),
+                reason=plan['reason'],
+                horizon=plan['horizon'],
+                max_visits=plan['max_visits'],
+                budget_clocks=plan['budget_clocks'],
+                truncated_by_budget=plan['truncated_by_budget'],
+                frequency=plan['scope_prob'],
+                edit_probability=plan['edit_prob'],
+                total_value=plan['total_value'],
+                current_value=plan['current_value'],
+                other_surplus=plan['other_surplus'],
+                irrev_cash=plan['irrev_cash'],
+                kept_count=len(kept_orgs),
+                released_count=len(f['released']),
+                revoked_after_use_count=len(f['revoked_after_use']),
+                surv_cert_hits=plan['surv_cert_hits'],
+                pruned_forms=plan['pruned_forms'],
+                emp_support=plan['emp_support'],
+                emp_means=plan['emp_means'],
+                explore=plan['explore'],
+                witness_sources=({s: [list(p.action()) for p in ps] for s, ps in m_res['verified'].items()}
+                                 if m_res['verified'] else {}),
+                other_decisions=plan['other_decisions'],
+            )
+            f.update(
+                pending={},
+                estimates={str(i): str(v) for i, v in known.items()},
+                common=True,
+                reason='renewal' if use_method else 'renewal_direct',
+                regret='0',
+                edit=best.edit,
+                need=best.need,
+                early=best.source,
+                width=best.width,
+                request=[best.source, best.width],
+                stage='early' if best.width else 'reveal',
+                before=list(p0_final.action()),
+                initial_common=True,
+            )
+
         def _select_future(self, f, q, s_after, theta, candidate, floor):
+            if f['reuse'] in RENEWAL_MODES:
+                return self._select_renewal(f, q, s_after, theta, candidate, floor)
             rows = f['rows']
             price, reward = Fraction(f['price']), Fraction(f['reward'])
             editable = not np.array_equal(candidate, theta)
@@ -1780,10 +2133,36 @@ def unified_body_type(root):
                         raise AssertionError('missing prepaid suffix')
                     o.payload = dict(role='use_case', source=src, span=n, scores=prefix_scores(curve))
                     f['formation']['settled_fee'] = debit
+                    if f.get('reuse') in RENEWAL_MODES:
+                        settled = list(f.get('settled_postuse', []))
+                        if all(item.get('origin') != f['seed'] for item in settled):
+                            exp_info = f['formation'].get('explore')
+                            sel_prob = exp_info['prob'] if (exp_info and src in exp_info.get('sources', ())) else '1'
+                            settled.append(dict(
+                                origin=f['seed'], proposal=f['proposal'], direction=f['direction'],
+                                source=src, span=int(n), scores=o.payload['scores'], prob=sel_prob,
+                            ))
+                            if exp_info and src in exp_info.get('sources', ()):
+                                f['explore_spent'] = int(f.get('explore_spent', 0)) + 1 + debit
+                        f['settled_postuse'] = settled
+                        streaks = dict(f.get('censor_streaks', {}))
+                        streaks[pack([f['proposal'], f['direction'], src])] = 0
+                        f['censor_streaks'] = streaks
+                        emp_means = f['formation'].get('emp_means', {}).get(src)
+                        if emp_means:
+                            idx_len = min(len(emp_means), max(1, n // N_BLOCK)) - 1
+                            pred_sc = Fraction(emp_means[idx_len])
+                            real_sc = Fraction(o.payload['scores'][idx_len])
+                            f['formation']['forecast_error'] = str(abs(real_sc - pred_sc))
                 self.material.publish(o)
             elif f['complete'] and f.get('formation'):
                 # No older estimate may masquerade as the latest observation.
                 self.material.release('continuation', self._use_key(f, src)[0])
+                if f.get('reuse') in RENEWAL_MODES:
+                    streaks = dict(f.get('censor_streaks', {}))
+                    sk = pack([f['proposal'], f['direction'], src])
+                    streaks[sk] = int(streaks.get(sk, 0)) + 1
+                    f['censor_streaks'] = streaks
             self.material.release('continuation', 'future:active')
             for k in ('state', 'theta'):
                 f.pop(k, None)
