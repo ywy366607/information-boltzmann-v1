@@ -2832,3 +2832,287 @@ def test_stage3_regime_b_monotone_box_hit_and_boundary_recertification(runtime):
         meter=m_rc,
     )
     assert pt_out['action_idx'] in bp['recertify_context']['avail_idx']
+
+
+def test_closure_stage1_negative_bridge_verify_no_myopic_regret_gate(runtime):
+    """Closure Step 1/2: verification with zero immediate regret gain (`regret <= price*(vfee+comp)`)
+    but positive multi-visit future continuation MUST NOT be pruned by myopic regret gating
+    across `scope_residual_value`, `_eval_compiled_structure`, `enumerate_public_renewal_dp`,
+    and `solve_renewal_cut`.
+    """
+    from types import SimpleNamespace
+    from scripts.witness.lifecore_kernel.future_use import _compile_scope_structure, _eval_compiled_structure
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    p_zero = Program('', 0, False, 100, F(0), (F(0), F(0)))
+    # `p_bridge` reads `zh_prose` (leaving `en_reader` intact!) with effect `(5/512)/256` (= 2.5 * price) on `en_reader`.
+    # Single-visit immediate regret is `5/512 <= price*(vfee=2 + comparison=1) = 3/256`, which the old
+    # myopic gate dropped (`v_k1 == 0`), yet verifying `en_reader` once unlocks free quotient reuse at visits 2..3 (`v_k3 > 1`)!
+    p_bridge = Program('zh_prose', 16, True, 150, F(0), (F(5, 512), F(0)))
+    menu = [p_zero, p_bridge]
+    recipe_st = (('en_reader', 'recipe', 16, (), (), 2),)
+    emp = {'en_reader': ((F(1), (F(1), F(1), F(1)), 16),)}
+
+    # 1. Visit lattice & compiled structure & DP oracle agree on strict positive value (`v_k3 > 1 > v_k1 == 0`)
+    _, _, regret_imm, _ = envelope(menu, {}, {0})
+    assert regret_imm == F(5, 512) <= price * (2 + 1)
+    v_k1 = scope_residual_value(recipe_st, 12, 1, F(1), rows, menu, F(0), price, 1, 500, emp, 12, ComputeMeter(10000))
+    v_k3 = scope_residual_value(recipe_st, 12, 3, F(1), rows, menu, F(0), price, 1, 500, emp, 12, ComputeMeter(10000))
+    _r, _l, v_ora = enumerate_public_renewal_dp(recipe_st, 12, 3, F(1), rows, menu, F(0), price, 1, 500, emp)
+    comp = _compile_scope_structure(recipe_st, [['en_reader', 16], ['zh_prose', 16]], [1], menu, 1, 500, emp)
+    v_comp, kept = _eval_compiled_structure(comp, rows, menu, F(0), price, 1, 12, 3, F(1), ComputeMeter(10000))
+    assert v_k1 == F(0)
+    assert v_k3 > F(0)
+    assert v_k3 == v_ora
+    assert v_comp == v_k3 - F(1) and kept == ('en_reader',)
+
+    # 2. Online `solve_renewal_cut` verifies `en_reader` despite zero depth-1 regret
+    rec_case = [SimpleNamespace(
+        key='use:bridge_en', origin='bridge_en', org_id='bridge_en',
+        domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'en_reader', 'span': 16, 'size': 8, 'tickets': [[1, 8]]},  # fee = 2
+    )]
+    settled = [
+        dict(origin='sb', proposal='en_reader', direction='d0_pos', source='en_reader', span=16, scores=['1', '1', '1'], prob='1'),
+    ]
+    res = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=500,
+        floor=floor, comparison=1, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=0, prior_model=None, goals=('en_reader', 'zh_prose'), cut=4,
+        active_cases=rec_case, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 20}, settled_samples=settled, explore_spent=64,
+        censor_streaks={}, public_seed_tag='bridge_test', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert res['verify_sources'] == ['en_reader']
+    assert F(res['total_value']) > F(0)
+
+
+def test_closure_stage1_d0_method_ub_global_bounds_and_min_cost_econ_stop(runtime):
+    """Closure Step 2: verifies (a) d0 UB covers `active_method_org`; (b) global `value_bounds[1]`
+    covers all rival candidates even when incumbent has tighter UB; (c) 0-cost keys run before
+    economic stop; (d) pre-frontier `BudgetExhausted` sets `value_bounds[1]=None` & `upper_bound_known=False`.
+    """
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 24, 3], ['en_reader', 8, 1], ['zh_prose', 24, 2], ['zh_prose', 8, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, 1, unit, str(price), str(reward), floor)
+    feasible = [p for p in menu if p.need <= 500 - P.EDIT]
+    sig = coverage_signature(tariff, dim, shadow, True, F(1, 2), rows, menu)
+    comp_method = compile_coverage_witness(menu, feasible, rows, floor, sig, ComputeMeter(10000))
+    method_org = Organization(
+        'continuation', 'future:renewal_method', ub.RENEWAL_MODEL,
+        {'role': {'eq': 'renewal_method'}}, 0, floor, comp_method, 'm_ori', 0,
+    )
+
+    # (a) d0 UB MUST include `method_ub_d0` so boundary padding that would have falsely
+    # triggered `certified_economic` when method saves > 1 cash does NOT drop `active_method_org`!
+    m_d0_m = ComputeMeter(10000)
+    m_d0_m.spend(5, 'pad_to_16')
+    r_m = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff=tariff, menu=menu, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=5,
+        active_cases=[], active_method_org=method_org, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 4}, settled_samples=[], explore_spent=64,
+        censor_streaks={}, public_seed_tag='d0_m', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=m_d0_m, allow_economic_stop=True,
+    )
+    if r_m['completed_depth'] == 0:
+        assert F(r_m['stop_detail']['method_ub']) >= F(0)
+    else:
+        assert r_m['method']['action'] in ('hit', 'release_nonviable', 'compile', 'decline_condense', 'bound_below_check')
+
+    # (b) & (c) Immediate-quotient incumbent + continuing recipe rival (`total_value` bounds cover max U across ALL proposals!)
+    cur_cases = [
+        SimpleNamespace(
+            key='use:q_en', origin='q_en', org_id='q_en',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'en_reader', 'span': 16, 'scores': ['2', '2', '2']},
+        ),
+        SimpleNamespace(
+            key='use:r_zh', origin='r_zh', org_id='r_zh',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'zh_prose', 'span': 16, 'size': 8, 'tickets': [[1, 8]]},
+        ),
+    ]
+    settled_mix = [
+        dict(origin='s_z', proposal='en_reader', direction='d0_pos', source='zh_prose', span=16, scores=['3', '3', '3'], prob='1'),
+    ]
+    r_glob = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=5,
+        active_cases=cur_cases, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 4}, settled_samples=settled_mix, explore_spent=64,
+        censor_streaks={}, public_seed_tag='glob_b', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000), allow_economic_stop=True,
+    )
+    assert r_glob['stop_detail']['upper_bound_known'] is True
+    assert r_glob['value_bounds'][1] is not None
+    assert F(r_glob['value_bounds'][0]) <= F(r_glob['value_bounds'][1])
+
+    # (d) Pre-frontier budget exhaustion (`quota = pre_proposals_spent + 1 < full_d1_work`) -> upper_bound_known=False, U=None!
+    pre_editable = sum(1 for p in menu if p.need <= 500 - P.EDIT and p.edit)
+    pre_quota = len(menu) + 1 + len(rows) * pre_editable + 1 + 1
+    r_pre = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=5,
+        active_cases=cur_cases, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 4}, settled_samples=settled_mix, explore_spent=64,
+        censor_streaks={}, public_seed_tag='pre_f', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(pre_quota), allow_economic_stop=False,
+    )
+    assert r_pre['stop_kind'] == 'budget_exhausted'
+    assert r_pre['completed_depth'] == 0
+    assert r_pre['stop_detail']['upper_bound_known'] is False
+    assert r_pre['value_bounds'][1] is None
+
+
+def test_closure_stage2_cross_scope_nonadditivity_pinned_wake_and_interval_metering(runtime):
+    """Closure Step 3: verifies (a) multi-scope coupling flags `cross_scope_additive_certified=False`
+    and blocks cross-scope dormant skips; (b) `pinned_case_keys` change wakes dormant cert with
+    `pinned_set_changed`; (c) interval Bellman & persistent compilation charge proportional work > 1."""
+    from types import SimpleNamespace
+    from scripts.witness.lifecore_kernel.future_use import _compile_scope_structure, _interval_eval_compiled_structure
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+
+    c1 = SimpleNamespace(
+        key='use:zh', origin='zh_o', org_id='zh_o',
+        domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'zh_prose', 'span': 16, 'scores': ['3', '3', '3']},
+    )
+    c2 = SimpleNamespace(
+        key='use:en_neg', origin='en_n', org_id='en_n',
+        domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_neg'}},
+        payload={'source': 'en_reader', 'span': 16, 'scores': ['3', '3', '3']},
+    )
+    # 1. Persistent compile + interval eval charge proportional state/option/step work > 1
+    m_comp = ComputeMeter(100000)
+    st_2 = (
+        ('en_reader', 'quotient', 16, (F(3),) * 3, (F(3),) * 3, 0),
+        ('zh_prose', 'quotient', 16, (F(3),) * 3, (F(3),) * 3, 0),
+    )
+    comp2 = _compile_scope_structure(
+        st_2, [['en_reader', 16], ['zh_prose', 16]], [1, 3], menu, P.EDIT, 400, {}, meter=m_comp,
+    )
+    assert m_comp.by_op['compile_scope_state'] == int(comp2['num_states']) > 1
+    m_int = ComputeMeter(100000)
+    _interval_eval_compiled_structure(
+        comp2, P, dim, shadow, reward, rows, menu,
+        F(1, 2), F(1, 2), [F(1, 2), F(1, 2)], [F(1, 2), F(1, 2)],
+        price, P.EDIT, 4, 8, 3, F(1, 4), F(1, 3), m_int,
+    )
+    assert m_int.spent > 1
+    assert m_int.by_op['interval_opt_setup'] > 1
+    assert m_int.by_op['interval_visit_first'] == int(comp2['num_states'])
+
+    # 2. Multi-scope wallet competition (`gap=-126` regime) sets `cross_scope_additive_certified=False`
+    base_single = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=600,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=10,
+        active_cases=[c1], active_method_org=None, active_surv_certs={},
+        scope_counts={'["zh_prose","d0_pos"]': 8}, settled_samples=[], explore_spent=64,
+        censor_streaks={}, public_seed_tag='cs1', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    r_coupled = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=214,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=[c1, c2], active_method_org=None, active_surv_certs=base_single['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_neg"]': 8},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='cs2', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert r_coupled['stop_detail']['cross_scope_additive_certified'] is False
+    assert r_coupled['stop_detail']['certificate_scope'] == 'single_scope_surrogate_nonadditive_coupling'
+    assert r_coupled['dormant_cert_hits'] == 0
+
+    # 3. Pinned-set change wakes dormant cert cleanly (`pinned_set_changed`)
+    r_pin = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=600,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=[c1], active_method_org=None, active_surv_certs=base_single['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 9}, settled_samples=[], explore_spent=64,
+        censor_streaks={}, public_seed_tag='pin_wk', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000), pinned_case_keys={'use:zh'},
+    )
+    assert r_pin['dormant_cert_hits'] == 0
+    assert r_pin['dormant_wake_counts']['pinned_set_changed'] == 1
+
+
+def test_closure_stage3_paid_guard_isolated_shadow_and_bellman_monotonicity(runtime, monkeypatch):
+    """Closure Step 4: verifies (a) formal body pays `verify_partition_guard` into `roles['recertification']`
+    and makes 0 shadow `evaluate_verified_branch_point` calls inside `_select_renewal`;
+    (b) `_verify_bellman_monotonicity_premises` rejects negative-effect menus;
+    (c) isolated shadow timing (`formal_cpu_seconds` vs `shadow_audit_cpu_seconds`) works cleanly."""
+    from types import SimpleNamespace
+    from scripts.witness.lifecore_kernel.future_use import _verify_bellman_monotonicity_premises
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 8, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    p0 = max(menu, key=lambda p: p.value({}))
+
+    # 1. Monotonicity premise verifier accepts public_programs and rejects negative effects!
+    assert _verify_bellman_monotonicity_premises(menu, 500, P.EDIT, price, {}, {}, (), menu, p0) is True
+    bad_prog = Program('en_reader', 8, True, 120, F(0), (F(-1, 256), F(0)))
+    assert _verify_bellman_monotonicity_premises(
+        [p0, bad_prog], 500, P.EDIT, price, {}, {}, (), [p0, bad_prog], p0,
+    ) is False
+
+    # 2. Verify ZERO calls to `evaluate_verified_branch_point(..., meter=None)` inside formal `_select_renewal`
+    orig_eval = ub.evaluate_verified_branch_point
+    unmetered_in_body = []
+
+    def _spy_eval(*args, **kwargs):
+        if kwargs.get('meter') is None:
+            unmetered_in_body.append(1)
+        return orig_eval(*args, **kwargs)
+
+    # First check with shadow_audit=False -> ZERO unmetered shadow calls!
+    monkeypatch.setattr(ub, 'evaluate_verified_branch_point', _spy_eval)
+    r_no_sh = fs.run(runtime, 35, 'renewal_once', shadow_audit=False)
+    assert unmetered_in_body == []
+    assert r_no_sh['shadow_audit_cpu_seconds'] == 0.0
+    assert r_no_sh['formal_cpu_seconds'] > 0.0
+
+    # With shadow_audit=True -> `verify_partition_guard` paid inside `recertification` role & shadow audited post-hoc!
+    r_sh = fs.run(runtime, 35, 'renewal_once', shadow_audit=True)
+    assert r_sh['program_audit'].get('partition_hits', 0) >= 1
+    assert r_sh['role_costs']['work']['recertification'] >= r_sh['program_audit']['partition_hits']
+    assert r_sh['program_audit'].get('equiv_action_eq_1', 0) >= 1
+

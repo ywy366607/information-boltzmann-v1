@@ -882,6 +882,140 @@ theorem monotone_box_quotient_sound
   have hj := h_mono_j h_hi
   linarith
 
+noncomputable def finMax : (n : ℕ) → (Fin (n + 1) → ℝ) → ℝ
+  | 0, f => f 0
+  | n + 1, f => max (finMax n (fun i => f i.castSucc)) (f (Fin.last (n + 1)))
+
+lemma finMax_mono (n : ℕ) (f g : Fin (n + 1) → ℝ) (h : ∀ i, f i ≤ g i) :
+    finMax n f ≤ finMax n g := by
+  induction n with
+  | zero => exact h 0
+  | succ k ih =>
+    simp only [finMax]
+    exact max_le_max (ih (fun i => f i.castSucc) (fun i => g i.castSucc) (fun i => h i.castSucc)) (h (Fin.last (k + 1)))
+
+lemma finMax_le_iff {n : ℕ} {f : Fin (n + 1) → ℝ} {b : ℝ} :
+    finMax n f ≤ b ↔ ∀ i, f i ≤ b := by
+  induction n with
+  | zero =>
+    constructor
+    · intro h i
+      have hi : i = 0 := Fin.eq_zero i
+      subst hi; exact h
+    · intro h; exact h 0
+  | succ k ih =>
+    simp only [finMax, max_le_iff, ih]
+    constructor
+    · rintro ⟨h1, h2⟩ i
+      refine Fin.lastCases h2 ?_ i
+      intro j; exact h1 j
+    · intro h
+      exact ⟨fun j => h j.castSucc, h (Fin.last (k + 1))⟩
+
+lemma le_finMax {n : ℕ} (f : Fin (n + 1) → ℝ) (i : Fin (n + 1)) :
+    f i ≤ finMax n f :=
+  (finMax_le_iff.mp (le_refl _)) i
+
+/-- Recursive finite-horizon `(k, h)` Bellman continuation over a fixed finite menu
+    (without score-dependent regret gating), matching the unified kernel DP. -/
+noncomputable def bellmanVisitHorizon
+    {n : ℕ} (c w : Fin (n + 1) → ℝ) (p r : ℝ) : ℕ → ℕ → ℝ → ℝ
+  | 0, _, _ => 0
+  | _, 0, _ => 0
+  | k + 1, h + 1, s =>
+    max 0 (p * finMax n (fun a => c a + w a * s + bellmanVisitHorizon c w p r k h s) - r
+      + (1 - p) * bellmanVisitHorizon c w p r (k + 1) h s)
+
+/-- Closure Theorem 1: End-to-end proof (NOT an assumption!) that with fixed menu weights `w a ≥ 0`
+    and `0 ≤ p ≤ 1`, the `(k, h)` Bellman continuation `bellmanVisitHorizon` is monotone
+    non-decreasing in score `s` across every finite visit depth `k` and horizon `h`. -/
+theorem bellman_continuation_monotone_in_scores
+    {n : ℕ} (c w : Fin (n + 1) → ℝ) (p r : ℝ)
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hw : ∀ a, 0 ≤ w a) :
+    ∀ k h s₁ s₂, s₁ ≤ s₂ →
+      bellmanVisitHorizon c w p r k h s₁ ≤ bellmanVisitHorizon c w p r k h s₂ := by
+  intro k
+  induction k with
+  | zero =>
+    intro h s₁ s₂ _
+    simp [bellmanVisitHorizon]
+  | succ k ihk =>
+    intro h
+    induction h with
+    | zero =>
+      intro s₁ s₂ _
+      simp [bellmanVisitHorizon]
+    | succ h ihh =>
+      intro s₁ s₂ hs
+      simp only [bellmanVisitHorizon]
+      apply max_le_max_left 0
+      have h_opt :
+          finMax n (fun a => c a + w a * s₁ + bellmanVisitHorizon c w p r k h s₁) ≤
+          finMax n (fun a => c a + w a * s₂ + bellmanVisitHorizon c w p r k h s₂) := by
+        apply finMax_mono
+        intro a
+        have hwa : w a * s₁ ≤ w a * s₂ := mul_le_mul_of_nonneg_left hs (hw a)
+        have hfut := ihk h s₁ s₂ hs
+        linarith
+      have hprev := ihh s₁ s₂ hs
+      have hp_term :
+          p * finMax n (fun a => c a + w a * s₁ + bellmanVisitHorizon c w p r k h s₁) ≤
+          p * finMax n (fun a => c a + w a * s₂ + bellmanVisitHorizon c w p r k h s₂) :=
+        mul_le_mul_of_nonneg_left h_opt hp0
+      have hmiss_term :
+          (1 - p) * bellmanVisitHorizon c w p r (k + 1) h s₁ ≤
+          (1 - p) * bellmanVisitHorizon c w p r (k + 1) h s₂ :=
+        mul_le_mul_of_nonneg_left hprev (by linarith)
+      linarith
+
+/-- Closure Theorem 2: Composes `bellman_continuation_monotone_in_scores` with
+    `monotone_box_quotient_sound` to certify Regime B box dominance end-to-end without
+    any unproved monotonicity hypothesis. -/
+theorem regime_b_bellman_box_sound
+    {n : ℕ} (c_star w_star c_j w_j min_imm_diff l u s : ℝ)
+    (c_fut w_fut : Fin (n + 1) → ℝ) (p_star r_star p_j r_j : ℝ)
+    (k_star h_star k_j h_j : ℕ)
+    (hp_s0 : 0 ≤ p_star) (hp_s1 : p_star ≤ 1)
+    (hp_j0 : 0 ≤ p_j) (hp_j1 : p_j ≤ 1)
+    (hw_fut : ∀ a, 0 ≤ w_fut a)
+    (h_lo : l ≤ s) (h_hi : s ≤ u)
+    (h_imm : min_imm_diff ≤ (c_star - c_j) + (w_star - w_j) * s)
+    (h_guard : 0 < min_imm_diff
+      + bellmanVisitHorizon c_fut w_fut p_star r_star k_star h_star l
+      - bellmanVisitHorizon c_fut w_fut p_j r_j k_j h_j u) :
+    c_j + w_j * s + bellmanVisitHorizon c_fut w_fut p_j r_j k_j h_j s <
+    c_star + w_star * s + bellmanVisitHorizon c_fut w_fut p_star r_star k_star h_star s := by
+  exact monotone_box_quotient_sound c_star w_star c_j w_j min_imm_diff l u s
+    (bellmanVisitHorizon c_fut w_fut p_star r_star k_star h_star)
+    (bellmanVisitHorizon c_fut w_fut p_j r_j k_j h_j)
+    h_lo h_hi
+    (fun hl => bellman_continuation_monotone_in_scores c_fut w_fut p_star r_star hp_s0 hp_s1 hw_fut k_star h_star l s hl)
+    (fun hu => bellman_continuation_monotone_in_scores c_fut w_fut p_j r_j hp_j0 hp_j1 hw_fut k_j h_j s u hu)
+    h_imm h_guard
+
+/-- Closure Theorem 3: Global min-cost economic stop soundness AND counterexamples.
+    Economic stopping is sound when `U_global - L_best < C_min` across ALL candidates `i`
+    and ALL remaining improving refinements; using only incumbent `U_best` or priority-key
+    cost `C(γ₀)` can both spuriously stop while a better paid net plan exists. -/
+theorem global_economic_stop_min_cost_sound
+    {n : ℕ} (V_full U C : Fin (n + 1) → ℝ) (L_best C_min : ℝ)
+    (h_sound : ∀ i, V_full i ≤ U i)
+    (h_cost : ∀ i, C_min ≤ C i)
+    (h_gap : finMax n U - L_best < C_min) :
+    (∀ i, V_full i - C i ≤ L_best) ∧
+    (∃ (L_A U_A L_B U_B V_B c_all : ℝ),
+      L_A = 100 ∧ U_A = 101 ∧ L_B = 98 ∧ U_B = 105 ∧ V_B = 105 ∧ c_all = 2 ∧
+      U_A - L_A < c_all ∧ L_A < V_B - c_all) ∧
+    (∃ (L0 U_all c_prio c_cheap V_cheap : ℝ),
+      L0 = 10 ∧ U_all = 21/2 ∧ c_prio = 1 ∧ c_cheap = 0 ∧ V_cheap = 21/2 ∧
+      U_all - L0 < c_prio ∧ L0 < V_cheap - c_cheap) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro i
+    have hi_le_max : U i ≤ finMax n U := le_finMax U i
+    linarith [h_sound i, h_cost i]
+  · exact ⟨100, 101, 98, 105, 105, 2, rfl, rfl, rfl, rfl, rfl, rfl, by norm_num, by norm_num⟩
+  · exact ⟨10, 21/2, 1, 0, 21/2, rfl, rfl, rfl, rfl, rfl, by norm_num, by norm_num⟩
+
 end PaidVisits
 
 end MengLi.FutureUse

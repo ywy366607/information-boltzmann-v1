@@ -8,40 +8,174 @@
     "clocks": 48
   },
   "files": {
-    "scripts/witness/lifecore_kernel/confluence_study.py": "762cdfa06a8823f40f07bc4dda55ac74c0ddad679dc001e18087e33a97607969",
-    "scripts/witness/lifecore_kernel/future_use.py": "224ab04736813c6c00911bf45fc4cf81f3d2411e30637560433d63e558a7029c",
-    "scripts/witness/lifecore_kernel/unified_body.py": "8210557e95fa6546c43d67295c43176cacd879fdbcfae3a87529efe301ad2519",
-    "scripts/witness/lifecore_kernel/future_use_study.py": "abc33ab599b5b63d49be05da54bfdff4e95d1d553f9a38fa9bc08a61feeace10",
+    "scripts/witness/lifecore_kernel/confluence_study.py": "17b245c3a4cfb61de28376a5120abb3dac6047f1d8871d0cfcf53f75420d7cd0",
+    "scripts/witness/lifecore_kernel/future_use.py": "21742c30373ef97ecace39480220164d564f3221df7ba34edeb97c366525da7b",
+    "scripts/witness/lifecore_kernel/unified_body.py": "6e06828b60fad2a4e253435c54dabdc1bb03e4bd71c32267fa4c365281e4f764",
+    "scripts/witness/lifecore_kernel/future_use_study.py": "b1ed8515e84231c5eff0de8988bf788af2bee5e46bdae599a5f45dadfebb3045",
     "scripts/witness/lifecore_kernel/joint_public_oracle.py": "b889e7e1c8559417b3315b9d2510f91e95a50e3981b0bf1d05afa23030d1ee0c",
     "data/cgb_early_english_reader_20261204/early_reader.bin": "5eb850016a9a73549bc7ca0d2798d12149c03136c38bb90a9f3e45b3974c79d8",
     "data/cgb_chinese_gentle_prose_20261126/validation.bin": "49860e8c89ff8b895cc0b9a76868fd4acb6951d4abe2c52f21200c2a0afc3215",
-    "lean/CGBAxioms/reviews/LifecoreFutureUse.lean": "f5259c60cdf77fe18cc0f81b4f23118fd8ea8228a73b91267a7b1a47fc836307"
+    "lean/CGBAxioms/reviews/LifecoreFutureUse.lean": "2bb0a70b7741d93c411483287d175a8adf592ba50ae641ddcdff9209050a8091"
   },
   "frozen_published_sha256_verified": {
     "count": 31,
     "identical": true
   },
   "tracemalloc_samples_kib": {
-    "dev_tight_seed35_never": 651.26,
-    "dev_tight_seed35_renewal_once": 1464.46,
-    "dev_tight_seed35_renewal": 1379.46
+    "dev_tight_seed35_never": 648.11,
+    "dev_tight_seed35_renewal_once": 1588.26,
+    "dev_tight_seed35_renewal": 1874.34
   },
   "audits": {
     "audit1_frozen_180_cuts": {
       "total_cuts": 180,
       "stop_kind_counts": {
-        "certified_exact": 145,
-        "certified_economic": 13,
-        "budget_exhausted": 20,
+        "budget_exhausted": 41,
+        "certified_exact": 127,
+        "certified_economic": 10,
         "pre_frontier_exhausted": 2
       },
-      "certified_exact_parity_verified": 145,
-      "certified_economic_sound_verified": 13,
-      "budget_exhausted_funded_verified": 20
+      "certified_exact_parity_verified": 127,
+      "certified_economic_internal_verified": 10,
+      "certified_economic_indep_full_verified": 10,
+      "certified_economic_indep_dc_verified": 10,
+      "certified_economic_indep_details": [
+        {
+          "depth_stopped": 1,
+          "lb": "233958499241703239803312940277046868806724286583/1478952042782196066952183593750000000000000000",
+          "ub": "44976507169020986718089152492846553823164289618093356400859981687157155095071813/283875120439876228947373182629281446715070773334473490425781250000000000000000",
+          "v_warm": "233958499241703239803312940277046868806724286583/1478952042782196066952183593750000000000000000",
+          "v_full": "233958499241703239803312940277046868806724286583/1478952042782196066952183593750000000000000000",
+          "dc_reported": 1,
+          "dc_warm_actual": 10,
+          "dc_full_actual": 115,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 1,
+          "lb": "153207887052175667262909242870645593350597394715440543/1432087620593980045119716688371081542968750000000000",
+          "ub": "1547273396928654013415184096610442515036995317582082699136629216328257215227078661066137644832712665207/14455171811077780360073130782595994536520909055736741451740530453117642163450175671386718750000000000",
+          "v_warm": "153207887052175667262909242870645593350597394715440543/1432087620593980045119716688371081542968750000000000",
+          "v_full": "153207887052175667262909242870645593350597394715440543/1432087620593980045119716688371081542968750000000000",
+          "dc_reported": 1,
+          "dc_warm_actual": 3,
+          "dc_full_actual": 100,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 1,
+          "lb": "22724121801244544481864668896449199997940385930996457/209800973337021396903238702492182350158691406250000",
+          "ub": "3310298522944049430821830579651577153362257376718824934130621126517474452691995216378056769161566630843/30531155190554034678787274408138332732805429128243052732157764707108429066805497596168518066406250000",
+          "v_warm": "22724121801244544481864668896449199997940385930996457/209800973337021396903238702492182350158691406250000",
+          "v_full": "22724121801244544481864668896449199997940385930996457/209800973337021396903238702492182350158691406250000",
+          "dc_reported": 1,
+          "dc_warm_actual": 3,
+          "dc_full_actual": 100,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 1,
+          "lb": "263541833550166108565410754100159346293610330910521/15300751537371634096238110587000846862792968750000",
+          "ub": "2261677634859406380044980667587557515735451021134434143048040492046446415589313271735329/125366183300662065896809396859399080476202499237702526444510779902338981628417968750000",
+          "v_warm": "263541833550166108565410754100159346293610330910521/15300751537371634096238110587000846862792968750000",
+          "v_full": "263541833550166108565410754100159346293610330910521/15300751537371634096238110587000846862792968750000",
+          "dc_reported": 1,
+          "dc_warm_actual": 22,
+          "dc_full_actual": 151,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 1,
+          "lb": "0",
+          "ub": "972422922388446809424524845093298/1028810200009745503657847274109375",
+          "v_warm": "0",
+          "v_full": "0",
+          "dc_reported": 1,
+          "dc_warm_actual": 2,
+          "dc_full_actual": 114,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 1,
+          "lb": "108519410540650204859530790555877733124821/99972447293146009765625000000000000000000",
+          "ub": "377964500751837919316628789894712898954125772612170961423382855995571009229/261927376393066277643863500824386935046502568414244140625000000000000000000",
+          "v_warm": "108519410540650204859530790555877733124821/99972447293146009765625000000000000000000",
+          "v_full": "108519410540650204859530790555877733124821/99972447293146009765625000000000000000000",
+          "dc_reported": 1,
+          "dc_warm_actual": 5,
+          "dc_full_actual": 105,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 2,
+          "lb": "19380485994193903/4151882812500000",
+          "ub": "2842423124379907397713189/536174823163148437500000",
+          "v_warm": "170107926933387697/33215062500000000",
+          "v_full": "170107926933387697/33215062500000000",
+          "dc_reported": 1,
+          "dc_warm_actual": 1,
+          "dc_full_actual": 51,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 2,
+          "lb": "402897923477019565665410252569030115953268532637/13367194142130083200000000000000000000000000000",
+          "ub": "33076470955880686223902294852246787056879904850870354698910400909104957/1090587641805400457409925234612562500000000000000000000000000000000000",
+          "v_warm": "402897923477019565665410252569030115953268532637/13367194142130083200000000000000000000000000000",
+          "v_full": "402897923477019565665410252569030115953268532637/13367194142130083200000000000000000000000000000",
+          "dc_reported": 1,
+          "dc_warm_actual": 1,
+          "dc_full_actual": 131,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 2,
+          "lb": "40000845337984120697965137506412809/4335861219535982388849609375000000",
+          "ub": "129422081510402900713207882471846799443567321724751877156099/12994347466420570231405476995551972689617733105468750000000",
+          "v_warm": "40000845337984120697965137506412809/4335861219535982388849609375000000",
+          "v_full": "40000845337984120697965137506412809/4335861219535982388849609375000000",
+          "dc_reported": 1,
+          "dc_warm_actual": 1,
+          "dc_full_actual": 173,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        },
+        {
+          "depth_stopped": 1,
+          "lb": "322798382080478999885055204434380712833344699118739141/22378213793256831687211990356445312500000000000000000",
+          "ub": "43102315207696511426599679724392207088565765633593406051854783019494361155105861023/2845915208479730184730119186938818952748352751092672348022460937500000000000000000",
+          "v_warm": "322798382080478999885055204434380712833344699118739141/22378213793256831687211990356445312500000000000000000",
+          "v_full": "322798382080478999885055204434380712833344699118739141/22378213793256831687211990356445312500000000000000000",
+          "dc_reported": 1,
+          "dc_warm_actual": 18,
+          "dc_full_actual": 135,
+          "bounds_sound": true,
+          "dc_sound": true,
+          "econ_opt_ok": true
+        }
+      ],
+      "budget_exhausted_funded_verified": 41
     },
     "audit2_baseline_58c33a7c_cuts": {
       "cuts": 180,
-      "cur_work": 20153,
+      "cur_work": 31244,
       "base_58c_work": 20153,
       "cur_hits": 0,
       "dormant_hits": 0,
@@ -51,29 +185,43 @@
       "total": 26,
       "same_terms_true_summary": {
         "total": 19,
-        "verified_branches": 19,
-        "partition_hit": 12,
-        "partition_miss": 7,
-        "recertified_paid": 7,
+        "verified_branches": 17,
+        "ex_ante_partition_hit": 12,
+        "guard_budget_exhausted": 0,
+        "partition_miss": 5,
+        "recert_attempted": 5,
+        "real_wallet_recert_succeeded": 3,
+        "real_wallet_recert_budget_exhausted": 2,
+        "safe_fallback_executed": 2,
         "guard_checks": 16,
-        "action_eq": 19,
-        "cond_prog_eq": 19,
-        "post_class_eq": 19,
-        "value_eq": 19,
-        "resource_duty_eq": 19
+        "shadow_exact_action_match": 15,
+        "shadow_exact_value_certified": 15,
+        "action_eq": 15,
+        "cond_prog_eq": 15,
+        "post_class_eq": 17,
+        "value_eq": 15,
+        "resource_duty_eq": 15,
+        "no_verify_branches": 2
       },
       "same_terms_false_summary": {
         "total": 7,
-        "verified_branches": 7,
-        "partition_hit": 0,
-        "partition_miss": 7,
-        "recertified_paid": 7,
+        "verified_branches": 6,
+        "ex_ante_partition_hit": 0,
+        "guard_budget_exhausted": 0,
+        "partition_miss": 6,
+        "recert_attempted": 6,
+        "real_wallet_recert_succeeded": 6,
+        "real_wallet_recert_budget_exhausted": 0,
+        "safe_fallback_executed": 0,
         "guard_checks": 0,
-        "action_eq": 7,
-        "cond_prog_eq": 7,
-        "post_class_eq": 7,
-        "value_eq": 7,
-        "resource_duty_eq": 7
+        "shadow_exact_action_match": 6,
+        "shadow_exact_value_certified": 6,
+        "action_eq": 6,
+        "cond_prog_eq": 6,
+        "post_class_eq": 6,
+        "value_eq": 6,
+        "resource_duty_eq": 6,
+        "no_verify_branches": 1
       },
       "marks": [
         {
@@ -85,16 +233,22 @@
           ],
           "same_terms": true,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 36,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": true,
+          "safe_fallback_executed": true,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 32,
+          "shadow_recert_work": 36,
           "equivalences": {
-            "action_eq": true,
-            "cond_prog_eq": true,
+            "action_eq": false,
+            "cond_prog_eq": false,
             "post_class_eq": true,
-            "value_eq": true,
-            "resource_duty_eq": true
+            "value_eq": false,
+            "resource_duty_eq": false
           }
         },
         {
@@ -106,10 +260,16 @@
           ],
           "same_terms": true,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 1,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -127,10 +287,16 @@
           ],
           "same_terms": true,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 41,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -148,10 +314,16 @@
           ],
           "same_terms": false,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 1,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -169,10 +341,16 @@
           ],
           "same_terms": false,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 1,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -189,18 +367,12 @@
             "body:109"
           ],
           "same_terms": false,
-          "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
-          "guard_checks": 0,
-          "recert_work": 1,
-          "equivalences": {
-            "action_eq": true,
-            "cond_prog_eq": true,
-            "post_class_eq": true,
-            "value_eq": true,
-            "resource_duty_eq": true
-          }
+          "ex_ante_mode": "deterministic",
+          "chosen_action": [
+            "en_reader",
+            16,
+            false
+          ]
         },
         {
           "key": [
@@ -211,10 +383,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -232,10 +410,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -253,10 +437,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 2,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -274,10 +464,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 2,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -295,10 +491,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 2,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -316,10 +518,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -337,10 +545,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 2,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -357,18 +571,12 @@
             "body:27"
           ],
           "same_terms": true,
-          "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
-          "guard_checks": 0,
-          "recert_work": 36,
-          "equivalences": {
-            "action_eq": true,
-            "cond_prog_eq": true,
-            "post_class_eq": true,
-            "value_eq": true,
-            "resource_duty_eq": true
-          }
+          "ex_ante_mode": "deterministic",
+          "chosen_action": [
+            "en_reader",
+            16,
+            false
+          ]
         },
         {
           "key": [
@@ -378,18 +586,12 @@
             "body:33"
           ],
           "same_terms": true,
-          "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
-          "guard_checks": 0,
-          "recert_work": 36,
-          "equivalences": {
-            "action_eq": true,
-            "cond_prog_eq": true,
-            "post_class_eq": true,
-            "value_eq": true,
-            "resource_duty_eq": true
-          }
+          "ex_ante_mode": "deterministic",
+          "chosen_action": [
+            "en_reader",
+            16,
+            false
+          ]
         },
         {
           "key": [
@@ -400,10 +602,16 @@
           ],
           "same_terms": true,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 46,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -421,10 +629,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -442,10 +656,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -463,10 +683,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -484,10 +710,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -505,10 +737,16 @@
           ],
           "same_terms": false,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 46,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -526,10 +764,16 @@
           ],
           "same_terms": false,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 36,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -547,16 +791,22 @@
           ],
           "same_terms": true,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 79,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": true,
+          "safe_fallback_executed": true,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 32,
+          "shadow_recert_work": 36,
           "equivalences": {
-            "action_eq": true,
-            "cond_prog_eq": true,
+            "action_eq": false,
+            "cond_prog_eq": false,
             "post_class_eq": true,
-            "value_eq": true,
-            "resource_duty_eq": true
+            "value_eq": false,
+            "resource_duty_eq": false
           }
         },
         {
@@ -568,10 +818,16 @@
           ],
           "same_terms": false,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 41,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -589,10 +845,16 @@
           ],
           "same_terms": false,
           "regime": "monotone_box",
-          "partition_hit": false,
-          "recertified_paid": true,
+          "ex_ante_partition_hit": false,
+          "guard_budget_exhausted": false,
           "guard_checks": 0,
-          "recert_work": 1,
+          "recert_attempted": true,
+          "real_wallet_recert_succeeded": true,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 32,
+          "real_wallet_recert_work": 1,
+          "shadow_recert_work": 1,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -610,10 +872,16 @@
           ],
           "same_terms": true,
           "regime": "affine_halfspace",
-          "partition_hit": true,
-          "recertified_paid": false,
+          "ex_ante_partition_hit": true,
+          "guard_budget_exhausted": false,
           "guard_checks": 1,
-          "recert_work": 0,
+          "recert_attempted": false,
+          "real_wallet_recert_succeeded": false,
+          "real_wallet_recert_budget_exhausted": false,
+          "safe_fallback_executed": false,
+          "real_wallet_recert_budget_limit": 0,
+          "real_wallet_recert_work": 0,
+          "shadow_recert_work": 10,
           "equivalences": {
             "action_eq": true,
             "cond_prog_eq": true,
@@ -632,7 +900,7 @@
           "intact_method": {
             "birth_ticket": "body:9",
             "formation_choice": "now",
-            "solve_fee": 18,
+            "solve_fee": 22,
             "free_room": 74,
             "p0_reserve": 273,
             "meta": "release_nonviable",
@@ -641,7 +909,7 @@
           "lesion_method_same_reuse": {
             "birth_ticket": "body:9",
             "formation_choice": "now",
-            "solve_fee": 18,
+            "solve_fee": 22,
             "free_room": 74,
             "p0_reserve": 273,
             "meta": "decline_condense",
@@ -653,20 +921,20 @@
           "with_body9": {
             "clocks_continued": 43,
             "completed_after": 27,
-            "edit_term_after": 0.07241890924408878,
-            "births_after": 23,
-            "final_cost": 9980,
+            "edit_term_after": 0.10588949500925393,
+            "births_after": 21,
+            "final_cost": 9939,
             "final_costs": {
-              "interaction": 8305,
-              "future-filter": 613,
+              "interaction": 8104,
+              "future-filter": 603,
               "rel-cert": 6,
-              "future-use": 954,
-              "future-rent": 59,
-              "future-rule": 30,
+              "future-use": 1127,
+              "future-rent": 51,
+              "future-rule": 34,
               "use": 12,
-              "edit": 1
+              "edit": 2
             },
-            "final_wallet": 130,
+            "final_wallet": 171,
             "target_origin": "body:9",
             "target_events": {
               "participated_in_solve": 1
@@ -677,20 +945,20 @@
           "lesion_body9": {
             "clocks_continued": 43,
             "completed_after": 27,
-            "edit_term_after": 0.07241890924408878,
-            "births_after": 24,
-            "final_cost": 9989,
+            "edit_term_after": 0.10588949500925393,
+            "births_after": 21,
+            "final_cost": 9939,
             "final_costs": {
-              "interaction": 8305,
-              "future-filter": 613,
+              "interaction": 8104,
+              "future-filter": 603,
               "rel-cert": 6,
-              "future-use": 962,
-              "future-rent": 60,
-              "future-rule": 30,
+              "future-use": 1127,
+              "future-rent": 51,
+              "future-rule": 34,
               "use": 12,
-              "edit": 1
+              "edit": 2
             },
-            "final_wallet": 121,
+            "final_wallet": 171,
             "target_origin": "body:9",
             "target_events": {},
             "target_first_match_clock": null,
@@ -699,7 +967,7 @@
           "divergent_clocks_after": 0,
           "tier2_action_changed": false,
           "tier3_completed_delta": 0,
-          "tier3_cost_delta": -9
+          "tier3_cost_delta": 0
         }
       },
       "controlled_same_cut_w490_audit": {
@@ -709,12 +977,12 @@
           "intact_method": {
             "birth_ticket": "body:16",
             "target_origin": "body:16",
-            "formation_choice": "later",
+            "formation_choice": "now",
             "solve_fee": 24,
             "free_room": 89,
             "p0_reserve": 273,
             "meta": "hit",
-            "truncated_by_budget": false,
+            "truncated_by_budget": true,
             "new_org_created": true
           },
           "lesion_method_same_reuse": {
@@ -733,20 +1001,20 @@
         "followup_intact": {
           "clocks_continued": 41,
           "completed_after": 25,
-          "edit_term_after": -0.03867202144299764,
+          "edit_term_after": -0.024892870517870147,
           "births_after": 21,
-          "final_cost": 10159,
+          "final_cost": 10325,
           "final_costs": {
             "interaction": 8378,
-            "future-filter": 619,
+            "future-filter": 590,
             "rel-cert": 6,
-            "future-use": 1030,
-            "future-rent": 72,
-            "future-rule": 33,
-            "edit": 9,
+            "future-use": 1241,
+            "future-rent": 57,
+            "future-rule": 37,
+            "edit": 4,
             "use": 12
           },
-          "final_wallet": 291,
+          "final_wallet": 125,
           "target_origin": "body:16",
           "target_events": {
             "participated_in_solve": 1
@@ -757,20 +1025,20 @@
         "followup_lesion": {
           "clocks_continued": 41,
           "completed_after": 25,
-          "edit_term_after": -0.03867202144299764,
+          "edit_term_after": -0.5091544538343098,
           "births_after": 21,
-          "final_cost": 10159,
+          "final_cost": 10327,
           "final_costs": {
             "interaction": 8378,
-            "future-filter": 619,
+            "future-filter": 590,
             "rel-cert": 6,
-            "future-use": 1030,
-            "future-rent": 72,
-            "future-rule": 33,
-            "edit": 9,
+            "future-use": 1242,
+            "future-rent": 57,
+            "future-rule": 37,
+            "edit": 5,
             "use": 12
           },
-          "final_wallet": 291,
+          "final_wallet": 123,
           "target_origin": "body:16",
           "target_events": {
             "participated_in_solve": 1
@@ -778,12 +1046,12 @@
           "target_first_match_clock": null,
           "target_first_read_clock": null
         },
-        "divergent_clocks_after": 0,
-        "tier2_downstream_action_or_birth_changed": false,
+        "divergent_clocks_after": 1,
+        "tier2_downstream_action_or_birth_changed": true,
         "tier3_completed_delta": 0,
-        "tier3_cost_delta": 0,
-        "tier3_edit_term_delta": 0.0,
-        "tier3_followup_score_with_cut_cost": 0.0,
+        "tier3_cost_delta": -2,
+        "tier3_edit_term_delta": 0.48426158331643965,
+        "tier3_followup_score_with_cut_cost": 0.49207408331643965,
         "tier3_sustainable_net_gain_closed": null
       },
       "reclassified_cross_birth_divergences": []
@@ -793,18 +1061,22 @@
       "parity_ok": 38,
       "merged_branches": 0,
       "merged_posts": 0,
-      "work_merged": 9074,
-      "work_unmerged": 9074
+      "work_merged": 13419,
+      "work_unmerged": 13419,
+      "classification": "real_path_equivalence_witness",
+      "honest_note": "38 live slices exhibited 0 kernel collisions (`merged_branches=0`, `work_merged==work_unmerged`), providing real-path equivalence; actual kernel-merge work reduction is proven separately via synthetic test."
     },
     "audit6_dormant_leases": {
-      "stream_dormant_cert_hits": 7,
+      "stream_dormant_cert_hits": 2,
       "stream_dormant_wakes": {
-        "belief_or_structure_changed": 57,
+        "belief_or_structure_changed": 47,
+        "cross_scope_coupling": 6,
         "horizon_below_hmin": 0,
-        "lease_expired": 6,
+        "lease_expired": 1,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
-        "purpose_triggered": 50,
+        "purpose_triggered": 51,
         "wallet_competition": 0
       },
       "zero_illegal_skips_on_ambiguity_or_competition": true
@@ -830,7 +1102,7 @@
             "value": "243/28",
             "fold_units": 1,
             "direct_units": 1,
-            "dp_states": 4
+            "dp_states": 2
           },
           {
             "state": "recipe_1",
@@ -848,7 +1120,7 @@
             "value": "243/16",
             "fold_units": 1,
             "direct_units": 2,
-            "dp_states": 4
+            "dp_states": 2
           },
           {
             "state": "recipe_1",
@@ -866,7 +1138,7 @@
             "value": "8991/448",
             "fold_units": 1,
             "direct_units": 3,
-            "dp_states": 4
+            "dp_states": 2
           },
           {
             "state": "recipe_1",
@@ -884,7 +1156,7 @@
             "value": "6075/256",
             "fold_units": 1,
             "direct_units": 4,
-            "dp_states": 4
+            "dp_states": 2
           },
           {
             "state": "recipe_1",
@@ -902,7 +1174,7 @@
             "value": "147602385675/4294967296",
             "fold_units": 1,
             "direct_units": 16,
-            "dp_states": 4
+            "dp_states": 2
           },
           {
             "state": "quot_2",
@@ -1033,8 +1305,10 @@
         "mean_cost": 10330.0,
         "mean_completed": 34.33,
         "total_duties": 18,
-        "mean_cpu_s": 2.07,
-        "max_peak_rss_kib": 534804.0,
+        "mean_formal_cpu_s": 1.62,
+        "mean_shadow_audit_cpu_s": 0.0,
+        "mean_cpu_s": 1.9,
+        "max_peak_rss_kib": 540624.0,
         "total_role_cash": {
           "residency": 0,
           "invocation": 0,
@@ -1053,52 +1327,56 @@
         "mean_58c_score_delta": 0.0
       },
       "renewal": {
-        "mean_score": 94.4304,
-        "mean_cost": 11056.0,
+        "mean_score": 93.6627,
+        "mean_cost": 11209.67,
         "mean_completed": 34.33,
         "total_duties": 18,
-        "mean_cpu_s": 24.28,
-        "max_peak_rss_kib": 534888.0,
+        "mean_formal_cpu_s": 24.56,
+        "mean_shadow_audit_cpu_s": 0.13,
+        "mean_cpu_s": 25.07,
+        "max_peak_rss_kib": 540636.0,
         "total_role_cash": {
-          "residency": 243,
+          "residency": 269,
           "invocation": 1296,
-          "judgment": 1745,
-          "recertification": 31,
-          "regeneration": 210
+          "judgment": 2222,
+          "recertification": 11,
+          "regeneration": 190
         },
         "total_role_work": {
           "residency": 0,
           "invocation": 8064,
-          "judgment": 13656,
-          "recertification": 227,
-          "regeneration": 1401
+          "judgment": 17447,
+          "recertification": 39,
+          "regeneration": 1301
         },
         "mean_58c_score": 94.2637,
-        "mean_58c_score_delta": 0.1667
+        "mean_58c_score_delta": -0.601
       },
       "renewal_once": {
-        "mean_score": 95.5701,
-        "mean_cost": 10742.67,
+        "mean_score": 95.1352,
+        "mean_cost": 10854.0,
         "mean_completed": 34.33,
         "total_duties": 18,
-        "mean_cpu_s": 7.0,
-        "max_peak_rss_kib": 534888.0,
+        "mean_formal_cpu_s": 5.54,
+        "mean_shadow_audit_cpu_s": 0.13,
+        "mean_cpu_s": 6.1,
+        "max_peak_rss_kib": 540636.0,
         "total_role_cash": {
-          "residency": 253,
+          "residency": 264,
           "invocation": 1296,
-          "judgment": 837,
-          "recertification": 0,
-          "regeneration": 203
+          "judgment": 1152,
+          "recertification": 11,
+          "regeneration": 200
         },
         "total_role_work": {
           "residency": 0,
           "invocation": 8064,
-          "judgment": 6271,
-          "recertification": 0,
+          "judgment": 8693,
+          "recertification": 15,
           "regeneration": 1383
         },
         "mean_58c_score": 95.5792,
-        "mean_58c_score_delta": -0.0091
+        "mean_58c_score_delta": -0.444
       }
     },
     "dev_tight_runs": {
@@ -1107,8 +1385,10 @@
         "mean_cost": 9176.33,
         "mean_completed": 31.33,
         "total_duties": 18,
-        "mean_cpu_s": 1.48,
-        "max_peak_rss_kib": 534888.0,
+        "mean_formal_cpu_s": 1.49,
+        "mean_shadow_audit_cpu_s": 0.0,
+        "mean_cpu_s": 1.7,
+        "max_peak_rss_kib": 540636.0,
         "total_role_cash": {
           "residency": 0,
           "invocation": 0,
@@ -1127,52 +1407,56 @@
         "mean_58c_score_delta": 0.0
       },
       "renewal": {
-        "mean_score": 84.9568,
-        "mean_cost": 9321.0,
-        "mean_completed": 30.33,
+        "mean_score": 83.3812,
+        "mean_cost": 9389.0,
+        "mean_completed": 30.0,
         "total_duties": 18,
-        "mean_cpu_s": 9.08,
-        "max_peak_rss_kib": 534888.0,
+        "mean_formal_cpu_s": 12.92,
+        "mean_shadow_audit_cpu_s": 0.0,
+        "mean_cpu_s": 13.18,
+        "max_peak_rss_kib": 540636.0,
         "total_role_cash": {
-          "residency": 157,
-          "invocation": 1300,
-          "judgment": 1336,
-          "recertification": 0,
-          "regeneration": 100
-        },
-        "total_role_work": {
-          "residency": 0,
-          "invocation": 8092,
-          "judgment": 10293,
-          "recertification": 0,
-          "regeneration": 554
-        },
-        "mean_58c_score": 83.6189,
-        "mean_58c_score_delta": 1.3379
-      },
-      "renewal_once": {
-        "mean_score": 85.2529,
-        "mean_cost": 9254.33,
-        "mean_completed": 30.33,
-        "total_duties": 18,
-        "mean_cpu_s": 3.96,
-        "max_peak_rss_kib": 534888.0,
-        "total_role_cash": {
-          "residency": 153,
+          "residency": 199,
           "invocation": 1296,
-          "judgment": 732,
-          "recertification": 0,
-          "regeneration": 101
+          "judgment": 1911,
+          "recertification": 2,
+          "regeneration": 107
         },
         "total_role_work": {
           "residency": 0,
           "invocation": 8064,
-          "judgment": 5418,
+          "judgment": 14935,
+          "recertification": 9,
+          "regeneration": 686
+        },
+        "mean_58c_score": 83.6189,
+        "mean_58c_score_delta": -0.2378
+      },
+      "renewal_once": {
+        "mean_score": 83.7907,
+        "mean_cost": 9287.33,
+        "mean_completed": 30.0,
+        "total_duties": 18,
+        "mean_formal_cpu_s": 3.78,
+        "mean_shadow_audit_cpu_s": 0.0,
+        "mean_cpu_s": 4.12,
+        "max_peak_rss_kib": 540636.0,
+        "total_role_cash": {
+          "residency": 157,
+          "invocation": 1296,
+          "judgment": 904,
           "recertification": 0,
-          "regeneration": 588
+          "regeneration": 97
+        },
+        "total_role_work": {
+          "residency": 0,
+          "invocation": 8064,
+          "judgment": 6775,
+          "recertification": 0,
+          "regeneration": 587
         },
         "mean_58c_score": 85.0277,
-        "mean_58c_score_delta": 0.2253
+        "mean_58c_score_delta": -1.237
       }
     },
     "heldout_tight_runs": {
@@ -1181,8 +1465,10 @@
         "mean_cost": 9264.67,
         "mean_completed": 32.0,
         "total_duties": 18,
-        "mean_cpu_s": 1.52,
-        "max_peak_rss_kib": 534996.0,
+        "mean_formal_cpu_s": 1.58,
+        "mean_shadow_audit_cpu_s": 0.0,
+        "mean_cpu_s": 1.76,
+        "max_peak_rss_kib": 540636.0,
         "total_role_cash": {
           "residency": 0,
           "invocation": 0,
@@ -1201,52 +1487,154 @@
         "mean_58c_score_delta": 0.0
       },
       "renewal": {
-        "mean_score": 86.3144,
-        "mean_cost": 9373.0,
+        "mean_score": 86.4773,
+        "mean_cost": 9326.0,
         "mean_completed": 30.67,
         "total_duties": 18,
-        "mean_cpu_s": 10.6,
-        "max_peak_rss_kib": 535004.0,
+        "mean_formal_cpu_s": 11.69,
+        "mean_shadow_audit_cpu_s": 0.24,
+        "mean_cpu_s": 12.24,
+        "max_peak_rss_kib": 540636.0,
         "total_role_cash": {
-          "residency": 144,
+          "residency": 176,
           "invocation": 1296,
-          "judgment": 1409,
-          "recertification": 9,
-          "regeneration": 153
+          "judgment": 1666,
+          "recertification": 8,
+          "regeneration": 126
         },
         "total_role_work": {
           "residency": 0,
           "invocation": 8064,
-          "judgment": 10851,
-          "recertification": 65,
-          "regeneration": 920
+          "judgment": 12984,
+          "recertification": 64,
+          "regeneration": 820
         },
         "mean_58c_score": 85.278,
-        "mean_58c_score_delta": 1.0365
+        "mean_58c_score_delta": 1.1993
       },
       "renewal_once": {
-        "mean_score": 89.1338,
-        "mean_cost": 9287.67,
-        "mean_completed": 31.33,
+        "mean_score": 90.2236,
+        "mean_cost": 9350.0,
+        "mean_completed": 31.67,
         "total_duties": 18,
-        "mean_cpu_s": 3.35,
-        "max_peak_rss_kib": 535072.0,
+        "mean_formal_cpu_s": 3.62,
+        "mean_shadow_audit_cpu_s": 0.01,
+        "mean_cpu_s": 3.91,
+        "max_peak_rss_kib": 540636.0,
         "total_role_cash": {
-          "residency": 112,
+          "residency": 158,
           "invocation": 1296,
-          "judgment": 715,
-          "recertification": 0,
-          "regeneration": 129
+          "judgment": 926,
+          "recertification": 1,
+          "regeneration": 122
         },
         "total_role_work": {
           "residency": 0,
           "invocation": 8064,
-          "judgment": 5330,
-          "recertification": 0,
-          "regeneration": 737
+          "judgment": 6932,
+          "recertification": 1,
+          "regeneration": 770
         },
         "mean_58c_score": 90.3525,
-        "mean_58c_score_delta": -1.2187
+        "mean_58c_score_delta": -0.1289
+      }
+    }
+  },
+  "totals_27_streams": {
+    "never": {
+      "streams": 9,
+      "total_score": 834.8398,
+      "total_cost": 86313,
+      "total_completed": 293,
+      "total_duties": 54,
+      "total_edit_term": 0.0,
+      "total_formal_cpu_s": 14.0626,
+      "total_shadow_audit_cpu_s": 0.0,
+      "total_role_cash": {
+        "residency": 0,
+        "invocation": 0,
+        "judgment": 0,
+        "recertification": 0,
+        "regeneration": 0
+      },
+      "total_role_work": {
+        "residency": 0,
+        "invocation": 0,
+        "judgment": 0,
+        "recertification": 0,
+        "regeneration": 0
+      },
+      "delta_vs_58c33a7c": {
+        "score_delta": 0.0,
+        "completed_delta": 0,
+        "cost_delta": 0,
+        "edit_term_delta": 0.0,
+        "decomp_4dN_plus_dEdit_minus_dC256": 0.0,
+        "decomp_abs_err": 0.0
+      }
+    },
+    "renewal": {
+      "streams": 9,
+      "total_score": 790.5633,
+      "total_cost": 89774,
+      "total_completed": 285,
+      "total_duties": 54,
+      "total_edit_term": 1.243033,
+      "total_formal_cpu_s": 147.5156,
+      "total_shadow_audit_cpu_s": 1.1094,
+      "total_role_cash": {
+        "residency": 644,
+        "invocation": 3888,
+        "judgment": 5799,
+        "recertification": 21,
+        "regeneration": 423
+      },
+      "total_role_work": {
+        "residency": 0,
+        "invocation": 24192,
+        "judgment": 45366,
+        "recertification": 112,
+        "regeneration": 2807
+      },
+      "delta_vs_58c33a7c": {
+        "score_delta": 1.08173,
+        "completed_delta": 1,
+        "cost_delta": 598,
+        "edit_term_delta": -0.582333,
+        "decomp_4dN_plus_dEdit_minus_dC256": 1.08173,
+        "decomp_abs_err": 0.0
+      }
+    },
+    "renewal_once": {
+      "streams": 9,
+      "total_score": 807.4486,
+      "total_cost": 88474,
+      "total_completed": 288,
+      "total_duties": 54,
+      "total_edit_term": 1.050132,
+      "total_formal_cpu_s": 38.8282,
+      "total_shadow_audit_cpu_s": 0.4218,
+      "total_role_cash": {
+        "residency": 579,
+        "invocation": 3888,
+        "judgment": 2982,
+        "recertification": 12,
+        "regeneration": 419
+      },
+      "total_role_work": {
+        "residency": 0,
+        "invocation": 24192,
+        "judgment": 22400,
+        "recertification": 16,
+        "regeneration": 2740
+      },
+      "delta_vs_58c33a7c": {
+        "score_delta": -5.429688,
+        "completed_delta": -1,
+        "cost_delta": 366,
+        "edit_term_delta": 0.0,
+        "decomp_4dN_plus_dEdit_minus_dC256": -5.429688,
+        "decomp_abs_err": 0.0
       }
     }
   },
@@ -1606,14 +1994,19 @@
           true
         ]
       ],
-      "wall_seconds": 7.558,
-      "cpu_seconds": 2.4531,
-      "rss_kib": 529832.0,
-      "peak_rss_kib": 529892.0,
+      "formal_cpu_seconds": 1.5469,
+      "formal_wall_seconds": 5.8503,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 6.402,
+      "cpu_seconds": 1.8438,
+      "rss_kib": 534172.0,
+      "peak_rss_kib": 534232.0,
       "baseline_58c33a7c": {
         "realized_score": 103.625,
         "cost": 10336,
         "completed": 36,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -1623,100 +2016,101 @@
       "seed": 35,
       "mode": "renewal",
       "counts": {
-        "dormant_cert_hits": 3,
+        "dormant_cert_hits": 2,
         "completed": 36,
         "edit_helped": 5,
         "edit_hurt": 2,
         "edited": 7,
-        "verified": 5,
+        "verified": 4,
         "hits": 14,
         "certified_stop": 0,
         "cost_stop": 0,
         "budget_stop": 0,
         "waiting": 14,
-        "multiple_lengths": 2,
+        "multiple_lengths": 1,
         "changed_by_check": 8,
         "meta_direct": 1,
-        "meta_condense": 3,
-        "witness_hits": 41,
-        "witness_cross_choice": 24,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 39,
         "original_duties": 6,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 2,
         "max_uses_per_origin": 2
       },
-      "cost": 11266,
+      "cost": 11377,
       "costs": {
         "interaction": 9912,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 1126,
-        "future-rent": 63,
-        "future-rule": 44,
+        "future-use": 1241,
+        "future-rent": 57,
+        "future-rule": 46,
         "use": 12,
         "edit": 7
       },
-      "balance": 3784,
-      "minimum": 3720,
-      "realized_score": 100.28189717632895,
+      "balance": 3786,
+      "minimum": 3724,
+      "realized_score": 99.84830342632895,
       "edit_term": 0.2897096763289415,
       "decision_gain": 0.2897096763289415,
       "full_nll": 5.106646263215849,
       "role_costs": {
         "cash": {
-          "residency": 104,
+          "residency": 102,
           "invocation": 432,
-          "judgment": 702,
-          "recertification": 14,
-          "regeneration": 77
+          "judgment": 827,
+          "recertification": 4,
+          "regeneration": 75
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 5524,
-          "recertification": 98,
+          "judgment": 6523,
+          "recertification": 4,
           "regeneration": 517
         },
-        "total_cash": 1329,
-        "total_work": 8827
+        "total_cash": 1440,
+        "total_work": 9732
       },
       "dormant_wakes": {
-        "belief_or_structure_changed": 7,
+        "belief_or_structure_changed": 3,
+        "cross_scope_coupling": 2,
         "horizon_below_hmin": 0,
-        "lease_expired": 2,
+        "lease_expired": 1,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 12,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 31,
-        "certified_economic": 7,
-        "budget_exhausted": 10
+        "certified_exact": 24,
+        "budget_exhausted": 15,
+        "certified_economic": 9
       },
-      "gob8_extended_inflight_resident_clocks": 155,
+      "gob8_extended_inflight_resident_clocks": 151,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 3,
-          "adopted": 45
+          "kept_p0": 1,
+          "adopted": 47
         },
         "funded": 48,
         "unfunded": 0,
         "policy_checked": 48,
         "policy_mismatch": 0,
-        "off_support": 5,
-        "partition_misses": 5,
-        "equiv_action_eq_1": 5,
-        "equiv_cond_prog_eq_1": 5,
-        "equiv_post_class_eq_1": 5,
-        "equiv_resource_duty_eq_1": 5,
-        "equiv_value_eq_0": 3,
-        "recertified_paid": 2,
-        "equiv_value_eq_1": 2
+        "off_support": 4,
+        "partition_misses": 4,
+        "recertified_paid": 4,
+        "equiv_action_eq_1": 4,
+        "equiv_cond_prog_eq_1": 4,
+        "equiv_post_class_eq_1": 4,
+        "equiv_value_eq_1": 4,
+        "equiv_resource_duty_eq_1": 4
       },
       "use_events": {
         "matched": 12,
-        "participated_in_solve": 49,
+        "participated_in_solve": 44,
         "read": 9,
         "changed_choice": 7,
         "revoked_after_use": 0,
@@ -2013,16 +2407,21 @@
           true
         ]
       ],
-      "wall_seconds": 51.0188,
-      "cpu_seconds": 39.4375,
-      "rss_kib": 534008.0,
-      "peak_rss_kib": 534072.0,
+      "formal_cpu_seconds": 30.2031,
+      "formal_wall_seconds": 38.4272,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0005,
+      "wall_seconds": 39.0377,
+      "cpu_seconds": 30.5781,
+      "rss_kib": 539004.0,
+      "peak_rss_kib": 539068.0,
       "baseline_58c33a7c": {
         "realized_score": 100.24946336798286,
         "cost": 11275,
         "completed": 36,
-        "score_delta": 0.032434,
-        "cost_delta": -9
+        "edit_term": 0.2924321179828451,
+        "score_delta": -0.40116,
+        "cost_delta": 102
       }
     },
     {
@@ -2030,7 +2429,7 @@
       "seed": 35,
       "mode": "renewal_once",
       "counts": {
-        "dormant_cert_hits": 1,
+        "dormant_cert_hits": 0,
         "completed": 36,
         "edit_helped": 4,
         "edit_hurt": 0,
@@ -2052,20 +2451,20 @@
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 10777,
+      "cost": 10918,
       "costs": {
         "interaction": 9839,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 715,
+        "future-use": 856,
         "future-rent": 58,
         "future-rule": 46,
         "use": 12,
         "edit": 5
       },
-      "balance": 3796,
-      "minimum": 3739,
-      "realized_score": 102.18663054976534,
+      "balance": 3795,
+      "minimum": 3731,
+      "realized_score": 101.63584929976534,
       "edit_term": 0.28428679976534665,
       "decision_gain": 0.28428679976534665,
       "full_nll": 5.107737126898459,
@@ -2073,25 +2472,27 @@
         "cash": {
           "residency": 103,
           "invocation": 432,
-          "judgment": 298,
-          "recertification": 0,
+          "judgment": 432,
+          "recertification": 7,
           "regeneration": 82
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 2251,
-          "recertification": 0,
+          "judgment": 3301,
+          "recertification": 11,
           "regeneration": 567
         },
-        "total_cash": 915,
-        "total_work": 5506
+        "total_cash": 1056,
+        "total_work": 6567
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 7,
+        "cross_scope_coupling": 2,
         "horizon_below_hmin": 0,
-        "lease_expired": 1,
+        "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 11,
         "wallet_competition": 0
@@ -2114,8 +2515,8 @@
         "equiv_action_eq_1": 7,
         "equiv_cond_prog_eq_1": 7,
         "equiv_post_class_eq_1": 7,
-        "equiv_resource_duty_eq_1": 7,
-        "equiv_value_eq_1": 7
+        "equiv_value_eq_1": 7,
+        "equiv_resource_duty_eq_1": 7
       },
       "use_events": {
         "matched": 11,
@@ -2417,16 +2818,21 @@
           true
         ]
       ],
-      "wall_seconds": 16.3446,
-      "cpu_seconds": 10.0,
-      "rss_kib": 534708.0,
-      "peak_rss_kib": 534772.0,
+      "formal_cpu_seconds": 6.4688,
+      "formal_wall_seconds": 11.5836,
+      "shadow_audit_cpu_seconds": 0.2344,
+      "shadow_audit_wall_seconds": 0.2437,
+      "wall_seconds": 12.4303,
+      "cpu_seconds": 7.1719,
+      "rss_kib": 540304.0,
+      "peak_rss_kib": 540368.0,
       "baseline_58c33a7c": {
         "realized_score": 102.24913054976534,
         "cost": 10761,
         "completed": 36,
-        "score_delta": -0.0625,
-        "cost_delta": 16
+        "edit_term": 0.28428679976534665,
+        "score_delta": -0.613281,
+        "cost_delta": 157
       }
     },
     {
@@ -2784,14 +3190,19 @@
           true
         ]
       ],
-      "wall_seconds": 6.8131,
-      "cpu_seconds": 2.0625,
-      "rss_kib": 534712.0,
-      "peak_rss_kib": 534776.0,
+      "formal_cpu_seconds": 1.7656,
+      "formal_wall_seconds": 5.7997,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 6.2695,
+      "cpu_seconds": 2.0,
+      "rss_kib": 540304.0,
+      "peak_rss_kib": 540368.0,
       "baseline_58c33a7c": {
         "realized_score": 91.375,
         "cost": 10400,
         "completed": 33,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -2803,80 +3214,82 @@
       "counts": {
         "dormant_cert_hits": 0,
         "completed": 33,
-        "edit_helped": 4,
-        "edit_hurt": 0,
-        "edited": 7,
+        "edit_helped": 2,
+        "edit_hurt": 3,
+        "edited": 6,
         "verified": 3,
-        "hits": 13,
+        "hits": 10,
         "certified_stop": 0,
         "cost_stop": 0,
         "budget_stop": 0,
         "waiting": 12,
-        "multiple_lengths": 3,
-        "changed_by_check": 7,
+        "multiple_lengths": 2,
+        "changed_by_check": 6,
         "meta_direct": 1,
-        "meta_condense": 3,
-        "witness_hits": 37,
-        "witness_cross_choice": 21,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 37,
         "original_duties": 6,
         "max_witness_distinct_choices": 3,
-        "multi_use_origins": 1,
-        "max_uses_per_origin": 2
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
       },
-      "cost": 11106,
+      "cost": 11206,
       "costs": {
         "interaction": 9903,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 997,
-        "future-rent": 45,
-        "future-rule": 40,
-        "edit": 7,
+        "future-use": 1094,
+        "future-rent": 43,
+        "future-rule": 46,
+        "edit": 6,
         "use": 12
       },
-      "balance": 3800,
-      "minimum": 3719,
-      "realized_score": 89.20419199947162,
-      "edit_term": 0.5870044994716084,
-      "decision_gain": 0.5870044994716084,
-      "full_nll": 5.217329427986963,
+      "balance": 3795,
+      "minimum": 3720,
+      "realized_score": 88.09932505643863,
+      "edit_term": -0.12723744356136768,
+      "decision_gain": -0.12723744356136768,
+      "full_nll": 5.240150912928908,
       "role_costs": {
         "cash": {
-          "residency": 82,
+          "residency": 88,
           "invocation": 432,
-          "judgment": 575,
-          "recertification": 12,
-          "regeneration": 77
+          "judgment": 682,
+          "recertification": 6,
+          "regeneration": 71
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 4486,
-          "recertification": 96,
-          "regeneration": 517
+          "judgment": 5364,
+          "recertification": 34,
+          "regeneration": 484
         },
-        "total_cash": 1178,
-        "total_work": 7787
+        "total_cash": 1279,
+        "total_work": 8570
       },
       "dormant_wakes": {
-        "belief_or_structure_changed": 7,
+        "belief_or_structure_changed": 0,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 7,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 38,
-        "budget_exhausted": 5,
+        "certified_exact": 34,
+        "budget_exhausted": 9,
         "certified_economic": 5
       },
-      "gob8_extended_inflight_resident_clocks": 133,
+      "gob8_extended_inflight_resident_clocks": 137,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 7,
-          "adopted": 41
+          "kept_p0": 1,
+          "adopted": 47
         },
         "funded": 48,
         "unfunded": 0,
@@ -2884,21 +3297,25 @@
         "policy_mismatch": 0,
         "off_support": 3,
         "partition_misses": 3,
+        "recert_budget_exhausted": 1,
+        "safe_fallback": 1,
         "equiv_action_eq_1": 3,
         "equiv_cond_prog_eq_1": 3,
         "equiv_post_class_eq_1": 3,
+        "equiv_value_eq_0": 1,
         "equiv_resource_duty_eq_1": 3,
-        "equiv_value_eq_0": 3
+        "recertified_paid": 2,
+        "equiv_value_eq_1": 2
       },
       "use_events": {
         "matched": 7,
-        "participated_in_solve": 36,
-        "read": 7,
-        "changed_choice": 7,
+        "participated_in_solve": 32,
+        "read": 6,
+        "changed_choice": 6,
         "revoked_after_use": 0,
-        "improved_realized_outcome": 4
+        "improved_realized_outcome": 2
       },
-      "stream": "9746a755a86e99f04b3b26689b379b3c4ef9a8ffcea744bf06f7257b834a7956",
+      "stream": "d8e9f0e9faf8112316ee2057dbce2b52e07a6f31fab8a9a75b681a7ac54d6a78",
       "actions": [
         [
           "en_reader",
@@ -2957,30 +3374,6 @@
         [
           "en_reader",
           16,
-          true,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          true,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          true,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          true,
-          false
-        ],
-        [
-          "en_reader",
-          16,
           false,
           true
         ],
@@ -2988,6 +3381,30 @@
           "en_reader",
           16,
           true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
           false
         ],
         [
@@ -3101,7 +3518,7 @@
         [
           "",
           0,
-          false,
+          true,
           true
         ],
         [
@@ -3137,7 +3554,7 @@
         [
           "en_reader",
           16,
-          false,
+          true,
           true
         ],
         [
@@ -3189,16 +3606,21 @@
           true
         ]
       ],
-      "wall_seconds": 27.6818,
-      "cpu_seconds": 20.4219,
-      "rss_kib": 534732.0,
-      "peak_rss_kib": 534796.0,
+      "formal_cpu_seconds": 22.6875,
+      "formal_wall_seconds": 29.6312,
+      "shadow_audit_cpu_seconds": 0.3906,
+      "shadow_audit_wall_seconds": 0.4665,
+      "wall_seconds": 30.7208,
+      "cpu_seconds": 23.4844,
+      "rss_kib": 540328.0,
+      "peak_rss_kib": 540392.0,
       "baseline_58c33a7c": {
         "realized_score": 88.85262949947162,
         "cost": 11196,
         "completed": 33,
-        "score_delta": 0.351562,
-        "cost_delta": -90
+        "edit_term": 0.5870044994716084,
+        "score_delta": -0.753304,
+        "cost_delta": 10
       }
     },
     {
@@ -3220,67 +3642,68 @@
         "multiple_lengths": 4,
         "changed_by_check": 7,
         "meta_direct": 1,
-        "meta_condense": 4,
-        "witness_hits": 34,
-        "witness_cross_choice": 18,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 38,
         "original_duties": 6,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 10790,
+      "cost": 10903,
       "costs": {
         "interaction": 9903,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 689,
+        "future-use": 794,
         "future-rent": 39,
-        "future-rule": 38,
+        "future-rule": 46,
         "edit": 7,
         "use": 12
       },
-      "balance": 3800,
-      "minimum": 3738,
-      "realized_score": 90.16822727839443,
+      "balance": 3796,
+      "minimum": 3730,
+      "realized_score": 89.72682102839443,
       "edit_term": 0.31666477839442253,
       "decision_gain": 0.31666477839442253,
       "full_nll": 5.2256550538968485,
       "role_costs": {
         "cash": {
-          "residency": 73,
+          "residency": 84,
           "invocation": 432,
-          "judgment": 270,
-          "recertification": 0,
-          "regeneration": 87
+          "judgment": 371,
+          "recertification": 4,
+          "regeneration": 84
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 2008,
-          "recertification": 0,
+          "judgment": 2779,
+          "recertification": 4,
           "regeneration": 583
         },
-        "total_cash": 862,
-        "total_work": 5279
+        "total_cash": 975,
+        "total_work": 6054
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 5,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 7,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 46,
-        "certified_economic": 2
+        "certified_exact": 48
       },
-      "gob8_extended_inflight_resident_clocks": 118,
+      "gob8_extended_inflight_resident_clocks": 126,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 9,
-          "adopted": 39
+          "kept_p0": 1,
+          "adopted": 47
         },
         "funded": 48,
         "unfunded": 0,
@@ -3291,8 +3714,8 @@
         "equiv_action_eq_1": 4,
         "equiv_cond_prog_eq_1": 4,
         "equiv_post_class_eq_1": 4,
-        "equiv_resource_duty_eq_1": 4,
-        "equiv_value_eq_1": 4
+        "equiv_value_eq_1": 4,
+        "equiv_resource_duty_eq_1": 4
       },
       "use_events": {
         "matched": 7,
@@ -3594,16 +4017,21 @@
           true
         ]
       ],
-      "wall_seconds": 11.396,
-      "cpu_seconds": 5.9062,
-      "rss_kib": 534740.0,
-      "peak_rss_kib": 534804.0,
+      "formal_cpu_seconds": 5.4219,
+      "formal_wall_seconds": 10.3166,
+      "shadow_audit_cpu_seconds": 0.1562,
+      "shadow_audit_wall_seconds": 0.1354,
+      "wall_seconds": 11.2496,
+      "cpu_seconds": 5.9688,
+      "rss_kib": 540560.0,
+      "peak_rss_kib": 540624.0,
       "baseline_58c33a7c": {
         "realized_score": 90.08619602839443,
         "cost": 10811,
         "completed": 33,
-        "score_delta": 0.082031,
-        "cost_delta": -21
+        "edit_term": 0.31666477839442253,
+        "score_delta": -0.359375,
+        "cost_delta": 92
       }
     },
     {
@@ -3961,14 +4389,19 @@
           true
         ]
       ],
-      "wall_seconds": 5.7114,
-      "cpu_seconds": 1.7031,
-      "rss_kib": 534740.0,
-      "peak_rss_kib": 534804.0,
+      "formal_cpu_seconds": 1.5469,
+      "formal_wall_seconds": 5.6123,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 6.0971,
+      "cpu_seconds": 1.8438,
+      "rss_kib": 540564.0,
+      "peak_rss_kib": 540624.0,
       "baseline_58c33a7c": {
         "realized_score": 95.9453125,
         "cost": 10254,
         "completed": 34,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -3981,103 +4414,104 @@
         "dormant_cert_hits": 0,
         "completed": 34,
         "edit_helped": 1,
-        "edit_hurt": 1,
-        "edited": 3,
-        "verified": 2,
-        "hits": 5,
+        "edit_hurt": 0,
+        "edited": 2,
+        "verified": 1,
+        "hits": 3,
         "certified_stop": 0,
         "cost_stop": 0,
         "budget_stop": 0,
         "waiting": 14,
-        "multiple_lengths": 2,
-        "changed_by_check": 5,
+        "multiple_lengths": 1,
+        "changed_by_check": 4,
         "meta_direct": 1,
-        "meta_condense": 3,
-        "witness_hits": 28,
-        "witness_cross_choice": 17,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 38,
         "original_duties": 6,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 10796,
+      "cost": 11046,
       "costs": {
         "interaction": 9757,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 862,
-        "future-rent": 29,
-        "future-rule": 31,
+        "future-use": 1093,
+        "future-rent": 34,
+        "future-rule": 46,
         "use": 12,
-        "edit": 3
+        "edit": 2
       },
-      "balance": 3791,
-      "minimum": 3720,
-      "realized_score": 93.80508476710503,
-      "edit_term": -0.023040232894964152,
-      "decision_gain": -0.023040232894964152,
-      "full_nll": 5.1759475920148565,
+      "balance": 3789,
+      "minimum": 3724,
+      "realized_score": 93.04044328102566,
+      "edit_term": 0.18888078102566608,
+      "decision_gain": 0.18888078102566608,
+      "full_nll": 5.175895377606398,
       "role_costs": {
         "cash": {
-          "residency": 57,
+          "residency": 79,
           "invocation": 432,
-          "judgment": 468,
-          "recertification": 5,
-          "regeneration": 56
+          "judgment": 713,
+          "recertification": 1,
+          "regeneration": 44
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 3646,
-          "recertification": 33,
-          "regeneration": 367
+          "judgment": 5560,
+          "recertification": 1,
+          "regeneration": 300
         },
-        "total_cash": 1018,
-        "total_work": 6734
+        "total_cash": 1269,
+        "total_work": 8549
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 2,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
-        "purpose_triggered": 3,
+        "purpose_triggered": 2,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 39,
-        "certified_economic": 6,
-        "budget_exhausted": 3
+        "certified_exact": 32,
+        "budget_exhausted": 7,
+        "certified_economic": 9
       },
-      "gob8_extended_inflight_resident_clocks": 108,
+      "gob8_extended_inflight_resident_clocks": 128,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 16,
-          "adopted": 32
+          "kept_p0": 1,
+          "adopted": 47
         },
         "funded": 48,
         "unfunded": 0,
         "policy_checked": 48,
         "policy_mismatch": 0,
-        "off_support": 2,
-        "partition_misses": 2,
-        "equiv_action_eq_1": 2,
-        "equiv_cond_prog_eq_1": 2,
-        "equiv_post_class_eq_1": 2,
-        "equiv_resource_duty_eq_1": 2,
-        "equiv_value_eq_0": 1,
+        "off_support": 1,
+        "partition_misses": 1,
         "recertified_paid": 1,
-        "equiv_value_eq_1": 1
+        "equiv_action_eq_1": 1,
+        "equiv_cond_prog_eq_1": 1,
+        "equiv_post_class_eq_1": 1,
+        "equiv_value_eq_1": 1,
+        "equiv_resource_duty_eq_1": 1
       },
       "use_events": {
-        "matched": 3,
-        "participated_in_solve": 18,
-        "read": 3,
-        "changed_choice": 3,
+        "matched": 2,
+        "participated_in_solve": 22,
+        "read": 2,
+        "changed_choice": 2,
         "revoked_after_use": 0,
         "improved_realized_outcome": 1
       },
-      "stream": "933ea247297afe20525d9e81cb00062f718583271882621def173869e5b13464",
+      "stream": "a0c2c93b142bc130837cb13b7bc760df1ed5a85135aee7d8552ac37d5d9db594",
       "actions": [
         [
           "en_reader",
@@ -4358,7 +4792,7 @@
         [
           "en_reader",
           16,
-          true,
+          false,
           true
         ],
         [
@@ -4368,16 +4802,21 @@
           true
         ]
       ],
-      "wall_seconds": 19.1842,
-      "cpu_seconds": 12.9844,
-      "rss_kib": 534792.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 20.7969,
+      "formal_wall_seconds": 28.0072,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0002,
+      "wall_seconds": 28.6089,
+      "cpu_seconds": 21.1562,
+      "rss_kib": 524832.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 93.68888078102566,
         "cost": 10880,
         "completed": 34,
-        "score_delta": 0.116204,
-        "cost_delta": -84
+        "edit_term": 0.18888078102566608,
+        "score_delta": -0.648438,
+        "cost_delta": 166
       }
     },
     {
@@ -4407,20 +4846,20 @@
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 10661,
+      "cost": 10741,
       "costs": {
         "interaction": 9830,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 638,
+        "future-use": 718,
         "future-rent": 32,
         "future-rule": 46,
         "use": 12,
         "edit": 1
       },
-      "balance": 3794,
-      "minimum": 3741,
-      "realized_score": 94.35546875,
+      "balance": 3792,
+      "minimum": 3739,
+      "realized_score": 94.04296875,
       "edit_term": 0.0,
       "decision_gain": 0.0,
       "full_nll": 5.17489653629661,
@@ -4428,25 +4867,27 @@
         "cash": {
           "residency": 77,
           "invocation": 432,
-          "judgment": 269,
+          "judgment": 349,
           "recertification": 0,
           "regeneration": 34
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 2012,
+          "judgment": 2613,
           "recertification": 0,
           "regeneration": 233
         },
-        "total_cash": 812,
-        "total_work": 4933
+        "total_cash": 892,
+        "total_work": 5534
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 2,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 1,
         "wallet_competition": 0
@@ -4763,16 +5204,21 @@
           true
         ]
       ],
-      "wall_seconds": 9.8129,
-      "cpu_seconds": 5.0938,
-      "rss_kib": 534796.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 4.7344,
+      "formal_wall_seconds": 10.0474,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 10.7328,
+      "cpu_seconds": 5.1562,
+      "rss_kib": 524908.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 94.40234375,
         "cost": 10649,
         "completed": 34,
-        "score_delta": -0.046875,
-        "cost_delta": 12
+        "edit_term": 0.0,
+        "score_delta": -0.359375,
+        "cost_delta": 92
       }
     },
     {
@@ -5130,14 +5576,19 @@
           true
         ]
       ],
-      "wall_seconds": 5.6925,
-      "cpu_seconds": 1.6094,
-      "rss_kib": 534796.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 1.3438,
+      "formal_wall_seconds": 5.3611,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 5.8098,
+      "cpu_seconds": 1.625,
+      "rss_kib": 524912.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 92.76171875,
         "cost": 9021,
         "completed": 32,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -5148,95 +5599,105 @@
       "mode": "renewal",
       "counts": {
         "dormant_cert_hits": 0,
-        "completed": 31,
+        "completed": 32,
         "edit_helped": 0,
-        "edit_hurt": 0,
-        "edited": 0,
-        "verified": 0,
-        "hits": 0,
+        "edit_hurt": 1,
+        "edited": 1,
+        "verified": 1,
+        "hits": 4,
         "certified_stop": 0,
         "cost_stop": 0,
-        "budget_stop": 1,
-        "waiting": 24,
-        "multiple_lengths": 0,
-        "changed_by_check": 1,
-        "meta_direct": 12,
-        "meta_condense": 10,
+        "budget_stop": 0,
+        "waiting": 25,
+        "multiple_lengths": 1,
+        "changed_by_check": 2,
+        "meta_direct": 16,
         "original_duties": 6,
-        "witness_hits": 10,
-        "witness_cross_choice": 5,
-        "max_witness_distinct_choices": 2,
+        "meta_condense": 2,
+        "witness_hits": 26,
+        "witness_cross_choice": 8,
+        "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
-        "max_uses_per_origin": 0
+        "max_uses_per_origin": 1
       },
-      "cost": 9248,
+      "cost": 9431,
       "costs": {
-        "interaction": 8323,
+        "interaction": 8259,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 767,
-        "future-rent": 23,
-        "future-rule": 21,
-        "use": 12
+        "future-use": 987,
+        "future-rent": 40,
+        "use": 12,
+        "future-rule": 30,
+        "edit": 1
       },
-      "balance": 302,
-      "minimum": 63,
-      "realized_score": 87.875,
-      "edit_term": 0.0,
-      "decision_gain": 0.0,
-      "full_nll": 5.226211192155935,
+      "balance": 119,
+      "minimum": 74,
+      "realized_score": 91.06269710136301,
+      "edit_term": -0.09745914863698113,
+      "decision_gain": -0.09745914863698113,
+      "full_nll": 5.240307182062276,
       "role_costs": {
         "cash": {
-          "residency": 34,
-          "invocation": 434,
-          "judgment": 403,
-          "recertification": 0,
-          "regeneration": 36
+          "residency": 68,
+          "invocation": 432,
+          "judgment": 607,
+          "recertification": 2,
+          "regeneration": 44
         },
         "work": {
           "residency": 0,
-          "invocation": 2702,
-          "judgment": 3106,
-          "recertification": 0,
-          "regeneration": 168
+          "invocation": 2688,
+          "judgment": 4735,
+          "recertification": 9,
+          "regeneration": 284
         },
-        "total_cash": 907,
-        "total_work": 5976
+        "total_cash": 1153,
+        "total_work": 7716
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 0,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
-        "purpose_triggered": 0,
+        "purpose_triggered": 2,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 40,
-        "certified_economic": 7
+        "certified_exact": 34,
+        "budget_exhausted": 2,
+        "certified_economic": 12
       },
-      "gob8_extended_inflight_resident_clocks": 91,
+      "gob8_extended_inflight_resident_clocks": 116,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 16,
-          "adopted": 31,
-          "none": 1
+          "kept_p0": 5,
+          "adopted": 43
         },
         "funded": 48,
         "unfunded": 0,
-        "policy_checked": 47,
+        "policy_checked": 48,
         "policy_mismatch": 0,
-        "late_after_exhausted": 1
+        "off_support": 1,
+        "partition_misses": 1,
+        "recertified_paid": 1,
+        "equiv_action_eq_1": 1,
+        "equiv_cond_prog_eq_1": 1,
+        "equiv_post_class_eq_1": 1,
+        "equiv_value_eq_1": 1,
+        "equiv_resource_duty_eq_1": 1
       },
       "use_events": {
-        "matched": 0,
-        "participated_in_solve": 11,
-        "read": 0,
-        "changed_choice": 0,
+        "matched": 2,
+        "participated_in_solve": 26,
+        "read": 2,
+        "changed_choice": 1,
         "revoked_after_use": 0
       },
-      "stream": "424d0120886138b063edb4e4471ba14878ec14cb7171ff477791036390f8de0a",
+      "stream": "88e33f0084841d4004c57af5b1094b8fb16d4f250d8ae96397f4f1b23426599e",
       "actions": [
         [
           "en_reader",
@@ -5257,6 +5718,12 @@
           true
         ],
         [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
           "en_reader",
           16,
           false,
@@ -5269,12 +5736,6 @@
           false
         ],
         [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
           "en_reader",
           16,
           false,
@@ -5293,8 +5754,8 @@
           true
         ],
         [
-          "en_reader",
-          16,
+          "",
+          0,
           false,
           true
         ],
@@ -5493,7 +5954,7 @@
         [
           "en_reader",
           16,
-          false,
+          true,
           true
         ],
         [
@@ -5507,36 +5968,41 @@
           16,
           false,
           true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          false
         ],
         [
           "",
           0,
           false,
           false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
         ]
       ],
-      "wall_seconds": 13.0782,
-      "cpu_seconds": 7.5938,
-      "rss_kib": 534796.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 13.75,
+      "formal_wall_seconds": 19.2004,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0001,
+      "wall_seconds": 19.7735,
+      "cpu_seconds": 14.0,
+      "rss_kib": 524912.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 91.32421875,
         "cost": 9389,
         "completed": 32,
-        "score_delta": -3.449219,
-        "cost_delta": -141
+        "edit_term": 0.0,
+        "score_delta": -0.261522,
+        "cost_delta": 42
       }
     },
     {
@@ -5557,55 +6023,57 @@
         "waiting": 24,
         "multiple_lengths": 0,
         "changed_by_check": 1,
-        "meta_direct": 12,
+        "meta_direct": 13,
         "original_duties": 6,
-        "meta_condense": 4,
-        "witness_hits": 26,
-        "witness_cross_choice": 12,
+        "meta_condense": 2,
+        "witness_hits": 29,
+        "witness_cross_choice": 21,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 9263,
+      "cost": 9316,
       "costs": {
         "interaction": 8460,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 628,
+        "future-use": 680,
         "future-rent": 29,
         "use": 12,
-        "future-rule": 31,
+        "future-rule": 32,
         "edit": 1
       },
-      "balance": 287,
-      "minimum": 79,
-      "realized_score": 92.02446756374812,
+      "balance": 234,
+      "minimum": 75,
+      "realized_score": 91.81743631374812,
       "edit_term": 0.20806131374812153,
       "decision_gain": 0.20806131374812153,
       "full_nll": 5.213301733236586,
       "role_costs": {
         "cash": {
-          "residency": 56,
+          "residency": 59,
           "invocation": 432,
-          "judgment": 256,
+          "judgment": 308,
           "recertification": 0,
-          "regeneration": 40
+          "regeneration": 38
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 1887,
+          "judgment": 2310,
           "recertification": 0,
           "regeneration": 235
         },
-        "total_cash": 784,
-        "total_work": 4810
+        "total_cash": 837,
+        "total_work": 5233
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 0,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 1,
         "wallet_competition": 0
@@ -5613,11 +6081,11 @@
       "stop_kinds": {
         "certified_exact": 48
       },
-      "gob8_extended_inflight_resident_clocks": 106,
+      "gob8_extended_inflight_resident_clocks": 107,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 6,
-          "adopted": 42
+          "kept_p0": 4,
+          "adopted": 44
         },
         "funded": 48,
         "unfunded": 0,
@@ -5923,16 +6391,21 @@
           true
         ]
       ],
-      "wall_seconds": 8.7775,
-      "cpu_seconds": 4.2969,
-      "rss_kib": 534796.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 3.8281,
+      "formal_wall_seconds": 8.0902,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 8.6247,
+      "cpu_seconds": 4.1406,
+      "rss_kib": 524912.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 92.02446756374812,
         "cost": 9263,
         "completed": 32,
-        "score_delta": 0.0,
-        "cost_delta": 0
+        "edit_term": 0.20806131374812153,
+        "score_delta": -0.207031,
+        "cost_delta": 53
       }
     },
     {
@@ -6290,14 +6763,19 @@
           true
         ]
       ],
-      "wall_seconds": 5.5628,
-      "cpu_seconds": 1.1719,
-      "rss_kib": 534796.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 1.5938,
+      "formal_wall_seconds": 5.3937,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 5.8691,
+      "cpu_seconds": 1.7656,
+      "rss_kib": 524912.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 83.9765625,
         "cost": 9222,
         "completed": 30,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -6307,99 +6785,99 @@
       "seed": 135,
       "mode": "renewal",
       "counts": {
-        "dormant_cert_hits": 3,
-        "completed": 29,
-        "edit_helped": 1,
+        "dormant_cert_hits": 0,
+        "completed": 28,
+        "edit_helped": 2,
         "edit_hurt": 0,
-        "edited": 1,
+        "edited": 2,
         "verified": 0,
-        "hits": 1,
+        "hits": 2,
         "certified_stop": 0,
         "cost_stop": 0,
-        "budget_stop": 1,
+        "budget_stop": 0,
         "waiting": 22,
         "multiple_lengths": 0,
-        "changed_by_check": 1,
-        "meta_direct": 13,
-        "meta_condense": 3,
+        "changed_by_check": 2,
+        "meta_direct": 19,
         "original_duties": 6,
-        "witness_hits": 15,
-        "witness_cross_choice": 9,
+        "meta_condense": 1,
+        "witness_hits": 23,
+        "witness_cross_choice": 10,
         "max_witness_distinct_choices": 3,
-        "multi_use_origins": 0,
-        "max_uses_per_origin": 1
+        "multi_use_origins": 1,
+        "max_uses_per_origin": 2
       },
-      "cost": 9339,
+      "cost": 9410,
       "costs": {
-        "interaction": 8378,
+        "interaction": 8168,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 785,
-        "future-rent": 42,
-        "future-rule": 19,
+        "future-use": 1054,
+        "future-rent": 47,
         "use": 12,
-        "edit": 1
+        "future-rule": 25,
+        "edit": 2
       },
-      "balance": 211,
-      "minimum": 63,
-      "realized_score": 79.62038925560356,
-      "edit_term": 0.10085800560356262,
-      "decision_gain": 0.10085800560356262,
-      "full_nll": 5.290601316295403,
+      "balance": 140,
+      "minimum": 74,
+      "realized_score": 75.5104917018788,
+      "edit_term": 0.2683042018788062,
+      "decision_gain": 0.2683042018788062,
+      "full_nll": 5.291666219277317,
       "role_costs": {
         "cash": {
-          "residency": 58,
-          "invocation": 434,
-          "judgment": 404,
+          "residency": 71,
+          "invocation": 432,
+          "judgment": 688,
           "recertification": 0,
-          "regeneration": 46
+          "regeneration": 31
         },
         "work": {
           "residency": 0,
-          "invocation": 2702,
-          "judgment": 3131,
+          "invocation": 2688,
+          "judgment": 5419,
           "recertification": 0,
-          "regeneration": 285
+          "regeneration": 201
         },
-        "total_cash": 942,
-        "total_work": 6118
+        "total_cash": 1222,
+        "total_work": 8308
       },
       "dormant_wakes": {
-        "belief_or_structure_changed": 9,
+        "belief_or_structure_changed": 12,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
-        "lease_expired": 3,
+        "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
-        "purpose_triggered": 1,
+        "purpose_triggered": 2,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 44,
-        "certified_economic": 2,
-        "budget_exhausted": 1
+        "certified_exact": 30,
+        "budget_exhausted": 12,
+        "certified_economic": 6
       },
-      "gob8_extended_inflight_resident_clocks": 108,
+      "gob8_extended_inflight_resident_clocks": 119,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 17,
-          "adopted": 30,
-          "none": 1
+          "kept_p0": 9,
+          "adopted": 39
         },
         "funded": 48,
         "unfunded": 0,
-        "policy_checked": 47,
-        "policy_mismatch": 0,
-        "late_after_exhausted": 1
+        "policy_checked": 48,
+        "policy_mismatch": 0
       },
       "use_events": {
-        "matched": 1,
-        "participated_in_solve": 30,
-        "read": 1,
-        "changed_choice": 1,
+        "matched": 2,
+        "participated_in_solve": 32,
+        "read": 2,
+        "changed_choice": 2,
         "revoked_after_use": 0,
-        "improved_realized_outcome": 1
+        "improved_realized_outcome": 2
       },
-      "stream": "d523b78e946f63c81de1f5ccbd74c106368b78ac4c343994e745c6a003f151f7",
+      "stream": "6dedef1c8a17d30089e3ab120b97910601a1242194b32d44dcfdb7b9d595e5ae",
       "actions": [
         [
           "en_reader",
@@ -6420,38 +6898,8 @@
           true
         ],
         [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
           "",
           0,
-          false,
-          false
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
           false,
           true
         ],
@@ -6492,6 +6940,102 @@
           false
         ],
         [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
           "zh_prose",
           16,
           false,
@@ -6506,49 +7050,7 @@
         [
           "",
           0,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          true
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
+          true,
           true
         ],
         [
@@ -6558,8 +7060,8 @@
           true
         ],
         [
-          "zh_prose",
-          16,
+          "",
+          0,
           true,
           true
         ],
@@ -6597,30 +7099,6 @@
           "",
           0,
           false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
           false
         ],
         [
@@ -6660,19 +7138,13 @@
           true
         ],
         [
-          "zh_prose",
-          16,
+          "",
+          0,
           false,
           true
         ],
         [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
+          "zh_prose",
           16,
           false,
           false
@@ -6680,6 +7152,12 @@
         [
           "",
           0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
           false,
           false
         ],
@@ -6690,16 +7168,21 @@
           true
         ]
       ],
-      "wall_seconds": 14.2848,
-      "cpu_seconds": 9.0625,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 12.7344,
+      "formal_wall_seconds": 18.1088,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 18.6772,
+      "cpu_seconds": 13.0,
+      "rss_kib": 524936.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 75.79428104293197,
         "cost": 9262,
         "completed": 28,
-        "score_delta": 3.826108,
-        "cost_delta": 77
+        "edit_term": -0.026031457068032005,
+        "score_delta": -0.283789,
+        "cost_delta": 148
       }
     },
     {
@@ -6708,7 +7191,7 @@
       "mode": "renewal_once",
       "counts": {
         "dormant_cert_hits": 0,
-        "completed": 29,
+        "completed": 28,
         "edit_helped": 0,
         "edit_hurt": 0,
         "edited": 0,
@@ -6720,54 +7203,56 @@
         "waiting": 21,
         "multiple_lengths": 0,
         "changed_by_check": 0,
-        "meta_direct": 11,
+        "meta_direct": 14,
         "original_duties": 6,
         "meta_condense": 3,
-        "witness_hits": 14,
-        "witness_cross_choice": 10,
+        "witness_hits": 22,
+        "witness_cross_choice": 7,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 0
       },
-      "cost": 9255,
+      "cost": 9245,
       "costs": {
-        "interaction": 8515,
+        "interaction": 8442,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 583,
-        "future-rent": 26,
+        "future-use": 643,
+        "future-rent": 19,
         "use": 12,
-        "future-rule": 17
+        "future-rule": 27
       },
-      "balance": 295,
-      "minimum": 65,
-      "realized_score": 79.84765625,
+      "balance": 305,
+      "minimum": 76,
+      "realized_score": 75.88671875,
       "edit_term": 0.0,
       "decision_gain": 0.0,
-      "full_nll": 5.314310098737465,
+      "full_nll": 5.309465271599166,
       "role_costs": {
         "cash": {
-          "residency": 40,
+          "residency": 43,
           "invocation": 432,
-          "judgment": 208,
+          "judgment": 270,
           "recertification": 0,
-          "regeneration": 42
+          "regeneration": 40
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 1538,
+          "judgment": 2030,
           "recertification": 0,
-          "regeneration": 252
+          "regeneration": 251
         },
-        "total_cash": 722,
-        "total_work": 4478
+        "total_cash": 785,
+        "total_work": 4969
       },
       "dormant_wakes": {
-        "belief_or_structure_changed": 5,
+        "belief_or_structure_changed": 0,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 0,
         "wallet_competition": 0
@@ -6775,11 +7260,11 @@
       "stop_kinds": {
         "certified_exact": 48
       },
-      "gob8_extended_inflight_resident_clocks": 91,
+      "gob8_extended_inflight_resident_clocks": 92,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 22,
-          "adopted": 26
+          "kept_p0": 12,
+          "adopted": 36
         },
         "funded": 48,
         "unfunded": 0,
@@ -6788,12 +7273,12 @@
       },
       "use_events": {
         "matched": 0,
-        "participated_in_solve": 20,
+        "participated_in_solve": 13,
         "read": 0,
         "changed_choice": 0,
         "revoked_after_use": 0
       },
-      "stream": "b3ce73bda9f4ab758055301801a20299aa612952ffc9256c20943c837b447833",
+      "stream": "54c764755eb4c3d8bb30cf46c6d53ed843eee3b7f752b82fe0a1f3c233e99f79",
       "actions": [
         [
           "en_reader",
@@ -6850,12 +7335,6 @@
           true
         ],
         [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
           "",
           0,
           false,
@@ -6870,6 +7349,12 @@
         [
           "",
           0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
           false,
           false
         ],
@@ -7084,16 +7569,21 @@
           false
         ]
       ],
-      "wall_seconds": 8.0407,
-      "cpu_seconds": 3.4375,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 3.3594,
+      "formal_wall_seconds": 7.6609,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 8.2063,
+      "cpu_seconds": 3.7656,
+      "rss_kib": 524936.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 79.125,
         "cost": 9440,
         "completed": 29,
-        "score_delta": 0.722656,
-        "cost_delta": -185
+        "edit_term": 0.0,
+        "score_delta": -3.238281,
+        "cost_delta": -195
       }
     },
     {
@@ -7451,14 +7941,19 @@
           true
         ]
       ],
-      "wall_seconds": 5.6105,
-      "cpu_seconds": 1.6562,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 1.5312,
+      "formal_wall_seconds": 5.5066,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 5.9314,
+      "cpu_seconds": 1.7188,
+      "rss_kib": 524936.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 91.7265625,
         "cost": 9286,
         "completed": 32,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -7469,7 +7964,7 @@
       "mode": "renewal",
       "counts": {
         "dormant_cert_hits": 0,
-        "completed": 31,
+        "completed": 30,
         "edit_helped": 0,
         "edit_hurt": 0,
         "edited": 0,
@@ -7477,86 +7972,88 @@
         "hits": 0,
         "certified_stop": 0,
         "cost_stop": 0,
-        "budget_stop": 1,
+        "budget_stop": 0,
         "waiting": 24,
         "multiple_lengths": 0,
         "changed_by_check": 2,
-        "meta_direct": 16,
+        "meta_direct": 18,
         "original_duties": 6,
-        "meta_condense": 2,
-        "witness_hits": 27,
-        "witness_cross_choice": 9,
+        "meta_condense": 1,
+        "witness_hits": 24,
+        "witness_cross_choice": 8,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 0
       },
-      "cost": 9376,
+      "cost": 9326,
       "costs": {
-        "interaction": 8314,
+        "interaction": 8168,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 881,
-        "future-rent": 36,
+        "future-use": 983,
+        "future-rent": 35,
         "use": 12,
-        "future-rule": 31
+        "future-rule": 26
       },
-      "balance": 174,
-      "minimum": 91,
-      "realized_score": 87.375,
+      "balance": 224,
+      "minimum": 75,
+      "realized_score": 83.5703125,
       "edit_term": 0.0,
       "decision_gain": 0.0,
-      "full_nll": 5.26002543475964,
+      "full_nll": 5.275414605966315,
       "role_costs": {
         "cash": {
-          "residency": 65,
+          "residency": 60,
           "invocation": 432,
-          "judgment": 529,
+          "judgment": 616,
           "recertification": 0,
-          "regeneration": 18
+          "regeneration": 32
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 4056,
+          "judgment": 4781,
           "recertification": 0,
-          "regeneration": 101
+          "regeneration": 201
         },
-        "total_cash": 1044,
-        "total_work": 6845
+        "total_cash": 1140,
+        "total_work": 7670
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 0,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 0,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 43,
-        "certified_economic": 4
+        "certified_exact": 40,
+        "budget_exhausted": 1,
+        "certified_economic": 7
       },
-      "gob8_extended_inflight_resident_clocks": 113,
+      "gob8_extended_inflight_resident_clocks": 108,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 6,
-          "adopted": 41,
-          "exhausted": 1
+          "kept_p0": 8,
+          "adopted": 40
         },
         "funded": 48,
         "unfunded": 0,
-        "policy_checked": 47,
+        "policy_checked": 48,
         "policy_mismatch": 0
       },
       "use_events": {
         "matched": 0,
-        "participated_in_solve": 21,
+        "participated_in_solve": 20,
         "read": 0,
         "changed_choice": 0,
         "revoked_after_use": 0
       },
-      "stream": "3eb997a40782be88c37d0c4e74527a4dc369e262aeb99f9d6058c6bd44e854d0",
+      "stream": "b791a7e2d5ccfaf21a1c46fafb83ff59217cc1775a1e40aa0d35a8a6298d64eb",
       "actions": [
         [
           "en_reader",
@@ -7637,14 +8134,14 @@
           true
         ],
         [
-          "en_reader",
-          16,
+          "",
+          0,
           false,
           false
         ],
         [
-          "",
-          0,
+          "zh_prose",
+          16,
           false,
           true
         ],
@@ -7823,18 +8320,6 @@
           true
         ],
         [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
           "",
           0,
           false,
@@ -7845,18 +8330,35 @@
           16,
           false,
           true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
         ]
       ],
-      "wall_seconds": 16.0079,
-      "cpu_seconds": 10.5938,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 12.2812,
+      "formal_wall_seconds": 17.4611,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 18.0147,
+      "cpu_seconds": 12.5469,
+      "rss_kib": 524940.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 83.73828125,
         "cost": 9283,
         "completed": 30,
-        "score_delta": 3.636719,
-        "cost_delta": 93
+        "edit_term": 0.0,
+        "score_delta": -0.167969,
+        "cost_delta": 43
       }
     },
     {
@@ -7873,75 +8375,79 @@
         "hits": 0,
         "certified_stop": 0,
         "cost_stop": 0,
-        "budget_stop": 0,
+        "budget_stop": 1,
         "waiting": 24,
         "multiple_lengths": 0,
         "changed_by_check": 0,
-        "meta_direct": 14,
+        "meta_direct": 15,
         "meta_condense": 3,
         "original_duties": 6,
-        "witness_hits": 29,
+        "witness_hits": 27,
         "witness_cross_choice": 18,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 0
       },
-      "cost": 9245,
+      "cost": 9301,
       "costs": {
         "interaction": 8451,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 620,
+        "future-use": 678,
         "future-rent": 25,
-        "future-rule": 35,
+        "future-rule": 33,
         "use": 12
       },
-      "balance": 305,
-      "minimum": 70,
-      "realized_score": 83.88671875,
+      "balance": 249,
+      "minimum": 66,
+      "realized_score": 83.66796875,
       "edit_term": 0.0,
       "decision_gain": 0.0,
       "full_nll": 5.265113906305787,
       "role_costs": {
         "cash": {
-          "residency": 57,
+          "residency": 55,
           "invocation": 432,
-          "judgment": 268,
+          "judgment": 326,
           "recertification": 0,
           "regeneration": 19
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 1993,
+          "judgment": 2435,
           "recertification": 0,
           "regeneration": 101
         },
-        "total_cash": 776,
-        "total_work": 4782
+        "total_cash": 832,
+        "total_work": 5224
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 0,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 0,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 48
+        "certified_exact": 47
       },
-      "gob8_extended_inflight_resident_clocks": 105,
+      "gob8_extended_inflight_resident_clocks": 103,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 7,
-          "adopted": 41
+          "kept_p0": 8,
+          "adopted": 39,
+          "exhausted": 1
         },
         "funded": 48,
         "unfunded": 0,
-        "policy_checked": 48,
-        "policy_mismatch": 0
+        "policy_checked": 47,
+        "policy_mismatch": 0,
+        "late_after_exhausted": 1
       },
       "use_events": {
         "matched": 0,
@@ -8241,16 +8747,21 @@
           false
         ]
       ],
-      "wall_seconds": 8.9198,
-      "cpu_seconds": 4.1406,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 4.1406,
+      "formal_wall_seconds": 8.4862,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 9.0684,
+      "cpu_seconds": 4.4531,
+      "rss_kib": 524940.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 83.93359375,
         "cost": 9233,
         "completed": 30,
-        "score_delta": -0.046875,
-        "cost_delta": 12
+        "edit_term": 0.0,
+        "score_delta": -0.265625,
+        "cost_delta": 68
       }
     },
     {
@@ -8608,14 +9119,19 @@
           false
         ]
       ],
-      "wall_seconds": 5.6449,
-      "cpu_seconds": 1.3906,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 1.5625,
+      "formal_wall_seconds": 5.7826,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 6.2011,
+      "cpu_seconds": 1.7656,
+      "rss_kib": 524940.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 83.69140625,
         "cost": 9295,
         "completed": 30,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -8626,7 +9142,7 @@
       "mode": "renewal",
       "counts": {
         "dormant_cert_hits": 0,
-        "completed": 28,
+        "completed": 29,
         "edit_helped": 1,
         "edit_hurt": 0,
         "edited": 1,
@@ -8635,72 +9151,74 @@
         "certified_stop": 0,
         "cost_stop": 0,
         "budget_stop": 0,
-        "waiting": 22,
+        "waiting": 23,
         "multiple_lengths": 1,
         "changed_by_check": 1,
-        "meta_direct": 20,
+        "meta_direct": 17,
         "original_duties": 6,
-        "meta_condense": 8,
-        "witness_hits": 9,
-        "witness_cross_choice": 4,
+        "meta_condense": 1,
+        "witness_hits": 23,
+        "witness_cross_choice": 15,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 9348,
+      "cost": 9336,
       "costs": {
-        "interaction": 8378,
+        "interaction": 8314,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 808,
+        "future-use": 853,
         "future-rent": 29,
         "use": 12,
-        "future-rule": 18,
+        "future-rule": 25,
         "edit": 1
       },
-      "balance": 202,
-      "minimum": 83,
-      "realized_score": 76.20115017337613,
+      "balance": 214,
+      "minimum": 69,
+      "realized_score": 80.24802517337613,
       "edit_term": 0.7167751733761394,
       "decision_gain": 0.7167751733761394,
-      "full_nll": 5.258495812489794,
+      "full_nll": 5.261230168381287,
       "role_costs": {
         "cash": {
-          "residency": 39,
+          "residency": 53,
           "invocation": 432,
-          "judgment": 420,
+          "judgment": 465,
           "recertification": 4,
-          "regeneration": 56
+          "regeneration": 49
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 3220,
+          "judgment": 3615,
           "recertification": 32,
           "regeneration": 334
         },
-        "total_cash": 951,
-        "total_work": 6274
+        "total_cash": 1003,
+        "total_work": 6669
       },
       "dormant_wakes": {
-        "belief_or_structure_changed": 3,
+        "belief_or_structure_changed": 2,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 1,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 46,
-        "certified_economic": 1,
-        "budget_exhausted": 1
+        "certified_exact": 42,
+        "budget_exhausted": 2,
+        "certified_economic": 4
       },
-      "gob8_extended_inflight_resident_clocks": 94,
+      "gob8_extended_inflight_resident_clocks": 101,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 16,
-          "adopted": 32
+          "kept_p0": 8,
+          "adopted": 40
         },
         "funded": 48,
         "unfunded": 0,
@@ -8708,21 +9226,23 @@
         "policy_mismatch": 0,
         "off_support": 1,
         "partition_misses": 1,
+        "recert_budget_exhausted": 1,
+        "safe_fallback": 1,
         "equiv_action_eq_1": 1,
         "equiv_cond_prog_eq_1": 1,
         "equiv_post_class_eq_1": 1,
-        "equiv_resource_duty_eq_1": 1,
-        "equiv_value_eq_0": 1
+        "equiv_value_eq_0": 1,
+        "equiv_resource_duty_eq_1": 1
       },
       "use_events": {
         "matched": 1,
-        "participated_in_solve": 19,
+        "participated_in_solve": 17,
         "read": 1,
         "changed_choice": 1,
         "revoked_after_use": 0,
         "improved_realized_outcome": 1
       },
-      "stream": "0f6e176149dae33f1bc134c42d7487a6e961e065b2d8ac2c026f184ef7355c5c",
+      "stream": "b38cd4df1379da930211ec51b3aa5f4bfce7589227975e7eff1f1deb3d1ccd4a",
       "actions": [
         [
           "en_reader",
@@ -8983,6 +9503,12 @@
           true
         ],
         [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
           "en_reader",
           16,
           false,
@@ -9003,26 +9529,25 @@
         [
           "",
           0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
           false,
           false
         ]
       ],
-      "wall_seconds": 14.588,
-      "cpu_seconds": 9.5,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 11.75,
+      "formal_wall_seconds": 17.2586,
+      "shadow_audit_cpu_seconds": 0.4688,
+      "shadow_audit_wall_seconds": 0.483,
+      "wall_seconds": 18.2886,
+      "cpu_seconds": 12.5312,
+      "rss_kib": 524940.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 80.34958767337613,
         "cost": 9310,
         "completed": 29,
-        "score_delta": -4.148438,
-        "cost_delta": 38
+        "edit_term": 0.7167751733761394,
+        "score_delta": -0.101562,
+        "cost_delta": 26
       }
     },
     {
@@ -9043,54 +9568,56 @@
         "waiting": 22,
         "multiple_lengths": 0,
         "changed_by_check": 0,
-        "meta_direct": 15,
-        "meta_condense": 9,
+        "meta_direct": 13,
+        "meta_condense": 3,
         "original_duties": 6,
-        "witness_hits": 4,
-        "witness_cross_choice": 3,
-        "max_witness_distinct_choices": 2,
+        "witness_hits": 24,
+        "witness_cross_choice": 21,
+        "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 0
       },
-      "cost": 9265,
+      "cost": 9318,
       "costs": {
         "interaction": 8524,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 595,
-        "future-rent": 16,
-        "future-rule": 16,
+        "future-use": 635,
+        "future-rent": 15,
+        "future-rule": 30,
         "use": 12
       },
-      "balance": 285,
-      "minimum": 85,
-      "realized_score": 79.80859375,
+      "balance": 232,
+      "minimum": 80,
+      "realized_score": 79.6015625,
       "edit_term": 0.0,
       "decision_gain": 0.0,
       "full_nll": 5.2624305633887065,
       "role_costs": {
         "cash": {
-          "residency": 23,
+          "residency": 42,
           "invocation": 432,
-          "judgment": 225,
+          "judgment": 265,
           "recertification": 0,
-          "regeneration": 43
+          "regeneration": 37
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 1697,
+          "judgment": 1994,
           "recertification": 0,
           "regeneration": 234
         },
-        "total_cash": 723,
-        "total_work": 4619
+        "total_cash": 776,
+        "total_work": 4916
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 0,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 0,
         "wallet_competition": 0
@@ -9098,11 +9625,11 @@
       "stop_kinds": {
         "certified_exact": 48
       },
-      "gob8_extended_inflight_resident_clocks": 77,
+      "gob8_extended_inflight_resident_clocks": 90,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 27,
-          "adopted": 21
+          "kept_p0": 14,
+          "adopted": 34
         },
         "funded": 48,
         "unfunded": 0,
@@ -9111,7 +9638,7 @@
       },
       "use_events": {
         "matched": 0,
-        "participated_in_solve": 11,
+        "participated_in_solve": 10,
         "read": 0,
         "changed_choice": 0,
         "revoked_after_use": 0
@@ -9407,16 +9934,21 @@
           false
         ]
       ],
-      "wall_seconds": 7.2786,
-      "cpu_seconds": 3.0156,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 3.4531,
+      "formal_wall_seconds": 7.983,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 8.5688,
+      "cpu_seconds": 3.6875,
+      "rss_kib": 524940.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 79.6328125,
         "cost": 9310,
         "completed": 29,
-        "score_delta": 0.175781,
-        "cost_delta": -45
+        "edit_term": 0.0,
+        "score_delta": -0.03125,
+        "cost_delta": 8
       }
     },
     {
@@ -9774,14 +10306,19 @@
           true
         ]
       ],
-      "wall_seconds": 5.96,
-      "cpu_seconds": 1.6094,
-      "rss_kib": 534800.0,
-      "peak_rss_kib": 534888.0,
+      "formal_cpu_seconds": 1.6094,
+      "formal_wall_seconds": 5.5478,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 5.9669,
+      "cpu_seconds": 1.7188,
+      "rss_kib": 524944.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 103.44140625,
         "cost": 9359,
         "completed": 35,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -9801,465 +10338,73 @@
         "certified_stop": 0,
         "cost_stop": 0,
         "budget_stop": 0,
-        "waiting": 25,
+        "waiting": 26,
         "multiple_lengths": 0,
         "changed_by_check": 1,
         "meta_direct": 21,
         "original_duties": 6,
-        "meta_condense": 4,
-        "witness_hits": 16,
-        "witness_cross_choice": 4,
+        "meta_condense": 2,
+        "witness_hits": 20,
+        "witness_cross_choice": 16,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 0
       },
-      "cost": 9333,
+      "cost": 9372,
       "costs": {
-        "interaction": 8314,
+        "interaction": 8250,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 848,
-        "future-rent": 36,
+        "future-use": 947,
+        "future-rent": 37,
         "use": 12,
-        "future-rule": 21
+        "future-rule": 24
       },
-      "balance": 217,
-      "minimum": 86,
-      "realized_score": 99.54296875,
+      "balance": 178,
+      "minimum": 73,
+      "realized_score": 99.390625,
       "edit_term": 0.0,
       "decision_gain": 0.0,
-      "full_nll": 5.27101543863382,
+      "full_nll": 5.273881143157132,
       "role_costs": {
         "cash": {
-          "residency": 53,
+          "residency": 59,
           "invocation": 432,
-          "judgment": 472,
+          "judgment": 567,
           "recertification": 0,
-          "regeneration": 44
+          "regeneration": 46
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 3626,
+          "judgment": 4430,
           "recertification": 0,
-          "regeneration": 268
+          "regeneration": 301
         },
-        "total_cash": 1001,
-        "total_work": 6582
+        "total_cash": 1104,
+        "total_work": 7419
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 5,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
-        "prob_outside_lease": 0,
-        "purpose_triggered": 1,
-        "wallet_competition": 0
-      },
-      "stop_kinds": {
-        "certified_exact": 46,
-        "certified_economic": 2
-      },
-      "gob8_extended_inflight_resident_clocks": 104,
-      "program_audit": {
-        "refine_status": {
-          "kept_p0": 15,
-          "adopted": 33
-        },
-        "funded": 48,
-        "unfunded": 0,
-        "policy_checked": 48,
-        "policy_mismatch": 0
-      },
-      "use_events": {
-        "matched": 1,
-        "participated_in_solve": 26,
-        "read": 0,
-        "changed_choice": 0,
-        "revoked_after_use": 0
-      },
-      "stream": "4ced1b4342075f473b477fd7f427018c248b7c7c5174038c659e7addf44ba25f",
-      "actions": [
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          false
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ]
-      ],
-      "wall_seconds": 15.3931,
-      "cpu_seconds": 10.1562,
-      "rss_kib": 534808.0,
-      "peak_rss_kib": 534888.0,
-      "baseline_58c33a7c": {
-        "realized_score": 95.71484375,
-        "cost": 9289,
-        "completed": 33,
-        "score_delta": 3.828125,
-        "cost_delta": 44
-      }
-    },
-    {
-      "regime": "heldout_tight_runs",
-      "seed": 435,
-      "mode": "renewal_once",
-      "counts": {
-        "dormant_cert_hits": 0,
-        "completed": 34,
-        "edit_helped": 0,
-        "edit_hurt": 0,
-        "edited": 0,
-        "verified": 0,
-        "hits": 0,
-        "certified_stop": 0,
-        "cost_stop": 0,
-        "budget_stop": 0,
-        "waiting": 25,
-        "multiple_lengths": 0,
-        "changed_by_check": 0,
-        "meta_direct": 18,
-        "original_duties": 6,
-        "meta_condense": 4,
-        "witness_hits": 12,
-        "witness_cross_choice": 8,
-        "max_witness_distinct_choices": 3,
-        "multi_use_origins": 0,
-        "max_uses_per_origin": 0
-      },
-      "cost": 9279,
-      "costs": {
-        "interaction": 8524,
-        "future-filter": 96,
-        "rel-cert": 6,
-        "future-use": 605,
-        "future-rent": 20,
-        "use": 12,
-        "future-rule": 16
-      },
-      "balance": 271,
-      "minimum": 94,
-      "realized_score": 99.75390625,
-      "edit_term": 0.0,
-      "decision_gain": 0.0,
-      "full_nll": 5.260933078512165,
-      "role_costs": {
-        "cash": {
-          "residency": 32,
-          "invocation": 432,
-          "judgment": 229,
-          "recertification": 0,
-          "regeneration": 44
-        },
-        "work": {
-          "residency": 0,
-          "invocation": 2688,
-          "judgment": 1718,
-          "recertification": 0,
-          "regeneration": 268
-        },
-        "total_cash": 737,
-        "total_work": 4674
-      },
-      "dormant_wakes": {
-        "belief_or_structure_changed": 1,
-        "horizon_below_hmin": 0,
-        "lease_expired": 0,
-        "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 0,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 47,
-        "certified_economic": 1
+        "certified_exact": 37,
+        "budget_exhausted": 6,
+        "certified_economic": 5
       },
-      "gob8_extended_inflight_resident_clocks": 84,
+      "gob8_extended_inflight_resident_clocks": 107,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 21,
-          "adopted": 27
+          "kept_p0": 10,
+          "adopted": 38
         },
         "funded": 48,
         "unfunded": 0,
@@ -10268,12 +10413,12 @@
       },
       "use_events": {
         "matched": 0,
-        "participated_in_solve": 14,
+        "participated_in_solve": 26,
         "read": 0,
         "changed_choice": 0,
         "revoked_after_use": 0
       },
-      "stream": "39b0495c270b2899d10804e185d9b781022bbf830e038aa77b86d849584ba2b1",
+      "stream": "b40d0e5c7234a0bb2a7c16724c2b1085b93f61fdc3ce1595bf4198198264caf1",
       "actions": [
         [
           "en_reader",
@@ -10318,12 +10463,6 @@
           true
         ],
         [
-          "en_reader",
-          16,
-          false,
-          false
-        ],
-        [
           "",
           0,
           false,
@@ -10351,6 +10490,12 @@
           "",
           0,
           false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
           true
         ],
         [
@@ -10364,6 +10509,78 @@
           16,
           false,
           false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
         ],
         [
           "zh_prose",
@@ -10381,78 +10598,6 @@
           "",
           0,
           false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "",
-          0,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          false
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
-          false,
           true
         ],
         [
@@ -10528,10 +10673,10 @@
           true
         ],
         [
-          "en_reader",
-          16,
+          "",
+          0,
           false,
-          true
+          false
         ],
         [
           "en_reader",
@@ -10546,12 +10691,6 @@
           true
         ],
         [
-          "en_reader",
-          16,
-          false,
-          false
-        ],
-        [
           "",
           0,
           false,
@@ -10560,20 +10699,432 @@
         [
           "en_reader",
           16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
           false,
           true
         ]
       ],
-      "wall_seconds": 7.9532,
-      "cpu_seconds": 2.9531,
-      "rss_kib": 534932.0,
-      "peak_rss_kib": 534996.0,
+      "formal_cpu_seconds": 11.1094,
+      "formal_wall_seconds": 16.5253,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 17.0973,
+      "cpu_seconds": 11.4219,
+      "rss_kib": 525184.0,
+      "peak_rss_kib": 540636.0,
+      "baseline_58c33a7c": {
+        "realized_score": 95.71484375,
+        "cost": 9289,
+        "completed": 33,
+        "edit_term": 0.0,
+        "score_delta": 3.675781,
+        "cost_delta": 83
+      }
+    },
+    {
+      "regime": "heldout_tight_runs",
+      "seed": 435,
+      "mode": "renewal_once",
+      "counts": {
+        "dormant_cert_hits": 0,
+        "completed": 35,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 26,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "meta_direct": 19,
+        "original_duties": 6,
+        "meta_condense": 3,
+        "witness_hits": 24,
+        "witness_cross_choice": 21,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9336,
+      "costs": {
+        "interaction": 8460,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 708,
+        "future-rent": 24,
+        "use": 12,
+        "future-rule": 30
+      },
+      "balance": 214,
+      "minimum": 98,
+      "realized_score": 103.53125,
+      "edit_term": 0.0,
+      "decision_gain": 0.0,
+      "full_nll": 5.266183276389459,
+      "role_costs": {
+        "cash": {
+          "residency": 51,
+          "invocation": 432,
+          "judgment": 328,
+          "recertification": 0,
+          "regeneration": 47
+        },
+        "work": {
+          "residency": 0,
+          "invocation": 2688,
+          "judgment": 2441,
+          "recertification": 0,
+          "regeneration": 301
+        },
+        "total_cash": 858,
+        "total_work": 5430
+      },
+      "dormant_wakes": {
+        "belief_or_structure_changed": 1,
+        "cross_scope_coupling": 0,
+        "horizon_below_hmin": 0,
+        "lease_expired": 0,
+        "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
+        "prob_outside_lease": 0,
+        "purpose_triggered": 0,
+        "wallet_competition": 0
+      },
+      "stop_kinds": {
+        "certified_exact": 48
+      },
+      "gob8_extended_inflight_resident_clocks": 99,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 13,
+          "adopted": 35
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 18,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "stream": "9977671a52eee4af2af8727698d6c2ad164b75c137900c10d7ab42ac5cb78b88",
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ]
+      ],
+      "formal_cpu_seconds": 3.7344,
+      "formal_wall_seconds": 8.1528,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 8.7322,
+      "cpu_seconds": 4.0469,
+      "rss_kib": 525240.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 103.578125,
         "cost": 9324,
         "completed": 35,
-        "score_delta": -3.824219,
-        "cost_delta": -45
+        "edit_term": 0.0,
+        "score_delta": -0.046875,
+        "cost_delta": 12
       }
     },
     {
@@ -10931,14 +11482,19 @@
           true
         ]
       ],
-      "wall_seconds": 5.7041,
-      "cpu_seconds": 1.5625,
-      "rss_kib": 534932.0,
-      "peak_rss_kib": 534996.0,
+      "formal_cpu_seconds": 1.5625,
+      "formal_wall_seconds": 5.386,
+      "shadow_audit_cpu_seconds": 0.0,
+      "shadow_audit_wall_seconds": 0.0,
+      "wall_seconds": 5.7722,
+      "cpu_seconds": 1.7812,
+      "rss_kib": 525240.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 88.296875,
         "cost": 9140,
         "completed": 31,
+        "edit_term": 0.0,
         "score_delta": 0.0,
         "cost_delta": 0
       }
@@ -10949,77 +11505,79 @@
       "mode": "renewal",
       "counts": {
         "dormant_cert_hits": 0,
-        "completed": 30,
+        "completed": 29,
         "edit_helped": 1,
         "edit_hurt": 0,
         "edited": 1,
-        "verified": 2,
-        "hits": 3,
+        "verified": 1,
+        "hits": 2,
         "certified_stop": 0,
         "cost_stop": 0,
         "budget_stop": 0,
-        "waiting": 22,
-        "multiple_lengths": 1,
+        "waiting": 24,
+        "multiple_lengths": 0,
         "changed_by_check": 1,
-        "meta_direct": 15,
+        "meta_direct": 16,
         "original_duties": 6,
-        "meta_condense": 5,
-        "witness_hits": 20,
-        "witness_cross_choice": 7,
-        "max_witness_distinct_choices": 2,
+        "meta_condense": 1,
+        "witness_hits": 24,
+        "witness_cross_choice": 18,
+        "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 9438,
+      "cost": 9270,
       "costs": {
-        "interaction": 8360,
+        "interaction": 8086,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 906,
-        "future-rent": 31,
+        "future-use": 1004,
+        "future-rent": 39,
         "use": 12,
         "future-rule": 26,
         "edit": 1
       },
-      "balance": 112,
-      "minimum": 68,
-      "realized_score": 83.1991168995037,
-      "edit_term": 0.06630439950369338,
-      "decision_gain": 0.06630439950369338,
-      "full_nll": 5.261274284652288,
+      "balance": 280,
+      "minimum": 75,
+      "realized_score": 79.79312184844282,
+      "edit_term": 0.004059348442816635,
+      "decision_gain": 0.004059348442816635,
+      "full_nll": 5.264840358354754,
       "role_costs": {
         "cash": {
-          "residency": 52,
+          "residency": 64,
           "invocation": 432,
-          "judgment": 517,
-          "recertification": 5,
-          "regeneration": 53
+          "judgment": 634,
+          "recertification": 4,
+          "regeneration": 31
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 4005,
-          "recertification": 33,
-          "regeneration": 318
+          "judgment": 4939,
+          "recertification": 32,
+          "regeneration": 185
         },
-        "total_cash": 1059,
-        "total_work": 7044
+        "total_cash": 1165,
+        "total_work": 7844
       },
       "dormant_wakes": {
-        "belief_or_structure_changed": 0,
+        "belief_or_structure_changed": 4,
+        "cross_scope_coupling": 2,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 2,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 41,
-        "certified_economic": 5,
-        "budget_exhausted": 2
+        "certified_exact": 39,
+        "budget_exhausted": 4,
+        "certified_economic": 5
       },
-      "gob8_extended_inflight_resident_clocks": 104,
+      "gob8_extended_inflight_resident_clocks": 112,
       "program_audit": {
         "refine_status": {
           "kept_p0": 11,
@@ -11029,25 +11587,25 @@
         "unfunded": 0,
         "policy_checked": 48,
         "policy_mismatch": 0,
-        "off_support": 2,
-        "partition_misses": 2,
-        "equiv_action_eq_1": 2,
-        "equiv_cond_prog_eq_1": 2,
-        "equiv_post_class_eq_1": 2,
-        "equiv_resource_duty_eq_1": 2,
+        "off_support": 1,
+        "partition_misses": 1,
+        "recert_budget_exhausted": 1,
+        "safe_fallback": 1,
+        "equiv_action_eq_1": 1,
+        "equiv_cond_prog_eq_1": 1,
+        "equiv_post_class_eq_1": 1,
         "equiv_value_eq_0": 1,
-        "recertified_paid": 1,
-        "equiv_value_eq_1": 1
+        "equiv_resource_duty_eq_1": 1
       },
       "use_events": {
-        "matched": 3,
-        "participated_in_solve": 17,
+        "matched": 2,
+        "participated_in_solve": 26,
         "read": 2,
         "changed_choice": 1,
         "revoked_after_use": 0,
         "improved_realized_outcome": 1
       },
-      "stream": "d98586cd01defb023eaf6638bbe709c0c49d087a94eba20dd2b0e680b4228da2",
+      "stream": "943a1c72be5781c2df75720c6bb801cff16b9877cae7dd6e0ba527e585c3b581",
       "actions": [
         [
           "en_reader",
@@ -11098,6 +11656,18 @@
           false
         ],
         [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
           "",
           0,
           false,
@@ -11110,12 +11680,6 @@
           true
         ],
         [
-          "en_reader",
-          16,
-          false,
-          true
-        ],
-        [
           "",
           0,
           false,
@@ -11131,15 +11695,15 @@
           "",
           0,
           false,
-          false
-        ],
-        [
-          "zh_prose",
-          16,
-          false,
           true
         ],
         [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
           "",
           0,
           false,
@@ -11148,12 +11712,6 @@
         [
           "zh_prose",
           16,
-          false,
-          false
-        ],
-        [
-          "",
-          0,
           false,
           false
         ],
@@ -11208,12 +11766,6 @@
         [
           "zh_prose",
           16,
-          false,
-          true
-        ],
-        [
-          "",
-          0,
           false,
           true
         ],
@@ -11269,6 +11821,12 @@
           "",
           0,
           false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
           false
         ],
         [
@@ -11320,10 +11878,10 @@
           true
         ],
         [
-          "en_reader",
-          16,
+          "",
+          0,
           false,
-          true
+          false
         ],
         [
           "en_reader",
@@ -11332,22 +11890,27 @@
           true
         ],
         [
-          "en_reader",
-          16,
+          "",
+          0,
           false,
-          true
+          false
         ]
       ],
-      "wall_seconds": 17.8447,
-      "cpu_seconds": 12.1406,
-      "rss_kib": 534940.0,
-      "peak_rss_kib": 535004.0,
+      "formal_cpu_seconds": 12.2031,
+      "formal_wall_seconds": 17.8193,
+      "shadow_audit_cpu_seconds": 0.25,
+      "shadow_audit_wall_seconds": 0.2698,
+      "wall_seconds": 18.7154,
+      "cpu_seconds": 12.7656,
+      "rss_kib": 525244.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 79.7694293995037,
         "cost": 9292,
         "completed": 29,
-        "score_delta": 3.429688,
-        "cost_delta": 146
+        "edit_term": 0.06630439950369338,
+        "score_delta": 0.023692,
+        "cost_delta": -22
       }
     },
     {
@@ -11364,83 +11927,86 @@
         "hits": 4,
         "certified_stop": 0,
         "cost_stop": 0,
-        "budget_stop": 0,
+        "budget_stop": 1,
         "waiting": 22,
         "multiple_lengths": 0,
         "changed_by_check": 3,
-        "meta_direct": 15,
+        "meta_direct": 14,
         "original_duties": 6,
-        "meta_condense": 5,
-        "witness_hits": 20,
-        "witness_cross_choice": 14,
+        "meta_condense": 1,
+        "witness_hits": 28,
+        "witness_cross_choice": 20,
         "max_witness_distinct_choices": 3,
         "multi_use_origins": 0,
         "max_uses_per_origin": 1
       },
-      "cost": 9319,
+      "cost": 9396,
       "costs": {
         "interaction": 8506,
         "future-filter": 96,
         "rel-cert": 6,
-        "future-use": 634,
+        "future-use": 707,
         "future-rent": 37,
         "edit": 3,
         "use": 12,
-        "future-rule": 25
+        "future-rule": 29
       },
-      "balance": 231,
-      "minimum": 76,
-      "realized_score": 87.83877498659935,
+      "balance": 154,
+      "minimum": 66,
+      "realized_score": 87.53799373659935,
       "edit_term": 0.24111873659934524,
       "decision_gain": 0.24111873659934524,
       "full_nll": 5.2361097132251535,
       "role_costs": {
         "cash": {
-          "residency": 57,
+          "residency": 65,
           "invocation": 432,
-          "judgment": 261,
-          "recertification": 0,
-          "regeneration": 42
+          "judgment": 333,
+          "recertification": 1,
+          "regeneration": 38
         },
         "work": {
           "residency": 0,
           "invocation": 2688,
-          "judgment": 1915,
-          "recertification": 0,
+          "judgment": 2497,
+          "recertification": 1,
           "regeneration": 235
         },
-        "total_cash": 792,
-        "total_work": 4838
+        "total_cash": 869,
+        "total_work": 5421
       },
       "dormant_wakes": {
         "belief_or_structure_changed": 4,
+        "cross_scope_coupling": 0,
         "horizon_below_hmin": 0,
         "lease_expired": 0,
         "not_dominant_grade": 0,
+        "pinned_set_changed": 0,
         "prob_outside_lease": 0,
         "purpose_triggered": 3,
         "wallet_competition": 0
       },
       "stop_kinds": {
-        "certified_exact": 48
+        "certified_exact": 47
       },
-      "gob8_extended_inflight_resident_clocks": 107,
+      "gob8_extended_inflight_resident_clocks": 111,
       "program_audit": {
         "refine_status": {
-          "kept_p0": 13,
-          "adopted": 35
+          "kept_p0": 8,
+          "adopted": 39,
+          "exhausted": 1
         },
         "funded": 48,
         "unfunded": 0,
-        "policy_checked": 48,
+        "policy_checked": 47,
         "policy_mismatch": 0,
         "off_support": 1,
         "partition_hits": 1,
         "equiv_action_eq_1": 1,
         "equiv_cond_prog_eq_1": 1,
         "equiv_post_class_eq_1": 1,
-        "equiv_resource_duty_eq_1": 1,
-        "equiv_value_eq_1": 1
+        "equiv_value_eq_1": 1,
+        "equiv_resource_duty_eq_1": 1
       },
       "use_events": {
         "matched": 3,
@@ -11742,16 +12308,21 @@
           true
         ]
       ],
-      "wall_seconds": 8.8197,
-      "cpu_seconds": 4.0938,
-      "rss_kib": 535008.0,
-      "peak_rss_kib": 535072.0,
+      "formal_cpu_seconds": 3.6875,
+      "formal_wall_seconds": 8.5478,
+      "shadow_audit_cpu_seconds": 0.0312,
+      "shadow_audit_wall_seconds": 0.0277,
+      "wall_seconds": 9.1341,
+      "cpu_seconds": 3.9844,
+      "rss_kib": 525248.0,
+      "peak_rss_kib": 540636.0,
       "baseline_58c33a7c": {
         "realized_score": 87.84658748659935,
         "cost": 9317,
         "completed": 31,
-        "score_delta": -0.007812,
-        "cost_delta": 2
+        "edit_term": 0.24111873659934524,
+        "score_delta": -0.308594,
+        "cost_delta": 79
       }
     }
   ]

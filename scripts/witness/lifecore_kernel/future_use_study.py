@@ -14,13 +14,14 @@ import json
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from time import perf_counter, process_time
 
 import numpy as np
 
 from .phase6_cumulative_study import EN_CORPUS, ZH_CORPUS, ROOT, unpack, reconcile_v6, unified_body_type
 from .future_use import (
-    case_score, distribution, enumerate_public_renewal_dp, public_programs,
-    remaining, score_curve, scope_residual_value, signed_score,
+    case_score, distribution, enumerate_public_renewal_dp, evaluate_verified_branch_point,
+    public_programs, remaining, score_curve, scope_residual_value, signed_score,
     verify_partition_cells,
 )
 from .metered_material import HAZARD, N_BLOCK, WORK_UNITS_PER_CASH
@@ -151,9 +152,65 @@ def audit_formation(P, f):
                     sum(p.effects[j] for j in use) for p in editable)
 
 
+def audit_partition_shadow_equivalence(P, dim, shadow, unit, seed_ticket, pa, shadow_inp, menu):
+    """Post-commit isolated shadow exact-point 5-axis equivalence audit (NEVER called inside formal body)."""
+    pa_out = dict(pa)
+    recert_pt = shadow_inp.get('recert_pt')
+    bp = shadow_inp['branch_policy']
+    exact_pt = recert_pt if recert_pt is not None else evaluate_verified_branch_point(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=shadow_inp['price'], reward=shadow_inp['reward'],
+        floor=shadow_inp['floor'], comparison=shadow_inp['comparison'], wallet=shadow_inp['wallet_post_bound'],
+        recent_grant_headroom=shadow_inp['recent_headroom'], rows=shadow_inp['rows'],
+        wide_permille=shadow_inp['wide_permille'], prior_model=shadow_inp['prior_model'],
+        goals=shadow_inp['goals'], current_proposal=shadow_inp['proposal'],
+        current_direction=shadow_inp['direction'], editable=shadow_inp['editable'],
+        scope_counts=shadow_inp['scope_counts'], settled_samples=shadow_inp['settled_samples'],
+        explore_spent=shadow_inp['explore_spent'], censor_streaks=shadow_inp['censor_streaks'],
+        public_seed_tag=seed_ticket, menu=menu, branch_policy=bp,
+        scores_list=shadow_inp['raw_scores'], revoke_after_use=shadow_inp['revoke_after_use'],
+        allow_fold=shadow_inp['allow_fold'], max_visits=shadow_inp['max_visits'], meter=None,
+    )
+    if exact_pt is None:
+        return pa_out
+    idx_exec_p = int(shadow_inp['executed_action_idx'])
+    idx_star_p = int(exact_pt['action_idx'])
+    q_true = Fraction(exact_pt['q_value'])
+    hit_res = shadow_inp.get('hit_res')
+    recert_paid = bool(shadow_inp.get('recert_paid', False))
+    work_by_idx = shadow_inp['work_by_idx']
+    wallet_at_choice = int(shadow_inp['wallet_at_choice'])
+    if hit_res is not None:
+        vb_lo, vb_hi = Fraction(hit_res['value_bounds'][0]), Fraction(hit_res['value_bounds'][1])
+        interval_ok = (vb_lo <= q_true <= vb_hi)
+        val_eq = (hit_res['exact_value'] is not None and Fraction(hit_res['exact_value']) == q_true) or (vb_lo == vb_hi == q_true)
+    elif recert_paid:
+        interval_ok = True
+        val_eq = True
+    else:
+        interval_ok = False
+        val_eq = False
+    eq_map = dict(
+        action_eq=(list(menu[idx_exec_p].action()) == list(menu[idx_star_p].action())),
+        cond_prog_eq=(idx_exec_p == idx_star_p and int(work_by_idx[str(idx_exec_p)]) == int(work_by_idx[str(idx_star_p)])),
+        post_class_eq=(exact_pt['post_sig_by_idx'][str(idx_exec_p)] == exact_pt['post_sig_by_idx'][str(idx_star_p)]),
+        value_eq=bool(val_eq),
+        resource_duty_eq=(
+            (int(menu[idx_exec_p].need) + int(work_by_idx[str(idx_exec_p)]))
+            == (int(menu[idx_star_p].need) + int(work_by_idx[str(idx_star_p)]))
+            and (int(menu[idx_exec_p].need) + int(work_by_idx[str(idx_exec_p)]) <= wallet_at_choice)
+        ),
+    )
+    pa_out.update(
+        exact_point_action_idx=int(idx_star_p),
+        interval_sound=bool(interval_ok),
+        equivalences=eq_map,
+    )
+    return pa_out
+
+
 def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=360,
         corpus_paths=(EN_CORPUS, ZH_CORPUS), schedule_fn=schedule,
-        proposal_src_fn=None, grant_fn=None):
+        proposal_src_fn=None, grant_fn=None, shadow_audit=True):
     Body, Port, U, _ = runtime
     P = U.P
     if proposal_src_fn is None:
@@ -186,10 +243,13 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             origin_uses = {}
             step_costs, proofs = [], []
             compiled_choice, witness_outcomes = {}, {}
+            formal_cpu_s, formal_wall_s = 0.0, 0.0
+            shadow_cpu_s, shadow_wall_s = 0.0, 0.0
             def deliver(ticket):
                 b.dispatch(port, ticket)
                 assert b.commit(port, ticket)
             for i, (cap, goal, n) in enumerate(schedule_fn(seed)):
+                fc0, fw0 = process_time(), perf_counter()
                 g_now = int(grant_fn(i))
                 if g_now > 0:
                     b.grant(g_now)
@@ -202,6 +262,8 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                 else:
                     b.open_future(t, sources=SOURCES, **opts)
                 deliver(t)
+                formal_cpu_s += process_time() - fc0
+                formal_wall_s += perf_counter() - fw0
                 f = b.future()
                 old, grad, new, reason = b.c.execute(
                     'SELECT theta_before,grad,theta_after,reason FROM credit WHERE ticket=?', (t,)
@@ -243,10 +305,13 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                             assert solve({**vals, **dict(zip(missing,corner))}) == actual
                     counts['changed_if_exhaustive'] += int(actual != alternative)
                     proofs.append([i, f['reason'], len(missing), actual == alternative])
+                fc1, fw1 = process_time(), perf_counter()
                 if f['stage'] == 'early':
                     deliver(b.issue(*f['request']))
                 if b.reveal_future(t, goal, n) == 'late':
                     deliver(b.issue(*b.future()['request']))
+                formal_cpu_s += process_time() - fc1
+                formal_wall_s += perf_counter() - fw1
                 record = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
                 assert b.future() is None
                 prog_rec = record.get('program')
@@ -312,7 +377,22 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                                 tail = rule['future_bonus_by_idx']
                                 idx = max(policy['avail_idx'], key=lambda j:
                                           menu[j].value(vals)/Fraction(price) + Fraction(tail.get(str(j), 0)))
-                        pa_eq = (trace.get('partition_audit') or {}).get('equivalences') or {}
+                        shadow_inp = getattr(b, '_shadow_audit_inputs', {}).pop(t, None)
+                        pa_cur = trace.get('partition_audit') or {}
+                        if pa_cur and shadow_audit and shadow_inp is not None:
+                            sh_c0, sh_w0 = process_time(), perf_counter()
+                            pa_cur = audit_partition_shadow_equivalence(
+                                P, b.medium()[3].shape[1], b.medium()[0]['shadow'] is not None,
+                                WORK_UNITS_PER_CASH, t, pa_cur, shadow_inp, menu,
+                            )
+                            trace['partition_audit'] = pa_cur
+                            shadow_cpu_s += process_time() - sh_c0
+                            shadow_wall_s += perf_counter() - sh_w0
+                        if pa_cur.get('recert_budget_exhausted'):
+                            prog_counts['recert_budget_exhausted'] += 1
+                        if pa_cur.get('safe_fallback'):
+                            prog_counts['safe_fallback'] += 1
+                        pa_eq = pa_cur.get('equivalences') or {}
                         for eq_k, eq_v in pa_eq.items():
                             prog_counts[f'equiv_{eq_k}_{int(bool(eq_v))}'] += 1
                         mismatch = (list(menu[idx].action()) != prog_rec['action']
@@ -420,10 +500,13 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                                                   f['before'] != [f['early'], f['width'], f['edit']])
                 actions.append([f['early'], f['width'], f['edit'], record['complete']])
                 if (i+1)%8 == 0:
+                    fc2, fw2 = process_time(), perf_counter()
                     uid = f'life:{i+1}'
                     assert b.submit(uid, src) == 'pending'
                     outcome, _ = b.fulfill(uid)
                     assert outcome == 'done', outcome
+                    formal_cpu_s += process_time() - fc2
+                    formal_wall_s += perf_counter() - fw2
                     counts['original_duties'] += 1
                 step_costs.append(b.state()[0]['wallet'])
             fin = reconcile_v6(b, P, init_wallet=wallet)
@@ -452,6 +535,10 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                         ),
                         dormant_wakes=dict(dormant_wake_totals),
                         stop_kinds=dict(stop_kind_totals),
+                        formal_cpu_seconds=round(formal_cpu_s, 4),
+                        formal_wall_seconds=round(formal_wall_s, 4),
+                        shadow_audit_cpu_seconds=round(shadow_cpu_s, 4),
+                        shadow_audit_wall_seconds=round(shadow_wall_s, 4),
                         edit_term=math.fsum(clipped_edits),
                         growth=growth,
                         cost=fin['cost'], costs=fin['costs'], grants=fin['grants'], balance=fin['wallet'],

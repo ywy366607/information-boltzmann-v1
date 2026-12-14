@@ -2124,7 +2124,8 @@ def unified_body_type(root):
                 kept_orgs = kept_after_revoke
 
             # Execute solved joint public branch policy (`branch_policy`) via Stage 3 V21.9/GOB `partition_cells`
-            # with paid local recertification on uncertified Regime B boundary misses.
+            # with METERED `verify_partition_guard` lookup and paid local recertification on boundary misses.
+            # Unmetered shadow exact-point evaluation is NEVER called inside formal body execution.
             branch_recertified = False
             branch_key = None
             partition_audit = None
@@ -2134,9 +2135,21 @@ def unified_body_type(root):
                 v_key = verified_score_keys.get(src_v0)
                 raw_sc0 = verified_raw_scores.get(src_v0, [])
                 entry = bp.get('by_scores', {}).get(v_key) if v_key is not None else None
-                hit_res, guard_checks = verify_partition_cells(bp, raw_sc0, meter=None)
+                hit_res, guard_checks = None, 0
+                if bp.get('partition_cells'):
+                    guard_room = int(self.state()[0]['wallet']) - max_exec_need
+                    if guard_room >= 1:
+                        ok_g, g_out, _, _g_fee = pay(
+                            'verify_partition_guard',
+                            lambda m: verify_partition_cells(bp, raw_sc0, meter=m),
+                            max_exec_need, min(2, guard_room), dict(source=src_v0),
+                        )
+                        if ok_g and g_out is not None:
+                            hit_res, guard_checks = g_out
                 recert_paid = False
                 recert_pt = None
+                recert_budget_exhausted = False
+                safe_fallback = False
                 if hit_res is not None and int(hit_res['action_idx']) in plan['avail_idx']:
                     if entry is not None and int(entry['action_idx']) == int(hit_res['action_idx']):
                         branch_key = v_key
@@ -2169,65 +2182,65 @@ def unified_body_type(root):
                             recert_paid = True
                             recert_pt = rc_out
                             best = menu[int(rc_out['action_idx'])]
+                        else:
+                            recert_budget_exhausted = True
+                    else:
+                        recert_budget_exhausted = True
                     if not recert_paid:
+                        safe_fallback = True
                         f_bonus = bp.get('future_bonus_by_idx', {})
                         best = max(
                             avail_exec,
                             key=lambda p: (p.value(known) / price) + Fraction(f_bonus.get(str(menu.index(p)), '0')),
                         )
 
-                # Post-decision 5-axis equivalence audit against exact point evaluation at `raw_sc0` (never leaks into choice).
-                exact_pt = recert_pt if recert_pt is not None else evaluate_verified_branch_point(
-                    P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
-                    floor=floor, comparison=comparison, wallet=wallet_post_bound,
-                    recent_grant_headroom=recent_headroom, rows=rows, wide_permille=wide,
-                    prior_model=f.get('prior_model'), goals=f.get('goals'),
-                    current_proposal=f['proposal'], current_direction=f['direction'],
-                    editable=editable, scope_counts=prior_hist,
-                    settled_samples=pre_verify_settled, explore_spent=explore_spent,
-                    censor_streaks=pre_verify_streaks, public_seed_tag=f['seed'],
-                    menu=menu, branch_policy=bp, scores_list=raw_sc0,
-                    revoke_after_use=revoke_after_use, allow_fold=allow_fold,
-                    max_visits=int(plan.get('max_visits', RENEWAL_MAX_VISITS)), meter=None,
-                )
                 idx_exec_p = menu.index(best)
-                if exact_pt is not None:
-                    idx_star_p = int(exact_pt['action_idx'])
-                    q_true = Fraction(exact_pt['q_value'])
-                    if hit_res is not None:
-                        vb_lo, vb_hi = Fraction(hit_res['value_bounds'][0]), Fraction(hit_res['value_bounds'][1])
-                        interval_ok = (vb_lo <= q_true <= vb_hi)
-                        val_eq = (hit_res['exact_value'] is not None and Fraction(hit_res['exact_value']) == q_true) or (vb_lo == vb_hi == q_true)
-                    elif recert_paid:
-                        interval_ok = True
-                        val_eq = True
-                    else:
-                        interval_ok = False
-                        val_eq = False
-                    eq_map = dict(
-                        action_eq=(list(menu[idx_exec_p].action()) == list(menu[idx_star_p].action())),
-                        cond_prog_eq=(idx_exec_p == idx_star_p and int(work_by_idx[str(idx_exec_p)]) == int(work_by_idx[str(idx_star_p)])),
-                        post_class_eq=(exact_pt['post_sig_by_idx'][str(idx_exec_p)] == exact_pt['post_sig_by_idx'][str(idx_star_p)]),
-                        value_eq=bool(val_eq),
-                        resource_duty_eq=(
-                            (int(menu[idx_exec_p].need) + int(work_by_idx[str(idx_exec_p)]))
-                            == (int(menu[idx_star_p].need) + int(work_by_idx[str(idx_star_p)]))
-                            and (int(menu[idx_exec_p].need) + int(work_by_idx[str(idx_exec_p)]) <= int(self.state()[0]['wallet']))
-                        ),
-                    )
-                    partition_audit = dict(
-                        regime=bp.get('partition_regime'),
-                        on_support=(entry is not None),
-                        partition_hit=(hit_res is not None),
-                        partition_cell_idx=(int(hit_res['action_idx']) if hit_res is not None else None),
-                        guard_checks=int(guard_checks),
-                        recertified_paid=bool(recert_paid),
-                        recertified_action_idx=(int(recert_pt['action_idx']) if recert_pt is not None else None),
-                        executed_action_idx=int(idx_exec_p),
-                        exact_point_action_idx=int(idx_star_p),
-                        interval_sound=bool(interval_ok),
-                        equivalences=eq_map,
-                    )
+                partition_audit = dict(
+                    regime=bp.get('partition_regime'),
+                    on_support=(entry is not None),
+                    partition_hit=(hit_res is not None),
+                    partition_cell_idx=(int(hit_res['action_idx']) if hit_res is not None else None),
+                    guard_checks=int(guard_checks),
+                    recertified_paid=bool(recert_paid),
+                    recert_budget_exhausted=bool(recert_budget_exhausted),
+                    safe_fallback=bool(safe_fallback),
+                    recertified_action_idx=(int(recert_pt['action_idx']) if recert_pt is not None else None),
+                    executed_action_idx=int(idx_exec_p),
+                    hit_value_bounds=(list(hit_res['value_bounds']) if hit_res is not None else None),
+                    hit_exact_value=(hit_res['exact_value'] if hit_res is not None else None),
+                )
+                if not hasattr(self, '_shadow_audit_inputs') or self._shadow_audit_inputs is None:
+                    self._shadow_audit_inputs = {}
+                self._shadow_audit_inputs[f['seed']] = dict(
+                    raw_scores=list(raw_sc0),
+                    price=f['price'],
+                    reward=f['reward'],
+                    floor=floor,
+                    comparison=comparison,
+                    wallet_post_bound=wallet_post_bound,
+                    recent_headroom=recent_headroom,
+                    rows=rows,
+                    wide_permille=wide,
+                    prior_model=f.get('prior_model'),
+                    goals=f.get('goals'),
+                    proposal=f['proposal'],
+                    direction=f['direction'],
+                    editable=editable,
+                    scope_counts=dict(prior_hist),
+                    settled_samples=pre_verify_settled,
+                    explore_spent=explore_spent,
+                    censor_streaks=pre_verify_streaks,
+                    branch_policy=bp,
+                    revoke_after_use=revoke_after_use,
+                    allow_fold=allow_fold,
+                    max_visits=int(plan.get('max_visits', RENEWAL_MAX_VISITS)),
+                    work_by_idx=dict(work_by_idx),
+                    wallet_at_choice=int(self.state()[0]['wallet']),
+                    recert_pt=recert_pt,
+                    executed_action_idx=int(idx_exec_p),
+                    hit_res=hit_res,
+                    recert_paid=bool(recert_paid),
+                )
             elif bp.get('mode') == 'deterministic' and bp.get('chosen_idx') in plan['avail_idx']:
                 best = menu[int(bp['chosen_idx'])]
             else:
