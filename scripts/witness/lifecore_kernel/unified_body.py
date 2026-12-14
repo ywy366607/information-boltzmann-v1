@@ -1835,6 +1835,16 @@ def unified_body_type(root):
                 f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=plan_cost,
                                       work_reserve=0, p0_action=list(p0.action()),
                                       reserve=p0_reserve, meta='budget_meter', reason='budget_meter', truncated_by_budget=True)
+                f['use_events'] = dict(
+                    matched=sorted({
+                        o.origin for o in cases
+                        if o.domain['proposal']['eq'] == f['proposal']
+                        and o.domain['direction']['eq'] == f['direction']
+                        and any(s == o.payload['source'] and ln <= o.payload['span'] for s, ln, _ in rows)
+                    }),
+                    participated_in_solve=sorted({o.origin for o in cases}),
+                    read=[], changed_choice=[], revoked_after_use=[], regeneration_eligible=True,
+                )
                 f.update(pending={}, estimates={}, common=True, reason='budget', regret='0',
                          edit=best.edit, need=best.need, early=best.source, width=best.width,
                          request=[best.source, best.width], stage='early' if best.width else 'reveal',
@@ -1857,6 +1867,16 @@ def unified_body_type(root):
                                       plan_need=int(plan['plan_need']),
                                       reserve=p0_reserve, meta=plan['method']['action'],
                                       reason='p1_rejected_after_fee', truncated_by_budget=True)
+                f['use_events'] = dict(
+                    matched=sorted({
+                        o.origin for o in cases
+                        if o.domain['proposal']['eq'] == f['proposal']
+                        and o.domain['direction']['eq'] == f['direction']
+                        and any(s == o.payload['source'] and ln <= o.payload['span'] for s, ln, _ in rows)
+                    }),
+                    participated_in_solve=sorted({o.origin for o in cases}),
+                    read=[], changed_choice=[], revoked_after_use=[], regeneration_eligible=True,
+                )
                 f.update(pending={}, estimates={}, common=True,
                          reason='renewal' if use_method else 'renewal_direct', regret='0',
                          edit=best.edit, need=best.need, early=best.source, width=best.width,
@@ -1992,6 +2012,39 @@ def unified_body_type(root):
             )
             prog_origin = 'P0' if is_p0_exec else 'P1'
             refine_status = 'kept_p0' if is_p0_exec else 'adopted'
+
+            # Stage D: record fine-grained 5-class organization interaction events without altering execution semantics.
+            matched_origins = sorted({
+                o.origin for o in cases
+                if o.domain['proposal']['eq'] == f['proposal']
+                and o.domain['direction']['eq'] == f['direction']
+                and any(s == o.payload['source'] and ln <= o.payload['span'] for s, ln, _ in rows)
+            })
+            participated_origins = sorted({o.origin for o in cases})
+            changed_choice_origins = []
+            for ori in sorted(read_origins):
+                kn_without = {
+                    i: val for i, val in known.items()
+                    if not any(idx == i and h_ori == ori for idx, h_ori in f['hits'])
+                }
+                if bp.get('mode') == 'verified_branches':
+                    f_bonus = bp.get('future_bonus_by_idx', {})
+                    alt_best = max(
+                        avail_exec,
+                        key=lambda p: (p.value(kn_without) / price) + Fraction(f_bonus.get(str(menu.index(p)), '0')),
+                    )
+                else:
+                    alt_best = max(avail_exec, key=lambda p: p.value(kn_without))
+                if alt_best.action() != best.action():
+                    changed_choice_origins.append(ori)
+            f['use_events'] = dict(
+                matched=matched_origins,
+                participated_in_solve=participated_origins,
+                read=sorted(read_origins),
+                changed_choice=changed_choice_origins,
+                revoked_after_use=list(f['revoked_after_use']),
+                regeneration_eligible=True,
+            )
 
             f['keep'] = editable and (form_choice != 'skip')
             f['reserve'] = floor

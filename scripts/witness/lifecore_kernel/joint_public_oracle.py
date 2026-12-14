@@ -152,6 +152,7 @@ def solve_joint_oracle(
     method_extra_cost_without: int = 0,
     allow_formation: bool = True,
     enforce_verify_regret_gate: bool = False,
+    return_memo: bool = False,
 ):
     """Independent exact finite-horizon joint Bellman oracle `V_h(z)`.
 
@@ -409,13 +410,252 @@ def solve_joint_oracle(
     z0_orgs = _canon_oracle_orgs(orgs)
     v_abs, pol_opt = _value(horizon, wallet, z0_orgs, bool(method_active), proposal, rows, wide_permille)
     v_zero, pol_zero = _value(horizon, wallet, (), False, proposal, rows, wide_permille)
-    return dict(
+    out = dict(
         v_abs=v_abs,
         v_zero_org=v_zero,
         v_rel=v_abs - v_zero,
         policy=pol_opt,
         zero_policy=pol_zero,
         states_evaluated=len(memo),
+    )
+    if return_memo:
+        out['memo'] = memo
+    return out
+
+
+def verify_once_subset_repeat_inclusion(
+    *,
+    P,
+    dim: int,
+    shadow: bool,
+    unit: int,
+    price: F,
+    reward: F,
+    floor: int,
+    comparison: int,
+    cap_limit: int,
+    wallet: int,
+    grant_next: int,
+    orgs: tuple,
+    proposal: tuple,
+    rows: list,
+    wide_permille: int,
+    emp_dists: dict,
+    support_counts: dict,
+    next_proposals: tuple,
+    horizon: int,
+    method_active: bool = False,
+    method_solve_save: int = 0,
+    method_extra_cost_without: int = 0,
+    allow_formation: bool = True,
+    enforce_verify_regret_gate: bool = False,
+):
+    """Stage D Layer 1 & Layer 2 constructive inclusion proof (`Π_once ⊆ Π_repeat`, `V*_repeat ≥ V*_once`).
+
+    Solves the exact `once` (`revoke_after_use=True`) and `repeat` (`revoke_after_use=False`)
+    Bellman problems, then constructively simulates the exact optimal `once` policy tree INSIDE
+    the `repeat` transition dynamics by explicitly releasing any first-used organization in Stage 1
+    of the next clock (`kept_sub ⊆ z_orgs_once ⊆ z_orgs_repeat`). Verifies:
+      1. Every simulated action is legal in `A_paid^repeat(z)`;
+      2. `v_sim_in_repeat == v_abs_once` (`diff == Fraction(0)`);
+      3. `v_abs_repeat >= v_abs_once` and `v_rel_repeat >= v_rel_once`.
+    """
+    price = F(price)
+    reward = F(reward)
+    res_once = solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=comparison, cap_limit=cap_limit, wallet=wallet,
+        grant_next=grant_next, orgs=orgs, proposal=proposal, rows=rows,
+        wide_permille=wide_permille, emp_dists=emp_dists, support_counts=support_counts,
+        next_proposals=next_proposals, horizon=horizon, revoke_after_use=True,
+        method_active=method_active, method_solve_save=method_solve_save,
+        method_extra_cost_without=method_extra_cost_without,
+        allow_formation=allow_formation, enforce_verify_regret_gate=enforce_verify_regret_gate,
+        return_memo=True,
+    )
+    res_repeat = solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=comparison, cap_limit=cap_limit, wallet=wallet,
+        grant_next=grant_next, orgs=orgs, proposal=proposal, rows=rows,
+        wide_permille=wide_permille, emp_dists=emp_dists, support_counts=support_counts,
+        next_proposals=next_proposals, horizon=horizon, revoke_after_use=False,
+        method_active=method_active, method_solve_save=method_solve_save,
+        method_extra_cost_without=method_extra_cost_without,
+        allow_formation=allow_formation, enforce_verify_regret_gate=enforce_verify_regret_gate,
+    )
+    memo_once = res_once['memo']
+    menu_cache = {}
+    sim_memo = {}
+    explicit_releases = 0
+    simulated_states = 0
+
+    def _get_menu(r_rows, w_pm, ed_flag):
+        ck = (tuple(tuple(r) for r in r_rows), int(w_pm), bool(ed_flag))
+        if ck not in menu_cache:
+            menu_cache[ck] = tuple(
+                public_programs(P, list(r_rows), F(int(w_pm), 1000), dim, bool(ed_flag), price, reward, floor)
+            )
+        return menu_cache[ck]
+
+    def _sim(h: int, w: int, z_rep: tuple, z_once: tuple, m_active: bool, cur_prop, cur_rows, cur_wide: int) -> F:
+        nonlocal explicit_releases, simulated_states
+        if h <= 0:
+            return F(0)
+        sim_key = (h, int(w), z_rep, z_once, bool(m_active), cur_prop, tuple(tuple(r) for r in cur_rows), int(cur_wide))
+        if sim_key in sim_memo:
+            return sim_memo[sim_key]
+        simulated_states += 1
+        assert set(z_once).issubset(set(z_rep)), ('inclusion invariant broken', z_once, z_rep)
+        once_key = (h, int(w), z_once, bool(m_active), cur_prop, tuple(tuple(r) for r in cur_rows), int(cur_wide))
+        assert once_key in memo_once, ('missing once policy state', once_key)
+        _, pol = memo_once[once_key]
+
+        prop_s, dir_s, editable_s = cur_prop
+        menu = _get_menu(cur_rows, cur_wide, editable_s)
+        total_w = sum(r[2] for r in cur_rows)
+        w_frac = F(int(cur_wide), 1000)
+        cap_weights = [(c, p_c) for c, p_c in ((1, F(1) - w_frac), (3, w_frac)) if p_c > 0]
+
+        kept_sub = pol['kept_orgs']
+        assert set(kept_sub).issubset(set(z_rep)), ('kept_sub not admissible in repeat', kept_sub, z_rep)
+        # Count organizations present in repeat state but explicitly dropped to mirror once's revocation.
+        extra_dropped = len(set(z_rep) - set(z_once))
+        explicit_releases += extra_dropped
+
+        keep_m = bool(pol['keep_method'])
+        m_rent = 1 if keep_m else 0
+        solve_extra = method_solve_save if (m_active and keep_m) else (
+            method_extra_cost_without if m_active else 0
+        )
+        rent_use = len(kept_sub)
+        known_sub, cal_sub, recipes_sub = _known_from_orgs(kept_sub, prop_s, dir_s, cur_rows)
+        ver_src = pol['verify_src']
+        ver_org = next((o for o in recipes_sub if o.source == ver_src), None) if ver_src is not None else None
+        ver_cash = (ver_org.vfee + comparison) if ver_org is not None else 0
+        room_act = int(w) - m_rent - solve_extra - rent_use - ver_cash
+        assert room_act >= min(p.need for p in menu), (room_act, cur_prop)
+
+        if ver_org is None:
+            ver_branches = ((F(1), 'det', known_sub, cal_sub, kept_sub),)
+        else:
+            dist_r = emp_dists[(prop_s, dir_s, ver_org.source)]
+            sup_r = support_counts.get((prop_s, dir_s, ver_org.source), 0)
+            vbs = []
+            for prob_x, sc_tup, _sp in dist_r:
+                kn_x, cal_x = dict(known_sub), dict(cal_sub)
+                for i, (s, n, _) in enumerate(cur_rows):
+                    if s == ver_org.source and n <= ver_org.span:
+                        kn_x[i] = _score_at_len(sc_tup, n)
+                        cal_x[i] = kn_x[i]
+                cal_sc = _cal_for_scope(sc_tup, dist_r, sup_r)
+                ver_new = OracleOrg(prop_s, dir_s, ver_org.source, 'quotient', ver_org.span, tuple(F(x) for x in sc_tup), cal_sc, 0)
+                st_v = _canon_oracle_orgs(tuple(ver_new if o is ver_org else o for o in kept_sub))
+                vbs.append((F(prob_x), tuple(str(F(x)) for x in sc_tup), kn_x, cal_x, st_v))
+            ver_branches = tuple(vbs)
+
+        total_val = -F(m_rent + solve_extra + rent_use + ver_cash)
+        for prob_x, bkey, _kn_br, cal_br, st_br in ver_branches:
+            fmode, p_idx, _act_list, _w_res, _br_q = pol['stage2_policy'][bkey]
+            f_rent = 1 if fmode != 'skip' else 0
+            p = menu[int(p_idx)]
+            w_res = max(((wk + unit - 1) // unit for _, _, wk in p.suffixes), default=0) if fmode == 'now' else 0
+            assert p.need + w_res <= room_act - f_rent
+            src_req, width_req, ed_req = p.action()
+            edit_cash = P.EDIT * int(ed_req)
+            step_base_cash = m_rent + solve_extra + rent_use + ver_cash + f_rent
+            imm_val = p.value(cal_br) / price - F(f_rent)
+
+            fut_val = F(0)
+            by_key_br = {(o.proposal, o.direction, o.source): o for o in st_br}
+            exposed = {
+                o.source for o in st_br
+                if o.proposal == prop_s and o.direction == dir_s and o.kind == 'quotient'
+                and any(rs == o.source and rn <= o.span for rs, rn, _ in cur_rows)
+            }
+            for cap, p_cap in cap_weights:
+                got = min(width_req, N_BLOCK * cap)
+                _eh, e_deb = contact_fees(P, dim, width_req, got, shadow=shadow)
+                for s_rev, n_rev, w_rev in cur_rows:
+                    b_mass = p_cap * F(w_rev, total_w)
+                    late = remaining((s_rev, n_rev), src_req, got)
+                    comp_here = late is not None
+                    _lh, l_deb = contact_fees(P, dim, late or 0, late or 0, shadow=shadow)
+                    real_rfee = _replay_ticket_fee(got, late or 0, unit)
+                    now_cash = real_rfee if (comp_here and fmode == 'now') else 0
+                    cash_spent = step_base_cash + e_deb + l_deb + edit_cash + now_cash
+                    w_next = min(int(cap_limit), int(w) - int(cash_spent) + int(grant_next))
+                    assert int(w) - int(cash_spent) >= floor
+
+                    # Repeat transition keeps non-completed orgs; once transition revokes exposed orgs.
+                    kept_rep = {
+                        k_o: o_v for k_o, o_v in by_key_br.items()
+                        if not (comp_here and k_o[0] == prop_s and k_o[1] == dir_s and k_o[2] == s_rev)
+                    }
+                    kept_once = {
+                        k_o: o_v for k_o, o_v in by_key_br.items()
+                        if not (k_o[0] == prop_s and k_o[1] == dir_s and k_o[2] in exposed)
+                    }
+                    if comp_here and fmode == 'skip':
+                        kept_rep.pop((prop_s, dir_s, s_rev), None)
+                        kept_once.pop((prop_s, dir_s, s_rev), None)
+
+                    if not comp_here or fmode == 'skip':
+                        post_pairs = [(F(1), _canon_oracle_orgs(kept_rep.values()), _canon_oracle_orgs(kept_once.values()))]
+                    elif fmode == 'later':
+                        new_org = OracleOrg(prop_s, dir_s, s_rev, 'recipe', int(n_rev), (), (), real_rfee)
+                        kr2, ko2 = dict(kept_rep), dict(kept_once)
+                        kr2[(prop_s, dir_s, s_rev)] = new_org
+                        ko2[(prop_s, dir_s, s_rev)] = new_org
+                        post_pairs = [(F(1), _canon_oracle_orgs(kr2.values()), _canon_oracle_orgs(ko2.values()))]
+                    else:
+                        dist_s = emp_dists.get((prop_s, dir_s, s_rev), ())
+                        sup_s = support_counts.get((prop_s, dir_s, s_rev), 0)
+                        if not dist_s:
+                            post_pairs = [(F(1), _canon_oracle_orgs(kept_rep.values()), _canon_oracle_orgs(kept_once.values()))]
+                        else:
+                            post_pairs = []
+                            for p_obs, obs_sc, _sp in dist_s:
+                                obs_t = tuple(F(x) for x in obs_sc)
+                                cal_t = _cal_for_scope(obs_t, dist_s, sup_s)
+                                new_q = OracleOrg(prop_s, dir_s, s_rev, 'quotient', int(n_rev), obs_t, cal_t, 0)
+                                kr2, ko2 = dict(kept_rep), dict(kept_once)
+                                kr2[(prop_s, dir_s, s_rev)] = new_q
+                                ko2[(prop_s, dir_s, s_rev)] = new_q
+                                post_pairs.append((F(p_obs), _canon_oracle_orgs(kr2.values()), _canon_oracle_orgs(ko2.values())))
+
+                    for p_obs, orgs_rep_post, orgs_once_post in post_pairs:
+                        nxt_v = F(0)
+                        if h > 1:
+                            for p_nxt, np_spec in next_proposals:
+                                np_prop, np_dir, np_ed, np_rows, np_wide = np_spec
+                                nxt_v += F(p_nxt) * _sim(
+                                    h - 1, w_next, orgs_rep_post, orgs_once_post,
+                                    keep_m, (np_prop, np_dir, np_ed), list(np_rows), int(np_wide),
+                                )
+                        fut_val += b_mass * p_obs * (nxt_v - F(now_cash))
+            total_val += prob_x * (imm_val + fut_val)
+
+        sim_memo[sim_key] = total_val
+        return total_val
+
+    z0 = _canon_oracle_orgs(orgs)
+    v_sim_in_repeat = _sim(horizon, wallet, z0, z0, bool(method_active), proposal, rows, wide_permille)
+    sim_diff = v_sim_in_repeat - res_once['v_abs']
+    assert sim_diff == F(0), (v_sim_in_repeat, res_once['v_abs'])
+    assert res_repeat['v_abs'] >= res_once['v_abs'], (res_repeat['v_abs'], res_once['v_abs'])
+    assert res_repeat['v_rel'] >= res_once['v_rel'], (res_repeat['v_rel'], res_once['v_rel'])
+    return dict(
+        v_abs_once=res_once['v_abs'],
+        v_sim_in_repeat=v_sim_in_repeat,
+        sim_diff=sim_diff,
+        v_abs_repeat=res_repeat['v_abs'],
+        v_rel_once=res_once['v_rel'],
+        v_rel_repeat=res_repeat['v_rel'],
+        repeat_advantage_abs=res_repeat['v_abs'] - res_once['v_abs'],
+        repeat_advantage_rel=res_repeat['v_rel'] - res_once['v_rel'],
+        simulated_states=simulated_states,
+        explicit_releases=explicit_releases,
+        inclusion_holds=True,
     )
 
 

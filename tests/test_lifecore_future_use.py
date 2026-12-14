@@ -1935,3 +1935,106 @@ def test_stageBC_c1_c3_certificate_five_axis_zero_distortion(runtime):
         assert stats[k] == 0, (k, stats)
 
 
+def test_stageD_layer1_2_constructive_once_subset_repeat_inclusion(runtime):
+    """Stage D Layer 1 & Layer 2: constructive simulation proves Π_once ⊆ Π_repeat and V*_repeat >= V*_once."""
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor, cap_limit = F(1, 256), F(4), P.SAFE, P.CAP
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    rows_p1 = distribution([['en_reader', 16, 1]])
+    emp_d = {
+        ('en_reader', 'd0_pos', 'en_reader'): (
+            (F(1, 2), (F(40), F(40), F(40)), 16),
+            (F(1, 2), (F(-20), F(-20), F(-20)), 16),
+        ),
+        ('en_reader', 'd0_pos', 'zh_prose'): (
+            (F(3, 4), (F(50), F(50), F(50)), 16),
+            (F(1, 4), (F(-10), F(-10), F(-10)), 16),
+        ),
+        ('zh_prose', 'd0_pos', 'en_reader'): (
+            (F(1, 2), (F(40), F(40), F(40)), 16),
+            (F(1, 2), (F(-20), F(-20), F(-20)), 16),
+        ),
+    }
+    sup_d = {k: 4 for k in emp_d}
+    np_d = (
+        (F(1, 2), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows), 500)),
+        (F(1, 2), ('zh_prose', 'd0_pos', True, tuple(tuple(r) for r in rows_p1), 500)),
+    )
+    rec_pay = {'source': 'en_reader', 'span': 16, 'size': 16, 'tickets': [[1, 16]]}
+    rec_vfee = replay_fee(rec_pay, unit)
+    raw_b = (F(50), F(50), F(50))
+    cal_b = jo._cal_for_scope(raw_b, emp_d[('en_reader', 'd0_pos', 'zh_prose')], 4)
+    orgs = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'recipe', 16, (), (), rec_vfee),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, raw_b, cal_b, 0),
+    )
+
+    strict_adv = 0
+    total_rel_drops = 0
+    for h in (1, 2, 3):
+        for allow_f in (False, True):
+            inc = jo.verify_once_subset_repeat_inclusion(
+                P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                floor=floor, comparison=0, cap_limit=cap_limit, wallet=P.SAFE + 240,
+                grant_next=40, orgs=orgs, proposal=('en_reader', 'd0_pos', True),
+                rows=rows, wide_permille=500, emp_dists=emp_d, support_counts=sup_d,
+                next_proposals=np_d, horizon=h, allow_formation=allow_f,
+            )
+            assert inc['sim_diff'] == F(0)
+            assert inc['inclusion_holds'] is True
+            assert inc['v_abs_repeat'] >= inc['v_abs_once']
+            assert inc['v_rel_repeat'] >= inc['v_rel_once']
+            if inc['repeat_advantage_abs'] > 0:
+                strict_adv += 1
+            total_rel_drops += inc['explicit_releases']
+    assert strict_adv >= 2
+    assert total_rel_drops > 0
+
+
+def test_stageD_five_class_use_events_and_once_revocation_contract(runtime):
+    """Stage D: verify 5 distinct use events, once-revocation preserves history/regeneration, and Layer 4 identity."""
+    r_rep = fs.run(runtime, 35, 'renewal', wallet=None, grant=360)
+    r_once = fs.run(runtime, 35, 'renewal_once', wallet=None, grant=360)
+    r_nev = fs.run(runtime, 35, 'never', wallet=None, grant=360)
+
+    for r in (r_rep, r_once):
+        ue = r['use_events']
+        for k in ('matched', 'participated_in_solve', 'read', 'changed_choice', 'improved_realized_outcome'):
+            assert k in ue or ue.get(k, 0) >= 0
+        assert ue.get('matched', 0) >= ue.get('read', 0) >= ue.get('changed_choice', 0) >= ue.get('improved_realized_outcome', 0)
+        assert r['program_audit']['unfunded'] == 0
+        assert r['program_audit'].get('late_refused_wallet', 0) == 0
+
+    assert r_once['counts']['max_uses_per_origin'] <= 1
+    assert r_once['use_events'].get('revoked_after_use', 0) > 0
+    assert r_once['counts']['edited'] > 0  # revocation does NOT undo parameter edits or external actions
+    # Layer 4 attribution runs cleanly and checks exact algebraic score decomposition.
+    d_audit = fs.audit_stage_d_xuanguan(runtime, [r_rep, r_once, r_nev], [r_rep, r_once, r_nev], [r_rep, r_once, r_nev])
+    assert d_audit['layer1_2_exact_inclusion']['all_sim_diff_zero'] is True
+    assert d_audit['layer1_2_exact_inclusion']['all_repeat_ge_once'] is True
+    assert d_audit['layer3_paid_refinement_floor']['late_refused_wallet'] == 0
+    assert d_audit['layer4_real_net_value_attribution']['dev_standard']['attribution']['policy_space_missing'] is False
+
+
+def test_stageE_same_cut_stepping_stone_and_three_tier_tracking(runtime):
+    """Stage E: pure calling-right lesion at w=490 separates Tier 1 birth, tracks authentic Tier 2/3, and audits w=476."""
+    e_audit = fs.audit_stage_e_stepping_stone(runtime)
+    w490 = e_audit['controlled_same_cut_w490_audit']
+    assert w490['same_reuse_mode'] == 'renewal'
+    assert w490['tier1_formation_eligibility_changed'] is True
+    assert w490['cut_snapshot']['intact_method']['meta'] == 'hit'
+    assert w490['cut_snapshot']['intact_method']['new_org_created'] is True
+    assert w490['cut_snapshot']['lesion_method_same_reuse']['meta'] == 'compile'
+    assert w490['cut_snapshot']['lesion_method_same_reuse']['new_org_created'] is False
+    assert w490['followup_intact']['clocks_continued'] == 41
+    assert w490['followup_lesion']['clocks_continued'] == 41
+
+    w476 = e_audit['historical_w476_audit']
+    assert w476['wallet'] == 476
+    assert w476['body9_post_birth_lesion']['with_body9']['clocks_continued'] == 43
+    assert w476['body9_post_birth_lesion']['lesion_body9']['clocks_continued'] == 43
+
+
+

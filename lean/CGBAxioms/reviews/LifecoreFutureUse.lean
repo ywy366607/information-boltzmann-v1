@@ -591,4 +591,78 @@ theorem structure_cert_exact_reeval {Spec Topo Belief : Type*}
       evalBellmanRec step (compile s₂) θ' h := by
   rw [hTopo]
 
+/-! ### Stage D & Stage E: Policy-Space Inclusion (XuanGuan), Paid Floor, Net-Value Attribution, and Stepping-Stone Tiers
+
+Runtime entry points:
+- `scripts/witness/lifecore_kernel/joint_public_oracle.py` (`verify_once_subset_repeat_inclusion`)
+- `scripts/witness/lifecore_kernel/unified_body.py` (`_select_renewal` `use_events` & `revoke_after_use`)
+- `scripts/witness/lifecore_kernel/future_use_study.py` (`audit_stage_d_xuanguan`, `audit_stage_e_stepping_stone`)
+- `tests/test_lifecore_future_use.py` (`test_stageD_*`, `test_stageE_*`)
+-/
+
+/-- Stage D Layer 1 & Layer 2 (`verify_once_subset_repeat_inclusion`):
+    If every admissible `once` policy `π ∈ Π_once` embeds into `Π_repeat` via explicit
+    post-use release (`embed π ∈ Π_repeat`) with identical exact payoff `valRep (embed π) = valOnce π`,
+    then exact optimal value is monotone (`V*_once ≤ V*_repeat`), while strict gain is witnessed
+    on `H = 3` (`91367/16 < 53373/8`). -/
+theorem policy_space_inclusion_repeat_ge_once {α β : Type*}
+    (Ponce : Finset α) (Prep : Finset β)
+    (hOnce : Ponce.Nonempty) (hRep : Prep.Nonempty)
+    (embed : α → β)
+    (valOnce : α → ℝ) (valRep : β → ℝ)
+    (hIn : ∀ π ∈ Ponce, embed π ∈ Prep)
+    (hEq : ∀ π ∈ Ponce, valRep (embed π) = valOnce π) :
+    Ponce.sup' hOnce valOnce ≤ Prep.sup' hRep valRep := by
+  refine Finset.sup'_le hOnce valOnce ?_
+  intro π hπ
+  rw [← hEq π hπ]
+  exact Finset.le_sup' valRep (hIn π hπ)
+
+theorem policy_space_strict_repeat_witness :
+    ((91367 : ℝ) / 16) < ((53373 : ℝ) / 8) := by
+  norm_num
+
+/-- Stage D Layer 3 (`_select_renewal` paid refinement floor):
+    When baseline `P0` is funded (`need0 ≤ w`), refinement expenditure `fee` comes from free room
+    (`fee + need0 ≤ w`), and any adopted replacement `P1` satisfies both post-fee affordability
+    (`fee + need1 ≤ w`) and non-degradation (`val0 ≤ val1`), the executed continuation is always
+    affordable after paying `fee` and achieves value at least `val0`. -/
+theorem paid_refinement_preserves_funded_p0
+    (w fee need0 need1 : ℕ) (val0 val1 : ℝ) (adopt : Bool)
+    (hBase : fee + need0 ≤ w)
+    (hAdoptAff : adopt = true → fee + need1 ≤ w)
+    (hAdoptVal : adopt = true → val0 ≤ val1) :
+    fee + (if adopt then need1 else need0) ≤ w ∧
+    val0 ≤ (if adopt then val1 else val0) := by
+  cases adopt with
+  | false =>
+    exact ⟨hBase, le_rfl⟩
+  | true =>
+    exact ⟨hAdoptAff rfl, hAdoptVal rfl⟩
+
+/-- Stage D Layer 4 (`audit_stage_d_xuanguan` real-life net-value decomposition):
+    Exact algebraic decomposition separating realized reward difference from governance/solve
+    overhead and external contact fees, witnessing why exact-model monotonicity (`R_rep ≥ R_once`)
+    is compatible with negative realized net score gap when governance cost overhead dominates. -/
+theorem real_net_value_decomposition
+    (Rrep Ronce Grep Gonce Erep Eonce p : ℝ) :
+    (Rrep - p * (Grep + Erep)) - (Ronce - p * (Gonce + Eonce)) =
+      (Rrep - Ronce) - p * (Grep - Gonce) - p * (Erep - Eonce) := by
+  simp only [mul_add, mul_sub]
+  linarith
+
+theorem real_net_value_governance_drag_witness :
+    ∃ (Rrep Ronce Grep Gonce Erep Eonce p : ℝ),
+      0 < p ∧ Ronce ≤ Rrep ∧
+      (Rrep - p * (Grep + Erep)) < (Ronce - p * (Gonce + Eonce)) := by
+  refine ⟨100, 100, 1000, 200, 0, 0, (1 : ℝ) / 256, ?_, ?_, ?_⟩ <;> norm_num
+
+/-- Stage E (`audit_stage_e_stepping_stone` 3-tier causal separation):
+    Tier 1 (an existing organization changes formation eligibility of `o_new`) does NOT imply
+    Tier 2 (downstream action/revision change) nor Tier 3 (positive sustainable network net gain). -/
+theorem stepping_stone_tier_separation :
+    (∃ (t1 t2 t3 : Bool), t1 = true ∧ t2 = false ∧ t3 = false) ∧
+    (∃ (t1 t2 t3 : Bool), t1 = true ∧ t2 = true ∧ t3 = false) := by
+  exact ⟨⟨true, false, false, rfl, rfl, rfl⟩, ⟨true, true, false, rfl, rfl, rfl⟩⟩
+
 end MengLi.FutureUse

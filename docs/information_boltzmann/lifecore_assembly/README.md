@@ -609,6 +609,20 @@ D^{\mathrm{fixed}}=\mathbb E\!\left[\Delta G_{[0,\tau)}+V_{h-\tau}(z_\tau^+)-V_{
 - **不可逆燃费事前授权（A4）**：`IrreversibleBurnJournal` 新增 `status/escrow`（幂等迁库），`authorize_burn` 于 `emit_fn` 前登记托管负债、`reconcile_unsettled_burns` 在中断重开后按 `escrow` 保守结算并支持余额不足延后清偿（`test_stageA_a4_burn_preauth_partial_and_failed_org` 子进程 `os._exit(92)` + `wallet=P.SAFE+2` 验证）。
 - **验证与诚实边界（A5）**：`never` / `cover` 开发紧预算 `6/6` 逐字段全同；18 条紧预算流全部守住 `6/6` 原义务（`late_refused_wallet=0`、`p1_rejected_after_fee=0`），开发紧 `renewal` `85/230.53 -> 92/258.46`（`budget_stop: 11 -> 3`），留出紧 `renewal` `90/250.55 -> 93/263.30`（`budget_stop: 9 -> 0`），开发常规 `renewal_direct` `102 -> 103`；同时保持 `never` 总分领先（`268.46` / `290.95`）与 Stage B/C 联合求解/证书留待下一阶段。[LifecoreFutureUse.lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) 增至 **22 条**零 `sorryAx`（全 8 份 `-DwarningAsError=true` 通过），全部 canonical 回归与 `test_v_gob_*.py` **130 项通过**。
 
+### Stage B/C：联合公开后续、独立精确神谕与结构证书五轴零失真（2026-12-14）
+
+完成 Stage B/C 联合公开后续求解与拓扑结构证书拆分（详情见 [CONTINUATION_STAGE_BC_20261214.md](CONTINUATION_STAGE_BC_20261214.md) 与报告 [lifecore_continuation_stage_bc_20261214.json](../../../results/published/lifecore_continuation_stage_bc_20261214.json) `1b2c1d9f88f7`）：
+- **独立精确神谕与 V21.9 零误差对齐（B1/B4）**：新增独立精确 `Fraction` 两阶段神谕 [joint_public_oracle.py](../../../scripts/witness/lifecore_kernel/joint_public_oracle.py)，在 `H ∈ {1,2,3} × revoke ∈ {False,True}` 上与上游 V21.9 `contract.py` 及 `solve_renewal_cut(exact_joint=True)` 全部 `6/6` 精确差为 `0`（含 `H=3` `53373/8`、`91367/16`）。
+- **联合行动与单一后继合并（B2/B3/B5）**：消除先贪心选 `p_br` 再算未来（B2 活体 `renewal` 选 `en_reader/later`、`never` 选 `zh_prose/skip`）与新生/幸存残值相加（B3 通过冗余/互补/资源竞争/跨作用域成本协同/替换冲突 5 类反例），显式区分四类剪枝并在预算耗尽时保 `best_plan >= P0`。
+- **结构/价值证书解耦（C1–C3）**：拆分 `structure_digest` 与 `value_digest`，命中编译结构后按当前后验精确重算 Bellman 价值，三随机种子（`35/135/235`）五轴审计 `32` 次结构证书命中五轴失真全为 `0`（`0/0/0/0/0`）。
+
+### Stage D/E/F：四层策略包含归因、三层踏脚石因果审计与七臂全量验证（2026-12-14）
+
+完成 Stage D/E/F 收束审计与 63 条全量 7 臂配对复验（详情见 [CONTINUATION_STAGE_DEF_20261214.md](CONTINUATION_STAGE_DEF_20261214.md) 与报告 [lifecore_continuation_stage_def_20261214.json](../../../results/published/lifecore_continuation_stage_def_20261214.json) `8f3a4f9d2578`）：
+- **Stage D 四层“玄关”拆解与五类使用事件**：Layer 1/2 在 10 组精确配置（`H=1..3` × `wallet ∈ {256, 500}` × `allow_formation ∈ {False,True}`）中通过第一阶段显式释放构造性证明 $\Pi_{\mathrm{once}}\subseteq\Pi_{\mathrm{repeat}}$（`10/10` `sim_diff=0`、`20` 次显式释放、`6/10` 组严格优势 `V*_repeat > V*_once`）；Layer 3 全部 27 条续存流 `1,296/1,296` 拍全保底线（`late_refused_wallet=0`、`p1_rejected_after_fee=0`、`late_after_exhausted=9`）；Layer 4 以精确代数分解与五类使用事件（`matched / participated_in_solve / read / changed_choice / improved_realized_outcome`）证明实盘 `renewal < renewal_once` 并非缺策略或求解/执行失配，而是多读幸存者进入联合评估带来的治理求解现金开销（`Δgov = +585 ~ +868`，折分 `-2.29 ~ -3.39` 并在紧预算触发次生余额底线停算）。
+- **Stage E 纯调用权踏脚石与三层因果分离**：诚实复核历史 `w=476`（Stage A 修正 `p0_reserve=273` 后两臂均形成 `body:9`，产后切断 43 拍 Tier 2/3 为 `False`）；在 `w=490` 保持两臂同为 `reuse='renewal'` 仅切断 `future:renewal_method` 调用权，严格闭合 **Tier 1**（`intact` `meta='hit'` 生成 `body:16` vs `lesion` `meta='compile'` 回退 `skip`），随后 41 拍真实续跑如实记录 **Tier 2 / Tier 3 未闭合**（`completed=25 vs 25`、`cost=10,169 vs 10,169`）；既有紧预算 `renewal` vs `renewal_direct` 分叉（`seed=235, clock=47`）正式重归类为 `cross_birth_policy_trajectory_divergence`。
+- **Stage F 七臂全量对照与形式闭合**：非续存 `never`/`cover` 在开发标准与开发紧预算 `12/12` 与 `44c14f59` 逐字段全同；开发紧预算 `renewal` `85/230.53 -> 88/242.68`（`bstop: 11 -> 4`）、`renewal_once` `88/242.92 -> 92/258.14`；留出紧预算 `renewal` `90/250.55 -> 91/254.60`（`bstop: 9 -> 0`）、`renewal_once` `91/255.09 -> 92/259.05`；诚实保留 `never` 领先（`268.46 / 275.43 / 290.95`）与标准档全行动联合评估总费增加（`32,536 -> 33,501`，租金 `128 -> 113`）。全部 8 份 Lean（[LifecoreFutureUse.lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) **33 条**零 `sorryAx`）`-DwarningAsError=true` 与 **138 项**全量回归通过，`10/10` 内部哈希与 `11/11` 既有历史发布 JSON 零改动。
+
 ## 复验入口
 
 在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch、`sympy` 和原实验用的本地 V 线归档。
@@ -643,6 +657,7 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/re
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/renewal-heldout.json --renewal-heldout
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-a.json --continuation-stage-a
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-bc.json --continuation-stage-bc
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-def.json --continuation-stage-def
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
 python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py tests/test_lifecore_future_use.py $tests
 Set-Location -LiteralPath lean/CGBAxioms

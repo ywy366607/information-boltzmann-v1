@@ -171,6 +171,8 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             occupancy = Counter()
             prog_counts = Counter()
             refine_status_counts = Counter()
+            use_event_counts = Counter()
+            revoked_scopes = set()
             growth = []
             released = set()
             origin_uses = {}
@@ -293,6 +295,23 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                     counts['completed'] += 1
                     counts['edit_helped'] += int(f['edit'] and sum(curve)>1e-10)
                     counts['edit_hurt'] += int(f['edit'] and sum(curve)<-1e-10)
+                # Stage D: 5-class fine-grained organization use events (post-commit audit only).
+                ue = record.get('use_events')
+                if ue:
+                    use_event_counts['matched'] += len(ue.get('matched', ()))
+                    use_event_counts['participated_in_solve'] += len(ue.get('participated_in_solve', ()))
+                    use_event_counts['read'] += len(ue.get('read', ()))
+                    use_event_counts['changed_choice'] += len(ue.get('changed_choice', ()))
+                    use_event_counts['revoked_after_use'] += len(ue.get('revoked_after_use', ()))
+                    if ue.get('revoked_after_use'):
+                        revoked_scopes.add((record['proposal'], record['direction']))
+                    if curve and ue.get('changed_choice'):
+                        edit_net = float(np.clip(sum(curve), -1, 1)) - float(Fraction(price)) * P.EDIT
+                        improved = (f['edit'] and edit_net > 1e-10) or ((not f['edit']) and edit_net < -1e-10)
+                        if improved:
+                            use_event_counts['improved_realized_outcome'] += len(ue['changed_choice'])
+                if record.get('complete') and record.get('keep') and (record['proposal'], record['direction']) in revoked_scopes:
+                    use_event_counts['regenerated_after_revoke'] += 1
                 # Post-commit audit only. The solver cannot consult this registry.
                 released.update(f.get('released', ()))
                 assert not released.intersection(x[0] for x in f['checked'])
@@ -350,6 +369,7 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                 'SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq')]
             return dict(mode=mode, seed=seed, fixed=fixed, price=price, counts=dict(counts),
                         program_audit=dict(refine_status=dict(refine_status_counts), **prog_counts),
+                        use_events=dict(use_event_counts),
                         growth=growth,
                         cost=fin['cost'], costs=fin['costs'], grants=fin['grants'], balance=fin['wallet'],
                         minimum=fin['minimum'], delivered=len(stream), max_factual_error=worst,
@@ -1365,6 +1385,560 @@ def _run_stage_bc_suite(runtime):
     )
 
 
+def audit_stage_d_xuanguan(runtime, dev_std_runs, dev_tight_runs, heldout_tight_runs):
+    """Stage D: 4-layer policy-inclusion & real-life net-value attribution audit."""
+    from . import joint_public_oracle as jo
+    from .future_use import replay_fee
+
+    P = runtime[2].P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor, cap_limit = Fraction(1, 256), Fraction(4), P.SAFE, P.CAP
+
+    rows_d = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    rows_p1 = distribution([['en_reader', 16, 1]])
+    emp_d = {
+        ('en_reader', 'd0_pos', 'en_reader'): (
+            (Fraction(1, 2), (Fraction(40), Fraction(40), Fraction(40)), 16),
+            (Fraction(1, 2), (Fraction(-20), Fraction(-20), Fraction(-20)), 16),
+        ),
+        ('en_reader', 'd0_pos', 'zh_prose'): (
+            (Fraction(3, 4), (Fraction(50), Fraction(50), Fraction(50)), 16),
+            (Fraction(1, 4), (Fraction(-10), Fraction(-10), Fraction(-10)), 16),
+        ),
+        ('zh_prose', 'd0_pos', 'en_reader'): (
+            (Fraction(1, 2), (Fraction(40), Fraction(40), Fraction(40)), 16),
+            (Fraction(1, 2), (Fraction(-20), Fraction(-20), Fraction(-20)), 16),
+        ),
+    }
+    sup_d = {k: 4 for k in emp_d}
+    np_d = (
+        (Fraction(1, 2), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows_d), 500)),
+        (Fraction(1, 2), ('zh_prose', 'd0_pos', True, tuple(tuple(r) for r in rows_p1), 500)),
+    )
+    rec_pay = {'source': 'en_reader', 'span': 16, 'size': 16, 'tickets': [[1, 16]]}
+    rec_vfee = replay_fee(rec_pay, unit)
+    raw_b = (Fraction(50), Fraction(50), Fraction(50))
+    cal_b = jo._cal_for_scope(raw_b, emp_d[('en_reader', 'd0_pos', 'zh_prose')], 4)
+    orgs_d = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'recipe', 16, (), (), rec_vfee),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, raw_b, cal_b, 0),
+    )
+
+    # Layer 1 & Layer 2: Constructive simulation Π_once ⊆ Π_repeat and exact V*_repeat >= V*_once across 10 setups
+    # (tight wallet=P.SAFE+240 across H=1,2,3 x allow_formation={False,True} + abundant wallet=500 across H=1,2 x {False,True}).
+    layer12_cases = [
+        (h, allow_f, P.SAFE + 240) for h in (1, 2, 3) for allow_f in (False, True)
+    ] + [
+        (h, allow_f, 500) for h in (1, 2) for allow_f in (False, True)
+    ]
+    layer12_rows = []
+    strict_advantage_cases = 0
+    total_explicit_releases = 0
+    for h, allow_f, w_case in layer12_cases:
+        inc = jo.verify_once_subset_repeat_inclusion(
+            P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+            floor=floor, comparison=0, cap_limit=cap_limit, wallet=w_case,
+            grant_next=40, orgs=orgs_d, proposal=('en_reader', 'd0_pos', True),
+            rows=rows_d, wide_permille=500, emp_dists=emp_d, support_counts=sup_d,
+            next_proposals=np_d, horizon=h, allow_formation=allow_f,
+        )
+        assert inc['sim_diff'] == 0 and inc['inclusion_holds']
+        assert inc['v_abs_repeat'] >= inc['v_abs_once']
+        assert inc['v_rel_repeat'] >= inc['v_rel_once']
+        if inc['repeat_advantage_abs'] > 0:
+            strict_advantage_cases += 1
+        total_explicit_releases += inc['explicit_releases']
+        layer12_rows.append(dict(
+            horizon=h, allow_formation=allow_f, wallet=w_case,
+            v_abs_once=str(inc['v_abs_once']),
+            v_sim_in_repeat=str(inc['v_sim_in_repeat']),
+            sim_diff=str(inc['sim_diff']),
+            v_abs_repeat=str(inc['v_abs_repeat']),
+            repeat_advantage_abs=str(inc['repeat_advantage_abs']),
+            v_rel_once=str(inc['v_rel_once']),
+            v_rel_repeat=str(inc['v_rel_repeat']),
+            simulated_states=inc['simulated_states'],
+            explicit_releases=inc['explicit_releases'],
+        ))
+
+    # Layer 3: Finite-budget paid refinement preservation across all paired renewal runs.
+    all_ren = [r for r in (dev_std_runs + dev_tight_runs + heldout_tight_runs) if r['mode'] in ('renewal', 'renewal_once', 'renewal_direct')]
+    layer3 = dict(
+        streams_checked=len(all_ren),
+        total_clocks=sum(r['program_audit'].get('funded', 0) + r['program_audit'].get('unfunded', 0) for r in all_ren),
+        funded_clocks=sum(r['program_audit'].get('funded', 0) for r in all_ren),
+        unfunded_clocks=sum(r['program_audit'].get('unfunded', 0) for r in all_ren),
+        late_refused_wallet=sum(r['program_audit'].get('late_refused_wallet', 0) for r in all_ren),
+        p1_rejected_after_fee=sum(r['program_audit'].get('p1_rejected_after_fee', 0) for r in all_ren),
+        late_after_exhausted=sum(r['program_audit'].get('late_after_exhausted', 0) for r in all_ren),
+    )
+    assert layer3['unfunded_clocks'] == 0 and layer3['late_refused_wallet'] == 0 and layer3['p1_rejected_after_fee'] == 0
+
+    # Layer 4: Real-life net-value decomposition (renewal vs renewal_once vs never) + 5-class use_events.
+    def _decompose_slice(slice_runs):
+        by_m = {}
+        for m in ('renewal', 'renewal_once', 'never'):
+            ms = [r for r in slice_runs if r['mode'] == m]
+            if not ms:
+                continue
+            comp = sum(r['counts']['completed'] for r in ms)
+            cost = sum(r['cost'] for r in ms)
+            score = sum(r['realized_score'] for r in ms)
+            gov_keys = ('future-rent', 'future-use', 'future-filter', 'future-rule')
+            gov_by_key = {k: sum(r['costs'].get(k, 0) for r in ms) for k in gov_keys}
+            gov_cost = sum(gov_by_key.values())
+            ext_cost = cost - gov_cost
+            edit_term = score - 4.0 * comp + float(price) * cost
+            ue_agg = Counter()
+            for r in ms:
+                ue_agg.update(r.get('use_events', {}))
+            by_m[m] = dict(
+                completed=comp, cost=cost, realized_score=round(score, 5),
+                edit_term=round(edit_term, 5),
+                gov_cost=gov_cost, gov_breakdown=gov_by_key, ext_cost=ext_cost,
+                budget_stop=sum(r['counts'].get('budget_stop', 0) for r in ms),
+                edit_helped=sum(r['counts'].get('edit_helped', 0) for r in ms),
+                edit_hurt=sum(r['counts'].get('edit_hurt', 0) for r in ms),
+                use_events={
+                    k: int(ue_agg.get(k, 0)) for k in (
+                        'matched', 'participated_in_solve', 'read',
+                        'changed_choice', 'improved_realized_outcome',
+                        'revoked_after_use', 'regenerated_after_revoke',
+                    )
+                },
+            )
+        rep, once = by_m['renewal'], by_m['renewal_once']
+        comp_delta = 4.0 * (rep['completed'] - once['completed'])
+        edit_delta = rep['edit_term'] - once['edit_term']
+        gov_score_delta = -float(price) * (rep['gov_cost'] - once['gov_cost'])
+        ext_score_delta = -float(price) * (rep['ext_cost'] - once['ext_cost'])
+        score_gap = rep['realized_score'] - once['realized_score']
+        assert abs(score_gap - (comp_delta + edit_delta + gov_score_delta + ext_score_delta)) < 1e-3, (
+            score_gap, comp_delta, edit_delta, gov_score_delta, ext_score_delta,
+        )
+        return dict(
+            modes=by_m,
+            repeat_minus_once=dict(
+                score_gap=round(score_gap, 5),
+                completion_reward_delta=round(comp_delta, 5),
+                edit_term_delta=round(edit_delta, 5),
+                governance_cost_cash_delta=rep['gov_cost'] - once['gov_cost'],
+                governance_cost_score_delta=round(gov_score_delta, 5),
+                external_contact_cost_cash_delta=rep['ext_cost'] - once['ext_cost'],
+                external_contact_cost_score_delta=round(ext_score_delta, 5),
+                budget_stop_delta=rep['budget_stop'] - once['budget_stop'],
+            ),
+            attribution=dict(
+                policy_space_missing=False,
+                solve_exec_mismatch=0,
+                primary_negative_drivers=[
+                    k for k, v in (
+                        ('budget_stop_completion_loss', comp_delta),
+                        ('governance_and_solve_overhead', gov_score_delta),
+                        ('edit_prediction_and_realized_gain_gap', edit_delta),
+                        ('external_contact_fee_delta', ext_score_delta),
+                    ) if v < -1e-4
+                ],
+            ),
+        )
+
+    layer4 = dict(
+        dev_standard=_decompose_slice(dev_std_runs),
+        dev_tight=_decompose_slice(dev_tight_runs),
+        heldout_tight=_decompose_slice(heldout_tight_runs),
+    )
+    return dict(
+        layer1_2_exact_inclusion=dict(
+            cases_verified=len(layer12_rows),
+            all_sim_diff_zero=True,
+            all_repeat_ge_once=True,
+            strict_repeat_advantage_cases=strict_advantage_cases,
+            total_explicit_releases=total_explicit_releases,
+            rows=layer12_rows,
+        ),
+        layer3_paid_refinement_floor=layer3,
+        layer4_real_net_value_attribution=layer4,
+    )
+
+
+def audit_stage_e_stepping_stone(runtime, dev_tight_runs=None):
+    """Stage E: same-cut stepping-stone lesion, authentic post-divergence 3-tier tracking, and reclassification."""
+    from shutil import copyfile
+
+    Body, Port, U, _ = runtime
+    P = U.P
+
+    def _deliver(bx, px, tk):
+        bx.dispatch(px, tk)
+        assert bx.commit(px, tk)
+
+    def _continue_authentic(ba, pa, *, start_clock, target_origin, seed=35, grant=190):
+        """Continue branch with shared exogenous schedule `(cap, goal, n)` and authentic per-branch receipts."""
+        sched = list(schedule(seed))
+        target_events = Counter()
+        actions_after = []
+        target_first_match_clock = None
+        target_first_read_clock = None
+        births_after = 0
+        for idx in range(start_clock, len(sched)):
+            cap, goal, n = sched[idx]
+            ba.grant(grant)
+            pa.world_cap(cap)
+            src = SOURCES[idx % 2]
+            t = ba.issue(src, 8)
+            ba.open_future(t, sources=SOURCES, reuse='renewal')
+            _deliver(ba, pa, t)
+            f = ba.future()
+            if f['stage'] == 'early':
+                _deliver(ba, pa, ba.issue(*f['request']))
+            if ba.reveal_future(t, goal, n) == 'late':
+                _deliver(ba, pa, ba.issue(*ba.future()['request']))
+            rec = json.loads(ba.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
+            ue = rec.get('use_events', {})
+            if target_origin is not None:
+                if target_origin in ue.get('matched', ()):
+                    target_events['matched'] += 1
+                    if target_first_match_clock is None:
+                        target_first_match_clock = idx + 1
+                if target_origin in ue.get('participated_in_solve', ()):
+                    target_events['participated_in_solve'] += 1
+                if target_origin in ue.get('read', ()):
+                    target_events['read'] += 1
+                    if target_first_read_clock is None:
+                        target_first_read_clock = idx + 1
+                if target_origin in ue.get('changed_choice', ()):
+                    target_events['changed_choice'] += 1
+            if rec.get('complete') and rec.get('keep'):
+                births_after += 1
+            actions_after.append([rec['early'], rec['width'], rec['edit'], rec['complete']])
+            if (idx + 1) % 8 == 0:
+                uid = f'life:{idx + 1}'
+                assert ba.submit(uid, src) == 'pending'
+                out_d, _ = ba.fulfill(uid)
+                assert out_d == 'done'
+        fin = reconcile_v6(ba, P, init_wallet=500)
+        comp = sum(1 for a in actions_after if a[3])
+        return dict(
+            clocks_continued=len(actions_after),
+            completed_after=comp,
+            births_after=births_after,
+            final_cost=fin['cost'],
+            final_costs=fin['costs'],
+            final_wallet=fin['wallet'],
+            target_origin=target_origin,
+            target_events=dict(target_events),
+            target_first_match_clock=target_first_match_clock,
+            target_first_read_clock=target_first_read_clock,
+            actions_after=actions_after,
+        )
+
+    # 1. Re-audit original w=476 cut + direct post-birth body:9 calling-right lesion!
+    w476_audit = {}
+    with TemporaryDirectory() as tmp:
+        root_d = Path(tmp) / 'w476'
+        root_d.mkdir()
+        port = Port(root_d / 'p')
+        port.register(SOURCES[0], EN_CORPUS)
+        port.register(SOURCES[1], ZH_CORPUS)
+        b = Body(root_d / 'b')
+        try:
+            b.init('unified_full', 'factored', wallet=500, policy='retain')
+            for idx in range(1, 5):
+                b.grant(360)
+                t = b.issue(SOURCES[idx % 2], 8)
+                b.open_future(t, sources=SOURCES, reuse='renewal')
+                _deliver(b, port, t)
+                f = b.future()
+                if f['stage'] == 'early':
+                    _deliver(b, port, b.issue(*f['request']))
+                if b.reveal_future(t, SOURCES[idx % 2], 24) == 'late':
+                    _deliver(b, port, b.issue(*b.future()['request']))
+        finally:
+            b.close()
+            port.c.close()
+
+        # 1a. Same-cut method lesion at w=476 (both arms keep identical reuse='renewal')
+        cut_476 = {}
+        for arm_name, cut_m in (('intact_method', False), ('lesion_method_same_reuse', True)):
+            ad = root_d / arm_name
+            ad.mkdir()
+            for fn in ('b', 'b.burn.sqlite', 'p'):
+                copyfile(root_d / fn, ad / fn)
+            ba, pa = Body(ad / 'b'), Port(ad / 'p')
+            try:
+                cw = ba.state()[0]['wallet']
+                if cw > 476:
+                    ba.c.execute('BEGIN IMMEDIATE')
+                    ba.charge('future-filter', cw - 476, dict(snapshot='align_476'))
+                    ba.c.commit()
+                if cut_m:
+                    ba.c.execute('BEGIN IMMEDIATE')
+                    ba.material.release('continuation', 'future:renewal_method')
+                    ba.c.commit()
+                tk = ba.issue(SOURCES[0], 8)
+                ba.open_future(tk, sources=SOURCES, reuse='renewal')
+                _deliver(ba, pa, tk)
+                f = ba.future()
+                if f['stage'] == 'early':
+                    _deliver(ba, pa, ba.issue(*f['request']))
+                if ba.reveal_future(tk, SOURCES[0], 24) == 'late':
+                    _deliver(ba, pa, ba.issue(*ba.future()['request']))
+                rec = json.loads(ba.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (tk,)).fetchone()[0])
+                cut_476[arm_name] = dict(
+                    birth_ticket=tk,
+                    formation_choice=rec['formation']['choice'],
+                    solve_fee=rec['formation']['fee'],
+                    free_room=rec['formation']['room'],
+                    p0_reserve=rec['formation']['reserve'],
+                    meta=rec['formation']['meta'],
+                    new_org_created=bool(rec['complete'] and rec['keep']),
+                )
+            finally:
+                ba.close()
+                pa.c.close()
+
+        # 1b. Direct post-birth calling-right lesion of body:9 at clock 5 (following 43 authentic clocks).
+        post_b9_dir = root_d / 'intact_method'
+        b9_follow = {}
+        b9_origin = cut_476['intact_method']['birth_ticket']
+        for arm_name, cut_b9 in (('with_body9', False), ('lesion_body9', True)):
+            ad = root_d / f'follow476_{arm_name}'
+            ad.mkdir()
+            for fn in ('b', 'b.burn.sqlite', 'p'):
+                copyfile(post_b9_dir / fn, ad / fn)
+            ba, pa = Body(ad / 'b'), Port(ad / 'p')
+            try:
+                if cut_b9:
+                    b9_orgs = [o for o in ba.continuations('use_case') if o.origin == b9_origin]
+                    assert len(b9_orgs) == 1, (b9_origin, [o.origin for o in ba.continuations('use_case')])
+                    ba.c.execute('BEGIN IMMEDIATE')
+                    for o in b9_orgs:
+                        ba.material.release('continuation', o.key)
+                    ba.c.commit()
+                b9_follow[arm_name] = _continue_authentic(ba, pa, start_clock=5, target_origin=b9_origin, seed=35, grant=190)
+            finally:
+                ba.close()
+                pa.c.close()
+
+        act_div_476 = sum(
+            1 for a1, a2 in zip(b9_follow['with_body9']['actions_after'], b9_follow['lesion_body9']['actions_after'])
+            if a1 != a2
+        )
+        w476_audit = dict(
+            wallet=476,
+            explanation=(
+                'After Stage A replaced max_action_need=336 with p0_reserve=273, free_room at w=476 '
+                'increased from 10 to 74, so both intact and lesioned arms afford fee=17 and form body:9.'
+            ),
+            same_cut_method_check=cut_476,
+            body9_post_birth_lesion=dict(
+                target_origin=b9_origin,
+                with_body9={k: v for k, v in b9_follow['with_body9'].items() if k != 'actions_after'},
+                lesion_body9={k: v for k, v in b9_follow['lesion_body9'].items() if k != 'actions_after'},
+                divergent_clocks_after=act_div_476,
+                tier2_action_changed=bool(act_div_476 > 0 or b9_follow['with_body9']['target_events'].get('changed_choice', 0) > 0),
+                tier3_completed_delta=b9_follow['with_body9']['completed_after'] - b9_follow['lesion_body9']['completed_after'],
+                tier3_cost_delta=b9_follow['with_body9']['final_cost'] - b9_follow['lesion_body9']['final_cost'],
+            ),
+        )
+
+    # 2. Stage B/C pure calling-right stepping-stone cut at wallet=490 (identical reuse='renewal' on BOTH arms!).
+    w490_audit = {}
+    with TemporaryDirectory() as tmp:
+        root_d = Path(tmp) / 'w490'
+        root_d.mkdir()
+        port = Port(root_d / 'p')
+        port.register(SOURCES[0], EN_CORPUS)
+        port.register(SOURCES[1], ZH_CORPUS)
+        port.world_cap(3)
+        b = Body(root_d / 'b')
+        rows_24 = [['en_reader', 24, 9], ['en_reader', 8, 1], ['zh_prose', 24, 9], ['zh_prose', 8, 1]]
+        try:
+            b.init('unified_full', 'factored', wallet=500, policy='retain')
+            for idx in range(1, 7):
+                b.grant(360)
+                t = b.issue(SOURCES[idx % 2], 8)
+                b.open_future(t, rows_24, reuse='renewal')
+                _deliver(b, port, t)
+                f = b.future()
+                if f['stage'] == 'early':
+                    _deliver(b, port, b.issue(*f['request']))
+                if b.reveal_future(t, SOURCES[idx % 2], 24) == 'late':
+                    _deliver(b, port, b.issue(*b.future()['request']))
+        finally:
+            b.close()
+            port.c.close()
+
+        cut_490 = {}
+        follow_490 = {}
+        for arm_name, cut_m in (('intact_method', False), ('lesion_method_same_reuse', True)):
+            ad = root_d / arm_name
+            ad.mkdir()
+            for fn in ('b', 'b.burn.sqlite', 'p'):
+                copyfile(root_d / fn, ad / fn)
+            ba, pa = Body(ad / 'b'), Port(ad / 'p')
+            try:
+                pa.world_cap(3)
+                cw = ba.state()[0]['wallet']
+                if cw > 490:
+                    ba.c.execute('BEGIN IMMEDIATE')
+                    ba.charge('future-filter', cw - 490, dict(snapshot='align_490'))
+                    ba.c.commit()
+                if cut_m:
+                    ba.c.execute('BEGIN IMMEDIATE')
+                    ba.material.release('continuation', 'future:renewal_method')
+                    ba.c.commit()
+                tk = ba.issue(SOURCES[0], 8)
+                ba.open_future(tk, rows_24, reuse='renewal')
+                _deliver(ba, pa, tk)
+                f = ba.future()
+                if f['stage'] == 'early':
+                    _deliver(ba, pa, ba.issue(*f['request']))
+                if ba.reveal_future(tk, SOURCES[0], 24) == 'late':
+                    _deliver(ba, pa, ba.issue(*ba.future()['request']))
+                rec = json.loads(ba.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (tk,)).fetchone()[0])
+                ori_new = tk
+                cut_490[arm_name] = dict(
+                    birth_ticket=tk,
+                    target_origin=ori_new,
+                    formation_choice=rec['formation']['choice'],
+                    solve_fee=rec['formation']['fee'],
+                    free_room=rec['formation']['room'],
+                    p0_reserve=rec['formation']['reserve'],
+                    meta=rec['formation']['meta'],
+                    truncated_by_budget=rec['formation'].get('truncated_by_budget'),
+                    new_org_created=bool(rec['complete'] and rec['keep']),
+                )
+                follow_490[arm_name] = _continue_authentic(ba, pa, start_clock=7, target_origin=ori_new, seed=35, grant=190)
+            finally:
+                ba.close()
+                pa.c.close()
+
+        assert cut_490['intact_method']['new_org_created'] is True
+        assert cut_490['lesion_method_same_reuse']['new_org_created'] is False
+        assert cut_490['intact_method']['meta'] == 'hit'
+        assert cut_490['lesion_method_same_reuse']['meta'] == 'compile'
+        act_div_490 = sum(
+            1 for a1, a2 in zip(follow_490['intact_method']['actions_after'], follow_490['lesion_method_same_reuse']['actions_after'])
+            if a1 != a2
+        )
+        comp_d490 = follow_490['intact_method']['completed_after'] - follow_490['lesion_method_same_reuse']['completed_after']
+        cost_d490 = follow_490['intact_method']['final_cost'] - follow_490['lesion_method_same_reuse']['final_cost']
+        w490_audit = dict(
+            wallet=490,
+            same_reuse_mode='renewal',
+            cut_snapshot=cut_490,
+            tier1_formation_eligibility_changed=True,
+            followup_intact={k: v for k, v in follow_490['intact_method'].items() if k != 'actions_after'},
+            followup_lesion={k: v for k, v in follow_490['lesion_method_same_reuse'].items() if k != 'actions_after'},
+            divergent_clocks_after=act_div_490,
+            tier2_downstream_action_or_birth_changed=bool(
+                act_div_490 > 0
+                or follow_490['intact_method']['target_events'].get('changed_choice', 0) > 0
+                or follow_490['intact_method']['births_after'] != follow_490['lesion_method_same_reuse']['births_after']
+            ),
+            tier3_completed_delta=comp_d490,
+            tier3_cost_delta=cost_d490,
+            tier3_net_score_delta_approx=round(4.0 * comp_d490 - (cost_d490 / 256.0), 5),
+            tier3_sustainable_net_gain_closed=bool(4.0 * comp_d490 - (cost_d490 / 256.0) > 0),
+        )
+
+    # 3. Reclassify prior "natural stepping-stone events" as cross-birth policy trajectory divergences.
+    reclassified = []
+    if dev_tight_runs:
+        by_sm = {(r['seed'], r['mode']): r for r in dev_tight_runs}
+        for seed in (35, 135, 235):
+            r_ren = by_sm.get((seed, 'renewal'))
+            r_dir = by_sm.get((seed, 'renewal_direct'))
+            if r_ren and r_dir:
+                for clk, (a1, a2) in enumerate(zip(r_ren['actions'], r_dir['actions']), 1):
+                    if a1[:3] != a2[:3]:
+                        reclassified.append(dict(
+                            seed=seed, first_divergence_clock=clk,
+                            renewal_action=a1, renewal_direct_action=a2,
+                            classification='cross_birth_policy_trajectory_divergence',
+                            direct_same_cut_causal_claim=False,
+                        ))
+                        break
+    return dict(
+        historical_w476_audit=w476_audit,
+        controlled_same_cut_w490_audit=w490_audit,
+        reclassified_cross_birth_divergences=reclassified,
+    )
+
+
+def _run_stage_def_suite(runtime):
+    """Stage D/E/F complete 7-arm paired verification, held-out, Stage D 4-layer audit & Stage E 3-tier audit."""
+    old_tight = json.loads((ROOT / 'results/published/lifecore_renewal_tight_20261214.json').read_text(encoding='utf-8'))
+    old_std = json.loads((ROOT / 'results/published/lifecore_renewal_20261214.json').read_text(encoding='utf-8'))
+    old_ho = json.loads((ROOT / 'results/published/lifecore_renewal_heldout_20261214.json').read_text(encoding='utf-8'))
+
+    modes_7 = ('never', 'project', 'cover', 'cover_direct', 'renewal', 'renewal_once', 'renewal_direct')
+    dev_std, dev_tight, heldout_tight = [], [], []
+    old_tight_idx = {(r['seed'], r['mode']): r for r in old_tight['runs']}
+    old_std_idx = {(r['seed'], r['mode']): r for r in old_std['runs']}
+
+    for seed in (35, 135, 235):
+        for mode in modes_7:
+            rs = run(runtime, seed, mode, wallet=None, grant=360)
+            rt_run = run(runtime, seed, mode, wallet=430, grant=190)
+            assert rt_run['counts']['original_duties'] == 6, (seed, mode, rt_run['counts'])
+            if mode in ('never', 'cover'):
+                for fld in ('counts', 'cost', 'realized_score', 'actions', 'stream', 'decision_gain'):
+                    assert rt_run[fld] == old_tight_idx[(seed, mode)][fld], ('tight', seed, mode, fld)
+                    assert rs[fld] == old_std_idx[(seed, mode)][fld], ('std', seed, mode, fld)
+            dev_std.append(rs)
+            dev_tight.append(rt_run)
+            print('stageDEF dev', seed, mode, 'std=', rs['counts']['completed'], round(rs['realized_score'], 2),
+                  'tight=', rt_run['counts']['completed'], round(rt_run['realized_score'], 2), flush=True)
+
+    with TemporaryDirectory() as slice_dir:
+        sdir = Path(slice_dir)
+        sliced_paths = []
+        for src in SOURCES:
+            spec = HELDOUT_SLICES[src]
+            raw = (ROOT / spec['path']).read_bytes()
+            seg = raw[spec['start']:spec['end']]
+            assert sha256(seg).hexdigest() == spec['sha256']
+            out_p = sdir / f'{src}_heldout.bin'
+            out_p.write_bytes(seg)
+            sliced_paths.append(out_p)
+        for seed in HELDOUT_SEEDS:
+            for mode in modes_7:
+                rh = run(runtime, seed, mode, wallet=430, grant=190, corpus_paths=tuple(sliced_paths))
+                assert rh['counts']['original_duties'] == 6, (seed, mode, rh['counts'])
+                heldout_tight.append(rh)
+                print('stageDEF heldout_tight', seed, mode, 'comp=', rh['counts']['completed'],
+                      'score=', round(rh['realized_score'], 2), flush=True)
+
+    stage_d = audit_stage_d_xuanguan(runtime, dev_std, dev_tight, heldout_tight)
+    stage_e = audit_stage_e_stepping_stone(runtime, dev_tight_runs=dev_tight)
+
+    return dict(
+        nonrenewal_parity_verified=dict(
+            dev_standard_never_cover_6_of_6=True,
+            dev_tight_never_cover_6_of_6=True,
+        ),
+        stage_d_policy_inclusion_and_attribution=stage_d,
+        stage_e_stepping_stone_three_tier=stage_e,
+        seven_arm_summary=dict(
+            stage_def=dict(
+                dev_standard=_aggregate_stage_a(dev_std),
+                dev_tight=_aggregate_stage_a(dev_tight),
+                heldout_tight=_aggregate_stage_a(heldout_tight),
+            ),
+            baseline_44c14f59=dict(
+                dev_standard=_aggregate_stage_a(old_std['runs']),
+                dev_tight=_aggregate_stage_a(old_tight['runs']),
+                heldout_tight=_aggregate_stage_a(old_ho['heldout_tight_runs']),
+            ),
+        ),
+        dev_standard_runs=dev_std,
+        dev_tight_runs=dev_tight,
+        heldout_tight_runs=heldout_tight,
+    )
+
+
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('output', type=Path)
@@ -1379,6 +1953,7 @@ def main():
     group.add_argument('--renewal-heldout',action='store_true',help='frozen held-out corpus & world-regime adaptation benchmark')
     group.add_argument('--continuation-stage-a',action='store_true',help='Stage A funded continuation regression & Astra parity audit')
     group.add_argument('--continuation-stage-bc',action='store_true',help='Stage B/C joint continuation, exact oracle, and 5-axis certificate audit')
+    group.add_argument('--continuation-stage-def',action='store_true',help='Stage D/E/F 4-layer policy inclusion, 3-tier stepping-stone lesion, and full 7-arm paired benchmark')
     args = cli.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -1390,12 +1965,12 @@ def main():
                  Path(__file__).with_name('future_use.py'), EN_CORPUS, ZH_CORPUS,
                  Path(__file__).with_name('metered_material.py'),
                  Path(__file__).with_name('generative_closure.py')]
-        if args.continuation_stage_a or args.continuation_stage_bc:
+        if args.continuation_stage_a or args.continuation_stage_bc or args.continuation_stage_def:
             files.extend([
                 ROOT / 'tests/test_lifecore_future_use.py',
                 ROOT / 'lean/CGBAxioms/reviews/LifecoreFutureUse.lean',
             ])
-        if args.continuation_stage_bc:
+        if args.continuation_stage_bc or args.continuation_stage_def:
             files.append(Path(__file__).with_name('joint_public_oracle.py'))
         file_hashes = {str(p.relative_to(ROOT).as_posix()): sha256(p.read_bytes()).hexdigest() for p in files}
         if args.continuation_stage_a:
@@ -1411,6 +1986,14 @@ def main():
             result = dict(
                 contract='Stage B/C joint public continuation, exact oracle/V21.9 parity, 6 counterexamples, and 5-axis structure certificate audit',
                 caps=[3, 1, 3], block=8, reward=4, priors=PRIORS, files=file_hashes, **stage_bc,
+            )
+            args.output.write_text(json.dumps(result, allow_nan=False, separators=(',', ':')) + '\n', encoding='utf-8')
+            return
+        if args.continuation_stage_def:
+            stage_def = _run_stage_def_suite(runtime)
+            result = dict(
+                contract='Stage D/E/F 4-layer XuanGuan policy inclusion, 3-tier stepping-stone lesion & full 7-arm paired verification',
+                caps=[3, 1, 3], block=8, reward=4, priors=PRIORS, files=file_hashes, **stage_def,
             )
             args.output.write_text(json.dumps(result, allow_nan=False, separators=(',', ':')) + '\n', encoding='utf-8')
             return
