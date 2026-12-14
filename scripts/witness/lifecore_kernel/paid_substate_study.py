@@ -62,7 +62,7 @@ def run_study(output, all_contexts=False):
                             work=res['role_costs']['work'], cash=res['role_costs']['cash'],
                             stops=res['stop_kinds'], actions=res['actions'], stream=res['stream'],
                             probes=dict(stats), program_audit=res['program_audit'],
-                            formal_cpu_s=res.get('formal_cpu_s'), shadow_audit_cpu_s=res.get('shadow_audit_cpu_s'),
+                            formal_cpu_s=res.get('formal_cpu_seconds'), shadow_audit_cpu_s=res.get('shadow_audit_cpu_seconds'),
                         )
                     a,b=results['baseline'],results['shared']
                     delta=b['score']-a['score']
