@@ -1,0 +1,72 @@
+diff --git a/scripts/ib_local/relation_discovery.py b/scripts/ib_local/relation_discovery.py
+index 3133c13..505878c 100644
+--- a/scripts/ib_local/relation_discovery.py
++++ b/scripts/ib_local/relation_discovery.py
+@@ -176,7 +176,12 @@ def evaluate_relations(
+     exclude_id: str | None = None,
+     return_all: bool = False,
+ ):
+-    """Sequentially execute active discovered relations with residual deflation and composition."""
++    """Evaluate one causal prefix for prediction, inquiry and factual revision.
++
++    Outside its scope a relation owns no write: its effect is the identity
++    on the prefix, even if its storage range is reused by another relation.
++    Reused ranges of two *in-scope* relations still use legacy ordering.
++    """
+     f_mod = relation_features(model, source_enc, action_enc)
+     f_even = even_tangent_features(model, source_enc)
+     base_feat = torch.cat((f_mod, f_even), dim=-1)
+@@ -213,7 +218,8 @@ def evaluate_relations(
+         comp_slot = int(rec.get('comp_slot', -1))
+         r_dim = min(COMP_RANK, coords_masked.shape[-1])
+         if 0 <= comp_slot < COMP_WIDTH and comp_slot + r_dim <= COMP_WIDTH:
+-            comp_buf[:, comp_slot:comp_slot + r_dim] = coords_masked[:, :r_dim]
++            lane = slice(comp_slot, comp_slot + r_dim)
++            comp_buf[:, lane] = torch.where(in_scope[:, None], coords[:, :r_dim], comp_buf[:, lane])
+ 
+     if return_all:
+         psi_next = _compose_features(base_feat, comp_buf, delta_total, source_enc, action_enc)
+@@ -602,37 +608,14 @@ def propose_unknown_binding(engine, source_raw: torch.Tensor, anchor: str, *,
+         return None
+     s_raw = source_raw.reshape(1, -1)
+     s_enc = model.encoder(s_raw)
+-    f_mod = relation_features(model, s_enc, s_enc)
+-    f_even = even_tangent_features(model, s_enc)
+-    base_feat = torch.cat((f_mod, f_even), dim=-1)
+-    comp_buf = s_enc.new_zeros((1, COMP_WIDTH))
+-    delta_total = torch.zeros_like(s_enc)
+-    active_ids = {r['id'] for r in records}
+-
++    _, _, _, _, traces = evaluate_relations(model, records, s_enc, s_enc, return_all=True)
+     best_rec = None
+     best_score = 0.0
+-    for rec in records:
+-        psi = _compose_features(base_feat, comp_buf, delta_total, s_enc, s_enc)
+-        req_parents = rec.get('parent_ids') or ()
+-        parents_ok = not (req_parents and any(pid not in active_ids for pid in req_parents))
+-        if parents_ok and bool(_scope_mask(psi, rec)[0].item()):
+-            mu_in = psi.new_tensor(rec['mu_in']).reshape(1, -1)
+-            u_in = psi.new_tensor(rec['u_in'])
+-            theta = psi.new_tensor(rec['theta'])
+-            b_out = psi.new_tensor(rec['b_out']).reshape(1, -1)
+-            v_out = psi.new_tensor(rec['v_out'])
+-            z = (psi[:, :mu_in.shape[-1]] - mu_in) @ u_in
+-            coords = z @ theta + b_out
+-            shift = coords @ v_out.T
+-            delta_total = delta_total + shift
+-            mag = float(shift.norm().item())
+-            if mag > best_score:
+-                best_score = mag
+-                best_rec = rec
+-            comp_slot = int(rec.get('comp_slot', -1))
+-            r_dim = min(COMP_RANK, coords.shape[-1])
+-            if 0 <= comp_slot < COMP_WIDTH and comp_slot + r_dim <= COMP_WIDTH:
+-                comp_buf[:, comp_slot:comp_slot + r_dim] = coords[:, :r_dim]
++    for item in traces:
++        mag = float(item['shift'][0].norm().item())
++        if mag > best_score:
++            best_score = mag
++            best_rec = item['record']
+ 
+     if best_rec is None:
+         return None
