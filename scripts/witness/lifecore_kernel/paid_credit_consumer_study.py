@@ -43,6 +43,7 @@ def run_arm(rt, root, inputs, warmup, arm):
         assert b.commit(p,t)
         assert not b.commit(p,t)
     def word(cut, meter):
+        meter.spend(1,'bridge_word_header')
         cur = b.c.execute(ROWS+'ticket.settled_version<=? ORDER BY ticket.rowid',(cut,))
         rows = []
         for _ in range(cut):
@@ -51,6 +52,7 @@ def run_arm(rt, root, inputs, warmup, arm):
             if row is None:
                 return None
             rows.append(row_data(row))
+        meter.spend(1,'bridge_word_end')
         if cur.fetchone() is not None:
             return None
         if any(int(x['settled']) != i+1 or T.issued(x) != i for i,x in enumerate(rows)):
@@ -112,12 +114,12 @@ def run_arm(rt, root, inputs, warmup, arm):
                     return None
                 curve, terminal = b._use_replay(case,m,return_terminal=True)
                 return dict(v=v,applied=applied,cut=cut,word=prefix_digest(rr),
-                            curve=curve,terminal=terminal)
+                            curve=curve,terminal=terminal,credit=tuple(cr))
             b.reconcile_unsettled_burns(); b.material.clear_pending_burns()
             b.c.execute('BEGIN IMMEDIATE')
             try:
                 tail,_ = b.resolve_duty_tail_stock_metered(None,cut,b.causal_source_belief(),allow_charge=False)
-                quote = replay_fee(c,WORK_UNITS_PER_CASH)+math.ceil((cut+2)/WORK_UNITS_PER_CASH)
+                quote = replay_fee(c,WORK_UNITS_PER_CASH)+math.ceil((cut+4)/WORK_UNITS_PER_CASH)
                 ok, donor, m, fee = produce('bridge_donor','future-use',0,0,b.active_rights(cut),
                     int(b.state()[0]['wallet']),tail,quote,WORK_UNITS_PER_CASH,b.charge,
                     certify_and_replay,detail=dict(origin=seed,controlled=True))
@@ -146,14 +148,16 @@ def run_arm(rt, root, inputs, warmup, arm):
             # an alt_state continuation, or a different revision's build.
             if (arm in ('paid_shared','wrong_arm','wrong_word') and donor is not None
                 and not detail['joint'] and int(detail['edit'])==donor['v']):
-                gquote = cut+2
+                gquote = cut+5
                 # Protect the full original cold quote while buying the guard.
                 if wallet_now-tail_stock.cash >= max_escrow_cash+gquote:
                     def guard(m):
                         m.spend(1,'bridge_reader_identity')
+                        m.spend(1,'bridge_credit_recheck')
+                        cr = b.c.execute('SELECT * FROM credit WHERE ticket=?',(seed,)).fetchone()
                         rr = word(cut,m)
                         m.spend(1,'bridge_exact_word')
-                        return (rr is not None and int(detail['applied'])==donor['applied']==expected_arm
+                        return (cr is not None and tuple(cr)==donor['credit'] and rr is not None and int(detail['applied'])==donor['applied']==expected_arm
                                 and int(b.state()[0]['version'])==donor['cut']
                                 and prefix_digest(rr)==donor['word']==expected_word)
                     protected = type(tail_stock)(tail_stock.tools,tail_stock.cash+max_escrow_cash)
@@ -164,7 +168,6 @@ def run_arm(rt, root, inputs, warmup, arm):
                     used = bool(gok and compatible)
                 else:
                     out['guards'].append(dict(match=False,reason='guard would displace cold fallback'))
-            original_emit = emit_fn
             if used:
                 def emit_fn(m):
                     m.spend(1,'bridge_terminal_read')
@@ -227,9 +230,17 @@ def study(output,inputs,warmup):
                        and abs(ea[0]['gain']-eb[0]['gain'])<3e-11
                        and abs(ea[0]['shapley_gain']-eb[0]['shapley_gain'])<3e-11)
             alt_error=err(ca['alt'][0],cb['alt'][0]) if len(ca['alt'])==len(cb['alt'])==1 else None
-            negative_ok=all(rows[k]['completed'] and not any(x['used'] for x in rows[k]['builds'])
-                            and any(g.get('match') is False for g in rows[k]['guards'])
-                            for k in ('wrong_arm','wrong_word'))
+            def negative_preserved(k):
+                z=rows[k]
+                st=states[k]
+                return (z['completed'] and not any(x['used'] for x in z['builds'])
+                    and any(g.get('match') is False for g in z['guards'])
+                    and z['receipt_digest']==a['receipt_digest']
+                    and z['schedule_digest']==a['schedule_digest']
+                    and len(st['alt'])==len(ca['alt'])==1
+                    and err(st['alt'][0],ca['alt'][0])<3e-11
+                    and err(st['state'],ca['state'])<3e-11)
+            negative_ok=all(negative_preserved(k) for k in ('wrong_arm','wrong_word'))
             result['comparison']=dict(same_read=bool(same_read),same_gain=bool(same_gain),
                 same_receipts=a['receipt_digest']==b['receipt_digest']==n['receipt_digest'],
                 same_parameter_schedule=a['schedule_digest']==b['schedule_digest']==n['schedule_digest'],
