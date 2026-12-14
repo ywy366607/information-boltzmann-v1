@@ -976,6 +976,395 @@ def _run_stage_a_suite(runtime):
     )
 
 
+def _run_stage_bc_suite(runtime):
+    """Run Stage B/C exact oracle parity, 6 counterexamples, 5-axis cert audit, and 3-arm benchmark."""
+    from inspect import signature as _sig
+    from types import SimpleNamespace
+    from . import joint_public_oracle as jo
+    from . import unified_body as ub
+    from .future_use import Program, replay_fee, solve_renewal_cut
+
+    P = runtime[2].P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor, cap_limit = Fraction(1, 256), Fraction(4), P.SAFE, P.CAP
+
+    # 1. B4: Independent exact oracle + V21.9 DP + solve_renewal_cut(exact_joint=True) across H=1..3 x revoke.
+    rows_b4 = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu_b4 = public_programs(P, rows_b4, Fraction(1, 2), dim, True, price, reward, floor)
+    emp_b4 = {
+        ('en_reader', 'd0_pos', 'en_reader'): (
+            (Fraction(1, 2), (Fraction(40), Fraction(40), Fraction(40)), 16),
+            (Fraction(1, 2), (Fraction(-20), Fraction(-20), Fraction(-20)), 16),
+        ),
+        ('en_reader', 'd0_pos', 'zh_prose'): (
+            (Fraction(3, 4), (Fraction(50), Fraction(50), Fraction(50)), 16),
+            (Fraction(1, 4), (Fraction(-10), Fraction(-10), Fraction(-10)), 16),
+        ),
+        ('zh_prose', 'd0_pos', 'en_reader'): (
+            (Fraction(1, 2), (Fraction(40), Fraction(40), Fraction(40)), 16),
+            (Fraction(1, 2), (Fraction(-20), Fraction(-20), Fraction(-20)), 16),
+        ),
+    }
+    sup_b4 = {k: 4 for k in emp_b4}
+    rows_p1 = distribution([['en_reader', 16, 1]])
+    np_b4 = (
+        (Fraction(1, 2), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows_b4), 500)),
+        (Fraction(1, 2), ('zh_prose', 'd0_pos', True, tuple(tuple(r) for r in rows_p1), 500)),
+    )
+    rec_pay = {'source': 'en_reader', 'span': 16, 'size': 16, 'tickets': [[1, 16]]}
+    rec_vfee = replay_fee(rec_pay, unit)
+    raw_b = (Fraction(50), Fraction(50), Fraction(50))
+    cal_b = jo._cal_for_scope(raw_b, emp_b4[('en_reader', 'd0_pos', 'zh_prose')], 4)
+    orgs_b4 = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'recipe', 16, (), (), rec_vfee),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, raw_b, cal_b, 0),
+    )
+    cases_b4 = [
+        SimpleNamespace(
+            origin='future:case:en_reader:d0_pos:en_reader',
+            org_id='future:case:en_reader:d0_pos:en_reader',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload=rec_pay,
+        ),
+        SimpleNamespace(
+            origin='future:case:en_reader:d0_pos:zh_prose',
+            org_id='future:case:en_reader:d0_pos:zh_prose',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'zh_prose', 'span': 16, 'scores': ['50', '50', '50']},
+        ),
+    ]
+    oracle_v219_parity = []
+    for h in (1, 2, 3):
+        for rev in (False, True):
+            r_jo = jo.solve_joint_oracle(
+                P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                floor=floor, comparison=0, cap_limit=cap_limit, wallet=P.SAFE + 240,
+                grant_next=40, orgs=orgs_b4, proposal=('en_reader', 'd0_pos', True), rows=rows_b4,
+                wide_permille=500, emp_dists=emp_b4, support_counts=sup_b4,
+                next_proposals=np_b4, horizon=h, revoke_after_use=rev, allow_formation=True,
+            )
+            r_fu = solve_renewal_cut(
+                P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_b4, wallet=P.SAFE + 240,
+                floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+                current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_b4,
+                wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+                active_cases=cases_b4, active_method_org=None, active_surv_certs={},
+                scope_counts={}, settled_samples={}, explore_spent=0, censor_streaks={},
+                public_seed_tag=f'bc_b4_{h}_{rev}', use_method=False, revoke_after_use=rev,
+                allow_fold=False, horizon=h, max_visits=3, recent_grant_headroom=0,
+                meter=ComputeMeter(100000), oracle_emp_dists=emp_b4,
+                oracle_support_counts=sup_b4, oracle_next_proposals=np_b4,
+                grant_next=40, cap_limit=cap_limit, exact_joint=True,
+            )
+            g = jo.export_to_v219_contract_graph(
+                P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                floor=floor, cap_limit=cap_limit, wallet=P.SAFE + 240,
+                grant_next=40, orgs=orgs_b4, proposal=('en_reader', 'd0_pos', True), rows=rows_b4,
+                wide_permille=500, emp_dists=emp_b4, support_counts=sup_b4,
+                next_proposals=np_b4, horizon=h, revoke_after_use=rev, allow_formation=True,
+            )
+            diff_v219 = r_jo['v_abs'] - g['value']
+            diff_fu_abs = r_jo['v_abs'] - Fraction(r_fu['v_abs'])
+            diff_fu_rel = r_jo['v_rel'] - Fraction(r_fu['total_value'])
+            assert diff_v219 == 0 and diff_fu_abs == 0 and diff_fu_rel == 0
+            oracle_v219_parity.append(dict(
+                horizon=h, revoke_after_use=rev,
+                jo_abs=str(r_jo['v_abs']), v219_abs=str(g['value']),
+                jo_rel=str(r_jo['v_rel']), fu_rel=r_fu['total_value'],
+                diff_v219=str(diff_v219), diff_fu_abs=str(diff_fu_abs), diff_fu_rel=str(diff_fu_rel),
+                jo_states=r_jo['states_evaluated'], v219_states=g['states'],
+            ))
+
+    # 2. B2 + B3 (6 counterexample witnesses recorded verbatim in exact Fraction).
+    def _case(prop, dir_lbl, src, scores):
+        ori = f'future:case:{prop}:{dir_lbl}:{src}'
+        return SimpleNamespace(
+            origin=ori, org_id=ori,
+            domain={'proposal': {'eq': prop}, 'direction': {'eq': dir_lbl}},
+            payload={'source': src, 'span': 16, 'scores': [str(x) for x in scores]},
+        )
+
+    rows_b2 = distribution([['zh_prose', 16, 51], ['en_reader', 16, 49]])
+    menu_b2 = public_programs(P, rows_b2, Fraction(1, 2), dim, True, price, reward, floor)
+    emp_b2 = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((Fraction(1), (Fraction(3),) * 3, 16),),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((Fraction(1), (Fraction(0),) * 3, 16),),
+    }
+    sup_b2 = {k: 4 for k in emp_b2}
+    np_b2 = ((Fraction(1), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows_b2), 500)),)
+    jo_b2_h1 = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=(),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_b2, wide_permille=500,
+        emp_dists=emp_b2, support_counts=sup_b2, next_proposals=np_b2, horizon=1, allow_formation=True,
+    )
+    jo_b2_h2 = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=(),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_b2, wide_permille=500,
+        emp_dists=emp_b2, support_counts=sup_b2, next_proposals=np_b2, horizon=2, allow_formation=True,
+    )
+    emp_r = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((Fraction(1), (Fraction(1),) * 3, 16),),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((Fraction(1), (Fraction(1),) * 3, 16),),
+    }
+    sup_r = {k: 4 for k in emp_r}
+    np_r = ((Fraction(1), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows_b4), 500)),)
+    orgs_r = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'quotient', 16, (Fraction(1),) * 3, (Fraction(1),) * 3, 0),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, (Fraction(1),) * 3, (Fraction(1),) * 3, 0),
+    )
+    red_a = jo.solve_joint_oracle(P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor, comparison=0, cap_limit=cap_limit, wallet=250, grant_next=0, orgs=(orgs_r[0],), proposal=('en_reader', 'd0_pos', True), rows=rows_b4, wide_permille=500, emp_dists=emp_r, support_counts=sup_r, next_proposals=np_r, horizon=1, allow_formation=False)
+    red_b = jo.solve_joint_oracle(P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor, comparison=0, cap_limit=cap_limit, wallet=250, grant_next=0, orgs=(orgs_r[1],), proposal=('en_reader', 'd0_pos', True), rows=rows_b4, wide_permille=500, emp_dists=emp_r, support_counts=sup_r, next_proposals=np_r, horizon=1, allow_formation=False)
+    red_ab = jo.solve_joint_oracle(P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor, comparison=0, cap_limit=cap_limit, wallet=250, grant_next=0, orgs=orgs_r, proposal=('en_reader', 'd0_pos', True), rows=rows_b4, wide_permille=500, emp_dists=emp_r, support_counts=sup_r, next_proposals=np_r, horizon=1, allow_formation=False)
+
+    emp_c = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((Fraction(1), (Fraction(2),) * 3, 16),),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((Fraction(1), (Fraction(2),) * 3, 16),),
+    }
+    orgs_c = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'quotient', 16, (Fraction(2),) * 3, (Fraction(2),) * 3, 0),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, (Fraction(2),) * 3, (Fraction(2),) * 3, 0),
+    )
+    cmp_a = jo.solve_joint_oracle(P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor, comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=(orgs_c[0],), proposal=('en_reader', 'd0_pos', True), rows=rows_b4, wide_permille=500, emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=2, allow_formation=False)
+    cmp_ab = jo.solve_joint_oracle(P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor, comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=orgs_c, proposal=('en_reader', 'd0_pos', True), rows=rows_b4, wide_permille=500, emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=2, allow_formation=False)
+    p_hold = Program('', 0, False, 16, Fraction(0), (Fraction(0), Fraction(0)))
+    p_syn = Program('en_reader', 16, True, 208, Fraction(-12, 256), (Fraction(8, 256), Fraction(8, 256)))
+    st_a = (('en_reader', 'quotient', 16, (Fraction(1),) * 3, (Fraction(1),) * 3, 0),)
+    st_b = (('zh_prose', 'quotient', 16, (Fraction(1),) * 3, (Fraction(1),) * 3, 0),)
+    emp_loc = {k[2]: v for k, v in emp_r.items()}
+    syn_a = -Fraction(1) + scope_residual_value(st_a, 4, 3, Fraction(1), rows_b4, [p_hold, p_syn], Fraction(1, 2), price, 0, 500, emp_loc, 4, ComputeMeter(10000))
+    syn_b = -Fraction(1) + scope_residual_value(st_b, 4, 3, Fraction(1), rows_b4, [p_hold, p_syn], Fraction(1, 2), price, 0, 500, emp_loc, 4, ComputeMeter(10000))
+    syn_ab = -Fraction(2) + scope_residual_value(st_a + st_b, 4, 3, Fraction(1), rows_b4, [p_hold, p_syn], Fraction(1, 2), price, 0, 500, emp_loc, 4, ComputeMeter(10000))
+
+    min_n = min(p.need for p in menu_b4)
+    comp_cases = [_case('en_reader', 'd0_neg', 'en_reader', (4, 4, 4)), _case('zh_prose', 'd0_neg', 'zh_prose', (2, 2, 2))]
+    settled_comp = [
+        dict(origin='o1', proposal='en_reader', direction='d0_neg', source='en_reader', span=16, scores=['4', '4', '4'], prob='1'),
+        dict(origin='o2', proposal='zh_prose', direction='d0_neg', source='zh_prose', span=16, scores=['2', '2', '2'], prob='1'),
+    ]
+    res_scarce = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_b4, wallet=min_n + P.EDIT + 1,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows_b4,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=comp_cases, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=settled_comp, explore_spent=0, censor_streaks={},
+        public_seed_tag='bc_scarce', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=200, meter=ComputeMeter(100000),
+    )
+    meth_on = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=209, grant_next=0, orgs=(),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_b4, wide_permille=500,
+        emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=1,
+        method_active=True, method_solve_save=0, method_extra_cost_without=15, allow_formation=False,
+    )
+    raw_mod = (Fraction(1, 2),) * 3
+    cal_mod = jo._cal_for_scope(raw_mod, emp_b2[('en_reader', 'd0_pos', 'en_reader')], 4)
+    surv_mod = jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'quotient', 16, raw_mod, cal_mod, 0)
+    rep_jo = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=(surv_mod,),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_b4, wide_permille=500,
+        emp_dists=emp_b2, support_counts=sup_r, next_proposals=np_r, horizon=2, allow_formation=True,
+    )
+    rep_fu = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_b4, wallet=500,
+        floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_b4,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=[_case('en_reader', 'd0_pos', 'en_reader', ('1/2', '1/2', '1/2'))],
+        active_method_org=None, active_surv_certs={}, scope_counts={}, settled_samples=[],
+        explore_spent=0, censor_streaks={}, public_seed_tag='bc_rep', use_method=False,
+        revoke_after_use=False, allow_fold=False, horizon=2, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000), oracle_emp_dists=emp_b2, oracle_support_counts=sup_r,
+        oracle_next_proposals=np_r, grant_next=200, cap_limit=cap_limit, exact_joint=True,
+    )
+    assert rep_jo['v_rel'] == Fraction(rep_fu['total_value'])
+    b2_and_b3_witnesses = dict(
+        b2_two_step_vs_greedy=dict(
+            h1_action=jo_b2_h1['policy']['stage2_policy']['det'][2],
+            h1_form=jo_b2_h1['policy']['stage2_policy']['det'][0],
+            h1_value=str(jo_b2_h1['v_abs']),
+            h2_action=jo_b2_h2['policy']['stage2_policy']['det'][2],
+            h2_form=jo_b2_h2['policy']['stage2_policy']['det'][0],
+            h2_value=str(jo_b2_h2['v_abs']),
+        ),
+        b3_1_redundancy=dict(
+            v_a=str(red_a['v_rel']), v_b=str(red_b['v_rel']), v_ab=str(red_ab['v_rel']),
+            kept_count=len(red_ab['policy']['kept_orgs']),
+        ),
+        b3_2_complementarity=dict(
+            h2_v_a=str(cmp_a['v_rel']), h2_v_ab=str(cmp_ab['v_rel']),
+            h2_kept_count=len(cmp_ab['policy']['kept_orgs']),
+            superadditive_net_a=str(syn_a), superadditive_net_b=str(syn_b),
+            superadditive_net_ab=str(syn_ab),
+        ),
+        b3_3_resource_competition=dict(
+            scarce_wallet=min_n + P.EDIT + 1,
+            kept_sources=[o.payload['source'] for o in res_scarce['kept_orgs']],
+            plan_need=res_scarce['plan_need'],
+        ),
+        b3_4_cross_scope_method_synergy=dict(
+            wallet=209, keep_method=meth_on['policy']['keep_method'], v_abs=str(meth_on['v_abs']),
+        ),
+        b3_5_newborn_survivor_replacement=dict(
+            jo_rel=str(rep_jo['v_rel']), fu_rel=rep_fu['total_value'], diff='0',
+        ),
+    )
+
+    # 3. Stage B/C 3-arm benchmark + 5-axis certificate audit on (35, 135, 235) std & tight + nonrenewal parity.
+    old_tight = json.loads((ROOT / 'results/published/lifecore_renewal_tight_20261214.json').read_text(encoding='utf-8'))
+    old_std = json.loads((ROOT / 'results/published/lifecore_renewal_20261214.json').read_text(encoding='utf-8'))
+    old_ho = json.loads((ROOT / 'results/published/lifecore_renewal_heldout_20261214.json').read_text(encoding='utf-8'))
+    stage_a_doc = json.loads((ROOT / 'results/published/lifecore_continuation_stage_a_20261214.json').read_text(encoding='utf-8'))
+
+    parity_rows = []
+    old_tight_idx = {(r['seed'], r['mode']): r for r in old_tight['runs']}
+    for seed in (35, 135, 235):
+        for mode in ('never', 'cover'):
+            r_new = run(runtime, seed, mode, wallet=430, grant=190)
+            r_old = old_tight_idx[(seed, mode)]
+            for fld in ('counts', 'cost', 'realized_score', 'actions', 'stream', 'decision_gain'):
+                assert r_new[fld] == r_old[fld], (seed, mode, fld)
+            parity_rows.append(dict(
+                seed=seed, mode=mode, completed=r_new['counts']['completed'],
+                cost=r_new['cost'], realized_score=r_new['realized_score'], identical=True,
+            ))
+
+    cert_audit = dict(
+        calls=0, cert_hits=0, exact_value_hits=0, compiled_structure_hits=0,
+        trunc_hits=0,
+        value_changed=0, org_set_changed=0, action_changed=0, need_changed=0, cont_changed=0,
+        unlim_value_changed=0, unlim_org_set_changed=0, unlim_action_changed=0,
+        unlim_need_changed=0, unlim_cont_changed=0,
+    )
+    orig_solve = ub.solve_renewal_cut
+
+    def _audited_solve(*args, **kwargs):
+        res = orig_solve(*args, **kwargs)
+        cert_audit['calls'] += 1
+        if res.get('surv_cert_hits', 0) > 0:
+            cert_audit['cert_hits'] += int(res['surv_cert_hits'])
+            for od in res.get('other_decisions', []):
+                if od.get('hit_kind') == 'exact_value':
+                    cert_audit['exact_value_hits'] += 1
+                elif od.get('hit_kind') == 'compiled_structure':
+                    cert_audit['compiled_structure_hits'] += 1
+            if res.get('truncated_by_budget'):
+                cert_audit['trunc_hits'] += 1
+            inp_c = _sig(orig_solve).bind(*args, **kwargs)
+            inp_c.apply_defaults()
+            inp_c.arguments['meter'] = ComputeMeter(100000)
+            c_100k = orig_solve(*inp_c.args, **inp_c.kwargs)
+            inp_u = _sig(orig_solve).bind(*args, **kwargs)
+            inp_u.apply_defaults()
+            inp_u.arguments['active_surv_certs'] = {}
+            inp_u.arguments['meter'] = ComputeMeter(100000)
+            u_100k = orig_solve(*inp_u.args, **inp_u.kwargs)
+            cert_audit['unlim_value_changed'] += int(Fraction(c_100k['total_value']) != Fraction(u_100k['total_value']))
+            cert_audit['unlim_org_set_changed'] += int(
+                sorted(o.origin for o in c_100k['kept_orgs']) != sorted(o.origin for o in u_100k['kept_orgs'])
+            )
+            cert_audit['unlim_action_changed'] += int(
+                (c_100k['chosen_program'].action(), c_100k['form_choice'], tuple(c_100k['verify_sources']))
+                != (u_100k['chosen_program'].action(), u_100k['form_choice'], tuple(u_100k['verify_sources']))
+            )
+            cert_audit['unlim_need_changed'] += int(c_100k['plan_need'] != u_100k['plan_need'])
+            cert_audit['unlim_cont_changed'] += int(c_100k['branch_policy'] != u_100k['branch_policy'])
+            if not res.get('truncated_by_budget'):
+                cert_audit['value_changed'] += int(Fraction(res['total_value']) != Fraction(u_100k['total_value']))
+                cert_audit['org_set_changed'] += int(
+                    sorted(o.origin for o in res['kept_orgs']) != sorted(o.origin for o in u_100k['kept_orgs'])
+                )
+                cert_audit['action_changed'] += int(
+                    (res['chosen_program'].action(), res['form_choice'], tuple(res['verify_sources']))
+                    != (u_100k['chosen_program'].action(), u_100k['form_choice'], tuple(u_100k['verify_sources']))
+                )
+                cert_audit['need_changed'] += int(res['plan_need'] != u_100k['plan_need'])
+                cert_audit['cont_changed'] += int(res['branch_policy'] != u_100k['branch_policy'])
+        return res
+
+    modes_3 = ('renewal', 'renewal_once', 'renewal_direct')
+    dev_tight, heldout_tight, dev_std = [], [], []
+    for seed in (35, 135, 235):
+        for mode in modes_3:
+            if mode == 'renewal':
+                ub.solve_renewal_cut = _audited_solve
+            try:
+                rs = run(runtime, seed, mode, wallet=None, grant=360)
+                rt_run = run(runtime, seed, mode, wallet=430, grant=190)
+            finally:
+                ub.solve_renewal_cut = orig_solve
+            assert rt_run['counts']['original_duties'] == 6, (seed, mode, rt_run['counts'])
+            dev_std.append(rs)
+            dev_tight.append(rt_run)
+            print('stageBC dev', seed, mode, 'std_comp=', rs['counts']['completed'],
+                  'tight_comp=', rt_run['counts']['completed'], 'score=', round(rt_run['realized_score'], 2), flush=True)
+
+    assert cert_audit['cert_hits'] > 0 and cert_audit['compiled_structure_hits'] > 0
+    for k in (
+        'value_changed', 'org_set_changed', 'action_changed', 'need_changed', 'cont_changed',
+        'unlim_value_changed', 'unlim_org_set_changed', 'unlim_action_changed',
+        'unlim_need_changed', 'unlim_cont_changed',
+    ):
+        assert cert_audit[k] == 0, (k, cert_audit)
+
+    with TemporaryDirectory() as slice_dir:
+        sdir = Path(slice_dir)
+        sliced_paths = []
+        for src in SOURCES:
+            spec = HELDOUT_SLICES[src]
+            raw = (ROOT / spec['path']).read_bytes()
+            seg = raw[spec['start']:spec['end']]
+            assert sha256(seg).hexdigest() == spec['sha256']
+            out_p = sdir / f'{src}_heldout.bin'
+            out_p.write_bytes(seg)
+            sliced_paths.append(out_p)
+        for seed in HELDOUT_SEEDS:
+            for mode in modes_3:
+                rh = run(runtime, seed, mode, wallet=430, grant=190, corpus_paths=tuple(sliced_paths))
+                assert rh['counts']['original_duties'] == 6, (seed, mode, rh['counts'])
+                heldout_tight.append(rh)
+                print('stageBC heldout_tight', seed, mode, 'comp=', rh['counts']['completed'],
+                      'score=', round(rh['realized_score'], 2), flush=True)
+
+    all_runs = dev_std + dev_tight + heldout_tight
+    total_refused_wallet = sum(r['program_audit'].get('late_refused_wallet', 0) for r in all_runs)
+    total_rejected_after_fee = sum(r['program_audit'].get('p1_rejected_after_fee', 0) for r in all_runs)
+    assert total_refused_wallet == 0 and total_rejected_after_fee == 0
+
+    baseline_44c14f59 = dict(
+        dev_tight=_aggregate_stage_a([r for r in old_tight['runs'] if r['mode'] in modes_3]),
+        heldout_tight=_aggregate_stage_a([r for r in old_ho['heldout_tight_runs'] if r['mode'] in modes_3]),
+        dev_standard=_aggregate_stage_a([r for r in old_std['runs'] if r['mode'] in modes_3]),
+    )
+    return dict(
+        oracle_v219_parity=oracle_v219_parity,
+        b2_and_b3_witnesses=b2_and_b3_witnesses,
+        certificate_five_axis_audit=cert_audit,
+        nonrenewal_tight_parity=parity_rows,
+        invariants=dict(
+            late_refused_wallet=total_refused_wallet,
+            p1_rejected_after_fee=total_rejected_after_fee,
+            all_tight_original_duties_6=True,
+        ),
+        summary=dict(
+            stage_bc=dict(
+                dev_tight=_aggregate_stage_a(dev_tight),
+                heldout_tight=_aggregate_stage_a(heldout_tight),
+                dev_standard=_aggregate_stage_a(dev_std),
+            ),
+            stage_a=stage_a_doc['summary']['stage_a'],
+            baseline_44c14f59=baseline_44c14f59,
+        ),
+        dev_tight_runs=dev_tight,
+        heldout_tight_runs=heldout_tight,
+        dev_standard_runs=dev_std,
+    )
+
+
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('output', type=Path)
@@ -989,6 +1378,7 @@ def main():
     group.add_argument('--renewal',action='store_true',help='unified residual continuation renewal 7-arm benchmark')
     group.add_argument('--renewal-heldout',action='store_true',help='frozen held-out corpus & world-regime adaptation benchmark')
     group.add_argument('--continuation-stage-a',action='store_true',help='Stage A funded continuation regression & Astra parity audit')
+    group.add_argument('--continuation-stage-bc',action='store_true',help='Stage B/C joint continuation, exact oracle, and 5-axis certificate audit')
     args = cli.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -1000,17 +1390,27 @@ def main():
                  Path(__file__).with_name('future_use.py'), EN_CORPUS, ZH_CORPUS,
                  Path(__file__).with_name('metered_material.py'),
                  Path(__file__).with_name('generative_closure.py')]
-        if args.continuation_stage_a:
+        if args.continuation_stage_a or args.continuation_stage_bc:
             files.extend([
                 ROOT / 'tests/test_lifecore_future_use.py',
                 ROOT / 'lean/CGBAxioms/reviews/LifecoreFutureUse.lean',
             ])
+        if args.continuation_stage_bc:
+            files.append(Path(__file__).with_name('joint_public_oracle.py'))
         file_hashes = {str(p.relative_to(ROOT).as_posix()): sha256(p.read_bytes()).hexdigest() for p in files}
         if args.continuation_stage_a:
             stage_a = _run_stage_a_suite(runtime)
             result = dict(
                 contract='Stage A funded continuation survives paid refinement (18 tight + 9 standard)',
                 caps=[3, 1, 3], block=8, reward=4, priors=PRIORS, files=file_hashes, **stage_a,
+            )
+            args.output.write_text(json.dumps(result, allow_nan=False, separators=(',', ':')) + '\n', encoding='utf-8')
+            return
+        if args.continuation_stage_bc:
+            stage_bc = _run_stage_bc_suite(runtime)
+            result = dict(
+                contract='Stage B/C joint public continuation, exact oracle/V21.9 parity, 6 counterexamples, and 5-axis structure certificate audit',
+                caps=[3, 1, 3], block=8, reward=4, priors=PRIORS, files=file_hashes, **stage_bc,
             )
             args.output.write_text(json.dumps(result, allow_nan=False, separators=(',', ':')) + '\n', encoding='utf-8')
             return

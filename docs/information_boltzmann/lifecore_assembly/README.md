@@ -641,6 +641,8 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/co
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/renewal.json --renewal
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/renewal-tight.json --renewal --wallet 430 --grant 190
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/renewal-heldout.json --renewal-heldout
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-a.json --continuation-stage-a
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-bc.json --continuation-stage-bc
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
 python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py tests/test_lifecore_future_use.py $tests
 Set-Location -LiteralPath lean/CGBAxioms

@@ -1904,6 +1904,7 @@ def unified_body_type(root):
                 if o.domain['proposal']['eq'] == f['proposal'] and o.domain['direction']['eq'] == f['direction']
             }
             verify_skipped = 0
+            verified_score_keys = {}
             pending_ver = [
                 s for s in sorted(ver_sources)
                 if s in orgs_cur_kept and 'scores' not in orgs_cur_kept[s].payload
@@ -1924,6 +1925,7 @@ def unified_body_type(root):
                 indexes = [i for i, (s, n, _) in enumerate(rows) if s == src_v and n <= o.payload['span']]
                 f['checked'].append([o.origin, indexes, fee, curve[0], math.fsum(curve)])
                 scores_list = prefix_scores(curve)
+                verified_score_keys[src_v] = pack([str(Fraction(sc_v)) for sc_v in scores_list])
                 o.payload = dict(role='use_case', source=src_v, span=o.payload['span'], scores=scores_list)
                 self.material.publish(o)
                 if all(item.get('origin') != o.origin for item in settled_samples):
@@ -1962,8 +1964,25 @@ def unified_body_type(root):
                         kept_after_revoke.append(o)
                 kept_orgs = kept_after_revoke
 
-            # Public branch choice within the certified program menu `avail_exec` (no post-solve re-squeezing).
-            best = max(avail_exec, key=lambda p: p.value(known))
+            # Execute solved joint public branch policy (`branch_policy`) without reverting to immediate greedy!
+            branch_recertified = False
+            bp = plan.get('branch_policy') or {}
+            if bp.get('mode') == 'verified_branches' and len(pending_ver) == 1 and verify_skipped == 0:
+                v_key = verified_score_keys.get(pending_ver[0])
+                entry = bp.get('by_scores', {}).get(v_key) if v_key is not None else None
+                if entry is not None and int(entry['action_idx']) in plan['avail_idx']:
+                    best = menu[int(entry['action_idx'])]
+                else:
+                    f_bonus = bp.get('future_bonus_by_idx', {})
+                    best = max(
+                        avail_exec,
+                        key=lambda p: (p.value(known) / price) + Fraction(f_bonus.get(str(menu.index(p)), '0')),
+                    )
+                    branch_recertified = True
+            elif bp.get('mode') == 'deterministic' and bp.get('chosen_idx') in plan['avail_idx']:
+                best = menu[int(bp['chosen_idx'])]
+            else:
+                best = max(avail_exec, key=lambda p: p.value(known))
             best_idx = menu.index(best)
             work_reserve = int(work_by_idx[str(best_idx)])
             assert best.need + work_reserve <= int(self.state()[0]['wallet'])
@@ -2013,6 +2032,8 @@ def unified_body_type(root):
                 revoked_after_use_count=len(f['revoked_after_use']),
                 surv_cert_hits=plan['surv_cert_hits'],
                 pruned_forms=plan['pruned_forms'],
+                prune_counts=plan.get('prune_counts', {}),
+                branch_recertified=branch_recertified,
                 emp_support=plan['emp_support'],
                 emp_means=plan['emp_means'],
                 explore=plan['explore'],
@@ -2041,6 +2062,7 @@ def unified_body_type(root):
                     avail_idx=list(plan['avail_idx']),
                     work_by_idx=dict(work_by_idx),
                     branch_actions=list(plan['branch_actions']),
+                    branch_policy=dict(bp),
                 ),
             )
 

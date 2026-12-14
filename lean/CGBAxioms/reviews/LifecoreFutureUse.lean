@@ -487,4 +487,108 @@ theorem reveal_gate_reason_invariant {R : Type*}
   refine ⟨rfl, ?_⟩
   simp [allowLateGate]
 
+/-! ### Stage B & Stage C: Joint Public Continuation, Non-Additivity, and Structure Certificates
+
+Runtime entry points:
+- `scripts/witness/lifecore_kernel/joint_public_oracle.py` (`solve_joint_oracle`, `export_to_v219_contract_graph`)
+- `scripts/witness/lifecore_kernel/future_use.py` (`solve_renewal_cut`, `_solve_joint_renewal_exact`,
+  `_compile_scope_structure`, `_eval_compiled_structure`)
+- `scripts/witness/lifecore_kernel/unified_body.py` (`_select_renewal`, `branch_policy` execution)
+- `tests/test_lifecore_future_use.py` (`test_stageBC_b2_*`, `test_stageBC_b3_*`, `test_stageBC_c1_c3_*`)
+-/
+
+/-- B2 (`solve_renewal_cut` joint `imm + fut` vs myopic immediate `p_br`):
+    Whenever action `A` beats `B` immediately (`immA > immB`) yet `B` attains strictly higher
+    two-step joint value (`immB + futB > immA + futA`), myopic greedy choice is strictly suboptimal.
+    Includes the canonical witness `(immA=10, futA=0, immB=8, futB=5)`. -/
+theorem greedy_immediate_suboptimal
+    (immA futA immB futB : ℝ)
+    (hImm : immB < immA)
+    (hJoint : immA + futA < immB + futB) :
+    max immA immB = immA ∧
+    max (immA + futA) (immB + futB) = immB + futB ∧
+    immA + futA < max (immA + futA) (immB + futB) := by
+  refine ⟨max_eq_left (le_of_lt hImm), max_eq_right (le_of_lt hJoint), ?_⟩
+  rw [max_eq_right (le_of_lt hJoint)]
+  exact hJoint
+
+theorem greedy_immediate_suboptimal_witness :
+    max (10 : ℝ) 8 = 10 ∧
+    max ((10 : ℝ) + 0) (8 + 5) = 13 ∧
+    (10 : ℝ) + 0 < max ((10 : ℝ) + 0) (8 + 5) := by
+  have h := greedy_immediate_suboptimal 10 0 8 5 (by norm_num) (by norm_num)
+  norm_num at h ⊢
+
+/-- B3 (Decoupled additivity condition): When two finite nonempty option families `S₁, S₂`
+    have no shared budget or mutual exclusion coupling and additive payoff `f₁ a + f₂ b`,
+    joint maximization over the product `S₁ ×ˢ S₂` decomposes into the exact sum of per-scope
+    maxima. Maps to `future_use.py` `_coupled_other_surplus` when `eff_h_other ≥ base_h` and
+    unconstrained joint states in `joint_public_oracle.py`. -/
+theorem joint_bellman_decoupled_additive {α β : Type*}
+    (S₁ : Finset α) (S₂ : Finset β)
+    (h₁ : S₁.Nonempty) (h₂ : S₂.Nonempty)
+    (f₁ : α → ℝ) (f₂ : β → ℝ) :
+    (S₁ ×ˢ S₂).sup' (h₁.product h₂) (fun p => f₁ p.1 + f₂ p.2) =
+      S₁.sup' h₁ f₁ + S₂.sup' h₂ f₂ := by
+  apply le_antisymm
+  · refine Finset.sup'_le _ _ ?_
+    intro p hp
+    rcases Finset.mem_product.mp hp with ⟨hp1, hp2⟩
+    exact add_le_add (Finset.le_sup' f₁ hp1) (Finset.le_sup' f₂ hp2)
+  · obtain ⟨a, ha, hfa⟩ := Finset.exists_mem_eq_sup' h₁ f₁
+    obtain ⟨b, hb, hfb⟩ := Finset.exists_mem_eq_sup' h₂ f₂
+    rw [hfa, hfb]
+    have hab : (a, b) ∈ S₁ ×ˢ S₂ := Finset.mem_product.mpr ⟨ha, hb⟩
+    exact Finset.le_sup' (fun p : α × β => f₁ p.1 + f₂ p.2) hab
+
+/-- B3 (Coupled non-additivity witnesses): Once organizations share a task (redundancy),
+    a scarce wallet (resource competition), or a joint activation threshold (complementarity /
+    stepping-stone cost unlocking), joint value violates additivity in both directions:
+    strict subadditivity (`V({A,B}) < V({A}) + V({B})`) and strict superadditivity
+    (`V({A,B}) > V({A}) + V({B})`). Maps to `test_stageBC_b3_five_nonadditivity_counterexamples`. -/
+theorem joint_bellman_coupled_nonadditive :
+    -- (1) Redundancy (subadditive): two orgs serving the same single-completion task
+    (max (10 : ℝ) 10 < 10 + 10) ∧
+    -- (2) Shared scarce wallet W=1 (subadditive): cannot retain both rent-1 orgs simultaneously
+    (max (6 : ℝ) 5 < 6 + 5) ∧
+    -- (3) Complementarity / threshold synergy (superadditive): p_syn = max(0, 8a + 8b - 12)
+    (max (0 : ℝ) (8 * 1 + 8 * 0 - 12) + max (0 : ℝ) (8 * 0 + 8 * 1 - 12) <
+      max (0 : ℝ) (8 * 1 + 8 * 1 - 12)) := by
+  norm_num
+
+/-- C1 (Formalization of Astra Issue #3 & Stage C1): Preserving local `argmax` across a belief
+    shift (`val1 true > val1 false ∧ val2 true > val2 false`) does NOT imply value invariance
+    (`val1 true = val2 true`), and reusing the stale scalar value `val1 true` can flip a joint
+    multi-scope comparison against a competing option `c`. -/
+theorem argmax_invariant_not_value_invariant :
+    ∃ (val1 val2 : Bool → ℝ) (c : ℝ),
+      (val1 false < val1 true) ∧
+      (val2 false < val2 true) ∧
+      (val1 true ≠ val2 true) ∧
+      (c < val1 true) ∧
+      (val2 true < c) := by
+  refine ⟨fun b => if b then 10 else 2, fun b => if b then 6 else 2, 8, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    norm_num
+
+/-- C1 / C2 / C3 (Structure-certificate exact re-evaluation):
+    Given a topological transition compiler `compile : Spec → Topo` invariant across mutable belief
+    parameters `θ` (`pred_rows` weights, `pred_wide`, `p_match`, `eff_h`), evaluating a finite-horizon
+    Bellman operator `evalBellman` on the cached compiled topology at shifted belief `θ'` equals
+    cold compilation and evaluation at `θ'` identically for every horizon `h : ℕ`.
+    Maps directly to `_compile_scope_structure` / `_eval_compiled_structure` in `future_use.py`. -/
+def evalBellmanRec {Topo Belief : Type*}
+    (step : Topo → Belief → ℝ → ℝ) (t : Topo) (θ : Belief) : ℕ → ℝ
+  | 0 => 0
+  | h + 1 => step t θ (evalBellmanRec step t θ h)
+
+theorem structure_cert_exact_reeval {Spec Topo Belief : Type*}
+    (compile : Spec → Topo)
+    (step : Topo → Belief → ℝ → ℝ)
+    (s₁ s₂ : Spec)
+    (hTopo : compile s₁ = compile s₂)
+    (θ' : Belief) (h : ℕ) :
+    evalBellmanRec step (compile s₁) θ' h =
+      evalBellmanRec step (compile s₂) θ' h := by
+  rw [hTopo]
+
 end MengLi.FutureUse

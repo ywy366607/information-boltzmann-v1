@@ -1,6 +1,7 @@
 """Tests on the same paid body. The numerical checks do not grant capability credit."""
 from fractions import Fraction as F
 from itertools import product
+from inspect import signature as _signature
 import json
 import math
 from pathlib import Path
@@ -11,12 +12,15 @@ import sys
 import numpy as np
 import pytest
 
+from scripts.witness.lifecore_kernel import future_use_study as fs
+from scripts.witness.lifecore_kernel import joint_public_oracle as jo
+from scripts.witness.lifecore_kernel import unified_body as ub
 from scripts.witness.lifecore_kernel.future_use import (
     FORMATION, Program, case_score, compile_coverage_witness, coverage_signature,
     distribution, empirical_postuse_distribution, enumerate_public_renewal_dp, envelope,
     exposure_slices, folded_wait_value, formation_choice, formation_region,
     meta_check_worthwhile, meta_should_condense, omission_bound, prefix_scores,
-    public_programs, region_accepts, scope_residual_value, score_curve,
+    public_programs, region_accepts, replay_fee, scope_residual_value, score_curve,
     solve_renewal_cut, verify_coverage_witness,
 )
 from scripts.witness.lifecore_kernel.future_use_study import audit_v219_dp_oracle, same_cut, schedule, SOURCES
@@ -1249,4 +1253,685 @@ def test_stageA_signed_program_survives_crash_and_duplicate_reveal(runtime, tmp_
     finally:
         b.close()
         p.c.close()
+
+
+def test_stageBC_b2_runtime_executes_joint_two_step_over_immediate_greedy(runtime, tmp_path):
+    """B2: joint H>=2 solver and live runtime sacrifice greedy step-1 edge for step-2 formation gain."""
+    Body, Port, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor, cap_limit = F(1, 256), F(4), P.SAFE, P.CAP
+
+    rows_b2 = distribution([['zh_prose', 16, 51], ['en_reader', 16, 49]])
+    menu_b2 = public_programs(P, rows_b2, F(1, 2), dim, True, price, reward, floor)
+    emp_b2 = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((F(1), (F(3), F(3), F(3)), 16),),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((F(1), (F(0), F(0), F(0)), 16),),
+    }
+    sup_b2 = {k: 4 for k in emp_b2}
+    np_b2 = ((F(1), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows_b2), 500)),)
+    settled_b2 = [
+        dict(origin=f'en{k}', proposal='en_reader', direction=d, source='en_reader', span=16, scores=['3', '3', '3'], prob='1')
+        for d in ('d0_pos', 'd0_neg') for k in range(4)
+    ] + [
+        dict(origin=f'zh{k}', proposal='en_reader', direction=d, source='zh_prose', span=16, scores=['0', '0', '0'], prob='1')
+        for d in ('d0_pos', 'd0_neg') for k in range(4)
+    ]
+    sc_b2 = {'["en_reader","d0_pos"]': 20, '["en_reader","d0_neg"]': 20}
+
+    # H=1 selects myopic step-1 greedy Action A (`zh_prose`, width 8, skip).
+    jo_h1 = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200,
+        orgs=(), proposal=('en_reader', 'd0_pos', True), rows=rows_b2,
+        wide_permille=500, emp_dists=emp_b2, support_counts=sup_b2,
+        next_proposals=np_b2, horizon=1, revoke_after_use=False, allow_formation=True,
+    )
+    fu_h1 = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_b2, wallet=500,
+        floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_b2,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=[], active_method_org=None, active_surv_certs={},
+        scope_counts=sc_b2, settled_samples=settled_b2, explore_spent=0, censor_streaks={},
+        public_seed_tag='b2_h1', use_method=False, revoke_after_use=False,
+        allow_fold=False, horizon=1, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000), oracle_emp_dists=emp_b2,
+        oracle_support_counts=sup_b2, oracle_next_proposals=np_b2,
+        grant_next=200, cap_limit=cap_limit, exact_joint=True,
+    )
+    assert jo_h1['v_rel'] == F(fu_h1['total_value'])
+    assert jo_h1['policy']['stage2_policy']['det'][0] == 'skip'
+    assert jo_h1['policy']['stage2_policy']['det'][2][0] == 'zh_prose'
+    assert fu_h1['form_choice'] == 'skip'
+    assert fu_h1['chosen_program'].action()[0] == 'zh_prose'
+
+    # H=2 (exact) and H=16 (runtime folded solver) BOTH sacrifice greedy Action A for joint Action B (`en_reader`, later).
+    jo_h2 = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200,
+        orgs=(), proposal=('en_reader', 'd0_pos', True), rows=rows_b2,
+        wide_permille=500, emp_dists=emp_b2, support_counts=sup_b2,
+        next_proposals=np_b2, horizon=2, revoke_after_use=False, allow_formation=True,
+    )
+    fu_h2 = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_b2, wallet=500,
+        floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_b2,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=[], active_method_org=None, active_surv_certs={},
+        scope_counts=sc_b2, settled_samples=settled_b2, explore_spent=0, censor_streaks={},
+        public_seed_tag='b2_h2', use_method=False, revoke_after_use=False,
+        allow_fold=False, horizon=2, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000), oracle_emp_dists=emp_b2,
+        oracle_support_counts=sup_b2, oracle_next_proposals=np_b2,
+        grant_next=200, cap_limit=cap_limit, exact_joint=True,
+    )
+    fu_rt = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_b2, wallet=500,
+        floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_b2,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=[], active_method_org=None, active_surv_certs={},
+        scope_counts=sc_b2, settled_samples=settled_b2, explore_spent=0, censor_streaks={},
+        public_seed_tag='b2_rt', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert jo_h2['v_rel'] == F(fu_h2['total_value'])
+    assert jo_h2['policy']['stage2_policy']['det'][0] == 'later'
+    assert jo_h2['policy']['stage2_policy']['det'][2][0] == 'en_reader'
+    assert fu_h2['form_choice'] == 'later' and fu_h2['chosen_program'].action()[0] == 'en_reader'
+    assert fu_rt['form_choice'] == 'later' and fu_rt['chosen_program'].action()[0] == 'en_reader'
+
+    # End-to-end UnifiedLifecoreBody verification: `never` picks greedy `zh_prose`, `renewal` executes `en_reader` via branch_policy.
+    choices = {}
+    for arm in ('never', 'renewal'):
+        d = tmp_path / f'b2_{arm}'
+        d.mkdir()
+        b, p = Body(d / 'body'), Port(d / 'port')
+        try:
+            p.register(SOURCES[0], EN_CORPUS)
+            p.register(SOURCES[1], ZH_CORPUS)
+            b.init('unified_full', 'factored', wallet=900, policy='retain')
+            p.world_cap(3)
+            # One warm-up real experience so the body has a live parameter-edit candidate (`editable=True`).
+            t0 = b.issue(SOURCES[0], 8)
+            b.dispatch(p, t0)
+            assert b.commit(p, t0)
+            prior_detail = dict(
+                settled_postuse=settled_b2,
+                censor_streaks={},
+                surv_certs={},
+                scope_counts=sc_b2,
+                explore_spent=0,
+            )
+            b.c.execute(
+                'INSERT INTO future_receipt(seed, detail) VALUES (?, ?)',
+                (0, json.dumps(prior_detail)),
+            )
+            b.c.commit()
+            t = b.issue(SOURCES[0], 8)
+            b.open_future(t, [['zh_prose', 16, 51], ['en_reader', 16, 49]], reuse=arm)
+            b.dispatch(p, t)
+            assert b.commit(p, t)
+            f_now = b.future()
+            choices[arm] = (
+                f_now['early'],
+                f_now.get('formation', {}).get('choice'),
+                f_now.get('program', {}).get('verify_policy', {}).get('branch_policy'),
+            )
+            reconcile_v6(b, P, init_wallet=900)
+        finally:
+            b.close()
+            p.c.close()
+    assert choices['never'][0] == 'zh_prose'
+    assert choices['renewal'][0] == 'en_reader'
+    assert choices['renewal'][1] in ('now', 'later')
+    assert choices['renewal'][2] is not None
+
+
+def test_stageBC_b3_five_nonadditivity_counterexamples(runtime):
+    """B3: verify all 5 organization-interaction non-additivity counterexamples against exact joint truth."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor, cap_limit = F(1, 256), F(4), P.SAFE, P.CAP
+
+    def _case(prop, dir_lbl, src, scores):
+        ori = f'future:case:{prop}:{dir_lbl}:{src}'
+        return SimpleNamespace(
+            origin=ori,
+            org_id=ori,
+            domain={'proposal': {'eq': prop}, 'direction': {'eq': dir_lbl}},
+            payload={'source': src, 'span': 16, 'scores': [str(x) for x in scores]},
+        )
+
+    # 1. Redundancy: two overlapping quotient orgs at H=1 (`V(AB) = 126 < V(A) + V(B) = 252`, drops 2nd).
+    rows_r = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu_r = public_programs(P, rows_r, F(1, 2), dim, True, price, reward, floor)
+    emp_r = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((F(1), (F(1), F(1), F(1)), 16),),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((F(1), (F(1), F(1), F(1)), 16),),
+    }
+    sup_r = {k: 4 for k in emp_r}
+    np_r = ((F(1), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows_r), 500)),)
+    orgs_r = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'quotient', 16, (F(1),) * 3, (F(1),) * 3, 0),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, (F(1),) * 3, (F(1),) * 3, 0),
+    )
+    cases_r = [_case('en_reader', 'd0_pos', 'en_reader', (1, 1, 1)), _case('en_reader', 'd0_pos', 'zh_prose', (1, 1, 1))]
+    v_a = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=250, grant_next=0, orgs=(orgs_r[0],),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_r, support_counts=sup_r, next_proposals=np_r, horizon=1, allow_formation=False,
+    )
+    v_b = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=250, grant_next=0, orgs=(orgs_r[1],),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_r, support_counts=sup_r, next_proposals=np_r, horizon=1, allow_formation=False,
+    )
+    v_ab = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=250, grant_next=0, orgs=orgs_r,
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_r, support_counts=sup_r, next_proposals=np_r, horizon=1, allow_formation=False,
+    )
+    fu_r = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_r, wallet=250,
+        floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_r,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=cases_r, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples={}, explore_spent=0, censor_streaks={},
+        public_seed_tag='b3_1', use_method=False, revoke_after_use=False,
+        allow_fold=False, horizon=1, max_visits=3, recent_grant_headroom=0,
+        meter=ComputeMeter(100000), oracle_emp_dists=emp_r,
+        oracle_support_counts=sup_r, oracle_next_proposals=np_r,
+        grant_next=0, cap_limit=cap_limit, exact_joint=True,
+    )
+    assert v_a['v_rel'] == F(126) and v_b['v_rel'] == F(126)
+    assert v_ab['v_rel'] == F(126) < v_a['v_rel'] + v_b['v_rel']
+    assert F(fu_r['total_value']) == v_ab['v_rel'] and len(fu_r['kept_orgs']) == 1
+
+    # 2a. Complementarity in H=2 public_programs (keeps BOTH singletons because V(AB) > max(V(A), V(B)), yet V(AB) != V(A)+V(B)).
+    emp_c = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((F(1), (F(2), F(2), F(2)), 16),),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((F(1), (F(2), F(2), F(2)), 16),),
+    }
+    orgs_c = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'quotient', 16, (F(2),) * 3, (F(2),) * 3, 0),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, (F(2),) * 3, (F(2),) * 3, 0),
+    )
+    cases_c = [_case('en_reader', 'd0_pos', 'en_reader', (2, 2, 2)), _case('en_reader', 'd0_pos', 'zh_prose', (2, 2, 2))]
+    vc_a = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=(orgs_c[0],),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=2, allow_formation=False,
+    )
+    vc_b = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=(orgs_c[1],),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=2, allow_formation=False,
+    )
+    vc_ab = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=orgs_c,
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=2, allow_formation=False,
+    )
+    fu_c = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_r, wallet=500,
+        floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_r,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=cases_c, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples={}, explore_spent=0, censor_streaks={},
+        public_seed_tag='b3_2', use_method=False, revoke_after_use=False,
+        allow_fold=False, horizon=2, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000), oracle_emp_dists=emp_c,
+        oracle_support_counts=sup_r, oracle_next_proposals=np_r,
+        grant_next=200, cap_limit=cap_limit, exact_joint=True,
+    )
+    vc_ab_af = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=orgs_c,
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=2, allow_formation=True,
+    )
+    assert vc_ab['v_rel'] == F(507) > vc_a['v_rel'] == F(381)
+    assert vc_ab['v_rel'] != vc_a['v_rel'] + vc_b['v_rel']
+    assert F(fu_c['total_value']) == vc_ab_af['v_rel'] == F(763, 2) and len(fu_c['kept_orgs']) == 2
+    # 2b. Strict superadditivity (`V(AB) > V(A) + V(B)`): coupled 2-source threshold program.
+    p_hold = Program('', 0, False, 16, F(0), (F(0), F(0)))
+    p_syn = Program('en_reader', 16, True, 208, F(-12, 256), (F(8, 256), F(8, 256)))
+    st_a = (('en_reader', 'quotient', 16, (F(1),) * 3, (F(1),) * 3, 0),)
+    st_b = (('zh_prose', 'quotient', 16, (F(1),) * 3, (F(1),) * 3, 0),)
+    emp_local = {k[2]: v for k, v in emp_r.items()}
+    v_sa = -F(1) + scope_residual_value(st_a, 4, 3, F(1), rows_r, [p_hold, p_syn], F(1, 2), price, 0, 500, emp_local, 4, ComputeMeter(10000))
+    v_sb = -F(1) + scope_residual_value(st_b, 4, 3, F(1), rows_r, [p_hold, p_syn], F(1, 2), price, 0, 500, emp_local, 4, ComputeMeter(10000))
+    v_sab = -F(2) + scope_residual_value(st_a + st_b, 4, 3, F(1), rows_r, [p_hold, p_syn], F(1, 2), price, 0, 500, emp_local, 4, ComputeMeter(10000))
+    assert v_sa < 0 and v_sb < 0 and v_sab == F(3, 2) > max(F(0), v_sa) + max(F(0), v_sb)
+
+    # 3. Resource competition across scopes on scarce shared wallet (`min_need + 1 + comparison` fits ONLY 1 scope).
+    settled_comp = [
+        dict(origin='o1', proposal='en_reader', direction='d0_neg', source='en_reader', span=16, scores=['4', '4', '4'], prob='1'),
+        dict(origin='o2', proposal='zh_prose', direction='d0_neg', source='zh_prose', span=16, scores=['2', '2', '2'], prob='1'),
+    ]
+    comp_cases = [_case('en_reader', 'd0_neg', 'en_reader', (4, 4, 4)), _case('zh_prose', 'd0_neg', 'zh_prose', (2, 2, 2))]
+    # Rich wallet retains both; scarce wallet (min_need + comparison + 1) can only fund one + minimal action!
+    min_n = min(p.need for p in menu_r)
+    fu_rich = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_r, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows_r,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=comp_cases, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=settled_comp, explore_spent=0, censor_streaks={},
+        public_seed_tag='b3_3_rich', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    fu_scarce = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_r, wallet=min_n + P.EDIT + 1,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows_r,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=comp_cases, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=settled_comp, explore_spent=0, censor_streaks={},
+        public_seed_tag='b3_3_scarce', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert len(fu_rich['kept_orgs']) == 2
+    assert len(fu_scarce['kept_orgs']) == 1
+    assert fu_scarce['kept_orgs'][0].payload['source'] == 'en_reader'
+    assert fu_scarce['plan_need'] <= min_n + P.EDIT + 1
+
+    # 4. Cross-scope cost-saving synergy (`method_org` unlocks completing action via solve-cash savings).
+    syn_no_m = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=209, grant_next=0, orgs=(),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=1,
+        method_active=False, allow_formation=False,
+    )
+    syn_penalty_no_m = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=209, grant_next=0, orgs=(),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_c, support_counts=sup_r, next_proposals=np_r, horizon=1,
+        method_active=True, method_solve_save=0, method_extra_cost_without=15, allow_formation=False,
+    )
+    assert syn_penalty_no_m['policy']['keep_method'] is True
+    assert syn_penalty_no_m['v_abs'] == syn_no_m['v_abs'] - F(1)  # keeping method pays 1 rent to unlock 207-need action
+
+    # 5. Newborn vs survivor replacement conflict (`en_reader` modest survivor replaced by newborn on one merged state).
+    emp_new = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((F(1), (F(3), F(3), F(3)), 16),),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((F(1), (F(0), F(0), F(0)), 16),),
+    }
+    raw_modest = (F(1, 2),) * 3
+    cal_modest = jo._cal_for_scope(raw_modest, emp_new[('en_reader', 'd0_pos', 'en_reader')], 4)
+    surv_modest = jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'quotient', 16, raw_modest, cal_modest, 0)
+    case_modest = [_case('en_reader', 'd0_pos', 'en_reader', ('1/2', '1/2', '1/2'))]
+    r_rep_jo = jo.solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward, floor=floor,
+        comparison=0, cap_limit=cap_limit, wallet=500, grant_next=200, orgs=(surv_modest,),
+        proposal=('en_reader', 'd0_pos', True), rows=rows_r, wide_permille=500,
+        emp_dists=emp_new, support_counts=sup_r, next_proposals=np_r, horizon=2,
+        revoke_after_use=False, allow_formation=True,
+    )
+    r_rep_fu = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_r, wallet=500,
+        floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_r,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=case_modest, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=[], explore_spent=0, censor_streaks={},
+        public_seed_tag='b3_5', use_method=False, revoke_after_use=False,
+        allow_fold=False, horizon=2, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000), oracle_emp_dists=emp_new,
+        oracle_support_counts=sup_r, oracle_next_proposals=np_r,
+        grant_next=200, cap_limit=cap_limit, exact_joint=True,
+    )
+    assert r_rep_jo['v_rel'] == F(r_rep_fu['total_value'])
+    assert F(r_rep_jo['v_abs']) == F(r_rep_fu['v_abs'])
+
+
+def test_stageBC_b4_independent_oracle_and_v219_exact_parity(runtime):
+    """B4: H=1..3 x revoke=False/True exact Fraction(0) parity across solve_joint_oracle, V21.9 DP, and solve_renewal_cut."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    mod = jo._load_v219_contract_module()
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor, cap_limit = F(1, 256), F(4), P.SAFE, P.CAP
+    wallet, grant_next, wide_permille = P.SAFE + 120, 40, 500
+    # Need wallet large enough so completing actions are affordable (min completing need=207).
+    wallet = P.SAFE + 240
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(wide_permille, 1000), dim, True, price, reward, floor)
+    emp_dists = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((F(1, 2), (F(40), F(40), F(40)), 16), (F(1, 2), (F(-20), F(-20), F(-20)), 16)),
+        ('en_reader', 'd0_pos', 'zh_prose'): ((F(3, 4), (F(50), F(50), F(50)), 16), (F(1, 4), (F(-10), F(-10), F(-10)), 16)),
+        ('zh_prose', 'd0_pos', 'en_reader'): ((F(1, 2), (F(40), F(40), F(40)), 16), (F(1, 2), (F(-20), F(-20), F(-20)), 16)),
+    }
+    support_counts = {k: 4 for k in emp_dists}
+    rows_p1 = distribution([['en_reader', 16, 1]])
+    next_proposals = (
+        (F(1, 2), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows), wide_permille)),
+        (F(1, 2), ('zh_prose', 'd0_pos', True, tuple(tuple(r) for r in rows_p1), wide_permille)),
+    )
+    rec_pay = {'source': 'en_reader', 'span': 16, 'size': 16, 'tickets': [[1, 16]]}
+    rec_vfee = replay_fee(rec_pay, unit)
+    raw_b = (F(50), F(50), F(50))
+    cal_b = jo._cal_for_scope(raw_b, emp_dists[('en_reader', 'd0_pos', 'zh_prose')], 4)
+    orgs = (
+        jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'recipe', 16, (), (), rec_vfee),
+        jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, raw_b, cal_b, 0),
+    )
+    active_cases = [
+        SimpleNamespace(
+            org_id='future:case:en_reader:d0_pos:en_reader',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload=rec_pay,
+        ),
+        SimpleNamespace(
+            org_id='future:case:en_reader:d0_pos:zh_prose',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'zh_prose', 'span': 16, 'scores': ['50', '50', '50']},
+        ),
+    ]
+
+    for h in (1, 2, 3):
+        for rev in (False, True):
+            res_jo = jo.solve_joint_oracle(
+                P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                floor=floor, comparison=0, cap_limit=cap_limit, wallet=wallet,
+                grant_next=grant_next, orgs=orgs, proposal=('en_reader', 'd0_pos', True), rows=rows,
+                wide_permille=wide_permille, emp_dists=emp_dists,
+                support_counts=support_counts, next_proposals=next_proposals,
+                horizon=h, revoke_after_use=rev, allow_formation=True,
+            )
+            res_fu = solve_renewal_cut(
+                P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=wallet,
+                floor=floor, comparison=0, price=price, reward=reward, unit=unit,
+                current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+                wide_permille=wide_permille, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+                active_cases=active_cases, active_method_org=None, active_surv_certs={},
+                scope_counts={}, settled_samples={}, explore_spent=0, censor_streaks={},
+                public_seed_tag=f'b4_{h}_{rev}', use_method=False, revoke_after_use=rev,
+                allow_fold=False, horizon=h, max_visits=3, recent_grant_headroom=0,
+                meter=ComputeMeter(100000), oracle_emp_dists=emp_dists,
+                oracle_support_counts=support_counts, oracle_next_proposals=next_proposals,
+                grant_next=grant_next, cap_limit=cap_limit, exact_joint=True,
+            )
+            g = jo.export_to_v219_contract_graph(
+                P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                floor=floor, cap_limit=cap_limit, wallet=wallet,
+                grant_next=grant_next, orgs=orgs, proposal=('en_reader', 'd0_pos', True), rows=rows,
+                wide_permille=wide_permille, emp_dists=emp_dists,
+                support_counts=support_counts, next_proposals=next_proposals,
+                horizon=h, revoke_after_use=rev, allow_formation=True,
+            )
+            assert res_jo['v_abs'] == g['value']
+            assert res_jo['v_abs'] == F(res_fu['v_abs'])
+            assert res_jo['v_rel'] == F(res_fu['total_value'])
+            if h == 3:
+                assert res_jo['v_rel'] > 0
+
+
+def test_stageBC_b5_four_way_pruning_and_partial_meter_preserves_best(runtime):
+    """B5: verify all 4 explicit pruning counters and safe mid-search ComputeMeter fallback >= P0."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    min_need = min(p.need for p in menu)
+
+    cases = [
+        SimpleNamespace(
+            origin='o_dom',
+            org_id='o_dom',
+            domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_neg'}},
+            payload={'source': 'zh_prose', 'span': 16, 'scores': ['-2', '-2', '-2']},
+        ),
+        SimpleNamespace(
+            origin='o_pos',
+            org_id='o_pos',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_neg'}},
+            payload={'source': 'en_reader', 'span': 16, 'scores': ['2', '2', '2']},
+        ),
+        SimpleNamespace(
+            origin='o_cur',
+            org_id='o_cur',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'en_reader', 'span': 16, 'scores': ['2', '2', '2']},
+        ),
+    ]
+    settled = [
+        dict(origin='s_pos', proposal='en_reader', direction='d0_neg', source='en_reader', span=16, scores=['2', '2', '2'], prob='1'),
+        dict(origin='s_cur', proposal='en_reader', direction='d0_pos', source='en_reader', span=16, scores=['0', '0', '0'], prob='1'),
+    ]
+
+    # Full run with moderate wallet triggers dominated (o_dom), upper_bound (low-ub forms / dominated candidates), and infeasible (scarce sub-combinations).
+    full_m = ComputeMeter(100000)
+    res_full = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=min_need + P.EDIT + 2,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=cases, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='b5_full', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=2, max_visits=3, recent_grant_headroom=200,
+        meter=full_m, exact_joint=False,
+    )
+    pc = res_full['prune_counts']
+    assert pc['dominated'] > 0
+    assert pc['infeasible'] > 0
+    assert res_full['plan_need'] <= min_need + P.EDIT + 2
+
+    # Trigger upper_bound explicitly on rich wallet with horizon=16 + weak formation + multiple subsets.
+    res_ub = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=300,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=cases[1:], active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 100}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='b5_ub', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert res_ub['prune_counts']['upper_bound'] > 0
+
+    # Sweep tight ComputeMeter quota so BudgetExhausted triggers INSIDE combo loop after P0 baseline exists.
+    probe_m = ComputeMeter(100000)
+    solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=300,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=cases[1:], active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='b5_trunc_probe', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=probe_m,
+    )
+    hit_mid = None
+    for q_lim in range(max(1, probe_m.spent - 15), probe_m.spent):
+        m_tight = ComputeMeter(q_lim)
+        try:
+            cand = solve_renewal_cut(
+                P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=300,
+                floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+                current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+                wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+                active_cases=cases[1:], active_method_org=None, active_surv_certs={},
+                scope_counts={}, settled_samples=settled, explore_spent=0, censor_streaks={},
+                public_seed_tag='b5_trunc', use_method=True, revoke_after_use=False,
+                allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+                meter=m_tight,
+            )
+            if cand['truncated_by_budget'] and cand['prune_counts']['budget_unexplored'] > 0:
+                hit_mid = cand
+                break
+        except Exception:
+            continue
+    assert hit_mid is not None
+    assert hit_mid['plan_need'] <= 300
+    assert F(hit_mid['total_value']) >= 0
+
+
+def test_stageBC_c1_c3_certificate_five_axis_zero_distortion(runtime):
+    """C1/C3: both exact_value and compiled_structure certificates achieve exact 5-axis zero distortion."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+
+    rows_1 = distribution([['en_reader', 24, 3], ['en_reader', 8, 1], ['zh_prose', 24, 2], ['zh_prose', 8, 1]])
+    rows_2 = distribution([['en_reader', 24, 5], ['en_reader', 8, 2], ['zh_prose', 24, 1], ['zh_prose', 8, 4]])
+    menu_1 = public_programs(P, rows_1, F(1, 2), dim, True, price, reward, floor)
+    menu_2 = public_programs(P, rows_2, F(1, 3), dim, True, price, reward, floor)
+    cases = [
+        SimpleNamespace(
+            origin='o_rec',
+            org_id='o_rec',
+            domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'zh_prose', 'span': 24, 'size': 24, 'tickets': [[1, 8], [2, 16]]},
+        ),
+        SimpleNamespace(
+            origin='o_quot',
+            org_id='o_quot',
+            domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'en_reader', 'span': 24, 'scores': ['2', '2', '2']},
+        ),
+    ]
+    settled = [
+        dict(origin='s_zh', proposal='zh_prose', direction='d0_pos', source='zh_prose', span=24, scores=['3', '3', '3'], prob='1'),
+        dict(origin='s_en', proposal='zh_prose', direction='d0_pos', source='en_reader', span=24, scores=['2', '2', '2'], prob='1'),
+    ]
+
+    # Part A: unit test exact_value hit + compiled_structure hit on shifted posterior beliefs & horizon.
+    base_res = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_1, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_1,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=10,
+        active_cases=cases, active_method_org=None, active_surv_certs={},
+        scope_counts={'["zh_prose","d0_pos"]': 10}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='c_base', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert base_res['new_surv_certs']
+
+    # Exact-value hit at cut=11 with identical inputs
+    exact_hit = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_1, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_1,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=cases, active_method_org=None, active_surv_certs=base_res['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 10}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='c_exact', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert exact_hit['surv_cert_hits'] == 1
+    assert exact_hit['other_decisions'][0]['hit_kind'] == 'exact_value'
+    assert F(exact_hit['total_value']) == F(base_res['total_value'])
+
+    # Shifted beliefs (rows_2, wide=333, scope_counts=25, horizon=12) -> compiled_structure hit with exact 0 diff vs cold!
+    cert_shifted = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_2, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_2,
+        wide_permille=333, prior_model=None, goals=('en_reader', 'zh_prose'), cut=12,
+        active_cases=cases, active_method_org=None, active_surv_certs=base_res['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 25}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='c_shift', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    cold_shifted = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu_2, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows_2,
+        wide_permille=333, prior_model=None, goals=('en_reader', 'zh_prose'), cut=12,
+        active_cases=cases, active_method_org=None, active_surv_certs={},
+        scope_counts={'["zh_prose","d0_pos"]': 25}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='c_shift', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert cert_shifted['surv_cert_hits'] == 1
+    assert cert_shifted['other_decisions'][0]['hit_kind'] == 'compiled_structure'
+    assert F(cert_shifted['total_value']) == F(cold_shifted['total_value'])
+    assert sorted(o.origin for o in cert_shifted['kept_orgs']) == sorted(o.origin for o in cold_shifted['kept_orgs'])
+    assert cert_shifted['chosen_program'].action() == cold_shifted['chosen_program'].action()
+    assert cert_shifted['form_choice'] == cold_shifted['form_choice']
+    assert cert_shifted['plan_need'] == cold_shifted['plan_need']
+    assert cert_shifted['branch_policy'] == cold_shifted['branch_policy']
+
+    # Part B: live 48-clock standard & tight 5-axis certificate audit on seed 35.
+    orig_solve = ub.solve_renewal_cut
+    stats = {
+        'cert_hits': 0, 'compiled_structure_hits': 0,
+        'value_changed': 0, 'org_set_changed': 0, 'action_changed': 0,
+        'need_changed': 0, 'cont_changed': 0,
+    }
+
+    def audited_solve(*args, **kwargs):
+        res = orig_solve(*args, **kwargs)
+        if res.get('surv_cert_hits', 0) > 0:
+            stats['cert_hits'] += int(res['surv_cert_hits'])
+            for od in res.get('other_decisions', []):
+                if od.get('hit_kind') == 'compiled_structure':
+                    stats['compiled_structure_hits'] += 1
+            inp_c = _signature(orig_solve).bind(*args, **kwargs)
+            inp_c.apply_defaults()
+            inp_c.arguments['meter'] = ComputeMeter(100000)
+            c_100k = orig_solve(*inp_c.args, **inp_c.kwargs)
+            inp_u = _signature(orig_solve).bind(*args, **kwargs)
+            inp_u.apply_defaults()
+            inp_u.arguments['active_surv_certs'] = {}
+            inp_u.arguments['meter'] = ComputeMeter(100000)
+            u_100k = orig_solve(*inp_u.args, **inp_u.kwargs)
+            stats['value_changed'] += int(F(c_100k['total_value']) != F(u_100k['total_value']))
+            stats['org_set_changed'] += int(
+                sorted(o.origin for o in c_100k['kept_orgs']) != sorted(o.origin for o in u_100k['kept_orgs'])
+            )
+            stats['action_changed'] += int(
+                (c_100k['chosen_program'].action(), c_100k['form_choice'], tuple(c_100k['verify_sources']))
+                != (u_100k['chosen_program'].action(), u_100k['form_choice'], tuple(u_100k['verify_sources']))
+            )
+            stats['need_changed'] += int(c_100k['plan_need'] != u_100k['plan_need'])
+            stats['cont_changed'] += int(c_100k['branch_policy'] != u_100k['branch_policy'])
+        return res
+
+    ub.solve_renewal_cut = audited_solve
+    try:
+        fs.run(runtime, 35, 'renewal', wallet=None, grant=360)
+        fs.run(runtime, 35, 'renewal', wallet=430, grant=190)
+    finally:
+        ub.solve_renewal_cut = orig_solve
+
+    assert stats['cert_hits'] > 0
+    assert stats['compiled_structure_hits'] > 0
+    for k in ('value_changed', 'org_set_changed', 'action_changed', 'need_changed', 'cont_changed'):
+        assert stats[k] == 0, (k, stats)
+
 
