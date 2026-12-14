@@ -17,6 +17,14 @@ from . import future_use_study as fs, phase6_cumulative_study as ps
 
 def study(output):
     rows = []
+    def publish(*, complete, blocked_mode=None):
+        output.parent.mkdir(parents=True, exist_ok=True)
+        pending = output.with_name(output.name + '.partial-write')
+        pending.write_text(json.dumps(dict(base='af105f1e929569a88989b32f5c6e415d8947728e',
+                                           shadow_only=True, complete=complete, blocked_mode=blocked_mode,
+                                           rows=rows), indent=2)+'\n', encoding='utf-8')
+        pending.replace(output)
+
     with TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         root, _ = fs.unpack(tmp / 'unpack')
@@ -31,16 +39,16 @@ def study(output):
                 f = self.future()
                 route = 'ordinary' if f is None else 'future:' + f['stage']
                 before = self.c.execute(
-                    'SELECT COUNT(*) FROM evidence WHERE reader=?', (t,)
+                    'SELECT COALESCE(MAX(seq), 0) FROM evidence WHERE reader=?', (t,)
                 ).fetchone()[0]
                 result = original(self, t, q, data, p)
                 after = self.c.execute(
-                    'SELECT status FROM evidence WHERE reader=?', (t,)
+                    'SELECT status FROM evidence WHERE reader=? AND seq>? ORDER BY seq', (t, before)
                 ).fetchall()
                 counts[route + ':receipts'] += 1
                 counts[route + ':nonempty'] += int(bool(data))
-                counts[route + ':new_evidence_rows'] += len(after) - before
-                for row in after[before:]:
+                counts[route + ':new_evidence_rows'] += len(after)
+                for row in after:
                     statuses[route + ':' + str(row[0])] += 1
                 return result
             with patch.object(Body, 'postuse_credit', trace):
@@ -49,14 +57,16 @@ def study(output):
                     res = ps.run_phase4_exam(rt, wd, 'sequential', 512, 'unified_full', 'factored')
                     score = {k:res[k] for k in ('uses','edits','cost','org_hits','joint_observed','nonadditive_joint')}
                 else:
-                    res = fs.run(rt, 35, mode, grant=360)
+                    try:
+                        res = fs.run(rt, 35, mode, grant=360)
+                    except FileNotFoundError:
+                        publish(complete=False, blocked_mode=mode)
+                        raise
                     score = {k:res[k] for k in ('realized_score','cost','counts','parameter_schedule','stream')}
             row = dict(mode=mode, receipts=dict(counts), evidence_status=dict(statuses), outcome=score)
             rows.append(row)
             print(json.dumps(row,ensure_ascii=False),flush=True)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(dict(base='af105f1e929569a88989b32f5c6e415d8947728e',
-                                      shadow_only=True, rows=rows),indent=2)+'\n', encoding='utf-8')
+    publish(complete=True)
 
 
 if __name__ == '__main__':
