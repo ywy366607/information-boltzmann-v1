@@ -1,6 +1,6 @@
 # Lifecore 总装入口
 
-2026-12-14　[让后一次推演继承前一次已经买到的选择](PAID_VISITS_20261214.md) · [旧轨迹重放](../../../results/published/lifecore_visit_cuts_20261214.json) · [27 条文件流](../../../results/published/lifecore_paid_visits_20261214.json) · [26 次核验](../../../results/published/lifecore_visit_marks_20261214.json)
+2026-12-14　[历史合流 Stage 1–3](HISTORICAL_CONFLUENCE_20261214.md) · [合流实测 `69a6434f708d`](../../../results/published/lifecore_historical_confluence_20261214.json) · [让后一次推演继承前一次已经买到的选择](PAID_VISITS_20261214.md) · [旧轨迹重放](../../../results/published/lifecore_visit_cuts_20261214.json) · [27 条文件流](../../../results/published/lifecore_paid_visits_20261214.json) · [26 次核验](../../../results/published/lifecore_visit_marks_20261214.json)
 
 2026-12-14　[一个组织凭什么再活一拍](#一个组织凭什么再活一拍) · [统一继续标准补给](../../../results/published/lifecore_renewal_20261214.json) · [统一继续紧预算](../../../results/published/lifecore_renewal_tight_20261214.json) · [留出与三世界适应](../../../results/published/lifecore_renewal_heldout_20261214.json) · [凝结求解办法与判断自身的形成规律](#凝结求解办法与判断自身的形成规律) · [覆盖见证标准补给](../../../results/published/lifecore_coverage_20261214.json) · [覆盖见证紧预算](../../../results/published/lifecore_coverage_tight_20261214.json) · [未来用途共同决定求证、接触和修订](#未来用途共同决定求证接触和修订) · [标准补给](../../../results/published/lifecore_future_use_20261214.json) · [低补给](../../../results/published/lifecore_future_use_tight_20261214.json)
 
@@ -625,6 +625,13 @@ D^{\mathrm{fixed}}=\mathbb E\!\left[\Delta G_{[0,\tau)}+V_{h-\tau}(z_\tau^+)-V_{
 - **Stage E 纯调用权踏脚石与三层因果分离**：诚实复核历史 `w=476`（Stage A 修正 `p0_reserve=273` 后两臂均形成 `body:9`，产后切断 43 拍 Tier 2/3 为 `False`）；在 `w=490` 保持两臂同为 `reuse='renewal'` 仅切断 `future:renewal_method` 调用权，严格闭合 **Tier 1**（`intact` `meta='hit'` 生成 `body:16` vs `lesion` `meta='compile'` 回退 `skip`），随后 41 拍真实续跑如实记录 **Tier 2 / Tier 3 未闭合**（`completed=25 vs 25`、`cost=10,169 vs 10,169`）；既有紧预算 `renewal` vs `renewal_direct` 分叉（`seed=235, clock=47`）正式重归类为 `cross_birth_policy_trajectory_divergence`。
 - **Stage F 七臂全量对照与形式闭合**：非续存 `never`/`cover` 在开发标准与开发紧预算 `12/12` 与 `44c14f59` 逐字段全同；开发紧预算 `renewal` `85/230.53 -> 88/242.68`（`bstop: 11 -> 4`）、`renewal_once` `88/242.92 -> 92/258.14`；留出紧预算 `renewal` `90/250.55 -> 91/254.60`（`bstop: 9 -> 0`）、`renewal_once` `91/255.09 -> 92/259.05`；诚实保留 `never` 领先（`268.46 / 275.43 / 290.95`）与标准档全行动联合评估总费增加（`32,536 -> 33,501`，租金 `128 -> 113`）。全部 8 份 Lean（[LifecoreFutureUse.lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) **33 条**零 `sorryAx`）`-DwarningAsError=true` 与 **138 项**全量回归通过，`10/10` 内部哈希与 `11/11` 既有历史发布 JSON 零改动。
 
+### Stage 1–3 历史合流（2026-12-14 · 基线 `58c33a7c`）
+
+在唯一 [UnifiedLifecoreBody](../../../scripts/witness/lifecore_kernel/unified_body.py) 上完成三阶段历史原型实质继承与实盘检验（详情见 [HISTORICAL_CONFLUENCE_20261214.md](HISTORICAL_CONFLUENCE_20261214.md) 与 [lifecore_historical_confluence_20261214.json](../../../results/published/lifecore_historical_confluence_20261214.json) `69a6434f708d`，不改冻结 `price='1/256', reward=4, rent=1` 与既有 31 份 JSON）：
+- **Stage 1（`8a744b2`）**：修复 `k>=2` 非近视保留并新增 `solve_two_scope_exact_oracle` 核实 V21.9 exact / 次可加（`-126`）/ 超可加（`+2`）边界；迁入 GOB-12 临时同核质量归并及 V21.7/GOB-8 从 `depth=0` 起的 `certified_exact`/`certified_economic`/`budget_exhausted` 三路停算，180 冻结切口分层全过（`145` exact、`13` econ、`20` budget、`2` pre-frontier）。
+- **Stage 2（`96e0859`）**：GOB-8 在途 `ticket/slot` 依赖驻留保护与 `P0 + floor` 优先、五类职责不相交成本/工作账本，及 V21.32 `[p_min, p_max]` 仿射端点区间休眠续存租约（27 流实测命中 7 次、真实唤醒 113 次、竞争/歧义 0 误跳，推翻固定 `thinking_tax` 假设）。
+- **Stage 3（行动商分片与 27 流重算）**：事前生成 Regime A 线性半空间（`renewal_once`）与 Regime B 单调箱界（`renewal`）`partition_cells` 并对齐未校准原始读数 `s_tup`；`19+7` 26 次留出核验零偷窥实现 `same_terms=true` `12` 命中/`7` 再认证（5 轴 `19/19`）、`same_terms=false` `0` 误命中/`7` 付费再认证（5 轴 `7/7`）。27 条 48 拍流均保 `6/6` 义务（`never 9/9` 与 `58c33a7c` 全同）；`renewal` 相对 `58c33a7c` 均值升 `+0.1667`（标准）、`+1.3379`（开发紧）、`+1.0365`（留出紧），并诚实保留 `never` 总分居首与 `w=490` Tier 2/3 未闭合；全 8 份 Lean（`LifecoreFutureUse` **48 条**零 `sorryAx`，含本轮新增 7 条）与 **150 项**完整 pytest 全过（`150 passed in 714.25s`）。
+
 ## 复验入口
 
 在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch、`sympy` 和原实验用的本地 V 线归档。
@@ -660,6 +667,7 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/re
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-a.json --continuation-stage-a
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-bc.json --continuation-stage-bc
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/continuation-stage-def.json --continuation-stage-def
+python -B -X utf8 -m scripts.witness.lifecore_kernel.confluence_study scratch/historical-confluence.json
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
 python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py tests/test_lifecore_future_use.py $tests
 Set-Location -LiteralPath lean/CGBAxioms

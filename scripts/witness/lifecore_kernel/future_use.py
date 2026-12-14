@@ -13,7 +13,7 @@ import math
 
 from .generative_closure import eval_tree, pull_tree
 from .metered_material import N_BLOCK
-from .strict_budget_partition import BudgetExhausted
+from .strict_budget_partition import BudgetExhausted, ComputeMeter
 from .unified_material import digest, pack
 
 
@@ -1598,6 +1598,260 @@ def _eval_compiled_structure(
             best_surplus = net
             best_srcs = tuple(root_srcs)
     return best_surplus, best_srcs
+
+
+def verify_partition_cells(branch_policy: dict, scores_list, meter=None):
+    """V21.9 / V21.1 / GOB metered action-quotient cell lookup over continuous realized scores.
+
+    Checks `scores_list` against pre-certified `affine_halfspace` (Regime A) or
+    `monotone_box` (Regime B) cells without re-solving the continuation DP.
+    """
+    cells = branch_policy.get('partition_cells') or ()
+    if not cells:
+        return None, 0
+    s_vec = [F(x) for x in scores_list]
+    checked = 0
+    for cell in cells:
+        checked += 1
+        if meter is not None:
+            meter.spend(1, 'verify_partition_guard')
+        kind = cell.get('kind')
+        if kind == 'affine_halfspace':
+            if len(s_vec) < len(cell.get('weights', ())):
+                continue
+            ok = True
+            for g in cell.get('guards', ()):
+                lhs = F(g['dc']) + sum(
+                    (F(dw) * s_vec[k] for k, dw in enumerate(g['dw'])),
+                    F(0),
+                )
+                if lhs < F(0) or (lhs == F(0) and not g.get('allow_tie', False)):
+                    ok = False
+                    break
+            if ok:
+                val = F(cell['c_tot']) + sum(
+                    (F(w) * s_vec[k] for k, w in enumerate(cell['weights'])),
+                    F(0),
+                )
+                return dict(
+                    cell=cell,
+                    action_idx=int(cell['action_idx']),
+                    action=list(cell['action']),
+                    regime='affine_halfspace',
+                    exact_value=str(val),
+                    value_bounds=[str(val), str(val)],
+                ), checked
+        elif kind == 'monotone_box':
+            lo = cell.get('lower', ())
+            hi = cell.get('upper', ())
+            if len(s_vec) != len(lo):
+                continue
+            if all(F(lo[k]) <= s_vec[k] <= F(hi[k]) for k in range(len(lo))):
+                qb = cell.get('q_bounds', ['0', '0'])
+                return dict(
+                    cell=cell,
+                    action_idx=int(cell['action_idx']),
+                    action=list(cell['action']),
+                    regime='monotone_box',
+                    exact_value=None,
+                    value_bounds=[str(qb[0]), str(qb[1])],
+                ), checked
+    return None, checked
+
+
+def evaluate_verified_branch_point(
+    *, P, dim, shadow, unit, price, reward, floor, comparison, wallet,
+    recent_grant_headroom, rows, wide_permille, prior_model, goals,
+    current_proposal, current_direction, editable, scope_counts,
+    settled_samples, explore_spent, censor_streaks, public_seed_tag,
+    menu, branch_policy, scores_list, revoke_after_use=False,
+    allow_fold=True, allow_kernel_merge=True, max_visits=RENEWAL_MAX_VISITS,
+    meter=None,
+):
+    """Evaluate exact conditional `Q_j(s) = imm_j(s) + fut_j(s)` at ONE realized `scores_list` point `s`.
+
+    Used both for paid local recertification on a Regime B boundary cell miss (`meter` provided)
+    and for post-commit 5-axis equivalence auditing (`meter` isolated).
+    """
+    ctx = branch_policy.get('recertify_context')
+    if not ctx:
+        return None
+    price = F(price)
+    reward = F(reward)
+    wide_frac = F(int(wide_permille), 1000)
+    alphabet_sources = sorted({s for s, _, _ in rows})
+    alphabet = sorted({pack([s, d]) for s in alphabet_sources for d in ('d0_neg', 'd0_pos')})
+    uneditable_prior = int(scope_counts.get('uneditable', 0))
+    edit_prior_sum = sum(int(scope_counts.get(a, 0)) for a in alphabet)
+    total_prior = edit_prior_sum + uneditable_prior
+    p_match0 = F(
+        1 + int(scope_counts.get(pack([current_proposal, current_direction]), 0)),
+        max(1, len(alphabet)) + total_prior,
+    )
+    pred_rows, pred_wide = transport_public_step(prior_model, goals, wide_permille, rows)
+    pred_visit_menu = public_programs(P, pred_rows, pred_wide, dim, True, price, reward, floor)
+    est_visit_wallet = min(int(P.CAP), max(int(wallet), int(wallet) + max(0, int(recent_grant_headroom or 0))))
+    m_work = meter if meter is not None else ComputeMeter(10**7)
+
+    src_v = str(ctx['src_v'])
+    span_v = int(ctx['span_v'])
+    form_mode = str(ctx['form_mode'])
+    coupled_h_cur = int(ctx['coupled_h_cur'])
+    v_depth = max(1, int(ctx.get('visit_depth', 1)))
+    cur_rent = int(ctx['cur_rent'])
+    ver_fee = int(ctx['ver_fee'])
+    form_rent = int(ctx['form_rent'])
+    irrev_base = F(ctx['irrev_base'])
+    avail_idx = [int(i) for i in ctx['avail_idx']]
+    p0_base_val = menu[int(ctx['p0_base_idx'])]
+
+    emp_cur = {}
+    sup_cur = {}
+    explore_rem = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
+    probe_dist = (
+        (F(1, 2), (-COLD_PROBE_SCALE, -COLD_PROBE_SCALE, -COLD_PROBE_SCALE), 24),
+        (F(1, 2), (COLD_PROBE_SCALE, COLD_PROBE_SCALE, COLD_PROBE_SCALE), 24),
+    )
+    explore_sources = {}
+    for src in alphabet_sources:
+        dist, sup = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src)
+        emp_cur[src] = dist
+        sup_cur[src] = sup
+        streak_key = pack([current_proposal, current_direction, src])
+        streak = int(censor_streaks.get(streak_key, 0))
+        if sup == 0 and editable and explore_rem >= 2:
+            explore_sources[src] = dict(dist=probe_dist, mode='cold_start', prob=F(1))
+        elif streak >= BIAS_CENSOR_STREAK and editable and explore_rem >= 2:
+            h_draw = int(sha256(pack([public_seed_tag, current_proposal, current_direction, src]).encode()).hexdigest()[:8], 16) % 4
+            if h_draw == 0:
+                explore_sources[src] = dict(dist=probe_dist, mode='bias_probe', prob=BIAS_PROBE_PROB)
+
+    def _birth_dist(s_rev):
+        if not editable or s_rev not in alphabet_sources:
+            return ()
+        if sup_cur.get(s_rev, 0) > 0:
+            return emp_cur[s_rev]
+        if s_rev in explore_sources:
+            return explore_sources[s_rev]['dist']
+        return ()
+
+    other_entries = []
+    for item in ctx.get('sub_cur_other', ()):
+        other_entries.append((
+            str(item[0]), str(item[1]), int(item[2]),
+            tuple(F(x) for x in item[3]), tuple(F(x) for x in item[4]), int(item[5]),
+        ))
+    s_tup = tuple(F(x) for x in scores_list)
+    cal_v = _calibrated_scores_for_record(s_tup, emp_cur.get(src_v, ()), sup_cur.get(src_v, 0))
+    ver_entry = (src_v, 'quotient', span_v, s_tup, cal_v, 0)
+    st_pt = tuple(sorted([*other_entries, ver_entry], key=lambda x: x[0]))
+    _kn_pt, cal_map_pt, _ = _known_and_cal_from_state(st_pt, rows)
+    # Match `solve_renewal_cut` line 3556: verified current-scope immediate action uses RAW realized
+    # measurement `s_tup`, while `cal_v` in `ver_entry` governs post-reveal continuation.
+    for r_i, (sr, nr, _) in enumerate(rows):
+        if sr == src_v and nr <= span_v:
+            cal_map_pt[r_i] = _score_from_tuple(s_tup, nr)
+
+    total_w = sum(r[2] for r in rows)
+    cap_weights = [(cap, prob) for cap, prob in ((1, F(1) - wide_frac), (3, wide_frac)) if prob > 0]
+    read_srcs_br = {e[0] for e in st_pt if e[1] == 'quotient'} if revoke_after_use else set()
+    by_src_br = {e[0]: e for e in st_pt}
+    dp_memo_pt = {}
+    tail_cache_pt = {}
+
+    def _eval_action_tail(act_prog):
+        act_src, act_w, _ = act_prog.action()
+        terms = {}
+        exp_now_fee = F(0)
+        for cap, p_cap in cap_weights:
+            got = min(act_w, N_BLOCK * cap)
+            for s_rev, n_rev, w_rev in rows:
+                b_mass = p_cap * F(w_rev, total_w)
+                late = remaining((s_rev, n_rev), act_src, got)
+                comp_here = late is not None
+                if revoke_after_use:
+                    kept_map = {s: by_src_br[s] for s in by_src_br if s not in read_srcs_br}
+                else:
+                    kept_map = {s: by_src_br[s] for s in by_src_br if not (comp_here and s == s_rev)}
+                if comp_here and form_mode == 'skip':
+                    kept_map.pop(s_rev, None)
+                dist_s = _birth_dist(s_rev) if (comp_here and form_mode != 'skip') else ()
+                if not comp_here or form_mode == 'skip' or not dist_s:
+                    surv_st = tuple(kept_map[s] for s in sorted(kept_map))
+                    post_list = [(F(1), surv_st)]
+                    rfee = 0
+                else:
+                    rfee = (2 * (got + int(late)) + int(bool(got)) + int(bool(late)) + unit - 1) // unit
+                    if form_mode == 'later':
+                        k2 = dict(kept_map)
+                        k2[s_rev] = (s_rev, 'recipe', int(n_rev), (), (), int(rfee))
+                        post_list = [(F(1), tuple(k2[s] for s in sorted(k2)))]
+                    else:
+                        exp_now_fee += b_mass * F(rfee)
+                        pl = []
+                        for prob_s, sc_b, _sp in dist_s:
+                            cal_b = _calibrated_scores_for_record(sc_b, dist_s, sup_cur.get(s_rev, 0))
+                            k2 = dict(kept_map)
+                            k2[s_rev] = (s_rev, 'quotient', int(n_rev), sc_b, cal_b, 0)
+                            pl.append((prob_s, tuple(k2[s] for s in sorted(k2))))
+                        post_list = pl
+                surv_k = max_visits if (comp_here and form_mode != 'skip' and dist_s) else max(
+                    0, max_visits - int(bool(st_pt))
+                )
+                for p_post_b, joint_st in post_list:
+                    if joint_st and surv_k > 0 and coupled_h_cur > 0:
+                        key = (joint_st, coupled_h_cur, surv_k, s_rev if dist_s and not emp_cur.get(s_rev) else None)
+                        terms[key] = terms.get(key, F(0)) + b_mass * p_post_b
+        fut_v = -exp_now_fee
+        post_sig_items = []
+        for key, mass in sorted(terms.items(), key=lambda kv: str(kv[0])):
+            if key not in tail_cache_pt:
+                joint, time, limit, cold_src = key
+                dist_arg = emp_cur if cold_src is None else {**emp_cur, cold_src: _birth_dist(cold_src)}
+                tail_cache_pt[key] = scope_residual_value(
+                    joint, time, min(v_depth, limit), p_match0, pred_rows, pred_visit_menu, pred_wide,
+                    price, comparison, est_visit_wallet, dist_arg, time, m_work,
+                    revoke_after_use=revoke_after_use, allow_fold=allow_fold, memo=dp_memo_pt,
+                    allow_kernel_merge=allow_kernel_merge,
+                )
+            fut_v += mass * tail_cache_pt[key]
+            post_sig_items.append((
+                tuple((e[0], e[1], int(e[2])) for e in key[0]),
+                int(key[1]), int(key[2]), str(mass),
+            ))
+        return fut_v, exp_now_fee, pack(post_sig_items)
+
+    sw_pt_cache = {}
+    best_item = None
+    q_by_idx = {}
+    post_sig_by_idx = {}
+    for idx_j in avail_idx:
+        p_j = menu[idx_j]
+        imm_j = (p_j.value(cal_map_pt) - p0_base_val.value(cal_map_pt)) / price - F(cur_rent + ver_fee + form_rent)
+        sw_k = (p_j.source, p_j.width)
+        if allow_kernel_merge and sw_k in sw_pt_cache:
+            fut_j, exp_now_j, psig_j = sw_pt_cache[sw_k]
+        else:
+            fut_j, exp_now_j, psig_j = _eval_action_tail(p_j)
+            if allow_kernel_merge:
+                sw_pt_cache[sw_k] = (fut_j, exp_now_j, psig_j)
+        q_j = imm_j + fut_j
+        irrev_j = irrev_base + exp_now_j
+        q_by_idx[int(idx_j)] = q_j
+        post_sig_by_idx[int(idx_j)] = psig_j
+        rk = (q_j, -irrev_j, -int(idx_j))
+        if best_item is None or rk > best_item[0]:
+            best_item = (rk, int(idx_j), q_j, psig_j)
+
+    _, best_idx, best_q, best_psig = best_item
+    return dict(
+        action_idx=best_idx,
+        action=list(menu[best_idx].action()),
+        q_value=str(best_q),
+        post_sig=best_psig,
+        q_by_idx={str(k): str(v) for k, v in q_by_idx.items()},
+        post_sig_by_idx={str(k): v for k, v in post_sig_by_idx.items()},
+    )
 
 
 def _interval_eval_compiled_structure(
@@ -3515,6 +3769,248 @@ def solve_renewal_cut(
             pruned_forms=pruned_forms,
             reason='no_candidate',
         )
+
+    # Stage 3 (V21.9 Theorem D / V21.1 / GOB): compile ex-ante verifiable action-quotient
+    # `partition_cells` on the winning `verified_branches` plan (`Regime A: affine_halfspace`
+    # when post-reveal tail is score-invariant; `Regime B: monotone_box` when score-dependent).
+    best_ord_final = best_plan.get('order')
+    if (best_ord_final is not None and 0 <= int(best_ord_final) < len(proposals)
+            and (best_plan.get('branch_policy') or {}).get('mode') == 'verified_branches'):
+        (
+            _ko_b, _do_b, _or_b, sub_cur_b, cur_rent_b, ver_fee_b,
+            ver_tuple_b, ver_branches_b, _cov_b, form_mode_b, form_rent_b,
+            coupled_h_b, _rf_b, avail_p_b, avail_idx_b, work_by_idx_b, _pn_b,
+        ) = proposals[int(best_ord_final)]
+        if len(ver_tuple_b) == 1:
+            src_vb = ver_tuple_b[0][0]
+            rec_vb = next((e for e in sub_cur_b if e[0] == src_vb), None)
+            if rec_vb is not None:
+                span_vb = int(rec_vb[2])
+                m_dim_b = max(1, span_vb // N_BLOCK)
+                p0_val_b = p0_base if feasible_base else avail_p_b[0]
+                p0_idx_b = menu.index(p0_val_b)
+                irrev_base_b = F(method_cash + _or_b + cur_rent_b + ver_fee_b + form_rent_b)
+                other_cur_b = tuple(e for e in sub_cur_b if e[0] != src_vb)
+                _, cal_other_b, _ = _known_and_cal_from_state(other_cur_b, rows)
+                dist_vb = emp_cur.get(src_vb, ())
+                sup_vb = int(sup_cur.get(src_vb, 0))
+                # Match `solve_renewal_cut` line 3556: immediate branch payoff depends linearly with
+                # unit weight on realized raw scores `s_tup` (while `_st_for_vec` uses calibrated `cal_sc` for future tails).
+                cal_alpha_b = F(1)
+                cal_betas_b = [F(0)] * m_dim_b
+                cal_zero_b = dict(cal_other_b)
+                for r_i, (sr, nr, _) in enumerate(rows):
+                    if sr == src_vb and nr <= span_vb:
+                        cal_zero_b[r_i] = cal_betas_b[nr // N_BLOCK - 1]
+                c_imm_by_idx = {}
+                w_imm_by_idx = {}
+                for p_j in avail_p_b:
+                    idx_j = menu.index(p_j)
+                    c_imm_by_idx[idx_j] = (
+                        (p_j.value(cal_zero_b) - p0_val_b.value(cal_zero_b)) / price
+                        - F(cur_rent_b + ver_fee_b + form_rent_b)
+                    )
+                    w_imm_by_idx[idx_j] = [
+                        cal_alpha_b * sum(
+                            ((p_j.effects[r_i] - p0_val_b.effects[r_i]) / price
+                             for r_i, (sr, nr, _) in enumerate(rows)
+                             if sr == src_vb and nr == (k + 1) * N_BLOCK),
+                            F(0),
+                        )
+                        for k in range(m_dim_b)
+                    ]
+
+                def _st_for_vec(s_vec_arg):
+                    s_t = tuple(F(x) for x in s_vec_arg)
+                    c_t = _calibrated_scores_for_record(s_t, dist_vb, sup_vb)
+                    ve = (src_vb, 'quotient', span_vb, s_t, c_t, 0)
+                    return tuple(sorted([*other_cur_b, ve], key=lambda x: x[0]))
+
+                st_lo_test = _st_for_vec((-F(1),) * m_dim_b)
+                st_hi_test = _st_for_vec((F(1),) * m_dim_b)
+                is_regime_a = all(
+                    _post_terms(st_lo_test, form_mode_b, p_j, coupled_h_b)
+                    == _post_terms(st_hi_test, form_mode_b, p_j, coupled_h_b)
+                    for p_j in avail_p_b
+                )
+
+                v_depth_b = max(1, int(completed_depth))
+                corner_fut_cache = {}
+
+                def _fut_for_vec_and_sw(s_vec_arg, p_j):
+                    s_t = tuple(F(x) for x in s_vec_arg)
+                    ck_f = (s_t, p_j.source, p_j.width) if allow_kernel_merge else (s_t, menu.index(p_j))
+                    if ck_f in corner_fut_cache:
+                        return corner_fut_cache[ck_f]
+                    st_v = _st_for_vec(s_t)
+                    terms_v, fee_v = _post_terms(st_v, form_mode_b, p_j, coupled_h_b)
+                    val_v = -fee_v
+                    for key_t, mass_t in terms_v.items():
+                        if key_t in tail_values and int(completed_depth) >= min(int(v_depth_b), int(key_t[2])):
+                            tv = tail_values[key_t]
+                        else:
+                            tv, _ = refine_tail(key_t, v_depth_b)
+                        val_v += mass_t * tv
+                    corner_fut_cache[ck_f] = (val_v, fee_v)
+                    return val_v, fee_v
+
+                part_cells = []
+                part_regime = 'affine_halfspace' if is_regime_a else 'monotone_box'
+                try:
+                    if is_regime_a:
+                        meter.spend(1, 'compile_affine_partition')
+                        c_tot_map = {}
+                        irrev_map = {}
+                        s_ref = (-F(1),) * m_dim_b
+                        for p_j in avail_p_b:
+                            idx_j = menu.index(p_j)
+                            fj, efj = _fut_for_vec_and_sw(s_ref, p_j)
+                            c_tot_map[idx_j] = c_imm_by_idx[idx_j] + fj
+                            irrev_map[idx_j] = irrev_base_b + efj
+                        observed_winners = []
+                        for _px, _sks, _knb, _calb, _stb in ver_branches_b:
+                            pass
+                        for ba in best_plan.get('branch_actions', ()):
+                            if int(ba[2]) not in observed_winners:
+                                observed_winners.append(int(ba[2]))
+                        ordered_stars = observed_winners + [i for i in avail_idx_b if i not in observed_winners]
+                        for idx_star in ordered_stars:
+                            guards = []
+                            for idx_j in avail_idx_b:
+                                if idx_j == idx_star:
+                                    continue
+                                dc = c_tot_map[idx_star] - c_tot_map[idx_j]
+                                dw = [w_imm_by_idx[idx_star][k] - w_imm_by_idx[idx_j][k] for k in range(m_dim_b)]
+                                allow_tie = (-irrev_map[idx_star], -idx_star) > (-irrev_map[idx_j], -idx_j)
+                                guards.append(dict(
+                                    rival_idx=int(idx_j),
+                                    dc=str(dc),
+                                    dw=[str(x) for x in dw],
+                                    allow_tie=bool(allow_tie),
+                                ))
+                            part_cells.append(dict(
+                                kind='affine_halfspace',
+                                action_idx=int(idx_star),
+                                action=list(menu[idx_star].action()),
+                                work_reserve=int(work_by_idx_b[str(idx_star)]),
+                                c_tot=str(c_tot_map[idx_star]),
+                                weights=[str(x) for x in w_imm_by_idx[idx_star]],
+                                irrev=str(irrev_map[idx_star]),
+                                guards=guards,
+                            ))
+                    else:
+                        meter.spend(1, 'compile_monotone_box_partition')
+                        thr_e = min(F(1), price * P.EDIT)
+                        cand_boxes = []
+                        if m_dim_b == 1:
+                            pts = sorted({
+                                F(-1), F(0), thr_e, F(1),
+                                *(_score_from_tuple(es, N_BLOCK) for _, es, _ in dist_vb),
+                            })
+                            if len(pts) > 7:
+                                pts = [pts[0], F(0), thr_e, pts[len(pts) // 2], pts[-1]]
+                                pts = sorted(set(pts))
+                            for bi in range(len(pts) - 1):
+                                cand_boxes.append(((pts[bi],), (pts[bi + 1],)))
+                        else:
+                            cand_boxes.append(((F(-1),) * m_dim_b, (F(0),) * m_dim_b))
+                            cand_boxes.append(((thr_e,) * m_dim_b, (F(1),) * m_dim_b))
+                            for _, es, _ in dist_vb[:3]:
+                                ev = [
+                                    _score_from_tuple(es, (k + 1) * N_BLOCK)
+                                    for k in range(m_dim_b)
+                                ]
+                                rad = F(1, 8)
+                                lo_v = tuple(max(F(-1), x - rad) for x in ev)
+                                hi_v = tuple(min(F(1), x + rad) for x in ev)
+                                if (lo_v, hi_v) not in cand_boxes:
+                                    cand_boxes.append((lo_v, hi_v))
+                        for l_vec, u_vec in cand_boxes:
+                            fut_l_map = {}
+                            fut_u_map = {}
+                            irrev_map_b = {}
+                            for p_j in avail_p_b:
+                                idx_j = menu.index(p_j)
+                                fl, efl = _fut_for_vec_and_sw(l_vec, p_j)
+                                fu_v, _ = _fut_for_vec_and_sw(u_vec, p_j)
+                                fut_l_map[idx_j] = fl
+                                fut_u_map[idx_j] = fu_v
+                                irrev_map_b[idx_j] = irrev_base_b + efl
+                            mid_vec = tuple((l_vec[k] + u_vec[k]) / F(2) for k in range(m_dim_b))
+                            idx_star = max(
+                                avail_idx_b,
+                                key=lambda ij: (
+                                    c_imm_by_idx[ij]
+                                    + sum((w_imm_by_idx[ij][k] * mid_vec[k] for k in range(m_dim_b)), F(0))
+                                    + (fut_l_map[ij] + fut_u_map[ij]) / F(2),
+                                    -irrev_map_b[ij],
+                                    -ij,
+                                ),
+                            )
+                            certified = True
+                            for idx_j in avail_idx_b:
+                                if idx_j == idx_star:
+                                    continue
+                                min_imm_d = (c_imm_by_idx[idx_star] - c_imm_by_idx[idx_j]) + sum(
+                                    ((w_imm_by_idx[idx_star][k] - w_imm_by_idx[idx_j][k])
+                                     * (l_vec[k] if w_imm_by_idx[idx_star][k] >= w_imm_by_idx[idx_j][k] else u_vec[k])
+                                     for k in range(m_dim_b)),
+                                    F(0),
+                                )
+                                margin_lb = min_imm_d + fut_l_map[idx_star] - fut_u_map[idx_j]
+                                allow_tie = (-irrev_map_b[idx_star], -idx_star) > (-irrev_map_b[idx_j], -idx_j)
+                                if margin_lb < F(0) or (margin_lb == F(0) and not allow_tie):
+                                    certified = False
+                                    break
+                            if certified:
+                                q_lo = (
+                                    c_imm_by_idx[idx_star]
+                                    + sum((w_imm_by_idx[idx_star][k] * (l_vec[k] if w_imm_by_idx[idx_star][k] >= 0 else u_vec[k])
+                                           for k in range(m_dim_b)), F(0))
+                                    + fut_l_map[idx_star]
+                                )
+                                q_hi = (
+                                    c_imm_by_idx[idx_star]
+                                    + sum((w_imm_by_idx[idx_star][k] * (u_vec[k] if w_imm_by_idx[idx_star][k] >= 0 else l_vec[k])
+                                           for k in range(m_dim_b)), F(0))
+                                    + fut_u_map[idx_star]
+                                )
+                                part_cells.append(dict(
+                                    kind='monotone_box',
+                                    action_idx=int(idx_star),
+                                    action=list(menu[idx_star].action()),
+                                    work_reserve=int(work_by_idx_b[str(idx_star)]),
+                                    lower=[str(x) for x in l_vec],
+                                    upper=[str(x) for x in u_vec],
+                                    q_bounds=[str(q_lo), str(q_hi)],
+                                ))
+                except BudgetExhausted:
+                    truncated_mid_search = True
+                    stop_kind = 'budget_exhausted'
+                    stop_detail.update(budget_exhausted=True)
+
+                best_plan['branch_policy'] = dict(
+                    **best_plan['branch_policy'],
+                    partition_regime=part_regime,
+                    partition_cells=part_cells,
+                    recertify_context=dict(
+                        src_v=str(src_vb),
+                        span_v=int(span_vb),
+                        form_mode=str(form_mode_b),
+                        coupled_h_cur=int(coupled_h_b),
+                        visit_depth=int(v_depth_b),
+                        cur_rent=int(cur_rent_b),
+                        ver_fee=int(ver_fee_b),
+                        form_rent=int(form_rent_b),
+                        irrev_base=str(irrev_base_b),
+                        sub_cur_other=[
+                            [e[0], e[1], int(e[2]), list(map(str, e[3])), list(map(str, e[4])), int(e[5])]
+                            for e in other_cur_b
+                        ],
+                        avail_idx=[int(i) for i in avail_idx_b],
+                        p0_base_idx=int(p0_idx_b),
+                    ),
+                )
 
     best_plan.pop('order', None)
     best_plan.pop('pinned_placeholder', None)

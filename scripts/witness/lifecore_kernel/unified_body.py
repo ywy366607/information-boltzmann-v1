@@ -50,10 +50,11 @@ from .continuation import first_common
 from .future_use import (
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, coverage_signature, distribution,
-    envelope, exposure_slices, formation_choice, formation_region, formation_terms,
-    meta_check_worthwhile, meta_should_condense, omission_bound, prefix_scores,
-    public_programs, region_accepts, remaining, replay_fee, score_curve, signed_score,
-    solve_renewal_cut, verify_coverage_witness,
+    envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
+    formation_region, formation_terms, meta_check_worthwhile, meta_should_condense,
+    omission_bound, prefix_scores, public_programs, region_accepts, remaining,
+    replay_fee, score_curve, signed_score, solve_renewal_cut,
+    verify_coverage_witness, verify_partition_cells,
 )
 from .generative_closure import (
     ALT_BIRTH_FEE,
@@ -2059,6 +2060,9 @@ def unified_body_type(root):
             }
             verify_skipped = 0
             verified_score_keys = {}
+            verified_raw_scores = {}
+            pre_verify_settled = list(settled_samples)
+            pre_verify_streaks = dict(censor_streaks)
             pending_ver = [
                 s for s in sorted(ver_sources)
                 if s in orgs_cur_kept and 'scores' not in orgs_cur_kept[s].payload
@@ -2079,6 +2083,7 @@ def unified_body_type(root):
                 indexes = [i for i, (s, n, _) in enumerate(rows) if s == src_v and n <= o.payload['span']]
                 f['checked'].append([o.origin, indexes, fee, curve[0], math.fsum(curve)])
                 scores_list = prefix_scores(curve)
+                verified_raw_scores[src_v] = list(scores_list)
                 verified_score_keys[src_v] = pack([str(Fraction(sc_v)) for sc_v in scores_list])
                 o.payload = dict(role='use_case', source=src_v, span=o.payload['span'], scores=scores_list)
                 self.material.publish(o)
@@ -2118,23 +2123,111 @@ def unified_body_type(root):
                         kept_after_revoke.append(o)
                 kept_orgs = kept_after_revoke
 
-            # Execute solved joint public branch policy (`branch_policy`) without reverting to immediate greedy!
+            # Execute solved joint public branch policy (`branch_policy`) via Stage 3 V21.9/GOB `partition_cells`
+            # with paid local recertification on uncertified Regime B boundary misses.
             branch_recertified = False
             branch_key = None
+            partition_audit = None
             bp = plan.get('branch_policy') or {}
             if bp.get('mode') == 'verified_branches' and len(pending_ver) == 1 and verify_skipped == 0:
-                v_key = verified_score_keys.get(pending_ver[0])
+                src_v0 = pending_ver[0]
+                v_key = verified_score_keys.get(src_v0)
+                raw_sc0 = verified_raw_scores.get(src_v0, [])
                 entry = bp.get('by_scores', {}).get(v_key) if v_key is not None else None
-                if entry is not None and int(entry['action_idx']) in plan['avail_idx']:
+                hit_res, guard_checks = verify_partition_cells(bp, raw_sc0, meter=None)
+                recert_paid = False
+                recert_pt = None
+                if hit_res is not None and int(hit_res['action_idx']) in plan['avail_idx']:
+                    if entry is not None and int(entry['action_idx']) == int(hit_res['action_idx']):
+                        branch_key = v_key
+                    best = menu[int(hit_res['action_idx'])]
+                elif entry is not None and int(entry['action_idx']) in plan['avail_idx']:
                     branch_key = v_key
                     best = menu[int(entry['action_idx'])]
                 else:
-                    f_bonus = bp.get('future_bonus_by_idx', {})
-                    best = max(
-                        avail_exec,
-                        key=lambda p: (p.value(known) / price) + Fraction(f_bonus.get(str(menu.index(p)), '0')),
-                    )
                     branch_recertified = True
+                    recert_room = int(self.state()[0]['wallet']) - max_exec_need
+                    if recert_room >= 1 and bp.get('recertify_context'):
+                        ok_rc, rc_out, _, _rc_fee = pay(
+                            'recertify_branch',
+                            lambda m: evaluate_verified_branch_point(
+                                P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                                floor=floor, comparison=comparison, wallet=wallet_post_bound,
+                                recent_grant_headroom=recent_headroom, rows=rows, wide_permille=wide,
+                                prior_model=f.get('prior_model'), goals=f.get('goals'),
+                                current_proposal=f['proposal'], current_direction=f['direction'],
+                                editable=editable, scope_counts=prior_hist,
+                                settled_samples=pre_verify_settled, explore_spent=explore_spent,
+                                censor_streaks=pre_verify_streaks, public_seed_tag=f['seed'],
+                                menu=menu, branch_policy=bp, scores_list=raw_sc0,
+                                revoke_after_use=revoke_after_use, allow_fold=allow_fold,
+                                max_visits=int(plan.get('max_visits', RENEWAL_MAX_VISITS)), meter=m,
+                            ),
+                            max_exec_need, min(4, recert_room), dict(source=src_v0),
+                        )
+                        if ok_rc and rc_out is not None and int(rc_out['action_idx']) in plan['avail_idx']:
+                            recert_paid = True
+                            recert_pt = rc_out
+                            best = menu[int(rc_out['action_idx'])]
+                    if not recert_paid:
+                        f_bonus = bp.get('future_bonus_by_idx', {})
+                        best = max(
+                            avail_exec,
+                            key=lambda p: (p.value(known) / price) + Fraction(f_bonus.get(str(menu.index(p)), '0')),
+                        )
+
+                # Post-decision 5-axis equivalence audit against exact point evaluation at `raw_sc0` (never leaks into choice).
+                exact_pt = recert_pt if recert_pt is not None else evaluate_verified_branch_point(
+                    P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                    floor=floor, comparison=comparison, wallet=wallet_post_bound,
+                    recent_grant_headroom=recent_headroom, rows=rows, wide_permille=wide,
+                    prior_model=f.get('prior_model'), goals=f.get('goals'),
+                    current_proposal=f['proposal'], current_direction=f['direction'],
+                    editable=editable, scope_counts=prior_hist,
+                    settled_samples=pre_verify_settled, explore_spent=explore_spent,
+                    censor_streaks=pre_verify_streaks, public_seed_tag=f['seed'],
+                    menu=menu, branch_policy=bp, scores_list=raw_sc0,
+                    revoke_after_use=revoke_after_use, allow_fold=allow_fold,
+                    max_visits=int(plan.get('max_visits', RENEWAL_MAX_VISITS)), meter=None,
+                )
+                idx_exec_p = menu.index(best)
+                if exact_pt is not None:
+                    idx_star_p = int(exact_pt['action_idx'])
+                    q_true = Fraction(exact_pt['q_value'])
+                    if hit_res is not None:
+                        vb_lo, vb_hi = Fraction(hit_res['value_bounds'][0]), Fraction(hit_res['value_bounds'][1])
+                        interval_ok = (vb_lo <= q_true <= vb_hi)
+                        val_eq = (hit_res['exact_value'] is not None and Fraction(hit_res['exact_value']) == q_true) or (vb_lo == vb_hi == q_true)
+                    elif recert_paid:
+                        interval_ok = True
+                        val_eq = True
+                    else:
+                        interval_ok = False
+                        val_eq = False
+                    eq_map = dict(
+                        action_eq=(list(menu[idx_exec_p].action()) == list(menu[idx_star_p].action())),
+                        cond_prog_eq=(idx_exec_p == idx_star_p and int(work_by_idx[str(idx_exec_p)]) == int(work_by_idx[str(idx_star_p)])),
+                        post_class_eq=(exact_pt['post_sig_by_idx'][str(idx_exec_p)] == exact_pt['post_sig_by_idx'][str(idx_star_p)]),
+                        value_eq=bool(val_eq),
+                        resource_duty_eq=(
+                            (int(menu[idx_exec_p].need) + int(work_by_idx[str(idx_exec_p)]))
+                            == (int(menu[idx_star_p].need) + int(work_by_idx[str(idx_star_p)]))
+                            and (int(menu[idx_exec_p].need) + int(work_by_idx[str(idx_exec_p)]) <= int(self.state()[0]['wallet']))
+                        ),
+                    )
+                    partition_audit = dict(
+                        regime=bp.get('partition_regime'),
+                        on_support=(entry is not None),
+                        partition_hit=(hit_res is not None),
+                        partition_cell_idx=(int(hit_res['action_idx']) if hit_res is not None else None),
+                        guard_checks=int(guard_checks),
+                        recertified_paid=bool(recert_paid),
+                        recertified_action_idx=(int(recert_pt['action_idx']) if recert_pt is not None else None),
+                        executed_action_idx=int(idx_exec_p),
+                        exact_point_action_idx=int(idx_star_p),
+                        interval_sound=bool(interval_ok),
+                        equivalences=eq_map,
+                    )
             elif bp.get('mode') == 'deterministic' and bp.get('chosen_idx') in plan['avail_idx']:
                 best = menu[int(bp['chosen_idx'])]
             else:
@@ -2234,6 +2327,7 @@ def unified_body_type(root):
                 prune_counts=plan.get('prune_counts', {}),
                 branch_recertified=branch_recertified,
                 branch_key=branch_key,
+                partition_audit=partition_audit,
                 first_offer=plan.get('first_offer'),
                 completed_depth=plan.get('completed_depth'),
                 visit_depth=plan.get('visit_depth'),

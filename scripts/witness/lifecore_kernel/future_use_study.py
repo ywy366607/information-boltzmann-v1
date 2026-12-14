@@ -21,6 +21,7 @@ from .phase6_cumulative_study import EN_CORPUS, ZH_CORPUS, ROOT, unpack, reconci
 from .future_use import (
     case_score, distribution, enumerate_public_renewal_dp, public_programs,
     remaining, score_curve, scope_residual_value, signed_score,
+    verify_partition_cells,
 )
 from .metered_material import HAZARD, N_BLOCK, WORK_UNITS_PER_CASH
 from .strict_budget_partition import ComputeMeter
@@ -291,13 +292,29 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                         if rule['mode'] == 'deterministic':
                             idx = rule['chosen_idx']
                         elif trace['branch_key'] is not None:
+                            pa = trace.get('partition_audit') or {}
+                            if pa.get('partition_hit'):
+                                prog_counts['partition_hits'] += 1
                             idx = rule['by_scores'][trace['branch_key']]['action_idx']
                         else:
                             prog_counts['off_support'] += 1
-                            vals = {int(i): Fraction(v) for i, v in record['estimates'].items()}
-                            tail = rule['future_bonus_by_idx']
-                            idx = max(policy['avail_idx'], key=lambda j:
-                                      menu[j].value(vals)/Fraction(price) + Fraction(tail.get(str(j), 0)))
+                            pa = trace.get('partition_audit') or {}
+                            if pa.get('partition_hit'):
+                                prog_counts['partition_hits'] += 1
+                                idx = int(pa['partition_cell_idx'])
+                            elif pa.get('recertified_paid'):
+                                prog_counts['partition_misses'] += 1
+                                prog_counts['recertified_paid'] += 1
+                                idx = int(pa['recertified_action_idx'])
+                            else:
+                                prog_counts['partition_misses'] += 1
+                                vals = {int(i): Fraction(v) for i, v in record['estimates'].items()}
+                                tail = rule['future_bonus_by_idx']
+                                idx = max(policy['avail_idx'], key=lambda j:
+                                          menu[j].value(vals)/Fraction(price) + Fraction(tail.get(str(j), 0)))
+                        pa_eq = (trace.get('partition_audit') or {}).get('equivalences') or {}
+                        for eq_k, eq_v in pa_eq.items():
+                            prog_counts[f'equiv_{eq_k}_{int(bool(eq_v))}'] += 1
                         mismatch = (list(menu[idx].action()) != prog_rec['action']
                                     or prog_rec['action'] != [record['early'], record['width'], record['edit']]
                                     or policy['work_by_idx'][str(idx)] != prog_rec['work_reserve'])

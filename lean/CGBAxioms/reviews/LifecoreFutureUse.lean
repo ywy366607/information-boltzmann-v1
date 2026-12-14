@@ -852,6 +852,36 @@ theorem subset_interval_dominance_exact
   intro s hne
   exact lt_of_le_of_lt (h_sound s).2 (lt_of_lt_of_le (h_dom s hne) (h_sound s_star).1)
 
+/-- Stage 3 (V21.9 Theorem D / Regime A Affine Half-Space Action-Quotient Soundness):
+    When post-reveal continuation values `fut_star, fut_j` are score-invariant,
+    the pairwise linear half-space guard characterizes action dominance across
+    all continuous off-support realizations `s : ℝ` with zero approximation. -/
+theorem affine_halfspace_quotient_sound
+    (c_star w_star fut_star c_j w_j fut_j s : ℝ) :
+    ((c_star + fut_star - (c_j + fut_j)) + (w_star - w_j) * s ≥ 0 ↔
+      c_j + w_j * s + fut_j ≤ c_star + w_star * s + fut_star) ∧
+    ((c_star + fut_star - (c_j + fut_j)) + (w_star - w_j) * s > 0 ↔
+      c_j + w_j * s + fut_j < c_star + w_star * s + fut_star) := by
+  constructor <;> constructor <;> intro h <;> linarith
+
+/-- Stage 3 (V21.9 / V21.1 / GOB Regime B Monotone Box Action-Quotient Soundness):
+    When multi-read continuation `fut` is monotone non-decreasing on `[l, u]`,
+    evaluating `fut_star` at `l`, `fut_j` at `u`, and the affine immediate difference
+    at its box minimum `min_imm_diff` strictly certifies `Q_j(s) < Q_star(s)` for every
+    continuous off-support `s ∈ [l, u]`. -/
+theorem monotone_box_quotient_sound
+    (c_star w_star c_j w_j min_imm_diff l u s : ℝ)
+    (fut_star fut_j : ℝ → ℝ)
+    (h_lo : l ≤ s) (h_hi : s ≤ u)
+    (h_mono_star : l ≤ s → fut_star l ≤ fut_star s)
+    (h_mono_j : s ≤ u → fut_j s ≤ fut_j u)
+    (h_imm : min_imm_diff ≤ (c_star - c_j) + (w_star - w_j) * s)
+    (h_guard : 0 < min_imm_diff + fut_star l - fut_j u) :
+    c_j + w_j * s + fut_j s < c_star + w_star * s + fut_star s := by
+  have hs := h_mono_star h_lo
+  have hj := h_mono_j h_hi
+  linarith
+
 end PaidVisits
 
 end MengLi.FutureUse

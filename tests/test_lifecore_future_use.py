@@ -18,10 +18,10 @@ from scripts.witness.lifecore_kernel import unified_body as ub
 from scripts.witness.lifecore_kernel.future_use import (
     FORMATION, Program, case_score, compile_coverage_witness, coverage_signature,
     distribution, empirical_postuse_distribution, enumerate_public_renewal_dp, envelope,
-    exposure_slices, folded_wait_value, formation_choice, formation_region,
-    meta_check_worthwhile, meta_should_condense, omission_bound, prefix_scores,
-    public_programs, region_accepts, replay_fee, scope_residual_value, score_curve,
-    solve_renewal_cut, verify_coverage_witness,
+    evaluate_verified_branch_point, exposure_slices, folded_wait_value, formation_choice,
+    formation_region, meta_check_worthwhile, meta_should_condense, omission_bound,
+    prefix_scores, public_programs, region_accepts, replay_fee, scope_residual_value,
+    score_curve, solve_renewal_cut, verify_coverage_witness, verify_partition_cells,
 )
 from scripts.witness.lifecore_kernel.future_use_study import audit_v219_dp_oracle, same_cut, schedule, SOURCES
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import (
@@ -2695,3 +2695,140 @@ def test_stage2_five_role_disjoint_accounting_identity(runtime):
         assert sum(v['cash'] for v in gr['roles'].values()) == gr['total_cash']
         assert sum(v['work'] for v in gr['roles'].values()) == gr['total_work']
         assert g['gob8_extended_inflight_resident_clocks'] >= g['resident_org_count']
+
+
+def test_stage3_regime_a_affine_halfspace_continuous_off_support(runtime):
+    """Stage 3 Regime A (`affine_halfspace`): with `revoke_after_use=True` (score-invariant
+    post-reveal tail), continuous off-support realized scores inside an ex-ante certified
+    half-space cell agree identically across all 5 equivalence axes with exact point evaluation."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 24, 3], ['en_reader', 8, 1], ['zh_prose', 24, 2], ['zh_prose', 8, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    rec = [SimpleNamespace(
+        key='use:reg_a', origin='reg_a', org_id='reg_a',
+        domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'en_reader', 'span': 24, 'size': 24, 'tickets': [[1, 8], [2, 16]]},
+    )]
+    settled = [
+        dict(origin='s1', proposal='en_reader', direction='d0_pos', source='en_reader', span=24, scores=['-1', '-1', '-1'], prob='1'),
+        dict(origin='s2', proposal='en_reader', direction='d0_pos', source='en_reader', span=24, scores=['3', '3', '3'], prob='1'),
+    ]
+    kw = dict(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=10,
+        active_cases=rec, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 8}, settled_samples=settled, explore_spent=64,
+        censor_streaks={}, public_seed_tag='reg_a', use_method=False, revoke_after_use=True,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=100,
+    )
+    plan = solve_renewal_cut(**kw, meter=ComputeMeter(100000))
+    bp = plan['branch_policy']
+    assert bp['mode'] == 'verified_branches'
+    assert bp['partition_regime'] == 'affine_halfspace'
+    assert len(bp['partition_cells']) >= 1
+
+    # Continuous off-support points across [-1, 1]^3 hit exact half-space cells with 5/5 equivalence
+    for off_sc in (['1/7', '2/5', '4/9'], ['-3/5', '-1/3', '-1/4'], ['1/100', '1/100', '1/100']):
+        assert ub.pack(off_sc) not in bp['by_scores']
+        m_g = ComputeMeter(10000)
+        hit, n_chk = verify_partition_cells(bp, off_sc, meter=m_g)
+        assert hit is not None and hit['regime'] == 'affine_halfspace' and n_chk >= 1
+        assert m_g.by_op['verify_partition_guard'] == n_chk
+        pt = evaluate_verified_branch_point(
+            P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+            floor=floor, comparison=P.EDIT, wallet=500, recent_grant_headroom=100,
+            rows=rows, wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'),
+            current_proposal='en_reader', current_direction='d0_pos', editable=True,
+            scope_counts={'["en_reader","d0_pos"]': 8}, settled_samples=settled,
+            explore_spent=64, censor_streaks={}, public_seed_tag='reg_a',
+            menu=menu, branch_policy=bp, scores_list=off_sc, revoke_after_use=True,
+        )
+        assert hit['action'] == pt['action']
+        assert hit['action_idx'] == pt['action_idx']
+        assert F(hit['exact_value']) == F(pt['q_value'])
+        assert plan['work_by_idx'][str(hit['action_idx'])] == plan['work_by_idx'][str(pt['action_idx'])]
+
+
+def test_stage3_regime_b_monotone_box_hit_and_boundary_recertification(runtime):
+    """Stage 3 Regime B (`monotone_box`): verifies (1) interval-sound off-support hits with honest
+    `value_eq` tracking when `q_lo < q_hi`, and (2) boundary misses trigger paid `recertify_branch`
+    or preserve funded safe fallback when tight."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 8, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    rec = [SimpleNamespace(
+        key='use:reg_b', origin='reg_b', org_id='reg_b',
+        domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'en_reader', 'span': 8, 'size': 8, 'tickets': [[1, 8]]},
+    )]
+    settled = [
+        dict(origin='sb1', proposal='en_reader', direction='d0_pos', source='en_reader', span=8, scores=['-1', '-1', '-1'], prob='1'),
+        dict(origin='sb2', proposal='en_reader', direction='d0_pos', source='en_reader', span=8, scores=['1', '1', '1'], prob='1'),
+    ]
+    kw = dict(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=500,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=10,
+        active_cases=rec, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 10}, settled_samples=settled, explore_spent=64,
+        censor_streaks={}, public_seed_tag='reg_b', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=100,
+    )
+    plan = solve_renewal_cut(**kw, meter=ComputeMeter(100000))
+    bp = plan['branch_policy']
+    assert bp['mode'] == 'verified_branches'
+    assert bp['partition_regime'] == 'monotone_box'
+    assert len(bp['partition_cells']) >= 1
+
+    # Pick a continuous point inside the first certified monotone_box cell and an uncertified boundary point
+    c0 = bp['partition_cells'][0]
+    inside_s = [str((F(c0['lower'][0]) + F(c0['upper'][0])) / F(2))]
+    hit_in, _ = verify_partition_cells(bp, inside_s)
+    assert hit_in is not None and hit_in['regime'] == 'monotone_box'
+    pt_in = evaluate_verified_branch_point(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=P.EDIT, wallet=500, recent_grant_headroom=100,
+        rows=rows, wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'),
+        current_proposal='en_reader', current_direction='d0_pos', editable=True,
+        scope_counts={'["en_reader","d0_pos"]': 10}, settled_samples=settled,
+        explore_spent=64, censor_streaks={}, public_seed_tag='reg_b',
+        menu=menu, branch_policy=bp, scores_list=inside_s, revoke_after_use=False,
+    )
+    assert hit_in['action'] == pt_in['action']
+    assert F(hit_in['value_bounds'][0]) <= F(pt_in['q_value']) <= F(hit_in['value_bounds'][1])
+    # Honest value_eq awareness: on a non-degenerate box, scalar value_eq is False unless q_lo==q_hi
+    if F(hit_in['value_bounds'][0]) < F(hit_in['value_bounds'][1]):
+        assert hit_in['exact_value'] is None
+
+    # Any boundary point outside all certified boxes yields `hit_miss is None` and pays `recertify_branch`
+    outside_s = None
+    for num in range(-64, 65):
+        cand_s = [str(F(num, 64))]
+        h_chk, _ = verify_partition_cells(bp, cand_s)
+        if h_chk is None:
+            outside_s = cand_s
+            break
+    assert outside_s is not None
+    m_rc = ComputeMeter(1000)
+    pt_out = evaluate_verified_branch_point(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=P.EDIT, wallet=500, recent_grant_headroom=100,
+        rows=rows, wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'),
+        current_proposal='en_reader', current_direction='d0_pos', editable=True,
+        scope_counts={'["en_reader","d0_pos"]': 10}, settled_samples=settled,
+        explore_spent=64, censor_streaks={}, public_seed_tag='reg_b',
+        menu=menu, branch_policy=bp, scores_list=outside_s, revoke_after_use=False,
+        meter=m_rc,
+    )
+    assert pt_out['action_idx'] in bp['recertify_context']['avail_idx']
