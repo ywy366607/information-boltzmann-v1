@@ -1925,7 +1925,11 @@ def test_stageBC_c1_c3_certificate_five_axis_zero_distortion(runtime):
             inp_u.arguments['active_surv_certs'] = {}
             inp_u.arguments['meter'] = ComputeMeter(100000)
             u_100k = orig_solve(*inp_u.args, **inp_u.kwargs)
-            stats['value_changed'] += int(F(c_100k['total_value']) != F(u_100k['total_value']))
+            if int(c_100k.get('dormant_cert_hits', 0)) == 0:
+                stats['value_changed'] += int(F(c_100k['total_value']) != F(u_100k['total_value']))
+            else:
+                vb_lo, vb_hi = F(c_100k['value_bounds'][0]), F(c_100k['value_bounds'][1])
+                stats['value_changed'] += int(not (vb_lo <= F(u_100k['total_value']) <= vb_hi))
             stats['org_set_changed'] += int(
                 sorted(o.origin for o in c_100k['kept_orgs']) != sorted(o.origin for o in u_100k['kept_orgs'])
             )
@@ -2420,3 +2424,274 @@ def test_stage1_three_way_stopping_exact_economic_and_budget(runtime):
     assert r_b['stop_kind'] == 'budget_exhausted'
     assert r_b['plan_need'] <= 300
     assert F(r_b['total_value']) >= F(0)
+
+
+def test_stage2_gob8_inflight_pinning_and_p0_precedence(runtime, tmp_path):
+    """Stage 2 GOB-8 Residency: unsettled ticket/slot dependencies pin resident `use_case`
+    organizations against eviction when affordable, while P0 + Stock(0, floor) retain strict precedence."""
+    from types import SimpleNamespace
+    Body, Port, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    p0_need = max(menu, key=lambda p: p.value({})).need
+
+    # Zero-score organization would normally be pruned as non-positive, EXCEPT when pinned in-flight!
+    pinned_org = SimpleNamespace(
+        key='use:pinned_0',
+        origin='pin_orig',
+        org_id='pin_orig',
+        domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_neg'}},
+        payload={'source': 'zh_prose', 'span': 16, 'scores': ['0', '0', '0'], 'tickets': [['t_unsettled', 8]]},
+    )
+    # 1. Affordable wallet: pinned org MUST survive in `kept_orgs`
+    r_kept = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=320,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=4,
+        active_cases=[pinned_org], active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=[], explore_spent=0, censor_streaks={},
+        public_seed_tag='pin_keep', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=50,
+        meter=ComputeMeter(10000), pinned_case_keys={'use:pinned_0'},
+    )
+    assert [o.origin for o in r_kept['kept_orgs']] == ['pin_orig']
+    assert r_kept['plan_need'] <= 320
+
+    # 2. Tight wallet at exact P0 floor (`p0_need + comparison`): P0 executable continuation takes precedence!
+    r_starved = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=p0_need + P.EDIT,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=4,
+        active_cases=[pinned_org], active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=[], explore_spent=0, censor_streaks={},
+        public_seed_tag='pin_starve', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=0,
+        meter=ComputeMeter(10000), pinned_case_keys={'use:pinned_0'},
+    )
+    assert r_starved['kept_orgs'] == []
+    assert r_starved['plan_need'] <= p0_need + P.EDIT
+
+    # 3. Verify SQLite `inflight_pinned_use_keys` detects live pending ticket IDs on UnifiedLifecoreBody
+    b, port = Body(tmp_path / 'b_pin'), Port(tmp_path / 'p_pin')
+    try:
+        b.init('unified_full', 'factored', wallet=400, policy='retain')
+        port.register('en_reader', EN_CORPUS)
+        port.register('zh_prose', ZH_CORPUS)
+        t_pend = b.issue('en_reader', 8)
+        fake_org = Organization(
+            'continuation', 'use:test_pin', ub.UNIFIED_BODY_MODEL,
+            {'role': {'eq': 'use_case'}, 'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}, 'source': {'eq': 'en_reader'}},
+            0, floor, dict(role='use_case', source='en_reader', span=8, tickets=[[t_pend, 8]]),
+            'orig_t', 0,
+        )
+        p_keys, p_oris, unsettled = b.inflight_pinned_use_keys([fake_org], None)
+        assert str(t_pend) in unsettled
+        assert 'use:test_pin' in p_keys and 'orig_t' in p_oris
+    finally:
+        port.c.close()
+        b.close()
+
+
+def test_stage2_v2132_dormant_dominant_skip_vs_ambiguity_and_competition_wake(runtime):
+    """Stage 2 V21.32 Dormant Leases: verifies 1-unit `dormant_exact_dominant` skip under drifted `p_match`
+    and slack wallet, plus honest wake-up on wallet competition, subset ambiguity, purpose trigger, and expiry."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 24, 3], ['en_reader', 8, 1], ['zh_prose', 24, 2], ['zh_prose', 8, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+
+    dom_case = [SimpleNamespace(
+        key='use:dom_zh',
+        origin='dom_zh',
+        org_id='dom_zh',
+        domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'zh_prose', 'span': 24, 'scores': ['3', '3', '3']},
+    )]
+    # Birth at cut=10
+    base = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=650,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=10,
+        active_cases=dom_case, active_method_org=None, active_surv_certs={},
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_pos"]': 4},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='dorm_b', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    sc_k = '["zh_prose","d0_pos"]'
+    assert base['new_surv_certs'][sc_k]['dormant_lease']['dormant_grade'] == 'dormant_exact_dominant'
+
+    # 1. Cut=11: `en_reader` count grew 4 -> 5 (`p_match` for `zh_prose` drifted!) + slack wallet -> 1-unit dormant skip!
+    m_hit = ComputeMeter(100000)
+    r_hit = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=650,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=dom_case, active_method_org=None, active_surv_certs=base['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_pos"]': 5},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='dorm_hit', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=m_hit,
+    )
+    r_cold = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=650,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=dom_case, active_method_org=None, active_surv_certs={},
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_pos"]': 5},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='dorm_hit', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert r_hit['dormant_cert_hits'] == 1
+    assert r_hit['other_decisions'][0]['hit_kind'] == 'dormant_exact_dominant'
+    assert m_hit.by_op['verify_dormant_cert'] == 1
+    assert 'visit_first' not in m_hit.by_op
+    assert F(r_hit['value_bounds'][0]) <= F(r_cold['total_value']) <= F(r_hit['value_bounds'][1])
+    assert [o.origin for o in r_hit['kept_orgs']] == [o.origin for o in r_cold['kept_orgs']]
+    assert r_hit['chosen_program'].action() == r_cold['chosen_program'].action()
+
+    # 2. Competing wallet (`wallet=214 < max_plan_need_est`, `recent_grant_headroom=300` preserves `feas0_mask`) -> wakes up with `wallet_competition`!
+    r_comp = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=214,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=dom_case, active_method_org=None, active_surv_certs=base['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_pos"]': 5},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='dorm_comp', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=300,
+        meter=ComputeMeter(100000),
+    )
+    assert r_comp['dormant_cert_hits'] == 0
+    assert r_comp['dormant_wake_counts']['wallet_competition'] == 1
+
+    # 3. Purpose triggered (`current_proposal='zh_prose'`) -> wakes up with `purpose_triggered`!
+    r_purp = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=650,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='zh_prose', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=dom_case, active_method_org=None, active_surv_certs=base['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_pos"]': 5},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='dorm_purp', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert r_purp['dormant_wake_counts']['purpose_triggered'] == 1
+
+    # 4. Subset ambiguity (`dormant_positive_acceptable` without strict subset dominance) -> wakes up honestly!
+    amb_cert = json.loads(json.dumps(base['new_surv_certs']))
+    amb_cert[sc_k]['dormant_lease']['dormant_grade'] = 'dormant_positive_acceptable'
+    r_amb = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=650,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=11,
+        active_cases=dom_case, active_method_org=None, active_surv_certs=amb_cert,
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_pos"]': 5},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='dorm_amb', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert r_amb['dormant_cert_hits'] == 0
+    assert r_amb['dormant_wake_counts']['not_dominant_grade'] == 1
+
+    # 5. Lease expired (`cut=15 >= valid_until_cut=14`) -> wakes up with `lease_expired`!
+    r_exp = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=650,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=15,
+        active_cases=dom_case, active_method_org=None, active_surv_certs=base['new_surv_certs'],
+        scope_counts={'["zh_prose","d0_pos"]': 8, '["en_reader","d0_pos"]': 5},
+        settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='dorm_exp', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=200,
+        meter=ComputeMeter(100000),
+    )
+    assert r_exp['dormant_cert_hits'] == 0
+    assert r_exp['dormant_wake_counts']['lease_expired'] == 1
+
+
+def test_stage2_nonadditive_shared_solver_cost_refutes_fixed_thinking_tax(runtime):
+    """Stage 2 Cost Non-Additivity: shared solver fixed work makes joint work < sum of standalone works,
+    while marginal work of org 1 != marginal work of org 2 (refuting any constant per-org `thinking_tax`)."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    c_a = SimpleNamespace(
+        key='use:a', origin='a', org_id='a',
+        domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'en_reader', 'span': 16, 'scores': ['2', '2', '2']},
+    )
+    c_b = SimpleNamespace(
+        key='use:b', origin='b', org_id='b',
+        domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'zh_prose', 'span': 16, 'scores': ['2', '2', '2']},
+    )
+    def _work_for(cases_arg):
+        m = ComputeMeter(100000)
+        solve_renewal_cut(
+            P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=500,
+            floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+            current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+            wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+            active_cases=cases_arg, active_method_org=None, active_surv_certs={},
+            scope_counts={'["zh_prose","d0_pos"]': 5}, settled_samples=[], explore_spent=64, censor_streaks={},
+            public_seed_tag='nonadd', use_method=False, revoke_after_use=False,
+            allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=100,
+            meter=m, allow_economic_stop=False,
+        )
+        return m.spent
+    w0 = _work_for([])
+    wa = _work_for([c_a])
+    wb = _work_for([c_b])
+    wab = _work_for([c_a, c_b])
+    # Combinatorial 2^2-1=3 subset interaction makes marginal cost of 2nd org differ from 1st org!
+    assert (wab - wa) != (wa - w0)
+    # Shared base menu/d0 setup also makes standalone total `wa + wb` != `w0 + wab`
+    assert (wab - w0) != (wa - w0) + (wb - w0)
+
+
+def test_stage2_five_role_disjoint_accounting_identity(runtime):
+    """Stage 2 5-Role Accounting: verifies exact disjoint `(cash, work)` partition across all 48 clocks."""
+    out = fs.run(runtime, 35, 'renewal', wallet=430, grant=190)
+    rc = out['role_costs']
+    roles = ('residency', 'invocation', 'judgment', 'recertification', 'regeneration')
+    assert set(rc['cash'].keys()) == set(roles)
+    assert set(rc['work'].keys()) == set(roles)
+    assert rc['cash']['residency'] == out['costs'].get('future-rent', 0) + sum(
+        int(g.get('rule_rent', 0)) for g in out['growth']
+    )
+    assert rc['work']['residency'] == 0
+    future_cash = sum(out['costs'].get(k, 0) for k in ('future-rent', 'future-rule', 'future-filter', 'future-use'))
+    assert rc['total_cash'] == future_cash
+    assert sum(rc['cash'].values()) == future_cash
+    assert sum(rc['work'].values()) == rc['total_work'] > 0
+    for g in out['growth']:
+        gr = g['role_costs']
+        assert sum(v['cash'] for v in gr['roles'].values()) == gr['total_cash']
+        assert sum(v['work'] for v in gr['roles'].values()) == gr['total_work']
+        assert g['gob8_extended_inflight_resident_clocks'] >= g['resident_org_count']

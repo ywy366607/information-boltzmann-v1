@@ -806,6 +806,52 @@ theorem visit_horizon_envelope_sound
     have hm : T_env (V k) s ≤ T_env (U k) s := h_mono ih s
     exact (h_step_bound k s).trans (hm.trans (h_env k s))
 
+/-- Stage 2 (V21.32 Affine-Probability Interval Bellman Soundness):
+    Even when `M < V` makes `p * M - r + (1 - p) * V` non-monotone decreasing in `p`,
+    its exact extrema over `p ∈ [p_min, p_max] ⊆ [0, 1]` occur at the endpoints `{p_min, p_max}`,
+    so endpoint interval backup rigorously brackets the true Bellman step. -/
+theorem affine_prob_interval_bellman_sound
+    (p_min p p_max V_L V V_U M_L M M_U r : ℝ)
+    (hp0 : 0 ≤ p_min) (hp_lo : p_min ≤ p) (hp_hi : p ≤ p_max) (hp1 : p_max ≤ 1)
+    (hV_lo : V_L ≤ V) (hV_hi : V ≤ V_U)
+    (hM_lo : M_L ≤ M) (hM_hi : M ≤ M_U) :
+    max 0 (min (p_min * M_L - r + (1 - p_min) * V_L) (p_max * M_L - r + (1 - p_max) * V_L)) ≤
+      max 0 (p * M - r + (1 - p) * V) ∧
+    max 0 (p * M - r + (1 - p) * V) ≤
+      max 0 (max (p_min * M_U - r + (1 - p_min) * V_U) (p_max * M_U - r + (1 - p_max) * V_U)) := by
+  have hp_nonneg : 0 ≤ p := le_trans hp0 hp_lo
+  have hp_one : 0 ≤ 1 - p := by linarith
+  have hL_aff : min (p_min * M_L - r + (1 - p_min) * V_L) (p_max * M_L - r + (1 - p_max) * V_L) ≤
+      p * M_L - r + (1 - p) * V_L := by
+    by_cases h_dir : 0 ≤ M_L - V_L
+    · exact le_trans (min_le_left _ _) (by nlinarith)
+    · exact le_trans (min_le_right _ _) (by nlinarith)
+  have hL_mono : p * M_L - r + (1 - p) * V_L ≤ p * M - r + (1 - p) * V := by
+    nlinarith
+  have hU_mono : p * M - r + (1 - p) * V ≤ p * M_U - r + (1 - p) * V_U := by
+    nlinarith
+  have hU_aff : p * M_U - r + (1 - p) * V_U ≤
+      max (p_min * M_U - r + (1 - p_min) * V_U) (p_max * M_U - r + (1 - p_max) * V_U) := by
+    by_cases h_dir : 0 ≤ M_U - V_U
+    · exact le_trans (by nlinarith) (le_max_right _ _)
+    · exact le_trans (by nlinarith) (le_max_left _ _)
+  exact ⟨max_le_max_left 0 (le_trans hL_aff hL_mono),
+         max_le_max_left 0 (le_trans hU_mono hU_aff)⟩
+
+/-- Stage 2 (V21.32 Subset Dominance vs Positive Acceptability):
+    Strict interval dominance `0 < L_net s_star` and `∀ s ≠ s_star, U_net s < L_net s_star`
+    proves `s_star` strictly dominates both empty release (`0`) and every competing subset `s`,
+    justifying `dormant_exact_dominant` without over-claiming optimality from `0 < L_net s_star` alone. -/
+theorem subset_interval_dominance_exact
+    (L_net U_net V_net : S → ℝ) (s_star : S)
+    (h_sound : ∀ s, L_net s ≤ V_net s ∧ V_net s ≤ U_net s)
+    (h_pos : 0 < L_net s_star)
+    (h_dom : ∀ s, s ≠ s_star → U_net s < L_net s_star) :
+    0 < V_net s_star ∧ ∀ s, s ≠ s_star → V_net s < V_net s_star := by
+  refine ⟨lt_of_lt_of_le h_pos (h_sound s_star).1, ?_⟩
+  intro s hne
+  exact lt_of_le_of_lt (h_sound s).2 (lt_of_lt_of_le (h_dom s hne) (h_sound s_star).1)
+
 end PaidVisits
 
 end MengLi.FutureUse

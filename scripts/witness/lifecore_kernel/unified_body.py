@@ -1686,6 +1686,105 @@ def unified_body_type(root):
             f['program'] = prog
             return prog
 
+        def inflight_pinned_use_keys(self, cases=None, active_future=None):
+            """GOB-8 residency protection: identify `use_case` organizations pinned by unsettled
+            tickets, open slots, or active unsettled continuation references."""
+            unsettled_tickets = {
+                str(r[0]) for r in self.c.execute(
+                    "SELECT id FROM ticket WHERE status='pending' "
+                    "UNION SELECT ticket FROM slot WHERE op IS NULL"
+                ).fetchall()
+            }
+            f_cur = active_future if active_future is not None else self.future()
+            explicit_origins = set((f_cur or {}).get('pinned_origins', ()))
+            if f_cur and f_cur.get('stage') not in (None, 'proposal'):
+                for x in f_cur.get('checked', ()):
+                    explicit_origins.add(x[0])
+                for _, ori in f_cur.get('hits', ()):
+                    explicit_origins.add(ori)
+            org_list = self.continuations('use_case') if cases is None else list(cases)
+            pinned_keys = set()
+            pinned_origins = set()
+            for o in org_list:
+                t_refs = {str(tid) for tid, _sz in o.payload.get('tickets', ())}
+                if o.origin in explicit_origins or bool(t_refs & unsettled_tickets):
+                    pinned_keys.add(o.key)
+                    pinned_origins.add(o.origin)
+            return pinned_keys, pinned_origins, unsettled_tickets
+
+        def compute_five_role_costs(self, seed_ticket: str) -> dict:
+            """Exact disjoint 5-role `(cash, work)` partition across `future-*` leases & burns:
+            1. `residency`: `future-rent` + `future-rule(rent)` (work=0)
+            2. `invocation`: `future-filter` + `public_menu` + `contract`
+            3. `judgment`: `renew_solve` (including `verify_dormant_cert`, `d0_upper_bound`, Bellman)
+            4. `recertification`: `verify_partition_guard` + `recertify_branch`
+            5. `regeneration`: `future-rule(birth)` + `verify_use` + `form_now`
+            """
+            roles = {
+                k: dict(cash=0, work=0)
+                for k in ('residency', 'invocation', 'judgment', 'recertification', 'regeneration')
+            }
+            burn_rows = self.burn_journal.c.execute(
+                "SELECT step_id, step_name, ledger_kind, spent_units, fee "
+                "FROM compute_burn WHERE ledger_kind='future-use' "
+                "AND json_extract(detail, '$.ticket')=?",
+                (str(seed_ticket),),
+            ).fetchall()
+            step_map = {}
+            total_burn_work = 0
+            for r in burn_rows:
+                sid, sname, _lk, su = str(r['step_id']), str(r['step_name']), r['ledger_kind'], int(r['spent_units'])
+                step_map[sid] = sname
+                total_burn_work += su
+                if sname in ('public_menu', 'contract'):
+                    roles['invocation']['work'] += su
+                elif sname == 'renew_solve':
+                    roles['judgment']['work'] += su
+                elif sname in ('verify_partition_guard', 'recertify_branch'):
+                    roles['recertification']['work'] += su
+                else:
+                    roles['regeneration']['work'] += su
+
+            lease_rows = self.c.execute(
+                "SELECT kind, fee, detail FROM lease "
+                "WHERE kind IN ('future-rent', 'future-rule', 'future-filter', 'future-use') "
+                "AND json_extract(detail, '$.ticket')=?",
+                (str(seed_ticket),),
+            ).fetchall()
+            total_lease_cash = 0
+            for lr in lease_rows:
+                k, fee = str(lr['kind']), int(lr['fee'])
+                det = json.loads(lr['detail']) if lr['detail'] else {}
+                total_lease_cash += fee
+                if k == 'future-rent':
+                    roles['residency']['cash'] += fee
+                elif k == 'future-rule':
+                    r_fee = int(det.get('rent', 0))
+                    b_fee = int(det.get('birth', 0))
+                    rem = fee - (r_fee + b_fee)
+                    roles['residency']['cash'] += r_fee + max(0, rem)
+                    roles['regeneration']['cash'] += b_fee
+                elif k == 'future-filter':
+                    roles['invocation']['cash'] += fee
+                elif k == 'future-use':
+                    sid = str(det.get('step_id', ''))
+                    sname = step_map.get(sid, str(det.get('step_name', '')))
+                    if sname in ('public_menu', 'contract'):
+                        roles['invocation']['cash'] += fee
+                    elif sname == 'renew_solve':
+                        roles['judgment']['cash'] += fee
+                    elif sname in ('verify_partition_guard', 'recertify_branch'):
+                        roles['recertification']['cash'] += fee
+                    else:
+                        roles['regeneration']['cash'] += fee
+            assert sum(v['cash'] for v in roles.values()) == total_lease_cash, (roles, total_lease_cash)
+            assert sum(v['work'] for v in roles.values()) == total_burn_work, (roles, total_burn_work)
+            return dict(
+                roles=roles,
+                total_cash=total_lease_cash,
+                total_work=total_burn_work,
+            )
+
         def _select_renewal(self, f, q, s_after, theta, candidate, floor):
             """Unified residual continuation solver for RENEWAL_MODES."""
             rows = f['rows']
@@ -1735,6 +1834,7 @@ def unified_body_type(root):
             f['scope_counts'] = next_hist
 
             all_cases = self.continuations('use_case')
+            pinned_keys, pinned_origins, unsettled_tickets = self.inflight_pinned_use_keys(all_cases, f)
             cases = []
             for o in all_cases:
                 if o.model == UNIFIED_BODY_MODEL and o.admits(Stock(0, floor)):
@@ -1742,6 +1842,19 @@ def unified_body_type(root):
                 else:
                     self.material.release('continuation', o.key)
                     f['released'].append(o.origin)
+
+            def _evict_unpinned_or_starved(case_list, mandatory_reserve):
+                pinned_c = [o for o in case_list if o.key in pinned_keys]
+                w_cur = int(self.state()[0]['wallet'])
+                keep_c = pinned_c if (pinned_c and w_cur - len(pinned_c) >= mandatory_reserve) else []
+                keep_keys = {o.key for o in keep_c}
+                for o in case_list:
+                    if o.key not in keep_keys:
+                        self.material.release('continuation', o.key)
+                        f['released'].append(o.origin)
+                if keep_c:
+                    self.charge('future-rent', len(keep_c), dict(ticket=f['seed'], cases=len(keep_c), formation='skip', pinned_only=True))
+                return keep_c
 
             use_method = f['reuse'] != 'renewal_direct'
             revoke_after_use = f['reuse'] == 'renewal_once'
@@ -1753,15 +1866,20 @@ def unified_body_type(root):
                 active_method_org = None
 
             if not ok:
-                for o in cases:
-                    self.material.release('continuation', o.key)
-                    f['released'].append(o.origin)
+                kept_pin = _evict_unpinned_or_starved(cases, floor)
                 self.material.release('continuation', 'future:renewal_method')
                 f['keep'] = False
                 f['reserve'] = floor
-                f['formation'] = dict(choice='skip', room=0, hit=False, fee=0, reserve=floor,
-                                      work_reserve=0, p0_action=['', 0, False],
-                                      meta='budget', reason='budget', truncated_by_budget=True)
+                f['formation'] = dict(
+                    choice='skip', room=0, hit=False, fee=0, reserve=floor,
+                    work_reserve=0, p0_action=['', 0, False],
+                    meta='budget', reason='budget', truncated_by_budget=True,
+                    resident_org_count=len(kept_pin),
+                    inflight_pinned_org_count=len(pinned_origins),
+                    unsettled_ticket_count=len(unsettled_tickets),
+                    gob8_extended_inflight_resident_clocks=len(kept_pin) + len(unsettled_tickets),
+                    role_costs=self.compute_five_role_costs(f['seed']),
+                )
                 f.update(stage='reveal', edit=False, early='', width=0, reason='budget',
                          need=floor, common=False, regret=None, pending={})
                 self._sign_program(f, None, origin='none', refine=dict(status='none', fee=0))
@@ -1774,9 +1892,7 @@ def unified_body_type(root):
             free_room = wallet_now - p0_reserve - comparison
 
             if free_room <= 0:
-                for o in cases:
-                    self.material.release('continuation', o.key)
-                    f['released'].append(o.origin)
+                kept_pin = _evict_unpinned_or_starved(cases, p0_reserve + comparison)
                 self.material.release('continuation', 'future:renewal_method')
                 pay('contract', lambda m: m.spend(len(menu), 'contract_score_vectors'),
                     min(p.need for p in menu), comparison, {})
@@ -1787,9 +1903,16 @@ def unified_body_type(root):
                 f['keep'] = False
                 f['reserve'] = floor
                 f['affordable'] = aff_cut
-                f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=0,
-                                      work_reserve=0, p0_action=list(p0.action()),
-                                      reserve=p0_reserve, meta='budget', reason='budget', truncated_by_budget=True)
+                f['formation'] = dict(
+                    choice='skip', room=free_room, hit=False, fee=0,
+                    work_reserve=0, p0_action=list(p0.action()),
+                    reserve=p0_reserve, meta='budget', reason='budget', truncated_by_budget=True,
+                    resident_org_count=len(kept_pin),
+                    inflight_pinned_org_count=len(pinned_origins),
+                    unsettled_ticket_count=len(unsettled_tickets),
+                    gob8_extended_inflight_resident_clocks=len(kept_pin) + len(unsettled_tickets),
+                    role_costs=self.compute_five_role_costs(f['seed']),
+                )
                 f.update(pending={}, estimates={}, common=True, reason='budget', regret='0',
                          edit=best.edit, need=best.need, early=best.source, width=best.width,
                          request=[best.source, best.width], stage='early' if best.width else 'reveal',
@@ -1819,22 +1942,28 @@ def unified_body_type(root):
                     prior_hist, settled_samples, explore_spent, censor_streaks, f['seed'],
                     use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
                     recent_grant_headroom=recent_headroom, meter=meter,
+                    pinned_case_keys=pinned_keys,
                 )
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
-                for o in cases:
-                    self.material.release('continuation', o.key)
-                    f['released'].append(o.origin)
+                kept_pin = _evict_unpinned_or_starved(cases, p0_reserve)
                 self.material.release('continuation', 'future:renewal_method')
                 best = p0
                 w_after = int(self.state()[0]['wallet'])
                 f['keep'] = False
                 f['reserve'] = floor
                 f['affordable'] = w_after
-                f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=plan_cost,
-                                      work_reserve=0, p0_action=list(p0.action()),
-                                      reserve=p0_reserve, meta='budget_meter', reason='budget_meter', truncated_by_budget=True)
+                f['formation'] = dict(
+                    choice='skip', room=free_room, hit=False, fee=plan_cost,
+                    work_reserve=0, p0_action=list(p0.action()),
+                    reserve=p0_reserve, meta='budget_meter', reason='budget_meter', truncated_by_budget=True,
+                    resident_org_count=len(kept_pin),
+                    inflight_pinned_org_count=len(pinned_origins),
+                    unsettled_ticket_count=len(unsettled_tickets),
+                    gob8_extended_inflight_resident_clocks=len(kept_pin) + len(unsettled_tickets),
+                    role_costs=self.compute_five_role_costs(f['seed']),
+                )
                 f['use_events'] = dict(
                     matched=sorted({
                         o.origin for o in cases
@@ -1854,19 +1983,24 @@ def unified_body_type(root):
 
             w_post = int(self.state()[0]['wallet'])
             if int(plan['plan_need']) > w_post:
-                for o in cases:
-                    self.material.release('continuation', o.key)
-                    f['released'].append(o.origin)
+                kept_pin = _evict_unpinned_or_starved(cases, p0_reserve)
                 self.material.release('continuation', 'future:renewal_method')
                 best = p0
                 f['keep'] = False
                 f['reserve'] = floor
                 f['affordable'] = w_post
-                f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=plan_cost,
-                                      work_reserve=0, p0_action=list(p0.action()),
-                                      plan_need=int(plan['plan_need']),
-                                      reserve=p0_reserve, meta=plan['method']['action'],
-                                      reason='p1_rejected_after_fee', truncated_by_budget=True)
+                f['formation'] = dict(
+                    choice='skip', room=free_room, hit=False, fee=plan_cost,
+                    work_reserve=0, p0_action=list(p0.action()),
+                    plan_need=int(plan['plan_need']),
+                    reserve=p0_reserve, meta=plan['method']['action'],
+                    reason='p1_rejected_after_fee', truncated_by_budget=True,
+                    resident_org_count=len(kept_pin),
+                    inflight_pinned_org_count=len(pinned_origins),
+                    unsettled_ticket_count=len(unsettled_tickets),
+                    gob8_extended_inflight_resident_clocks=len(kept_pin) + len(unsettled_tickets),
+                    role_costs=self.compute_five_role_costs(f['seed']),
+                )
                 f['use_events'] = dict(
                     matched=sorted({
                         o.origin for o in cases
@@ -2087,6 +2221,15 @@ def unified_body_type(root):
                 released_count=len(f['released']),
                 revoked_after_use_count=len(f['revoked_after_use']),
                 surv_cert_hits=plan['surv_cert_hits'],
+                dormant_cert_hits=plan.get('dormant_cert_hits', 0),
+                dormant_wake_counts=plan.get('dormant_wake_counts', {}),
+                resident_org_count=len(kept_orgs) + int(m_res['keep_org'] is not None or m_birth > 0) + int(f['keep']),
+                inflight_pinned_org_count=len(pinned_origins),
+                unsettled_ticket_count=len(unsettled_tickets),
+                gob8_extended_inflight_resident_clocks=(
+                    len(kept_orgs) + int(m_res['keep_org'] is not None or m_birth > 0) + int(f['keep']) + len(unsettled_tickets)
+                ),
+                role_costs=self.compute_five_role_costs(f['seed']),
                 pruned_forms=plan['pruned_forms'],
                 prune_counts=plan.get('prune_counts', {}),
                 branch_recertified=branch_recertified,
@@ -2383,6 +2526,8 @@ def unified_body_type(root):
                     sk = pack([f['proposal'], f['direction'], src])
                     streaks[sk] = int(streaks.get(sk, 0)) + 1
                     f['censor_streaks'] = streaks
+            if f.get('formation') and f.get('reuse') in RENEWAL_MODES:
+                f['formation']['role_costs'] = self.compute_five_role_costs(f['seed'])
             self.material.release('continuation', 'future:active')
             for k in ('state', 'theta'):
                 f.pop(k, None)

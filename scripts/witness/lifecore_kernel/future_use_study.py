@@ -175,6 +175,10 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             prog_counts = Counter()
             refine_status_counts = Counter()
             use_event_counts = Counter()
+            role_cash_totals = {k: 0 for k in ('residency', 'invocation', 'judgment', 'recertification', 'regeneration')}
+            role_work_totals = {k: 0 for k in ('residency', 'invocation', 'judgment', 'recertification', 'regeneration')}
+            dormant_wake_totals = Counter()
+            stop_kind_totals = Counter()
             revoked_scopes = set()
             growth = []
             released = set()
@@ -313,6 +317,19 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                     elif meta_tag in ('direct', 'decline_condense', 'bound_below_check',
                                       'incomparable_no_persist', 'release_nonviable'):
                         counts['meta_direct'] += 1
+                    counts['dormant_cert_hits'] += int(trace.get('dormant_cert_hits', 0))
+                    occupancy['gob8_extended_inflight_resident_clocks'] += int(
+                        trace.get('gob8_extended_inflight_resident_clocks', 0)
+                    )
+                    for wk, wv in (trace.get('dormant_wake_counts') or {}).items():
+                        dormant_wake_totals[wk] += int(wv)
+                    if trace.get('stop_kind'):
+                        stop_kind_totals[str(trace['stop_kind'])] += 1
+                    rc_rec = trace.get('role_costs')
+                    if rc_rec and 'roles' in rc_rec:
+                        for rk, rv in rc_rec['roles'].items():
+                            role_cash_totals[rk] += int(rv['cash'])
+                            role_work_totals[rk] += int(rv['work'])
                     growth.append(dict(clock=i+1, seed=t, proposal=src, direction=f['direction'],
                                        completed=record['complete'], goal=record['goal'], **trace))
                 worst = max(worst, err)
@@ -402,11 +419,23 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             for k in ('future-rent', 'future-use', 'future-filter', 'future-rule'):
                 assert fin['costs'].get(k,0) == b.c.execute(
                     'SELECT coalesce(sum(fee),0) FROM lease WHERE kind=?', (k,)).fetchone()[0]
+            if mode in ('renewal', 'renewal_once', 'renewal_direct'):
+                future_cash_sum = sum(fin['costs'].get(k, 0) for k in ('future-rent', 'future-use', 'future-filter', 'future-rule'))
+                assert sum(role_cash_totals.values()) == future_cash_sum, (role_cash_totals, fin['costs'])
             stream = [list(row) for row in b.c.execute(
                 'SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq')]
             return dict(mode=mode, seed=seed, fixed=fixed, price=price, counts=dict(counts),
                         program_audit=dict(refine_status=dict(refine_status_counts), **prog_counts),
-                        use_events=dict(use_event_counts), edit_term=math.fsum(clipped_edits),
+                        use_events=dict(use_event_counts),
+                        role_costs=dict(
+                            cash=dict(role_cash_totals),
+                            work=dict(role_work_totals),
+                            total_cash=sum(role_cash_totals.values()),
+                            total_work=sum(role_work_totals.values()),
+                        ),
+                        dormant_wakes=dict(dormant_wake_totals),
+                        stop_kinds=dict(stop_kind_totals),
+                        edit_term=math.fsum(clipped_edits),
                         growth=growth,
                         cost=fin['cost'], costs=fin['costs'], grants=fin['grants'], balance=fin['wallet'],
                         minimum=fin['minimum'], delivered=len(stream), max_factual_error=worst,

@@ -1600,6 +1600,298 @@ def _eval_compiled_structure(
     return best_surplus, best_srcs
 
 
+def _interval_eval_compiled_structure(
+    compiled, P, dim, shadow, reward, pred_rows, pred_visit_menu,
+    wide_min, wide_max, rw_min, rw_max, price, comparison,
+    h_min, h_max, max_visits, p_min, p_max, meter, *,
+    revoke_after_use=False, allow_kernel_merge=True,
+):
+    """Exact affine-endpoint interval Bellman bounds `[L_net(root), U_net(root)]` over
+    `p_match in [p_min, p_max]`, `eff_h in [h_min, h_max]`, `wide in [wide_min, wide_max]`,
+    and `row_weights[r] in [rw_min[r], rw_max[r]]` (V21.32 dormant lease soundness).
+    """
+    if compiled.get('empty') or h_max <= 0 or h_min <= 0 or max_visits <= 0 or not compiled.get('roots'):
+        return dict(root_bounds={}, base_p0_idx=-1, p0_after_by_src={})
+    meter.spend(1, 'certify_dormant_lease')
+    rents = compiled['state_rents']
+    feas0_indices = [int(i) for i in compiled['feas0_indices']]
+    visit_feas0 = [pred_visit_menu[i] for i in feas0_indices]
+    base_p0 = max(visit_feas0, key=lambda p: p.value({}))
+    base_p0_idx = pred_visit_menu.index(base_p0)
+    subsets = {int(k): [int(x) for x in v] for k, v in compiled['subsets'].items()}
+    active_caps = [int(c) for c in compiled['active_caps']]
+    num_rows = len(pred_rows)
+
+    cp_bounds = []
+    for c in active_caps:
+        if c == 1:
+            cp_bounds.append((max(F(0), F(1) - F(wide_max)), min(F(1), F(1) - F(wide_min))))
+        else:
+            cp_bounds.append((max(F(0), F(wide_min)), min(F(1), F(wide_max))))
+
+    q_min = [
+        [cp_bounds[ci][0] * F(rw_min[ri]) for ri in range(num_rows)]
+        for ci in range(len(active_caps))
+    ]
+    q_max = [
+        [cp_bounds[ci][1] * F(rw_max[ri]) for ri in range(num_rows)]
+        for ci in range(len(active_caps))
+    ]
+
+    fee_cache = {}
+
+    def _event_payoff(prog, cap_val, r_idx, cal_map):
+        s_r, n_r, _ = pred_rows[r_idx]
+        got = min(prog.width, N_BLOCK * cap_val)
+        fk1 = (prog.width, got)
+        if fk1 not in fee_cache:
+            fee_cache[fk1] = contact_fees(P, dim, prog.width, got, shadow=shadow)[1]
+        late = remaining((s_r, n_r), prog.source, got)
+        succ = late is not None
+        l_len = late or 0
+        fk2 = (l_len, l_len)
+        if fk2 not in fee_cache:
+            fee_cache[fk2] = contact_fees(P, dim, l_len, l_len, shadow=shadow)[1]
+        sc = (cal_map.get(r_idx, F(0)) / price) if (succ and prog.edit) else F(0)
+        return (reward / price) * int(succ) - F(fee_cache[fk1] + fee_cache[fk2]) - F(P.EDIT * int(prog.edit)) + sc
+
+    def _diff_interval(p_cand, cand_idx, p_ref, ref_idx, cal_map):
+        if cand_idx == ref_idx:
+            return F(0), F(0)
+        lo, hi = F(0), F(0)
+        for ci, cap_val in enumerate(active_caps):
+            for ri in range(num_rows):
+                delta = _event_payoff(p_cand, cap_val, ri, cal_map) - _event_payoff(p_ref, cap_val, ri, cal_map)
+                if delta >= 0:
+                    lo += q_min[ci][ri] * delta
+                    hi += q_max[ci][ri] * delta
+                else:
+                    lo += q_max[ci][ri] * delta
+                    hi += q_min[ci][ri] * delta
+        return lo, hi
+
+    def _post_mass_bounds(post_obj):
+        agg_lo, agg_hi = {}, {}
+        if revoke_after_use:
+            pi = int(post_obj)
+            if pi >= 0:
+                agg_lo[pi] = F(1)
+                agg_hi[pi] = F(1)
+            return tuple(sorted(agg_lo.items())), tuple(sorted(agg_hi.items()))
+        for ci in range(len(active_caps)):
+            row_posts = post_obj[ci]
+            for ri in range(num_rows):
+                pi = int(row_posts[ri])
+                if pi >= 0:
+                    agg_lo[pi] = agg_lo.get(pi, F(0)) + q_min[ci][ri]
+                    agg_hi[pi] = agg_hi.get(pi, F(0)) + q_max[ci][ri]
+        return tuple(sorted(agg_lo.items())), tuple(sorted(agg_hi.items()))
+
+    def _dec_score_map(d):
+        return {int(k): F(v) for k, v in d.items()}
+
+    p0_after_by_src = {}
+    state_opts = {}
+    for k_str, spec in compiled['state_specs'].items():
+        si = int(k_str)
+        known_base = _dec_score_map(spec['known_base'])
+        cal_base = _dec_score_map(spec['cal_base'])
+        opts = []
+        for no_idx in feas0_indices:
+            p_no = pred_visit_menu[no_idx]
+            im_lo, im_hi = _diff_interval(p_no, no_idx, base_p0, base_p0_idx, cal_base)
+            ps_lo, ps_hi = _post_mass_bounds(spec['post_no'][str(no_idx)])
+            opts.append(('act', im_lo, im_hi, ps_lo, ps_hi))
+
+        for rspec in spec['recipe_specs']:
+            vfee_r = int(rspec['vfee'])
+            unres_set = set(int(i) for i in rspec['unres_indices'])
+            # Conservative check: if recipe might pass regret gate anywhere in box, include in U;
+            # only include in L when guaranteed to pass regret gate at midpoint & box lower bound.
+            _, _, regret_mid, _ = envelope(visit_feas0, known_base, unres_set)
+            feas_after_idx = [int(i) for i in rspec['feas_after_indices']]
+            feas_after = [pred_visit_menu[i] for i in feas_after_idx]
+            p0_after = max(feas_after, key=lambda p: p.value({}))
+            p0_after_idx = pred_visit_menu.index(p0_after)
+            p0_after_by_src[rspec['src']] = int(p0_after_idx)
+            # Worst-case regret upper bound across `[wide_min, wide_max] x [rw_min, rw_max]`
+            max_eff_sum = sum((max(q_max[ci][ri] for ci in range(len(active_caps))) * len(active_caps)
+                               for ri in unres_set), F(0))
+            if regret_mid <= price * (vfee_r + comparison) and max_eff_sum * F(2) <= price * (vfee_r + comparison):
+                continue
+            guar_gate = (wide_min == wide_max and rw_min == rw_max and regret_mid > price * (vfee_r + comparison))
+            br_specs = []
+            for prob_s, _kn_s, cal_s, post_yes in rspec['branches']:
+                prob_x = F(prob_s)
+                cal_x = _dec_score_map(cal_s)
+                ch_x = []
+                for yes_idx in feas_after_idx:
+                    p_yes = pred_visit_menu[yes_idx]
+                    d_lo, d_hi = _diff_interval(p_yes, yes_idx, p0_after, p0_after_idx, cal_x)
+                    py_lo, py_hi = _post_mass_bounds(post_yes[str(yes_idx)])
+                    ch_x.append((d_lo, d_hi, py_lo, py_hi))
+                br_specs.append((prob_x, tuple(ch_x)))
+            opts.append(('ver', -F(vfee_r), tuple(br_specs), guar_gate))
+        state_opts[si] = opts
+
+    depth = 1 if revoke_after_use else int(max_visits)
+    num_states = int(compiled['num_states'])
+    prev_L = {si: [F(0)] * (h_max + 1) for si in range(num_states)}
+    prev_U = {si: [F(0)] * (h_max + 1) for si in range(num_states)}
+    p_lo, p_hi = F(p_min), F(p_max)
+
+    for _k in range(1, depth + 1):
+        cur_L = {si: [F(0)] * (h_max + 1) for si in range(num_states)}
+        cur_U = {si: [F(0)] * (h_max + 1) for si in range(num_states)}
+        for si in range(num_states):
+            r_s = F(rents[si])
+            opts_s = state_opts.get(si, ())
+            for t in range(1, h_max + 1):
+                m_L = None
+                m_U = None
+                for opt in opts_s:
+                    if opt[0] == 'act':
+                        _, im_lo, im_hi, ps_lo, ps_hi = opt
+                        v_lo = im_lo + sum(
+                            (m * max((prev_L[sub][t - 1] for sub in subsets[dst]), default=F(0))
+                             for dst, m in ps_lo),
+                            F(0),
+                        )
+                        v_hi = im_hi + sum(
+                            (m * max((prev_U[sub][t - 1] for sub in subsets[dst]), default=F(0))
+                             for dst, m in ps_hi),
+                            F(0),
+                        )
+                        if m_L is None or v_lo > m_L:
+                            m_L = v_lo
+                        if m_U is None or v_hi > m_U:
+                            m_U = v_hi
+                    else:
+                        _, base_g, br_specs, guar_gate = opt
+                        v_hi = base_g + sum(
+                            (px * max(
+                                d_hi + sum(
+                                    (m * max((prev_U[sub][t - 1] for sub in subsets[dst]), default=F(0))
+                                     for dst, m in py_hi),
+                                    F(0),
+                                )
+                                for _d_lo, d_hi, _py_lo, py_hi in ch_x
+                            ) for px, ch_x in br_specs),
+                            F(0),
+                        )
+                        if m_U is None or v_hi > m_U:
+                            m_U = v_hi
+                        if guar_gate:
+                            v_lo = base_g + sum(
+                                (px * max(
+                                    d_lo + sum(
+                                        (m * max((prev_L[sub][t - 1] for sub in subsets[dst]), default=F(0))
+                                         for dst, m in py_lo),
+                                        F(0),
+                                    )
+                                    for d_lo, _d_hi, py_lo, _py_hi in ch_x
+                                ) for px, ch_x in br_specs),
+                                F(0),
+                            )
+                            if m_L is None or v_lo > m_L:
+                                m_L = v_lo
+                if m_L is None:
+                    m_L = F(0)
+                if m_U is None:
+                    m_U = F(0)
+                v_prev_L = cur_L[si][t - 1]
+                v_prev_U = cur_U[si][t - 1]
+                gL_lo = p_lo * m_L - r_s + (F(1) - p_lo) * v_prev_L
+                gL_hi = p_hi * m_L - r_s + (F(1) - p_hi) * v_prev_L
+                cur_L[si][t] = max(F(0), min(gL_lo, gL_hi))
+                gU_lo = p_lo * m_U - r_s + (F(1) - p_lo) * v_prev_U
+                gU_hi = p_hi * m_U - r_s + (F(1) - p_hi) * v_prev_U
+                cur_U[si][t] = max(F(0), max(gU_lo, gU_hi))
+        prev_L, prev_U = cur_L, cur_U
+
+    root_bounds = {}
+    for root_idx, root_rent, root_srcs in compiled['roots']:
+        ri = int(root_idx)
+        rr = F(int(root_rent))
+        l_net = -rr + prev_L[ri][h_min]
+        u_net = -rr + prev_U[ri][h_max]
+        root_bounds[tuple(root_srcs)] = (l_net, u_net)
+    return dict(
+        root_bounds=root_bounds,
+        base_p0_idx=int(base_p0_idx),
+        p0_after_by_src=p0_after_by_src,
+    )
+
+
+def _certify_dormant_lease(
+    compiled, kept_srcs, P, dim, shadow, reward, pred_rows, pred_visit_menu, pred_wide,
+    price, comparison, eff_h_sc, max_visits, count_sc, alpha_len, total_prior, lease_len,
+    meter, *, revoke_after_use=False, allow_kernel_merge=True,
+):
+    """Build V21.32 dormant survival lease certificate distinguishing `dormant_exact_dominant`
+    from `dormant_positive_acceptable` (never over-claiming optimality from `L_net > 0` alone).
+    """
+    kept_key = tuple(kept_srcs)
+    eff_lease = max(1, int(lease_len))
+    p_max = F(1 + int(count_sc), max(1, int(alpha_len)) + int(total_prior))
+    p_min = F(1 + int(count_sc), max(1, int(alpha_len)) + int(total_prior) + eff_lease)
+    h_max = max(1, int(eff_h_sc))
+    h_min = max(1, int(eff_h_sc) - eff_lease)
+    tot_w = sum(r[2] for r in pred_rows)
+    cur_rw = [F(r[2], tot_w) for r in pred_rows]
+    w_cur = F(pred_wide)
+
+    # First attempt small adaptive belief box (+-3.5% on wide & demand weights); if not dominant,
+    # fall back to exact-demand interval `[p_min, p_max] x [h_min, h_max]`.
+    eps = F(35, 1000)
+    boxes = [
+        (
+            max(F(1, 1000), w_cur - eps) if F(0) < w_cur < F(1) else w_cur,
+            min(F(999, 1000), w_cur + eps) if F(0) < w_cur < F(1) else w_cur,
+            [max(F(0), rw - eps) for rw in cur_rw],
+            [min(F(1), rw + eps) for rw in cur_rw],
+        ),
+        (w_cur, w_cur, list(cur_rw), list(cur_rw)),
+    ]
+    chosen = None
+    for w_lo, w_hi, rw_lo, rw_hi in boxes:
+        iev = _interval_eval_compiled_structure(
+            compiled, P, dim, shadow, reward, pred_rows, pred_visit_menu,
+            w_lo, w_hi, rw_lo, rw_hi, price, comparison,
+            h_min, h_max, max_visits, p_min, p_max, meter,
+            revoke_after_use=revoke_after_use, allow_kernel_merge=allow_kernel_merge,
+        )
+        rb = iev['root_bounds']
+        l_kept, u_kept = rb.get(kept_key, (F(0), F(0)))
+        rival_u = max([F(0)] + [u_v for k_r, (_l_v, u_v) in rb.items() if k_r != kept_key])
+        if l_kept > rival_u and l_kept > F(0):
+            grade = 'dormant_exact_dominant'
+        elif l_kept > F(0):
+            grade = 'dormant_positive_acceptable'
+        else:
+            grade = 'dormant_ambiguous'
+        chosen = dict(
+            dormant_grade=grade,
+            p_min=str(p_min),
+            p_max=str(p_max),
+            h_min=int(h_min),
+            h_max=int(h_max),
+            wide_min=str(w_lo),
+            wide_max=str(w_hi),
+            rw_min=[str(x) for x in rw_lo],
+            rw_max=[str(x) for x in rw_hi],
+            base_p0_idx=int(iev['base_p0_idx']),
+            p0_after_by_src={k: int(v) for k, v in iev['p0_after_by_src'].items()},
+            surplus_lb=str(l_kept),
+            surplus_ub=str(u_kept),
+            rival_ub=str(rival_u),
+            root_bounds={pack(list(k_r)): [str(lv), str(uv)] for k_r, (lv, uv) in rb.items()},
+        )
+        if grade == 'dormant_exact_dominant':
+            break
+    return chosen
+
+
 def _solve_joint_renewal_exact(
     *, P, dim, shadow, unit, price, reward, floor, comparison,
     wallet, cap_limit, grant_next, menu, rows, wide_permille,
@@ -1893,7 +2185,7 @@ def solve_renewal_cut(
     recent_grant_headroom=None, meter,
     oracle_emp_dists=None, oracle_support_counts=None, oracle_next_proposals=None,
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
-    allow_kernel_merge=True, allow_economic_stop=True,
+    allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -2030,6 +2322,8 @@ def solve_renewal_cut(
             prune_counts=dict(infeasible=0, dominated=0, upper_bound=0, budget_unexplored=0),
             stop_kind='exact_joint_dp',
             completed_depth=int(horizon),
+            dormant_cert_hits=0,
+            dormant_wake_counts={},
             value_bounds=[str(exact_res['v_rel']), str(exact_res['v_rel'])],
             stop_detail=dict(certificate_scope='exact_joint_dp', depth_stopped=int(horizon)),
             kernel_merge_stats=dict(enabled=bool(allow_kernel_merge), merged_ver_branches=0, merged_post_terms=0),
@@ -2042,6 +2336,9 @@ def solve_renewal_cut(
     truncated_mid_search = False
     kernel_merge_stats = dict(enabled=bool(allow_kernel_merge), merged_ver_branches=0, merged_post_terms=0)
 
+    pinned_keys_set = set(pinned_case_keys or ())
+    pinned_orgs_all = [o for o in active_cases if getattr(o, 'key', None) in pinned_keys_set]
+
     # Group active `use_case` organizations by (proposal, direction) -> {source: org}.
     by_scope = {}
     for org in active_cases:
@@ -2053,7 +2350,7 @@ def solve_renewal_cut(
     # Depth=0 pre-search upper bound over all enhancements over funded P0 (`L(P0) = 0`).
     # Must run BEFORE `_eval_method_witness` and other-scope DP so provably non-paying
     # clocks stop immediately at depth=0 without wasting solver cash.
-    if wallet - comparison >= p0_base.need:
+    if wallet - comparison >= p0_base.need and not pinned_orgs_all:
         meter.spend(1, 'd0_upper_bound')
 
         def _const_k_wait_ub(eff_h_val, p_val, g_per_visit, r_min, k_max):
@@ -2222,6 +2519,8 @@ def solve_renewal_cut(
                 other_decisions=[],
                 new_surv_certs={},
                 surv_cert_hits=0,
+                dormant_cert_hits=0,
+                dormant_wake_counts={},
                 horizon=int(horizon),
                 max_visits=int(max_visits),
                 budget_clocks=int(budget_clocks),
@@ -2281,6 +2580,7 @@ def solve_renewal_cut(
     if avail_after_method >= p0_base.need:
         best_plan = dict(
             rank=(F(0), -F(method_cash), -p0_idx, 0),
+            pinned_placeholder=bool(pinned_orgs_all and avail_after_method >= p0_base.need + len(pinned_orgs_all)),
             total_value='0',
             current_value='0',
             other_surplus='0',
@@ -2307,35 +2607,81 @@ def solve_renewal_cut(
     other_decisions = []
     new_surv_certs = {}
     surv_cert_hits = 0
+    dormant_cert_hits = 0
+    dormant_wake_counts = dict(
+        purpose_triggered=0,
+        belief_or_structure_changed=0,
+        horizon_below_hmin=0,
+        prob_outside_lease=0,
+        wallet_competition=0,
+        not_dominant_grade=0,
+        lease_expired=0,
+    )
     compiled_cache_by_sc = {}
+    coupled_other_cache = {}
+    if use_method and allow_fold and pack(list(sigma0)) in active_surv_certs:
+        dormant_wake_counts['purpose_triggered'] += 1
 
-    # Evaluate other scopes (sigma != sigma0) separating topological structure validity from belief/horizon value validity (Stage C).
+    # Exact zero-competition guard for V21.32 dormant fast-path: checks that keeping all resident
+    # other-scope organizations never crowds out any feasible `sigma0` action/verification/formation
+    # and never reduces `eff_h_other` below `base_h_other`.
+    orgs_cur_pre = by_scope.get(sigma0, {})
+    m_cur_pre, _, _ = _build_use_state_for_orgs(
+        orgs_cur_pre, current_proposal, current_direction, settled_samples, unit,
+    )
+    max_menu_need_cur = max((int(p.need) for p in feasible_base), default=int(p0_base.need))
+    max_cur_rent_est = len(orgs_cur_pre) + (1 if editable else 0)
+    max_cur_ver_est = sum(int(e[5]) for e in m_cur_pre if e[1] == 'recipe')
+    max_cur_form_work_est = (
+        max(((w + unit - 1) // unit for p in feasible_base if p.edit for _, _, w in p.suffixes), default=0)
+        if editable else 0
+    )
+    other_scopes_sorted = sorted(k for k in by_scope if k != sigma0)
+    max_other_rents_est = sum(len(by_scope[k]) for k in other_scopes_sorted)
+    max_spent_pre_act_est = int(comparison + method_cash + max_other_rents_est + max_cur_rent_est + max_cur_ver_est)
+    max_plan_need_est = max_spent_pre_act_est + (1 if editable else 0) + max_menu_need_cur + max_cur_form_work_est
+    base_h_other = min(max(0, int(horizon) - 1), max(0, int(budget_clocks) - 1))
+    no_wallet_competition = (
+        int(wallet) >= max_plan_need_est
+        and (int(wallet) - max_spent_pre_act_est - int(min_need) - 1 + max(0, int(recent_grant_headroom or 0))) >= base_h_other
+    )
+
+    # Evaluate other scopes (sigma != sigma0) separating topological structure validity from belief/horizon value validity (Stage C + Stage 2 V21.32 dormant leases).
     menu_sig_v = [[list(p.action()), int(p.need), str(p.base), list(map(str, p.effects)), list(p.mask)]
                   for p in pred_visit_menu]
     goal_support = [[str(s), int(n)] for s, n, _ in pred_rows]
     active_caps = [cap for cap, p in ((1, F(1) - pred_wide), (3, pred_wide)) if p > 0]
     menu_skeleton = [[list(p.action()), int(p.need)] for p in pred_visit_menu]
     feas0_mask = [int(p.need <= est_visit_wallet - comparison) for p in pred_visit_menu]
-    other_scopes_sorted = sorted(k for k in by_scope if k != sigma0)
+    pred_tot_w = sum(r[2] for r in pred_rows)
+    pred_rw_cur = [F(r[2], pred_tot_w) for r in pred_rows]
+    pred_feas0_progs = [p for p in pred_visit_menu if p.need <= est_visit_wallet - comparison]
+    cur_base_p0_idx = (
+        pred_visit_menu.index(max(pred_feas0_progs, key=lambda p: p.value({})))
+        if pred_feas0_progs else -1
+    )
+    dormant_lease_len = 4
     for sc in other_scopes_sorted:
         orgs_map = by_scope[sc]
         sources_sc = sorted(orgs_map)
+        pinned_srcs_sc = {s for s, o in orgs_map.items() if getattr(o, 'key', None) in pinned_keys_set}
         p_match_sc = _scope_prob(sc[0], sc[1])
+        sc_key = pack(list(sc))
+        count_sc = int(scope_counts.get(sc_key, 0))
         m_full, emp_sc, _sup_sc = _build_use_state_for_orgs(orgs_map, sc[0], sc[1], settled_samples, unit)
 
-        # Proven dominated: ALL entries are quotients with prefix scores & cal scores <= price * P.EDIT.
+        # Proven dominated: ALL entries are quotients with prefix scores & cal scores <= price * P.EDIT (unless pinned in-flight).
         all_quot = all(e[1] == 'quotient' for e in m_full)
         edit_thr = price * P.EDIT
-        if all_quot and all(max(e[3]) <= edit_thr and max(e[4]) <= edit_thr for e in m_full):
+        if not pinned_srcs_sc and all_quot and all(max(e[3]) <= edit_thr and max(e[4]) <= edit_thr for e in m_full):
             meter.spend(1, 'prune_nonpositive_quotient')
             prune_counts['dominated'] += 1
             other_decisions.append(dict(
-                scope=sc, surplus=F(0), kept=(), released=list(orgs_map.values()),
-                reason='prune_nonpositive_quotient', cert_hit=False, hit_kind=None,
+                scope=sc, surplus=F(0), surplus_upper=F(0), kept=(), released=list(orgs_map.values()),
+                reason='prune_nonpositive_quotient', cert_hit=False, hit_kind=None, wake_reason=None,
             ))
             continue
 
-        sc_key = pack(list(sc))
         eff_h_sc = min(max(0, int(horizon) - 1), max(0, int(budget_clocks) - 1))
         emp_sig = {s_k: [[str(w), list(map(str, sc_t)), int(sp)] for w, sc_t, sp in emp_sc[s_k]]
                    for s_k in sorted(emp_sc)}
@@ -2354,9 +2700,13 @@ def solve_renewal_cut(
             str(p_match_sc), int(eff_h_sc), int(max_visits),
         ]))
         cert = active_surv_certs.get(sc_key) if (use_method and allow_fold) else None
+        wake_reason = None
 
-        if cert is not None and cut < cert.get('valid_until_cut', -1):
-            if cert.get('value_digest') == val_digest:
+        if cert is not None and cut >= cert.get('valid_until_cut', -1):
+            wake_reason = 'lease_expired'
+            dormant_wake_counts['lease_expired'] += 1
+        elif cert is not None and cut < cert.get('valid_until_cut', -1):
+            if cert.get('value_digest') == val_digest and pinned_srcs_sc.issubset(set(cert.get('kept_sources', ()))):
                 meter.spend(1, 'verify_value_cert')
                 surv_cert_hits += 1
                 kept_srcs = tuple(cert['kept_sources'])
@@ -2365,15 +2715,70 @@ def solve_renewal_cut(
                 rel_orgs = [orgs_map[s] for s in sources_sc if s not in kept_srcs]
                 if cert.get('compiled_subsets'):
                     compiled_cache_by_sc[sc] = (cert['compiled_subsets'], p_match_sc)
+                coupled_other_cache[(sc, eff_h_sc)] = surplus_val
                 if surplus_val > 0 and kept_orgs:
                     new_surv_certs[sc_key] = cert
                     other_decisions.append(dict(
-                        scope=sc, surplus=surplus_val, kept=kept_orgs,
-                        released=rel_orgs, reason='surv_cert_hit', cert_hit=True, hit_kind='exact_value',
+                        scope=sc, surplus=surplus_val, surplus_upper=surplus_val, kept=kept_orgs,
+                        released=rel_orgs, reason='surv_cert_hit', cert_hit=True,
+                        hit_kind='exact_value', wake_reason=None,
                     ))
                     continue
-            elif cert.get('structure_digest') == struct_digest and cert.get('compiled_subsets'):
-                # Structure is valid while (rows, wide, p_match, eff_h) changed: re-evaluate exact current Bellman value!
+            elif cert.get('structure_digest') != struct_digest or not cert.get('compiled_subsets'):
+                wake_reason = 'belief_or_structure_changed'
+                dormant_wake_counts['belief_or_structure_changed'] += 1
+            else:
+                # Structure matches while `(p_match_sc, eff_h_sc, pred_rows, pred_wide)` drifted:
+                # check V21.32 dormant interval lease before paying for full scope Bellman DP.
+                d_info = cert.get('dormant_lease')
+                if d_info is not None:
+                    w_ok = F(d_info['wide_min']) <= F(pred_wide) <= F(d_info['wide_max'])
+                    rw_ok = (
+                        len(d_info['rw_min']) == len(pred_rw_cur)
+                        and all(F(d_info['rw_min'][ri]) <= pred_rw_cur[ri] <= F(d_info['rw_max'][ri])
+                                for ri in range(len(pred_rw_cur)))
+                    )
+                    p0_ok = (int(d_info.get('base_p0_idx', -2)) == cur_base_p0_idx)
+                    if p0_ok and d_info.get('p0_after_by_src'):
+                        for e_r in m_full:
+                            if e_r[1] == 'recipe' and e_r[0] in d_info['p0_after_by_src']:
+                                fa_r = [p for p in pred_visit_menu if p.need <= est_visit_wallet - comparison - e_r[5]]
+                                p0_r_idx = pred_visit_menu.index(max(fa_r, key=lambda p: p.value({}))) if fa_r else -1
+                                if p0_r_idx != int(d_info['p0_after_by_src'][e_r[0]]):
+                                    p0_ok = False
+                                    break
+                    if not (w_ok and rw_ok and p0_ok):
+                        wake_reason = 'belief_or_structure_changed'
+                    elif not (int(d_info['h_min']) <= eff_h_sc <= int(d_info['h_max'])):
+                        wake_reason = 'horizon_below_hmin'
+                    elif not (F(d_info['p_min']) <= p_match_sc <= F(d_info['p_max'])):
+                        wake_reason = 'prob_outside_lease'
+                    elif (d_info.get('dormant_grade') != 'dormant_exact_dominant'
+                          or not pinned_srcs_sc.issubset(set(cert.get('kept_sources', ())))):
+                        wake_reason = 'not_dominant_grade'
+                    elif not no_wallet_competition:
+                        wake_reason = 'wallet_competition'
+                    else:
+                        meter.spend(1, 'verify_dormant_cert')
+                        dormant_cert_hits += 1
+                        kept_srcs = tuple(cert['kept_sources'])
+                        kept_orgs = tuple(orgs_map[s] for s in kept_srcs if s in orgs_map)
+                        rel_orgs = [orgs_map[s] for s in sources_sc if s not in kept_srcs]
+                        l_net = F(d_info['surplus_lb'])
+                        u_net = F(d_info['surplus_ub'])
+                        coupled_other_cache[(sc, eff_h_sc)] = l_net
+                        new_surv_certs[sc_key] = cert
+                        other_decisions.append(dict(
+                            scope=sc, surplus=l_net, surplus_upper=u_net, kept=kept_orgs,
+                            released=rel_orgs, reason='dormant_lease_hit', cert_hit=True,
+                            hit_kind='dormant_exact_dominant', wake_reason=None,
+                            certificate_grade='dormant_exact_dominant',
+                            surplus_bounds=[str(l_net), str(u_net)],
+                        ))
+                        continue
+                    dormant_wake_counts[wake_reason] += 1
+
+                # Wake-up path: structure is valid, re-evaluate exact current Bellman value!
                 meter.spend(1, 'verify_structure_cert')
                 surv_cert_hits += 1
                 comp_struct = cert['compiled_subsets']
@@ -2384,25 +2789,39 @@ def solve_renewal_cut(
                     revoke_after_use=revoke_after_use, allow_fold=allow_fold,
                     allow_kernel_merge=allow_kernel_merge,
                 )
+                if pinned_srcs_sc and not pinned_srcs_sc.issubset(set(kept_srcs)):
+                    # Protect pinned in-flight dependencies when wallet covers p0 + pinned rents.
+                    kept_srcs = tuple(sorted(set(kept_srcs) | pinned_srcs_sc))
+                coupled_other_cache[(sc, eff_h_sc)] = best_surplus
                 kept_orgs = tuple(orgs_map[s] for s in kept_srcs if s in orgs_map)
                 rel_orgs = [orgs_map[s] for s in sources_sc if s not in kept_srcs]
-                if best_surplus > 0 and kept_orgs:
+                if (best_surplus > 0 or pinned_srcs_sc) and kept_orgs:
+                    d_lease = _certify_dormant_lease(
+                        comp_struct, kept_srcs, P, dim, shadow, reward, pred_rows, pred_visit_menu,
+                        pred_wide, price, comparison, eff_h_sc, max_visits, count_sc, len(alphabet),
+                        total_prior, dormant_lease_len, meter,
+                        revoke_after_use=revoke_after_use, allow_kernel_merge=allow_kernel_merge,
+                    ) if (best_surplus > 0 and not pinned_srcs_sc) else None
                     new_surv_certs[sc_key] = dict(
                         structure_digest=struct_digest,
                         value_digest=val_digest,
-                        valid_until_cut=int(cut) + 4,
+                        valid_until_cut=int(cut) + dormant_lease_len,
                         compiled_subsets=comp_struct,
                         kept_sources=list(kept_srcs),
                         surplus=str(best_surplus),
+                        dormant_lease=d_lease,
                     )
                     other_decisions.append(dict(
-                        scope=sc, surplus=best_surplus, kept=kept_orgs,
-                        released=rel_orgs, reason='surv_cert_struct_hit', cert_hit=True, hit_kind='compiled_structure',
+                        scope=sc, surplus=best_surplus, surplus_upper=best_surplus, kept=kept_orgs,
+                        released=rel_orgs, reason='surv_cert_struct_hit', cert_hit=True,
+                        hit_kind='compiled_structure', wake_reason=wake_reason,
+                        certificate_grade=(d_lease['dormant_grade'] if d_lease else None),
                     ))
                     continue
                 other_decisions.append(dict(
-                    scope=sc, surplus=F(0), kept=(), released=list(orgs_map.values()),
+                    scope=sc, surplus=F(0), surplus_upper=F(0), kept=(), released=list(orgs_map.values()),
                     reason='nonviable_released', cert_hit=True, hit_kind='compiled_structure',
+                    wake_reason=wake_reason,
                 ))
                 continue
 
@@ -2418,21 +2837,36 @@ def solve_renewal_cut(
             revoke_after_use=revoke_after_use, allow_fold=allow_fold,
             allow_kernel_merge=allow_kernel_merge,
         )
+        if pinned_srcs_sc and not pinned_srcs_sc.issubset(set(kept_srcs)):
+            kept_srcs = tuple(sorted(set(kept_srcs) | pinned_srcs_sc))
+        coupled_other_cache[(sc, eff_h_sc)] = best_surplus
         kept_orgs = tuple(orgs_map[s] for s in kept_srcs)
         rel_orgs = [orgs_map[s] for s in sources_sc if s not in kept_srcs]
-        if best_surplus > 0 and kept_orgs and use_method and allow_fold:
+        d_lease = None
+        if best_surplus > 0 and kept_orgs and use_method and allow_fold and not pinned_srcs_sc:
+            d_lease = _certify_dormant_lease(
+                comp_struct, kept_srcs, P, dim, shadow, reward, pred_rows, pred_visit_menu,
+                pred_wide, price, comparison, eff_h_sc, max_visits, count_sc, len(alphabet),
+                total_prior, dormant_lease_len, meter,
+                revoke_after_use=revoke_after_use, allow_kernel_merge=allow_kernel_merge,
+            )
             new_surv_certs[sc_key] = dict(
                 structure_digest=struct_digest,
                 value_digest=val_digest,
-                valid_until_cut=int(cut) + 4,
+                valid_until_cut=int(cut) + dormant_lease_len,
                 compiled_subsets=comp_struct,
                 kept_sources=list(kept_srcs),
                 surplus=str(best_surplus),
+                dormant_lease=d_lease,
             )
         other_decisions.append(dict(
-            scope=sc, surplus=best_surplus if kept_orgs else F(0), kept=kept_orgs,
-            released=rel_orgs, reason='solved' if kept_orgs else 'nonviable_released',
-            cert_hit=False, hit_kind=None,
+            scope=sc, surplus=best_surplus if kept_orgs else F(0),
+            surplus_upper=best_surplus if kept_orgs else F(0),
+            kept=kept_orgs, released=rel_orgs,
+            reason='solved' if kept_orgs else 'nonviable_released',
+            cert_hit=False, hit_kind=None, wake_reason=wake_reason,
+            certificate_grade=(d_lease['dormant_grade'] if d_lease else None),
+            pinned_protected=bool(pinned_srcs_sc),
         ))
 
     # Determine empirical / exploration distributions for sigma0 (current scope).
@@ -2470,19 +2904,33 @@ def solve_renewal_cut(
             return explore_sources[s_rev]['dist']
         return ()
 
-    # Current-scope subsets M_keep <= m_cur_full (ALL 2^|m_cur_full| subsets).
-    cur_subsets = [()] + _nonempty_subsets(m_cur_full)
+    # Current-scope subsets M_keep <= m_cur_full (ALL 2^|m_cur_full| subsets, protecting pinned in-flight keys when affordable).
+    pinned_srcs_cur = {s for s, o in orgs_cur.items() if getattr(o, 'key', None) in pinned_keys_set}
+    all_cur_subsets = [()] + _nonempty_subsets(m_cur_full)
+    if pinned_srcs_cur and avail_after_method >= p0_base.need + len(pinned_orgs_all):
+        cur_subsets = [sub for sub in all_cur_subsets if pinned_srcs_cur.issubset({e[0] for e in sub})] or all_cur_subsets
+    else:
+        cur_subsets = all_cur_subsets
 
     # Cross-scope retention combinations (B3): enumerate subsets when <= 3 viable scopes, else prefix slices.
     positive_others = sorted((d for d in other_decisions if d['kept']), key=lambda d: d['surplus'], reverse=True)
+    pinned_other_scopes = {
+        sc for sc in other_scopes_sorted
+        if any(getattr(o, 'key', None) in pinned_keys_set for o in by_scope[sc].values())
+    }
+    can_pin_all = avail_after_method >= p0_base.need + len(pinned_orgs_all)
     if 0 < len(positive_others) <= 3:
         other_combos = []
         for mask in cart_product((True, False), repeat=len(positive_others)):
             comb = [d for keep_flag, d in zip(mask, positive_others) if keep_flag]
+            if can_pin_all and not pinned_other_scopes.issubset({d['scope'] for d in comb}):
+                continue
             other_combos.append(comb)
+        if not other_combos:
+            other_combos = [positive_others, []]
     else:
         other_combos = [positive_others]
-        if positive_others:
+        if positive_others and not (can_pin_all and pinned_other_scopes):
             other_combos.append([])
 
     total_w = sum(r[2] for r in rows)
@@ -2491,7 +2939,6 @@ def solve_renewal_cut(
 
     pruned_forms = 0
     joint_post_cache = {}
-    coupled_other_cache = {}
     total_combo_est = max(1, len(other_combos) * len(cur_subsets))
     explored_combos = 0
 
@@ -2700,7 +3147,7 @@ def solve_renewal_cut(
         menu_idx = menu.index(rep_p_br)
         form_prio = ('skip', 'later', 'now').index(form_mode)
         cand_score = (total_q, -branch_irrev_sum, -menu_idx, -form_prio)
-        if (best_plan is None or cand_score > best_plan['rank']
+        if (best_plan is None or best_plan.get('pinned_placeholder') or cand_score > best_plan['rank']
                 or (cand_score == best_plan['rank'] and order <= best_plan.get('order', -1))):
             explore_used = None
             if form_mode != 'skip' and not ver_tuple:
@@ -3070,14 +3517,22 @@ def solve_renewal_cut(
         )
 
     best_plan.pop('order', None)
+    best_plan.pop('pinned_placeholder', None)
     best_plan.setdefault('visit_depth', 0)
     best_plan['first_offer'] = first_offer
     best_plan['completed_depth'] = completed_depth
     best_plan['work_by_op'] = dict(meter.by_op)
     best_plan['prune_counts'] = dict(prune_counts)
     best_plan['truncated_by_budget'] = bool(truncated_mid_search or (budget_clocks < horizon))
+    dormant_ub_slack = sum(
+        (d.get('surplus_upper', d['surplus']) - d['surplus'] for d in best_plan['kept_others']),
+        F(0),
+    )
     best_plan['stop_kind'] = stop_kind
-    best_plan['value_bounds'] = [str(best_plan['total_value']), str(u_best_cur if best_plan is not None else 0)]
+    best_plan['value_bounds'] = [
+        str(best_plan['total_value']),
+        str((u_best_cur + dormant_ub_slack) if best_plan is not None else 0),
+    ]
     best_plan['stop_detail'] = stop_detail
     best_plan['kernel_merge_stats'] = kernel_merge_stats
 
@@ -3103,13 +3558,22 @@ def solve_renewal_cut(
         kept_orgs=kept_orgs,
         released_orgs=released_orgs,
         other_decisions=[
-            dict(scope=list(d['scope']), surplus=str(d['surplus']),
-                 kept=[o.origin for o in d['kept']], released=[o.origin for o in d['released']],
-                 reason=d['reason'], hit_kind=d.get('hit_kind'))
+            dict(
+                scope=list(d['scope']), surplus=str(d['surplus']),
+                surplus_upper=str(d.get('surplus_upper', d['surplus'])),
+                kept=[o.origin for o in d['kept']], released=[o.origin for o in d['released']],
+                reason=d['reason'], hit_kind=d.get('hit_kind'),
+                wake_reason=d.get('wake_reason'),
+                certificate_grade=d.get('certificate_grade'),
+                surplus_bounds=d.get('surplus_bounds'),
+                pinned_protected=bool(d.get('pinned_protected', False)),
+            )
             for d in other_decisions
         ],
         new_surv_certs=new_surv_certs,
         surv_cert_hits=surv_cert_hits,
+        dormant_cert_hits=dormant_cert_hits,
+        dormant_wake_counts=dormant_wake_counts,
         horizon=int(horizon),
         max_visits=int(max_visits),
         budget_clocks=int(budget_clocks),
