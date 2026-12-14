@@ -1385,8 +1385,14 @@ def unified_body_type(root):
                      size=sum(x[1] for x in tickets)), f['seed'], f['cut'],
             )
 
-        def _use_replay(self, case, meter, current=None):
-            """Recompute only the changed path. The factual prefix was scored in refine."""
+        def _use_replay(self, case, meter, current=None, *, return_terminal=False):
+            """Recompute only the changed path. The factual prefix was scored in refine.
+
+            A caller that has paid for this exact path may also read its generated
+            terminal state. This is not a persistent organization, new evidence,
+            or permission to substitute a different intervention. Existing
+            consumers continue to receive only the original score curve.
+            """
             p = case.payload
             s = np.asarray(p['state'])
             theta = np.asarray(p['theta'][1-int(p['edit'])])
@@ -1418,7 +1424,8 @@ def unified_body_type(root):
                     s, _, _ = relational_apply_q(s, dummy, loc)
                     prev = val
                 pieces.append((q['source'], q['offset'], delta))
-            return score_curve(pieces, p['source'], p['offset'], p['span'])
+            curve = score_curve(pieces, p['source'], p['offset'], p['span'])
+            return (curve, s) if return_terminal else curve
 
         def _formation(self, f, menu, best, feasible, known, comparison, pay, affordable_cutoff):
             """Choose *before* acquiring the new witness, with the externally
