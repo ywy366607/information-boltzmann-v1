@@ -1,0 +1,577 @@
+{
+  "source_sha256": "191cd21a26dc702b201a0cfbc43c501a694e8b0d80f7d0c6a2ceb1ddbc6f3792",
+  "marks": [
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal",
+      "ticket": "body:30",
+      "origin": "body:25",
+      "scores": "[\"141417869/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal",
+      "ticket": "body:48",
+      "origin": "body:43",
+      "scores": "[\"-109103/500000000\",\"221239/500000000\",\"338937/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal",
+      "ticket": "body:72",
+      "origin": "body:68",
+      "scores": "[\"-22896319/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "",
+        0,
+        false
+      ],
+      "same_terms": true,
+      "conditional": [
+        "",
+        0,
+        false
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal",
+      "ticket": "body:78",
+      "origin": "body:74",
+      "scores": "[\"18435117/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "",
+        0,
+        true
+      ],
+      "same_terms": false,
+      "conditional": [
+        "",
+        0,
+        true
+      ],
+      "same_action": null
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal",
+      "ticket": "body:93",
+      "origin": "body:87",
+      "scores": "[\"-8429877/200000000\",\"-48379451/500000000\",\"-142738981/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_terms": false,
+      "conditional": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_action": null
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal",
+      "ticket": "body:109",
+      "origin": "body:98",
+      "scores": "[\"-51822433/1000000000\",\"8146667/1000000000\",\"-59868799/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_terms": false,
+      "conditional": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_action": null
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal_once",
+      "ticket": "body:30",
+      "origin": "body:25",
+      "scores": "[\"141417869/1000000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal_once",
+      "ticket": "body:43",
+      "origin": "body:32",
+      "scores": "[\"17454529/1000000000\",\"7342197/250000000\",\"24879773/500000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal_once",
+      "ticket": "body:71",
+      "origin": "body:67",
+      "scores": "[\"-34259053/1000000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "",
+        0,
+        false
+      ],
+      "same_terms": true,
+      "conditional": [
+        "",
+        0,
+        false
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal_once",
+      "ticket": "body:83",
+      "origin": "body:79",
+      "scores": "[\"153/100000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "",
+        0,
+        false
+      ],
+      "same_terms": true,
+      "conditional": [
+        "",
+        0,
+        false
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal_once",
+      "ticket": "body:97",
+      "origin": "body:92",
+      "scores": "[\"-21476633/1000000000\",\"-4207651/200000000\",\"-80719969/1000000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal_once",
+      "ticket": "body:100",
+      "origin": "body:89",
+      "scores": "[\"-77772027/1000000000\",\"-10033563/1000000000\",\"50216533/500000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 35,
+      "mode": "renewal_once",
+      "ticket": "body:108",
+      "origin": "body:97",
+      "scores": "[\"-43294473/1000000000\",\"148979/15625000\",\"-4453743/100000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 135,
+      "mode": "renewal",
+      "ticket": "body:27",
+      "origin": "body:22",
+      "scores": "[\"36804019/1000000000\",\"116037811/1000000000\",\"95670077/500000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 135,
+      "mode": "renewal",
+      "ticket": "body:33",
+      "origin": "body:27",
+      "scores": "[\"346113/500000000\",\"68992903/1000000000\",\"189738203/500000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 135,
+      "mode": "renewal",
+      "ticket": "body:36",
+      "origin": "body:30",
+      "scores": "[\"1318441/1000000000\",\"4897677/1000000000\",\"1973197/200000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 135,
+      "mode": "renewal_once",
+      "ticket": "body:27",
+      "origin": "body:22",
+      "scores": "[\"36804019/1000000000\",\"116037811/1000000000\",\"95670077/500000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 135,
+      "mode": "renewal_once",
+      "ticket": "body:33",
+      "origin": "body:27",
+      "scores": "[\"346113/500000000\",\"68992903/1000000000\",\"189738203/500000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 135,
+      "mode": "renewal_once",
+      "ticket": "body:36",
+      "origin": "body:30",
+      "scores": "[\"1318441/1000000000\",\"4897677/1000000000\",\"1973197/200000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 135,
+      "mode": "renewal_once",
+      "ticket": "body:92",
+      "origin": "body:87",
+      "scores": "[\"43501573/1000000000\",\"8833171/200000000\",\"98954559/500000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "dev_standard_runs",
+      "seed": 235,
+      "mode": "renewal",
+      "ticket": "body:100",
+      "origin": "body:94",
+      "scores": "[\"8805633/1000000000\",\"-743529/100000000\",\"10907179/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": false,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": null
+    },
+    {
+      "regime": "dev_tight_runs",
+      "seed": 135,
+      "mode": "renewal",
+      "ticket": "body:68",
+      "origin": "body:64",
+      "scores": "[\"12419021/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "",
+        0,
+        true
+      ],
+      "same_terms": false,
+      "conditional": [
+        "",
+        0,
+        true
+      ],
+      "same_action": null
+    },
+    {
+      "regime": "heldout_tight_runs",
+      "seed": 335,
+      "mode": "renewal",
+      "ticket": "body:82",
+      "origin": "body:77",
+      "scores": "[\"22607987/1000000000\",\"79871017/1000000000\",\"46560449/200000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "en_reader",
+        16,
+        true
+      ],
+      "same_action": true
+    },
+    {
+      "regime": "heldout_tight_runs",
+      "seed": 535,
+      "mode": "renewal",
+      "ticket": "body:64",
+      "origin": "body:60",
+      "scores": "[\"7954543/250000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "",
+        0,
+        true
+      ],
+      "same_terms": false,
+      "conditional": [
+        "",
+        0,
+        true
+      ],
+      "same_action": null
+    },
+    {
+      "regime": "heldout_tight_runs",
+      "seed": 535,
+      "mode": "renewal",
+      "ticket": "body:82",
+      "origin": "body:77",
+      "scores": "[\"-770201/200000000\",\"-13493591/1000000000\",\"-25863551/1000000000\"]",
+      "on_support": false,
+      "fallback": "immediate",
+      "actual": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_terms": false,
+      "conditional": [
+        "en_reader",
+        16,
+        false
+      ],
+      "same_action": null
+    },
+    {
+      "regime": "heldout_tight_runs",
+      "seed": 535,
+      "mode": "renewal_once",
+      "ticket": "body:66",
+      "origin": "body:62",
+      "scores": "[\"76565129/1000000000\"]",
+      "on_support": false,
+      "fallback": "independent_tail",
+      "actual": [
+        "",
+        0,
+        true
+      ],
+      "same_terms": true,
+      "conditional": [
+        "",
+        0,
+        true
+      ],
+      "same_action": true
+    }
+  ]
+}

@@ -710,7 +710,7 @@ def _visit_step_outcomes(m_state, visit_rows, visit_menu, visit_feas0, base_p0, 
         _, _, regret, _ = envelope(visit_feas0, known_base, unres_set)
         if regret <= price * (vfee_r + comparison):
             continue
-        exp_imm = -(F(vfee_r + comparison))
+        exp_imm = -F(vfee_r)
         agg_post = {}
         for prob_x, sc_tup, _sp in dist_r:
             known_x = dict(known_base)
@@ -734,6 +734,86 @@ def _visit_step_outcomes(m_state, visit_rows, visit_menu, visit_feas0, base_p0, 
     return options
 
 
+def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress):
+    """One recurrence for live and compiled scopes, in increasing visit depth.
+
+    options[s] holds (action, gain, [(probability, post)]).  Payment units
+    count a state fold or a dependency check, not Python instructions.  A
+    paid layer is immutable, so later refinement can fail without erasing it.
+    """
+    zero = (F(0),) * horizon
+    miss = 1 - p
+    first = {}
+    for s, choices in options.items():
+        if compress:
+            meter.spend(1, 'visit_first')
+        else:
+            meter.spend(horizon, 'step_wait_clock')
+        margin = p * max(g for _, g, _ in choices) - rents[s]
+        if margin <= 0:
+            first[s] = zero
+        else:
+            v = F(0)
+            prefix = []
+            for _ in range(horizon):
+                v = margin + miss * v
+                prefix.append(v)
+            first[s] = tuple(prefix)
+    yield first
+    if compress and all(curve == zero for curve in first.values()):
+        # The whole reachable lattice is closed. No reverse index needed.
+        while True:
+            yield first
+
+    # F is stationary at a fixed public cut. Only predecessors of a
+    # changed entry can change at the next depth. This also proves closure
+    # of a zero region, without dropping any temporary loss on a path out.
+    parents = {s: set() for s in options}
+    if compress:
+        for s, choices in options.items():
+            meter.spend(1, 'visit_dependencies')
+            for _, _, posts in choices:
+                for prob, after in posts:
+                    if prob > 0:
+                        for u in subsets[after]:
+                            parents[u].add(s)
+    prev = first
+    changed = {s for s in prev if prev[s] != zero}
+    while True:
+        dirty = ({s for u in changed for s in parents[u]} if compress else set(prev))
+        if not dirty:
+            while True:
+                yield prev
+        nxt = dict(prev)
+        changed = set()
+        for s in options:
+            if s not in dirty:
+                continue
+            if compress:
+                meter.spend(1, 'visit_change')
+            else:
+                meter.spend(horizon, 'step_wait_clock')
+            prefix = [first[s][0]]
+            for h in range(horizon - 1):
+                best = max(
+                    gain + sum(prob * max((prev[u][h] for u in subsets[post]), default=F(0))
+                               for prob, post in posts if prob > 0)
+                    for _, gain, posts in options[s]
+                )
+                prefix.append(max(F(0), p * best - rents[s] + miss * prefix[-1]))
+            nxt[s] = tuple(prefix)
+            if nxt[s] != prev[s]:
+                changed.add(s)
+        prev = nxt
+        yield prev
+
+
+def _advance_visit(layers, depth, values):
+    while len(values) < depth:
+        values.append(next(layers))
+    return values[depth - 1]
+
+
 def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visit_menu,
                          wide_frac, price, comparison, visit_wallet, emp_by_src, budget_clocks,
                          meter, *, revoke_after_use=False, allow_fold=True, memo=None):
@@ -746,14 +826,18 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
     eff_h = min(int(horizon), max(0, int(budget_clocks)))
     if not m_state or eff_h <= 0 or max_visits <= 0:
         return F(0)
-    m_key = None
+    depth = 1 if revoke_after_use else int(max_visits)
+    # No cross-belief value reuse. Include the whole public law for callers
+    # that reuse a memo across different menus.
     if memo is not None:
         m_key = (
-            m_state, eff_h, int(max_visits), p_match, int(visit_wallet),
-            tuple(sorted(emp_by_src.items())), bool(revoke_after_use), bool(allow_fold),
+            m_state, eff_h, p_match, int(visit_wallet), tuple(map(tuple, visit_rows)),
+            tuple(visit_menu), wide_frac, price, comparison, tuple(sorted(emp_by_src.items())),
+            bool(revoke_after_use), bool(allow_fold),
         )
         if m_key in memo:
-            return memo[m_key]
+            layers, values = memo[m_key]
+            return _advance_visit(layers, depth, values)[m_state][-1]
     visit_feas0 = [p for p in visit_menu if p.need <= visit_wallet - comparison]
     if not visit_feas0:
         return F(0)
@@ -785,85 +869,14 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
                         if sub and sub not in seen_st:
                             queue.append(sub)
 
-    v_table = {0: {st: [F(0)] * eff_h for st in all_states}}
-
-    for k in range(1, max_visits + 1):
-        v_table[k] = {}
-        for st in all_states:
-            rent_cost = F(len(st))
-            if k == 1 or revoke_after_use:
-                best_w = max(imm for _lbl, imm, _posts in outcomes_cache[st])
-                if allow_fold:
-                    val_scalar = folded_wait_value(
-                        eff_h, p_match, best_w, rent_cost, eff_h, meter, allow_fold=True,
-                    )
-                    if k < max_visits and not revoke_after_use:
-                        if val_scalar == 0:
-                            v_table[k][st] = [F(0)] * eff_h
-                        else:
-                            q_miss = F(1) - p_match
-                            v_table[k][st] = [
-                                ((F(1) - q_miss ** rh) / p_match) * (p_match * best_w - rent_cost)
-                                for rh in range(1, eff_h + 1)
-                            ]
-                    else:
-                        v_table[k][st] = [val_scalar]
-                else:
-                    v_arr = []
-                    cur = F(0)
-                    for _ in range(eff_h):
-                        meter.spend(1, 'step_wait_clock')
-                        cur = max(F(0), -rent_cost + p_match * best_w + (F(1) - p_match) * cur)
-                        v_arr.append(cur)
-                    v_table[k][st] = v_arr
-            else:
-                visit_seq = []
-                for rem_h in range(eff_h):
-                    best_visit = None
-                    for _lbl, imm, posts in outcomes_cache[st]:
-                        tail_val = F(0)
-                        if rem_h > 0:
-                            for p_post, st_post in posts:
-                                if not st_post:
-                                    continue
-                                best_post = F(0)
-                                for cand_sub in _subsets(st_post):
-                                    sub_val = v_table[k - 1].get(cand_sub, [F(0)] * eff_h)[rem_h - 1]
-                                    if sub_val > best_post:
-                                        best_post = sub_val
-                                tail_val += p_post * best_post
-                        cand_w = imm + tail_val
-                        if best_visit is None or cand_w > best_visit:
-                            best_visit = cand_w
-                    visit_seq.append(best_visit)
-                if allow_fold:
-                    val_top = folded_wait_value(
-                        eff_h, p_match, visit_seq, rent_cost, eff_h, meter, allow_fold=True,
-                    )
-                    if k < max_visits:
-                        if val_top == 0 and all(p_match * w <= rent_cost for w in visit_seq):
-                            v_table[k][st] = [F(0)] * eff_h
-                        else:
-                            v_arr = []
-                            cur = F(0)
-                            for rem_h in range(eff_h):
-                                cur = max(F(0), -rent_cost + p_match * visit_seq[rem_h] + (F(1) - p_match) * cur)
-                                v_arr.append(cur)
-                            v_table[k][st] = v_arr
-                    else:
-                        v_table[k][st] = [val_top]
-                else:
-                    v_arr = []
-                    cur = F(0)
-                    for rem_h in range(eff_h):
-                        meter.spend(1, 'step_wait_clock')
-                        cur = max(F(0), -rent_cost + p_match * visit_seq[rem_h] + (F(1) - p_match) * cur)
-                        v_arr.append(cur)
-                    v_table[k][st] = v_arr
-    res_val = v_table[max_visits][m_state][-1]
-    if m_key is not None:
-        memo[m_key] = res_val
-    return res_val
+    subsets = {st: _subsets(st) for st in all_states}
+    subsets[()] = ()
+    layers = _visit_layers(outcomes_cache, {st: len(st) for st in all_states},
+                           subsets, eff_h, p_match, meter, compress=allow_fold)
+    values = []
+    if memo is not None:
+        memo[m_key] = (layers, values)
+    return _advance_visit(layers, depth, values)[m_state][-1]
 
 
 def enumerate_public_renewal_dp(m_state, horizon, max_visits, p_match, visit_rows, visit_menu,
@@ -1287,7 +1300,7 @@ def _eval_compiled_structure(
             feas_after = [pred_visit_menu[int(i)] for i in rspec['feas_after_indices']]
             p0_after = max(feas_after, key=lambda p: p.value({}))
             p0_after_idx = pred_visit_menu.index(p0_after)
-            exp_imm = -(F(vfee_r + comparison))
+            exp_imm = -F(vfee_r)
             agg_post = {}
             for prob_s, kn_s, cal_s, post_yes in rspec['branches']:
                 prob_x = F(prob_s)
@@ -1303,87 +1316,17 @@ def _eval_compiled_structure(
 
         outcomes[si] = opts
 
-    p_m = F(p_match)
-    q_miss = F(1) - p_m
-    v_table = {0: {si: [F(0)] * eff_h for si in outcomes}}
-
-    for k in range(1, max_visits + 1):
-        v_table[k] = {}
-        for si, opts in outcomes.items():
-            rent_cost = F(rents[si])
-            if k == 1 or revoke_after_use:
-                best_w = max(imm for _lbl, imm, _posts in opts)
-                if allow_fold:
-                    val_scalar = folded_wait_value(
-                        eff_h, p_m, best_w, rent_cost, eff_h, meter, allow_fold=True,
-                    )
-                    if k < max_visits and not revoke_after_use:
-                        if val_scalar == 0:
-                            v_table[k][si] = [F(0)] * eff_h
-                        else:
-                            v_table[k][si] = [
-                                ((F(1) - q_miss ** rh) / p_m) * (p_m * best_w - rent_cost)
-                                for rh in range(1, eff_h + 1)
-                            ]
-                    else:
-                        v_table[k][si] = [val_scalar]
-                else:
-                    v_arr = []
-                    cur = F(0)
-                    for _ in range(eff_h):
-                        meter.spend(1, 'step_wait_clock')
-                        cur = max(F(0), -rent_cost + p_m * best_w + q_miss * cur)
-                        v_arr.append(cur)
-                    v_table[k][si] = v_arr
-            else:
-                visit_seq = []
-                for rem_h in range(eff_h):
-                    best_visit = None
-                    for _lbl, imm, posts in opts:
-                        tail_val = F(0)
-                        if rem_h > 0:
-                            for p_idx_s, p_post in posts:
-                                if p_idx_s < 0:
-                                    continue
-                                best_post = F(0)
-                                for cand_si in subsets[p_idx_s]:
-                                    sv = v_table[k - 1].get(cand_si, [F(0)] * eff_h)[rem_h - 1]
-                                    if sv > best_post:
-                                        best_post = sv
-                                tail_val += p_post * best_post
-                        cw = imm + tail_val
-                        if best_visit is None or cw > best_visit:
-                            best_visit = cw
-                    visit_seq.append(best_visit)
-                if allow_fold:
-                    val_top = folded_wait_value(
-                        eff_h, p_m, visit_seq, rent_cost, eff_h, meter, allow_fold=True,
-                    )
-                    if k < max_visits:
-                        if val_top == 0 and all(p_m * w <= rent_cost for w in visit_seq):
-                            v_table[k][si] = [F(0)] * eff_h
-                        else:
-                            v_arr = []
-                            cur = F(0)
-                            for rem_h in range(eff_h):
-                                cur = max(F(0), -rent_cost + p_m * visit_seq[rem_h] + q_miss * cur)
-                                v_arr.append(cur)
-                            v_table[k][si] = v_arr
-                    else:
-                        v_table[k][si] = [val_top]
-                else:
-                    v_arr = []
-                    cur = F(0)
-                    for rem_h in range(eff_h):
-                        meter.spend(1, 'step_wait_clock')
-                        cur = max(F(0), -rent_cost + p_m * visit_seq[rem_h] + q_miss * cur)
-                        v_arr.append(cur)
-                    v_table[k][si] = v_arr
-
+    # Compiled edges use (index, mass), public edges use (mass, state).
+    canonical = {
+        si: [(label, gain, [(mass, dst) for dst, mass in posts]) for label, gain, posts in opts]
+        for si, opts in outcomes.items()
+    }
+    layers = _visit_layers(canonical, rents, subsets, eff_h, F(p_match), meter, compress=allow_fold)
+    top = _advance_visit(layers, 1 if revoke_after_use else max_visits, [])
     best_surplus = F(0)
     best_srcs = ()
     for root_idx, root_rent, root_srcs in compiled['roots']:
-        val = v_table[max_visits][int(root_idx)][-1]
+        val = top[int(root_idx)][-1]
         net = -F(int(root_rent)) + val
         if net > best_surplus:
             best_surplus = net
@@ -1908,7 +1851,7 @@ def solve_renewal_cut(
         struct_digest = digest(pack([
             [[e[0], e[1], e[2], list(map(str, e[3])), list(map(str, e[4])), e[5]] for e in m_full],
             emp_sig, sup_sig, goal_support, active_caps, menu_skeleton, feas0_mask,
-            ver_feas_masks, int(comparison), str(price), int(revoke_after_use),
+            'visit-v2', ver_feas_masks, int(comparison), str(price), int(revoke_after_use),
         ]))
         val_digest = digest(pack([
             struct_digest, pred_rows, str(pred_wide), menu_sig_v,
@@ -2107,13 +2050,13 @@ def solve_renewal_cut(
             tot += coupled_other_cache[ck]
         return tot
 
-    def _joint_post_reveal_value(st_br_arg, form_mode_arg, act_prog, coupled_h_cur):
+    def _post_terms(st_br_arg, form_mode_arg, act_prog, coupled_h_cur):
         """Evaluate joint post-reveal continuation on ONE merged state `surv_after ∪ newborn` (zero splitting)."""
         act_src, act_w, _act_ed = act_prog.action()
         c_key = (st_br_arg, form_mode_arg, act_src, act_w, coupled_h_cur)
         if c_key in joint_post_cache:
             return joint_post_cache[c_key]
-        f_val = F(0)
+        terms = {}
         exp_now_fee = F(0)
         by_src_br = {e[0]: e for e in st_br_arg}
         read_srcs_br = {e[0] for e in st_br_arg if e[1] == 'quotient'} if revoke_after_use else set()
@@ -2159,22 +2102,147 @@ def solve_renewal_cut(
                 )
                 for p_post_b, joint_st in post_list:
                     if joint_st and surv_k > 0 and coupled_h_cur > 0:
-                        j_emp = dict(emp_cur)
-                        if dist_s:
-                            j_emp[s_rev] = dist_s
-                        jv = scope_residual_value(
-                            joint_st, coupled_h_cur, surv_k, p_match0,
-                            pred_rows, pred_visit_menu, pred_wide, price, comparison,
-                            est_visit_wallet, j_emp, coupled_h_cur, meter,
-                            revoke_after_use=revoke_after_use, allow_fold=allow_fold, memo=dp_memo,
-                        )
-                    else:
-                        jv = F(0)
-                    f_val += b_mass * p_post_b * jv
-        res = f_val - (exp_now_fee if form_mode_arg == 'now' else F(0))
-        joint_post_cache[c_key] = (res, exp_now_fee)
-        return res, exp_now_fee
+                        key = (joint_st, coupled_h_cur, surv_k, s_rev if dist_s and not emp_cur.get(s_rev) else None)
+                        terms[key] = terms.get(key, F(0)) + b_mass * p_post_b
+        joint_post_cache[c_key] = (terms, exp_now_fee)
+        return terms, exp_now_fee
 
+    # A surviving use and a newborn compete inside the same state. Compile
+    # each public suffix once, then refine its remaining visits by difference.
+    tail_values = {}
+    dependents = {}
+
+    def refine_tail(key, depth):
+        joint, time, limit, cold_src = key
+        dist = emp_cur if cold_src is None else {**emp_cur, cold_src: _birth_dist(cold_src)}
+        return scope_residual_value(
+            joint, time, min(depth, limit), p_match0, pred_rows, pred_visit_menu, pred_wide,
+            price, comparison, est_visit_wallet, dist, time, meter,
+            revoke_after_use=revoke_after_use, allow_fold=allow_fold, memo=dp_memo,
+        )
+
+    def _joint_post_reveal_value(st, mode, action, h, order):
+        terms, fee = _post_terms(st, mode, action, h)
+        val = -fee
+        for key, mass in terms.items():
+            if key not in tail_values:
+                tail_values[key] = refine_tail(key, 1)
+            dependents.setdefault(key, set()).add(order)
+            val += mass * tail_values[key]
+        return val, fee
+
+    def offer(order, depth,
+              kept_others, dropped_others, other_rent, sub_cur, cur_rent, ver_fee,
+              ver_tuple, ver_branches, coupled_other_val, form_mode, form_rent,
+              coupled_h_cur, room_final, avail_p, avail_idx, work_by_idx, plan_need,
+              ):
+        nonlocal best_plan
+        branch_q_sum = F(0)
+        branch_irrev_sum = F(0)
+        branch_actions = []
+        rep_p_br = None
+        by_scores_policy = {}
+
+        irrev_base = F(method_cash + other_rent + cur_rent + ver_fee + form_rent)
+
+        for prob_x, sc_key_x, kn_br, cal_br, st_br in ver_branches:
+            p0_base_val = p0_base if feasible_base else avail_p[0]
+            best_br_cand = None
+            bonuses = {}
+            for p_cand in avail_p:
+                imm_c = (p_cand.value(cal_br) - p0_base_val.value(cal_br)) / price - F(
+                    cur_rent + ver_fee + form_rent
+                )
+                fut_c, exp_now_c = _joint_post_reveal_value(st_br, form_mode, p_cand, coupled_h_cur, order)
+                if ver_tuple:
+                    bonuses[str(menu.index(p_cand))] = str(fut_c)
+                q_c = imm_c + fut_c
+                irrev_c = irrev_base + exp_now_c
+                p_idx_c = menu.index(p_cand)
+                br_rank = (q_c, -irrev_c, -p_idx_c)
+                if best_br_cand is None or br_rank > best_br_cand[0]:
+                    best_br_cand = (br_rank, p_cand, q_c, irrev_c)
+
+            _, p_star, q_star, irrev_star = best_br_cand
+            p_star_idx = menu.index(p_star)
+            branch_actions.append([str(prob_x), list(p_star.action()), int(p_star_idx)])
+            if sc_key_x is not None:
+                by_scores_policy[sc_key_x] = dict(
+                    action_idx=int(p_star_idx),
+                    action=list(p_star.action()),
+                    work_reserve=work_by_idx[str(p_star_idx)], bonuses=bonuses,
+                )
+            if rep_p_br is None:
+                rep_p_br = p_star
+            branch_q_sum += prob_x * q_star
+            branch_irrev_sum += prob_x * irrev_star
+
+        total_q = coupled_other_val + branch_q_sum
+        menu_idx = menu.index(rep_p_br)
+        form_prio = ('skip', 'later', 'now').index(form_mode)
+        cand_score = (total_q, -branch_irrev_sum, -menu_idx, -form_prio)
+        if (best_plan is None or cand_score > best_plan['rank']
+                or (cand_score == best_plan['rank'] and order <= best_plan.get('order', -1))):
+            explore_used = None
+            if form_mode != 'skip' and not ver_tuple:
+                cand_srcs = sorted({s for s, _, _ in rows if s in explore_sources})
+                if cand_srcs and all(sup_cur.get(s, 0) == 0 for s in cand_srcs):
+                    s_exp = cand_srcs[0]
+                    explore_used = dict(
+                        mode=explore_sources[s_exp]['mode'],
+                        prob=str(explore_sources[s_exp]['prob']),
+                        sources=cand_srcs,
+                    )
+                elif any(explore_sources[s]['mode'] == 'bias_probe' for s in cand_srcs):
+                    bp = next(explore_sources[s] for s in cand_srcs if explore_sources[s]['mode'] == 'bias_probe')
+                    explore_used = dict(mode='bias_probe', prob=str(bp['prob']), sources=cand_srcs)
+            if not ver_tuple:
+                branch_policy = dict(
+                    mode='deterministic',
+                    chosen_idx=int(menu_idx),
+                    work_reserve=work_by_idx[str(menu_idx)],
+                )
+            else:
+                branch_policy = dict(
+                    mode='verified_branches',
+                    by_scores=by_scores_policy,
+                    # Once revoked, the verified source disappears in every
+                    # post-state. Otherwise unsupported marks get an explicitly
+                    # myopic fallback, never an averaged conditional forecast.
+                    fallback='independent_tail' if revoke_after_use else 'immediate',
+                    future_bonus_by_idx=bonuses if revoke_after_use else {},
+                )
+            best_plan = dict(
+                rank=cand_score, order=order, visit_depth=depth,
+                total_value=str(total_q),
+                current_value=str(branch_q_sum),
+                other_surplus=str(coupled_other_val),
+                irrev_cash=str(branch_irrev_sum),
+                kept_others=kept_others,
+                dropped_others=dropped_others,
+                kept_cur_sources=[e[0] for e in sub_cur],
+                verify_sources=[x[0] for x in ver_tuple],
+                form_choice=form_mode,
+                work_reserve=work_by_idx[str(menu_idx)],
+                avail_idx=avail_idx,
+                work_by_idx=work_by_idx,
+                branch_actions=branch_actions,
+                branch_policy=branch_policy,
+                plan_need=plan_need,
+                affordable_cutoff=room_final,
+                chosen_program=rep_p_br,
+                predicted_program=rep_p_br,
+                explore=explore_used,
+                pruned_forms=pruned_forms,
+                reason=form_mode,
+            )
+        else:
+            prune_counts['upper_bound'] += 1
+
+    proposals = []
+    depth_limit = 1 if revoke_after_use else max(1, max_visits)
+    completed_depth = 0
+    first_offer = None
     try:
         for kept_others in other_combos:
             dropped_others = [d for d in positive_others if d not in kept_others]
@@ -2209,14 +2277,14 @@ def solve_renewal_cut(
                         aff_vers = []
                         for s_r, sp_r, vfee_r in recipes_sub:
                             need_v = vfee_r + comparison
-                            if cur_regret > price * need_v and room_cur - need_v >= max(p.need for p in feas_cur):
+                            if cur_regret > price * need_v and room_cur - vfee_r >= min_need:
                                 aff_vers.append((s_r, sp_r, vfee_r))
                         if aff_vers:
-                            verify_choices.append((aff_vers[0],))
+                            verify_choices.extend((candidate,) for candidate in aff_vers)
 
                 for ver_tuple in verify_choices:
                     plan_ver_cash = sum(int(x[2]) for x in ver_tuple)
-                    ver_fee = sum(x[2] + comparison for x in ver_tuple)
+                    ver_fee = plan_ver_cash  # comparison already reserved in avail_after_method
                     spent_pre_action = method_cash + other_rent + cur_rent + plan_ver_cash
                     room_action = room_cur - ver_fee
                     feas_act = [p for p in menu if p.need <= room_action]
@@ -2294,100 +2362,33 @@ def solve_renewal_cut(
                         )
                         plan_need = int(spent_pre_action + form_rent + max_action_plus_work)
 
-                        branch_q_sum = F(0)
-                        branch_irrev_sum = F(0)
-                        branch_actions = []
-                        rep_p_br = None
-                        by_scores_policy = {}
-                        future_bonus_acc = {str(menu.index(p)): F(0) for p in avail_p}
-                        irrev_base = F(method_cash + other_rent + cur_rent + ver_fee + form_rent)
+                        candidate = (
+                            kept_others, dropped_others, other_rent, sub_cur, cur_rent, ver_fee,
+                            ver_tuple, ver_branches, coupled_other_val, form_mode, form_rent,
+                            coupled_h_cur, room_final, avail_p, avail_idx, work_by_idx, plan_need,
+                        )
+                        offer(len(proposals), 1, *candidate)
+                        proposals.append(candidate)
 
-                        for prob_x, sc_key_x, kn_br, cal_br, st_br in ver_branches:
-                            p0_base_val = p0_base if feasible_base else avail_p[0]
-                            best_br_cand = None
-                            for p_cand in avail_p:
-                                imm_c = (p_cand.value(cal_br) - p0_base_val.value(cal_br)) / price - F(
-                                    cur_rent + ver_fee + form_rent
-                                )
-                                fut_c, exp_now_c = _joint_post_reveal_value(st_br, form_mode, p_cand, coupled_h_cur)
-                                future_bonus_acc[str(menu.index(p_cand))] += prob_x * fut_c
-                                q_c = imm_c + fut_c
-                                irrev_c = irrev_base + exp_now_c
-                                p_idx_c = menu.index(p_cand)
-                                br_rank = (q_c, -irrev_c, -p_idx_c)
-                                if best_br_cand is None or br_rank > best_br_cand[0]:
-                                    best_br_cand = (br_rank, p_cand, q_c, irrev_c)
-
-                            _, p_star, q_star, irrev_star = best_br_cand
-                            p_star_idx = menu.index(p_star)
-                            branch_actions.append([str(prob_x), list(p_star.action()), int(p_star_idx)])
-                            if sc_key_x is not None:
-                                by_scores_policy[sc_key_x] = dict(
-                                    action_idx=int(p_star_idx),
-                                    action=list(p_star.action()),
-                                    work_reserve=work_by_idx[str(p_star_idx)],
-                                )
-                            if rep_p_br is None:
-                                rep_p_br = p_star
-                            branch_q_sum += prob_x * q_star
-                            branch_irrev_sum += prob_x * irrev_star
-
-                        total_q = coupled_other_val + branch_q_sum
-                        menu_idx = menu.index(rep_p_br)
-                        form_prio = ('skip', 'later', 'now').index(form_mode)
-                        cand_score = (total_q, -branch_irrev_sum, -menu_idx, -form_prio)
-                        if best_plan is None or cand_score > best_plan['rank']:
-                            explore_used = None
-                            if form_mode != 'skip' and not ver_tuple:
-                                cand_srcs = sorted({s for s, _, _ in rows if s in explore_sources})
-                                if cand_srcs and all(sup_cur.get(s, 0) == 0 for s in cand_srcs):
-                                    s_exp = cand_srcs[0]
-                                    explore_used = dict(
-                                        mode=explore_sources[s_exp]['mode'],
-                                        prob=str(explore_sources[s_exp]['prob']),
-                                        sources=cand_srcs,
-                                    )
-                                elif any(explore_sources[s]['mode'] == 'bias_probe' for s in cand_srcs):
-                                    bp = next(explore_sources[s] for s in cand_srcs if explore_sources[s]['mode'] == 'bias_probe')
-                                    explore_used = dict(mode='bias_probe', prob=str(bp['prob']), sources=cand_srcs)
-                            if not ver_tuple:
-                                branch_policy = dict(
-                                    mode='deterministic',
-                                    chosen_idx=int(menu_idx),
-                                    work_reserve=work_by_idx[str(menu_idx)],
-                                )
-                            else:
-                                branch_policy = dict(
-                                    mode='verified_branches',
-                                    by_scores=by_scores_policy,
-                                    future_bonus_by_idx={k: str(v) for k, v in future_bonus_acc.items()},
-                                )
-                            best_plan = dict(
-                                rank=cand_score,
-                                total_value=str(total_q),
-                                current_value=str(branch_q_sum),
-                                other_surplus=str(coupled_other_val),
-                                irrev_cash=str(branch_irrev_sum),
-                                kept_others=kept_others,
-                                dropped_others=dropped_others,
-                                kept_cur_sources=[e[0] for e in sub_cur],
-                                verify_sources=[x[0] for x in ver_tuple],
-                                form_choice=form_mode,
-                                work_reserve=work_by_idx[str(menu_idx)],
-                                avail_idx=avail_idx,
-                                work_by_idx=work_by_idx,
-                                branch_actions=branch_actions,
-                                branch_policy=branch_policy,
-                                plan_need=plan_need,
-                                affordable_cutoff=room_final,
-                                chosen_program=rep_p_br,
-                                predicted_program=rep_p_br,
-                                explore=explore_used,
-                                pruned_forms=pruned_forms,
-                                reason=form_mode,
-                            )
-                        else:
-                            prune_counts['upper_bound'] += 1
+        # The whole first-visit frontier is executable before any optional
+        # visit starts. Never discard a funded incumbent on interruption.
+        completed_depth = 1
+        if best_plan is not None:
+            first_offer = dict(value=best_plan['total_value'], action=list(best_plan['chosen_program'].action()),
+                               choice=best_plan['form_choice'], work=meter.spent)
+        for depth in range(2, depth_limit + 1):
+            dirty_offers = set()
+            for key, users in dependents.items():
+                if key[2] < depth:
+                    continue
+                value = refine_tail(key, depth)
+                if value != tail_values[key]:
+                    assert value > tail_values[key]  # zero-cost exit remains available
+                    tail_values[key] = value
+                    dirty_offers.update(users)
+            for order in sorted(dirty_offers):
+                offer(order, depth, *proposals[order])
+            completed_depth = depth
     except BudgetExhausted:
         if best_plan is None:
             raise
@@ -2424,6 +2425,11 @@ def solve_renewal_cut(
             reason='no_candidate',
         )
 
+    best_plan.pop('order', None)
+    best_plan.setdefault('visit_depth', 0)
+    best_plan['first_offer'] = first_offer
+    best_plan['completed_depth'] = completed_depth
+    best_plan['work_by_op'] = dict(meter.by_op)
     best_plan['prune_counts'] = dict(prune_counts)
     best_plan['truncated_by_budget'] = bool(truncated_mid_search or (budget_clocks < horizon))
 

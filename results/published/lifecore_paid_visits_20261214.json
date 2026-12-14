@@ -1,0 +1,10552 @@
+{
+  "files": {
+    "scripts/witness/lifecore_kernel/visit_study.py": "1403202f6df6046919d0aa1a0546a94cd66687cf4165001306b98805ac3dc2da",
+    "scripts/witness/lifecore_kernel/future_use.py": "96a2b9dfd958b9f0c01058748f46c7fa2b4003ec20859ca22273baf1a0658eb3",
+    "scripts/witness/lifecore_kernel/unified_body.py": "aca641ab597d632cbb965893a490354583dfe09cb96e8b7d8e96c348aa472f52",
+    "scripts/witness/lifecore_kernel/future_use_study.py": "a02ab81dfbb92e513210f193b5264a6eab1fafc59ccd7fa4b61b5b5a796df17b",
+    "scripts/witness/lifecore_kernel/joint_public_oracle.py": "a70ba2f557a1155c810618ebe3feeb82f2cafc79bad9578e9b0deb86b3effc29",
+    "data/cgb_early_english_reader_20261204/early_reader.bin": "5eb850016a9a73549bc7ca0d2798d12149c03136c38bb90a9f3e45b3974c79d8",
+    "data/cgb_chinese_gentle_prose_20261126/validation.bin": "49860e8c89ff8b895cc0b9a76868fd4acb6951d4abe2c52f21200c2a0afc3215",
+    "results/published/lifecore_continuation_stage_def_20261214.json": "8f3a4f9d25788b3d41d376f543bb53f107f1f67a3c9520ff164bc754a0a88120"
+  },
+  "reference": "9b8e3ae3",
+  "runs": [
+    {
+      "seed": 35,
+      "mode": "never",
+      "counts": {
+        "completed": 36,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 15,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 10336,
+      "costs": {
+        "interaction": 9839,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 3801,
+      "minimum": 3754,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "aad308849a967245a60978cf3fa62909fe4e0bf919c169a037c27eacc0478698",
+      "realized_score": 103.625,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "dev_standard_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 35,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 2,
+        "completed": 36,
+        "edit_helped": 4,
+        "edit_hurt": 1,
+        "edited": 5,
+        "verified": 6,
+        "hits": 15,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 14,
+        "multiple_lengths": 3,
+        "changed_by_check": 6,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 39,
+        "original_duties": 6,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 1,
+        "max_uses_per_origin": 2
+      },
+      "cost": 11275,
+      "costs": {
+        "interaction": 9912,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 1147,
+        "future-rent": 51,
+        "future-rule": 46,
+        "use": 12,
+        "edit": 5
+      },
+      "balance": 3786,
+      "minimum": 3726,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "1f5cbb68d8e15846a6f1dca95a0485fe94c28d8731cf0747f7b0292bd774d0cb",
+      "realized_score": 100.24946336798286,
+      "edit_term": 0.2924321179828451,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 1,
+          "adopted": 47
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 6
+      },
+      "use_events": {
+        "matched": 10,
+        "participated_in_solve": 41,
+        "read": 9,
+        "changed_choice": 5,
+        "revoked_after_use": 0,
+        "improved_realized_outcome": 4
+      },
+      "regime": "dev_standard_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 3.625,
+        "solver_cash": 730,
+        "work": 5752,
+        "first_funded": 45,
+        "refined_choice": 4,
+        "refined_action": 1,
+        "warm_cpu": 5.328125,
+        "dense_cpu": 6.515625,
+        "same_cut_exact": 48,
+        "certificate_hits": 6,
+        "with_cases": 31,
+        "below_once_estimate": 2,
+        "below_once_full": 0,
+        "partial": 8,
+        "partial_changed_action": 1
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 96,
+        "editable_exposure": 28,
+        "visit_first": 2436,
+        "visit_dependencies": 901,
+        "visit_change": 1270,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "prune_nonpositive_quotient": 3,
+        "witness_exposure": 184,
+        "method_lookup": 45,
+        "verify_witness_source": 90,
+        "verify_structure_cert": 6
+      },
+      "witnesses": [
+        {
+          "ticket": "body:25",
+          "first": {
+            "value": "41569876551065201514852627179376572489562868219/278628139008000000000000000000000000000000000",
+            "action": [
+              "en_reader",
+              16,
+              true
+            ],
+            "choice": "later",
+            "work": 78
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            true
+          ],
+          "full": [
+            "en_reader",
+            16,
+            true
+          ],
+          "value": "20145852947328543330791492521483911616425684895534657/117546246144000000000000000000000000000000000000000",
+          "full_value": "20145852947328543330791492521483911616425684895534657/117546246144000000000000000000000000000000000000000",
+          "work": 168,
+          "quota": 192
+        },
+        {
+          "ticket": "body:30",
+          "first": {
+            "value": "1944635819880302624128060666334491146568215973/42388942053062500000000000000000000000000000",
+            "action": [
+              "en_reader",
+              16,
+              true
+            ],
+            "choice": "later",
+            "work": 148
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            true
+          ],
+          "full": [
+            "en_reader",
+            16,
+            true
+          ],
+          "value": "1944635819880302624128060666334491146568215973/42388942053062500000000000000000000000000000",
+          "full_value": "545035647608057803801599868494096644186593556078191/9921434665676800000000000000000000000000000000000",
+          "work": 192,
+          "quota": 192
+        }
+      ]
+    },
+    {
+      "seed": 35,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 2,
+        "completed": 36,
+        "edit_helped": 4,
+        "edit_hurt": 0,
+        "edited": 5,
+        "verified": 7,
+        "hits": 15,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 15,
+        "multiple_lengths": 4,
+        "changed_by_check": 5,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 40,
+        "original_duties": 6,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 10761,
+      "costs": {
+        "interaction": 9839,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 699,
+        "future-rent": 58,
+        "future-rule": 46,
+        "use": 12,
+        "edit": 5
+      },
+      "balance": 3796,
+      "minimum": 3739,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "3731b9d064de93e51e4b83f3f65fb26ef5f43747bd2800369773400576428100",
+      "realized_score": 102.24913054976534,
+      "edit_term": 0.28428679976534665,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 1,
+          "adopted": 47
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 7
+      },
+      "use_events": {
+        "matched": 11,
+        "participated_in_solve": 44,
+        "read": 9,
+        "changed_choice": 5,
+        "revoked_after_use": 9,
+        "improved_realized_outcome": 3,
+        "same_demand_rebirth": 5
+      },
+      "regime": "dev_standard_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 2.140625,
+        "solver_cash": 282,
+        "work": 2141,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 96,
+        "editable_exposure": 28,
+        "visit_first": 994,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "prune_nonpositive_quotient": 2,
+        "witness_exposure": 184,
+        "method_lookup": 45,
+        "verify_witness_source": 90,
+        "verify_structure_cert": 9
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 135,
+      "mode": "never",
+      "counts": {
+        "completed": 33,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 12,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 10400,
+      "costs": {
+        "interaction": 9903,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 3801,
+      "minimum": 3754,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "92731703457c15f91296927b22076874080fce7f5e29a173bb6194d5faf1a127",
+      "realized_score": 91.375,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "dev_standard_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 135,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 2,
+        "completed": 33,
+        "edit_helped": 4,
+        "edit_hurt": 0,
+        "edited": 7,
+        "verified": 3,
+        "hits": 13,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 12,
+        "multiple_lengths": 3,
+        "changed_by_check": 7,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 37,
+        "original_duties": 6,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 1,
+        "max_uses_per_origin": 2
+      },
+      "cost": 11196,
+      "costs": {
+        "interaction": 9903,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 1081,
+        "future-rent": 45,
+        "future-rule": 46,
+        "edit": 7,
+        "use": 12
+      },
+      "balance": 3795,
+      "minimum": 3723,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "9746a755a86e99f04b3b26689b379b3c4ef9a8ffcea744bf06f7257b834a7956",
+      "realized_score": 88.85262949947162,
+      "edit_term": 0.5870044994716084,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 1,
+          "adopted": 47
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 3
+      },
+      "use_events": {
+        "matched": 7,
+        "participated_in_solve": 36,
+        "read": 7,
+        "changed_choice": 7,
+        "revoked_after_use": 0,
+        "improved_realized_outcome": 4
+      },
+      "regime": "dev_standard_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 3.484375,
+        "solver_cash": 671,
+        "work": 5284,
+        "first_funded": 48,
+        "refined_choice": 6,
+        "refined_action": 0,
+        "warm_cpu": 4.03125,
+        "dense_cpu": 5.25,
+        "same_cut_exact": 48,
+        "certificate_hits": 7,
+        "with_cases": 27,
+        "below_once_estimate": 0,
+        "below_once_full": 0,
+        "partial": 4,
+        "partial_changed_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 96,
+        "editable_exposure": 28,
+        "visit_first": 2110,
+        "visit_dependencies": 859,
+        "visit_change": 1169,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "prune_nonpositive_quotient": 3,
+        "witness_exposure": 184,
+        "method_lookup": 45,
+        "verify_witness_source": 90,
+        "verify_structure_cert": 7
+      },
+      "witnesses": [
+        {
+          "ticket": "body:25",
+          "first": {
+            "value": "1093763566826162771555998587414104543723/18683472656250000000000000000000000000",
+            "action": [
+              "en_reader",
+              16,
+              false
+            ],
+            "choice": "now",
+            "work": 69
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            false
+          ],
+          "full": [
+            "en_reader",
+            16,
+            false
+          ],
+          "value": "141907050256815852593368003543471437997/2075941406250000000000000000000000000",
+          "full_value": "141907050256815852593368003543471437997/2075941406250000000000000000000000000",
+          "work": 110,
+          "quota": 192
+        },
+        {
+          "ticket": "body:27",
+          "first": {
+            "value": "12012286623321102954360629991114950321329/199944894586292019531250000000000000000",
+            "action": [
+              "en_reader",
+              16,
+              true
+            ],
+            "choice": "later",
+            "work": 127
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            true
+          ],
+          "full": [
+            "en_reader",
+            16,
+            true
+          ],
+          "value": "12012286623321102954360629991114950321329/199944894586292019531250000000000000000",
+          "full_value": "875894860604448133371936801568301940754367578438281/12203667882464112520217895507812500000000000000000",
+          "work": 192,
+          "quota": 192
+        }
+      ]
+    },
+    {
+      "seed": 135,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 2,
+        "completed": 33,
+        "edit_helped": 4,
+        "edit_hurt": 1,
+        "edited": 7,
+        "verified": 4,
+        "hits": 13,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 12,
+        "multiple_lengths": 4,
+        "changed_by_check": 7,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 38,
+        "original_duties": 6,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 10811,
+      "costs": {
+        "interaction": 9903,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 702,
+        "future-rent": 39,
+        "future-rule": 46,
+        "edit": 7,
+        "use": 12
+      },
+      "balance": 3796,
+      "minimum": 3739,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "af7e6a60482cc09c0b58d6090472528e7d51df01f47e4f587ccfc1e3ef502ceb",
+      "realized_score": 90.08619602839443,
+      "edit_term": 0.31666477839442253,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 1,
+          "adopted": 47
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 4
+      },
+      "use_events": {
+        "matched": 7,
+        "participated_in_solve": 30,
+        "read": 7,
+        "changed_choice": 7,
+        "revoked_after_use": 7,
+        "improved_realized_outcome": 4,
+        "same_demand_rebirth": 1
+      },
+      "regime": "dev_standard_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 1.703125,
+        "solver_cash": 283,
+        "work": 2044,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 96,
+        "editable_exposure": 28,
+        "visit_first": 898,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "prune_nonpositive_quotient": 5,
+        "witness_exposure": 184,
+        "method_lookup": 45,
+        "verify_witness_source": 90,
+        "verify_structure_cert": 5
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 235,
+      "mode": "never",
+      "counts": {
+        "completed": 34,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 15,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 10254,
+      "costs": {
+        "interaction": 9757,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 3801,
+      "minimum": 3754,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "e1be26ed386f35cc89387b0fbd0c5bb9af838841c7b21e4b68a2e62cfde7da9e",
+      "realized_score": 95.9453125,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "dev_standard_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 235,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 2,
+        "completed": 34,
+        "edit_helped": 1,
+        "edit_hurt": 0,
+        "edited": 2,
+        "verified": 1,
+        "hits": 3,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 14,
+        "multiple_lengths": 1,
+        "changed_by_check": 4,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 37,
+        "original_duties": 6,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 10880,
+      "costs": {
+        "interaction": 9757,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 933,
+        "future-rent": 28,
+        "future-rule": 46,
+        "use": 12,
+        "edit": 2
+      },
+      "balance": 3786,
+      "minimum": 3725,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "a0c2c93b142bc130837cb13b7bc760df1ed5a85135aee7d8552ac37d5d9db594",
+      "realized_score": 93.68888078102566,
+      "edit_term": 0.18888078102566608,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 1,
+          "adopted": 47
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 1
+      },
+      "use_events": {
+        "matched": 2,
+        "participated_in_solve": 17,
+        "read": 2,
+        "changed_choice": 2,
+        "revoked_after_use": 0,
+        "improved_realized_outcome": 1
+      },
+      "regime": "dev_standard_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 2.484375,
+        "solver_cash": 551,
+        "work": 4324,
+        "first_funded": 48,
+        "refined_choice": 8,
+        "refined_action": 1,
+        "warm_cpu": 2.84375,
+        "dense_cpu": 3.390625,
+        "same_cut_exact": 48,
+        "certificate_hits": 2,
+        "with_cases": 16,
+        "below_once_estimate": 0,
+        "below_once_full": 0,
+        "partial": 2,
+        "partial_changed_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 96,
+        "editable_exposure": 28,
+        "visit_first": 1620,
+        "visit_dependencies": 656,
+        "visit_change": 905,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "prune_nonpositive_quotient": 5,
+        "witness_exposure": 184,
+        "method_lookup": 45,
+        "verify_witness_source": 90,
+        "verify_structure_cert": 2
+      },
+      "witnesses": [
+        {
+          "ticket": "body:23",
+          "first": {
+            "value": "15734033342988719588569635446263/2020326105600000000000000000000",
+            "action": [
+              "en_reader",
+              16,
+              true
+            ],
+            "choice": "later",
+            "work": 103
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            true
+          ],
+          "full": [
+            "en_reader",
+            16,
+            true
+          ],
+          "value": "15734033342988719588569635446263/2020326105600000000000000000000",
+          "full_value": "2674947547566480141822313678539720646773388548151/263167941157849728000000000000000000000000000000",
+          "work": 192,
+          "quota": 192
+        },
+        {
+          "ticket": "body:25",
+          "first": {
+            "value": "108519410540650204859530790555877733124821/99972447293146009765625000000000000000000",
+            "action": [
+              "en_reader",
+              16,
+              false
+            ],
+            "choice": "skip",
+            "work": 58
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            false
+          ],
+          "full": [
+            "en_reader",
+            16,
+            false
+          ],
+          "value": "108519410540650204859530790555877733124821/99972447293146009765625000000000000000000",
+          "full_value": "108519410540650204859530790555877733124821/99972447293146009765625000000000000000000",
+          "work": 99,
+          "quota": 192
+        }
+      ]
+    },
+    {
+      "seed": 235,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 2,
+        "completed": 34,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 1,
+        "verified": 0,
+        "hits": 1,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 14,
+        "multiple_lengths": 0,
+        "changed_by_check": 2,
+        "meta_condense": 1,
+        "witness_hits": 45,
+        "witness_cross_choice": 39,
+        "original_duties": 6,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 10649,
+      "costs": {
+        "interaction": 9830,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 626,
+        "future-rent": 32,
+        "future-rule": 46,
+        "use": 12,
+        "edit": 1
+      },
+      "balance": 3794,
+      "minimum": 3741,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "d7194dfe654be0f8080e5cdef9e406787e53677679a3852ebfad54b471c26372",
+      "realized_score": 94.40234375,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 1,
+          "adopted": 47
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 1,
+        "participated_in_solve": 22,
+        "read": 1,
+        "changed_choice": 1,
+        "revoked_after_use": 1
+      },
+      "regime": "dev_standard_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 1.40625,
+        "solver_cash": 257,
+        "work": 1941,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 96,
+        "editable_exposure": 28,
+        "visit_first": 800,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "prune_nonpositive_quotient": 3,
+        "witness_exposure": 184,
+        "method_lookup": 45,
+        "verify_witness_source": 90,
+        "verify_structure_cert": 2
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 35,
+      "mode": "never",
+      "counts": {
+        "completed": 32,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 23,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9021,
+      "costs": {
+        "interaction": 8524,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 529,
+      "minimum": 72,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "ed5b19a32187bb6aad5e751fc9c3febd4cc362f54a875a6d4a98d9655bd42964",
+      "realized_score": 92.76171875,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "dev_tight_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 35,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 20,
+        "completed": 32,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 1,
+        "waiting": 24,
+        "multiple_lengths": 0,
+        "changed_by_check": 1,
+        "meta_condense": 2,
+        "original_duties": 6,
+        "witness_hits": 25,
+        "witness_cross_choice": 19,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9389,
+      "costs": {
+        "interaction": 8396,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 829,
+        "future-rent": 21,
+        "future-rule": 29,
+        "use": 12
+      },
+      "balance": 161,
+      "minimum": 63,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "49431277a723c5bb1c5288caae0d5f512f9aaa3f59cc30f149d23858086cf0d2",
+      "realized_score": 91.32421875,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 10,
+          "adopted": 37,
+          "none": 1
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 47,
+        "policy_mismatch": 0,
+        "late_after_exhausted": 1
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 10,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "regime": "dev_tight_runs",
+      "audit": {
+        "calls": 47,
+        "online_cpu": 1.875,
+        "solver_cash": 465,
+        "work": 3616,
+        "first_funded": 47,
+        "refined_choice": 2,
+        "refined_action": 1,
+        "warm_cpu": 1.8125,
+        "dense_cpu": 2.15625,
+        "same_cut_exact": 47,
+        "certificate_hits": 0,
+        "with_cases": 10,
+        "below_once_estimate": 0,
+        "below_once_full": 0
+      },
+      "ops": {
+        "contract_score_vectors": 651,
+        "fold_stationary_wait": 90,
+        "editable_exposure": 260,
+        "visit_first": 1134,
+        "visit_dependencies": 510,
+        "visit_change": 724,
+        "prune_nonpositive_quotient": 3,
+        "scan_menu_masks": 28,
+        "prove_source_cover": 28,
+        "witness_exposure": 108,
+        "method_lookup": 27,
+        "verify_witness_source": 53
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 35,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 16,
+        "completed": 32,
+        "edit_helped": 1,
+        "edit_hurt": 0,
+        "edited": 1,
+        "verified": 0,
+        "hits": 2,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 24,
+        "multiple_lengths": 0,
+        "changed_by_check": 1,
+        "original_duties": 6,
+        "meta_condense": 2,
+        "witness_hits": 30,
+        "witness_cross_choice": 21,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 9263,
+      "costs": {
+        "interaction": 8460,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 626,
+        "future-rent": 29,
+        "use": 12,
+        "future-rule": 33,
+        "edit": 1
+      },
+      "balance": 287,
+      "minimum": 72,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "c663c1bbd94141bb294870dd40944009677c3a87dd6146e730a06749d5e0cd2c",
+      "realized_score": 92.02446756374812,
+      "edit_term": 0.20806131374812153,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 4,
+          "adopted": 44
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 1,
+        "participated_in_solve": 19,
+        "read": 1,
+        "changed_choice": 1,
+        "revoked_after_use": 1,
+        "improved_realized_outcome": 1
+      },
+      "regime": "dev_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 0.984375,
+        "solver_cash": 254,
+        "work": 1884,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 93,
+        "editable_exposure": 180,
+        "visit_first": 667,
+        "prune_nonpositive_quotient": 3,
+        "scan_menu_masks": 28,
+        "prove_source_cover": 28,
+        "witness_exposure": 128,
+        "method_lookup": 31,
+        "verify_witness_source": 61
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 135,
+      "mode": "never",
+      "counts": {
+        "completed": 30,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 20,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9222,
+      "costs": {
+        "interaction": 8725,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 328,
+      "minimum": 72,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "33e25799def90604cea470b4455807c6f7d653fb61707aec7287f8c634da0d52",
+      "realized_score": 83.9765625,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "dev_tight_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 135,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 24,
+        "completed": 28,
+        "edit_helped": 1,
+        "edit_hurt": 2,
+        "edited": 3,
+        "verified": 1,
+        "hits": 3,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 2,
+        "waiting": 23,
+        "multiple_lengths": 0,
+        "changed_by_check": 3,
+        "meta_condense": 2,
+        "original_duties": 6,
+        "witness_hits": 20,
+        "witness_cross_choice": 7,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 1,
+        "max_uses_per_origin": 2
+      },
+      "cost": 9262,
+      "costs": {
+        "interaction": 8232,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 863,
+        "future-rent": 26,
+        "future-rule": 24,
+        "use": 12,
+        "edit": 3
+      },
+      "balance": 288,
+      "minimum": 63,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ]
+      ],
+      "stream": "5cb9f6148e5a9eb59da961a3ec043ad5e41bfbc3610e4daf25cead7fcfbaa7fe",
+      "realized_score": 75.79428104293197,
+      "edit_term": -0.026031457068032005,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 12,
+          "adopted": 34,
+          "none": 1,
+          "exhausted": 1
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 46,
+        "policy_mismatch": 0,
+        "late_after_exhausted": 2,
+        "off_support": 1
+      },
+      "use_events": {
+        "matched": 3,
+        "participated_in_solve": 14,
+        "read": 3,
+        "changed_choice": 3,
+        "revoked_after_use": 0,
+        "improved_realized_outcome": 1
+      },
+      "regime": "dev_tight_runs",
+      "audit": {
+        "calls": 47,
+        "online_cpu": 2.546875,
+        "solver_cash": 489,
+        "work": 3778,
+        "first_funded": 45,
+        "refined_choice": 3,
+        "refined_action": 0,
+        "warm_cpu": 2.796875,
+        "dense_cpu": 3.375,
+        "same_cut_exact": 46,
+        "certificate_hits": 1,
+        "with_cases": 14,
+        "below_once_estimate": 0,
+        "below_once_full": 0,
+        "partial": 3,
+        "partial_changed_action": 0,
+        "pre_frontier_exit": 1
+      },
+      "ops": {
+        "contract_score_vectors": 651,
+        "fold_stationary_wait": 87,
+        "editable_exposure": 284,
+        "visit_first": 1179,
+        "visit_dependencies": 571,
+        "visit_change": 791,
+        "prune_nonpositive_quotient": 5,
+        "scan_menu_masks": 28,
+        "prove_source_cover": 28,
+        "witness_exposure": 88,
+        "method_lookup": 22,
+        "verify_witness_source": 43,
+        "verify_structure_cert": 1
+      },
+      "witnesses": [
+        {
+          "ticket": "body:28",
+          "first": null,
+          "chosen": [
+            "en_reader",
+            16,
+            false
+          ],
+          "full": [
+            "en_reader",
+            16,
+            false
+          ],
+          "value": "0",
+          "full_value": "0",
+          "work": 32,
+          "quota": 32
+        },
+        {
+          "ticket": "body:68",
+          "first": {
+            "value": "1023352749008361625492228073414021091/81407780261673658957151611328125000",
+            "action": [
+              "",
+              0,
+              true
+            ],
+            "choice": "skip",
+            "work": 128
+          },
+          "chosen": [
+            "",
+            0,
+            true
+          ],
+          "full": [
+            "",
+            0,
+            true
+          ],
+          "value": "1023352749008361625492228073414021091/81407780261673658957151611328125000",
+          "full_value": "4815069408292029430499047699172342689577/254399313317730184241098785400390625000",
+          "work": 192,
+          "quota": 192
+        }
+      ]
+    },
+    {
+      "seed": 135,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 23,
+        "completed": 29,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 20,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "meta_condense": 3,
+        "witness_hits": 22,
+        "witness_cross_choice": 7,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9440,
+      "costs": {
+        "interaction": 8652,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 627,
+        "future-rent": 19,
+        "use": 12,
+        "future-rule": 28
+      },
+      "balance": 110,
+      "minimum": 67,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "f1287a78e7c4473c0b8beefdf24eafb3c9867861661665da111e4c84719b2ba3",
+      "realized_score": 79.125,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 11,
+          "adopted": 37
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 13,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "regime": "dev_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 1.140625,
+        "solver_cash": 254,
+        "work": 1916,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 92,
+        "editable_exposure": 304,
+        "visit_first": 593,
+        "prune_nonpositive_quotient": 4,
+        "scan_menu_masks": 42,
+        "prove_source_cover": 42,
+        "witness_exposure": 100,
+        "method_lookup": 25,
+        "verify_witness_source": 49
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 235,
+      "mode": "never",
+      "counts": {
+        "completed": 32,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 21,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9286,
+      "costs": {
+        "interaction": 8789,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 264,
+      "minimum": 65,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "b9350e460fbf58e3395b762de76d1c622a4ae15ee57c99efb5191cdde22a7fac",
+      "realized_score": 91.7265625,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "dev_tight_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 235,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 18,
+        "completed": 30,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 24,
+        "multiple_lengths": 0,
+        "changed_by_check": 3,
+        "original_duties": 6,
+        "meta_condense": 4,
+        "witness_hits": 26,
+        "witness_cross_choice": 22,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9283,
+      "costs": {
+        "interaction": 8168,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 931,
+        "future-rent": 36,
+        "use": 12,
+        "future-rule": 34
+      },
+      "balance": 267,
+      "minimum": 91,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ]
+      ],
+      "stream": "b791a7e2d5ccfaf21a1c46fafb83ff59217cc1775a1e40aa0d35a8a6298d64eb",
+      "realized_score": 83.73828125,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 5,
+          "adopted": 43
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 21,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "regime": "dev_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 2.828125,
+        "solver_cash": 564,
+        "work": 4407,
+        "first_funded": 48,
+        "refined_choice": 8,
+        "refined_action": 1,
+        "warm_cpu": 2.859375,
+        "dense_cpu": 3.546875,
+        "same_cut_exact": 48,
+        "certificate_hits": 0,
+        "with_cases": 21,
+        "below_once_estimate": 0,
+        "below_once_full": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 97,
+        "editable_exposure": 244,
+        "visit_first": 1282,
+        "visit_dependencies": 743,
+        "visit_change": 1052,
+        "prune_nonpositive_quotient": 5,
+        "scan_menu_masks": 56,
+        "prove_source_cover": 56,
+        "witness_exposure": 120,
+        "method_lookup": 30,
+        "verify_witness_source": 57
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 235,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 16,
+        "completed": 30,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 24,
+        "multiple_lengths": 0,
+        "changed_by_check": 1,
+        "meta_condense": 3,
+        "original_duties": 6,
+        "witness_hits": 29,
+        "witness_cross_choice": 18,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9233,
+      "costs": {
+        "interaction": 8451,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 608,
+        "future-rent": 25,
+        "future-rule": 35,
+        "use": 12
+      },
+      "balance": 317,
+      "minimum": 67,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ]
+      ],
+      "stream": "4b744253afc3761482706e858132c11eabb67b8dafc115b6631e7e5a788af634",
+      "realized_score": 83.93359375,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 7,
+          "adopted": 41
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 16,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "regime": "dev_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 1.359375,
+        "solver_cash": 256,
+        "work": 1943,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 96,
+        "editable_exposure": 204,
+        "visit_first": 671,
+        "prune_nonpositive_quotient": 2,
+        "scan_menu_masks": 42,
+        "prove_source_cover": 42,
+        "witness_exposure": 128,
+        "method_lookup": 32,
+        "verify_witness_source": 61
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 335,
+      "mode": "never",
+      "counts": {
+        "completed": 30,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 20,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9295,
+      "costs": {
+        "interaction": 8798,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 255,
+      "minimum": 72,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ]
+      ],
+      "stream": "e6f418d88c7ce6027da76f52a518df1125c9b53d7ac5f985354c681a2ff2587c",
+      "realized_score": 83.69140625,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "heldout_tight_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 335,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 24,
+        "completed": 29,
+        "edit_helped": 1,
+        "edit_hurt": 0,
+        "edited": 1,
+        "verified": 1,
+        "hits": 2,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 23,
+        "multiple_lengths": 1,
+        "changed_by_check": 2,
+        "original_duties": 6,
+        "meta_condense": 1,
+        "witness_hits": 23,
+        "witness_cross_choice": 15,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 9310,
+      "costs": {
+        "interaction": 8314,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 825,
+        "future-rent": 31,
+        "use": 12,
+        "future-rule": 25,
+        "edit": 1
+      },
+      "balance": 240,
+      "minimum": 78,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ]
+      ],
+      "stream": "b38cd4df1379da930211ec51b3aa5f4bfce7589227975e7eff1f1deb3d1ccd4a",
+      "realized_score": 80.34958767337613,
+      "edit_term": 0.7167751733761394,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 6,
+          "adopted": 42
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 1
+      },
+      "use_events": {
+        "matched": 1,
+        "participated_in_solve": 19,
+        "read": 1,
+        "changed_choice": 1,
+        "revoked_after_use": 0,
+        "improved_realized_outcome": 1
+      },
+      "regime": "heldout_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 2.546875,
+        "solver_cash": 441,
+        "work": 3425,
+        "first_funded": 48,
+        "refined_choice": 9,
+        "refined_action": 0,
+        "warm_cpu": 2.953125,
+        "dense_cpu": 3.546875,
+        "same_cut_exact": 48,
+        "certificate_hits": 1,
+        "with_cases": 19,
+        "below_once_estimate": 0,
+        "below_once_full": 0,
+        "partial": 1,
+        "partial_changed_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 89,
+        "editable_exposure": 308,
+        "visit_first": 1133,
+        "visit_dependencies": 430,
+        "visit_change": 601,
+        "prune_nonpositive_quotient": 3,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "witness_exposure": 96,
+        "method_lookup": 24,
+        "verify_witness_source": 47,
+        "verify_structure_cert": 1
+      },
+      "witnesses": [
+        {
+          "ticket": "body:25",
+          "first": {
+            "value": "0",
+            "action": [
+              "",
+              0,
+              false
+            ],
+            "choice": "skip",
+            "work": 29
+          },
+          "chosen": [
+            "",
+            0,
+            false
+          ],
+          "full": [
+            "",
+            0,
+            false
+          ],
+          "value": "42107067288681257/298935562500000000",
+          "full_value": "42107067288681257/298935562500000000",
+          "work": 39,
+          "quota": 192
+        },
+        {
+          "ticket": "body:82",
+          "first": {
+            "value": "11866127276553334649911397912299/364591362442894343872070312500",
+            "action": [
+              "en_reader",
+              16,
+              true
+            ],
+            "choice": "later",
+            "work": 125
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            true
+          ],
+          "full": [
+            "en_reader",
+            16,
+            true
+          ],
+          "value": "11866127276553334649911397912299/364591362442894343872070312500",
+          "full_value": "110679519413273659380633900248100461101049953053/2837853302905271249310977756977081298828125000",
+          "work": 192,
+          "quota": 192
+        }
+      ]
+    },
+    {
+      "seed": 335,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 21,
+        "completed": 29,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 22,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "meta_condense": 3,
+        "original_duties": 6,
+        "witness_hits": 24,
+        "witness_cross_choice": 21,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9310,
+      "costs": {
+        "interaction": 8524,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 626,
+        "future-rent": 16,
+        "future-rule": 30,
+        "use": 12
+      },
+      "balance": 240,
+      "minimum": 82,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ]
+      ],
+      "stream": "7a651593e50cf1f04a65db72ea66e451d30f9ceecc8c52537383d95dc925eea0",
+      "realized_score": 79.6328125,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 13,
+          "adopted": 35
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 11,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "regime": "heldout_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 1.25,
+        "solver_cash": 256,
+        "work": 1908,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 94,
+        "editable_exposure": 280,
+        "visit_first": 595,
+        "scan_menu_masks": 42,
+        "prove_source_cover": 42,
+        "witness_exposure": 108,
+        "method_lookup": 27,
+        "verify_witness_source": 52,
+        "prune_nonpositive_quotient": 3
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 435,
+      "mode": "never",
+      "counts": {
+        "completed": 35,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 22,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9359,
+      "costs": {
+        "interaction": 8862,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 191,
+      "minimum": 73,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ]
+      ],
+      "stream": "b0244ffae5fdce11b59c4a61270bd821a54b9b1c6d609e11f2bf0b2fafd5abf2",
+      "realized_score": 103.44140625,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "heldout_tight_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 435,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 24,
+        "completed": 33,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 1,
+        "waiting": 25,
+        "multiple_lengths": 0,
+        "changed_by_check": 2,
+        "original_duties": 6,
+        "meta_condense": 2,
+        "witness_hits": 21,
+        "witness_cross_choice": 17,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9289,
+      "costs": {
+        "interaction": 8241,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 873,
+        "future-rent": 36,
+        "use": 12,
+        "future-rule": 25
+      },
+      "balance": 261,
+      "minimum": 83,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "db2f59e166731606af0b54ffc9b9202bffe21a4b068b59c2625aad30f65898fc",
+      "realized_score": 95.71484375,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 10,
+          "adopted": 37,
+          "none": 1
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 47,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 27,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "regime": "heldout_tight_runs",
+      "audit": {
+        "calls": 47,
+        "online_cpu": 2.34375,
+        "solver_cash": 491,
+        "work": 3816,
+        "first_funded": 47,
+        "refined_choice": 11,
+        "refined_action": 1,
+        "warm_cpu": 2.59375,
+        "dense_cpu": 3.359375,
+        "same_cut_exact": 47,
+        "certificate_hits": 3,
+        "with_cases": 23,
+        "below_once_estimate": 0,
+        "below_once_full": 0
+      },
+      "ops": {
+        "contract_score_vectors": 651,
+        "fold_stationary_wait": 89,
+        "editable_exposure": 308,
+        "visit_first": 1121,
+        "visit_dependencies": 578,
+        "visit_change": 850,
+        "scan_menu_masks": 28,
+        "prove_source_cover": 28,
+        "witness_exposure": 92,
+        "method_lookup": 23,
+        "verify_witness_source": 44,
+        "prune_nonpositive_quotient": 1,
+        "verify_structure_cert": 3
+      },
+      "witnesses": [
+        {
+          "ticket": "body:25",
+          "first": {
+            "value": "1108794334874810328461/32371743740295410156250",
+            "action": [
+              "",
+              0,
+              false
+            ],
+            "choice": "now",
+            "work": 29
+          },
+          "chosen": [
+            "",
+            0,
+            false
+          ],
+          "full": [
+            "",
+            0,
+            false
+          ],
+          "value": "156640591056416821955183623811/96921097873675678894042968750",
+          "full_value": "156640591056416821955183623811/96921097873675678894042968750",
+          "work": 49,
+          "quota": 192
+        }
+      ]
+    },
+    {
+      "seed": 435,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 23,
+        "completed": 35,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 1,
+        "waiting": 26,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "meta_condense": 2,
+        "witness_hits": 22,
+        "witness_cross_choice": 8,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9324,
+      "costs": {
+        "interaction": 8533,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 631,
+        "future-rent": 20,
+        "use": 12,
+        "future-rule": 26
+      },
+      "balance": 226,
+      "minimum": 94,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ]
+      ],
+      "stream": "7ed979da5973910b2b8b6b15070f0e23b35e4ae41ed15b87351c40b876776f95",
+      "realized_score": 103.578125,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 10,
+          "adopted": 37,
+          "exhausted": 1
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 47,
+        "policy_mismatch": 0
+      },
+      "use_events": {
+        "matched": 0,
+        "participated_in_solve": 14,
+        "read": 0,
+        "changed_choice": 0,
+        "revoked_after_use": 0
+      },
+      "regime": "heldout_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 1.03125,
+        "solver_cash": 255,
+        "work": 1892,
+        "first_funded": 47,
+        "refined_choice": 0,
+        "refined_action": 0,
+        "pre_frontier_exit": 1
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 91,
+        "editable_exposure": 321,
+        "visit_first": 588,
+        "prune_nonpositive_quotient": 4,
+        "scan_menu_masks": 28,
+        "prove_source_cover": 28,
+        "witness_exposure": 96,
+        "method_lookup": 24,
+        "verify_witness_source": 47
+      },
+      "witnesses": []
+    },
+    {
+      "seed": 535,
+      "mode": "never",
+      "counts": {
+        "completed": 31,
+        "edit_helped": 0,
+        "edit_hurt": 0,
+        "edited": 0,
+        "verified": 0,
+        "hits": 0,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 21,
+        "multiple_lengths": 0,
+        "changed_by_check": 0,
+        "original_duties": 6,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 0
+      },
+      "cost": 9140,
+      "costs": {
+        "interaction": 8643,
+        "future-filter": 48,
+        "rel-cert": 6,
+        "future-use": 431,
+        "use": 12
+      },
+      "balance": 410,
+      "minimum": 86,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "551c36d17282b080a2dcd64ecfd16c163fb5c99a4acfb93f85cb5172993aad4f",
+      "realized_score": 88.296875,
+      "edit_term": 0.0,
+      "program_audit": {
+        "refine_status": {
+          "complete": 48
+        },
+        "funded": 48,
+        "unfunded": 0
+      },
+      "use_events": {},
+      "regime": "heldout_tight_runs",
+      "audit": {},
+      "ops": {},
+      "witnesses": []
+    },
+    {
+      "seed": 535,
+      "mode": "renewal",
+      "counts": {
+        "meta_direct": 19,
+        "completed": 29,
+        "edit_helped": 1,
+        "edit_hurt": 0,
+        "edited": 1,
+        "verified": 2,
+        "hits": 3,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 23,
+        "multiple_lengths": 1,
+        "changed_by_check": 1,
+        "original_duties": 6,
+        "meta_condense": 2,
+        "witness_hits": 27,
+        "witness_cross_choice": 20,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 9292,
+      "costs": {
+        "interaction": 8150,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 966,
+        "future-rent": 30,
+        "use": 12,
+        "future-rule": 31,
+        "edit": 1
+      },
+      "balance": 258,
+      "minimum": 65,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ]
+      ],
+      "stream": "268574aa4f1ae7c5b647b98bda82b7ab64c15fb1ad3d1311abaccd3622454c6a",
+      "realized_score": 79.7694293995037,
+      "edit_term": 0.06630439950369338,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 6,
+          "adopted": 42
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 2
+      },
+      "use_events": {
+        "matched": 3,
+        "participated_in_solve": 16,
+        "read": 2,
+        "changed_choice": 1,
+        "revoked_after_use": 0,
+        "improved_realized_outcome": 1
+      },
+      "regime": "heldout_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 2.890625,
+        "solver_cash": 582,
+        "work": 4520,
+        "first_funded": 46,
+        "refined_choice": 6,
+        "refined_action": 0,
+        "warm_cpu": 3.4375,
+        "dense_cpu": 4.109375,
+        "same_cut_exact": 48,
+        "certificate_hits": 0,
+        "with_cases": 16,
+        "below_once_estimate": 0,
+        "below_once_full": 0,
+        "partial": 3,
+        "partial_changed_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 91,
+        "editable_exposure": 248,
+        "visit_first": 1548,
+        "visit_dependencies": 708,
+        "visit_change": 998,
+        "prune_nonpositive_quotient": 3,
+        "scan_menu_masks": 28,
+        "prove_source_cover": 28,
+        "witness_exposure": 116,
+        "method_lookup": 29,
+        "verify_witness_source": 58
+      },
+      "witnesses": [
+        {
+          "ticket": "body:14",
+          "first": null,
+          "chosen": [
+            "en_reader",
+            16,
+            false
+          ],
+          "full": [
+            "en_reader",
+            16,
+            false
+          ],
+          "value": "0",
+          "full_value": "0",
+          "work": 32,
+          "quota": 32
+        },
+        {
+          "ticket": "body:25",
+          "first": {
+            "value": "0",
+            "action": [
+              "en_reader",
+              16,
+              false
+            ],
+            "choice": "skip",
+            "work": 59
+          },
+          "chosen": [
+            "en_reader",
+            16,
+            false
+          ],
+          "full": [
+            "en_reader",
+            16,
+            false
+          ],
+          "value": "0",
+          "full_value": "0",
+          "work": 90,
+          "quota": 192
+        }
+      ]
+    },
+    {
+      "seed": 535,
+      "mode": "renewal_once",
+      "counts": {
+        "meta_direct": 18,
+        "completed": 31,
+        "edit_helped": 3,
+        "edit_hurt": 0,
+        "edited": 3,
+        "verified": 1,
+        "hits": 4,
+        "certified_stop": 0,
+        "cost_stop": 0,
+        "budget_stop": 0,
+        "waiting": 22,
+        "multiple_lengths": 0,
+        "changed_by_check": 3,
+        "original_duties": 6,
+        "meta_condense": 1,
+        "witness_hits": 29,
+        "witness_cross_choice": 21,
+        "max_witness_distinct_choices": 3,
+        "multi_use_origins": 0,
+        "max_uses_per_origin": 1
+      },
+      "cost": 9317,
+      "costs": {
+        "interaction": 8506,
+        "future-filter": 96,
+        "rel-cert": 6,
+        "future-use": 627,
+        "future-rent": 37,
+        "edit": 3,
+        "use": 12,
+        "future-rule": 30
+      },
+      "balance": 233,
+      "minimum": 74,
+      "actions": [
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          false
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "zh_prose",
+          16,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          true,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          true
+        ],
+        [
+          "",
+          0,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          false
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ],
+        [
+          "en_reader",
+          16,
+          false,
+          true
+        ]
+      ],
+      "stream": "6e3e82779e8fd7a3bb85f6538cf0a8e8dc44747b53cdd60726a4ccce304fa45e",
+      "realized_score": 87.84658748659935,
+      "edit_term": 0.24111873659934524,
+      "program_audit": {
+        "refine_status": {
+          "kept_p0": 8,
+          "adopted": 40
+        },
+        "funded": 48,
+        "unfunded": 0,
+        "policy_checked": 48,
+        "policy_mismatch": 0,
+        "off_support": 1
+      },
+      "use_events": {
+        "matched": 3,
+        "participated_in_solve": 24,
+        "read": 3,
+        "changed_choice": 3,
+        "revoked_after_use": 3,
+        "improved_realized_outcome": 2,
+        "same_demand_rebirth": 1
+      },
+      "regime": "heldout_tight_runs",
+      "audit": {
+        "calls": 48,
+        "online_cpu": 1.765625,
+        "solver_cash": 254,
+        "work": 1896,
+        "first_funded": 48,
+        "refined_choice": 0,
+        "refined_action": 0
+      },
+      "ops": {
+        "contract_score_vectors": 665,
+        "fold_stationary_wait": 89,
+        "editable_exposure": 220,
+        "visit_first": 680,
+        "prune_nonpositive_quotient": 3,
+        "scan_menu_masks": 14,
+        "prove_source_cover": 14,
+        "witness_exposure": 120,
+        "method_lookup": 29,
+        "verify_witness_source": 58,
+        "verify_structure_cert": 4
+      },
+      "witnesses": []
+    }
+  ],
+  "stepping_stone": {
+    "historical_w476_audit": {
+      "wallet": 476,
+      "explanation": "After Stage A replaced max_action_need=336 with p0_reserve=273, free_room at w=476 increased from 10 to 74, so both intact and lesioned arms afford fee=17 and form body:9.",
+      "same_cut_method_check": {
+        "intact_method": {
+          "birth_ticket": "body:9",
+          "formation_choice": "now",
+          "solve_fee": 18,
+          "free_room": 74,
+          "p0_reserve": 273,
+          "meta": "release_nonviable",
+          "new_org_created": true
+        },
+        "lesion_method_same_reuse": {
+          "birth_ticket": "body:9",
+          "formation_choice": "now",
+          "solve_fee": 17,
+          "free_room": 74,
+          "p0_reserve": 273,
+          "meta": "decline_condense",
+          "new_org_created": true
+        }
+      },
+      "body9_post_birth_lesion": {
+        "target_origin": "body:9",
+        "with_body9": {
+          "clocks_continued": 43,
+          "completed_after": 26,
+          "edit_term_after": 0.07241890924408878,
+          "births_after": 23,
+          "final_cost": 9805,
+          "final_costs": {
+            "interaction": 8095,
+            "future-filter": 612,
+            "rel-cert": 6,
+            "future-use": 990,
+            "future-rent": 60,
+            "future-rule": 29,
+            "use": 12,
+            "edit": 1
+          },
+          "final_wallet": 305,
+          "target_origin": "body:9",
+          "target_events": {
+            "participated_in_solve": 1
+          },
+          "target_first_match_clock": null,
+          "target_first_read_clock": null
+        },
+        "lesion_body9": {
+          "clocks_continued": 43,
+          "completed_after": 26,
+          "edit_term_after": 0.07241890924408878,
+          "births_after": 23,
+          "final_cost": 9805,
+          "final_costs": {
+            "interaction": 8095,
+            "future-filter": 612,
+            "rel-cert": 6,
+            "future-use": 990,
+            "future-rent": 60,
+            "future-rule": 29,
+            "use": 12,
+            "edit": 1
+          },
+          "final_wallet": 305,
+          "target_origin": "body:9",
+          "target_events": {},
+          "target_first_match_clock": null,
+          "target_first_read_clock": null
+        },
+        "divergent_clocks_after": 0,
+        "tier2_action_changed": false,
+        "tier3_completed_delta": 0,
+        "tier3_cost_delta": 0
+      }
+    },
+    "controlled_same_cut_w490_audit": {
+      "wallet": 490,
+      "same_reuse_mode": "renewal",
+      "cut_snapshot": {
+        "intact_method": {
+          "birth_ticket": "body:16",
+          "target_origin": "body:16",
+          "formation_choice": "later",
+          "solve_fee": 24,
+          "free_room": 89,
+          "p0_reserve": 273,
+          "meta": "hit",
+          "truncated_by_budget": true,
+          "new_org_created": true
+        },
+        "lesion_method_same_reuse": {
+          "birth_ticket": "body:16",
+          "target_origin": "body:16",
+          "formation_choice": "later",
+          "solve_fee": 24,
+          "free_room": 89,
+          "p0_reserve": 273,
+          "meta": "compile",
+          "truncated_by_budget": true,
+          "new_org_created": true
+        }
+      },
+      "tier1_formation_eligibility_changed": false,
+      "followup_intact": {
+        "clocks_continued": 41,
+        "completed_after": 25,
+        "edit_term_after": -0.1102584883024833,
+        "births_after": 20,
+        "final_cost": 10168,
+        "final_costs": {
+          "interaction": 8378,
+          "future-filter": 608,
+          "rel-cert": 6,
+          "future-use": 1063,
+          "future-rent": 60,
+          "future-rule": 35,
+          "edit": 6,
+          "use": 12
+        },
+        "final_wallet": 282,
+        "target_origin": "body:16",
+        "target_events": {
+          "participated_in_solve": 1
+        },
+        "target_first_match_clock": null,
+        "target_first_read_clock": null
+      },
+      "followup_lesion": {
+        "clocks_continued": 41,
+        "completed_after": 25,
+        "edit_term_after": -0.1102584883024833,
+        "births_after": 20,
+        "final_cost": 10168,
+        "final_costs": {
+          "interaction": 8378,
+          "future-filter": 608,
+          "rel-cert": 6,
+          "future-use": 1063,
+          "future-rent": 60,
+          "future-rule": 35,
+          "edit": 6,
+          "use": 12
+        },
+        "final_wallet": 282,
+        "target_origin": "body:16",
+        "target_events": {
+          "participated_in_solve": 1
+        },
+        "target_first_match_clock": null,
+        "target_first_read_clock": null
+      },
+      "divergent_clocks_after": 0,
+      "tier2_downstream_action_or_birth_changed": false,
+      "tier3_completed_delta": 0,
+      "tier3_cost_delta": 0,
+      "tier3_edit_term_delta": 0.0,
+      "tier3_followup_score_with_cut_cost": 0.0,
+      "tier3_sustainable_net_gain_closed": null
+    },
+    "reclassified_cross_birth_divergences": []
+  },
+  "v219": {
+    "max_fraction_diff": "0",
+    "v219_contract_verified": true,
+    "checks": [
+      {
+        "state": "recipe_1",
+        "h": 1,
+        "revoke": false,
+        "value": "243/28",
+        "fold_units": 6,
+        "direct_units": 6,
+        "dp_states": 6
+      },
+      {
+        "state": "recipe_1",
+        "h": 1,
+        "revoke": true,
+        "value": "243/28",
+        "fold_units": 1,
+        "direct_units": 1,
+        "dp_states": 4
+      },
+      {
+        "state": "recipe_1",
+        "h": 2,
+        "revoke": false,
+        "value": "26379/1568",
+        "fold_units": 8,
+        "direct_units": 12,
+        "dp_states": 6
+      },
+      {
+        "state": "recipe_1",
+        "h": 2,
+        "revoke": true,
+        "value": "243/16",
+        "fold_units": 1,
+        "direct_units": 2,
+        "dp_states": 4
+      },
+      {
+        "state": "recipe_1",
+        "h": 3,
+        "revoke": false,
+        "value": "2144421/87808",
+        "fold_units": 8,
+        "direct_units": 18,
+        "dp_states": 6
+      },
+      {
+        "state": "recipe_1",
+        "h": 3,
+        "revoke": true,
+        "value": "8991/448",
+        "fold_units": 1,
+        "direct_units": 3,
+        "dp_states": 4
+      },
+      {
+        "state": "recipe_1",
+        "h": 4,
+        "revoke": false,
+        "value": "11040975/351232",
+        "fold_units": 8,
+        "direct_units": 24,
+        "dp_states": 6
+      },
+      {
+        "state": "recipe_1",
+        "h": 4,
+        "revoke": true,
+        "value": "6075/256",
+        "fold_units": 1,
+        "direct_units": 4,
+        "dp_states": 4
+      },
+      {
+        "state": "recipe_1",
+        "h": 16,
+        "revoke": false,
+        "value": "60936932349855/841813590016",
+        "fold_units": 8,
+        "direct_units": 96,
+        "dp_states": 6
+      },
+      {
+        "state": "recipe_1",
+        "h": 16,
+        "revoke": true,
+        "value": "147602385675/4294967296",
+        "fold_units": 1,
+        "direct_units": 16,
+        "dp_states": 4
+      },
+      {
+        "state": "quot_2",
+        "h": 1,
+        "revoke": false,
+        "value": "321/28",
+        "fold_units": 9,
+        "direct_units": 9,
+        "dp_states": 8
+      },
+      {
+        "state": "quot_2",
+        "h": 1,
+        "revoke": true,
+        "value": "321/28",
+        "fold_units": 3,
+        "direct_units": 3,
+        "dp_states": 2
+      },
+      {
+        "state": "quot_2",
+        "h": 2,
+        "revoke": false,
+        "value": "8605/392",
+        "fold_units": 12,
+        "direct_units": 18,
+        "dp_states": 8
+      },
+      {
+        "state": "quot_2",
+        "h": 2,
+        "revoke": true,
+        "value": "321/16",
+        "fold_units": 3,
+        "direct_units": 6,
+        "dp_states": 2
+      },
+      {
+        "state": "quot_2",
+        "h": 3,
+        "revoke": false,
+        "value": "10821/343",
+        "fold_units": 12,
+        "direct_units": 27,
+        "dp_states": 8
+      },
+      {
+        "state": "quot_2",
+        "h": 3,
+        "revoke": true,
+        "value": "11877/448",
+        "fold_units": 3,
+        "direct_units": 9,
+        "dp_states": 2
+      },
+      {
+        "state": "quot_2",
+        "h": 4,
+        "revoke": false,
+        "value": "3536877/87808",
+        "fold_units": 12,
+        "direct_units": 36,
+        "dp_states": 8
+      },
+      {
+        "state": "quot_2",
+        "h": 4,
+        "revoke": true,
+        "value": "8025/256",
+        "fold_units": 3,
+        "direct_units": 12,
+        "dp_states": 2
+      },
+      {
+        "state": "quot_2",
+        "h": 16,
+        "revoke": false,
+        "value": "18910760015397/210453397504",
+        "fold_units": 12,
+        "direct_units": 144,
+        "dp_states": 8
+      },
+      {
+        "state": "quot_2",
+        "h": 16,
+        "revoke": true,
+        "value": "194980929225/4294967296",
+        "fold_units": 3,
+        "direct_units": 48,
+        "dp_states": 2
+      }
+    ]
+  }
+}

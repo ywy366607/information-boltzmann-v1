@@ -531,7 +531,9 @@ def verify_once_subset_repeat_inclusion(
         known_sub, cal_sub, recipes_sub = _known_from_orgs(kept_sub, prop_s, dir_s, cur_rows)
         ver_src = pol['verify_src']
         ver_org = next((o for o in recipes_sub if o.source == ver_src), None) if ver_src is not None else None
-        ver_cash = (ver_org.vfee + comparison) if ver_org is not None else 0
+        # The menu comparison was paid by the solve. Only replay moves
+        # additional cash when a verification branch is actually taken.
+        ver_cash = ver_org.vfee if ver_org is not None else 0
         room_act = int(w) - m_rent - solve_extra - rent_use - ver_cash
         assert room_act >= min(p.need for p in menu), (room_act, cur_prop)
 

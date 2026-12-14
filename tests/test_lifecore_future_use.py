@@ -828,6 +828,10 @@ def test_stageA_tight_seed35_clock6_funded_late_survives_refinement_exhaustion(r
             b.dispatch(p, ticket)
             assert b.commit(p, ticket)
 
+        # Keep the original financial cut fixed even if earlier solve
+        # prices change. Unadjusted end-to-end streams are run separately.
+        archived = json.loads((fs.ROOT/'results/published/lifecore_continuation_stage_def_20261214.json').read_bytes())
+        historic = next(x for x in archived['dev_tight_runs'] if x['mode']=='renewal' and x['seed']==35)
         sched = list(schedule(35))
         clock6_f = None
         clock6_stage = None
@@ -844,6 +848,15 @@ def test_stageA_tight_seed35_clock6_funded_late_survives_refinement_exhaustion(r
             if f['stage'] == 'early':
                 deliver(b.issue(*f['request']))
             stage = b.reveal_future(t, goal, n)
+            if i < 5:
+                old_fee = historic['growth'][i]['fee']
+                diff = f['formation']['fee'] - old_fee
+                if diff > 0:
+                    b.grant(diff)
+                elif diff < 0:
+                    b.c.execute('BEGIN IMMEDIATE')
+                    b.charge('future-filter', -diff, dict(test_cut='historical_solver_price'))
+                    b.c.commit()
             if i == 5:
                 clock6_t = t
                 clock6_f = dict(f)
@@ -852,6 +865,8 @@ def test_stageA_tight_seed35_clock6_funded_late_survives_refinement_exhaustion(r
                 deliver(b.issue(*b.future()['request']))
 
         assert clock6_f is not None
+        assert clock6_f['program']['funded']
+        assert clock6_f['formation']['room'] == 0
         assert 'budget' in clock6_f['formation']['meta']
         assert clock6_f['early'] == SOURCES[0] and clock6_f['width'] == 16
         assert clock6_stage == 'late'
@@ -1971,6 +1986,38 @@ def test_stageD_layer1_2_constructive_once_subset_repeat_inclusion(runtime):
         jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient', 16, raw_b, cal_b, 0),
     )
 
+    # Nonzero comparison prices must not be debited twice by the simulator.
+    for cmp in (1, 2):
+        paid = jo.verify_once_subset_repeat_inclusion(
+            P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+            floor=floor, comparison=cmp, cap_limit=cap_limit, wallet=P.SAFE + 240,
+            grant_next=40, orgs=orgs, proposal=('en_reader', 'd0_pos', True),
+            rows=rows, wide_permille=500, emp_dists=emp_d, support_counts=sup_d,
+            next_proposals=np_d, horizon=2, allow_formation=False,
+        )
+        assert paid['sim_diff'] == 0
+
+    # Also cover the actual signed-score range, at both price boundaries.
+    real_d = {key: tuple((mass, tuple(x / 50 for x in scores), span)
+                         for mass, scores, span in dist)
+              for key, dist in emp_d.items()}
+    signed = (F(1),) * 3
+    calibrated = jo._cal_for_scope(signed, real_d[('en_reader', 'd0_pos', 'zh_prose')], 4)
+    bounded = (orgs[0], jo.OracleOrg('en_reader', 'd0_pos', 'zh_prose', 'quotient',
+                                      16, signed, calibrated, 0))
+    for cmp in (0, 1, 2):
+        for cash in (P.SAFE + 240, 500):
+            for form in (False, True):
+                paid = jo.verify_once_subset_repeat_inclusion(
+                    P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+                    floor=floor, comparison=cmp, cap_limit=cap_limit, wallet=cash,
+                    grant_next=40, orgs=bounded, proposal=('en_reader', 'd0_pos', True),
+                    rows=rows, wide_permille=500, emp_dists=real_d, support_counts=sup_d,
+                    next_proposals=np_d, horizon=2, allow_formation=form,
+                )
+                assert paid['sim_diff'] == 0 and paid['inclusion_holds']
+                assert paid['v_abs_repeat'] >= paid['v_abs_once']
+
     strict_adv = 0
     total_rel_drops = 0
     for h in (1, 2, 3):
@@ -2015,7 +2062,8 @@ def test_stageD_five_class_use_events_and_once_revocation_contract(runtime):
     assert d_audit['layer1_2_exact_inclusion']['all_sim_diff_zero'] is True
     assert d_audit['layer1_2_exact_inclusion']['all_repeat_ge_once'] is True
     assert d_audit['layer3_paid_refinement_floor']['late_refused_wallet'] == 0
-    assert d_audit['layer4_real_net_value_attribution']['dev_standard']['attribution']['policy_space_missing'] is False
+    attribution = d_audit['layer4_real_net_value_attribution']['dev_standard']['attribution']
+    assert attribution['policy_checks'] > 0 and attribution['solve_exec_mismatch'] == 0
 
 
 def test_stageE_same_cut_stepping_stone_and_three_tier_tracking(runtime):
@@ -2023,11 +2071,16 @@ def test_stageE_same_cut_stepping_stone_and_three_tier_tracking(runtime):
     e_audit = fs.audit_stage_e_stepping_stone(runtime)
     w490 = e_audit['controlled_same_cut_w490_audit']
     assert w490['same_reuse_mode'] == 'renewal'
-    assert w490['tier1_formation_eligibility_changed'] is True
+    baseline = json.loads((fs.ROOT/'results/published/lifecore_continuation_stage_def_20261214.json').read_bytes())
+    old = baseline['stage_e_stepping_stone_three_tier']['controlled_same_cut_w490_audit']
+    assert old['tier1_formation_eligibility_changed'] is True
+    a, b = (w490['cut_snapshot'][arm] for arm in ('intact_method','lesion_method_same_reuse'))
+    assert w490['tier1_formation_eligibility_changed'] == (a['new_org_created'] != b['new_org_created'])
+    if b['new_org_created']:
+        assert b['solve_fee'] <= old['cut_snapshot']['lesion_method_same_reuse']['solve_fee']
     assert w490['cut_snapshot']['intact_method']['meta'] == 'hit'
     assert w490['cut_snapshot']['intact_method']['new_org_created'] is True
     assert w490['cut_snapshot']['lesion_method_same_reuse']['meta'] == 'compile'
-    assert w490['cut_snapshot']['lesion_method_same_reuse']['new_org_created'] is False
     assert w490['followup_intact']['clocks_continued'] == 41
     assert w490['followup_lesion']['clocks_continued'] == 41
 
@@ -2037,4 +2090,48 @@ def test_stageE_same_cut_stepping_stone_and_three_tier_tracking(runtime):
     assert w476['body9_post_birth_lesion']['lesion_body9']['clocks_continued'] == 43
 
 
+def test_paid_visit_change_preserves_losing_bridge_and_closed_region():
+    from scripts.witness.lifecore_kernel.future_use import _visit_layers
+    # Numerical recurrence invariant. A bridge with a loss at depth 1
+    # accesses a positive successor; a disconnected cycle cannot.
+    edges = {0: [('start', F(-1), [(F(1), 1)])],
+             1: [('use', F(7), [])],
+             2: [('wait', F(0), [(F(1), 3)])],
+             3: [('wait', F(1), [(F(1), 2)])]}
+    def curves(compress, m):
+        return _visit_layers(edges, [1]*4, {i:(i,) for i in edges}, 5, F(1), m, compress=compress)
+    m = ComputeMeter(500)
+    paid = curves(True, m)
+    dense = curves(False, ComputeMeter(500))
+    for depth in range(1, 6):
+        layer = next(paid)
+        assert layer == next(dense)
+        assert layer[0][-1] == (0 if depth == 1 else 4)
+        assert layer[2][-1] == layer[3][-1] == 0
+    assert m.by_op['visit_change'] == 1
 
+
+def test_paid_first_visit_survives_every_interruption(runtime, monkeypatch):
+    # Capture a natural funded proposal. Replay the identical, still public
+    # inputs at the exact first-layer boundary, then exhaust every next quota.
+    original = ub.solve_renewal_cut
+    checked = []
+    def watch(*args, **kw):
+        if not checked and args[19] and not kw['revoke_after_use']:
+            full = ComputeMeter(100000)
+            cold = original(*args, **dict(kw,meter=full))
+            first = cold['first_offer']
+            if first and first['work'] < full.spent and F(first['value']) > 0:
+                for units in range(first['work'], full.spent+1):
+                    part = original(*args, **dict(kw,meter=ComputeMeter(units)))
+                    assert part['first_offer'] == first
+                    assert part['plan_need'] <= args[5]
+                    assert F(first['value']) <= F(part['total_value']) <= F(cold['total_value'])
+                    if units == first['work']:
+                        assert part['truncated_by_budget']
+                        assert list(part['chosen_program'].action()) == first['action']
+                    checked.append(units)
+        return original(*args, **kw)
+    monkeypatch.setattr(ub, 'solve_renewal_cut', watch)
+    fs.run(runtime, 35, 'renewal')
+    assert len(checked) >= 2

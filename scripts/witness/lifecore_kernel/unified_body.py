@@ -1986,11 +1986,13 @@ def unified_body_type(root):
 
             # Execute solved joint public branch policy (`branch_policy`) without reverting to immediate greedy!
             branch_recertified = False
+            branch_key = None
             bp = plan.get('branch_policy') or {}
             if bp.get('mode') == 'verified_branches' and len(pending_ver) == 1 and verify_skipped == 0:
                 v_key = verified_score_keys.get(pending_ver[0])
                 entry = bp.get('by_scores', {}).get(v_key) if v_key is not None else None
                 if entry is not None and int(entry['action_idx']) in plan['avail_idx']:
+                    branch_key = v_key
                     best = menu[int(entry['action_idx'])]
                 else:
                     f_bonus = bp.get('future_bonus_by_idx', {})
@@ -2028,7 +2030,8 @@ def unified_body_type(root):
                     if not any(idx == i and h_ori == ori for idx, h_ori in f['hits'])
                 }
                 if bp.get('mode') == 'verified_branches':
-                    f_bonus = bp.get('future_bonus_by_idx', {})
+                    f_bonus = (bp['by_scores'][branch_key]['bonuses'] if branch_key is not None
+                               else bp.get('future_bonus_by_idx', {}))
                     alt_best = max(
                         avail_exec,
                         key=lambda p: (p.value(kn_without) / price) + Fraction(f_bonus.get(str(menu.index(p)), '0')),
@@ -2087,6 +2090,11 @@ def unified_body_type(root):
                 pruned_forms=plan['pruned_forms'],
                 prune_counts=plan.get('prune_counts', {}),
                 branch_recertified=branch_recertified,
+                branch_key=branch_key,
+                first_offer=plan.get('first_offer'),
+                completed_depth=plan.get('completed_depth'),
+                visit_depth=plan.get('visit_depth'),
+                work_by_op=plan.get('work_by_op', {}),
                 emp_support=plan['emp_support'],
                 emp_means=plan['emp_means'],
                 explore=plan['explore'],

@@ -665,4 +665,101 @@ theorem stepping_stone_tier_separation :
     (∃ (t1 t2 t3 : Bool), t1 = true ∧ t2 = true ∧ t3 = false) := by
   exact ⟨⟨true, false, false, rfl, rfl, rfl⟩, ⟨true, true, false, rfl, rfl, rfl⟩⟩
 
+/-! Paid visits. `edge` is the probability of a positive-mass branch,
+    `post` includes every legal retained subset at its destination. -/
+section PaidVisits
+variable {S A E : Type*} [Fintype E]
+
+/-- The zero region is closed under all paid options, including the
+    continuation of a locally losing action. No contraction is required. -/
+theorem closed_visit_zero
+    (D : ℕ → ℕ → S → ℝ) (Z : S → Prop)
+    (p r : S → ℝ) (g : S → A → ℝ)
+    (actions : S → Finset A) (ha : ∀ s, (actions s).Nonempty)
+    (edge : S → A → E → ℝ) (post : S → A → E → Finset S)
+    (hp : ∀ s a e, (post s a e).Nonempty)
+    (closed : ∀ s, Z s → ∀ a ∈ actions s, ∀ e, edge s a e ≠ 0 →
+      ∀ u ∈ post s a e, Z u)
+    (margin : ∀ s, Z s → ∀ a ∈ actions s, p s * g s a ≤ r s)
+    (emptyTime : ∀ k s, D 0 k s = 0) (emptyVisits : ∀ h s, D h 0 s = 0)
+    (step : ∀ h k s, D (h+1) (k+1) s =
+        max 0 (-r s + (1-p s) * D h (k+1) s +
+          (actions s).sup' (ha s) (fun a => p s * (g s a +
+            ∑ e : E, edge s a e * (post s a e).sup' (hp s a e) (D h k)))))
+    (h k : ℕ) (s : S) (hz : Z s) : D h k s = 0 := by
+  induction h generalizing k s with
+  | zero => exact emptyTime k s
+  | succ h ih =>
+    cases k with
+    | zero => exact emptyVisits _ s
+    | succ k =>
+      rw [step, ih _ _ hz, mul_zero, add_zero, max_eq_left]
+      rw [neg_add_eq_sub, sub_nonpos]
+      apply Finset.sup'_le
+      intro a ha'
+      have tail : (∑ e : E, edge s a e * (post s a e).sup' (hp s a e) (D h k)) = 0 := by
+        apply Finset.sum_eq_zero
+        intro e _
+        by_cases he : edge s a e = 0
+        · exact mul_eq_zero_of_left he _
+        have zero : ∀ u ∈ post s a e, D h k u = 0 :=
+          fun u hu => ih k u (closed s hz a ha' e he u hu)
+        obtain ⟨v, hv⟩ := hp s a e
+        have eq : (post s a e).sup' (hp s a e) (D h k) = 0 := by
+          apply le_antisymm
+          · exact Finset.sup'_le _ _ (fun u hu => (zero u hu).le)
+          · exact (zero v hv).ge.trans (Finset.le_sup' (D h k) hv)
+        rw [eq, mul_zero]
+      rw [tail, add_zero]
+      exact margin s hz a ha'
+
+/-- Under a fixed public law one may reuse a whole time curve exactly
+    if all inputs read from the previous visit layer agree. -/
+theorem unchanged_visit_predecessors {X : Type*}
+    (deps : Set S) (T : (S → X) → X)
+    (locality : ∀ f g, (∀ s ∈ deps, f s = g s) → T f = T g)
+    (old new : S → X) (clean : ∀ s, old s ≠ new s → s ∉ deps) :
+    T old = T new := by
+  apply locality
+  intro s hs
+  exact Classical.byContradiction (fun ne => clean s ne hs)
+
+/-- Any finite prefix of paid refinements can stop with a feasible
+    incumbent at least as good as the first complete offer. -/
+theorem paid_prefix_incumbent (w n : ℕ) (reserve spent : ℕ → ℕ)
+    (value : ℕ → ℝ) (start : reserve 0 + spent 0 ≤ w)
+    (advance : ∀ i < n, reserve i + spent i ≤ w → reserve (i+1) + spent (i+1) ≤ w ∧
+       value i ≤ value (i+1)) :
+    reserve n + spent n ≤ w ∧ value 0 ≤ value n := by
+  induction n with
+  | zero => exact ⟨start, le_rfl⟩
+  | succ n ih =>
+    obtain ⟨hw, hv⟩ := ih (fun i hi => advance i (by omega))
+    obtain ⟨hw', hv'⟩ := advance n (by omega) hw
+    exact ⟨hw', hv.trans hv'⟩
+
+/-- A paid continuation is dominated when even the upper envelope
+    after reserving its payment cannot match the executable incumbent.
+    The operator may depend on the time step. The comparison uses a
+    strict gap so that the identity of a tie winner is not discarded. -/
+theorem paid_continuation_stop
+    (T : ℕ → (S → ℝ) → S → ℝ) (V U : ℕ → S → ℝ)
+    (mono : ∀ i, Monotone (T i))
+    (initial : V 0 ≤ U 0)
+    (step : ∀ i, V (i+1) = T i (V i))
+    (upper : ∀ i, T i (U i) ≤ U (i+1))
+    (k : ℕ) (postPayment : S) (fee incumbent : ℝ)
+    (gap : U k postPayment - fee < incumbent) :
+    V k postPayment - fee < incumbent := by
+  have bound : ∀ n, V n ≤ U n := by
+    intro n
+    induction n with
+    | zero => exact initial
+    | succ n ih =>
+      rw [step]
+      exact (mono n ih).trans (upper n)
+  exact lt_of_le_of_lt (sub_le_sub_right (bound k postPayment) fee) gap
+
+end PaidVisits
+
 end MengLi.FutureUse

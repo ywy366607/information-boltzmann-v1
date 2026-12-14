@@ -7,6 +7,7 @@ from collections import Counter
 from fractions import Fraction
 from hashlib import sha256
 import argparse
+import math
 import importlib.util
 from itertools import product
 import json
@@ -168,6 +169,8 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             schedule_hash = sha256()
             worst = 0.
             gain = 0.
+            clipped_edits = []
+            exposure = {}
             occupancy = Counter()
             prog_counts = Counter()
             refine_status_counts = Counter()
@@ -272,6 +275,30 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                     assert trace['choice'] == f['formation']['choice']
                     assert bool(f['keep']) == (trace['choice'] != 'skip')
                     assert ('settled_fee' in trace) == (trace['choice']=='now' and record['complete'])
+                    if trace.get('first_offer') is not None:
+                        assert Fraction(trace['total_value']) >= Fraction(trace['first_offer']['value'])
+                    policy = (prog_rec or {}).get('verify_policy')
+                    if policy:
+                        rule = policy['branch_policy']
+                        prog_counts['policy_checked'] += 1
+                        menu = public_programs(P, f['rows'], Fraction(f['wide'], 1000), 2,
+                                               not np.array_equal(old, other), Fraction(f['price']),
+                                               Fraction(f['reward']), f['reserve'])
+                        if rule['mode'] == 'deterministic':
+                            idx = rule['chosen_idx']
+                        elif trace['branch_key'] is not None:
+                            idx = rule['by_scores'][trace['branch_key']]['action_idx']
+                        else:
+                            prog_counts['off_support'] += 1
+                            vals = {int(i): Fraction(v) for i, v in record['estimates'].items()}
+                            tail = rule['future_bonus_by_idx']
+                            idx = max(policy['avail_idx'], key=lambda j:
+                                      menu[j].value(vals)/Fraction(price) + Fraction(tail.get(str(j), 0)))
+                        mismatch = (list(menu[idx].action()) != prog_rec['action']
+                                    or prog_rec['action'] != [record['early'], record['width'], record['edit']]
+                                    or policy['work_by_idx'][str(idx)] != prog_rec['work_reserve'])
+                        prog_counts['policy_mismatch'] += int(mismatch)
+                        assert not mismatch
                     meta_tag = trace.get('meta')
                     if meta_tag == 'compile':
                         compiled_choice[t] = trace['choice']
@@ -292,6 +319,8 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                 if curve:
                     audit[t] = curve
                     gain += sum(curve)*int(f['edit'])
+                    if f['edit']:
+                        clipped_edits.append(float(np.clip(math.fsum(curve), -1, 1)))
                     counts['completed'] += 1
                     counts['edit_helped'] += int(f['edit'] and sum(curve)>1e-10)
                     counts['edit_hurt'] += int(f['edit'] and sum(curve)<-1e-10)
@@ -304,14 +333,22 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                     use_event_counts['changed_choice'] += len(ue.get('changed_choice', ()))
                     use_event_counts['revoked_after_use'] += len(ue.get('revoked_after_use', ()))
                     if ue.get('revoked_after_use'):
-                        revoked_scopes.add((record['proposal'], record['direction']))
+                        for ori in ue['revoked_after_use']:
+                            if ori in exposure:
+                                revoked_scopes.add(exposure[ori])
                     if curve and ue.get('changed_choice'):
                         edit_net = float(np.clip(sum(curve), -1, 1)) - float(Fraction(price)) * P.EDIT
                         improved = (f['edit'] and edit_net > 1e-10) or ((not f['edit']) and edit_net < -1e-10)
                         if improved:
                             use_event_counts['improved_realized_outcome'] += len(ue['changed_choice'])
-                if record.get('complete') and record.get('keep') and (record['proposal'], record['direction']) in revoked_scopes:
-                    use_event_counts['regenerated_after_revoke'] += 1
+                if record.get('complete') and record.get('keep'):
+                    domain = (record['proposal'], record['direction'], *record['goal'])
+                    exposure[t] = domain
+                    # A later birth under the same demand is not yet a restoration
+                    # of the specific former evidence or its calling right.
+                    if domain in revoked_scopes and not (ue or {}).get('revoked_after_use'):
+                        use_event_counts['same_demand_rebirth'] += 1
+                        revoked_scopes.remove(domain)
                 # Post-commit audit only. The solver cannot consult this registry.
                 released.update(f.get('released', ()))
                 assert not released.intersection(x[0] for x in f['checked'])
@@ -369,7 +406,7 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                 'SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq')]
             return dict(mode=mode, seed=seed, fixed=fixed, price=price, counts=dict(counts),
                         program_audit=dict(refine_status=dict(refine_status_counts), **prog_counts),
-                        use_events=dict(use_event_counts),
+                        use_events=dict(use_event_counts), edit_term=math.fsum(clipped_edits),
                         growth=growth,
                         cost=fin['cost'], costs=fin['costs'], grants=fin['grants'], balance=fin['wallet'],
                         minimum=fin['minimum'], delivered=len(stream), max_factual_error=worst,
@@ -1488,7 +1525,7 @@ def audit_stage_d_xuanguan(runtime, dev_std_runs, dev_tight_runs, heldout_tight_
             gov_by_key = {k: sum(r['costs'].get(k, 0) for r in ms) for k in gov_keys}
             gov_cost = sum(gov_by_key.values())
             ext_cost = cost - gov_cost
-            edit_term = score - 4.0 * comp + float(price) * cost
+            edit_term = math.fsum(r['edit_term'] for r in ms)
             ue_agg = Counter()
             for r in ms:
                 ue_agg.update(r.get('use_events', {}))
@@ -1503,7 +1540,7 @@ def audit_stage_d_xuanguan(runtime, dev_std_runs, dev_tight_runs, heldout_tight_
                     k: int(ue_agg.get(k, 0)) for k in (
                         'matched', 'participated_in_solve', 'read',
                         'changed_choice', 'improved_realized_outcome',
-                        'revoked_after_use', 'regenerated_after_revoke',
+                        'revoked_after_use', 'same_demand_rebirth',
                     )
                 },
             )
@@ -1529,11 +1566,14 @@ def audit_stage_d_xuanguan(runtime, dev_std_runs, dev_tight_runs, heldout_tight_
                 budget_stop_delta=rep['budget_stop'] - once['budget_stop'],
             ),
             attribution=dict(
-                policy_space_missing=False,
-                solve_exec_mismatch=0,
+                online_policy_inclusion='unverified',
+                solve_exec_mismatch=sum(r['program_audit'].get('policy_mismatch', 0) for r in slice_runs
+                                        if r['mode'] in ('renewal', 'renewal_once')),
+                policy_checks=sum(r['program_audit'].get('policy_checked', 0) for r in slice_runs
+                                  if r['mode'] in ('renewal', 'renewal_once')),
                 primary_negative_drivers=[
                     k for k, v in (
-                        ('budget_stop_completion_loss', comp_delta),
+                        ('completion_difference', comp_delta),
                         ('governance_and_solve_overhead', gov_score_delta),
                         ('edit_prediction_and_realized_gain_gap', edit_delta),
                         ('external_contact_fee_delta', ext_score_delta),
@@ -1580,6 +1620,7 @@ def audit_stage_e_stepping_stone(runtime, dev_tight_runs=None):
         target_first_match_clock = None
         target_first_read_clock = None
         births_after = 0
+        edit_term = 0.0
         for idx in range(start_clock, len(sched)):
             cap, goal, n = sched[idx]
             ba.grant(grant)
@@ -1589,11 +1630,18 @@ def audit_stage_e_stepping_stone(runtime, dev_tight_runs=None):
             ba.open_future(t, sources=SOURCES, reuse='renewal')
             _deliver(ba, pa, t)
             f = ba.future()
+            state = ba.state()[1].copy()
+            old, actual = ba.c.execute(
+                'SELECT theta_before,theta_after FROM credit WHERE ticket=?', (t,)
+            ).fetchone()
             if f['stage'] == 'early':
                 _deliver(ba, pa, ba.issue(*f['request']))
             if ba.reveal_future(t, goal, n) == 'late':
                 _deliver(ba, pa, ba.issue(*ba.future()['request']))
             rec = json.loads(ba.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
+            if rec['edit'] and rec['complete']:
+                curve, _ = cold_curve(ba, P, rec, state, [np.array(json.loads(z)) for z in (old, actual)])
+                edit_term += float(np.clip(math.fsum(curve), -1, 1))
             ue = rec.get('use_events', {})
             if target_origin is not None:
                 if target_origin in ue.get('matched', ()):
@@ -1620,7 +1668,7 @@ def audit_stage_e_stepping_stone(runtime, dev_tight_runs=None):
         comp = sum(1 for a in actions_after if a[3])
         return dict(
             clocks_continued=len(actions_after),
-            completed_after=comp,
+            completed_after=comp, edit_term_after=edit_term,
             births_after=births_after,
             final_cost=fin['cost'],
             final_costs=fin['costs'],
@@ -1814,8 +1862,8 @@ def audit_stage_e_stepping_stone(runtime, dev_tight_runs=None):
                 ba.close()
                 pa.c.close()
 
-        assert cut_490['intact_method']['new_org_created'] is True
-        assert cut_490['lesion_method_same_reuse']['new_org_created'] is False
+        tier1 = (cut_490['intact_method']['new_org_created']
+                 != cut_490['lesion_method_same_reuse']['new_org_created'])
         assert cut_490['intact_method']['meta'] == 'hit'
         assert cut_490['lesion_method_same_reuse']['meta'] == 'compile'
         act_div_490 = sum(
@@ -1824,11 +1872,12 @@ def audit_stage_e_stepping_stone(runtime, dev_tight_runs=None):
         )
         comp_d490 = follow_490['intact_method']['completed_after'] - follow_490['lesion_method_same_reuse']['completed_after']
         cost_d490 = follow_490['intact_method']['final_cost'] - follow_490['lesion_method_same_reuse']['final_cost']
+        edit_d490 = follow_490['intact_method']['edit_term_after'] - follow_490['lesion_method_same_reuse']['edit_term_after']
         w490_audit = dict(
             wallet=490,
             same_reuse_mode='renewal',
             cut_snapshot=cut_490,
-            tier1_formation_eligibility_changed=True,
+            tier1_formation_eligibility_changed=tier1,
             followup_intact={k: v for k, v in follow_490['intact_method'].items() if k != 'actions_after'},
             followup_lesion={k: v for k, v in follow_490['lesion_method_same_reuse'].items() if k != 'actions_after'},
             divergent_clocks_after=act_div_490,
@@ -1839,8 +1888,9 @@ def audit_stage_e_stepping_stone(runtime, dev_tight_runs=None):
             ),
             tier3_completed_delta=comp_d490,
             tier3_cost_delta=cost_d490,
-            tier3_net_score_delta_approx=round(4.0 * comp_d490 - (cost_d490 / 256.0), 5),
-            tier3_sustainable_net_gain_closed=bool(4.0 * comp_d490 - (cost_d490 / 256.0) > 0),
+            tier3_edit_term_delta=edit_d490,
+            tier3_followup_score_with_cut_cost=4.0 * comp_d490 + edit_d490 - cost_d490 / 256.0,
+            tier3_sustainable_net_gain_closed=None,  # a single finite follow-up cannot establish persistence
         )
 
     # 3. Reclassify prior "natural stepping-stone events" as cross-birth policy trajectory divergences.

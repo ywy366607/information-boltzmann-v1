@@ -1,5 +1,7 @@
 # Lifecore 总装入口
 
+2026-12-14　[让后一次推演继承前一次已经买到的选择](PAID_VISITS_20261214.md) · [旧轨迹重放](../../../results/published/lifecore_visit_cuts_20261214.json) · [27 条文件流](../../../results/published/lifecore_paid_visits_20261214.json) · [26 次核验](../../../results/published/lifecore_visit_marks_20261214.json)
+
 2026-12-14　[一个组织凭什么再活一拍](#一个组织凭什么再活一拍) · [统一继续标准补给](../../../results/published/lifecore_renewal_20261214.json) · [统一继续紧预算](../../../results/published/lifecore_renewal_tight_20261214.json) · [留出与三世界适应](../../../results/published/lifecore_renewal_heldout_20261214.json) · [凝结求解办法与判断自身的形成规律](#凝结求解办法与判断自身的形成规律) · [覆盖见证标准补给](../../../results/published/lifecore_coverage_20261214.json) · [覆盖见证紧预算](../../../results/published/lifecore_coverage_tight_20261214.json) · [未来用途共同决定求证、接触和修订](#未来用途共同决定求证接触和修订) · [标准补给](../../../results/published/lifecore_future_use_20261214.json) · [低补给](../../../results/published/lifecore_future_use_tight_20261214.json)
 
 2026-12-13　[唯一进度账本 LC01–LC24](Lifecore-assembly-progress.csv) · [跨载体准入 C1–C7](Lifecore-assembly-contract.md) · [历史来源 T01–T26](../lifecore_reduction/REDUCTION_LEDGER.csv) · [三方交叉复验](../../../results/published/lifecore_assembly_audit_20261213.json) · [复验代码](../../../scripts/witness/lifecore_kernel/assembly_audit.py)
