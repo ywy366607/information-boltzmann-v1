@@ -658,11 +658,39 @@ def _calibrated_scores_for_record(rec_scores, emp_dist, support_count):
     return tuple(cal)
 
 
+def _aggregate_same_kernel_choices(entries, key_fn, allow_merge=True):
+    """GOB-12 temporary query-specific quotient over identical transition kernels.
+
+    Historical inheritance (Level 3/4): `GOB-12/compact_plan.py:aggregate`.
+    Groups choices/branches sharing an exact immutable transition & payoff kernel
+    without erasing organization origins, evidence provenance, or future splits.
+    """
+    if not allow_merge:
+        return [item[1] for item in entries], 0
+    best_by_kernel = {}
+    order = []
+    merged_count = 0
+    for rank_val, payload, k_sig in entries:
+        if k_sig not in best_by_kernel:
+            best_by_kernel[k_sig] = [rank_val, payload]
+            order.append(k_sig)
+        else:
+            merged_count += 1
+            if rank_val > best_by_kernel[k_sig][0]:
+                best_by_kernel[k_sig] = [rank_val, payload]
+    return [best_by_kernel[k][1] for k in order], merged_count
+
+
 def _visit_step_outcomes(m_state, visit_rows, visit_menu, visit_feas0, base_p0, wide_frac,
-                         price, comparison, wallet_now, emp_by_src, *, revoke_after_use=False):
-    """Compute exact (immediate_cash, post_state_prob_list) under each legal visit policy
-    (holding vs verifying an unverified recipe). Shared verbatim by `scope_residual_value`
+                         price, comparison, wallet_now, emp_by_src, *,
+                         revoke_after_use=False, allow_kernel_merge=True):
+    """Compute exact non-myopic `(label, immediate_cash, post_spec)` options across ALL
+    non-dominated legal action kernels (fixing Stage 1 myopic pre-selection so depth >= 2
+    can retain high-value organizations). Shared verbatim by `scope_residual_value`
     and `enumerate_public_renewal_dp`.
+
+    Historical inheritance (Level 3/4): GOB-12 query-specific kernel aggregation &
+    V21.9 finite public continuation contracts.
     """
     if not visit_feas0:
         return [('noop', F(0), [(F(1), ())])]
@@ -676,7 +704,7 @@ def _visit_step_outcomes(m_state, visit_rows, visit_menu, visit_feas0, base_p0, 
         by_src = {e[0]: e for e in m_cur}
         if revoke_after_use:
             kept_after = tuple(by_src[s] for s in sorted(by_src) if s not in exposed_sources)
-            return [(F(1), kept_after)]
+            return ((F(1), kept_after),)
         post_probs = {}
         for cap, p_cap in cap_weights:
             got = min(width, N_BLOCK * cap)
@@ -689,16 +717,20 @@ def _visit_step_outcomes(m_state, visit_rows, visit_menu, visit_feas0, base_p0, 
                     if not (completed_here and s == s_rev)
                 )
                 post_probs[kept_after] = post_probs.get(kept_after, F(0)) + branch_p
-        return [(p, st) for st, p in post_probs.items() if p > 0]
+        return tuple(sorted(((p, st) for st, p in post_probs.items() if p > 0), key=lambda it: it[1]))
 
     options = []
-    # Option 1: act without paying extra verification this visit.
-    p_no = max(visit_feas0, key=lambda p: p.value(known_base))
-    imm_no = F(0) if p_no == base_p0 else (p_no.value(cal_base) - base_p0.value(cal_base)) / price
+    # Option 1: act without paying extra verification, keeping ALL non-dominated post kernels.
     read_srcs_no = {e[0] for e in m_state if e[1] == 'quotient'}
-    options.append(('act_cached', imm_no, _reveal_post(m_state, p_no, read_srcs_no)))
+    act_entries = []
+    for p_idx, p_no in enumerate(visit_feas0):
+        imm_no = F(0) if p_no == base_p0 else (p_no.value(cal_base) - base_p0.value(cal_base)) / price
+        posts_no = _reveal_post(m_state, p_no, read_srcs_no)
+        act_entries.append(((imm_no, -p_idx), (f'act_cached:{p_idx}', imm_no, list(posts_no)), posts_no))
+    kept_acts, _ = _aggregate_same_kernel_choices(act_entries, lambda x: x[2], allow_merge=allow_kernel_merge)
+    options.extend(kept_acts)
 
-    # Option 2: verify one unverified recipe source (if affordable and informative).
+    # Option 2: verify one unverified recipe source (preserving post-observation branch action freedom).
     for src_r, span_r, vfee_r in recipes:
         dist_r = emp_by_src.get(src_r, ())
         need_after = wallet_now - vfee_r - comparison
@@ -710,8 +742,10 @@ def _visit_step_outcomes(m_state, visit_rows, visit_menu, visit_feas0, base_p0, 
         _, _, regret, _ = envelope(visit_feas0, known_base, unres_set)
         if regret <= price * (vfee_r + comparison):
             continue
-        exp_imm = -F(vfee_r)
-        agg_post = {}
+
+        # Group verification observation branches sharing identical projected kernel when allowed.
+        merged_ver = []
+        ver_by_proj = {}
         for prob_x, sc_tup, _sp in dist_r:
             known_x = dict(known_base)
             cal_x = dict(cal_base)
@@ -719,37 +753,77 @@ def _visit_step_outcomes(m_state, visit_rows, visit_menu, visit_feas0, base_p0, 
                 val_i = _score_from_tuple(sc_tup, visit_rows[i][1])
                 known_x[i] = val_i
                 cal_x[i] = val_i
-            p_yes = max(feas_after, key=lambda p: p.value(known_x))
-            diff_x = F(0) if p_yes == p0_after else (p_yes.value(cal_x) - p0_after.value(cal_x)) / price
-            exp_imm += prob_x * diff_x
             verified_entry = (src_r, 'quotient', span_r, sc_tup, sc_tup, 0)
             m_ver = tuple(sorted(
                 (verified_entry if e[0] == src_r else e for e in m_state),
                 key=lambda x: x[0],
             ))
+            proj_key = (tuple(sorted(cal_x.items())), m_ver)
+            if allow_kernel_merge and proj_key in ver_by_proj:
+                ver_by_proj[proj_key][0] += prob_x
+            else:
+                item = [prob_x, cal_x, m_ver]
+                ver_by_proj[proj_key] = item
+                merged_ver.append(item)
+
+        branches_spec = []
+        for prob_x, cal_x, m_ver in merged_ver:
             read_srcs_yes = {e[0] for e in m_ver if e[1] == 'quotient'}
-            for p_post, st_post in _reveal_post(m_ver, p_yes, read_srcs_yes):
-                agg_post[st_post] = agg_post.get(st_post, F(0)) + prob_x * p_post
-        options.append((f'verify:{src_r}', exp_imm, [(p, st) for st, p in agg_post.items() if p > 0]))
+            br_entries = []
+            for p_idx, p_yes in enumerate(feas_after):
+                diff_x = F(0) if p_yes == p0_after else (p_yes.value(cal_x) - p0_after.value(cal_x)) / price
+                posts_y = _reveal_post(m_ver, p_yes, read_srcs_yes)
+                br_entries.append(((diff_x, -p_idx), (diff_x, list(posts_y)), posts_y))
+            kept_br, _ = _aggregate_same_kernel_choices(br_entries, lambda x: x[2], allow_merge=allow_kernel_merge)
+            branches_spec.append((prob_x, tuple(kept_br)))
+
+        if len(branches_spec) == 1:
+            prob_0, opts_0 = branches_spec[0]
+            assert prob_0 == F(1)
+            for b_pos, (diff_0, posts_0) in enumerate(opts_0):
+                options.append((f'verify:{src_r}:{b_pos}', -F(vfee_r) + diff_0, posts_0))
+        else:
+            options.append(('verify_branches', src_r, -F(vfee_r), tuple(branches_spec)))
     return options
 
 
 def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress):
     """One recurrence for live and compiled scopes, in increasing visit depth.
 
-    options[s] holds (action, gain, [(probability, post)]).  Payment units
-    count a state fold or a dependency check, not Python instructions.  A
-    paid layer is immutable, so later refinement can fail without erasing it.
+    `options[s]` holds either `(label, gain, [(probability, post)])` or
+    `('verify_branches', src, base_gain, [(prob_x, [(imm_x, posts_x), ...]), ...])`.
+    Returns `(layer_dict, meta_dict)` on `yield`? Yields `layer_dict` per visit depth;
+    see `_visit_layers_meta` to extract state upper-envelope parameters without extra cost.
     """
     zero = (F(0),) * horizon
     miss = 1 - p
+
+    def _choice_first_gain(ch):
+        if ch[0] == 'verify_branches':
+            _, _src, base_g, branches = ch
+            return base_g + sum(
+                (px * max(im for im, _ in opts_x) for px, opts_x in branches),
+                F(0),
+            )
+        return ch[1]
+
+    def _choice_posts(ch):
+        if ch[0] == 'verify_branches':
+            for _px, opts_x in ch[3]:
+                for _im, posts_x in opts_x:
+                    for prob, after in posts_x:
+                        yield prob, after
+        else:
+            for prob, after in ch[2]:
+                yield prob, after
+
     first = {}
     for s, choices in options.items():
         if compress:
             meter.spend(1, 'visit_first')
         else:
             meter.spend(horizon, 'step_wait_clock')
-        margin = p * max(g for _, g, _ in choices) - rents[s]
+        margin = p * max(_choice_first_gain(ch) for ch in choices) - rents[s]
         if margin <= 0:
             first[s] = zero
         else:
@@ -772,11 +846,10 @@ def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress):
     if compress:
         for s, choices in options.items():
             meter.spend(1, 'visit_dependencies')
-            for _, _, posts in choices:
-                for prob, after in posts:
-                    if prob > 0:
-                        for u in subsets[after]:
-                            parents[u].add(s)
+            for prob, after in _choice_posts_from_list(choices):
+                if prob > 0:
+                    for u in subsets[after]:
+                        parents[u].add(s)
     prev = first
     changed = {s for s in prev if prev[s] != zero}
     while True:
@@ -795,17 +868,94 @@ def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress):
                 meter.spend(horizon, 'step_wait_clock')
             prefix = [first[s][0]]
             for h in range(horizon - 1):
-                best = max(
-                    gain + sum(prob * max((prev[u][h] for u in subsets[post]), default=F(0))
-                               for prob, post in posts if prob > 0)
-                    for _, gain, posts in options[s]
-                )
+                best = None
+                for ch in options[s]:
+                    if ch[0] == 'verify_branches':
+                        _, _src, base_g, branches = ch
+                        val = base_g + sum(
+                            (px * max(
+                                im + sum(
+                                    (prob * max((prev[u][h] for u in subsets[post]), default=F(0))
+                                     for prob, post in posts_x if prob > 0),
+                                    F(0),
+                                )
+                                for im, posts_x in opts_x
+                            ) for px, opts_x in branches),
+                            F(0),
+                        )
+                    else:
+                        _, gain, posts = ch
+                        val = gain + sum(
+                            (prob * max((prev[u][h] for u in subsets[post]), default=F(0))
+                             for prob, post in posts if prob > 0),
+                            F(0),
+                        )
+                    if best is None or val > best:
+                        best = val
                 prefix.append(max(F(0), p * best - rents[s] + miss * prefix[-1]))
             nxt[s] = tuple(prefix)
             if nxt[s] != prev[s]:
                 changed.add(s)
         prev = nxt
         yield prev
+
+
+def _choice_posts_from_list(choices):
+    for ch in choices:
+        if ch[0] == 'verify_branches':
+            for _px, opts_x in ch[3]:
+                for _im, posts_x in opts_x:
+                    for prob, after in posts_x:
+                        yield prob, after
+        else:
+            for prob, after in ch[2]:
+                yield prob, after
+
+
+def _choice_upper_bound_params(options, rents, subsets):
+    """Extract state-level `(g_max_s, reach_u_s, r_s)` for sound finite-visit upper envelopes."""
+    params = {}
+    for s, choices in options.items():
+        g_vals = []
+        reach = set()
+        for ch in choices:
+            if ch[0] == 'verify_branches':
+                _, _src, base_g, branches = ch
+                g_vals.append(base_g + sum((px * max(im for im, _ in opts_x) for px, opts_x in branches), F(0)))
+                for _px, opts_x in branches:
+                    for _im, posts_x in opts_x:
+                        for prob, post in posts_x:
+                            if prob > 0:
+                                reach.update(subsets[post])
+            else:
+                g_vals.append(ch[1])
+                for prob, post in ch[2]:
+                    if prob > 0:
+                        reach.update(subsets[post])
+        params[s] = (max(g_vals), tuple(reach), rents[s])
+    return params
+
+
+def _visit_upper_envelopes(layer_d, ub_params, horizon, p_match, d_cur, d_max):
+    """Compute sound Bellman upper envelope `U_k(s) >= D_{h, k}(s)` for `k in range(d_cur, d_max + 1)`
+    using the finite-step upper operator `folded_wait_const(h, p, g_s + max_{u in reach(s)} U_{k-1}(u), r_s)`.
+    Proven sound via `paid_continuation_stop` without touching `dp_memo` or expanding deeper DP layers.
+    """
+    miss = F(1) - p_match
+    cur_u = {s: curve[-1] for s, curve in layer_d.items()}
+    out = {int(d_cur): cur_u}
+    for k in range(int(d_cur) + 1, int(d_max) + 1):
+        nxt_u = {}
+        for s, (g_s, reach, r_s) in ub_params.items():
+            tail_ub = max((cur_u[u] for u in reach if u in cur_u), default=F(0))
+            eff_g = g_s + tail_ub
+            if p_match <= 0 or p_match * eff_g <= r_s or horizon <= 0:
+                nxt_u[s] = F(0)
+            else:
+                nxt_u[s] = ((F(1) - miss ** horizon) / p_match) * (p_match * eff_g - r_s)
+        cur_u = nxt_u
+        out[int(k)] = cur_u
+    return out
 
 
 def _advance_visit(layers, depth, values):
@@ -816,7 +966,8 @@ def _advance_visit(layers, depth, values):
 
 def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visit_menu,
                          wide_frac, price, comparison, visit_wallet, emp_by_src, budget_clocks,
-                         meter, *, revoke_after_use=False, allow_fold=True, memo=None):
+                         meter, *, revoke_after_use=False, allow_fold=True, memo=None,
+                         allow_kernel_merge=True, return_bounds=False, max_bound_visits=None):
     """Compute finite-horizon residual continuation value D_h(m_state) = Q_h(m_state) - Q_h(empty).
 
     Uses the identical Bellman recursion over visits `1..max_visits` and event-stopped
@@ -825,7 +976,7 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
     """
     eff_h = min(int(horizon), max(0, int(budget_clocks)))
     if not m_state or eff_h <= 0 or max_visits <= 0:
-        return F(0)
+        return (F(0), {}) if return_bounds else F(0)
     depth = 1 if revoke_after_use else int(max_visits)
     # No cross-belief value reuse. Include the whole public law for callers
     # that reuse a memo across different menus.
@@ -833,14 +984,19 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
         m_key = (
             m_state, eff_h, p_match, int(visit_wallet), tuple(map(tuple, visit_rows)),
             tuple(visit_menu), wide_frac, price, comparison, tuple(sorted(emp_by_src.items())),
-            bool(revoke_after_use), bool(allow_fold),
+            bool(revoke_after_use), bool(allow_fold), bool(allow_kernel_merge),
         )
         if m_key in memo:
-            layers, values = memo[m_key]
-            return _advance_visit(layers, depth, values)[m_state][-1]
+            layers, values, ub_params = memo[m_key]
+            layer_d = _advance_visit(layers, depth, values)
+            val_d = layer_d[m_state][-1]
+            if not return_bounds:
+                return val_d
+            bound_lim = max_visits if max_bound_visits is None else max(depth, int(max_bound_visits))
+            return val_d, _visit_upper_envelopes(layer_d, ub_params, eff_h, p_match, depth, bound_lim)
     visit_feas0 = [p for p in visit_menu if p.need <= visit_wallet - comparison]
     if not visit_feas0:
-        return F(0)
+        return (F(0), {}) if return_bounds else F(0)
     base_p0 = max(visit_feas0, key=lambda p: p.value({}))
 
     def _subsets(st):
@@ -859,24 +1015,41 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
         all_states.append(st)
         opts = _visit_step_outcomes(
             st, visit_rows, visit_menu, visit_feas0, base_p0, wide_frac,
-            price, comparison, visit_wallet, emp_by_src, revoke_after_use=revoke_after_use,
+            price, comparison, visit_wallet, emp_by_src,
+            revoke_after_use=revoke_after_use, allow_kernel_merge=allow_kernel_merge,
         )
         outcomes_cache[st] = opts
         if not revoke_after_use:
-            for _lbl, _imm, posts in opts:
-                for _p_post, st_post in posts:
+            for ch in opts:
+                for _p_post, st_post in _choice_posts_from_list((ch,)):
                     for sub in _subsets(st_post):
                         if sub and sub not in seen_st:
                             queue.append(sub)
 
     subsets = {st: _subsets(st) for st in all_states}
     subsets[()] = ()
-    layers = _visit_layers(outcomes_cache, {st: len(st) for st in all_states},
-                           subsets, eff_h, p_match, meter, compress=allow_fold)
+    rents = {st: len(st) for st in all_states}
+    ub_params = _choice_upper_bound_params(outcomes_cache, rents, subsets)
+    layers = _visit_layers(outcomes_cache, rents, subsets, eff_h, p_match, meter, compress=allow_fold)
     values = []
     if memo is not None:
-        memo[m_key] = (layers, values)
-    return _advance_visit(layers, depth, values)[m_state][-1]
+        memo[m_key] = (layers, values, ub_params)
+    layer_d = _advance_visit(layers, depth, values)
+    val_d = layer_d[m_state][-1]
+    if not return_bounds:
+        return val_d
+    # If the visit layer reached an exact stationary point (`values[-1] == values[-2]`),
+    # or the whole lattice is closed at depth=1, no higher layer can increase D_{h,k}.
+    bound_lim = max_visits if max_bound_visits is None else max(depth, int(max_bound_visits))
+    converged = (
+        (len(values) >= 2 and values[-1] == values[-2])
+        or (all(all(x == 0 for x in curve) for curve in layer_d.values())
+            and all(p_match * g_s <= r_s for g_s, _, r_s in ub_params.values()))
+    )
+    if converged:
+        return val_d, {int(k): dict(zip(layer_d, (c[-1] for c in layer_d.values())))
+                       for k in range(depth, bound_lim + 1)}
+    return val_d, _visit_upper_envelopes(layer_d, ub_params, eff_h, p_match, depth, bound_lim)
 
 
 def enumerate_public_renewal_dp(m_state, horizon, max_visits, p_match, visit_rows, visit_menu,
@@ -914,7 +1087,31 @@ def enumerate_public_renewal_dp(m_state, horizon, max_visits, p_match, visit_row
                 st, visit_rows, visit_menu, visit_feas0, base_p0, wide_frac,
                 price, comparison, visit_wallet, emp_by_src, revoke_after_use=revoke_after_use,
             )
-            for lbl, imm, posts in opts:
+            flat_opts = []
+            for ch in opts:
+                if ch[0] == 'verify_branches':
+                    _, src_r, base_g, branches = ch
+                    # Expand finite branch policies when tractable; otherwise keep non-myopic branch union.
+                    total_prod = 1
+                    for _px, opts_x in branches:
+                        total_prod *= max(1, len(opts_x))
+                    if total_prod <= 64:
+                        for c_pos, combo in enumerate(cart_product(*[opts_x for _px, opts_x in branches])):
+                            agg_g = base_g + sum(px * im for (px, _), (im, _) in zip(branches, combo))
+                            agg_p = {}
+                            for (px, _), (_, posts_x) in zip(branches, combo):
+                                for p_post, st_post in posts_x:
+                                    agg_p[st_post] = agg_p.get(st_post, F(0)) + px * p_post
+                            flat_opts.append((f'verify:{src_r}:c{c_pos}', agg_g, [(p, s) for s, p in agg_p.items() if p > 0]))
+                    else:
+                        # Factored conservative Stage-2 representation when branch cardinality > 64.
+                        flat_opts.append(ch)
+                else:
+                    flat_opts.append(ch)
+            for ch in flat_opts:
+                if ch[0] == 'verify_branches':
+                    continue
+                lbl, imm, posts = ch
                 edges = []
                 if q_miss > 0:
                     edges.append((('miss', -cr, len(st)), q_miss, idx))
@@ -935,6 +1132,21 @@ def enumerate_public_renewal_dp(m_state, horizon, max_visits, p_match, visit_row
                             nxt = (st_post, k - 1)
                             edges.append((('hit:' + lbl, -cr + imm, len(st)), p_match * p_post, ids[nxt]))
                 row['keep:' + lbl] = tuple(edges)
+            # If any large verify_branches option could not be flattened into `row`, fall back on factored update tag.
+            large_ver = [ch for ch in flat_opts if ch[0] == 'verify_branches']
+            if large_ver:
+                for ch in large_ver:
+                    _, _src_r, _bg, brs = ch
+                    for _px, opts_x in brs:
+                        for _im, posts_x in opts_x:
+                            for p_post, st_post in posts_x:
+                                if st_post and k > 1:
+                                    for sub in _subsets(st_post):
+                                        nxt = (sub, k - 1)
+                                        if nxt not in ids:
+                                            ids[nxt] = len(states)
+                                            states.append(nxt)
+                row['_factored_verify'] = tuple(large_ver)
             if k < max_visits and len(st) > 1:
                 for sub in _subsets(st):
                     if sub != st and (sub, k) not in ids:
@@ -949,6 +1161,24 @@ def enumerate_public_renewal_dp(m_state, horizon, max_visits, p_match, visit_row
         for i, (st, k) in enumerate(states):
             best_q = F(0)
             for act, es in dp_rows[i].items():
+                if act == '_factored_verify':
+                    cr = F(len(st))
+                    for _, _src_r, base_g, branches in es:
+                        exp_v = base_g
+                        for px, opts_x in branches:
+                            best_x = None
+                            for im, posts_x in opts_x:
+                                tail_x = F(0)
+                                for p_post, st_post in posts_x:
+                                    if st_post and k > 1:
+                                        tail_x += p_post * max(v_cur[ids[(sub, k - 1)]] for sub in _subsets(st_post))
+                                if best_x is None or (im + tail_x) > best_x:
+                                    best_x = im + tail_x
+                            exp_v += px * best_x
+                        q_val = max(F(0), q_miss * (-cr + v_cur[i]) + p_match * (-cr + exp_v))
+                        if q_val > best_q:
+                            best_q = q_val
+                    continue
                 if act == 'exit' or k == 0 or st == 'EXITED':
                     q_val = F(0)
                 else:
@@ -1241,9 +1471,9 @@ def _compile_scope_structure(
 def _eval_compiled_structure(
     compiled, pred_rows, pred_visit_menu, pred_wide, price, comparison,
     eff_h, max_visits, p_match, meter, *,
-    revoke_after_use=False, allow_fold=True,
+    revoke_after_use=False, allow_fold=True, allow_kernel_merge=True,
 ):
-    """Evaluate exact Bellman value on a pre-compiled scope lattice for current beliefs & `(p_match, eff_h)`."""
+    """Evaluate exact non-myopic Bellman value on a pre-compiled scope lattice for current beliefs & `(p_match, eff_h)`."""
     if compiled.get('empty') or eff_h <= 0 or max_visits <= 0 or not compiled.get('roots'):
         return F(0), ()
     rents = compiled['state_rents']
@@ -1283,44 +1513,80 @@ def _eval_compiled_structure(
         cal_base = _dec_score_map(spec['cal_base'])
         opts = []
 
-        # Option 1: act without extra verification
-        p_no = max(visit_feas0, key=lambda p: p.value(known_base))
-        no_idx = pred_visit_menu.index(p_no)
-        imm_no = F(0) if no_idx == base_p0_idx else (p_no.value(cal_base) - base_p0.value(cal_base)) / price
-        posts_no = sorted(_agg_post(spec['post_no'][str(no_idx)]).items())
-        opts.append(('act_cached', imm_no, posts_no))
+        # Option 1: non-myopic act without extra verification, merged per distinct transition kernel.
+        act_entries = []
+        for no_idx in feas0_indices:
+            p_no = pred_visit_menu[no_idx]
+            imm_no = F(0) if no_idx == base_p0_idx else (p_no.value(cal_base) - base_p0.value(cal_base)) / price
+            posts_no = tuple(sorted(_agg_post(spec['post_no'][str(no_idx)]).items()))
+            act_entries.append(((imm_no, -no_idx), (f'act_cached:{no_idx}', imm_no, list(posts_no)), posts_no))
+        kept_acts, _ = _aggregate_same_kernel_choices(act_entries, lambda x: x[2], allow_merge=allow_kernel_merge)
+        opts.extend(kept_acts)
 
-        # Option 2: verify each candidate recipe
+        # Option 2: verify each candidate recipe preserving non-myopic post-observation branch freedom.
         for rspec in spec['recipe_specs']:
             vfee_r = int(rspec['vfee'])
             unres_set = set(int(i) for i in rspec['unres_indices'])
             _, _, regret, _ = envelope(visit_feas0, known_base, unres_set)
             if regret <= price * (vfee_r + comparison):
                 continue
-            feas_after = [pred_visit_menu[int(i)] for i in rspec['feas_after_indices']]
+            feas_after_idx = [int(i) for i in rspec['feas_after_indices']]
+            feas_after = [pred_visit_menu[i] for i in feas_after_idx]
             p0_after = max(feas_after, key=lambda p: p.value({}))
             p0_after_idx = pred_visit_menu.index(p0_after)
-            exp_imm = -F(vfee_r)
-            agg_post = {}
+
+            merged_br = []
+            by_br_sig = {}
             for prob_s, kn_s, cal_s, post_yes in rspec['branches']:
                 prob_x = F(prob_s)
-                kn_x = _dec_score_map(kn_s)
                 cal_x = _dec_score_map(cal_s)
-                p_yes = max(feas_after, key=lambda p: p.value(kn_x))
-                yes_idx = pred_visit_menu.index(p_yes)
-                diff_x = F(0) if yes_idx == p0_after_idx else (p_yes.value(cal_x) - p0_after.value(cal_x)) / price
-                exp_imm += prob_x * diff_x
-                for pi, mass in _agg_post(post_yes[str(yes_idx)], scale=prob_x).items():
-                    agg_post[pi] = agg_post.get(pi, F(0)) + mass
-            opts.append((f"verify:{rspec['src']}", exp_imm, [(pi, m) for pi, m in sorted(agg_post.items()) if m > 0]))
+                agg_yes = {a_i: tuple(sorted(_agg_post(post_yes[str(a_i)]).items())) for a_i in feas_after_idx}
+                sig_yes = tuple((a_i, agg_yes[a_i]) for a_i in feas_after_idx)
+                b_key = (tuple(sorted(cal_x.items())), sig_yes)
+                if allow_kernel_merge and b_key in by_br_sig:
+                    by_br_sig[b_key][0] += prob_x
+                else:
+                    it = [prob_x, cal_x, agg_yes]
+                    by_br_sig[b_key] = it
+                    merged_br.append(it)
+
+            branches_spec = []
+            for prob_x, cal_x, agg_yes in merged_br:
+                br_entries = []
+                for yes_idx in feas_after_idx:
+                    p_yes = pred_visit_menu[yes_idx]
+                    diff_x = F(0) if yes_idx == p0_after_idx else (p_yes.value(cal_x) - p0_after.value(cal_x)) / price
+                    posts_y = agg_yes[yes_idx]
+                    br_entries.append(((diff_x, -yes_idx), (diff_x, list(posts_y)), posts_y))
+                kept_br, _ = _aggregate_same_kernel_choices(br_entries, lambda x: x[2], allow_merge=allow_kernel_merge)
+                branches_spec.append((prob_x, tuple(kept_br)))
+
+            if len(branches_spec) == 1:
+                prob_0, opts_0 = branches_spec[0]
+                assert prob_0 == F(1)
+                for b_pos, (diff_0, posts_0) in enumerate(opts_0):
+                    opts.append((f"verify:{rspec['src']}:{b_pos}", -F(vfee_r) + diff_0, posts_0))
+            else:
+                opts.append(('verify_branches', rspec['src'], -F(vfee_r), tuple(branches_spec)))
 
         outcomes[si] = opts
 
     # Compiled edges use (index, mass), public edges use (mass, state).
-    canonical = {
-        si: [(label, gain, [(mass, dst) for dst, mass in posts]) for label, gain, posts in opts]
-        for si, opts in outcomes.items()
-    }
+    canonical = {}
+    for si, opts in outcomes.items():
+        canon_opts = []
+        for ch in opts:
+            if ch[0] == 'verify_branches':
+                _, src_r, base_g, branches = ch
+                canon_br = tuple(
+                    (px, tuple((im, [(m, dst) for dst, m in ps]) for im, ps in opts_x))
+                    for px, opts_x in branches
+                )
+                canon_opts.append(('verify_branches', src_r, base_g, canon_br))
+            else:
+                label, gain, posts = ch
+                canon_opts.append((label, gain, [(m, dst) for dst, m in posts]))
+        canonical[si] = canon_opts
     layers = _visit_layers(canonical, rents, subsets, eff_h, F(p_match), meter, compress=allow_fold)
     top = _advance_visit(layers, 1 if revoke_after_use else max_visits, [])
     best_surplus = F(0)
@@ -1627,6 +1893,7 @@ def solve_renewal_cut(
     recent_grant_headroom=None, meter,
     oracle_emp_dists=None, oracle_support_counts=None, oracle_next_proposals=None,
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
+    allow_kernel_merge=True, allow_economic_stop=True,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -1637,11 +1904,16 @@ def solve_renewal_cut(
     `branch_actions`) and worst-case post-solve cash demand `plan_need <= wallet`.
 
     Stage B/C contract: evaluates ALL legal actions jointly (`imm + future`),
-    merges surviving and newborn `use_case` organizations into a joint post-state
-    (eliminating greedy pre-selection and unconditional additive residuals), uses
-    compiled-structure vs exact-value certificates (`structure_digest`/`value_digest`),
-    tracks 4-way pruning (`infeasible`, `dominated`, `upper_bound`, `budget_unexplored`),
+    merges surviving and newborn `use_case` organizations into a joint post-state,
+    uses compiled-structure vs exact-value certificates, tracks 4-way pruning,
     and dispatches `horizon <= 3` joint problems to exact multi-scope Bellman DP.
+
+    Historical Confluence Stage 1 (Level 4/5):
+      - Non-myopic visit-outcome action preservation (`_visit_step_outcomes` / `_eval_compiled_structure`);
+      - GOB-12 temporary same-kernel mass aggregation (`allow_kernel_merge`);
+      - V21.7/GOB-8 3-way stopping (`certified_exact`, `certified_economic`, `budget_exhausted`)
+        starting from `depth=0` over true marginal cash increment `ceil((spent+w)/unit) - ceil(spent/unit)`,
+        including incumbent self-improvement `U(best) - L(best)` and intra-branch alternatives.
     """
     price = F(price)
     reward = F(reward)
@@ -1756,17 +2028,19 @@ def solve_renewal_cut(
             explore=None,
             pruned_forms=0,
             prune_counts=dict(infeasible=0, dominated=0, upper_bound=0, budget_unexplored=0),
+            stop_kind='exact_joint_dp',
+            completed_depth=int(horizon),
+            value_bounds=[str(exact_res['v_rel']), str(exact_res['v_rel'])],
+            stop_detail=dict(certificate_scope='exact_joint_dp', depth_stopped=int(horizon)),
+            kernel_merge_stats=dict(enabled=bool(allow_kernel_merge), merged_ver_branches=0, merged_post_terms=0),
             reason='exact_joint_short',
         )
 
     dp_memo = {}
-    method_res = _eval_method_witness(
-        menu, feasible_base, rows, floor, wallet - comparison, tariff, dim, shadow, wide_frac,
-        edit_prob, active_method_org, budget_clocks, horizon, unit, meter,
-        use_method=use_method, allow_fold=allow_fold,
-    )
-    method_cash = method_res['cash_outlay']
-    avail_after_method = wallet - comparison - method_cash
+    p0_idx = menu.index(p0_base)
+    prune_counts = dict(infeasible=0, dominated=0, upper_bound=0, budget_unexplored=0)
+    truncated_mid_search = False
+    kernel_merge_stats = dict(enabled=bool(allow_kernel_merge), merged_ver_branches=0, merged_post_terms=0)
 
     # Group active `use_case` organizations by (proposal, direction) -> {source: org}.
     by_scope = {}
@@ -1776,11 +2050,233 @@ def solve_renewal_cut(
         sc = (dom['proposal']['eq'], dom['direction']['eq'])
         by_scope.setdefault(sc, {})[p['source']] = org
 
+    # Depth=0 pre-search upper bound over all enhancements over funded P0 (`L(P0) = 0`).
+    # Must run BEFORE `_eval_method_witness` and other-scope DP so provably non-paying
+    # clocks stop immediately at depth=0 without wasting solver cash.
+    if wallet - comparison >= p0_base.need:
+        meter.spend(1, 'd0_upper_bound')
+
+        def _const_k_wait_ub(eff_h_val, p_val, g_per_visit, r_min, k_max):
+            if eff_h_val <= 0 or k_max <= 0 or p_val <= 0:
+                return F(0)
+            miss_v = F(1) - p_val
+            geom = (F(1) - miss_v ** eff_h_val) / p_val
+            u_k = F(0)
+            for _ in range(int(k_max)):
+                if p_val * (g_per_visit + u_k) <= r_min:
+                    u_k = F(0)
+                else:
+                    u_k = geom * (p_val * (g_per_visit + u_k) - r_min)
+            return u_k
+
+        # 1. Other scopes upper bound (pre-competition optimistic envelope)
+        pred_visit_feas0 = [p for p in pred_visit_menu if p.need <= est_visit_wallet - comparison]
+        pred_p0_feas = max(pred_visit_feas0, key=lambda p: p.value({})) if pred_visit_feas0 else None
+        eff_h_other_max = min(max(0, int(horizon) - 1), max(0, int(budget_clocks) - 1))
+        other_ub_total = F(0)
+        for sc_d, orgs_map_d in by_scope.items():
+            if sc_d == sigma0:
+                continue
+            if not pred_visit_feas0:
+                continue
+            p_m_d = _scope_prob(sc_d[0], sc_d[1])
+            m_d, emp_d, _ = _build_use_state_for_orgs(orgs_map_d, sc_d[0], sc_d[1], settled_samples, unit)
+            edit_thr_d = price * P.EDIT
+            if all(e[1] == 'quotient' for e in m_d) and all(max(e[3]) <= edit_thr_d and max(e[4]) <= edit_thr_d for e in m_d):
+                continue
+            u_sc_src = {}
+            span_sc_src = {}
+            for e in m_d:
+                src_e, kind_e, sp_e, _raw_e, cal_e, _vf_e = e
+                span_sc_src[src_e] = sp_e
+                if kind_e == 'quotient':
+                    u_sc_src[src_e] = max(F(0), max(cal_e))
+                else:
+                    dist_e = emp_d.get(src_e, ())
+                    u_sc_src[src_e] = max((max(F(0), max(sc_t)) for _, sc_t, _ in dist_e), default=F(1))
+            g_sc_ub = F(0)
+            for p_m in pred_visit_feas0:
+                if not p_m.edit:
+                    continue
+                val_m = (p_m.base - pred_p0_feas.base) / price + sum(
+                    ((p_m.effects[idx] / price) * u_sc_src[s]
+                     for idx, (s, n, _) in enumerate(pred_rows)
+                     if s in u_sc_src and n <= span_sc_src[s]),
+                    F(0),
+                )
+                if val_m > g_sc_ub:
+                    g_sc_ub = val_m
+            v_sc_ub = _const_k_wait_ub(eff_h_other_max, p_m_d, g_sc_ub, F(1), 1 if revoke_after_use else max_visits)
+            other_ub_total += max(F(0), v_sc_ub - F(1))
+
+        # 2. Current scope sigma0 immediate + future upper bound
+        orgs_cur_d0 = by_scope.get(sigma0, {})
+        m_cur_d0, emp_cur_d0, sup_cur_d0 = _build_use_state_for_orgs(
+            orgs_cur_d0, current_proposal, current_direction, settled_samples, unit,
+        )
+        u_imm_src = {}
+        span_imm_src = {}
+        for e in m_cur_d0:
+            src_e, kind_e, sp_e, _raw_e, cal_e, _vf_e = e
+            span_imm_src[src_e] = sp_e
+            if kind_e == 'quotient':
+                u_imm_src[src_e] = max(F(0), max(cal_e))
+            else:
+                dist_e = emp_cur_d0.get(src_e, ())
+                u_imm_src[src_e] = max((max(F(0), max(sc_t)) for _, sc_t, _ in dist_e), default=F(0))
+        imm_ub_cur = F(0)
+        if u_imm_src:
+            for p_b in feasible_base:
+                if not p_b.edit:
+                    continue
+                g_b = (p_b.base - p0_base.base) / price + sum(
+                    ((p_b.effects[idx] / price) * u_imm_src[s]
+                     for idx, (s, n, _) in enumerate(rows)
+                     if s in u_imm_src and n <= span_imm_src[s]),
+                    F(0),
+                )
+                if g_b > imm_ub_cur:
+                    imm_ub_cur = g_b
+
+        fut_ub_cur = F(0)
+        if (orgs_cur_d0 or editable) and pred_visit_feas0:
+            u_fut_src = dict(u_imm_src)
+            if editable:
+                explore_rem_d0 = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
+                for src_a in alphabet_sources:
+                    d_a, sp_a = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src_a)
+                    if sp_a > 0 and d_a:
+                        cand_sc = max((max(F(0), max(sc_t)) for _, sc_t, _ in d_a), default=F(0))
+                    elif explore_rem_d0 >= 2:
+                        cand_sc = COLD_PROBE_SCALE
+                    else:
+                        cand_sc = F(0)
+                    u_fut_src[src_a] = max(u_fut_src.get(src_a, F(0)), cand_sc)
+            g_fut_cur = F(0)
+            for p_m in pred_visit_feas0:
+                if not p_m.edit:
+                    continue
+                val_m = (p_m.base - pred_p0_feas.base) / price + sum(
+                    ((p_m.effects[idx] / price) * u_fut_src.get(s, F(0))
+                     for idx, (s, n, _) in enumerate(pred_rows)
+                     if (s in u_fut_src and (editable or n <= span_imm_src.get(s, 0)))),
+                    F(0),
+                )
+                if val_m > g_fut_cur:
+                    g_fut_cur = val_m
+            h_cur_d0 = max(0, min(
+                int(horizon) - 1,
+                int(wallet) - int(min_need) - 1 + max(0, int(recent_grant_headroom or 0)),
+            ))
+            v_fut_raw = _const_k_wait_ub(
+                h_cur_d0, p_match0, g_fut_cur, F(1), 1 if revoke_after_use else max_visits,
+            )
+            # Without active cases in sigma0, any positive future newborn requires paying form_rent >= 1.
+            if not orgs_cur_d0:
+                fut_ub_cur = max(F(0), v_fut_raw - F(1))
+            else:
+                fut_ub_cur = v_fut_raw
+
+        u_d0 = other_ub_total + imm_ub_cur + fut_ub_cur
+        # Conservative lower bound on additional work units required beyond depth=0.
+        n_viable_other = sum(1 for sc_d in by_scope if sc_d != sigma0) if pred_visit_feas0 else 0
+        w_method = 1 if (use_method and allow_fold and active_method_org is not None) else 0
+        w_form_ub = (len(rows) + 1) if (editable and any(p.edit for p in feasible_base)) else 0
+        w_cur_tail = (
+            1 if (orgs_cur_d0 and not editable and pred_visit_feas0 and not revoke_after_use
+                  and max_visits >= 2
+                  and (int(wallet) - int(comparison) - len(orgs_cur_d0) - int(min_need) - 1
+                       + max(0, int(recent_grant_headroom or 0))) > 0)
+            else 0
+        )
+        w_min_d1 = n_viable_other + w_method + w_form_ub + w_cur_tail
+        m_unit = int(getattr(meter, 'unit', unit) or unit)
+        cur_cash_d0 = (meter.spent + m_unit - 1) // m_unit
+        delta_cash_d0 = ((meter.spent + w_min_d1 + m_unit - 1) // m_unit) - cur_cash_d0 if w_min_d1 > 0 else 0
+        d0_stop_kind = None
+        if u_d0 == F(0):
+            d0_stop_kind = 'certified_exact'
+        elif allow_economic_stop and delta_cash_d0 > 0 and u_d0 < F(delta_cash_d0):
+            d0_stop_kind = 'certified_economic'
+
+        if d0_stop_kind is not None:
+            method_skip = dict(
+                action='skipped_d0', keep_org=None, new_payload=None, verified=None,
+                rent=0, birth=0, cash_outlay=0, res_value=F(0),
+            )
+            released_d0 = [o for o in active_cases]
+            emp_d0_sup = {}
+            emp_d0_means = {}
+            for src_a in alphabet_sources:
+                d_a, sp_a = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src_a)
+                emp_d0_sup[src_a] = sp_a
+                emp_d0_means[src_a] = (
+                    [str(sum((w * _score_from_tuple(es, l) for w, es, _ in d_a), F(0)))
+                     for l in (N_BLOCK, 2 * N_BLOCK, 3 * N_BLOCK)]
+                    if d_a else None
+                )
+            return dict(
+                method=method_skip,
+                kept_orgs=[],
+                released_orgs=released_d0,
+                other_decisions=[],
+                new_surv_certs={},
+                surv_cert_hits=0,
+                horizon=int(horizon),
+                max_visits=int(max_visits),
+                budget_clocks=int(budget_clocks),
+                truncated_by_budget=False,
+                scope_prob=str(p_match0),
+                edit_prob=str(edit_prob),
+                emp_support=emp_d0_sup,
+                emp_means=emp_d0_means,
+                total_value='0',
+                current_value='0',
+                other_surplus='0',
+                irrev_cash='0',
+                kept_cur_sources=[],
+                verify_sources=[],
+                form_choice='skip',
+                work_reserve=0,
+                avail_idx=[p0_idx],
+                work_by_idx={str(p0_idx): 0},
+                branch_actions=[['1', list(p0_base.action()), p0_idx]],
+                branch_policy=dict(mode='deterministic', chosen_idx=p0_idx, work_reserve=0),
+                plan_need=int(p0_base.need),
+                affordable_cutoff=max(0, int(wallet - comparison)),
+                chosen_program=p0_base,
+                predicted_program=p0_base,
+                explore=None,
+                pruned_forms=0,
+                prune_counts=prune_counts,
+                first_offer=dict(value='0', action=list(p0_base.action()), choice='skip', work=meter.spent),
+                completed_depth=0,
+                visit_depth=0,
+                work_by_op=dict(meter.by_op),
+                stop_kind=d0_stop_kind,
+                value_bounds=['0', str(u_d0)],
+                stop_detail=dict(
+                    certificate_scope='online_h16_public_surrogate',
+                    depth_stopped=0,
+                    g_upper=str(u_d0),
+                    delta_cash=int(delta_cash_d0),
+                    w_min_next=int(w_min_d1),
+                    cross_scope_additive_safe=True,
+                ),
+                kernel_merge_stats=kernel_merge_stats,
+                reason='skip',
+            )
+
+    method_res = _eval_method_witness(
+        menu, feasible_base, rows, floor, wallet - comparison, tariff, dim, shadow, wide_frac,
+        edit_prob, active_method_org, budget_clocks, horizon, unit, meter,
+        use_method=use_method, allow_fold=allow_fold,
+    )
+    method_cash = method_res['cash_outlay']
+    avail_after_method = wallet - comparison - method_cash
+
     # Pre-initialize certified P0 baseline plan BEFORE searching enhancements so B5
     # mid-search budget exhaustion cleanly stops exploration while returning `best_plan >= P0`.
-    p0_idx = menu.index(p0_base)
-    prune_counts = dict(infeasible=0, dominated=0, upper_bound=0, budget_unexplored=0)
-    truncated_mid_search = False
     best_plan = None
     if avail_after_method >= p0_base.need:
         best_plan = dict(
@@ -1886,6 +2382,7 @@ def solve_renewal_cut(
                     comp_struct, pred_rows, pred_visit_menu, pred_wide, price, comparison,
                     eff_h_sc, max_visits, p_match_sc, meter,
                     revoke_after_use=revoke_after_use, allow_fold=allow_fold,
+                    allow_kernel_merge=allow_kernel_merge,
                 )
                 kept_orgs = tuple(orgs_map[s] for s in kept_srcs if s in orgs_map)
                 rel_orgs = [orgs_map[s] for s in sources_sc if s not in kept_srcs]
@@ -1909,6 +2406,7 @@ def solve_renewal_cut(
                 ))
                 continue
 
+        meter.spend(1, 'compile_scope_structure')
         comp_struct = _compile_scope_structure(
             m_full, goal_support, active_caps, pred_visit_menu, comparison,
             est_visit_wallet, emp_sc, revoke_after_use=revoke_after_use,
@@ -1918,6 +2416,7 @@ def solve_renewal_cut(
             comp_struct, pred_rows, pred_visit_menu, pred_wide, price, comparison,
             eff_h_sc, max_visits, p_match_sc, meter,
             revoke_after_use=revoke_after_use, allow_fold=allow_fold,
+            allow_kernel_merge=allow_kernel_merge,
         )
         kept_orgs = tuple(orgs_map[s] for s in kept_srcs)
         rel_orgs = [orgs_map[s] for s in sources_sc if s not in kept_srcs]
@@ -2039,12 +2538,12 @@ def solve_renewal_cut(
             if ck not in coupled_other_cache:
                 if sc_d in compiled_cache_by_sc:
                     comp_s, pm_s = compiled_cache_by_sc[sc_d]
-                    sv, _ = _eval_compiled_structure(
+                    coupled_other_cache[ck] = _eval_compiled_structure(
                         comp_s, pred_rows, pred_visit_menu, pred_wide, price, comparison,
                         eff_h_other, max_visits, pm_s, meter,
                         revoke_after_use=revoke_after_use, allow_fold=allow_fold,
-                    )
-                    coupled_other_cache[ck] = sv
+                        allow_kernel_merge=allow_kernel_merge,
+                    )[0]
                 else:
                     coupled_other_cache[ck] = d['surplus']
             tot += coupled_other_cache[ck]
@@ -2110,24 +2609,35 @@ def solve_renewal_cut(
     # A surviving use and a newborn compete inside the same state. Compile
     # each public suffix once, then refine its remaining visits by difference.
     tail_values = {}
+    tail_upper = {}
     dependents = {}
+    order_lower = {}
+    order_branch_masses = {}
+    cross_scope_subset_exact = (len(positive_others) <= 3)
 
     def refine_tail(key, depth):
         joint, time, limit, cold_src = key
         dist = emp_cur if cold_src is None else {**emp_cur, cold_src: _birth_dist(cold_src)}
-        return scope_residual_value(
+        val, bounds = scope_residual_value(
             joint, time, min(depth, limit), p_match0, pred_rows, pred_visit_menu, pred_wide,
             price, comparison, est_visit_wallet, dist, time, meter,
             revoke_after_use=revoke_after_use, allow_fold=allow_fold, memo=dp_memo,
+            allow_kernel_merge=allow_kernel_merge, return_bounds=True, max_bound_visits=limit,
         )
+        assert int(limit) in bounds and joint in bounds[int(limit)], (limit, bounds.keys())
+        return val, bounds[int(limit)][joint]
 
-    def _joint_post_reveal_value(st, mode, action, h, order):
+    def _joint_post_reveal_value(st, mode, action, h, order, mass_scale):
         terms, fee = _post_terms(st, mode, action, h)
         val = -fee
         for key, mass in terms.items():
             if key not in tail_values:
-                tail_values[key] = refine_tail(key, 1)
+                v1, u1 = refine_tail(key, 1)
+                tail_values[key] = v1
+                tail_upper[key] = u1
             dependents.setdefault(key, set()).add(order)
+            k_mass = order_branch_masses.setdefault(order, {})
+            k_mass[key] = max(k_mass.get(key, F(0)), mass_scale * mass)
             val += mass * tail_values[key]
         return val, fee
 
@@ -2145,15 +2655,22 @@ def solve_renewal_cut(
 
         irrev_base = F(method_cash + other_rent + cur_rent + ver_fee + form_rent)
 
-        for prob_x, sc_key_x, kn_br, cal_br, st_br in ver_branches:
+        for prob_x, sc_keys_x, kn_br, cal_br, st_br in ver_branches:
             p0_base_val = p0_base if feasible_base else avail_p[0]
             best_br_cand = None
             bonuses = {}
+            sw_cache = {}
             for p_cand in avail_p:
                 imm_c = (p_cand.value(cal_br) - p0_base_val.value(cal_br)) / price - F(
                     cur_rent + ver_fee + form_rent
                 )
-                fut_c, exp_now_c = _joint_post_reveal_value(st_br, form_mode, p_cand, coupled_h_cur, order)
+                sw_key = (p_cand.source, p_cand.width)
+                if allow_kernel_merge and sw_key in sw_cache:
+                    fut_c, exp_now_c = sw_cache[sw_key]
+                else:
+                    fut_c, exp_now_c = _joint_post_reveal_value(st_br, form_mode, p_cand, coupled_h_cur, order, prob_x)
+                    if allow_kernel_merge:
+                        sw_cache[sw_key] = (fut_c, exp_now_c)
                 if ver_tuple:
                     bonuses[str(menu.index(p_cand))] = str(fut_c)
                 q_c = imm_c + fut_c
@@ -2166,18 +2683,20 @@ def solve_renewal_cut(
             _, p_star, q_star, irrev_star = best_br_cand
             p_star_idx = menu.index(p_star)
             branch_actions.append([str(prob_x), list(p_star.action()), int(p_star_idx)])
-            if sc_key_x is not None:
-                by_scores_policy[sc_key_x] = dict(
-                    action_idx=int(p_star_idx),
-                    action=list(p_star.action()),
-                    work_reserve=work_by_idx[str(p_star_idx)], bonuses=bonuses,
-                )
+            for sk_x in sc_keys_x:
+                if sk_x is not None:
+                    by_scores_policy[sk_x] = dict(
+                        action_idx=int(p_star_idx),
+                        action=list(p_star.action()),
+                        work_reserve=work_by_idx[str(p_star_idx)], bonuses=bonuses,
+                    )
             if rep_p_br is None:
                 rep_p_br = p_star
             branch_q_sum += prob_x * q_star
             branch_irrev_sum += prob_x * irrev_star
 
         total_q = coupled_other_val + branch_q_sum
+        order_lower[order] = total_q
         menu_idx = menu.index(rep_p_br)
         form_prio = ('skip', 'later', 'now').index(form_mode)
         cand_score = (total_q, -branch_irrev_sum, -menu_idx, -form_prio)
@@ -2239,10 +2758,41 @@ def solve_renewal_cut(
         else:
             prune_counts['upper_bound'] += 1
 
+    def _proposal_upper_value(order):
+        (
+            _kept_o, _drop_o, _o_rent, _sub_c, cur_rent, ver_fee,
+            _ver_t, ver_branches, coupled_other_val, form_mode, form_rent,
+            coupled_h_cur, _rf, avail_p, _aidx, _wbi, _pneed,
+        ) = proposals[order]
+        p0_base_val = p0_base if feasible_base else avail_p[0]
+        br_u_sum = F(0)
+        for prob_x, _sc_keys_x, _kn_br, cal_br, st_br in ver_branches:
+            best_u = None
+            sw_u_cache = {}
+            for p_cand in avail_p:
+                imm_c = (p_cand.value(cal_br) - p0_base_val.value(cal_br)) / price - F(
+                    cur_rent + ver_fee + form_rent
+                )
+                sw_key = (p_cand.source, p_cand.width)
+                if allow_kernel_merge and sw_key in sw_u_cache:
+                    fut_u = sw_u_cache[sw_key]
+                else:
+                    terms, exp_now_c = _post_terms(st_br, form_mode, p_cand, coupled_h_cur)
+                    fut_u = -exp_now_c + sum((mass * tail_upper[key] for key, mass in terms.items()), F(0))
+                    if allow_kernel_merge:
+                        sw_u_cache[sw_key] = fut_u
+                q_u = imm_c + fut_u
+                if best_u is None or q_u > best_u:
+                    best_u = q_u
+            br_u_sum += prob_x * best_u
+        return coupled_other_val + br_u_sum
+
     proposals = []
     depth_limit = 1 if revoke_after_use else max(1, max_visits)
     completed_depth = 0
     first_offer = None
+    stop_kind = 'no_candidate'
+    stop_detail = dict(certificate_scope='online_h16_public_surrogate', cross_scope_additive_safe=cross_scope_subset_exact)
     try:
         for kept_others in other_combos:
             dropped_others = [d for d in positive_others if d not in kept_others]
@@ -2293,13 +2843,14 @@ def solve_renewal_cut(
                         continue
 
                     if not ver_tuple:
-                        ver_branches = [(F(1), None, known_sub, cal_sub, sub_cur)]
+                        ver_branches = [(F(1), [None], known_sub, cal_sub, sub_cur)]
                     else:
                         s_r, sp_r, vfee_r = ver_tuple[0]
                         dist_r = emp_cur.get(s_r, ())
                         if not dist_r:
                             continue
                         ver_branches = []
+                        ver_by_proj = {}
                         for prob_x, sc_tup, _sp in dist_r:
                             kn_x, cal_x = dict(known_sub), dict(cal_sub)
                             for i, (s, n, _) in enumerate(rows):
@@ -2308,9 +2859,23 @@ def solve_renewal_cut(
                                     kn_x[i] = val_i
                                     cal_x[i] = val_i
                             cal_sc = _calibrated_scores_for_record(sc_tup, dist_r, sup_cur.get(s_r, 0))
-                            new_entry = (s_r, 'quotient', sp_r, sc_tup, cal_sc, 0)
+                            n_blocks_sp = max(1, int(sp_r) // N_BLOCK)
+                            proj_sc = tuple(sc_tup[:n_blocks_sp])
+                            proj_cal = tuple(cal_sc[:n_blocks_sp])
+                            new_entry = (s_r, 'quotient', sp_r, proj_sc, proj_cal, 0)
                             st_ver = tuple(sorted((new_entry if e[0] == s_r else e for e in sub_cur), key=lambda x: x[0]))
-                            ver_branches.append((prob_x, pack([str(F(x)) for x in sc_tup]), kn_x, cal_x, st_ver))
+                            sc_key_s = pack([str(F(x)) for x in sc_tup])
+                            proj_k = (tuple(sorted(kn_x.items())), tuple(sorted(cal_x.items())), st_ver)
+                            if allow_kernel_merge and proj_k in ver_by_proj:
+                                br_slot = ver_by_proj[proj_k]
+                                br_slot[0] += prob_x
+                                br_slot[1].append(sc_key_s)
+                                kernel_merge_stats['merged_ver_branches'] += 1
+                            else:
+                                br_slot = [prob_x, [sc_key_s], kn_x, cal_x, st_ver]
+                                ver_by_proj[proj_k] = br_slot
+                                ver_branches.append(br_slot)
+                        ver_branches = [tuple(b) for b in ver_branches]
 
                     coupled_other_val = _coupled_other_surplus(kept_others, spent_pre_action)
 
@@ -2376,24 +2941,103 @@ def solve_renewal_cut(
         if best_plan is not None:
             first_offer = dict(value=best_plan['total_value'], action=list(best_plan['chosen_program'].action()),
                                choice=best_plan['form_choice'], work=meter.spent)
-        for depth in range(2, depth_limit + 1):
-            dirty_offers = set()
-            for key, users in dependents.items():
-                if key[2] < depth:
-                    continue
-                value = refine_tail(key, depth)
-                if value != tail_values[key]:
-                    assert value > tail_values[key]  # zero-cost exit remains available
-                    tail_values[key] = value
-                    dirty_offers.update(users)
-            for order in sorted(dirty_offers):
-                offer(order, depth, *proposals[order])
-            completed_depth = depth
+        if not proposals or best_plan is None:
+            stop_kind = 'certified_exact' if best_plan is not None else 'no_candidate'
+            u_best_cur = F(best_plan['total_value']) if best_plan is not None else F(0)
+            stop_detail.update(depth_stopped=1, g_upper='0', delta_cash=0)
+        else:
+            u_by_order = {o: _proposal_upper_value(o) for o in range(len(proposals))}
+            stopped_early = False
+            stop_kind = 'certified_exact'
+            for depth in range(2, depth_limit + 1):
+                L_best = F(best_plan['total_value'])
+                best_ord = best_plan.get('order', -1)
+                U_max = max(u_by_order.values()) if u_by_order else L_best
+                g_upper = max(F(0), U_max - L_best)
+                live_orders = {
+                    o for o, u_v in u_by_order.items()
+                    if u_v > L_best or (u_v == L_best and o != best_ord)
+                }
+                live_keys = [
+                    key for key, users in dependents.items()
+                    if key[2] >= depth and tail_upper[key] > tail_values[key]
+                    and any(u in live_orders for u in users)
+                ]
+                has_rival_tie = any(u_by_order[o] == L_best and o != best_ord for o in live_orders)
+                if (g_upper == F(0) and not has_rival_tie) or not live_keys:
+                    stop_kind = 'certified_exact'
+                    stop_detail.update(depth_stopped=completed_depth, g_upper=str(g_upper), delta_cash=0)
+                    stopped_early = True
+                    break
+                # GOB-8 refinement priority: highest associated branch mass / estimated work.
+                def _key_priority(k_item):
+                    rel_mass = sum(
+                        (order_branch_masses.get(o, {}).get(k_item, F(0)) for o in dependents[k_item] if o in live_orders),
+                        F(0),
+                    )
+                    w_est = 1 if allow_fold else max(1, int(k_item[1]))
+                    return (rel_mass / F(w_est), tail_upper[k_item] - tail_values[k_item])
+
+                live_keys.sort(key=_key_priority, reverse=True)
+                for key in live_keys:
+                    L_best = F(best_plan['total_value'])
+                    best_ord = best_plan.get('order', -1)
+                    U_max = max(u_by_order.values())
+                    g_upper = max(F(0), U_max - L_best)
+                    live_orders = {
+                        o for o, u_v in u_by_order.items()
+                        if u_v > L_best or (u_v == L_best and o != best_ord)
+                    }
+                    has_rival_tie = any(u_by_order[o] == L_best and o != best_ord for o in live_orders)
+                    if g_upper == F(0) and not has_rival_tie:
+                        stop_kind = 'certified_exact'
+                        stop_detail.update(depth_stopped=completed_depth, g_upper='0', delta_cash=0)
+                        stopped_early = True
+                        break
+                    if not any(u in live_orders for u in dependents[key]):
+                        continue
+                    w_min_k = 1 if allow_fold else max(1, int(key[1]))
+                    m_unit = int(getattr(meter, 'unit', unit) or unit)
+                    cur_cash_k = (meter.spent + m_unit - 1) // m_unit
+                    delta_cash_k = ((meter.spent + w_min_k + m_unit - 1) // m_unit) - cur_cash_k
+                    if allow_economic_stop and delta_cash_k > 0 and g_upper < F(delta_cash_k):
+                        stop_kind = 'certified_economic'
+                        stop_detail.update(
+                            depth_stopped=completed_depth, g_upper=str(g_upper),
+                            delta_cash=int(delta_cash_k), w_min_next=int(w_min_k),
+                        )
+                        stopped_early = True
+                        break
+                    value, ub_lim = refine_tail(key, depth)
+                    changed_any = False
+                    if value != tail_values[key]:
+                        assert value > tail_values[key]  # zero-cost exit remains available
+                        tail_values[key] = value
+                        changed_any = True
+                    if ub_lim != tail_upper[key]:
+                        tail_upper[key] = ub_lim
+                        changed_any = True
+                    if changed_any:
+                        for order in sorted(dependents[key]):
+                            offer(order, depth, *proposals[order])
+                            u_by_order[order] = _proposal_upper_value(order)
+                if stopped_early:
+                    break
+                completed_depth = depth
+            if not stopped_early:
+                L_best = F(best_plan['total_value'])
+                U_max = max(u_by_order.values()) if u_by_order else L_best
+                stop_kind = 'certified_exact'
+                stop_detail.update(depth_stopped=completed_depth, g_upper=str(max(F(0), U_max - L_best)), delta_cash=0)
+            u_best_cur = u_by_order.get(best_plan.get('order', -1), F(best_plan['total_value']))
     except BudgetExhausted:
         if best_plan is None:
             raise
         truncated_mid_search = True
+        stop_kind = 'budget_exhausted'
         prune_counts['budget_unexplored'] += max(1, total_combo_est - explored_combos)
+        u_best_cur = F(best_plan['total_value'])
+        stop_detail.update(depth_stopped=completed_depth, budget_exhausted=True)
 
     if best_plan is None:
         method_res = dict(
@@ -2432,6 +3076,10 @@ def solve_renewal_cut(
     best_plan['work_by_op'] = dict(meter.by_op)
     best_plan['prune_counts'] = dict(prune_counts)
     best_plan['truncated_by_budget'] = bool(truncated_mid_search or (budget_clocks < horizon))
+    best_plan['stop_kind'] = stop_kind
+    best_plan['value_bounds'] = [str(best_plan['total_value']), str(u_best_cur if best_plan is not None else 0)]
+    best_plan['stop_detail'] = stop_detail
+    best_plan['kernel_merge_stats'] = kernel_merge_stats
 
     kept_orgs = []
     released_orgs = []

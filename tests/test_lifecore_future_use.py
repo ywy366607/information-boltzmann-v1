@@ -2135,3 +2135,288 @@ def test_paid_first_visit_survives_every_interruption(runtime, monkeypatch):
     monkeypatch.setattr(ub, 'solve_renewal_cut', watch)
     fs.run(runtime, 35, 'renewal')
     assert len(checked) >= 2
+
+
+def test_stage1_nonmyopic_visit_action_preservation_counterexample(runtime):
+    """Stage 1 Precondition 1: k>=2 visit DP must retain lower-immediate-gain actions
+    that preserve high-value organizations for later visits across live, compiled, and oracle paths."""
+    from scripts.witness.lifecore_kernel.future_use import _compile_scope_structure, _eval_compiled_structure
+    _, _, U, _ = runtime
+    P = U.P
+    price = F(1, 256)
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    # On {en_reader=1, zh_prose=2}:
+    # - `p_greedy_b` (`source='zh_prose'`) earns 20*price (`-1 + (21/2)*2`) and consumes `zh_prose`, leaving `{en_reader}` (`V=0`).
+    # - `p_preserve_b` (`source='en_reader'`) earns 18*price (`-1 + (19/2)*2`) and consumes `en_reader`, leaving `{zh_prose}`!
+    # At horizon=6, p_match=1/2: k=1 uses greedy (`20` vs `18` -> margin 8 * geom(6, 1/2)),
+    # while k=2 uses preserve (`18 + D_{5,1}({zh})`, where D_{5,1}({zh}) = 9 * 31/16 > 17 -> 18 + 17.44 > 20)!
+    p_base = Program('', 0, False, 100, F(0), (F(0), F(0)))
+    p_preserve_b = Program('en_reader', 16, True, 150, F(-1, 256), (F(0), F(19, 512)))
+    p_greedy_b = Program('zh_prose', 16, True, 150, F(-1, 256), (F(0), F(21, 512)))
+    menu = [p_base, p_preserve_b, p_greedy_b]
+    st_both = (
+        ('en_reader', 'quotient', 16, (F(1),) * 3, (F(1),) * 3, 0),
+        ('zh_prose', 'quotient', 16, (F(2),) * 3, (F(2),) * 3, 0),
+    )
+    emp = {
+        'en_reader': ((F(1), (F(1),) * 3, 16),),
+        'zh_prose': ((F(1), (F(2),) * 3, 16),),
+    }
+    p_m = F(1, 2)
+    v_k1 = scope_residual_value(st_both, 6, 1, p_m, rows, menu, F(0), price, 0, 500, emp, 6, ComputeMeter(10000))
+    v_k2 = scope_residual_value(st_both, 6, 2, p_m, rows, menu, F(0), price, 0, 500, emp, 6, ComputeMeter(10000))
+    _dp_r, _dp_l, v_ora = enumerate_public_renewal_dp(
+        st_both, 6, 2, p_m, rows, menu, F(0), price, 0, 500, emp,
+    )
+    comp = _compile_scope_structure(
+        st_both, [['en_reader', 16], ['zh_prose', 16]], [1], menu, 0, 500, emp,
+    )
+    v_comp_surp, kept_srcs = _eval_compiled_structure(
+        comp, rows, menu, F(0), price, 0, 6, 2, p_m, ComputeMeter(10000),
+    )
+    assert v_k2 > v_k1  # k=2 strictly exceeds k=1 myopic greedy value!
+    assert v_k2 == v_ora
+    best_sub = max(
+        -F(len(sub)) + scope_residual_value(
+            sub, 6, 2, p_m, rows, menu, F(0), price, 0, 500, emp, 6, ComputeMeter(10000),
+        )
+        for sub in (st_both, st_both[:1], st_both[1:])
+    )
+    assert v_comp_surp == best_sub
+    assert F(len(kept_srcs)) >= F(1)
+    v_comp_unfold, kept_unfold = _eval_compiled_structure(
+        comp, rows, menu, F(0), price, 0, 6, 2, p_m, ComputeMeter(10000), allow_fold=False,
+    )
+    assert v_comp_unfold == v_comp_surp and kept_unfold == kept_srcs
+
+
+def test_stage1_two_scope_independent_oracle_additivity_boundaries(runtime):
+    """Stage 1 Precondition 2: independent 2-scope oracle separates exact additivity,
+    tight-wallet subadditivity, and shared-method superadditivity across H in {1, 2, 3}."""
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor, cap_limit = F(1, 256), F(4), P.SAFE, P.CAP
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    emp = {
+        ('en_reader', 'd0_pos', 'en_reader'): ((F(1), (F(2), F(2), F(2)), 16),),
+        ('zh_prose', 'd0_pos', 'zh_prose'): ((F(1), (F(2), F(2), F(2)), 16),),
+    }
+    sup = {k: 4 for k in emp}
+    np_dist = (
+        (F(1, 2), ('en_reader', 'd0_pos', True, tuple(tuple(r) for r in rows), 500)),
+        (F(1, 2), ('zh_prose', 'd0_pos', True, tuple(tuple(r) for r in rows), 500)),
+    )
+    org_a = (jo.OracleOrg('en_reader', 'd0_pos', 'en_reader', 'quotient', 16, (F(2),) * 3, (F(2),) * 3, 0),)
+    org_b = (jo.OracleOrg('zh_prose', 'd0_pos', 'zh_prose', 'quotient', 16, (F(2),) * 3, (F(2),) * 3, 0),)
+
+    # 1. Slack wallet: exact additivity across H = 1, 2, 3 + V21.9 DP parity
+    for h in (1, 2, 3):
+        out_add = jo.solve_two_scope_exact_oracle(
+            P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+            floor=floor, comparison=0, cap_limit=cap_limit, wallet=500, grant_next=100,
+            orgs_scope_a=org_a, orgs_scope_b=org_b, proposal=('en_reader', 'd0_pos', True),
+            rows=rows, wide_permille=500, emp_dists=emp, support_counts=sup,
+            next_proposals=np_dist, horizon=h, verify_v219=True,
+        )
+        assert out_add['additive_gap'] == F(0)
+        assert out_add['regime'] == 'exact_additive'
+        assert out_add['v219_diff'] == F(0)
+
+    # 2. Scarce shared wallet: fits completing 1 scope's reads (wallet=212, grant_next=0), NOT both!
+    out_sub = jo.solve_two_scope_exact_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=P.EDIT, cap_limit=cap_limit, wallet=212, grant_next=0,
+        orgs_scope_a=org_a, orgs_scope_b=org_b, proposal=('en_reader', 'd0_pos', True),
+        rows=rows, wide_permille=500, emp_dists=emp, support_counts=sup,
+        next_proposals=np_dist, horizon=2,
+    )
+    assert out_sub['additive_gap'] < F(0)
+    assert out_sub['regime'] == 'subadditive'
+
+    # 3. Shared method cost unlock: superadditive synergy (`v_joint_rel > v_a_rel + v_b_rel`)
+    out_sup = jo.solve_two_scope_exact_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=P.EDIT, cap_limit=cap_limit, wallet=300, grant_next=100,
+        orgs_scope_a=org_a, orgs_scope_b=org_b, proposal=('en_reader', 'd0_pos', True),
+        rows=rows, wide_permille=500, emp_dists=emp, support_counts=sup,
+        next_proposals=np_dist, horizon=2, method_active=True,
+        method_solve_save=0, method_extra_cost_without=4,
+    )
+    assert out_sup['additive_gap'] > F(0)
+    assert out_sup['regime'] == 'superadditive'
+
+
+def test_stage1_gob12_kernel_merge_parity_and_work_reduction(runtime):
+    """Stage 1 GOB-12: same-kernel temporary mass aggregation preserves exact full policy & external
+    behavior while saving verification-branch & post-term work."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, 256
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 8, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+    # Two empirical samples with distinct 24B tails that share identical 8B projection on `rows`!
+    settled = [
+        dict(origin='s1', proposal='en_reader', direction='d0_pos', source='en_reader', span=24, scores=['3', '1', '1'], prob='1'),
+        dict(origin='s2', proposal='en_reader', direction='d0_pos', source='en_reader', span=24, scores=['3', '2', '2'], prob='1'),
+    ]
+    cases = [
+        SimpleNamespace(
+            origin='rec_merge',
+            org_id='rec_merge',
+            domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+            payload={'source': 'en_reader', 'span': 8, 'size': 8, 'tickets': [[1, 8]]},
+        )
+    ]
+    m_merged = ComputeMeter(100000)
+    m_unmerged = ComputeMeter(100000)
+    r_m = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=350,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=5,
+        active_cases=cases, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='gob12_m', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=100,
+        meter=m_merged, allow_kernel_merge=True, allow_economic_stop=False,
+    )
+    r_u = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=350,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=5,
+        active_cases=cases, active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=settled, explore_spent=0, censor_streaks={},
+        public_seed_tag='gob12_u', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=8, max_visits=3, recent_grant_headroom=100,
+        meter=m_unmerged, allow_kernel_merge=False, allow_economic_stop=False,
+    )
+    assert r_m['kernel_merge_stats']['merged_ver_branches'] > 0
+    assert r_u['kernel_merge_stats']['merged_ver_branches'] == 0
+    assert F(r_m['total_value']) == F(r_u['total_value'])
+    assert r_m['chosen_program'].action() == r_u['chosen_program'].action()
+    assert r_m['form_choice'] == r_u['form_choice']
+    assert r_m['verify_sources'] == r_u['verify_sources']
+    assert sorted(o.origin for o in r_m['kept_orgs']) == sorted(o.origin for o in r_u['kept_orgs'])
+    assert r_m['plan_need'] == r_u['plan_need']
+    assert r_m['branch_policy'] == r_u['branch_policy']
+    assert m_merged.spent <= m_unmerged.spent
+
+
+def test_stage1_three_way_stopping_exact_economic_and_budget(runtime):
+    """Stage 1 Stopping: separately verifies certified_exact (depth=0 & depth>=1),
+    certified_economic (g_upper < F(delta_cash) with zero-marginal-fee block safety),
+    and budget_exhausted (preserving funded incumbent >= P0)."""
+    from types import SimpleNamespace
+    _, _, U, _ = runtime
+    P = U.P
+    dim, shadow, unit = 2, True, ub.WORK_UNITS_PER_CASH
+    price, reward, floor = F(1, 256), F(4), P.SAFE
+    rows = distribution([['en_reader', 16, 1], ['zh_prose', 16, 1]])
+    menu = public_programs(P, rows, F(1, 2), dim, True, price, reward, floor)
+
+    # 1. Depth=0 certified_exact: not editable + no active cases -> u_d0 == 0
+    m_d0_ex = ComputeMeter(10000)
+    r_d0_ex = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=300,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=[], active_method_org=None, active_surv_certs={},
+        scope_counts={}, settled_samples=[], explore_spent=0, censor_streaks={},
+        public_seed_tag='d0_ex', use_method=True, revoke_after_use=False,
+        allow_fold=True, horizon=16, max_visits=3, recent_grant_headroom=100,
+        meter=m_d0_ex, allow_economic_stop=True,
+    )
+    assert r_d0_ex['stop_kind'] == 'certified_exact'
+    assert r_d0_ex['completed_depth'] == 0
+    assert r_d0_ex['value_bounds'] == ['0', '0']
+    assert F(r_d0_ex['total_value']) == F(0)
+
+    # 2. Depth=0 certified_economic: tiny positive gain (0 < u_d0 < 1) across unit=8 cash boundary
+    tiny_case = [SimpleNamespace(
+        origin='tiny_other',
+        org_id='tiny_other',
+        domain={'proposal': {'eq': 'zh_prose'}, 'direction': {'eq': 'd0_neg'}},
+        payload={'source': 'zh_prose', 'span': 16, 'scores': ['1/2', '1/2', '1/2']},
+    )]
+    # pre-d0 spends len(menu)=10 (`contract_score_vectors`) + 1 (`d0_upper_bound`) = 11 units;
+    # padding 5 units lands exactly at 16 (ceil=2 cash), so w_min_next=1 pushes to 17 (delta_cash=1)!
+    m_d0_ec = ComputeMeter(10000)
+    m_d0_ec.spend(5, 'pad_block')
+    r_d0_ec = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=320,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=tiny_case, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 40},
+        settled_samples=[], explore_spent=64,
+        censor_streaks={}, public_seed_tag='d0_ec', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=4, max_visits=3, recent_grant_headroom=0,
+        meter=m_d0_ec, allow_economic_stop=True,
+    )
+    assert r_d0_ec['stop_kind'] == 'certified_economic'
+    assert r_d0_ec['completed_depth'] == 0
+    g_d0 = F(r_d0_ec['stop_detail']['g_upper'])
+    dc_d0 = int(r_d0_ec['stop_detail']['delta_cash'])
+    assert F(0) < g_d0 < F(dc_d0) and dc_d0 >= 1
+
+    # 2b. Zero-marginal-fee mid-block safety: without padding (spent=11 -> +1=12, ceil=2==ceil(11/8)),
+    # delta_cash == 0 so certified_economic MUST NOT fire at depth=0!
+    m_sameblock = ComputeMeter(10000)
+    r_same = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=320,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=False, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=tiny_case, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 40},
+        settled_samples=[], explore_spent=64,
+        censor_streaks={}, public_seed_tag='d0_same_blk', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=4, max_visits=3, recent_grant_headroom=0,
+        meter=m_sameblock, allow_economic_stop=True,
+    )
+    assert r_same['stop_kind'] == 'certified_exact'
+    assert r_same['completed_depth'] >= 1
+
+    # 3. Depth >= 1 exact vs economic vs zero-marginal-fee block safety vs budget_exhausted
+    # Give strong active case so depth=0 continues, with k<=3 visits having modest upper residual on depth 2..3
+    cur_case = [SimpleNamespace(
+        origin='cur_q',
+        org_id='cur_q',
+        domain={'proposal': {'eq': 'en_reader'}, 'direction': {'eq': 'd0_pos'}},
+        payload={'source': 'en_reader', 'span': 16, 'scores': ['2', '2', '2']},
+    )]
+    r_ex = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=300,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=cur_case, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 5}, settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='d1_ex', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=100,
+        meter=ComputeMeter(10000), allow_economic_stop=False,
+    )
+    assert r_ex['stop_kind'] == 'certified_exact'
+    assert F(r_ex['value_bounds'][0]) == F(r_ex['value_bounds'][1])
+
+    # Mid-search budget cut preserves funded incumbent and tags stop_kind='budget_exhausted'
+    r_b = solve_renewal_cut(
+        P=P, dim=dim, shadow=shadow, tariff={}, menu=menu, wallet=300,
+        floor=floor, comparison=P.EDIT, price=price, reward=reward, unit=unit,
+        current_proposal='en_reader', current_direction='d0_pos', editable=True, rows=rows,
+        wide_permille=500, prior_model=None, goals=('en_reader', 'zh_prose'), cut=0,
+        active_cases=cur_case, active_method_org=None, active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]': 5}, settled_samples=[], explore_spent=64, censor_streaks={},
+        public_seed_tag='d1_bud', use_method=False, revoke_after_use=False,
+        allow_fold=True, horizon=12, max_visits=3, recent_grant_headroom=100,
+        meter=ComputeMeter(r_ex['first_offer']['work']), allow_economic_stop=False,
+    )
+    assert r_b['stop_kind'] == 'budget_exhausted'
+    assert r_b['plan_need'] <= 300
+    assert F(r_b['total_value']) >= F(0)

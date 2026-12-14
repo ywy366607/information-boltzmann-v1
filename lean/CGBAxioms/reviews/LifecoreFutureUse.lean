@@ -760,6 +760,52 @@ theorem paid_continuation_stop
       exact (mono n ih).trans (upper n)
   exact lt_of_le_of_lt (sub_le_sub_right (bound k postPayment) fee) gap
 
+/-- Stage 1 (Joint Precondition 1): a lower-immediate-gain action that preserves a
+    high-value organization for visit 2 strictly beats a myopic action that consumes it,
+    confirming why `_visit_step_outcomes` must not pre-select by depth-1 immediate value alone. -/
+theorem nonmyopic_visit_retention_dominates
+    (g_greedy g_preserve tail_after_greedy tail_after_preserve : ℝ)
+    (h_greedy : g_greedy = 2 ∧ tail_after_greedy = 0)
+    (h_preserve : g_preserve = 1 ∧ tail_after_preserve = 5) :
+    g_preserve < g_greedy ∧
+    g_greedy + tail_after_greedy < g_preserve + tail_after_preserve := by
+  exact ⟨by linarith [h_greedy.1, h_preserve.1],
+         by linarith [h_greedy.1, h_greedy.2, h_preserve.1, h_preserve.2]⟩
+
+/-- Stage 1 (Marginal Cash Rounding & Three-Way Stopping):
+    Under ceiling block billing `cash(w) = (w + u - 1) / u` with `u = 8`:
+    (1) inside an open block (`w = 10, delta = 4`), `delta_cash = 0` so positive
+        improvement `g > 0` must continue rather than falsely trigger economic stop;
+    (2) at a block boundary (`w = 16, delta = 1`), `delta_cash = 1`, so `certified_economic`
+        can strictly save cash over fee-ignoring solving when `0 < g < delta_cash`,
+        distinct from both `certified_exact` (`g = 0`) and `budget_exhausted`. -/
+theorem ceil_marginal_cash_zero_vs_pos :
+    let cash := fun w : ℕ => (w + 7) / 8
+    (cash (10 + 4) - cash 10 = 0) ∧
+    (cash (16 + 1) - cash 16 = 1) ∧
+    (∃ (g_exact g_econ gap_econ g_budget : ℝ) (dc : ℕ),
+      g_exact = 0 ∧ 0 < g_econ ∧ g_econ < (dc : ℝ) ∧ gap_econ = 0 ∧ 0 < g_budget) := by
+  refine ⟨by norm_num, by norm_num, 0, (1 / 2 : ℝ), 0, 3, 1, rfl, by norm_num, by norm_num, rfl, by norm_num⟩
+
+/-- Stage 1 (Sound Visit Upper-Envelope Induction):
+    When each visit layer `k` is bounded by a statewise upper curve `U k` via a
+    monotone horizon-level operator `T_env` (`V 0 ≤ U 0`, `V (k+1) ≤ T_env (U k)`,
+    `T_env (U k) ≤ U (k+1)`), then `V k s ≤ U k s` for every finite visit depth `k`. -/
+theorem visit_horizon_envelope_sound
+    (V U : ℕ → S → ℝ) (T_env : (S → ℝ) → S → ℝ)
+    (h_mono : Monotone T_env)
+    (h_init : ∀ s, V 0 s ≤ U 0 s)
+    (h_step_bound : ∀ k s, V (k + 1) s ≤ T_env (V k) s)
+    (h_env : ∀ k s, T_env (U k) s ≤ U (k + 1) s) :
+    ∀ k s, V k s ≤ U k s := by
+  intro k
+  induction k with
+  | zero => exact h_init
+  | succ k ih =>
+    intro s
+    have hm : T_env (V k) s ≤ T_env (U k) s := h_mono ih s
+    exact (h_step_bound k s).trans (hm.trans (h_env k s))
+
 end PaidVisits
 
 end MengLi.FutureUse

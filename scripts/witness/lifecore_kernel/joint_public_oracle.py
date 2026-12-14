@@ -878,3 +878,104 @@ def export_to_v219_contract_graph(
     eval_v = v219.evaluate(dp_rows, pol_list, 2 * horizon, gamma=F(1))
     assert eval_v[1] == v_list[-1][1]
     return dict(dp_rows=dp_rows, labels=labels, value=v_list[-1][1], states=len(states))
+
+
+def solve_two_scope_exact_oracle(
+    *,
+    P,
+    dim: int,
+    shadow: bool,
+    unit: int,
+    price: F,
+    reward: F,
+    floor: int,
+    comparison: int,
+    cap_limit: int,
+    wallet: int,
+    grant_next: int,
+    orgs_scope_a: tuple,
+    orgs_scope_b: tuple,
+    proposal: tuple,
+    rows: list,
+    wide_permille: int,
+    emp_dists: dict,
+    support_counts: dict,
+    next_proposals: tuple,
+    horizon: int,
+    revoke_after_use: bool = False,
+    method_active: bool = False,
+    method_solve_save: int = 0,
+    method_extra_cost_without: int = 0,
+    allow_formation: bool = False,
+    enforce_verify_regret_gate: bool = False,
+    verify_v219: bool = False,
+):
+    """Independent exact 2-scope Bellman oracle auditing `_coupled_other_surplus` additivity.
+
+    Historical inheritance (Level 3/4): V21.9 exact finite information-graph contract
+    and Stage B/C multi-scope Bellman DP. Compares exact joint value `V(A ∪ B)`
+    against `V(A) + V(B)` without sharing any code with `future_use.py`.
+    """
+    price = F(price)
+    reward = F(reward)
+    assert 1 <= int(horizon) <= 3
+    res_a = solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=comparison, cap_limit=cap_limit, wallet=wallet,
+        grant_next=grant_next, orgs=orgs_scope_a, proposal=proposal, rows=rows,
+        wide_permille=wide_permille, emp_dists=emp_dists, support_counts=support_counts,
+        next_proposals=next_proposals, horizon=horizon, revoke_after_use=revoke_after_use,
+        method_active=method_active, method_solve_save=method_solve_save,
+        method_extra_cost_without=method_extra_cost_without,
+        allow_formation=allow_formation, enforce_verify_regret_gate=enforce_verify_regret_gate,
+    )
+    res_b = solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=comparison, cap_limit=cap_limit, wallet=wallet,
+        grant_next=grant_next, orgs=orgs_scope_b, proposal=proposal, rows=rows,
+        wide_permille=wide_permille, emp_dists=emp_dists, support_counts=support_counts,
+        next_proposals=next_proposals, horizon=horizon, revoke_after_use=revoke_after_use,
+        method_active=method_active, method_solve_save=method_solve_save,
+        method_extra_cost_without=method_extra_cost_without,
+        allow_formation=allow_formation, enforce_verify_regret_gate=enforce_verify_regret_gate,
+    )
+    res_ab = solve_joint_oracle(
+        P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+        floor=floor, comparison=comparison, cap_limit=cap_limit, wallet=wallet,
+        grant_next=grant_next, orgs=tuple(orgs_scope_a) + tuple(orgs_scope_b),
+        proposal=proposal, rows=rows, wide_permille=wide_permille,
+        emp_dists=emp_dists, support_counts=support_counts,
+        next_proposals=next_proposals, horizon=horizon, revoke_after_use=revoke_after_use,
+        method_active=method_active, method_solve_save=method_solve_save,
+        method_extra_cost_without=method_extra_cost_without,
+        allow_formation=allow_formation, enforce_verify_regret_gate=enforce_verify_regret_gate,
+    )
+    v219_diff = None
+    if verify_v219 and not method_active and not enforce_verify_regret_gate:
+        g = export_to_v219_contract_graph(
+            P=P, dim=dim, shadow=shadow, unit=unit, price=price, reward=reward,
+            floor=floor, cap_limit=cap_limit, wallet=wallet, grant_next=grant_next,
+            orgs=tuple(orgs_scope_a) + tuple(orgs_scope_b), proposal=proposal, rows=rows,
+            wide_permille=wide_permille, emp_dists=emp_dists, support_counts=support_counts,
+            next_proposals=next_proposals, horizon=horizon, revoke_after_use=revoke_after_use,
+            allow_formation=allow_formation,
+        )
+        v219_diff = abs(g['value'] - res_ab['v_abs'])
+        assert v219_diff == F(0), (g['value'], res_ab['v_abs'])
+    gap = res_ab['v_rel'] - (res_a['v_rel'] + res_b['v_rel'])
+    if gap == F(0):
+        regime = 'exact_additive'
+    elif gap < F(0):
+        regime = 'subadditive'
+    else:
+        regime = 'superadditive'
+    return dict(
+        v_a_rel=res_a['v_rel'],
+        v_b_rel=res_b['v_rel'],
+        v_joint_rel=res_ab['v_rel'],
+        additive_sum_rel=res_a['v_rel'] + res_b['v_rel'],
+        additive_gap=gap,
+        regime=regime,
+        v219_diff=v219_diff,
+        joint_policy=res_ab['policy'],
+    )
