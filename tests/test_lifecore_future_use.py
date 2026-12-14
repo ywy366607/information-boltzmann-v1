@@ -10,12 +10,16 @@ import sys
 import pytest
 
 from scripts.witness.lifecore_kernel.future_use import (
-    Program, distribution, envelope, public_programs, score_curve,
+    FORMATION, Program, case_score, compile_coverage_witness, coverage_signature,
+    distribution, envelope, exposure_slices, formation_choice, formation_region,
+    meta_check_worthwhile, meta_should_condense, omission_bound, prefix_scores,
+    public_programs, region_accepts, score_curve, verify_coverage_witness,
 )
 from scripts.witness.lifecore_kernel.future_use_study import same_cut, SOURCES
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import (
     EN_CORPUS, ZH_CORPUS, reconcile_v6, unified_body_type, unpack,
 )
+from scripts.witness.lifecore_kernel.strict_budget_partition import ComputeMeter
 from scripts.witness.lifecore_kernel.unified_body import RIGHT_REL_RULE, REL_MODEL, Stock
 from scripts.witness.lifecore_kernel.unified_material import Organization
 
@@ -63,6 +67,79 @@ def test_same_span_not_same_first_or_same_packet():
         score_curve(b+b, 'en', 10, 8)
     with pytest.raises(ValueError, match='incomplete'):
         score_curve(b[:2], 'en', 10, 8)
+
+
+def test_quotient_covers_all_and_only_declared_prefixes():
+    values = [3.] + [0.]*7 + [-3.125] + [0.]*7 + [-1.] + [0.]*7
+    raw = dict(span=24, curve=values)
+    projected = dict(span=24, scores=prefix_scores(values))
+    assert projected['scores'] == ['1','-1/8','-1']
+    for width in (8, 16, 24):
+        assert case_score(projected, width) == case_score(raw, width)
+    for width in (0, 9, 32):
+        with pytest.raises(ValueError):
+            case_score(projected, width)
+    with pytest.raises(ValueError):
+        prefix_scores(values[:-1])
+
+
+def test_omission_prices_shared_exposure_not_absolute_loss():
+    rows = [('en',8,1), ('en',24,1), ('zh',8,2)]
+    def opt(a,b,c):
+        return Program('', 0, True, 0, F(0), (F(a,8),F(b,8),F(c,8)))
+    menu = [opt(1,2,2),opt(2,1,1)]
+    profiles = exposure_slices(menu,rows)
+    warm = dict(span=24, scores=['1','0','1'])
+    assert omission_bound(profiles['en'], warm) == 0
+    cold = dict(span=24)
+    assert omission_bound(profiles['en'],cold) == F(1,4)
+    assert omission_bound(profiles['en'],dict(span=8)) == F(1,8)
+    for scores in product((-1,0,1),repeat=2):
+        warm['scores'] = [str(scores[0]),'0',str(scores[1])]
+        actual = [p.value(dict(enumerate(scores))) for p in menu]
+        assert max(actual)-min(actual) == omission_bound(profiles['en'],warm)
+        assert max(actual)-min(actual) <= omission_bound(profiles['en'],cold)
+
+
+def test_selective_cases_reopen_and_release_outside_support(runtime,tmp_path):
+    B, Port, U, _ = runtime
+    path = tmp_path/'body'
+    b, p = B(path), Port(tmp_path/'p')
+    try:
+        b.init(policy='retain')
+        for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, file)
+        def deliver(t):
+            b.dispatch(p,t)
+            assert b.commit(p,t)
+        def step(src):
+            b.grant(360)
+            t = b.issue(SOURCES[0],8)
+            b.open_future(t, [[src,24,1]], reuse='select')
+            deliver(t)
+            f = b.future()
+            if f['stage'] == 'early':
+                deliver(b.issue(*f['request']))
+            if b.reveal_future(t,src,24) == 'late':
+                deliver(b.issue(*b.future()['request']))
+            return f
+        # The initial Jet is zero. The first proposal has no alternative
+        # parameter schedule and cannot mint a contrast case.
+        step(SOURCES[0])
+        assert not b.continuations('use_case')
+        step(SOURCES[0])
+        origin, = [o.origin for o in b.continuations('use_case')]
+        b.close()
+        b = B(path)
+        f = step(SOURCES[1])
+        assert f['released'] == [origin] and f['renewal_fee'] > 0
+        assert not f['checked'] and not f['hits']
+        assert all(o.origin != origin for o in b.continuations('use_case'))
+        assert b.c.execute('SELECT 1 FROM future_receipt WHERE seed=?',(origin,)).fetchone()
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        p.c.close()
 
 
 def test_public_choice_precedes_demand_and_hidden_capacity(runtime):
@@ -224,3 +301,244 @@ b.commit(p,t,crash=sys.argv[3])
             ).fetchone()[0] == fee
         finally:
             b.close()
+
+
+def test_formation_ties_and_region_boundary():
+    choices = tuple(FORMATION)
+    # skip ties with later -> skip; later ties with now -> later.
+    tie_skip_later = (F(5), F(1), F(2), F(2), F(3))
+    assert formation_choice(tie_skip_later, choices, ComputeMeter(100)) == 'skip'
+    reg_skip = formation_region('skip', choices)
+    assert region_accepts(reg_skip, tie_skip_later, ComputeMeter(100))
+    assert not region_accepts(reg_skip, (F(6), F(1), F(2), F(2), F(3)), ComputeMeter(100))
+
+    tie_later_now = (F(6), F(1), F(2), F(2), F(2))
+    assert formation_choice(tie_later_now, choices, ComputeMeter(100)) == 'later'
+    reg_later = formation_region('later', choices)
+    assert region_accepts(reg_later, tie_later_now, ComputeMeter(100))
+    assert not region_accepts(reg_later, (F(4), F(1), F(2), F(2), F(2)), ComputeMeter(100))
+    assert not region_accepts(reg_later, (F(6), F(1), F(2), F(2), F(1)), ComputeMeter(100))
+
+    now_terms = (F(6), F(1), F(2), F(3), F(1))
+    assert formation_choice(now_terms, choices, ComputeMeter(100)) == 'now'
+    reg_now = formation_region('now', choices)
+    assert region_accepts(reg_now, now_terms, ComputeMeter(100))
+    assert not region_accepts(reg_now, (F(6), F(1), F(2), F(1), F(3)), ComputeMeter(100))
+
+
+def test_common_coverage_witness_invalidation_axes(runtime):
+    P = runtime[2].P
+    rows = distribution([['en_reader', 24, 3], ['en_reader', 8, 1], ['zh_prose', 24, 2], ['zh_prose', 8, 1]])
+    floor = P.SAFE
+    menu = public_programs(P, rows, F(1, 2), 2, True, F(1, 256), 4, floor)
+    sig = coverage_signature((1, 2), 2, True, True, F(1, 2), rows, menu)
+    # Tier 1: only ('', 0, True) (need=135) is affordable below 16B (need=272); 8B (208) is dominated by ''.
+    low_cut = 220
+    low_feas = [p for p in menu if p.need <= low_cut]
+    w_low = compile_coverage_witness(menu, low_feas, rows, floor, sig, ComputeMeter(500))
+    assert w_low['all_single']
+    assert w_low['sources']['en_reader']['actions'] == [['', 0, True]]
+    assert w_low['sources']['en_reader']['ceiling_slack'] == 272 - floor
+    # Valid across arbitrary weights within the same slack interval [135-floor, 272-floor)
+    assert verify_coverage_witness(w_low, menu, rows, floor, low_cut, sig, ComputeMeter(50)) is not None
+    assert verify_coverage_witness(w_low, menu, rows, floor, 271, sig, ComputeMeter(50)) is not None
+    # Tier transition to 272 (>= ceiling_slack) invalidates Tier-1 witness and yields 16B covering 24B!
+    assert verify_coverage_witness(w_low, menu, rows, floor, 272, sig, ComputeMeter(50)) is None
+    hi_cut = 400
+    hi_feas = [p for p in menu if p.need <= hi_cut]
+    w_hi = compile_coverage_witness(menu, hi_feas, rows, floor, sig, ComputeMeter(500))
+    assert w_hi['sources']['en_reader']['actions'] == [['en_reader', 16, True]]
+    assert w_hi['sources']['en_reader']['ceiling_slack'] is None
+    assert verify_coverage_witness(w_hi, menu, rows, floor, hi_cut, sig, ComputeMeter(50)) is not None
+    # Invalidation on signature change (wide cap support changes / tariff changes) and mask mutation.
+    sig_wide1 = coverage_signature((1, 2), 2, True, True, F(1), rows, menu)
+    assert verify_coverage_witness(w_hi, menu, rows, floor, hi_cut, sig_wide1, ComputeMeter(50)) is None
+    bad_mask = json.loads(json.dumps(w_hi))
+    bad_mask['sources']['en_reader']['masks'][0][0] ^= 1
+    assert verify_coverage_witness(bad_mask, menu, rows, floor, hi_cut, sig, ComputeMeter(50)) is None
+
+
+def test_incomparable_candidates_have_no_phantom_dominator_and_meta_stops():
+    def prog(src, w, mask, eff, need):
+        return Program(src, w, True, need, F(0), eff, (), mask)
+    rows = [['s', 8, 1], ['s', 24, 1]]
+    # Neither candidate dominates both mark components: must emit a 2-action Pareto set, NEVER a phantom single!
+    p_a = prog('s', 8, (3, 0), (F(1, 2), F(0)), 100)
+    p_b = prog('s', 16, (0, 2), (F(0), F(1, 4)), 120)
+    menu = [p_a, p_b]
+    sig = [rows]
+    w = compile_coverage_witness(menu, menu, rows, 16, sig, ComputeMeter(200))
+    assert not w['all_single'] and w['sources']['s']['kind'] == 'pareto'
+    assert w['sources']['s']['indices'] == [0, 1] and w['max_k'] == 2
+    assert verify_coverage_witness(w, menu, rows, 16, 150, sig, ComputeMeter(50)) is not None
+    # Meta-stops: pre-lookup bound below check threshold; lifetime amortization below rent.
+    assert not meta_check_worthwhile(distinct_goals=3, editable_count=1, check_units=3)
+    assert not meta_check_worthwhile(distinct_goals=3, editable_count=2, check_units=3)
+    assert meta_check_worthwhile(distinct_goals=3, editable_count=7, check_units=3)
+    assert not meta_should_condense(10, 5, 3, 7, 1, 3, 28, F(1, 3), F(65, 1000), 8)
+    assert meta_should_condense(10, 5, 3, 7, 1, 3, 28, F(3, 4), F(65, 1000), 8)
+
+
+def test_explicit_prior_billing_and_unbiased_scope_counts(runtime, tmp_path):
+    B, Port, U, _ = runtime
+    b, p = B(tmp_path/'body'), Port(tmp_path/'port')
+    try:
+        b.init(policy='retain')
+        for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, file)
+        # Explicit prior + cover charges only 1 scope filter cash (never double-charges prior_model!)
+        t1 = b.issue(SOURCES[0], 8)
+        with pytest.raises(ValueError):
+            b.open_future(t1, [[SOURCES[0], 24, 1]], sources=SOURCES, reuse='cover')
+        b.open_future(t1, [[SOURCES[0], 24, 1], [SOURCES[1], 8, 1]], reuse='cover')
+        assert b.c.execute("SELECT count(*), coalesce(sum(fee),0) FROM lease WHERE kind='future-filter'").fetchone()[:] == (1, 1)
+        b.dispatch(p, t1)
+        assert b.commit(p, t1)
+        f1 = b.future()
+        assert f1['formation']['reason'] == 'no-opportunity'
+        assert f1['scope_counts'].get('uneditable', 0) == 1
+        if f1['stage'] == 'early':
+            tk = b.issue(*f1['request'])
+            b.dispatch(p, tk)
+            assert b.commit(p, tk)
+        if b.reveal_future(t1, SOURCES[0], 24) == 'late':
+            tk = b.issue(*b.future()['request'])
+            b.dispatch(p, tk)
+            assert b.commit(p, tk)
+        # Second clock sees uneditable prior -> edit_prob = (1+1+1)/(2+1+1) = 3/4, or low prob if more uneditables.
+        t2 = b.issue(SOURCES[1], 8)
+        b.open_future(t2, sources=SOURCES, reuse='cover')
+        assert b.c.execute("SELECT count(*), coalesce(sum(fee),0) FROM lease WHERE kind='future-filter'").fetchone()[:] == (3, 3)
+        b.dispatch(p, t2)
+        assert b.commit(p, t2)
+        f2 = b.future()
+        # With uneditable=1, denominator includes uneditable (len(alphabet)=4 + uneditable=1 -> prob=1/5)
+        assert f2['formation']['frequency'] == '1/5'
+        if f2['stage'] == 'early':
+            tk = b.issue(*f2['request'])
+            b.dispatch(p, tk)
+            assert b.commit(p, tk)
+        if b.reveal_future(t2, SOURCES[1], 8) == 'late':
+            tk = b.issue(*b.future()['request'])
+            b.dispatch(p, tk)
+            assert b.commit(p, tk)
+        reconcile_v6(b, U.P)
+    finally:
+        b.close()
+        p.c.close()
+
+
+@pytest.mark.parametrize('stage', ['commit-before', 'commit-after'])
+def test_cover_cold_reopen_early_late_budget_and_crash_exit(runtime, tmp_path, stage):
+    B, Port, U, _ = runtime
+    # Cold reopen across an entire cover lifecycle (proposal -> now/later -> early -> reopen -> reveal -> late).
+    cold_dir = tmp_path / 'cold'
+    cold_dir.mkdir()
+    b, p = B(cold_dir / 'body'), Port(cold_dir / 'port')
+    try:
+        b.init(policy='retain')
+        for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, file)
+        for idx in range(3):
+            b.grant(360)
+            t = b.issue(SOURCES[idx % 2], 8)
+            b.open_future(t, sources=SOURCES, reuse='cover')
+            b.dispatch(p, t)
+            assert b.commit(p, t)
+            f = b.future()
+            if f['stage'] == 'early':
+                b.close()
+                b = B(cold_dir / 'body')
+                assert b.future() == f
+                tk = b.issue(*f['request'])
+                b.dispatch(p, tk)
+                assert b.commit(p, tk)
+            if b.reveal_future(t, SOURCES[idx % 2], 24) == 'late':
+                b.close()
+                b = B(cold_dir / 'body')
+                tk = b.issue(*b.future()['request'])
+                b.dispatch(p, tk)
+                assert b.commit(p, tk)
+        reconcile_v6(b, U.P)
+    finally:
+        b.close()
+        p.c.close()
+
+    # Tight budget skip under cover.
+    tight_dir = tmp_path / 'tight'
+    tight_dir.mkdir()
+    bt, pt = B(tight_dir / 'body'), Port(tight_dir / 'port')
+    try:
+        bt.init(wallet=136, policy='retain')
+        pt.register(SOURCES[0], EN_CORPUS)
+        t0 = bt.issue(SOURCES[0], 8)
+        bt.open_future(t0, [[SOURCES[0], 24, 1]], reuse='cover')
+        bt.dispatch(pt, t0)
+        assert bt.commit(pt, t0)
+        ft = bt.future()
+        assert ft['reason'] == 'budget' and not ft['keep']
+        assert bt.reveal_future(t0, SOURCES[0], 24) == 'done'
+        reconcile_v6(bt, U.P, init_wallet=136)
+    finally:
+        bt.close()
+        pt.c.close()
+
+    # Subprocess crash-exit & atomic step_id reconciliation under cover mode.
+    crash_dir = tmp_path / 'crash'
+    crash_dir.mkdir()
+    root = next(pr for pr in Path(U.__file__).resolve().parents
+                if pr.name == 'Lifecore-threeway-assembly')
+    child = """
+import sys
+from pathlib import Path
+from scripts.witness.lifecore_kernel.phase6_cumulative_study import EN_CORPUS, ZH_CORPUS, unified_body_type
+B, Port, U, _ = unified_body_type(Path(sys.argv[1]))
+U.P.torch.set_num_threads(1)
+d = Path(sys.argv[2])
+b, p = B(d/'body'), Port(d/'port')
+b.init(policy='retain')
+p.register('en_reader', EN_CORPUS)
+p.register('zh_prose', ZH_CORPUS)
+for s in ('en_reader', 'zh_prose'):
+    t = b.issue(s, 8)
+    b.open_future(t, sources=('en_reader', 'zh_prose'), reuse='cover')
+    b.dispatch(p, t)
+    b.commit(p, t)
+    f = b.future()
+    if f['stage'] == 'early':
+        tk = b.issue(*f['request'])
+        b.dispatch(p, tk)
+        b.commit(p, tk)
+    if b.reveal_future(t, s, 24) == 'late':
+        tk = b.issue(*b.future()['request'])
+        b.dispatch(p, tk)
+        b.commit(p, tk)
+t_crash = b.issue('en_reader', 8)
+b.open_future(t_crash, sources=('en_reader', 'zh_prose'), reuse='cover')
+b.dispatch(p, t_crash)
+b.commit(p, t_crash, crash=sys.argv[3])
+"""
+    run = subprocess.run([sys.executable, '-B', '-X', 'utf8', '-c', child, str(root),
+                          str(crash_dir), stage], cwd=Path(__file__).resolve().parents[1])
+    assert run.returncode == 91
+    db = sqlite3.connect(crash_dir / 'body')
+    balance, version = db.execute('SELECT wallet, version FROM body').fetchone()
+    db.close()
+    expected_w = None
+    for attempt in range(2):
+        bc = B(crash_dir / 'body')
+        try:
+            fee = bc.burn_journal.totals()['total_fee']
+            assert fee > 0 and bc.burn_journal.totals()['unreconciled_fee'] == 0
+            lease_fee = bc.c.execute(
+                "SELECT sum(fee) FROM lease WHERE json_extract(detail,'$.step_id') IS NOT NULL"
+            ).fetchone()[0]
+            assert lease_fee == fee
+            w_now = bc.state()[0]['wallet']
+            assert w_now <= balance and version > 0
+            if attempt == 0:
+                expected_w = w_now
+            else:
+                assert w_now == expected_w
+        finally:
+            bc.close()

@@ -1,6 +1,6 @@
 # Lifecore 总装入口
 
-2026-12-14　[未来用途共同决定求证、接触和修订](#未来用途共同决定求证接触和修订) · [标准补给](../../../results/published/lifecore_future_use_20261214.json) · [低补给](../../../results/published/lifecore_future_use_tight_20261214.json)
+2026-12-14　[凝结求解办法与判断自身的形成规律](#凝结求解办法与判断自身的形成规律) · [覆盖见证标准补给](../../../results/published/lifecore_coverage_20261214.json) · [覆盖见证紧预算](../../../results/published/lifecore_coverage_tight_20261214.json) · [未来用途共同决定求证、接触和修订](#未来用途共同决定求证接触和修订) · [标准补给](../../../results/published/lifecore_future_use_20261214.json) · [低补给](../../../results/published/lifecore_future_use_tight_20261214.json)
 
 2026-12-13　[唯一进度账本 LC01–LC24](Lifecore-assembly-progress.csv) · [跨载体准入 C1–C7](Lifecore-assembly-contract.md) · [历史来源 T01–T26](../lifecore_reduction/REDUCTION_LEDGER.csv) · [三方交叉复验](../../../results/published/lifecore_assembly_audit_20261213.json) · [复验代码](../../../scripts/witness/lifecore_kernel/assembly_audit.py)
 
@@ -469,7 +469,85 @@ V21.32 的 `Paid.commit` 和 V21.33 的 `Use.submit/fulfill` 共用一份持久�
 
 原总装完整复跑通过，原生顺序、逆序及稠密对照的读出都保持 5/5。低补给原入口交付 368 B，384 B 配对下旧选读全字节损失仍为 5.309642，费用 8202，固定读法为 5.257992 和 3562。原历史报告保留原版本的账，使用本轮入口复验时应以当前代码重算。合计 106 项回归通过，新增 Lean 单文件以警告视为错误编译通过。
 
-下一步依赖 LC15、18、19。在已获得的求证结果上，把“维持一张原始票据、凝结可复用结果、只保留能恢复的条件、释放”也放入同一个可支付菜单，用以后独立到达的用途检验它们。当前租金按案例数收取，留存仍按最近同域用例替换。需要新结果能同时解释为何复用优于切断、又为何全程不建有时更好。
+### 哪些区别需要跨过下一次用途
+
+2026-12-14，接续 LC15、18、19。V21.33 的有偿再生允许请求先于结果存在，GOB-12 按可观察作用取商，GOB-13 让不同程序复用同一后缀，V21.7 要求为公开程序先保留执行资格。这四件事在已有的 open_future、核验、结算和下一次租约上共同起作用。两份新报告使用与上一节相同的文字、世界、日程和原义务。
+
+**共同尺度。** 设一个用例 \(o\) 在候选 \(p\) 中的作用为 \(e_o(p)=\sum_{g\in o}h_{pg}x_g\)。相对于删掉这份用例的菜单，令
+
+\[
+ D_o=\max_p e_o(p)-\min_p e_o(p).
+\]
+
+对任意其余贡献 \(B(p)\)，若 \(a\) 在去掉 \(o\) 后最优，则
+
+\[
+ \max_b\{B(b)+e_o(b)-B(a)-e_o(a)\}\le D_o.
+\]
+
+若用两个实现的差作为 \(e_o\)，则 \(D_o=0\) 等价于二者在同一可支付菜单上保留所有成对分差。未来若改变收费或可行域，还要重新核对作用资格。尚未求证的区间给出 \(x_g\in[-1,1]\)，这时 \(\sup_x D_o=\max_{p,q}\sum_{g\in o}|h_{pg}-h_{qg}|\)。这与停止回读的方程使用相同的差。按所有前缀截断后的分数所构成的盒子可能比实际支撑宽。[Lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) 的 equal_margins_iff、omit_regret 和 one_use_rent 分别证明分差、遗忘遗憾上界和单次回本必要条件。
+
+**哪些结果可以直接替换。** 首次完整实收后，沿用原生已付费的入口，保存提案后的递归入态、两套参数日程、票据和位置，按需付费做一次有标记回放。八字节为一块，合法用途只涉及 8、16、24 字节的前缀。对每个合法长度先对原曲线作完整前缀求和，再截断并按旧精度量化。结果最多三个有理数，逐项保存原程序的读出，所有分差随之保留。新默认 project 在原事务内以这些结果替换已解用例的曲线和重算入态。相同作用域、起源和版本继续约束调用，原始回执与实际更新留在历史账本。原 retain 可复验，未请求的旧曲线继续可读。按字节任意切割、改损失或改变作用域会超出本次取商合同。
+
+**哪些结果还需要实验。** select 在下一张提案上使用 [同一组公开效应](../../../scripts/witness/lifecore_kernel/future_use.py)。先冻结已付得起的最贵候选和比较费用，剩余余额可用于判断、续租和取得新入口。按 \(m_o(D_o-\lambda C_{\rm read})-\lambda C_{\rm rent}\) 的正值降序购买等价租位。已解决用例无需回读，未解决用例用盒子上界并计一次回读与再比较。当前匹配的机会权重为 1，其他取来源和两个方向均匀出现的单次先验，下一次许可菜单以此刻代理。每份租金为 1，另给可支付的新提案一次形成机会。费用不足以完成筛选时，保留原程序资格，未获续租的活动用例退出。没有删除已落账的事实。首次建造仍按预算和可编辑性准入，同域仍保留最近一项。
+
+这里的正值只说明尚有可能回本。未知证据可能根本不用查，修改也可能改变未来的可行菜单。先验、单次使用和强制回读的成本假设都需要单独检验。select_cut 保持同一续租判断和结果生产，切断的是决策对已算分数的直接读取，保留原始入口供重算。因此它额外携带冷入口，不能拿来比较字节节省。
+
+| 模式 | [标准补给](../../../results/published/lifecore_future_leases_20261214.json) 完成 / 费用 | [紧预算](../../../results/published/lifecore_future_leases_tight_20261214.json) 完成 / 费用 |
+|---|---:|---:|
+| retain 留整条曲线 | 103 / 32761 | 91 / 27990 |
+| project 只留合法读数 | 103 / 32761 | 91 / 27990 |
+| select 按分差上界续租 | 103 / 32890 | 90 / 28025 |
+| select_cut 续租但切断直接读用 | 103 / 33152 | 91 / 28161 |
+| never 不建用例 | 103 / 30990 | 94 / 27529 |
+
+每格为 3 条日程 × 48 次提案，另有 18 项原导数义务全部完成。六对 retain 与 project 的每次选择、参数日程、实收字节和损失流以及分项费用相同。解出部分的累计 JSON 载荷由 225772 降到 53711、204035 降到 50152 字节·时刻，下降 76.21% 和 75.42%。计入尚需再生的用例，所有活动用例的降幅为 14.13% 和 13.37%。这衡量每次用途完成后 use_case 的 payload，未计原始账本、索引、临时峰值和运行时对象。租金仍按份收取，生成前缀读数归入原有逐字节回放，未另收序列化费。
+
+标准补给下 select 节省 423 租金，筛选本身花费 566，参数写入少 14 次，总费用增加 129。紧预算下省 503 租金，筛选花费 471，完整时钟又少完成 1 项。相同金额的余额在选择前和选择后出现，对可行行动的影响有别。由此保留精确取商作为默认，选择性续租留作显式对照。
+
+**一个具体分叉。** 紧预算 seed 135，select 与 select_cut 前 46 次的提前接触相同。第 47 次，前者先读中文 16 B，后者等待，实际揭晓英文 24 B，两者都未完成。第 48 次再遇英文 24 B，前者等待，后者先读英文 16 B，补读后完成。最终费用分别为 9254、9372，履约分别为 28、29。直接读用已算结果有局部收益，跨时钟调配这些节余又有独立后果。此处分支历史已经分化，单凭这两个时刻无法把差异全归因于余额。
+
+**下一次可证伪的合流。** 当前最贵的驻留物是尚未核验的入态。在第一次生成入态时就比较两种继续方式，一种在后缀到齐时立即求完所有可用前缀并释放入态，另一种租用可再生入口等待以后用途。需要保护的是同一未来可支付菜单，立即求值占用的余额可能让当下的一次接触失去资格。把这两项连同放弃形成放到首次付款之前，按独立后续同钟比较。每次重新检查所有用例是否值得维持的开销也须进入该比较。
+
+复验记录见本节两份 JSON，SHA-256 前缀依次为 551934391d52 与 7f732dd4a5c8。计入两档的 30 条流共 1440 次提案、180 项原读出义务。独立递推实收端的最大误差为 5.33 × 10⁻¹⁵，逐时刻核对 project 可读取前缀共 1755 次，含重复驻留。总装和 V/GOB 相关回归 109 项通过，LifecoreFutureUse 的七条定理已编译通过。
+
+### 凝结求解办法与判断自身的形成规律
+
+2026-12-14，接续 `LC03 / 04 / 06 / 11 / 12 / 14 / 15 / 18 / 19 / 20 / 21`。从 [三选一形成交接](GEMINI_FORMATION_HANDOFF_20261214.md) 出发，在同一 [UnifiedLifecoreBody](../../../scripts/witness/lifecore_kernel/unified_body.py) 原生提案事务上完成了两层连续推进：**先让认识的形态（立即求值并凝结 / 保留再生条件 / 放弃形成）服从第一次回访的形成律，再用共同覆盖见证与元形成律凝结求解方法本身。**
+
+**从三选一形成到答案区域的负结果。** 设同源同向提案再现概率为 \(p\)、体制切换率为 \(h=0.065\)，则体制终结前期望占用钟数 \(L=1+(1-p)(1-h)L\)、首次回访概率 \(q=pL\)。两种实现保留同一作用时，期望收益 \(X\) 在 `now` 与 `later` 间相消，净差化为
+
+\[
+V_{\rm now}-V_{\rm later}=L\,[p m k-(1-p)h R].
+\]
+
+[标准形成报告](../../../results/published/lifecore_formation_20261214.json)（`364b317b60ec`）与 [紧预算形成报告](../../../results/published/lifecore_formation_tight_20261214.json)（`0d96496ff45c`）实测在同一序列中自然分化出三种形态（标准档 `62 / 9 / 32`，紧预算 `47 / 15 / 28`）。但沿用 `formation_region` 缓存**获胜答案**的有效域时，标准档三类 `grow` 因最优答案随参数与后验频繁切换，复用虽较切断（`1,323`）省下 `248`，总形成费（`1,075`）却仍比无状态直接求解 `grow_direct`（`903`）多花 `172`。此外在接手审计中一并消除两处隐性偏差：显式传入先验 `prior` 时不再因 `model` 非空而多收 `1` 单位自适应需求过滤费；`_formation` 在不可编辑与预算跳过分支亦写回无偏 `scope_counts`（使修正后标准档 `grow` 形成费为 `1,107`，对照最强无状态域无关直接解 `cover_direct` 为 `663`）。
+
+**共同覆盖见证与元形成。** 求解瓶颈在于按公开来源 \(s\) 与截止长度 \(n\) 求最大覆盖影响力 \(C_{s,n}=\max_{p\in\mathcal P_{\rm paid}}\sum_{j:s_j=s,n_j\le n}h_{pj}|x_j|\)。因先验权重、交付概率与 \(|x_j|\) 均非负，一件可支付编辑行动 \(p_s^*\) 对**所有**后验分布、权重与实收分差达到同步最大，当且仅当其初等标记分支位掩码在来源 \(s\) 上等于全体可付编辑行动位掩码的按位并（[LifecoreFutureUse.lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) `dominating_witness_iff`、`tier_validity_sound`）：
+
+\[
+\forall j\,(s_j=s):\quad p_s^*.\mathrm{mask}[j]=\big|_{p\in\mathcal P_{\rm paid}} p.\mathrm{mask}[j],\qquad \mathrm{need\_slack}\le \mathrm{slack}<\mathrm{ceiling\_slack}.
+\]
+
+在当前串口上，[future_use.py](../../../scripts/witness/lifecore_kernel/future_use.py) 的 `compile_coverage_witness` 自动从全菜单位掩码发现低门槛共同支配元（如 `en_reader` 16 B 门槛 `272` 即覆盖 24 B `336` 全分支，静默等待 `''` 门槛 `135` 即覆盖 8 B `208`），无需任何硬编码宽度逻辑；当两候选各胜一个分量而不存在单支配元时，`compile_coverage_witness` 精确提取 Pareto 未被支配子集（`kind='pareto'`），Lean `phantom_union_strict_gap` 证明严禁拼凑幽灵行动。**判断自身亦受元形成律约束**（`meta_rule_amortization`）：若省下最多比较次数仍不足抵扣检查费则事前停算（`bound_below_check`）；仅当体制预期净省费 \(L_{\rm reg}(p_{\rm edit}\Delta C_{\rm hit}-r_{\rm rule})>C_{\rm build}\) 时才编译并持存见证。诚实边界：此处节省相对**领域无关**的通用直接求解成立；若为特定单提前窗端口手写免证最大宽度捷径，虽能省下每日租金 `1`，却会在多档截断或无可比菜单上给出错误边界，且无法发现 `16 B` 对 `24 B` 的较低资金门槛区间。
+
+| 模式 | [标准补给](../../../results/published/lifecore_coverage_20261214.json) 完成 / 总费 / 形成(判+生+租) | [紧预算](../../../results/published/lifecore_coverage_tight_20261214.json) 完成 / 总费 / 形成(判+生+租) | 命中 / 跨选 / 涵盖结果 |
+|---|---|---|---|
+| `grow` 缓存答案域 | `103` / `33466` / `1107` (`891+78+138`) | `90` / `28288` / `909` (`699+86+124`) | `0` / `0` / `—` |
+| `cover` 共同覆盖见证+元形成 | `103` / `32893` / **`534`** (`396+3+135`) | `91` / `28194` / **`477`** (`388+8+81`) | `135` / `124` (`3`) · 紧 `77` / `37` (`3`) |
+| `cover_cut` 强切断见证调用 | `103` / `33475` / `1116` (`843+138+135`) | `89` / `28153` / `798` (`644+78+76`) | `0` / `0` / `1` |
+| `cover_direct` 最强域无关直解 | `103` / `33022` / `663` (`663+0+0`) | `90` / `28115` / `542` (`542+0+0`) | `0` / `0` / `—` |
+| `project` 上代延迟求证 | `103` / `32761` / `0` | `91` / `27990` / `0` | `—` |
+| `never` 不建后用用例 | `103` / `30990` / `0` | `94` / `27529` / `0` | `—` |
+
+标准档四条 `grow / cover / cover_cut / cover_direct` 逐种子保持完全相同的外部行动、损失流哈希与参数更新日程（最大递推误差 `1.78e-15`）。`cover` 借助无偏计数器与元形成在首拍（无编辑）与第 2 拍（低编辑概率 `decline_condense=3`）自动跳过编译，第 3 拍起每个种子**仅编译 1 次（总 `birth=3`）**并连续命中 `135` 次——其中 **相邻命中结果直接翻转 `65` 次、异于出生时刻结果的跨选复用 `124` 次，同一见证跨尽 `skip / later / now` 全部 `3` 类选择**，形成总费 `534` 较答案域 `1,107` 降 `51.8%`、较切断 `1,116` 降 `52.2%`、较最强无状态域无关直接解 `663` 再降 `19.5%`，且生活总费 `32,893` 同步低于 `cover_direct`（`33,022`）与 `grow`（`33,466`）。紧预算下元形成全部四个分支真实触发（`decline_condense=39`、`bound_below_check=8`、`compile=8`、`hit=77` 含 `37` 次跨选复用），使 `cover` 形成费降至 `477 < 542 / 798 / 909` 且完成 `91 > 90 / 89`。两档报告 SHA-256 前缀分别为 `d0cd469f544b` 与 `b4cd453364f1`（内含 `7/7` 源码/语料哈希全匹配）。
+
+| ID | 原状态→新状态 | 实际替换 | 原件/哈希 | 通过/失败 | 尚缺 | 重开反例 |
+|---|---|---|---|---|---|---|
+| LC03、04、14 | 共同计算/实际接入→保持 | 阶梯门槛 `[need_slack, ceiling_slack)` 覆盖支配元取代逐候选取最与答案区缓存 | 报告 `d0cd469f544b`、`tier_validity_sound` | `135/138` 见证命中、无幽灵集合同过 | 更多维非矩形约束域上的精确覆盖基 | 跨门槛跃迁、签名变更、无可比分裂 |
+| LC06、11、20 | 共同计算/历史解法→保持 | 求解方法自身凝结为可验证持存程序并跨越 3 类形成答案复用（`124` 次跨选） | 报告 `d0cd469f544b`、`dominating_witness_iff` | 4 套 `grow/cover` 流完全同构且降费 `51.8%` | 更高阶多步程序方法自我组合 | 错把答案复用当成方法复用 |
+| LC15、18、19 | 实际接入/历史解法→保持 | 元形成门控（上界停算+体制寿命净收益准入）约束编译与租金；修正显式 `prior` 与无偏计数 | 报告 `b4cd453364f1`、`meta_rule_amortization` | 紧预算完成 `91 > 90 / 89`，形成费 `477` 最低 | 长期演化的 `never` 净胜问题尚未解决 | `never`（`94` / `268.46`）仍领先；第 3 种子负编辑增益 |
+| LC21、24 | 待闭合→保持 | 单一总装 8 份 Lean（14 条 `LifecoreFutureUse` 定理零 `sorryAx`）与 115 项全回归闭合 | 全 8 Lean `-DwarningAsError=true`、115 pytest | 115 项全过，SHA-256 全验 | 脱离外部固定时钟与第 3 种子编辑正迁移 | 手写港口捷径或隐瞒 `never` 负对照 |
 
 ## 复验入口
 
@@ -494,6 +572,12 @@ python -B -X utf8 -m scripts.witness.lifecore_kernel.phase5_confluence_study scr
 python -B -X utf8 -m scripts.witness.lifecore_kernel.phase6_cumulative_study scratch/phase6-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/future-recheck.json
 python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/future-tight.json --wallet 430 --grant 190 --controls
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/leases.json --leases
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/leases-tight.json --leases --wallet 430 --grant 190
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/formation.json --formation
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/formation-tight.json --formation --wallet 430 --grant 190
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/coverage.json --coverage
+python -B -X utf8 -m scripts.witness.lifecore_kernel.future_use_study scratch/coverage-tight.json --coverage --wallet 430 --grant 190
 $tests = (Get-ChildItem tests -Filter 'test_v_gob_*.py' -File).FullName
 python -B -X utf8 -m pytest -q -p no:cacheprovider tests/test_lifecore_unified_reduction.py tests/test_lifecore_paid_program.py tests/test_lifecore_online_condition.py tests/test_lifecore_material_closure.py tests/test_lifecore_planned_closure.py tests/test_lifecore_phase5_runtime.py tests/test_lifecore_phase6_cumulative.py tests/test_lifecore_future_use.py $tests
 Set-Location -LiteralPath lean/CGBAxioms

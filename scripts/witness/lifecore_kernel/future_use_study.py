@@ -15,7 +15,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from .phase6_cumulative_study import EN_CORPUS, ZH_CORPUS, ROOT, unpack, reconcile_v6, unified_body_type
-from .future_use import public_programs, score_curve, signed_score
+from .future_use import case_score, public_programs, score_curve, signed_score
+from .metered_material import HAZARD, WORK_UNITS_PER_CASH
 from .unified_material import pack
 
 SOURCES = ('en_reader', 'zh_prose')
@@ -65,6 +66,70 @@ def cold_curve(b, P, record, state, thetas):
     return score_curve(pieces, src, record['starts'][src], n) if record['complete'] else [], err
 
 
+def audit_formation(P, f):
+    """Enumerate cap and demand separately. No certificate or compiled
+    suffixes used. This oracle runs after the proposal transaction closes."""
+    trace = f.get('formation', {})
+    if 'terms' not in trace:
+        return
+    rows = f['rows']
+    wide, price = Fraction(f['wide'],1000), Fraction(f['price'])
+    menu = public_programs(P, rows, wide, 2, True, price, Fraction(f['reward']), f['reserve'])
+    editable = [p for p in menu if p.edit and p.need <= f['affordable']]
+    assert editable
+    m = gain = compute = Fraction(0)
+    weights = [Fraction(w,sum(row[2] for row in rows)) for _,_,w in rows]
+    unit = WORK_UNITS_PER_CASH
+    peak = 0
+    for cap,prob in [(8,1-wide),(24,wide)]:
+        if not prob:
+            continue
+        received = min(cap,f['width'])
+        for i,(src,n,_) in enumerate(rows):
+            late = max(0,n-(received if src==f['early'] else 0))
+            if late > 8:
+                continue
+            mass = weights[i]*prob
+            fee = (2*(received+late)+int(received>0)+int(late>0)+unit-1)//unit
+            m += mass
+            compute += mass*fee
+            peak = max(peak,fee)
+            # Expected scope leverage is evaluated over affordable public edits.
+            use = [j for j,(s,k,_) in enumerate(rows) if s == src and k <= n]
+            gain += mass*max(sum(p.effects[j]*abs(Fraction(f['estimates'].get(str(j),'1')))
+                                 for j in use) for p in editable)
+    p = Fraction(trace['frequency'])
+    life = 1 / (p+(1-p)*Fraction(str(HAZARD)))
+    again = life*p
+    fee = (len(menu)+unit-1)//unit
+    base = again*gain/price-1-m*life
+    values = {'skip': 0, 'later': base-again*(compute+m*fee), 'now': base-compute}
+    assert trace['choice'] == max(trace['menu'],key=values.get)
+    assert peak == trace['peak']
+    if trace['choice'] == 'now':
+        assert trace['work_reserve'] == peak
+    x, opening, rent, late, early = map(Fraction, trace['terms'])
+    assert (opening,rent,late,early) == (1,m*life,again*(compute+m*fee),compute)
+    exact = again*gain/price
+    assert {'exact': x == exact, 'editable': x == exact, 'witness': x == exact,
+            'lower': x <= exact, 'upper': x >= exact}[trace['reason']]
+    if trace.get('witness_sources'):
+        by_act = {p.action(): p for p in editable}
+        for src, acts in trace['witness_sources'].items():
+            w_progs = [by_act[tuple(a)] for a in acts]
+            for span in (8, 16, 24):
+                use = [j for j, (s, k, _) in enumerate(rows) if s == src and k <= span]
+                if not use:
+                    continue
+                lhs = max(sum(p.effects[j]*abs(Fraction(f['estimates'].get(str(j), '1'))) for j in use)
+                          for p in w_progs)
+                rhs = max(sum(p.effects[j]*abs(Fraction(f['estimates'].get(str(j), '1'))) for j in use)
+                          for p in editable)
+                assert lhs == rhs
+                assert max(sum(p.effects[j] for j in use) for p in w_progs) == max(
+                    sum(p.effects[j] for j in use) for p in editable)
+
+
 def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=360):
     Body, Port, U, _ = runtime
     P = U.P
@@ -75,9 +140,14 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             for src, file in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
                 port.register(src, file)
             counts, actions, audit = Counter(), [], {}
+            schedule_hash = sha256()
             worst = 0.
             gain = 0.
+            occupancy = Counter()
+            growth = []
+            released = set()
             step_costs, proofs = [], []
+            compiled_choice, witness_outcomes = {}, {}
             def deliver(ticket):
                 b.dispatch(port, ticket)
                 assert b.commit(port, ticket)
@@ -99,7 +169,9 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                 old, grad, new = (np.array(json.loads(x)) for x in (old, grad, new))
                 other = np.clip(old-P.RATE*np.clip(grad,-1,1), -P.BOUND, P.BOUND)
                 assert np.array_equal(new, other if f['edit'] else old)
+                schedule_hash.update(pack([t,old.tolist(),new.tolist()]).encode())
                 assert (reason == 'edit') == f['edit']
+                audit_formation(P,f)
                 state = b.state()[1].copy()
                 for origin, indexes, fee, first, total in f['checked']:
                     curve = audit[origin]
@@ -138,6 +210,26 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                 record = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
                 assert b.future() is None
                 curve, err = cold_curve(b, P, record, state, [old, other])
+                if 'formation' in record:
+                    trace = record['formation']
+                    assert trace['choice'] == f['formation']['choice']
+                    assert bool(f['keep']) == (trace['choice'] != 'skip')
+                    assert ('settled_fee' in trace) == (trace['choice']=='now' and record['complete'])
+                    meta_tag = trace.get('meta')
+                    if meta_tag == 'compile':
+                        compiled_choice[t] = trace['choice']
+                        witness_outcomes.setdefault(t, set()).add(trace['choice'])
+                        counts['meta_condense'] += 1
+                    elif meta_tag == 'hit':
+                        ori = trace.get('origin')
+                        witness_outcomes.setdefault(ori, set()).add(trace['choice'])
+                        counts['witness_hits'] += 1
+                        if ori in compiled_choice and trace['choice'] != compiled_choice[ori]:
+                            counts['witness_cross_choice'] += 1
+                    elif meta_tag in ('direct', 'decline_condense', 'bound_below_check', 'incomparable_no_persist'):
+                        counts['meta_direct'] += 1
+                    growth.append(dict(clock=i+1, seed=t, proposal=src, direction=f['direction'],
+                                       completed=record['complete'], goal=record['goal'], **trace))
                 worst = max(worst, err)
                 if curve:
                     audit[t] = curve
@@ -145,6 +237,23 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                     counts['completed'] += 1
                     counts['edit_helped'] += int(f['edit'] and sum(curve)>1e-10)
                     counts['edit_hurt'] += int(f['edit'] and sum(curve)<-1e-10)
+                # Post-commit audit only. The solver cannot consult this registry.
+                released.update(f.get('released', ()))
+                assert not released.intersection(x[0] for x in f['checked'])
+                assert not released.intersection(x[1] for x in f['hits'])
+                occupancy['releases'] += len(f.get('released', ()))
+                occupancy['selector_fee'] += f.get('renewal_fee', 0)
+                for org in b.continuations('use_case'):
+                    assert org.origin not in released
+                    p = org.payload
+                    tag = 'quotient' if 'scores' in p else 'curve' if 'curve' in p else 'recipe'
+                    occupancy[tag+'_clocks'] += 1
+                    occupancy[tag+'_bytes_clocks'] += len(pack(p).encode('utf-8'))
+                    if tag != 'recipe':
+                        for width in range(8, p['span']+1, 8):
+                            val = float(case_score(p, width))
+                            assert abs(val-np.clip(sum(audit[org.origin][:width]),-1,1)) < 1e-9
+                            occupancy['verified_widths'] += 1
                 counts['edited'] += int(f['edit'])
                 counts['verified'] += len(f['checked'])
                 counts['hits'] += len(f['hits'])
@@ -164,15 +273,19 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                     counts['original_duties'] += 1
                 step_costs.append(b.state()[0]['wallet'])
             fin = reconcile_v6(b, P, init_wallet=wallet)
-            for k in ('future-rent', 'future-use', 'future-filter'):
+            if witness_outcomes:
+                counts['max_witness_distinct_choices'] = max(len(v) for v in witness_outcomes.values())
+            for k in ('future-rent', 'future-use', 'future-filter', 'future-rule'):
                 assert fin['costs'].get(k,0) == b.c.execute(
                     'SELECT coalesce(sum(fee),0) FROM lease WHERE kind=?', (k,)).fetchone()[0]
             stream = [list(row) for row in b.c.execute(
                 'SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq')]
             return dict(mode=mode, seed=seed, fixed=fixed, price=price, counts=dict(counts),
+                        growth=growth,
                         cost=fin['cost'], costs=fin['costs'], grants=fin['grants'], balance=fin['wallet'],
                         minimum=fin['minimum'], delivered=len(stream), max_factual_error=worst,
-                        stream=sha256(pack(stream).encode()).hexdigest(), actions=actions,
+                        stream=sha256(pack(stream).encode()).hexdigest(), actions=actions, occupancy=dict(occupancy),
+                        parameter_schedule=schedule_hash.hexdigest(),
                         full_nll=sum(r[3] for r in stream)/len(stream),
                         decision_gain=gain, low_after_round=min(step_costs), stops=proofs,
                         realized_score=4*counts['completed']+sum(
@@ -243,7 +356,11 @@ def main():
     cli.add_argument('output', type=Path)
     cli.add_argument('--wallet',type=int,default=None)
     cli.add_argument('--grant',type=int,default=360)
-    cli.add_argument('--controls',action='store_true',help='retain, cut and never only')
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument('--controls',action='store_true',help='retain, cut and never only')
+    group.add_argument('--leases',action='store_true',help='compare effect quotients and selective leases')
+    group.add_argument('--formation',action='store_true',help='paid formation and rule-reuse controls')
+    group.add_argument('--coverage',action='store_true',help='common coverage witness vs answer-region formation')
     args = cli.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -254,14 +371,31 @@ def main():
         runs = []
         modes = ('retain','cut','never') if args.controls else (
             'retain', 'cut', 'cold', 'never', 'exhaustive', 'fixed')
+        if args.leases:
+            modes = ('retain','project','select','select_cut','never')
+        if args.formation:
+            modes = ('grow', 'grow_cut', 'grow_direct', 'project', 'never')
+        if args.coverage:
+            modes = ('grow', 'cover', 'cover_cut', 'cover_direct', 'project', 'never')
         for seed in (35, 135, 235):
+            by_mode = {}
             for mode in modes:
                 r = run(runtime, seed, mode if mode != 'fixed' else 'retain', fixed=mode=='fixed',
                         wallet=args.wallet, grant=args.grant)
                 print(seed, mode, r['cost'], r['counts'], round(r['decision_gain'],4), flush=True)
                 runs.append(r)
+                by_mode[mode] = r
+            if args.leases:
+                for k in ('stream','actions','costs','counts','balance','stops','parameter_schedule'):
+                    assert by_mode['retain'][k] == by_mode['project'][k], (seed, k)
+            if args.coverage and args.wallet is None and args.grant == 360:
+                for m in ('cover', 'cover_cut', 'cover_direct'):
+                    for k in ('stream', 'actions', 'parameter_schedule'):
+                        assert by_mode['grow'][k] == by_mode[m][k], (seed, m, k)
         files = [Path(__file__), Path(__file__).with_name('unified_body.py'),
                  Path(__file__).with_name('future_use.py'), EN_CORPUS, ZH_CORPUS]
+        files.extend([Path(__file__).with_name('metered_material.py'),
+                      Path(__file__).with_name('generative_closure.py')])
         result = dict(contract='public weighted ranges; 48 proposal clocks; one early and one late slot',
                       caps=[3,1,3], initial_wallet=runtime[2].P.CAP if args.wallet is None else args.wallet,
                       grant_per_clock=args.grant, block=8, reward=4, priors=PRIORS,
