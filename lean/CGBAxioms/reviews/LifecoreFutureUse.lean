@@ -407,4 +407,84 @@ theorem joint_deletion_nonadditive :
   dsimp only
   norm_num [Fin.isValue]
 
+/-! Stage A: funded continuation preservation through paid refinement.
+
+Runtime mapping (Stage A deliverables):
+- `escrow_preserves_p0`: `_select_renewal` pre-solver tail `p0_reserve + comparison`
+  with `escrow = min(free_room, 24)` (`tests/test_lifecore_future_use.py`:
+  `test_stageA_solver_meter_exhaustion_keeps_p0`, `test_stageA_exact_p0_budget_free_room_zero`).
+- `adopt_preserves_solvency`: `_select_renewal` post-fee adoption gate
+  `plan_need <= w_post` falling back to funded `P0`
+  (`test_stageA_refinement_keeps_p0_and_p1_adopted_branch_consistency`).
+- `pull_max_funds_every_leaf`: `future_use.pull_tree` leaf-maximum reserve implies
+  every reachable mark branch leaf satisfies `leaf_need <= wallet`
+  (`test_stageA_one_branch_payable_other_unaffordable_and_world_change`).
+- `reveal_gate_reason_invariant`: `reveal_future` gate depends solely on
+  `(prog['funded'], late, wallet >= leaf_need)`, never diagnostic `f['reason']`
+  (`test_stageA_tight_seed35_clock6_funded_late_survives_refinement_exhaustion`). -/
+
+/-- Bounded escrow subtraction never violates the protected baseline `P0`:
+    if `n0 + cmp ≤ B` and `escrow ≤ B - n0 - cmp`, then for every realized
+    meter burn `c ≤ escrow`, `P0` remains solvent at `B - c`. -/
+theorem escrow_preserves_p0 (n0 cmp B escrow c : ℕ)
+    (h0 : n0 + cmp ≤ B) (hesc : escrow ≤ B - n0 - cmp) (hc : c ≤ escrow) :
+    n0 ≤ B - c := by
+  omega
+
+/-- Paid refinement adoption rule: adopting `P1` iff `certified ∧ need p1 ≤ B - c`
+    and retaining `P0` otherwise always yields a continuation solvent at `B - c`. -/
+theorem adopt_preserves_solvency {Prog : Type*} (need : Prog → ℕ)
+    (p0 p1 : Prog) (B c : ℕ) (certified : Bool) (h0 : need p0 ≤ B - c) :
+    need (if certified && decide (need p1 ≤ B - c) then p1 else p0) ≤ B - c := by
+  by_cases h : (certified && decide (need p1 ≤ B - c)) = true
+  · rw [ite_eq_left h]
+    exact of_decide_eq_true (Bool.and_eq_true_iff.mp h).2
+  · rw [ite_eq_right h]
+    exact h0
+
+private theorem init_le_foldl_max (guards : List ℕ) :
+    ∀ init : ℕ, init ≤ guards.foldl max init := by
+  induction guards with
+  | nil => intro init; exact le_rfl
+  | cons hd tl ih =>
+    intro init
+    simp only [List.foldl_cons]
+    exact le_trans (le_max_left init hd) (ih (max init hd))
+
+private theorem mem_le_foldl_max (guards : List ℕ) :
+    ∀ (init g : ℕ), g ∈ guards → g ≤ guards.foldl max init := by
+  induction guards with
+  | nil =>
+    intro init g hg
+    cases hg
+  | cons hd tl ih =>
+    intro init g hg
+    simp only [List.foldl_cons]
+    rcases List.mem_cons.mp hg with rfl | htl
+    · exact le_trans (le_max_right init g) (init_le_foldl_max tl (max init g))
+    · exact ih (max init hd) g htl
+
+/-- `pull_tree` leaf-maximum sufficiency: when `base + max_g guards ≤ wallet`,
+    every individual branch leaf `base + g` in `guards` is solvent against `wallet`. -/
+theorem pull_max_funds_every_leaf (base : ℕ) (guards : List ℕ) (wallet : ℕ)
+    (h : base + guards.foldl max 0 ≤ wallet) :
+    ∀ g ∈ guards, base + g ≤ wallet := by
+  intro g hg
+  have hle : g ≤ guards.foldl max 0 := mem_le_foldl_max guards 0 g hg
+  omega
+
+/-- Reveal-gate invariance under diagnostic solver reason labels: late execution
+    eligibility depends exclusively on `(funded, hasLate, leafNeed ≤ wallet)`. -/
+def allowLateGate {R : Type*} (funded hasLate : Bool) (leafNeed wallet : ℕ) (_reason : R) : Bool :=
+  funded && hasLate && decide (leafNeed ≤ wallet)
+
+theorem reveal_gate_reason_invariant {R : Type*}
+    (funded hasLate : Bool) (leafNeed wallet : ℕ) (r1 r2 : R) :
+    allowLateGate funded hasLate leafNeed wallet r1 =
+      allowLateGate funded hasLate leafNeed wallet r2 ∧
+    (allowLateGate funded true leafNeed wallet r1 = true ↔
+      funded = true ∧ leafNeed ≤ wallet) := by
+  refine ⟨rfl, ?_⟩
+  simp [allowLateGate]
+
 end MengLi.FutureUse

@@ -2,11 +2,13 @@
 from fractions import Fraction as F
 from itertools import product
 import json
+import math
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
 from scripts.witness.lifecore_kernel.future_use import (
@@ -253,8 +255,10 @@ def test_no_feasible_contact_cannot_spend_reserved_wallet(runtime,tmp_path):
         b.dispatch(p,t)
         b.commit(p,t)
         assert b.future()['reason']=='budget'
+        assert not b.future()['program']['funded']
         assert b.reveal_future(t,SOURCES[0],8)=='done'
         rec = json.loads(b.c.execute('SELECT detail FROM future_receipt').fetchone()[0])
+        assert rec['program']['late_refused'] == 'unfunded'
         assert not rec['complete'] and not rec['tickets']
         reconcile_v6(b,U.P,init_wallet=134)
     finally:
@@ -803,3 +807,446 @@ b.commit(p, t_crash, crash=sys.argv[3])
                 assert w_now == expected_w
         finally:
             bc.close()
+
+
+def test_stageA_tight_seed35_clock6_funded_late_survives_refinement_exhaustion(runtime, tmp_path):
+    """A1 reproduction: dev tight seed=35 clock=6 has a funded early=16 P0,
+    further refinement runs out of budget, yet reveal_future must NOT cancel late=8.
+    """
+    Body, Port, U, _ = runtime
+    b, p = Body(tmp_path / 'body'), Port(tmp_path / 'port')
+    try:
+        for src, corpus in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, corpus)
+        b.init('unified_full', 'factored', wallet=430, policy='retain')
+
+        def deliver(ticket):
+            b.dispatch(p, ticket)
+            assert b.commit(p, ticket)
+
+        sched = list(schedule(35))
+        clock6_f = None
+        clock6_stage = None
+        clock6_t = None
+        for i in range(6):
+            b.grant(190)
+            cap, goal, n = sched[i]
+            p.world_cap(cap)
+            src = SOURCES[i % 2]
+            t = b.issue(src, 8)
+            b.open_future(t, sources=SOURCES, reuse='renewal')
+            deliver(t)
+            f = b.future()
+            if f['stage'] == 'early':
+                deliver(b.issue(*f['request']))
+            stage = b.reveal_future(t, goal, n)
+            if i == 5:
+                clock6_t = t
+                clock6_f = dict(f)
+                clock6_stage = stage
+            if stage == 'late':
+                deliver(b.issue(*b.future()['request']))
+
+        assert clock6_f is not None
+        assert 'budget' in clock6_f['formation']['meta']
+        assert clock6_f['early'] == SOURCES[0] and clock6_f['width'] == 16
+        assert clock6_stage == 'late'
+        rec = json.loads(
+            b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (clock6_t,)).fetchone()[0]
+        )
+        assert rec['goal'] == [SOURCES[0], 24]
+        assert rec['complete'] is True
+    finally:
+        b.close()
+        p.c.close()
+
+
+def test_stageA_solver_meter_exhaustion_keeps_p0(runtime, tmp_path, monkeypatch):
+    """A1 reproduction: when solve_renewal_cut raises BudgetExhausted, burned fee is
+    persisted, funded P0 survives with refine.status=='exhausted', and late completes.
+    """
+    from scripts.witness.lifecore_kernel import unified_body as ub_mod
+    from scripts.witness.lifecore_kernel.strict_budget_partition import BudgetExhausted
+
+    def _boom(*args, **kwargs):
+        meter = kwargs['meter']
+        if meter.remaining_active > 0:
+            meter.spend(min(8, meter.remaining_active), 'partial_refine_work')
+        meter.spend(10**9, 'force_exhaust')
+        raise BudgetExhausted('forced')
+
+    monkeypatch.setattr(ub_mod, 'solve_renewal_cut', _boom)
+
+    Body, Port, U, _ = runtime
+    b, p = Body(tmp_path / 'body'), Port(tmp_path / 'port')
+    try:
+        for src, corpus in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, corpus)
+        b.init('unified_full', 'factored', wallet=450, policy='retain')
+        p.world_cap(1)
+
+        def deliver(ticket):
+            b.dispatch(p, ticket)
+            assert b.commit(p, ticket)
+
+        t = b.issue(SOURCES[0], 8)
+        b.open_future(t, [[SOURCES[0], 16, 1]], reuse='renewal')
+        deliver(t)
+        f = b.future()
+        assert f['formation']['meta'] == 'budget_meter'
+        assert f['formation']['fee'] > 0
+        lease_burn = b.c.execute(
+            "SELECT COALESCE(SUM(fee),0) FROM lease WHERE kind='future-use' AND json_extract(detail,'$.step_id') IS NOT NULL"
+        ).fetchone()[0]
+        assert lease_burn >= f['formation']['fee']
+        assert b.burn_journal.totals()['total_fee'] >= f['formation']['fee']
+        assert f['program']['funded'] is True
+        assert f['program']['refine']['status'] == 'exhausted'
+        assert [f['early'], f['width'], f['edit']] == f['program']['action']
+        if f['stage'] == 'early':
+            deliver(b.issue(*f['request']))
+        stage = b.reveal_future(t, SOURCES[0], 16)
+        assert stage == 'late'
+        assert b.future()['request'] == [SOURCES[0], 8]
+        deliver(b.issue(*b.future()['request']))
+        rec = json.loads(
+            b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0]
+        )
+        assert rec['complete'] is True
+        reconcile_v6(b, U.P, init_wallet=450)
+    finally:
+        b.close()
+        p.c.close()
+
+
+def test_stageA_a4_burn_preauth_partial_and_failed_org(runtime, tmp_path):
+    """A4: pre-authorization survives os._exit mid-emit_fn, reconciles idempotently,
+    handles partial settlement when wallet < debt, and leaves zero certified orgs on abort.
+    """
+    B, Port, U, _ = runtime
+    P = U.P
+    root = next(pr for pr in Path(U.__file__).resolve().parents
+                if pr.name == 'Lifecore-threeway-assembly')
+
+    # (a) Subprocess os._exit inside emit_fn -> conservative escrow settlement without double debit.
+    kill_dir = tmp_path / 'kill_emit'
+    kill_dir.mkdir()
+    child = """
+import os, sys
+from pathlib import Path
+from scripts.witness.lifecore_kernel.phase6_cumulative_study import unified_body_type
+from scripts.witness.lifecore_kernel.unified_material import Stock
+B, _, U, _ = unified_body_type(Path(sys.argv[1]))
+U.P.torch.set_num_threads(1)
+b = B(Path(sys.argv[2]) / 'body')
+b.init(wallet=500, policy='retain')
+b.c.execute('BEGIN IMMEDIATE')
+def _kill_inside(meter):
+    meter.spend(4, 'half_work')
+    os._exit(92)
+b.material.produce_metered_irreversible(
+    'mid_kill', 'future-use', 0, 0, 0, 500, Stock(0, U.P.SAFE),
+    5, 8, lambda k, f, d: b.charge(k, f, d), _kill_inside, detail={'tag': 'kill'},
+)
+"""
+    proc = subprocess.run([sys.executable, '-B', '-X', 'utf8', '-c', child, str(root), str(kill_dir)],
+                          cwd=Path(__file__).resolve().parents[1])
+    assert proc.returncode == 92
+    burn_db = sqlite3.connect(kill_dir / 'body.burn.sqlite')
+    status_pre, fee_pre, rec_pre = burn_db.execute(
+        'SELECT status, fee, reconciled FROM compute_burn'
+    ).fetchone()
+    burn_db.close()
+    assert status_pre == 'authorized' and fee_pre == 5 and rec_pre == 0
+
+    for attempt in range(2):
+        bc = B(kill_dir / 'body')
+        try:
+            assert bc.state()[0]['wallet'] == 495
+            assert bc.burn_journal.totals()['total_fee'] == 5
+            assert bc.burn_journal.totals()['unreconciled_fee'] == 0
+            assert bc.c.execute(
+                "SELECT SUM(fee) FROM lease WHERE json_extract(detail,'$.step_id') IS NOT NULL"
+            ).fetchone()[0] == 5
+            status_post = bc.burn_journal.c.execute('SELECT status FROM compute_burn').fetchone()[0]
+            assert status_post == 'final'
+            reconcile_v6(bc, P, init_wallet=500)
+        finally:
+            bc.close()
+
+    # (b) Partial payment when wallet < conservative debt, then grant settles remainder.
+    part_dir = tmp_path / 'part_debt'
+    part_dir.mkdir()
+    child_part = (
+        child.replace('wallet=500', f'wallet={P.SAFE + 2}')
+        .replace('500, Stock(0, U.P.SAFE)', f'{P.SAFE + 2}, Stock(0, 0)')
+    )
+    proc2 = subprocess.run([sys.executable, '-B', '-X', 'utf8', '-c', child_part, str(root), str(part_dir)],
+                           cwd=Path(__file__).resolve().parents[1])
+    assert proc2.returncode == 92
+    for _ in range(2):
+        bp = B(part_dir / 'body')
+        try:
+            assert bp.state()[0]['wallet'] == P.SAFE
+            assert bp.burn_journal.totals()['unreconciled_fee'] == 5
+            assert bp.c.execute(
+                "SELECT SUM(fee) FROM lease WHERE json_extract(detail,'$.step_id') IS NOT NULL"
+            ).fetchone()[0] == 2
+        finally:
+            bp.close()
+    bp = B(part_dir / 'body')
+    try:
+        bp.grant(10)
+        assert bp.state()[0]['wallet'] == P.SAFE + 7
+        assert bp.burn_journal.totals()['unreconciled_fee'] == 0
+        assert bp.reconcile_unsettled_burns() == 0
+        reconcile_v6(bp, P, init_wallet=P.SAFE + 2)
+    finally:
+        bp.close()
+
+    # (c) Organization generation fails after burn -> fee persists, zero phantom org published.
+    from scripts.witness.lifecore_kernel.strict_budget_partition import BudgetExhausted
+    bf, pf = B(tmp_path / 'abort_org'), Port(tmp_path / 'abort_port')
+    try:
+        bf.init(wallet=500, policy='retain')
+        bf.c.execute('BEGIN IMMEDIATE')
+        def _abort_org(meter):
+            meter.spend(10, 'partial_org_compile')
+            meter.spend(10**6, 'overflow')
+            raise BudgetExhausted('abort')
+        ok_ab, res_ab, _, fee_ab = bf.material.produce_metered_irreversible(
+            'abort_org', 'future-use', 0, 0, 0, 500, Stock(0, P.SAFE),
+            4, 8, lambda k, f, d: bf.charge(k, f, d), _abort_org, detail={'tag': 'abort_org'},
+        )
+        bf.c.commit()
+        bf.material.mark_committed_burns()
+        assert not ok_ab and res_ab is None and fee_ab == 2
+        assert bf.state()[0]['wallet'] == 498
+        assert not bf.continuations('use_case') and not bf.continuations('renewal_method')
+        reconcile_v6(bf, P, init_wallet=500)
+    finally:
+        bf.close()
+        pf.c.close()
+
+
+def test_stageA_exact_p0_budget_free_room_zero(runtime, tmp_path):
+    """A5: when wallet == p0.need + comparison (free_room == 0), P0 still stays funded and late runs."""
+    Body, Port, U, _ = runtime
+    P = U.P
+    b, p = Body(tmp_path / 'b'), Port(tmp_path / 'p')
+    try:
+        p.register(SOURCES[0], EN_CORPUS)
+        rows = [[SOURCES[0], 16, 1]]
+        probe_b = Body(tmp_path / 'probe')
+        probe_b.init('unified_full', 'factored', wallet=1000, policy='retain')
+        p.world_cap(1)
+        t0 = probe_b.issue(SOURCES[0], 8)
+        probe_b.open_future(t0, rows, reuse='renewal')
+        probe_b.dispatch(p, t0)
+        assert probe_b.commit(p, t0)
+        probe_room = probe_b.future()['formation']['room']
+        probe_b.close()
+
+        exact_w = 1000 - probe_room
+        b.init('unified_full', 'factored', wallet=exact_w, policy='retain')
+        p.world_cap(1)
+        t = b.issue(SOURCES[0], 8)
+        b.open_future(t, rows, reuse='renewal')
+        b.dispatch(p, t)
+        assert b.commit(p, t)
+        f = b.future()
+        assert f['formation']['room'] == 0
+        assert f['program']['origin'] == 'P0'
+        assert f['program']['refine']['status'] == 'none'
+        assert f['program']['funded'] is True
+        if f['stage'] == 'early':
+            tk = b.issue(*f['request'])
+            b.dispatch(p, tk)
+            assert b.commit(p, tk)
+        stage = b.reveal_future(t, SOURCES[0], 16)
+        assert stage == 'late'
+        tk2 = b.issue(*b.future()['request'])
+        b.dispatch(p, tk2)
+        assert b.commit(p, tk2)
+        rec = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
+        assert rec['complete'] is True
+        reconcile_v6(b, P, init_wallet=exact_w)
+    finally:
+        b.close()
+        p.c.close()
+
+
+def test_stageA_refinement_keeps_p0_and_p1_adopted_branch_consistency(runtime, tmp_path):
+    """A5: covers both refine.status=='kept_p0' (when P1 gives zero extra value) and
+    refine.status=='adopted' (where executed action matches avail_idx and plan_need <= wallet_after_fee).
+    """
+    Body, Port, U, _ = runtime
+    b, p = Body(tmp_path / 'b'), Port(tmp_path / 'p')
+    try:
+        for src, corpus in zip(SOURCES, (EN_CORPUS, ZH_CORPUS)):
+            p.register(src, corpus)
+        b.init('unified_full', 'factored', wallet=4096, policy='retain')
+
+        def deliver(ticket):
+            b.dispatch(p, ticket)
+            assert b.commit(p, ticket)
+
+        seen_statuses = set()
+        for i, (cap, goal, n) in enumerate(list(schedule(35))[:16]):
+            b.grant(360)
+            p.world_cap(cap)
+            t = b.issue(SOURCES[i % 2], 8)
+            b.open_future(t, sources=SOURCES, reuse='renewal')
+            deliver(t)
+            f = b.future()
+            prog = f['program']
+            assert prog['funded'] is True
+            assert prog['refine']['status'] != 'p1_rejected_after_fee'
+            seen_statuses.add(prog['refine']['status'])
+            # Every reachable leaf in signed branches must be solvent against wallet_at_sign.
+            for _got, _prob, branch_rows in prog['branches']:
+                for _ri, _late, leaf_need in branch_rows:
+                    if leaf_need is not None:
+                        assert leaf_need <= prog['wallet_at_sign']
+            if 'verify_policy' in prog:
+                assert f['formation']['plan_need'] >= prog['need']
+            if prog['refine']['status'] == 'kept_p0':
+                assert prog['origin'] == 'P0'
+                assert prog['action'] == f['formation']['p0_action']
+            elif prog['refine']['status'] == 'adopted':
+                assert prog['origin'] == 'P1'
+                old_th, gr = (
+                    np.array(json.loads(x)) for x in b.c.execute(
+                        'SELECT theta_before, grad FROM credit WHERE ticket=?', (t,)
+                    ).fetchone()
+                )
+                ed_now = not np.array_equal(old_th, np.clip(old_th - U.P.RATE * np.clip(gr, -1, 1), -U.P.BOUND, U.P.BOUND))
+                menu = public_programs(
+                    U.P, f['rows'], F(f['wide'], 1000), b.medium()[3].shape[1],
+                    ed_now, F(f['price']), F(f['reward']), f['reserve'],
+                )
+                assert any(list(menu[idx].action()) == prog['action']
+                           for idx in prog['verify_policy']['avail_idx'])
+            if f['stage'] == 'early':
+                deliver(b.issue(*f['request']))
+            if b.reveal_future(t, goal, n) == 'late':
+                deliver(b.issue(*b.future()['request']))
+        assert 'kept_p0' in seen_statuses and 'adopted' in seen_statuses
+        reconcile_v6(b, U.P)
+    finally:
+        b.close()
+        p.c.close()
+
+
+def test_stageA_one_branch_payable_other_unaffordable_and_world_change(runtime, tmp_path):
+    """A5: (1) pull_tree excludes programs whose one branch leaf exceeds wallet;
+    (2) exogenous world_cap shift between open and early commit either legally censors
+    or triggers wallet-verified recertification without bypassing solvency.
+    """
+    Body, Port, U, _ = runtime
+    P = U.P
+    # Part 1: p8 needs only early(8)+late(0) while p16 has cap=3 branch -> early(16)+late(8) > p8.need.
+    rows = [['en_reader', 8, 1], ['en_reader', 24, 1]]
+    menu_split = public_programs(P, rows, F(1, 2), 2, False, F(1, 256), 4, P.SAFE)
+    p16 = next(x for x in menu_split if x.width == 16)
+    p8 = next(x for x in menu_split if x.width == 8)
+    assert p16.need > p8.need
+    assert any(x.need <= p8.need < p16.need for x in menu_split)
+
+    # Part 2: exogenous world_cap shift between open (cap=3) and early delivery (cap=1)
+    # makes P0 fail externally (`remaining` is None -> finishes cleanly without late).
+    b, p = Body(tmp_path / 'wc'), Port(tmp_path / 'wcp')
+    try:
+        p.register(SOURCES[0], EN_CORPUS)
+        b.init('unified_full', 'factored', wallet=1000, policy='retain')
+        p.world_cap(3)
+        t = b.issue(SOURCES[0], 8)
+        b.open_future(t, [[SOURCES[0], 24, 1]], reuse='renewal')
+        b.dispatch(p, t)
+        assert b.commit(p, t)
+        f = b.future()
+        assert f['width'] == 24
+        p.world_cap(1)
+        tk = b.issue(*f['request'])
+        b.dispatch(p, tk)
+        assert b.commit(p, tk)
+        stage = b.reveal_future(t, SOURCES[0], 24)
+        assert stage == 'done'
+        rec = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
+        assert rec['early_bytes'] == 8 and rec['complete'] is False
+        assert 'late_refused' not in rec['program']
+        reconcile_v6(b, P, init_wallet=1000)
+    finally:
+        b.close()
+        p.c.close()
+
+    # Part 3: unseen early_bytes branch (16B before EOF when branches only predicted {8, 24})
+    # triggers `recertified=True` once wallet covers `leaf_need`.
+    br, pr = Body(tmp_path / 'recert'), Port(tmp_path / 'recertp')
+    try:
+        mini = tmp_path / 'mini24.bin'
+        mini.write_bytes(EN_CORPUS.read_bytes()[:24])
+        pr.register(SOURCES[0], mini)
+        pr.set_wrap_eof(False)
+        br.init('unified_full', 'factored', wallet=1000, policy='retain')
+        pr.world_cap(3)
+        tr = br.issue(SOURCES[0], 8)
+        br.open_future(tr, [[SOURCES[0], 24, 1]], reuse='renewal')
+        br.dispatch(pr, tr)
+        assert br.commit(pr, tr)
+        fr = br.future()
+        assert fr['width'] == 24
+        tk = br.issue(*fr['request'])
+        br.dispatch(pr, tk)
+        assert br.commit(pr, tk)
+        pr.set_wrap_eof(True)
+        stage_r = br.reveal_future(tr, SOURCES[0], 24)
+        assert stage_r == 'late'
+        assert br.future()['program'].get('recertified') is True
+        tk2 = br.issue(*br.future()['request'])
+        br.dispatch(pr, tk2)
+        assert br.commit(pr, tk2)
+        rec_r = json.loads(br.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (tr,)).fetchone()[0])
+        assert rec_r['complete'] is True and rec_r['program'].get('recertified') is True
+        reconcile_v6(br, P, init_wallet=1000)
+    finally:
+        br.close()
+        pr.c.close()
+
+
+def test_stageA_signed_program_survives_crash_and_duplicate_reveal(runtime, tmp_path):
+    """A5: signed `f['program']` survives cold reopen cleanly and duplicate reveal_future is idempotent."""
+    Body, Port, U, _ = runtime
+    d = tmp_path / 'reopen'
+    d.mkdir()
+    b, p = Body(d / 'body'), Port(d / 'port')
+    try:
+        p.register(SOURCES[0], EN_CORPUS)
+        b.init('unified_full', 'factored', wallet=600, policy='retain')
+        p.world_cap(3)
+        t = b.issue(SOURCES[0], 8)
+        b.open_future(t, [[SOURCES[0], 24, 1]], reuse='renewal')
+        b.dispatch(p, t)
+        assert b.commit(p, t)
+        f_before = b.future()
+        assert 'program' in f_before and f_before['program']['funded'] is True
+        b.close()
+        b = Body(d / 'body')
+        assert b.future()['program'] == f_before['program']
+        if b.future()['stage'] == 'early':
+            tk = b.issue(*b.future()['request'])
+            b.dispatch(p, tk)
+            assert b.commit(p, tk)
+        s1 = b.reveal_future(t, SOURCES[0], 24)
+        s2 = b.reveal_future(t, SOURCES[0], 24)
+        assert s1 == s2
+        if s1 == 'late':
+            tk2 = b.issue(*b.future()['request'])
+            b.dispatch(p, tk2)
+            assert b.commit(p, tk2)
+        assert b.reveal_future(t, SOURCES[0], 24) == 'done'
+        reconcile_v6(b, U.P, init_wallet=600)
+    finally:
+        b.close()
+        p.c.close()
+

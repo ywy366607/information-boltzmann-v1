@@ -130,9 +130,55 @@ class IrreversibleBurnJournal:
                 fee INTEGER NOT NULL,
                 aborted INTEGER NOT NULL,
                 reconciled INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'final',
+                escrow INTEGER NOT NULL DEFAULT 0,
                 detail TEXT NOT NULL
             )
         """)
+        cols = {row['name'] for row in self.c.execute('PRAGMA table_info(compute_burn)').fetchall()}
+        if 'status' not in cols:
+            self.c.execute("ALTER TABLE compute_burn ADD COLUMN status TEXT NOT NULL DEFAULT 'final'")
+        if 'escrow' not in cols:
+            self.c.execute("ALTER TABLE compute_burn ADD COLUMN escrow INTEGER NOT NULL DEFAULT 0")
+
+    def authorize_burn(
+        self,
+        step_id: str,
+        step_name: str,
+        ledger_kind: str,
+        escrow: int,
+        detail: dict,
+    ):
+        """Persist pre-execution conservative burn liability before `emit_fn` runs."""
+        self.c.execute(
+            'INSERT INTO compute_burn(step_id, step_name, ledger_kind, spent_units, fee, aborted, reconciled, status, escrow, detail) '
+            "VALUES(?,?,?,0,?,1,0,'authorized',?,?)",
+            (str(step_id), str(step_name), str(ledger_kind), int(escrow), int(escrow), pack(detail)),
+        )
+
+    def finalize_burn(
+        self,
+        step_id: str,
+        step_name: str,
+        ledger_kind: str,
+        spent_units: int,
+        fee: int,
+        aborted: bool,
+        reconciled: bool,
+        escrow: int,
+        detail: dict,
+    ):
+        """Atomically update a pre-authorized burn row to its final metered fee."""
+        self.c.execute(
+            'INSERT INTO compute_burn(step_id, step_name, ledger_kind, spent_units, fee, aborted, reconciled, status, escrow, detail) '
+            "VALUES(?,?,?,?,?,?,?,'final',?,?) "
+            'ON CONFLICT(step_id) DO UPDATE SET '
+            'spent_units=excluded.spent_units, fee=excluded.fee, aborted=excluded.aborted, '
+            'reconciled=CASE WHEN compute_burn.reconciled=1 THEN 1 ELSE excluded.reconciled END, '
+            "status='final', escrow=excluded.escrow, detail=excluded.detail",
+            (str(step_id), str(step_name), str(ledger_kind), int(spent_units), int(fee),
+             int(bool(aborted)), int(bool(reconciled)), int(escrow), pack(detail)),
+        )
 
     def record_burn(
         self,
@@ -145,9 +191,10 @@ class IrreversibleBurnJournal:
         detail: dict,
     ):
         self.c.execute(
-            'INSERT OR IGNORE INTO compute_burn(step_id, step_name, ledger_kind, spent_units, fee, aborted, reconciled, detail) '
-            'VALUES(?,?,?,?,?,?,0,?)',
-            (str(step_id), str(step_name), str(ledger_kind), int(spent_units), int(fee), int(bool(aborted)), pack(detail)),
+            'INSERT OR IGNORE INTO compute_burn(step_id, step_name, ledger_kind, spent_units, fee, aborted, reconciled, status, escrow, detail) '
+            "VALUES(?,?,?,?,?,?,0,'final',?,?)",
+            (str(step_id), str(step_name), str(ledger_kind), int(spent_units), int(fee),
+             int(bool(aborted)), int(fee), pack(detail)),
         )
 
     def mark_reconciled(self, step_ids):
@@ -240,6 +287,15 @@ class UnifiedArtifactMaterial(MeteredMaterial):
         ).fetchone():
             raise ValueError('compute step already burned')
         meter = ComputeMeter(quota=escrow * int(work_units_per_cash), reserve_fallback=0)
+        pre_detail = dict(detail or {})
+        pre_detail.update(
+            step=step_name,
+            quota=meter.quota,
+            escrow=int(escrow),
+            makes_rights=int(makes_rights),
+            preauthorized=True,
+        )
+        self.burn_journal.authorize_burn(sid, step_name, ledger_kind, int(escrow), pre_detail)
         aborted = False
         unexpected = False
         result = None
@@ -253,19 +309,20 @@ class UnifiedArtifactMaterial(MeteredMaterial):
         finally:
             fee = math.ceil(meter.spent / work_units_per_cash) if meter.spent > 0 else 0
             assert fee <= escrow, (fee, escrow, meter.spent)
-            if meter.spent > 0:
-                meta_burn = dict(detail or {})
-                meta_burn.update(
-                    step=step_name,
-                    spent_units=meter.spent,
-                    quota=meter.quota,
-                    aborted=bool(aborted or unexpected),
-                    by_op=dict(meter.by_op),
-                    makes_rights=int(makes_rights),
-                )
-                self.burn_journal.record_burn(
-                    sid, step_name, ledger_kind, meter.spent, fee, bool(aborted or unexpected), meta_burn,
-                )
+            meta_burn = dict(detail or {})
+            meta_burn.update(
+                step=step_name,
+                spent_units=meter.spent,
+                quota=meter.quota,
+                escrow=int(escrow),
+                aborted=bool(aborted or unexpected),
+                by_op=dict(meter.by_op),
+                makes_rights=int(makes_rights),
+            )
+            self.burn_journal.finalize_burn(
+                sid, step_name, ledger_kind, meter.spent, fee,
+                bool(aborted or unexpected), fee == 0, int(escrow), meta_burn,
+            )
 
         if fee > 0:
             meta = dict(detail or {})
@@ -910,18 +967,29 @@ def unified_body_type(root):
             try:
                 for row in pending:
                     sid, kind = row['step_id'], row['ledger_kind']
+                    detail = json.loads(row['detail'])
+                    if row['status'] == 'authorized':
+                        # Process died before `finally`; conservatively bill full pre-authorized escrow.
+                        effective_fee = int(row['escrow'] if row['escrow'] else row['fee'])
+                        detail.update(crash_conservative=True)
+                        self.burn_journal.finalize_burn(
+                            sid, row['step_name'], kind, int(row['spent_units']), effective_fee,
+                            True, effective_fee == 0, effective_fee, detail,
+                        )
+                    else:
+                        effective_fee = int(row['fee'])
                     paid, mismatch = self.c.execute(
                         "SELECT coalesce(sum(fee),0), max(kind<>?) FROM lease "
                         "WHERE json_extract(detail,'$.step_id')=?", (kind, sid)
                     ).fetchone()
-                    if mismatch or paid > row['fee']:
+                    if mismatch or paid > effective_fee:
                         raise ValueError(('inconsistent payment', sid))
-                    due = row['fee'] - paid
+                    due = effective_fee - paid
                     debit = min(due, max(0, int(self.state()[0]['wallet']) - P.SAFE))
                     if debit:
-                        detail = json.loads(row['detail'])
-                        detail.update(step_id=sid, burn_reconciled=True)
-                        self.charge(kind, debit, detail)
+                        charge_detail = dict(detail)
+                        charge_detail.update(step_id=sid, burn_reconciled=True)
+                        self.charge(kind, debit, charge_detail)
                         total += debit
                     if debit == due:
                         settled.append(sid)
@@ -1572,6 +1640,52 @@ def unified_body_type(root):
                 raise AssertionError('formation consumed a funded continuation')
             return True
 
+        def _sign_program(self, f, p, *, origin, refine, verify_policy=None):
+            """Record the signed public conditional program contract on `f['program']`.
+
+            `f['reason']` remains a pure diagnostic tag; execution and `reveal_future`
+            rely strictly on this signed contract and live wallet solvency.
+            """
+            dim = self.medium()[3].shape[1]
+            shadow = self.medium()[0]['shadow'] is not None
+            wide_frac = Fraction(int(f.get('wide', 0)), 1000)
+            floor = int(f.get('reserve', P.SAFE))
+            work_reserve = int(f.get('formation', {}).get('work_reserve', 0))
+            wallet_at_sign = int(self.state()[0]['wallet'])
+            funded = bool(p is not None and int(p.need) + work_reserve <= wallet_at_sign)
+            branches = []
+            if p is not None:
+                marks = {}
+                for cap, p_cap in ((1, 1 - wide_frac), (3, wide_frac)):
+                    if p_cap:
+                        got = min(p.width, N_BLOCK * cap)
+                        marks[got] = marks.get(got, Fraction(0)) + p_cap
+                for got, prob in sorted(marks.items()):
+                    rows_out = []
+                    for row_i, (s, n, _w) in enumerate(f['rows']):
+                        late = remaining((s, n), p.source, got)
+                        if late is not None:
+                            lg, _ = contact_fees(P, dim, late, late, shadow=shadow)
+                            rows_out.append([row_i, int(late), floor + int(lg)])
+                        else:
+                            rows_out.append([row_i, None, None])
+                    branches.append([int(got), str(prob), rows_out])
+            prog = dict(
+                action=list(p.action()) if p is not None else ['', 0, False],
+                need=int(p.need) if p is not None else floor,
+                cut=int(f['cut']),
+                wallet_at_sign=wallet_at_sign,
+                work_reserve=work_reserve,
+                funded=funded,
+                origin=str(origin),
+                refine=dict(status=str(refine['status']), fee=int(refine['fee'])),
+                branches=branches,
+            )
+            if verify_policy is not None:
+                prog['verify_policy'] = dict(verify_policy)
+            f['program'] = prog
+            return prog
+
         def _select_renewal(self, f, q, s_after, theta, candidate, floor):
             """Unified residual continuation solver for RENEWAL_MODES."""
             rows = f['rows']
@@ -1646,15 +1760,18 @@ def unified_body_type(root):
                 f['keep'] = False
                 f['reserve'] = floor
                 f['formation'] = dict(choice='skip', room=0, hit=False, fee=0, reserve=floor,
+                                      work_reserve=0, p0_action=['', 0, False],
                                       meta='budget', reason='budget', truncated_by_budget=True)
                 f.update(stage='reveal', edit=False, early='', width=0, reason='budget',
                          need=floor, common=False, regret=None, pending={})
+                self._sign_program(f, None, origin='none', refine=dict(status='none', fee=0))
                 return
 
             wallet_now = int(self.state()[0]['wallet'])
             baseline_feasible = [p for p in menu if p.need <= wallet_now - comparison]
-            baseline_reserve = max(p.need for p in baseline_feasible)
-            free_room = wallet_now - baseline_reserve - comparison
+            p0 = max(baseline_feasible, key=lambda p: p.value({}))
+            p0_reserve = int(p0.need)
+            free_room = wallet_now - p0_reserve - comparison
 
             if free_room <= 0:
                 for o in cases:
@@ -1671,11 +1788,13 @@ def unified_body_type(root):
                 f['reserve'] = floor
                 f['affordable'] = aff_cut
                 f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=0,
-                                      reserve=baseline_reserve, meta='budget', reason='budget', truncated_by_budget=True)
+                                      work_reserve=0, p0_action=list(p0.action()),
+                                      reserve=p0_reserve, meta='budget', reason='budget', truncated_by_budget=True)
                 f.update(pending={}, estimates={}, common=True, reason='budget', regret='0',
                          edit=best.edit, need=best.need, early=best.source, width=best.width,
                          request=[best.source, best.width], stage='early' if best.width else 'reveal',
                          before=list(best.action()), initial_common=True)
+                self._sign_program(f, best, origin='P0', refine=dict(status='none', fee=0))
                 return
 
             tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, U.LEASE, unit, f['price'], f['reward'], floor)
@@ -1685,6 +1804,7 @@ def unified_body_type(root):
             ).fetchall()]
             recent_headroom = (sum(grant_rows) // len(grant_rows) - max(p.need for p in menu)) if grant_rows else None
             escrow = min(free_room, 24)
+            wallet_post_bound = wallet_now - escrow
             settled_samples = list(f.get('settled_postuse', []))
             explore_spent = int(f.get('explore_spent', 0))
             censor_streaks = dict(f.get('censor_streaks', {}))
@@ -1692,7 +1812,7 @@ def unified_body_type(root):
 
             def _run_solver(meter):
                 return solve_renewal_cut(
-                    P, dim, shadow, tariff, menu, wallet_now, floor, comparison, price, reward, unit,
+                    P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
                     f['proposal'], f['direction'], editable, rows, wide,
                     f.get('prior_model'), f.get('goals'), f['cut'],
                     cases, active_method_org, active_surv_certs,
@@ -1701,33 +1821,57 @@ def unified_body_type(root):
                     recent_grant_headroom=recent_headroom, meter=meter,
                 )
 
-            ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, baseline_reserve + comparison, escrow, {})
+            ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
                 for o in cases:
                     self.material.release('continuation', o.key)
                     f['released'].append(o.origin)
                 self.material.release('continuation', 'future:renewal_method')
-                best = max(baseline_feasible, key=lambda p: p.value({}))
+                best = p0
                 w_after = int(self.state()[0]['wallet'])
                 f['keep'] = False
                 f['reserve'] = floor
                 f['affordable'] = w_after
                 f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=plan_cost,
-                                      reserve=baseline_reserve, meta='budget_meter', reason='budget_meter', truncated_by_budget=True)
+                                      work_reserve=0, p0_action=list(p0.action()),
+                                      reserve=p0_reserve, meta='budget_meter', reason='budget_meter', truncated_by_budget=True)
                 f.update(pending={}, estimates={}, common=True, reason='budget', regret='0',
                          edit=best.edit, need=best.need, early=best.source, width=best.width,
                          request=[best.source, best.width], stage='early' if best.width else 'reveal',
-                         before=list(best.action()), initial_common=True)
+                         before=list(p0.action()), initial_common=True)
+                self._sign_program(f, best, origin='P0', refine=dict(status='exhausted', fee=int(plan_cost)))
                 return
 
-            # Settle method witness rule charges (`rent` and/or `birth`) inside post-plan wallet.
-            m_res = plan['method']
             w_post = int(self.state()[0]['wallet'])
-            m_rent = int(bool(m_res['rent'] and active_method_org is not None and w_post - baseline_reserve >= 1))
-            m_birth = int(bool(m_res['birth'] and (w_post - baseline_reserve >= m_rent + 1)))
+            if int(plan['plan_need']) > w_post:
+                for o in cases:
+                    self.material.release('continuation', o.key)
+                    f['released'].append(o.origin)
+                self.material.release('continuation', 'future:renewal_method')
+                best = p0
+                f['keep'] = False
+                f['reserve'] = floor
+                f['affordable'] = w_post
+                f['formation'] = dict(choice='skip', room=free_room, hit=False, fee=plan_cost,
+                                      work_reserve=0, p0_action=list(p0.action()),
+                                      plan_need=int(plan['plan_need']),
+                                      reserve=p0_reserve, meta=plan['method']['action'],
+                                      reason='p1_rejected_after_fee', truncated_by_budget=True)
+                f.update(pending={}, estimates={}, common=True,
+                         reason='renewal' if use_method else 'renewal_direct', regret='0',
+                         edit=best.edit, need=best.need, early=best.source, width=best.width,
+                         request=[best.source, best.width], stage='early' if best.width else 'reveal',
+                         before=list(p0.action()), initial_common=True)
+                self._sign_program(f, best, origin='P0', refine=dict(status='p1_rejected_after_fee', fee=int(plan_cost)))
+                return
+
+            # Settle method witness rule charges (`rent` and/or `birth`) directly from certified plan.
+            m_res = plan['method']
+            m_rent = int(bool(m_res['rent'] and active_method_org is not None))
+            m_birth = int(bool(m_res['birth'] and m_res['new_payload'] is not None))
             if m_rent + m_birth:
                 self.charge('future-rule', m_rent + m_birth, dict(ticket=f['seed'], rent=m_rent, birth=m_birth))
-            if m_birth and m_res['new_payload'] is not None:
+            if m_birth:
                 self.material.publish(Organization(
                     'continuation', 'future:renewal_method', RENEWAL_MODEL,
                     {'role': {'eq': 'renewal_method'}}, 0, P.SAFE, m_res['new_payload'], f['seed'], f['cut'],
@@ -1735,40 +1879,14 @@ def unified_body_type(root):
             elif m_res['keep_org'] is None:
                 self.material.release('continuation', 'future:renewal_method')
 
-            # Enforce strict cash solvency after metered planning fee.
+            # Commit exact certified organization set, form choice, and rents without post-solve squeezing.
             kept_orgs = list(plan['kept_orgs'])
             released_orgs = list(plan['released_orgs'])
-            chosen_p = plan['chosen_program']
             form_choice = plan['form_choice']
-            work_reserve = int(plan['work_reserve'])
             ver_sources = set(plan['verify_sources'])
-
-            def _ver_cost(orgs_lst):
-                cur_sc = {o.payload['source']: o for o in orgs_lst
-                          if o.domain['proposal']['eq'] == f['proposal'] and o.domain['direction']['eq'] == f['direction']}
-                return sum(replay_fee(cur_sc[s].payload, unit) + comparison
-                           for s in ver_sources if s in cur_sc and 'scores' not in cur_sc[s].payload)
-
-            w_now = int(self.state()[0]['wallet'])
-            while kept_orgs and chosen_p.need + len(kept_orgs) + int(form_choice != 'skip') + work_reserve + _ver_cost(kept_orgs) > w_now:
-                # Drop lowest-priority non-current orgs first, then current orgs if still tight.
-                non_cur_idx = next(
-                    (idx for idx, o in enumerate(kept_orgs)
-                     if o.domain['proposal']['eq'] != f['proposal'] or o.domain['direction']['eq'] != f['direction']),
-                    len(kept_orgs) - 1,
-                )
-                released_orgs.append(kept_orgs.pop(non_cur_idx))
-            if chosen_p.need + len(kept_orgs) + int(form_choice != 'skip') + work_reserve + _ver_cost(kept_orgs) > w_now:
-                if form_choice == 'now':
-                    form_choice = 'later'
-                    work_reserve = 0
-                if chosen_p.need + len(kept_orgs) + int(form_choice != 'skip') > w_now:
-                    form_choice = 'skip'
-                    work_reserve = 0
-                if chosen_p.need + len(kept_orgs) > w_now:
-                    ver_sources.clear()
-                    while kept_orgs and chosen_p.need + len(kept_orgs) > w_now:
-                        released_orgs.append(kept_orgs.pop())
+            avail_exec = [menu[i] for i in plan['avail_idx']]
+            work_by_idx = dict(plan['work_by_idx'])
+            max_exec_need = max(int(p.need) + int(work_by_idx[str(menu.index(p))]) for p in avail_exec)
 
             for o in released_orgs:
                 self.material.release('continuation', o.key)
@@ -1785,17 +1903,23 @@ def unified_body_type(root):
                 o.payload['source']: o for o in kept_orgs
                 if o.domain['proposal']['eq'] == f['proposal'] and o.domain['direction']['eq'] == f['direction']
             }
-            for src_v in sorted(ver_sources):
-                o = orgs_cur_kept.get(src_v)
-                if o is None or 'scores' in o.payload:
-                    continue
+            verify_skipped = 0
+            pending_ver = [
+                s for s in sorted(ver_sources)
+                if s in orgs_cur_kept and 'scores' not in orgs_cur_kept[s].payload
+            ]
+            for v_pos, src_v in enumerate(pending_ver):
+                o = orgs_cur_kept[src_v]
                 fee = replay_fee(o.payload, unit)
-                need_tail = max(chosen_p.need, baseline_reserve) + work_reserve
+                rem_ver = sum(replay_fee(orgs_cur_kept[s2].payload, unit) for s2 in pending_ver[v_pos + 1:])
+                need_tail = max_exec_need + rem_ver
                 if int(self.state()[0]['wallet']) - fee < need_tail:
+                    verify_skipped += 1
                     continue
                 ok_v, curve, _, debit = pay('verify_use', lambda m, obj=o: self._use_replay(obj, m),
                                             need_tail, fee, dict(origin=o.origin))
                 if not ok_v or debit != fee:
+                    verify_skipped += 1
                     continue
                 indexes = [i for i, (s, n, _) in enumerate(rows) if s == src_v and n <= o.payload['span']]
                 f['checked'].append([o.origin, indexes, fee, curve[0], math.fsum(curve)])
@@ -1838,27 +1962,21 @@ def unified_body_type(root):
                         kept_after_revoke.append(o)
                 kept_orgs = kept_after_revoke
 
-            w_final = int(self.state()[0]['wallet']) - work_reserve
-            feas_final = [p for p in menu if p.need <= w_final]
-            if not feas_final:
-                form_choice = 'skip'
-                work_reserve = 0
-                w_final = int(self.state()[0]['wallet'])
-                feas_final = [p for p in menu if p.need <= w_final]
-            if form_choice != 'skip':
-                cand_f = [p for p in feas_final if p.suffixes]
-                if not cand_f:
-                    form_choice = 'skip'
-                    work_reserve = 0
-                    cand_f = feas_final
-            else:
-                cand_f = feas_final
-            best = max(cand_f, key=lambda p: p.value(known))
-            p0_final = max(feas_final, key=lambda p: p.value({}))
+            # Public branch choice within the certified program menu `avail_exec` (no post-solve re-squeezing).
+            best = max(avail_exec, key=lambda p: p.value(known))
+            best_idx = menu.index(best)
+            work_reserve = int(work_by_idx[str(best_idx)])
+            assert best.need + work_reserve <= int(self.state()[0]['wallet'])
+            is_p0_exec = (
+                best.action() == p0.action() and not kept_orgs
+                and form_choice == 'skip' and m_rent == 0 and m_birth == 0
+            )
+            prog_origin = 'P0' if is_p0_exec else 'P1'
+            refine_status = 'kept_p0' if is_p0_exec else 'adopted'
 
             f['keep'] = editable and (form_choice != 'skip')
             f['reserve'] = floor
-            f['affordable'] = w_final
+            f['affordable'] = int(self.state()[0]['wallet']) - work_reserve
             f['settled_postuse'] = settled_samples
             f['censor_streaks'] = censor_streaks
             f['surv_certs'] = plan['new_surv_certs']
@@ -1868,7 +1986,11 @@ def unified_body_type(root):
                 choice=form_choice,
                 room=free_room,
                 fee=plan_cost,
-                reserve=baseline_reserve,
+                reserve=p0_reserve,
+                p0_action=list(p0.action()),
+                plan_need=int(plan['plan_need']),
+                verify_skipped=verify_skipped,
+                predicted_action=list(plan['predicted_program'].action()),
                 rule_rent=m_rent,
                 rule_birth=m_birth,
                 work_reserve=work_reserve,
@@ -1910,8 +2032,16 @@ def unified_body_type(root):
                 width=best.width,
                 request=[best.source, best.width],
                 stage='early' if best.width else 'reveal',
-                before=list(p0_final.action()),
+                before=list(p0.action()),
                 initial_common=True,
+            )
+            self._sign_program(
+                f, best, origin=prog_origin, refine=dict(status=refine_status, fee=int(plan_cost)),
+                verify_policy=dict(
+                    avail_idx=list(plan['avail_idx']),
+                    work_by_idx=dict(work_by_idx),
+                    branch_actions=list(plan['branch_actions']),
+                ),
             )
 
         def _select_future(self, f, q, s_after, theta, candidate, floor):
@@ -2032,6 +2162,7 @@ def unified_body_type(root):
             if not ok:
                 f.update(stage='reveal', edit=False, early='', width=0, reason='budget',
                          need=floor, common=False, regret=None)
+                self._sign_program(f, None, origin='none', refine=dict(status='none', fee=0))
                 return
             feasible_cutoff = self.state()[0]['wallet']
             while True:
@@ -2103,6 +2234,8 @@ def unified_body_type(root):
                      reason=reason, regret=str(regret), edit=best.edit, need=best.need,
                      early=best.source, width=best.width,
                      request=[best.source, best.width], stage='early' if best.width else 'reveal')
+            refine_fee = int(f.get('renewal_fee', 0)) + int(f.get('formation', {}).get('fee', 0))
+            self._sign_program(f, best, origin='P0', refine=dict(status='complete', fee=refine_fee))
 
         def _finish_future(self, f, current=None):
             src, n = f['goal']
@@ -2189,7 +2322,34 @@ def unified_body_type(root):
                         raise ValueError('use not yet public or outside announced support')
                     f['goal'] = [source, length]
                     late = remaining(f['goal'], f['early'], f['early_bytes'])
-                    if late and f['reason'] != 'budget':
+                    prog = f.get('program')
+                    if prog is None:
+                        allow_late = bool(late and f['reason'] != 'budget')
+                    elif not late:
+                        allow_late = False
+                    else:
+                        dim = self.medium()[3].shape[1]
+                        shadow = self.medium()[0]['shadow'] is not None
+                        leaf_guard, _ = contact_fees(P, dim, late, late, shadow=shadow)
+                        leaf_need = int(f['reserve']) + int(leaf_guard)
+                        wallet_now = int(self.state()[0]['wallet'])
+                        if not prog.get('funded'):
+                            prog['late_refused'] = 'unfunded'
+                            allow_late = False
+                        elif wallet_now < leaf_need:
+                            prog['late_refused'] = 'wallet_below_leaf_need'
+                            allow_late = False
+                        else:
+                            allow_late = True
+                            branch_row = next((b for b in prog.get('branches', ()) if b[0] == f['early_bytes']), None)
+                            goal_idx = next((idx for idx, r in enumerate(f['rows']) if r[:2] == [source, length]), None)
+                            in_branch = (
+                                branch_row is not None and goal_idx is not None
+                                and any(item[0] == goal_idx and item[1] == late for item in branch_row[2])
+                            )
+                            if not in_branch:
+                                prog['recertified'] = True
+                    if allow_late:
                         f.update(stage='late', request=[source, late])
                         self._publish_future(f)
                     else:

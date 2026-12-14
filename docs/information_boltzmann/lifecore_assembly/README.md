@@ -602,6 +602,13 @@ D^{\mathrm{fixed}}=\mathbb E\!\left[\Delta G_{[0,\tau)}+V_{h-\tau}(z_\tau^+)-V_{
 | LC16、18、19 | 实际接入/历史解法→保持 | 留出与三世界适应实测；`w0=476` + 3 次自然紧预算踏脚石；严格有界冷探索、零 Oracle 泄漏 | 报告 `25c2d0be6454`、`stepping_stone_lesion` | `sparse_return` `+0.0251 > cover -0.0790`；7/7 哈希全匹配 | 解决固定 `price=1/256` 下自催化相对 `never` 净负账 | `never` 全面领先 `score`；仅在特定紧步与 `sparse` 胜过 `cover` |
 | LC21、22、24 | 待闭合→保持 | 预注册未见 UTF-8 双语留出切片（`5,021B/9,484B`）与 8 份 Lean（`LifecoreFutureUse` 18 定理）+ 123 项单测闭合 | 3 份 JSON、全 8 Lean `-DwarningAsError=true`、123 pytest | 123 项全过，零 `sorryAx`，历史 JSON 逐字节保留 | 脱离外部固定时钟进入自主语言生活与长期净回本 | 人工改价/配额凑正净值；抹除 `never` 负对照 |
 
+### Stage A：已获支付保障的后续在付费精化中存活（2026-12-14）
+
+依据 [RENEWAL_REVIEW_20261214.md](RENEWAL_REVIEW_20261214.md) 先行完成 Stage A（详情见 [CONTINUATION_STAGE_A_20261214.md](CONTINUATION_STAGE_A_20261214.md) 与报告 [lifecore_continuation_stage_a_20261214.json](../../../results/published/lifecore_continuation_stage_a_20261214.json) `39b1be76697b`）：
+- **共同签约程序与真实门控（A1–A3）**：`_sign_program` 为 `_select_renewal` 与 `_select_future` 全部出口签发 `f['program']`；`reveal_future` 以 `prog['funded']` 与现时 `wallet >= leaf_need` 取代 `f['reason'] != 'budget'`；`_select_renewal` 改为仅保护 `p0_reserve`、`solve_renewal_cut` 在扣费下界 `wallet_post_bound = wallet_now - escrow` 下求解且强制评估 `prefix=0`，执行期取消删减挤压循环与 `cand_f` 重选，直接运行 `avail_exec` 公开分支。
+- **不可逆燃费事前授权（A4）**：`IrreversibleBurnJournal` 新增 `status/escrow`（幂等迁库），`authorize_burn` 于 `emit_fn` 前登记托管负债、`reconcile_unsettled_burns` 在中断重开后按 `escrow` 保守结算并支持余额不足延后清偿（`test_stageA_a4_burn_preauth_partial_and_failed_org` 子进程 `os._exit(92)` + `wallet=P.SAFE+2` 验证）。
+- **验证与诚实边界（A5）**：`never` / `cover` 开发紧预算 `6/6` 逐字段全同；18 条紧预算流全部守住 `6/6` 原义务（`late_refused_wallet=0`、`p1_rejected_after_fee=0`），开发紧 `renewal` `85/230.53 -> 92/258.46`（`budget_stop: 11 -> 3`），留出紧 `renewal` `90/250.55 -> 93/263.30`（`budget_stop: 9 -> 0`），开发常规 `renewal_direct` `102 -> 103`；同时保持 `never` 总分领先（`268.46` / `290.95`）与 Stage B/C 联合求解/证书留待下一阶段。[LifecoreFutureUse.lean](../../../lean/CGBAxioms/reviews/LifecoreFutureUse.lean) 增至 **22 条**零 `sorryAx`（全 8 份 `-DwarningAsError=true` 通过），全部 canonical 回归与 `test_v_gob_*.py` **130 项通过**。
+
 ## 复验入口
 
 在仓库根执行。固定 Git 对象缺失时先取回对应研究分支。脚本只读归档并在临时目录执行，输出要求新文件。需要 Python、NumPy、PyTorch、`sympy` 和原实验用的本地 V 线归档。

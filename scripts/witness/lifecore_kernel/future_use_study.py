@@ -19,7 +19,7 @@ import numpy as np
 from .phase6_cumulative_study import EN_CORPUS, ZH_CORPUS, ROOT, unpack, reconcile_v6, unified_body_type
 from .future_use import (
     case_score, distribution, enumerate_public_renewal_dp, public_programs,
-    score_curve, scope_residual_value, signed_score,
+    remaining, score_curve, scope_residual_value, signed_score,
 )
 from .metered_material import HAZARD, N_BLOCK, WORK_UNITS_PER_CASH
 from .strict_budget_partition import ComputeMeter
@@ -169,6 +169,8 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             worst = 0.
             gain = 0.
             occupancy = Counter()
+            prog_counts = Counter()
+            refine_status_counts = Counter()
             growth = []
             released = set()
             origin_uses = {}
@@ -237,6 +239,31 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
                     deliver(b.issue(*b.future()['request']))
                 record = json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?', (t,)).fetchone()[0])
                 assert b.future() is None
+                prog_rec = record.get('program')
+                if prog_rec is not None:
+                    prog_counts['funded'] += int(bool(prog_rec.get('funded')))
+                    prog_counts['unfunded'] += int(not prog_rec.get('funded'))
+                    r_stat = prog_rec.get('refine', {}).get('status', 'none')
+                    refine_status_counts[r_stat] += 1
+                    if r_stat == 'p1_rejected_after_fee':
+                        prog_counts['p1_rejected_after_fee'] += 1
+                    if prog_rec.get('recertified'):
+                        prog_counts['recertified'] += 1
+                    lr = prog_rec.get('late_refused')
+                    if lr == 'unfunded':
+                        prog_counts['late_refused_unfunded'] += 1
+                    elif lr == 'wallet_below_leaf_need':
+                        prog_counts['late_refused_wallet'] += 1
+                    late_needed = remaining(record['goal'], record['early'], record['early_bytes'])
+                    if (
+                        record.get('complete')
+                        and late_needed is not None and late_needed > 0
+                        and r_stat in ('none', 'exhausted')
+                        and record.get('reason') == 'budget'
+                    ):
+                        prog_counts['late_after_exhausted'] += 1
+                if 'formation' in record and record['formation'].get('verify_skipped'):
+                    prog_counts['verify_skipped'] += int(record['formation']['verify_skipped'])
                 curve, err = cold_curve(b, P, record, state, [old, other])
                 if 'formation' in record:
                     trace = record['formation']
@@ -322,6 +349,7 @@ def run(runtime, seed, mode, *, fixed=False, price='1/256', wallet=None, grant=3
             stream = [list(row) for row in b.c.execute(
                 'SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq')]
             return dict(mode=mode, seed=seed, fixed=fixed, price=price, counts=dict(counts),
+                        program_audit=dict(refine_status=dict(refine_status_counts), **prog_counts),
                         growth=growth,
                         cost=fin['cost'], costs=fin['costs'], grants=fin['grants'], balance=fin['wallet'],
                         minimum=fin['minimum'], delivered=len(stream), max_factual_error=worst,
@@ -822,6 +850,132 @@ def _run_heldout_suite(runtime):
     )
 
 
+def _aggregate_stage_a(runs_list):
+    by_mode = {}
+    for mode in sorted({r['mode'] for r in runs_list}):
+        grp = [r for r in runs_list if r['mode'] == mode]
+        c = Counter()
+        pa = Counter()
+        rs = Counter()
+        rent = 0
+        for r in grp:
+            c.update(r['counts'])
+            audit_r = r.get('program_audit', {})
+            rs.update(audit_r.get('refine_status', {}))
+            for k, v in audit_r.items():
+                if k != 'refine_status':
+                    pa[k] += int(v)
+            rent += int(r['costs'].get('future-rent', 0))
+        by_mode[mode] = dict(
+            completed=int(c['completed']),
+            original_duties=int(c['original_duties']),
+            cost=int(sum(r['cost'] for r in grp)),
+            realized_score=round(sum(r['realized_score'] for r in grp), 5),
+            decision_gain=round(sum(r['decision_gain'] for r in grp), 5),
+            future_rent=rent,
+            budget_stop=int(c['budget_stop']),
+            multi_use_origins=int(c['multi_use_origins']),
+            program_audit=dict(refine_status=dict(rs), **pa),
+        )
+    return by_mode
+
+
+def _run_stage_a_suite(runtime):
+    """Run Stage A continuation preservation regression + 44c14f59/Astra parity audit."""
+    old_tight = json.loads((ROOT / 'results/published/lifecore_renewal_tight_20261214.json').read_text(encoding='utf-8'))
+    old_std = json.loads((ROOT / 'results/published/lifecore_renewal_20261214.json').read_text(encoding='utf-8'))
+    old_ho = json.loads((ROOT / 'results/published/lifecore_renewal_heldout_20261214.json').read_text(encoding='utf-8'))
+
+    # 1. Strict non-renewal parity check (`never`, `cover` dev tight vs 44c14f59).
+    parity_rows = []
+    old_tight_idx = {(r['seed'], r['mode']): r for r in old_tight['runs']}
+    for seed in (35, 135, 235):
+        for mode in ('never', 'cover'):
+            r_new = run(runtime, seed, mode, wallet=430, grant=190)
+            r_old = old_tight_idx[(seed, mode)]
+            for fld in ('counts', 'cost', 'realized_score', 'actions', 'stream', 'decision_gain'):
+                assert r_new[fld] == r_old[fld], (seed, mode, fld)
+            parity_rows.append(dict(
+                seed=seed, mode=mode, completed=r_new['counts']['completed'],
+                cost=r_new['cost'], realized_score=r_new['realized_score'], identical=True,
+            ))
+
+    modes_3 = ('renewal', 'renewal_once', 'renewal_direct')
+    dev_tight, heldout_tight, dev_std = [], [], []
+    for seed in (35, 135, 235):
+        for mode in modes_3:
+            rs = run(runtime, seed, mode, wallet=None, grant=360)
+            dev_std.append(rs)
+            rt = run(runtime, seed, mode, wallet=430, grant=190)
+            assert rt['counts']['original_duties'] == 6, (seed, mode, rt['counts'])
+            dev_tight.append(rt)
+            print('stageA dev', seed, mode, 'std_comp=', rs['counts']['completed'],
+                  'tight_comp=', rt['counts']['completed'], 'score=', round(rt['realized_score'], 2), flush=True)
+
+    with TemporaryDirectory() as slice_dir:
+        sdir = Path(slice_dir)
+        sliced_paths = []
+        for src in SOURCES:
+            spec = HELDOUT_SLICES[src]
+            raw = (ROOT / spec['path']).read_bytes()
+            seg = raw[spec['start']:spec['end']]
+            assert sha256(seg).hexdigest() == spec['sha256']
+            out_p = sdir / f'{src}_heldout.bin'
+            out_p.write_bytes(seg)
+            sliced_paths.append(out_p)
+        for seed in HELDOUT_SEEDS:
+            for mode in modes_3:
+                rh = run(runtime, seed, mode, wallet=430, grant=190, corpus_paths=tuple(sliced_paths))
+                assert rh['counts']['original_duties'] == 6, (seed, mode, rh['counts'])
+                heldout_tight.append(rh)
+                print('stageA heldout_tight', seed, mode, 'comp=', rh['counts']['completed'],
+                      'score=', round(rh['realized_score'], 2), flush=True)
+
+    all_stage_a = dev_std + dev_tight + heldout_tight
+    total_refused_wallet = sum(r['program_audit'].get('late_refused_wallet', 0) for r in all_stage_a)
+    total_rejected_after_fee = sum(r['program_audit'].get('p1_rejected_after_fee', 0) for r in all_stage_a)
+    assert total_refused_wallet == 0, total_refused_wallet
+    assert total_rejected_after_fee == 0, total_rejected_after_fee
+
+    astra_ref = dict(
+        dev_tight=dict(
+            renewal=dict(completed=91, realized_score=254.52),
+            renewal_once=dict(completed=91, realized_score=254.96),
+            renewal_direct=dict(completed=90, realized_score=250.59),
+        ),
+        heldout_tight=dict(
+            renewal=dict(completed=93, realized_score=263.30),
+            renewal_once=dict(completed=94, realized_score=266.67),
+            renewal_direct=dict(completed=93, realized_score=262.65),
+        ),
+    )
+    baseline_44c14f59 = dict(
+        dev_tight=_aggregate_stage_a([r for r in old_tight['runs'] if r['mode'] in modes_3]),
+        heldout_tight=_aggregate_stage_a([r for r in old_ho['heldout_tight_runs'] if r['mode'] in modes_3]),
+        dev_standard=_aggregate_stage_a([r for r in old_std['runs'] if r['mode'] in modes_3]),
+    )
+    return dict(
+        nonrenewal_tight_parity=parity_rows,
+        invariants=dict(
+            late_refused_wallet=total_refused_wallet,
+            p1_rejected_after_fee=total_rejected_after_fee,
+            all_tight_original_duties_6=True,
+        ),
+        summary=dict(
+            stage_a=dict(
+                dev_tight=_aggregate_stage_a(dev_tight),
+                heldout_tight=_aggregate_stage_a(heldout_tight),
+                dev_standard=_aggregate_stage_a(dev_std),
+            ),
+            baseline_44c14f59=baseline_44c14f59,
+            astra_isolated_reference=astra_ref,
+        ),
+        dev_tight_runs=dev_tight,
+        heldout_tight_runs=heldout_tight,
+        dev_standard_runs=dev_std,
+    )
+
+
 def main():
     cli = argparse.ArgumentParser()
     cli.add_argument('output', type=Path)
@@ -834,6 +988,7 @@ def main():
     group.add_argument('--coverage',action='store_true',help='common coverage witness vs answer-region formation')
     group.add_argument('--renewal',action='store_true',help='unified residual continuation renewal 7-arm benchmark')
     group.add_argument('--renewal-heldout',action='store_true',help='frozen held-out corpus & world-regime adaptation benchmark')
+    group.add_argument('--continuation-stage-a',action='store_true',help='Stage A funded continuation regression & Astra parity audit')
     args = cli.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -845,7 +1000,20 @@ def main():
                  Path(__file__).with_name('future_use.py'), EN_CORPUS, ZH_CORPUS,
                  Path(__file__).with_name('metered_material.py'),
                  Path(__file__).with_name('generative_closure.py')]
+        if args.continuation_stage_a:
+            files.extend([
+                ROOT / 'tests/test_lifecore_future_use.py',
+                ROOT / 'lean/CGBAxioms/reviews/LifecoreFutureUse.lean',
+            ])
         file_hashes = {str(p.relative_to(ROOT).as_posix()): sha256(p.read_bytes()).hexdigest() for p in files}
+        if args.continuation_stage_a:
+            stage_a = _run_stage_a_suite(runtime)
+            result = dict(
+                contract='Stage A funded continuation survives paid refinement (18 tight + 9 standard)',
+                caps=[3, 1, 3], block=8, reward=4, priors=PRIORS, files=file_hashes, **stage_a,
+            )
+            args.output.write_text(json.dumps(result, allow_nan=False, separators=(',', ':')) + '\n', encoding='utf-8')
+            return
         if args.renewal_heldout:
             held = _run_heldout_suite(runtime)
             result = dict(

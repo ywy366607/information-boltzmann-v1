@@ -1086,9 +1086,11 @@ def solve_renewal_cut(
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
-    Co-optimizes existing organization retention/release/verification across ALL scopes,
-    current-proposal contact/edit action, new organization birth form (`skip`/`later`/`now`),
-    and method witness condensation under ONE shared finite-horizon Bellman value.
+    Stage A contract: `wallet` is the guaranteed post-solver-fee cash lower bound
+    (`wallet_now - escrow` when invoked from `_select_renewal`), `other_prefixes`
+    always retains `0` (P0 baseline candidate), and every returned plan includes the
+    full public conditional branch policy (`avail_idx`, `work_by_idx`, `branch_actions`)
+    together with worst-case post-solve cash demand `plan_need <= wallet`.
     """
     price = F(price)
     reward = F(reward)
@@ -1113,6 +1115,11 @@ def solve_renewal_cut(
     budget_clocks = max(0, min(int(horizon), int(wallet) - int(min_need)))
 
     feasible_base = [p for p in menu if p.need <= wallet - comparison]
+    p0_base = (
+        max(feasible_base, key=lambda p: p.value({}))
+        if feasible_base
+        else min(menu, key=lambda p: p.need)
+    )
     meter.spend(len(menu), 'contract_score_vectors')
     dp_memo = {}
     method_res = _eval_method_witness(
@@ -1252,11 +1259,14 @@ def solve_renewal_cut(
     # Consider keeping all positive others vs prefix slices down to 0 so tight budgets drop least-surplus others cleanly.
     other_prefixes = [len(positive_others)]
     if len(positive_others) > 0:
-        # Test dropping lowest-surplus others whenever current menu has higher-need options blocked by rent.
+        # Test dropping lowest-surplus others whenever current menu has higher-need options blocked by rent,
+        # and ALWAYS include prefix 0 so the zero-organization P0 baseline candidate is evaluated.
         max_menu_need = max(p.need for p in menu)
         other_rent_total = sum(len(d['kept']) for d in positive_others)
         if avail_after_method - other_rent_total < max_menu_need:
             other_prefixes = list(range(len(positive_others), -1, -1))
+        elif 0 not in other_prefixes:
+            other_prefixes.append(0)
 
     p_match0 = _scope_prob(current_proposal, current_direction)
     total_w = sum(r[2] for r in rows)
@@ -1418,32 +1428,47 @@ def solve_renewal_cut(
                             pruned_forms += 1
                             continue
 
-                    # Evaluate expected continuation value across `ver_branches`.
-                    # Note: each branch fixes `p_br = max(feas_act, key=lambda p: p.value(kn_br))`
-                    # so current action optimality matches `p.value(known)` strictly!
+                    if form_mode == 'skip':
+                        avail_p = [p for p in feas_act if p.need <= room_final]
+                    elif form_mode == 'now':
+                        avail_p = [
+                            p for p in feas_act if p.suffixes and p.need + est_now_work(p) <= room_final
+                        ]
+                    else:
+                        avail_p = [p for p in feas_act if p.need <= room_final and p.suffixes]
+                    if not avail_p:
+                        continue
+
+                    # Stage B: greedy per-branch `p_br` and additive `new_tail_val + surv_tail_val`
+                    # remain untouched in Stage A and will be unified under joint Bellman in Stage B.
+                    avail_idx = [menu.index(p) for p in avail_p]
+                    work_by_idx = {
+                        str(menu.index(p)): (int(est_now_work(p)) if form_mode == 'now' else 0)
+                        for p in avail_p
+                    }
+                    plan_ver_cash = sum(int(x[2]) for x in ver_tuple)
+                    max_action_plus_work = max(
+                        int(p.need) + (int(est_now_work(p)) if form_mode == 'now' else 0)
+                        for p in avail_p
+                    )
+                    plan_need = int(
+                        method_cash + other_rent + cur_rent + form_rent + plan_ver_cash + max_action_plus_work
+                    )
                     branch_q_sum = F(0)
                     branch_irrev_sum = F(0)
+                    branch_actions = []
                     rep_p_br = None
                     rep_reason = form_mode
-                    valid_form = True
                     for prob_x, kn_br, cal_br, st_br in ver_branches:
-                        if form_mode == 'skip':
-                            avail_p = [p for p in feas_act if p.need <= room_final]
-                        else:
-                            avail_p = [
-                                p for p in feas_act if p.suffixes and p.need + est_now_work(p) <= room_final
-                            ] if form_mode == 'now' else [p for p in feas_act if p.need <= room_final and p.suffixes]
-                        if not avail_p:
-                            valid_form = False
-                            break
                         p_br = max(avail_p, key=lambda p: p.value(kn_br))
+                        branch_actions.append([str(prob_x), list(p_br.action()), int(menu.index(p_br))])
                         if rep_p_br is None:
                             rep_p_br = p_br
                         # Current-step net cash payoff relative to (other={}, cur={}, form=skip).
                         p0_ref = max(avail_p, key=lambda p: p.value({})) if form_mode == 'skip' else p0_sub
                         # True immediate value is relative to unconstrained empty baseline `max(feas_base, p.value({}))`
-                        p0_base = max(feasible_base, key=lambda p: p.value({})) if feasible_base else p_br
-                        imm_br = (p_br.value(cal_br) - p0_base.value(cal_br)) / price - F(cur_rent + ver_fee + form_rent)
+                        p0_base_val = p0_base if feasible_base else p_br
+                        imm_br = (p_br.value(cal_br) - p0_base_val.value(cal_br)) / price - F(cur_rent + ver_fee + form_rent)
                         irrev_br = F(method_cash + other_rent + cur_rent + ver_fee + form_rent)
 
                         # Post-reveal continuation for surviving `st_br` + any new birth on completion!
@@ -1493,7 +1518,7 @@ def solve_renewal_cut(
                         branch_q_sum += prob_x * (imm_br + future_br)
                         branch_irrev_sum += prob_x * irrev_br
 
-                    if not valid_form or rep_p_br is None:
+                    if rep_p_br is None:
                         continue
 
                     total_q = other_surplus_sum + branch_q_sum
@@ -1527,15 +1552,49 @@ def solve_renewal_cut(
                             kept_cur_sources=[e[0] for e in sub_cur],
                             verify_sources=[x[0] for x in ver_tuple],
                             form_choice=form_mode,
-                            work_reserve=est_now_work(rep_p_br) if form_mode == 'now' else 0,
+                            work_reserve=work_by_idx[str(menu_idx)],
+                            avail_idx=avail_idx,
+                            work_by_idx=work_by_idx,
+                            branch_actions=branch_actions,
+                            plan_need=plan_need,
                             affordable_cutoff=room_final,
                             chosen_program=rep_p_br,
+                            predicted_program=rep_p_br,
                             explore=explore_used,
                             pruned_forms=pruned_forms,
                             reason=rep_reason,
                         )
 
-    assert best_plan is not None, 'renewal solver must find at least one baseline feasible choice'
+    if best_plan is None:
+        # Fallback to funded baseline P0 without keeping method/use orgs when method outlay leaves zero room.
+        p0_idx = menu.index(p0_base)
+        method_res = dict(
+            action='budget_fallback', keep_org=None, new_payload=None, verified=None,
+            rent=0, birth=0, cash_outlay=0, res_value=F(0),
+        )
+        best_plan = dict(
+            rank=(F(0), F(0), -p0_idx, 0),
+            total_value='0',
+            current_value='0',
+            other_surplus='0',
+            irrev_cash='0',
+            kept_others=[],
+            dropped_others=[],
+            kept_cur_sources=[],
+            verify_sources=[],
+            form_choice='skip',
+            work_reserve=0,
+            avail_idx=[p0_idx],
+            work_by_idx={str(p0_idx): 0},
+            branch_actions=[['1', list(p0_base.action()), p0_idx]],
+            plan_need=int(p0_base.need),
+            affordable_cutoff=max(0, int(wallet - comparison)),
+            chosen_program=p0_base,
+            predicted_program=p0_base,
+            explore=None,
+            pruned_forms=pruned_forms,
+            reason='no_candidate',
+        )
     # Collect complete list of kept/released `use_case` organizations across all scopes.
     kept_orgs = []
     released_orgs = []
