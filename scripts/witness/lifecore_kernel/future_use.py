@@ -2674,7 +2674,9 @@ def solve_renewal_cut(
         meter.spend(1, 'exposure_method_bound')
         if native_exposure_direct_dominates(rows, unit):
             direct_exposure = True
-            use_method = False  # no profitable method-only continuation for this scalar
+    # This is a local generation alternative. Do not disable other
+    # residual, dormant-survival, or recertification consumers of use_method.
+    use_coverage_method = use_method and not direct_exposure
 
     # Forecast next public menu (0.065 hazard on demand & wide capacity) for future visit values.
     pred_rows, pred_wide = transport_public_step(prior_model, goals, wide_permille, rows)
@@ -2939,7 +2941,7 @@ def solve_renewal_cut(
         hit_cash_d0 = (base_units_d0 + suffix_units_d0 + check_units_d0 + distinct_goals_d0 * hit_k_d0 + unit - 1) // unit
         max_w_save_d0 = F(max(0, direct_cash_d0 - hit_cash_d0))
         method_ub_d0 = F(0)
-        if use_method and allow_fold and max_w_save_d0 > 0 and (
+        if use_coverage_method and allow_fold and max_w_save_d0 > 0 and (
             active_method_org is not None
             or (editable and editable_count_d0 >= 2
                 and meta_check_worthwhile(distinct_goals_d0, editable_count_d0, check_units_d0))
@@ -2960,14 +2962,14 @@ def solve_renewal_cut(
         # Sound lower bound on unconditional work units required before ANY positive-UB path resolves.
         w_other_min = len(other_scopes_d0) if pred_visit_feas0 else 0
         w_method_min = 1 if (
-            use_method and allow_fold and (active_method_org is not None or method_ub_d0 > F(0))
+            use_coverage_method and allow_fold and (active_method_org is not None or method_ub_d0 > F(0))
         ) else 0
         w_tail_min = 1 if (
             imm_ub_cur == F(0) and other_ub_total == F(0) and method_ub_d0 == F(0) and fut_ub_cur > F(0)
         ) else 0
         w_min_d1 = w_other_min + w_method_min + w_tail_min
         if (imm_ub_cur > F(0) and w_other_min == 0
-                and not (use_method and allow_fold and active_method_org is not None)
+                and not (use_coverage_method and allow_fold and active_method_org is not None)
                 and not editable):
             w_min_d1 = 0
         m_unit = int(getattr(meter, 'unit', unit) or unit)
@@ -3059,7 +3061,7 @@ def solve_renewal_cut(
     method_res = _eval_method_witness(
         menu, feasible_base, rows, floor, wallet - comparison, tariff, dim, shadow, wide_frac,
         edit_prob, active_method_org, budget_clocks, horizon, unit, meter,
-        use_method=use_method, allow_fold=allow_fold, editable=editable,
+        use_method=use_coverage_method, allow_fold=allow_fold, editable=editable,
     )
     method_cash = method_res['cash_outlay']
     avail_after_method = wallet - comparison - method_cash
