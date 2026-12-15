@@ -10,8 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [never, renewal]
-        intervention: [intact, cut]
+        mode: [renewal_once, renewal_direct, select, cover, project]
+        intervention: [intact]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4d5c7b1761b3b65a992d47398138bd5ec09708e4
+          ref: 4d32e67d16a760fa87a6c8e59c88ff75bc0a42d7
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -39,7 +39,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "4d5c7b1761b3b65a992d47398138bd5ec09708e4"
+          test "$(git rev-parse HEAD)" = "4d32e67d16a760fa87a6c8e59c88ff75bc0a42d7"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
           python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }} ${{ matrix.mode }} 512 ${{ matrix.intervention }}
       - name: Corrected prior native test entrance
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: regen-native-${{ matrix.mode }}-${{ matrix.intervention }}
+          name: economy-native-${{ matrix.mode }}-${{ matrix.intervention }}
           path: |
             /tmp/mixed-${{ matrix.mode }}/result.json
             /tmp/native-corrected.xml
