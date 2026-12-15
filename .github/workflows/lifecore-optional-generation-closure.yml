@@ -13,12 +13,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {origin: '107', steps: 68}
-          - {origin: '114', steps: 68}
-          - {origin: '128', steps: 68}
-          - {origin: '135', steps: 68}
-          - {origin: '107', steps: 83}
-          - {origin: '128', steps: 83}
+          - {origin: '107', steps: 68, pulse_extra: 0}
+          - {origin: '114', steps: 68, pulse_extra: 0}
+          - {origin: '128', steps: 68, pulse_extra: 0}
+          - {origin: '135', steps: 68, pulse_extra: 0}
+          - {origin: '107', steps: 83, pulse_extra: 0}
+          - {origin: '128', steps: 83, pulse_extra: 0}
+          - {origin: '107', steps: 83, pulse_extra: 2}
+          - {origin: '107', steps: 83, pulse_extra: 6}
+          - {origin: '114', steps: 83, pulse_extra: 4}
+          - {origin: '128', steps: 83, pulse_extra: 2}
+          - {origin: '128', steps: 83, pulse_extra: 6}
+          - {origin: '135', steps: 83, pulse_extra: 2}
+          - {origin: '135', steps: 83, pulse_extra: 6}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -48,7 +55,7 @@ jobs:
       - name: Exact optional-born product edge intervention
         run: |
           cat > /tmp/optional_closure.py <<'PY'
-          import sys, json, sqlite3, hashlib, subprocess, re
+          import sys, json, sqlite3, hashlib, subprocess, re, inspect, textwrap
           from pathlib import Path
           from scripts.witness.lifecore_kernel.assembly_audit import unpack
           from scripts.witness.lifecore_kernel.unified_body import unified_body_type
@@ -58,6 +65,9 @@ jobs:
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == PIN
           out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=False)
           target, steps = sys.argv[2], int(sys.argv[3])
+          pulse_extra=int(sys.argv[4])
+          pulse_clock={'107':53,'114':55,'128':60,'135':62}[target]
+          assert pulse_extra in (0,2,4,6)
           # Preregistered from CI 49550904285, job 152564612448.
           targets = {
               '107': ('body:107','body:108','alt:101:0',106,538,'acf148fce84314337fa840f917722f1c51164cb27dbfc6646ac43781e4216355'),
@@ -122,6 +132,28 @@ jobs:
               assert make(ids)!=make(renamed,fee=5)
 
           normalization_selftest()
+
+          # Only the offline exam gets a preregistered additional opportunity
+          # block on the known consumption clock, after both original offers.
+          # No change to the native body, source data, grants, prices, or rights.
+          # Snapshot public/factual state at every offer before policy executes.
+          import scripts.witness.lifecore_kernel.phase6_cumulative_study as exam_module
+          source=textwrap.dedent(inspect.getsource(run_phase4_exam))
+          old='for slot in range(offers):'
+          new=f'for slot in range(offers+({pulse_extra} if i=={pulse_clock} else 0)):'
+          assert source.count(old)==1
+          source=source.replace(old,new)
+          marker="        if b.c.execute(\"SELECT 1 FROM obligation WHERE status='pending'\").fetchone():"
+          instrumentation=(
+              "        entry['factual_core'] = dict(state=sha256(b.state()[1].tobytes()).hexdigest(),"
+              "theta=b.medium()[1].tolist(),jet=sha256(b.medium()[2].tobytes()).hexdigest(),"
+              "contacts=sha256(json.dumps(received,sort_keys=True,default=str).encode()).hexdigest(),"
+              "credit=sha256(json.dumps([list(r) for r in b.c.execute('SELECT settle_version,reason,theta_after FROM credit ORDER BY settle_version')]).encode()).hexdigest())\n"
+              "        entry['alt_keys_before']=sorted(alt_products())\n")
+          assert source.count(marker)==1
+          source=source.replace(marker,instrumentation+marker)
+          exec(compile(source,'<public-opportunity-probe>','exec'),exam_module.__dict__)
+          run_phase4_exam=exam_module.run_phase4_exam
           
           def org_identity(o):
               return dict(key=o.key,origin=o.origin,front=int(o.payload['front']),
@@ -137,7 +169,7 @@ jobs:
               (out/'result.json').write_text(json.dumps(r,indent=2,default=str))
           
           result = dict(pin=PIN, target=target, steps=steps, reference_run=49550904285,
-                        reference_receipt=reference_receipt,reference_digest=reference_digest,arms={})
+                        reference_receipt=reference_receipt,reference_digest=reference_digest,pulse_clock=pulse_clock,pulse_extra=pulse_extra,arms={})
           for cut in (False,True):
               name = 'lesion' if cut else 'intact'
               audit = dict(route_candidates=[],entry=None,exit=None,grants=[])
@@ -279,6 +311,33 @@ jobs:
           compare['first_offer_difference']=offer_diffs[0] if offer_diffs else None
           compare['offer_difference_count']=len(offer_diffs)
           compare['birth_fee_accounting']='direct paid publication only, not full discovery/physical cost'
+          pulse=[]
+          for k in sorted(offers_a.keys() & offers_b.keys()):
+              if k[0]!=pulse_clock or k[1]<2:continue
+              x,y=offers_a[k],offers_b[k]
+              same_public=all(x.get(p)==y.get(p) for p in ('source','front','offset','min_reserve','tail'))
+              same_core=x['factual_core']==y['factual_core']
+              # This gate uses the actual native minimum and tail, not a
+              # manually chosen new birth price or a hypothetical quote.
+              required=x.get('min_reserve',0)+x.get('tail',0)
+              strict_gate=bool(identity_ok and local_quality and local_saving>0 and same_public and same_core
+                  and x['status']=='done' and y['status']=='budget'
+                  and y['before']<required<=x['before'])
+              prior=set(x['alt_keys_before']) | set(y['alt_keys_before'])
+              new_roots=[z for z in a['summary']['optional_birth_receipts']
+                         if z['ticket']==x.get('ticket') and z['key'] not in prior]
+              later_uses=[z for z in a['summary']['optional_descendant_uses'] if z['root'] in new_roots]
+              pulse.append(dict(clock=k[0],slot=k[1],same_public_cut=same_public,same_factual_core=same_core,
+                   strict_resource_gate=strict_gate,required=required,intact=x,lesion=y,
+                   distinct_paid_roots=new_roots,later_paid_uses=later_uses,
+                   gate_and_distinct_birth=bool(strict_gate and new_roots),
+                   gate_birth_and_later_use=bool(strict_gate and new_roots and later_uses)))
+          compare['pulse_clock']=pulse_clock
+          compare['pulse_extra']=pulse_extra
+          compare['pulse_results']=pulse
+          compare['resource_birth_candidate']=any(z['gate_and_distinct_birth'] for z in pulse)
+          compare['resource_birth_and_use_candidate']=any(z['gate_birth_and_later_use'] for z in pulse)
+          compare['boundary']='Same factual core is not identity of all resident organizations; resource gate is directly observed but full mediation requires separate control. Pulse selection is exploratory, not held-out.'
           result['comparison']=compare
           save(result)
           print(json.dumps(compare,sort_keys=True),flush=True)
@@ -288,9 +347,9 @@ jobs:
           
           PY
           python -m py_compile /tmp/optional_closure.py
-          python /tmp/optional_closure.py /tmp/optional-closure ${{ matrix.origin }} ${{ matrix.steps }}
+          python /tmp/optional_closure.py /tmp/optional-closure ${{ matrix.origin }} ${{ matrix.steps }} ${{ matrix.pulse_extra }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: optional-closure-${{ matrix.origin }}-${{ matrix.steps }}
+          name: optional-closure-${{ matrix.origin }}-${{ matrix.steps }}-pulse-${{ matrix.pulse_extra }}
           path: /tmp/optional-closure/result.json
