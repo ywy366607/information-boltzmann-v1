@@ -530,7 +530,7 @@ def test_single_action_duty_tail_closed_form(runtime):
         assert (t0,v0,pull_tree(t0,P.SAFE)) == (t1,v1,pull_tree(t1,P.SAFE))
 
 
-@pytest.mark.parametrize('policy', ['checkpoint', 'cut', 'retain'])
+@pytest.mark.parametrize('policy', ['checkpoint', 'retain'])
 def test_direct_duty_pull_has_no_durable_plan(runtime, tmp_path, policy, monkeypatch):
     """Same factory and paid readout, exact reserve projection, no new plan organ."""
     import math
@@ -559,6 +559,14 @@ def test_direct_duty_pull_has_no_durable_plan(runtime, tmp_path, policy, monkeyp
         settle()
         front = b.state()[0]['version']
         work, start, _ = b.plan_use(dict(front=front))
+        # 'cut' is a per-quote intervention, NOT an allowed UnifiedBody
+        # initialization policy. Preserve the real interface and its boundary.
+        cut_work, cut_start, cut_origin = b.plan_use(dict(front=front), cut=True)
+        assert (cut_start, cut_origin) == (0, None)
+        if policy == 'checkpoint':
+            assert cut_work >= work
+        else:
+            assert cut_work == work == 0
         if policy == 'retain':
             expected = P.SAFE + U.READOUT
         else:
@@ -611,3 +619,13 @@ def test_direct_duty_pull_has_no_durable_plan(runtime, tmp_path, policy, monkeyp
     finally:
         b.close()
         port.c.close()
+
+
+def test_direct_duty_pull_rejects_unsupported_cut_configuration(runtime, tmp_path):
+    _, Body, _, _, _ = runtime
+    b = Body(tmp_path/'body')
+    try:
+        with pytest.raises(ValueError, match='unsupported unified config'):
+            b.init('unified_full', 'factored', policy='cut')
+    finally:
+        b.close()
