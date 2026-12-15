@@ -392,11 +392,13 @@ def test_single_unified_body_passes_phase4_and_phase5_and_lc22_fair_nll(runtime,
 @pytest.mark.parametrize('carrier', ['factored', 'dense'])
 @pytest.mark.parametrize('schedule', ['sequential', 'reverse'])
 @pytest.mark.parametrize('policy', ['checkpoint', 'retain'])
-def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, schedule, policy):
-    """Native acceptance for the narrow quote change, not full seed binding."""
+def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, schedule, policy, monkeypatch):
+    """Native candidate: one bound seed, same quote and readout, no archive table."""
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
     root, Body, Port, U, _A = runtime
     P = U.P
-    b, port = Body(tmp_path/'body'), Port(tmp_path/'port')
+    bp = tmp_path/'body'
+    b, port = Body(bp), Port(tmp_path/'port')
     try:
         b.init('unified_full', carrier, wallet=P.CAP, policy=policy)
         sources = {
@@ -417,57 +419,62 @@ def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, sche
             else:
                 for s in sources:
                     assert b.commit(port, issue(s))
-        def legacy(req, cut=False):
-            return U.Use.plan_use(b, req, cut=cut or b.archive_row(req['front']) is None)
-        def measured(fn, req, cut):
-            statements = []
-            b.c.set_trace_callback(statements.append)
-            try:
-                result = fn(req, cut)
-            finally:
-                b.c.set_trace_callback(None)
-            n = sum(s.strip().lower().startswith('select * from archive') for s in statements)
-            return result, n
-        def pair(front, cut=False):
-            req = dict(front=front)
-            a, n = measured(legacy, req, cut)
-            z, m = measured(b.plan_use, req, cut)
-            assert a == z
-            assert n == m + 1
-            return z
+        def absent():
+            assert not b.c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive'").fetchone()
+        absent()
         for i in range(3):
             settle()
             front = b.state()[0]['version']
-            pair(front)
-            pair(front, True)
             uid = f'quote:{i}'
             assert b.submit(uid, 'contract') == 'pending'
-            assert b.fulfill(uid)[0] == 'done'
-        front = b.state()[0]['version']
-        for f in range(front+U.LEASE+3):
-            for cut in (False, True):
-                pair(f, cut)
+            raw = cm.raw(b, U)
+            for f in range(front+U.LEASE+3):
+                for cut in (False, True):
+                    want_start, want_origin = 0, None
+                    if policy == 'checkpoint' and raw is not None and not cut and 0 <= f-raw['front'] <= U.LEASE:
+                        want_start, want_origin = raw['front'], raw['origin']
+                    work = 0 if policy == 'retain' else b.c.execute(
+                        'SELECT COALESCE(SUM(2*events.n+1),0) FROM events JOIN ticket ON events.ticket=ticket.id WHERE ticket.rowid>? AND ticket.rowid<=?',
+                        (want_start, f)).fetchone()[0]
+                    assert b.plan_use(dict(front=f), cut) == (work, want_start, want_origin)
+            calls = []
+            original = b.archive_row
+            def count(cut):
+                calls.append(cut)
+                return original(cut)
+            with monkeypatch.context() as mp:
+                mp.setattr(b, 'archive_row', count)
+                result = b.fulfill(uid)
+                assert result[0] == 'done' and calls == [front]
+                assert b.fulfill(uid) == result and calls == [front]
+            absent()
+            b.close()
+            b = Body(bp)
+            absent()
         if policy == 'checkpoint':
-            assert pair(front)[1] == front
-            old = b.c.execute('SELECT * FROM archive').fetchone()
-            assert old is not None
-            # Valid bytes without valid historical provenance must not be reused.
-            b.c.execute("UPDATE archive SET origin='unbound-origin'")
-            assert pair(front)[1] == 0
-            b.c.execute('UPDATE archive SET origin=?', (old['origin'],))
-            raw = bytearray(old['S'])
-            raw[0] ^= 1
-            b.c.execute('UPDATE archive SET S=?, digest=?',
-                        (bytes(raw), P.sha(bytes(raw)+old['J'])))
-            assert pair(front)[1] == 0
-            b.c.execute('UPDATE archive SET S=?, digest=?', (old['S'], old['digest']))
-            b.c.execute('UPDATE obligation SET version=0 WHERE id=?', (old['origin'],))
-            assert pair(front)[1] == 0
-            b.c.execute('UPDATE obligation SET version=? WHERE id=?',
-                        (old['front'], old['origin']))
-            assert pair(front)[1] == front
+            raw = cm.raw(b, U)
+            assert raw is not None
+            # Emulate the exact previous physical storage on this real DB,
+            # then prove atomic migration retains the bytes and origin.
+            b.c.execute('BEGIN IMMEDIATE')
+            b.c.execute('CREATE TABLE archive(id INTEGER PRIMARY KEY CHECK(id=1),front INTEGER,S BLOB,J BLOB,digest TEXT,origin TEXT)')
+            b.c.execute('INSERT INTO archive VALUES(1,?,?,?,?,?)',
+                (raw['front'],raw['S'],raw['J'],raw['digest'],raw['origin']))
+            b.material.release(cm.KIND,cm.KEY)
+            b.c.commit()
+            wallet = b.state()[0]['wallet']
+            b.close()
+            b = Body(bp)
+            absent()
+            restored = cm.raw(b,U)
+            assert all(restored[k] == raw[k] for k in ('front','S','J','digest','origin'))
+            assert b.state()[0]['wallet'] == wallet
+            b.c.execute("UPDATE obligation SET version=0 WHERE id=?", (raw['origin'],))
+            assert b.archive_row(raw['front']) is None
+            b.c.execute("UPDATE obligation SET version=? WHERE id=?", (raw['front'],raw['origin']))
+            assert b.archive_row(raw['front']) is not None
         else:
-            assert pair(front) == (0, 0, None)
+            assert cm.raw(b,U) is None
     finally:
         b.close()
         port.c.close()

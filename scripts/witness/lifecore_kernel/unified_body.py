@@ -774,6 +774,7 @@ def condition_interface_belief_v6(
 
 def unified_body_type(root, *, share_joint_words=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
+    from . import checkpoint_material as checkpoint
     PaidProgram, U, A = base_body_type(root)
     T, P = A.T, U.P
 
@@ -853,9 +854,15 @@ def unified_body_type(root, *, share_joint_words=False):
 
         def __init__(self, path):
             self.db_path = path
-            super().__init__(path)
+            super().__init__(path, material_checkpoint=True)
             self.burn_journal = IrreversibleBurnJournal(path)
             self.material = UnifiedArtifactMaterial(self.c, self.burn_journal)
+            try:
+                checkpoint.migrate(self, U)
+            except BaseException:
+                self.burn_journal.close()
+                self.c.close()
+                raise
             self._current_commit_ctx = None
             self._future_admission = None
             self._reply = None
@@ -1229,18 +1236,26 @@ def unified_body_type(root, *, share_joint_words=False):
                 self._use_state = S
             return S, J, legacy_work
 
-        def recover_alpha(self, start, front):
-            """Native `LC17` `recover_alpha`: directly uses certified scalar `(A, c_alpha)` rules!"""
+        def archive_row(self, cut):
+            return checkpoint.archive_row(self, cut, U)
+
+        def archive_info(self):
+            return checkpoint.archive_info(self, U)
+
+        def fulfill(self, uid, keep=0, crash=None, cut=False):
+            return checkpoint.fulfill(self, uid, keep, crash, cut, U)
+
+        def _recover_alpha_from(self, start, front, seed):
+            """Native LC17 recovery consumes the already-bound seed in either carrier."""
             _, carrier = self.config()
             if carrier == 'dense':
-                return super().recover_alpha(start, front)
+                return super()._recover_alpha_from(start, front, seed)
 
             state, alpha = np.zeros(U.SHAPE), np.zeros(U.JSHAPE)
             if start:
-                old = self.archive_row(front)
-                if old is None or old['front'] != start:
+                if seed is None or seed['front'] != start:
                     raise ValueError('lost checkpoint during transaction')
-                state, alpha = P.read(old['S'], U.SHAPE), P.read(old['J'], U.JSHAPE)
+                state, alpha = P.read(seed['S'], U.SHAPE), P.read(seed['J'], U.JSHAPE)
             rows = [row_data(x) for x in self.c.execute(
                 ROWS + 'ticket.rowid>? AND ticket.rowid<=? ORDER BY ticket.rowid', (start, front),
             )]
