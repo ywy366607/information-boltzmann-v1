@@ -11,7 +11,7 @@ from scripts.witness.lifecore_kernel.assembly_audit import unpack
 from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam,reconcile_v6
 from scripts.witness.lifecore_kernel.future_use_study import schedule,cold_curve,SOURCES
-PIN='4d32e67d16a760fa87a6c8e59c88ff75bc0a42d7'
+PIN='3a4a7c72eac205c58267b85499744aafb2ef0d5d'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 mode=sys.argv[2];grant=int(sys.argv[3]); intervention=sys.argv[4]
