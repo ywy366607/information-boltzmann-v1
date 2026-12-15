@@ -11,17 +11,20 @@ from scripts.witness.lifecore_kernel.assembly_audit import unpack
 from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam,reconcile_v6
 from scripts.witness.lifecore_kernel.future_use_study import schedule,cold_curve,SOURCES
-PIN='454a7e7badfb1fc33bed71b83c9a4e57c1325c88'
+PIN='857791b91180159fd330edc96ef110e81fa35684'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 mode=sys.argv[2];grant=int(sys.argv[3]); intervention=sys.argv[4]; carrier=sys.argv[5] if len(sys.argv)>5 else 'factored'
+active_grant=int(sys.argv[6]) if len(sys.argv)>6 else 360
+shared=intervention in ('shared','shared-crosscut')
+crosscut=intervention in ('crosscut','shared-crosscut')
 root,hashes=unpack(out/'pinned')
-rt=unified_body_type(root)
+rt=unified_body_type(root,share_joint_words=shared)
 B,Port,U,A=rt
 P=U.P;P.torch.set_num_threads(1)
 import witness_use as W
 path=out/'life';path.mkdir()
-result=dict(pin=PIN,mode=mode,grant=grant,source_map=dict(zip(SOURCES,('contract','history'))),schedule_seed=35,scope='original phase4 files; existing future-use schedule mapped to these same two sources, not original bilingual corpus',records=[],duties=[],regenerations=[],intervention=intervention,carrier=carrier,status='started')
+result=dict(pin=PIN,mode=mode,grant=grant,source_map=dict(zip(SOURCES,('contract','history'))),schedule_seed=35,scope='original phase4 files; existing future-use schedule mapped to these same two sources, not original bilingual corpus',records=[],duties=[],regenerations=[],intervention=intervention,carrier=carrier,active_grant=active_grant,shared_words=shared,crosscut=crosscut,status='started')
 b=p=None
 def save(): (out/'result.json').write_text(json.dumps(result,indent=2,default=str))
 def snapshot():
@@ -62,10 +65,21 @@ try:
     result['inputs']={k:dict(bytes=len(v),sha256=hashlib.sha256(v).hexdigest()) for k,v in raw.items()}
     result['prefix_snapshot']=snapshot();assert result['prefix_snapshot']['version']==76
     oracle()
+    # Cut ONLY the derivative-checkpoint -> later credit-start edge after
+    # the original prefix. Recovery, regeneration and other starts remain.
+    cuts=[]
+    if crosscut:
+        original_starts=B.starts
+        def cut_starts(self,cut):
+            choices=original_starts(self,cut)
+            removed=[k for k in choices if k[0]=='archive']
+            if removed:cuts.append(dict(cut=cut,removed=[list(k) for k in removed]))
+            return {k:v for k,v in choices.items() if k[0]!='archive'}
+        B.starts=cut_starts
     srcs=('contract','history');mapping=dict(zip(SOURCES,srcs))
     curves={};counts=Counter()
     for i,(cap,goal,n) in enumerate(schedule(35),1):
-        goal=mapping[goal];p.world_cap(cap);b.grant(360)
+        goal=mapping[goal];p.world_cap(cap);b.grant(active_grant)
         src=srcs[(i-1)%2]
         # Only a sealed, public front and the original next-action upper
         # contact count are used. This is an explicit controlled production
@@ -138,7 +152,7 @@ try:
         if i%12==0:
             # Fixed external schedule, not adaptive rescue or additional grant
             # chosen after observing the outcome.
-            b.grant(360)
+            b.grant(active_grant)
             before_count=b.c.execute("SELECT COUNT(*) FROM evidence").fetchone()[0]
             ordinary=b.issue(srcs[(i//12)%2],8);deliver(ordinary)
             after_count=b.c.execute("SELECT COUNT(*) FROM evidence").fetchone()[0]
@@ -168,6 +182,13 @@ finally:
             result['accounting']=reconcile_v6(b,P)
             result['ordinary_evidence']=b.c.execute('SELECT COUNT(*) FROM evidence').fetchone()[0]
             result['future_receipts']=b.c.execute('SELECT COUNT(*) FROM future_receipt').fetchone()[0]
+            result['cut_access']=cuts
+            result['credit_routes']=[dict(row) for row in b.c.execute(
+                "SELECT reader,edit,cut,route,status,gain,shapley_gain,joint_partner FROM evidence ORDER BY seq")]
+            result['paid_builds']=[dict(fee=int(x[0]),detail=json.loads(x[1])) for x in b.c.execute(
+                "SELECT fee,detail FROM lease WHERE kind='post-build' ORDER BY seq")]
+            result['quality']=dict(byte_losses=[dict(x) for x in b.c.execute("SELECT * FROM byte_losses ORDER BY rowid")])
+            result['duty_replies']=[dict(x) for x in b.c.execute("SELECT id,source,front,status,reply FROM obligation ORDER BY rowid")]
             result['duty_plans']=len(b.continuations('duty_plan'))
             result['archive_table']=bool(b.c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive'").fetchone())
             result['pending']=[dict(x) for x in b.c.execute("SELECT id,front FROM obligation WHERE status='pending'")]
@@ -175,6 +196,6 @@ finally:
         except Exception:result['audit_error']=traceback.format_exc()
         finally:b.close();p.c.close()
     save()
-    print(json.dumps({k:v for k,v in result.items() if k not in ('records','duties','regenerations')},default=str),flush=True)
+    print(json.dumps({k:v for k,v in result.items() if k not in ('records','duties','regenerations','quality','credit_routes','paid_builds','duty_replies')},default=str),flush=True)
 print(json.dumps(dict(regenerations=[dict(clock=z['clock'],status=z['status'],info=z['info'],wallet_before=z['before']['wallet'],wallet_after=z['after']['wallet']) for z in result['regenerations']], duties=[dict(clock=z['clock'],status=z['status'],quote=z['quote'],wallet_before=z['before']['wallet']) for z in result['duties']])),flush=True)
 sys.exit(int(result['status']!='completed' or bool(result.get('audit_error'))))

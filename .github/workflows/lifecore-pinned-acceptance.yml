@@ -10,16 +10,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [renewal_once, renewal, never]
-        intervention: [intact, history, opportunity]
-        carrier: [factored]
         include:
-          - mode: renewal_once
-            intervention: history
-            carrier: dense
-          - mode: never
-            intervention: opportunity
-            carrier: dense
+          - {mode: never, intervention: intact, carrier: factored, active_grant: 360}
+          - {mode: never, intervention: shared, carrier: factored, active_grant: 360}
+          - {mode: never, intervention: crosscut, carrier: factored, active_grant: 360}
+          - {mode: never, intervention: intact, carrier: factored, active_grant: 4096}
+          - {mode: never, intervention: none, carrier: factored, active_grant: 4096}
+          - {mode: never, intervention: crosscut, carrier: factored, active_grant: 4096}
+          - {mode: never, intervention: shared, carrier: factored, active_grant: 4096}
+          - {mode: never, intervention: shared-crosscut, carrier: factored, active_grant: 4096}
+          - {mode: renewal_once, intervention: intact, carrier: factored, active_grant: 360}
+          - {mode: renewal_once, intervention: shared, carrier: factored, active_grant: 360}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -30,13 +31,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 454a7e7badfb1fc33bed71b83c9a4e57c1325c88
+          ref: 857791b91180159fd330edc96ef110e81fa35684
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
             scripts
             tests
             research/lifecore_assembly
+            results/published
             lean
       - uses: actions/setup-python@v5
         with:
@@ -47,15 +49,15 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "454a7e7badfb1fc33bed71b83c9a4e57c1325c88"
+          test "$(git rev-parse HEAD)" = "857791b91180159fd330edc96ef110e81fa35684"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
-          python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }} ${{ matrix.mode }} 512 ${{ matrix.intervention }} ${{ matrix.carrier }}
+          python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }}-${{ matrix.active_grant }} ${{ matrix.mode }} 512 ${{ matrix.intervention }} ${{ matrix.carrier }} ${{ matrix.active_grant }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: paid-prefix-native-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }}
+          name: catalytic-economy-native-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }}-${{ matrix.active_grant }}
           path: |
-            /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }}/result.json
+            /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }}-${{ matrix.active_grant }}/result.json
   directed:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -67,13 +69,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 454a7e7badfb1fc33bed71b83c9a4e57c1325c88
+          ref: 857791b91180159fd330edc96ef110e81fa35684
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
             scripts
             tests
             research/lifecore_assembly
+            results/published
             lean
       - uses: actions/setup-python@v5
         with:
@@ -84,7 +87,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Common proof/value and existing guard oracles
         run: |
-          test "$(git rev-parse HEAD)" = "454a7e7badfb1fc33bed71b83c9a4e57c1325c88"
+          test "$(git rev-parse HEAD)" = "857791b91180159fd330edc96ef110e81fa35684"
           python -m pytest -q tests/test_lifecore_future_use.py -k 'native_single_birth_upper_against_full_terminal_oracle or native_direct_exposure_dominance or once_terminal_root or coverage_witness or incomparable_candidates or birth_proof_material or exact_and_envelope or paid_birth_zero' --junitxml=/tmp/proof-value.xml
       - name: Common checkpoint, receipt, empirical use and burn
         if: always()
@@ -92,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: paid-prefix-directed
+          name: catalytic-economy-directed
           path: |
             /tmp/proof-value.xml
             /tmp/checkpoint.xml
@@ -111,13 +114,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 454a7e7badfb1fc33bed71b83c9a4e57c1325c88
+          ref: 857791b91180159fd330edc96ef110e81fa35684
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
             scripts
             tests
             research/lifecore_assembly
+            results/published
             lean
       - uses: actions/setup-python@v5
         with:
@@ -128,10 +132,10 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Entire inherited suite, without directed-test selection
         run: |
-          test "$(git rev-parse HEAD)" = "454a7e7badfb1fc33bed71b83c9a4e57c1325c88"
+          test "$(git rev-parse HEAD)" = "857791b91180159fd330edc96ef110e81fa35684"
           python -m pytest -q tests/test_lifecore_${{ matrix.suite }}.py --junitxml=/tmp/inherited.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: paid-prefix-inherited-${{ matrix.suite }}
+          name: catalytic-economy-inherited-${{ matrix.suite }}
           path: /tmp/inherited.xml
