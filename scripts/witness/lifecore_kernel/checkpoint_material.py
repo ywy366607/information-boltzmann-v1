@@ -58,6 +58,14 @@ def raw(body, U):
                 digest=p['digest'], origin=o.origin, org=o, receipt_seq=p.get('receipt_seq'))
 
 
+def parent_product(seed):
+    """Name the actual already-bound input; no second archive selection."""
+    if seed is None:
+        return None
+    return dict(front=seed['front'], origin=seed['origin'], digest=seed['digest'],
+                receipt_seq=seed['receipt_seq'] if 'receipt_seq' in seed.keys() else None)
+
+
 def authentic(body, x, U):
     # New products have the same paid publication witness regardless of
     # whether the preceding recovery also yielded an external readout.
@@ -107,6 +115,36 @@ def authentic(body, x, U):
                 or fee != 2*work + (U.READOUT if kind == 'use' else 0)
                 or q.get('aborted') or (kind == 'regen' and q.get('burn_reconciled'))):
             return False
+        if 'parent_product' in d or 'parent_product' in q:
+            if ('parent_product' not in d or 'parent_product' not in q
+                    or d['parent_product'] != q['parent_product']):
+                return False
+            edge = d['parent_product']
+            if edge is None:
+                if d.get('start') != 0 or d.get('parent') is not None:
+                    return False
+            else:
+                if (not isinstance(edge, dict) or type(edge.get('front')) is not int
+                        or not 0 < edge['front'] <= x['front']
+                        or edge['front'] != d.get('start') or edge.get('origin') != d.get('parent')
+                        or not isinstance(edge.get('digest'), str)):
+                    return False
+                parent_seq = edge.get('receipt_seq')
+                if parent_seq is not None:
+                    if (type(parent_seq) is not int or type(generation_seq) is not int
+                            or not 0 < parent_seq < generation_seq):
+                        return False
+                    prior = body.c.execute(
+                        "SELECT fee,detail FROM lease WHERE seq=? AND kind='archive' AND version=?",
+                        (parent_seq,edge['front'])).fetchone()
+                    if prior is None or prior[0] != U.ARCHIVE:
+                        return False
+                    binding = json.loads(prior[1])
+                    if (binding.get('id') != edge['origin'] or binding.get('front') != edge['front']
+                            or binding.get('product_digest') != edge['digest']):
+                        return False
+                # A pre-receipt seed remains explicitly legacy; no exact
+                # parent-publication claim is made for that edge.
         # An external readout must still satisfy its own immutable
         # settlement contract. Internal generation has no external obligation.
         provenance = kind == 'regen' or body.c.execute(
@@ -152,7 +190,16 @@ def migrate(body, U):
         if old is not None:
             if raw(body, U) is not None or not authentic(body, old, U):
                 raise ValueError('ambiguous or invalid legacy checkpoint; migration refused')
-            publish(body, old['front'], old['S'], old['J'], old['origin'], U)
+            # Preserve exact publication identity when migrating a
+            # receipt-era object through the historical physical schema.
+            witnesses = body.c.execute(
+                """SELECT seq,detail FROM lease WHERE kind='archive' AND version=?
+                   AND json_extract(detail,'$.id')=?
+                   AND json_extract(detail,'$.product_digest')=?""",
+                (old['front'],old['origin'],old['digest'])).fetchall()
+            seq = (witnesses[0][0] if len(witnesses)==1
+                   and type(json.loads(witnesses[0][1]).get('generation_seq')) is int else None)
+            publish(body, old['front'], old['S'], old['J'], old['origin'], U, receipt_seq=seq)
         body.c.execute('DROP TABLE archive')
         body.c.commit()
     except BaseException:
@@ -174,14 +221,15 @@ def recover(body, front, work, start, seed, U):
     return S, full, alpha
 
 
-def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, U, *, generation_seq):
+def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, U, *, generation_seq, parent_edge):
     """A paid publication witness binds the actual product, not its purpose."""
     a, b = U.array(S), U.array(alpha)
     def emit():
         receipt_seq = _charge_receipt(body, 'archive', U.ARCHIVE, dict(id=uid, front=front, birth=U.BIRTH,
                     rent=U.RENT, lease=U.LEASE, bytes=len(a)+len(b),
                     product_digest=U.sha(a+b), generation=generation,
-                    work=work, start=start, parent=parent, generation_seq=generation_seq))
+                    work=work, start=start, parent=parent, generation_seq=generation_seq,
+                    parent_product=parent_edge))
         publish(body, front, a, b, uid, U, receipt_seq=receipt_seq)
     return body.material.produce(Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,emit),
         Stock(0,int(body.state()[0]['wallet'])),tail)[0]
@@ -305,7 +353,9 @@ def regenerate(body, keep, cut, U, *, first_use=None):
         publication=Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,lambda:None)
         entry=Step('regen',0,Phase(fee,fee),0,lambda:None).pull(publication.pull(tail))
         wallet=int(body.state()[0]['wallet'])
-        info=dict(id=uid,front=front,work=work,start=start,origin=parent,fee=fee+U.ARCHIVE,need=entry.cash)
+        edge = parent_product(seed)
+        info=dict(id=uid,front=front,work=work,start=start,origin=parent,fee=fee+U.ARCHIVE,need=entry.cash,
+                  parent_product=edge)
         if not Stock(0,wallet).covers(entry):
             body.c.rollback()
             return 'budget',info
@@ -407,7 +457,7 @@ def regenerate(body, keep, cut, U, *, first_use=None):
         S,_,alpha=product
         assert len(receipts) == 1
         assert condense(body,front,S,alpha,uid,work,start,parent,'regen',tail,U,
-                        generation_seq=receipts[0])
+                        generation_seq=receipts[0], parent_edge=edge)
         assert body.archive_row(front)['origin']==uid
         body.c.commit()
         body.material.mark_committed_burns()
@@ -438,8 +488,10 @@ def fulfill(body, uid, keep, crash, cut, U):
         work, start, origin, seed = body._bind_use(req, cut)
         fee = 2*work + U.READOUT
         tail = Stock(0, U.SAFE+keep)
+        edge = parent_product(seed)
         def generate():
-            generation_seq = _charge_receipt(body, 'use', fee, dict(id=uid, front=req['front'], start=start, origin=origin, work=work, readout=U.READOUT))
+            generation_seq = _charge_receipt(body, 'use', fee, dict(id=uid, front=req['front'], start=start, origin=origin, work=work, readout=U.READOUT,
+                                                                      parent_product=edge))
             _, full, alpha = recover(body, req['front'], work, start, seed, U)
             p = P.predict(S, req['source'], req['prev'])
             d = P.dlogit(full, req['source'], req['prev'])
@@ -455,7 +507,7 @@ def fulfill(body, uid, keep, crash, cut, U):
         eligible = policy in ('checkpoint','cut') or (policy=='adaptive' and prev is not None and 0<req['front']-prev<=U.LEASE and 2*work>U.ARCHIVE)
         if eligible:
             condense(body, req['front'], S, alpha, uid, work, start, origin, 'use', tail, U,
-                     generation_seq=generation_seq)
+                     generation_seq=generation_seq, parent_edge=edge)
         U.die('use-before', crash)
         body.c.commit()
         U.die('use-after', crash)

@@ -866,3 +866,61 @@ def test_checkpoint_cold_history_declines_without_demand_scan(runtime,tmp_path):
     finally:
         b.close()
         port.c.close()
+
+
+def test_checkpoint_parent_product_is_actual_consumed_publication(runtime,tmp_path):
+    import json
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root,Body,Port,U,_A=runtime
+    P=U.P
+    b,port=Body(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+        port.register('contract',root/'research/v219_closure/FINAL_CONTRACT.zh.md')
+        def contact():
+            b.grant(P.CAP)
+            ticket=b.issue('contract',8)
+            b.dispatch(port,ticket)
+            assert b.commit(port,ticket)
+        def publication(o):
+            return json.loads(b.c.execute('SELECT detail FROM lease WHERE seq=?',
+                                          (o['receipt_seq'],)).fetchone()[0])
+        def verify(child,parent):
+            d=publication(child)
+            q=json.loads(b.c.execute('SELECT detail FROM lease WHERE seq=?',
+                                     (d['generation_seq'],)).fetchone()[0])
+            assert d['parent_product']==q['parent_product']==cm.parent_product(parent)
+            assert cm.authentic(b,child,U)
+            return d,q
+        contact()
+        assert b.submit('edge-parent','contract')=='pending'
+        assert b.fulfill('edge-parent')[0]=='done'
+        a=cm.raw(b,U)
+        verify(a,None)
+        contact()
+        b.grant(P.CAP)
+        assert b.regenerate_checkpoint()[0]=='done'
+        child=cm.raw(b,U)
+        d,q=verify(child,a)
+        # Wrong actual parent receipt: even mutually consistent metadata
+        # cannot name a different publication as this consumed product.
+        bad=dict(d,parent_product=dict(d['parent_product'],receipt_seq=child['receipt_seq']))
+        badq=dict(q,parent_product=bad['parent_product'])
+        b.c.execute('BEGIN IMMEDIATE')
+        b.c.execute('UPDATE lease SET detail=? WHERE seq=?',
+                    (json.dumps(bad),child['receipt_seq']))
+        b.c.execute('UPDATE lease SET detail=? WHERE seq=?',
+                    (json.dumps(badq),d['generation_seq']))
+        assert not cm.authentic(b,child,U)
+        b.c.rollback()
+        assert cm.authentic(b,child,U)
+        b.close()
+        b=Body(tmp_path/'body')
+        verify(cm.raw(b,U),a)
+        contact()
+        assert b.submit('edge-descendant','contract')=='pending'
+        assert b.fulfill('edge-descendant')[0]=='done'
+        verify(cm.raw(b,U),child)
+    finally:
+        b.close()
+        port.c.close()
