@@ -3222,3 +3222,44 @@ def test_once_terminal_root_memo_does_not_answer_full_diagnostic(runtime):
     assert b==run({},3)
     assert a[0]==b[0]
     assert len(memo)==2
+
+
+def test_native_direct_exposure_dominance(runtime):
+    from itertools import product
+    from scripts.witness.lifecore_kernel.future_use import (
+        public_programs, direct_exposure_max, native_exposure_direct_dominates,
+        compile_coverage_witness, verify_coverage_witness, coverage_signature,
+    )
+    P=runtime[2].P
+    price=F(1,256); unit=8
+    checks=0
+    for nsrc, spans, wide, dim in product((1,2,3),((8,),(8,24),(8,16,24)),(F(0),F(1,2),F(1)),(1,2)):
+        rows=[[str(s),n,(s+1)*(n//8)] for s in range(nsrc) for n in spans]
+        menu=public_programs(P,rows,wide,dim,True,price,F(4),P.SAFE)
+        sig=coverage_signature((),dim,True,True,wide,rows,menu)
+        assert native_exposure_direct_dominates(rows,unit)
+        for wallet in sorted({p.need for p in menu}):
+            ed=[p for p in menu if p.edit and p.need<=wallet]
+            if not ed: continue
+            ref=max([F(0)]+[(sum(p.effects[j] for j,(a,n,_) in enumerate(rows) if a==src and n<=span)-price*P.EDIT)/price
+                for src,span,_ in rows for p in ed])
+            dm=ComputeMeter(100000)
+            assert direct_exposure_max(ed,rows,price,P.EDIT,dm)==ref
+            assert dm.spent==len(ed)
+            cm=ComputeMeter(100000)
+            w=compile_coverage_witness(menu,ed,rows,P.SAFE,sig,cm)
+            hm=ComputeMeter(100000);hm.spend(1,'method_lookup')
+            hit=verify_coverage_witness(w,menu,rows,P.SAFE,wallet,sig,hm)
+            assert hit is not None
+            for src,span,_ in rows: hm.spend(len(hit[src]),'witness_exposure')
+            # Include the paid direct bound in BOTH alternatives. With it
+            # already sunk, direct is no dearer across every rounding residue.
+            for residue in range(unit):
+                cash=lambda work:(residue+work+unit-1)//unit
+                assert cash(dm.spent)<=1+cash(hm.spent)
+                assert cash(dm.spent)<=1+cash(cm.spent)
+            checks+=1
+    assert checks>100
+    # The theorem does not globally forbid a method on a wider menu.
+    wide_support=[[str(s),24,1] for s in range(20)]
+    assert not native_exposure_direct_dominates(wide_support,unit)

@@ -1986,7 +1986,7 @@ def unified_body_type(root, *, share_joint_words=False):
                     prior_hist, settled_samples, explore_spent, censor_streaks, f['seed'],
                     use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
                     recent_grant_headroom=recent_headroom, meter=meter,
-                    pinned_case_keys=pinned_keys,
+                    pinned_case_keys=pinned_keys, native_public_menu=True,
                 )
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})

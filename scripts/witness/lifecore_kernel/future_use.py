@@ -1251,6 +1251,48 @@ def _build_use_state_for_orgs(orgs_by_src, scope_prop, scope_dir, settled_sample
     return _canon_scope_state(rec_map), emp_by_src, support_by_src
 
 
+def native_exposure_direct_dominates(rows, unit):
+    """Same public_programs support: one vector scan versus a rented proof.
+
+    A native menu has at most 1+sum(max_span/N_BLOCK) editable programs.
+    A hit must pay lookup, one check per source, at least one exposure
+    per goal, and one cash rent. Across every starting meter residue,
+    ceil((m+E)/u)-ceil((m+L)/u) <= ceil((E-L)/u).
+    A newly compiled witness costs at least one complete menu scan + birth.
+    Only applies to the scalar exposure consumer in solve_renewal_cut, not
+    coverage witnesses used by other consumers or arbitrary synthetic menus.
+    """
+    spans = {}
+    for src, n, _ in rows:
+        spans[src] = max(spans.get(src, 0), n)
+    emax = 1 + sum(n // N_BLOCK for n in spans.values())
+    hit_min = 1 + len(spans) + len(rows)
+    return emax <= hit_min + unit
+
+
+def direct_exposure_max(programs, rows, price, edit_fee, meter):
+    """Exact common scalar, with one charged full effects-vector scan per program.
+
+    distribution() canonicalizes rows by (source,length), so each prefix
+    is emitted exactly once. The original per-goal filtered full scans
+    are unnecessary. Works even for signed effects at canonical support.
+    """
+    best = F(0)
+    for p in programs:
+        if not p.edit:
+            continue
+        meter.spend(1, 'direct_exposure_vector')
+        src0 = None
+        accum = F(0)
+        for (src, _n, _w), e in zip(rows, p.effects, strict=True):
+            if src != src0:
+                accum = F(0)
+                src0 = src
+            accum += e
+            best = max(best, (accum - price * edit_fee) / price)
+    return best
+
+
 def _eval_method_witness(
     menu, feasible, rows, floor, affordable_cutoff, tariff, dim, shadow, wide_frac,
     edit_prob, active_method_org, budget_clocks, horizon, unit, meter,
@@ -2587,6 +2629,7 @@ def solve_renewal_cut(
     oracle_emp_dists=None, oracle_support_counts=None, oracle_next_proposals=None,
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
     allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
+    native_public_menu=False,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -2623,6 +2666,15 @@ def solve_renewal_cut(
 
     edit_prob = F(1 + edit_prior_sum + int(bool(editable)), 2 + total_prior + 1)
     p_match0 = _scope_prob(current_proposal, current_direction)
+
+    # V20.9 compares generating methods to their legal direct alternative.
+    # GOB-8: the proof of dominance is itself paid, before lookup/formation.
+    direct_exposure = False
+    if native_public_menu and allow_fold:
+        meter.spend(1, 'exposure_method_bound')
+        if native_exposure_direct_dominates(rows, unit):
+            direct_exposure = True
+            use_method = False  # no profitable method-only continuation for this scalar
 
     # Forecast next public menu (0.065 hazard on demand & wide capacity) for future visit values.
     pred_rows, pred_wide = transport_public_step(prior_model, goals, wide_permille, rows)
@@ -3405,7 +3457,9 @@ def solve_renewal_cut(
     w_dict = method_res['verified']
     editable_base = [p for p in feasible_base if p.edit]
     max_eff_upper = F(0)
-    if editable_base:
+    if direct_exposure:
+        max_eff_upper = direct_exposure_max(editable_base, rows, price, P.EDIT, meter)
+    elif editable_base:
         for s_rev, n_rev, _w_rev in rows:
             if w_dict and s_rev in w_dict:
                 w_progs = w_dict[s_rev]
