@@ -11,7 +11,7 @@ from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam
 from scripts.witness.lifecore_kernel import checkpoint_material as cm
 
-PIN='8e70ef0112eb82c93628d4592bcb1142fd4eae4a'
+PIN='c04a8c7682779b82d2027014414032d66894be98'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 grant=int(sys.argv[2]);schedule=sys.argv[3];shared=bool(int(sys.argv[4]))
@@ -27,6 +27,8 @@ seed=int(sys.argv[9]) if len(sys.argv)>9 else 0
 assert 0<=density<=1
 reinvest_from=int(sys.argv[10]) if len(sys.argv)>10 else 53
 offers=int(sys.argv[11]) if len(sys.argv)>11 else 0
+duty_interval=int(sys.argv[12]) if len(sys.argv)>12 else 5
+assert duty_interval in (3,5,10)
 import witness_use as W
 original_demands=dict(W.DEMANDS)
 # Explicit experimental extension, fixed before either arm runs. The
@@ -34,7 +36,7 @@ original_demands=dict(W.DEMANDS)
 if steps>38:
     sources=[original_demands[k] for k in sorted(original_demands)[-2:]]
     W.DEMANDS={**original_demands, **{i:sources[j%len(sources)]
-              for j,i in enumerate(range(40,steps+1,5))}}
+              for j,i in enumerate(range(40,steps+1,duty_interval))}}
 original=B.starts
 original_grant=B.grant
 original_fulfill=B.fulfill
@@ -49,7 +51,7 @@ def normalized(v):
     return v
 def save(result):
     (out/'result.json').write_text(json.dumps(result,indent=2,default=str))
-result=dict(pin=PIN,grant=grant,schedule=schedule,shared=shared,origin=origin,steps=steps,external_demands=W.DEMANDS,lesion=lesion,density=density,seed=seed,reinvest_from=reinvest_from,offers=offers,arms={})
+result=dict(pin=PIN,grant=grant,schedule=schedule,shared=shared,origin=origin,steps=steps,external_demands=W.DEMANDS,lesion=lesion,density=density,seed=seed,reinvest_from=reinvest_from,offers=offers,duty_interval=duty_interval,arms={})
 for cut in (False,True):
     name='lesion' if cut else 'intact'
     accesses=[]; grants_trace=[]; births=[]; publication_access=[]; recovery_access=[]
@@ -162,7 +164,24 @@ for cut in (False,True):
                     if candidates:
                         assert len({a['publication'] for a in candidates})==1
                         actual.append(dict(rec,origin=candidates[0]['origin'],parent_receipt=candidates[0]['publication']))
-        losses=[float(r[0]) for r in db.execute("SELECT loss FROM byte_losses ORDER BY rowid")]
+        byte_records=[dict(x) for x in db.execute(
+            "SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq")]
+        losses=[float(x['loss']) for x in byte_records]
+        delays=[]
+        for q,settled in db.execute("SELECT request,settled_version FROM ticket ORDER BY settled_version"):
+            req=json.loads(q)
+            delays.append(int(settled)-int(req['version']))
+        delay_counts=Counter(delays)
+        world=dict(rounds=summary['world_rounds'],issue_to_settle=dict(sorted(delay_counts.items())),
+                   stale_fraction=sum(v for k,v in delay_counts.items() if k>1)/max(1,len(delays)),
+                   mandatory_demand_rounds=sorted(W.DEMANDS),
+                   actual_paid_publications=len(births),
+                   actual_checkpoint_uses=len(actual),
+                   offered_groups=len({(x['origin'],x['cut']) for x in accesses}),
+                   budget_evidence=dict(db.execute("SELECT status,COUNT(*) FROM evidence GROUP BY status")),
+                   accepted_grants=sum(x['accepted'] for x in grants_trace),
+                   offered_grants=sum(x['offered'] for x in grants_trace))
+        world['unused_offered_grant']=world['offered_grants']-world['accepted_grants']
         wallet=int(db.execute("SELECT wallet FROM body WHERE id=1").fetchone()[0])
         grants=int(db.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0])
         credits=[dict(version=v,reason=r,theta=json.loads(t)) for v,r,t in db.execute(
@@ -170,6 +189,7 @@ for cut in (False,True):
         result['arms'][name]=dict(summary=summary,accesses=accesses,actual_consumptions=actual,
            builds=build_records,fees=dict(fees),contacts=contacts,duties=duties,losses=losses,
            wallet=wallet,grants=grants,credits=credits,grants_trace=grants_trace,births=births,
+           world=world,byte_records=byte_records,
            publication_access=publication_access,recovery_access=recovery_access,older_access=older_access,older_offers=older_offers)
     finally:db.close()
     # Fixed separate capability challenge after the measured horizon, before
@@ -200,6 +220,23 @@ for cut in (False,True):
         finally:body.close()
     save(result)
 a,b=result['arms']['intact'],result['arms']['lesion']
+def by_offset(arm):
+    out={}
+    for x in arm['byte_records']:
+        k=x['source'],x['byte_offset']
+        assert k not in out
+        out[k]=x
+    return out
+xa,xb=by_offset(a),by_offset(b)
+common=sorted(xa.keys()&xb.keys())
+assert all(xa[k]['byte_val']==xb[k]['byte_val'] for k in common)
+result['world_response']=dict(intact=a['world'],lesion=b['world'],
+    common_source_offsets=len(common),
+    common_offset_nll_intact=float(np.mean([xa[k]['loss'] for k in common])) if common else None,
+    common_offset_nll_lesion=float(np.mean([xb[k]['loss'] for k in common])) if common else None,
+    only_intact_offsets=len(xa.keys()-xb.keys()),only_lesion_offsets=len(xb.keys()-xa.keys()),
+    note='descriptive prequential comparison; differing histories are not matched training or held-out evaluation')
+print(json.dumps(dict(world_response=result['world_response']),sort_keys=True),flush=True)
 if offers:
     def reinvest_stats(z):
         sm=z['summary']; rows=sm['reinvestment']
@@ -213,6 +250,10 @@ if offers:
                     changed_product_events=sum(len(x.get('changed_keys',[])) for x in done),
                     observed=sum(x.get('observed',0) for x in done),
                     paid_births=sum(x.get('paid_births',0) for x in done),
+                    exact_resident_optional_births=len(sm['optional_birth_receipts']),
+                    actual_descendant_uses=len(sm['optional_descendant_uses']),
+                    descendant_uses_in_mandatory_contacts=sum(not x['optional'] for x in sm['optional_descendant_uses']),
+                    consumed_optional_roots=len({x['root']['receipt'] for x in sm['optional_descendant_uses']}),
                     catalytic_calls_in_extra_contacts=sum(x['reader'] in readers for x in z['actual_consumptions']),
                     total_bytes=sm['total_read_bytes'],cost=sm['cost'],
                     offered_grants=sm['offered_grants'],accepted_grants=z['grants'],
@@ -349,6 +390,7 @@ result['comparison']=dict(cost_intact=a['summary']['cost'],cost_lesion=b['summar
   no_wait_grants=not(a['summary']['wait_grants'] or b['summary']['wait_grants']),
   wallet_delta=a['wallet']-b['wallet'],grant_delta=b['grants']-a['grants'],
   economic_pass=bool(delta>0 and first_same and nonvacuous and same_quality
+                    and a['credits']==b['credits']
                     and not(a['summary']['wait_grants'] or b['summary']['wait_grants'])),
   fee_deltas={k:b['fees'].get(k,0)-a['fees'].get(k,0) for k in set(a['fees'])|set(b['fees'])})
 save(result)
