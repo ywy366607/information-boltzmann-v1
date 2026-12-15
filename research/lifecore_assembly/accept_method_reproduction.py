@@ -17,8 +17,9 @@ steps=int(sys.argv[2]);schedule=sys.argv[3]
 # These are settlement-ordered native edges from CI 49567284248.
 target_arg=sys.argv[4] if len(sys.argv)>4 else 'first'
 repeated=target_arg.endswith('-lineage')
-target=target_arg.removesuffix('-lineage')
-assert not repeated or target!='first'
+admission_only=target_arg.endswith('-admission')
+target=target_arg.removesuffix('-lineage').removesuffix('-admission')
+assert not (repeated or admission_only) or target!='first'
 edge_targets={
     '115':('body:115','body:117','policy:0=1_1=2_2=0:500:562'),
     '130':('body:130','body:134','policy:1=2_2=0:250:500'),
@@ -68,7 +69,7 @@ def save(): (out/'result.json').write_text(json.dumps(result,indent=2,default=st
 
 for lesion in (False,True):
     name='lesion' if lesion else 'intact'
-    audit=dict(cut=None,compiles=[],admissions=[],root=None,root_evidence=None,root_lease=None,selected_policy_calls=[],edges=[],reached=[],grant_flow=[])
+    audit=dict(cut=None,compiles=[],admissions=[],root=None,root_evidence=None,root_lease=None,selected_policy_calls=[],edges=[],reached=[],grant_flow=[],admission_cut=None)
     ctx={}
     reached=set()
     def discover(refuted_cells,admitted_cells,unknown_cells,meter,prior_clashes=None,dims=(2,3,2)):
@@ -109,12 +110,12 @@ for lesion in (False,True):
             removed_clashes=removed,retained_clashes=retained,
             parents=policies(b),refuted=sorted(refuted_cells),admitted=sorted(admitted_cells),
             unknown=sorted(unknown_cells),dims=dims,meter_before=meter.spent,
-            removed=lesion,output=None)
+            removed=lesion and not admission_only,output=None)
         if audit['cut'] is None:audit['cut']=record
         audit['edges'].append(record)
         try:
             val=orig_discover(refuted_cells,admitted_cells,unknown_cells,meter,
-                              retained if lesion else prior_clashes,dims)
+                              retained if lesion and not admission_only else prior_clashes,dims)
             record['output']=val
             return val
         except native.BudgetExhausted:
@@ -168,14 +169,28 @@ for lesion in (False,True):
                 role=args[0] if args else kwargs.get('role')
                 if role=='edit_policy' and val['valid']:
                     obj,ok=val['valid'][0]
-                    queries.append(dict(policy=identity(obj),admitted=bool(ok),
+                    policy=identity(obj)
+                    queries.append(dict(policy=policy,admitted=bool(ok),
                         expected=kwargs.get('expected_evidence_version')))
+                    if (admission_only and audit['admission_cut'] is None and bool(ok)
+                        and policy['action']=='skip' and policy['digest'] in reached
+                        and audit['root'] and policy['digest']!=audit['root']['digest']):
+                        request=self.c.execute('SELECT request FROM ticket WHERE id=?',(t,)).fetchone()
+                        audit['admission_cut']=dict(ticket=t,prefix=prefix(self),wallet=wallet(self),
+                            request=json.loads(request[0]) if request else None,
+                            policy=policy,valid=[identity(p) for p,_ in val['valid']],
+                            expected=kwargs.get('expected_evidence_version'),removed=lesion)
+                        if lesion:
+                            return dict(val,valid=[(p,ok) for p,ok in val['valid']
+                                if native.digest(p.content())!=policy['digest']])
                 return val
             self.material.consume_artifacts=observe
             try:
                 answer=orig_admit(self,t,eligible)
             finally:
                 del self.material.consume_artifacts
+            if audit['admission_cut'] and audit['admission_cut']['ticket']==t:
+                audit['admission_cut']['decision']=bool(answer)
             for q in queries:
                 if q['admitted'] and not answer and q['policy']['action']=='skip':
                     audit['selected_policy_calls'].append(dict(ticket=t,**q))
@@ -292,5 +307,14 @@ for z in event_deltas:
         detail.append([dict(fee=f,**json.loads(d)) for _,k,f,d in arm['lease_events']
             if k=='post-build' and (k,json.loads(d).get('ticket'),json.loads(d).get('reader'),json.loads(d).get('cut'),json.loads(d).get('step'))==tuple(z['identity'])])
     summary['post_build_differences'].append(dict(identity=z['identity'],intact=detail[0],lesion=detail[1]))
+u,v=a['audit']['admission_cut'],b['audit']['admission_cut']
+summary['admission_only']=admission_only
+summary['admission_cut_intact']=u
+summary['admission_cut_lesion']=v
+summary['admission_prefix_equal']=bool(u and v and all(u[k]==v[k] for k in
+    ('ticket','prefix','wallet','request','policy','valid','expected')))
+summary['actual_admission_effect']=bool(summary['admission_prefix_equal'] and not u['decision'] and v['decision'])
+summary['full_byte_nll']={k:result['arms'][k]['summary']['full_byte_nll'] for k in ('intact','lesion')}
+summary['total_read_bytes']={k:result['arms'][k]['summary']['total_read_bytes'] for k in ('intact','lesion')}
 result['comparison']=summary;save()
 print(json.dumps(summary,sort_keys=True,default=str),flush=True)
