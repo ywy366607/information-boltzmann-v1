@@ -10,6 +10,8 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
+
+import numpy as np
 from tempfile import TemporaryDirectory
 from time import process_time
 from unittest.mock import patch
@@ -29,7 +31,7 @@ def study(output, all_contexts=False):
         return sha256(json.dumps(x,sort_keys=True).encode()).hexdigest()
     def snapshot(path):
         # The original exam has closed the DB; read only.
-        db=sqlite3.connect(path)
+        db=sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True)
         try:
             receipts=[list(x) for x in db.execute(
                 'SELECT id,request,reply,settled_version FROM ticket ORDER BY rowid')]
@@ -62,13 +64,24 @@ def study(output, all_contexts=False):
                         charge_fn,emit_fn,detail,step_id)
                     if step_name=='post_build' and (detail or {}).get('joint'):
                         ok,built,m,fee=out
-                        builds.append(dict(reader=detail['reader'],edit=detail['edit'],
+                        cpu=process_time()-t0
+                        # Shadow identity for pairing; never fed to the executor.
+                        t=detail['reader']
+                        q=json.loads(self.c.execute('SELECT request FROM ticket WHERE id=?',(t,)).fetchone()[0])
+                        cut=int(q['version'])
+                        word=[list(x) for x in self.c.execute(
+                            'SELECT t.id,t.request,t.reply,t.settled_version,f.theta FROM ticket t '
+                            'JOIN frozen f ON f.ticket=t.id WHERE t.settled_version<=? ORDER BY t.rowid',(cut,))]
+                        edits=[list(x) for x in self.c.execute(
+                            'SELECT ticket,settle_version,reason,theta_before,theta_after,grad FROM credit '
+                            'WHERE settle_version<=? ORDER BY settle_version',(cut,))]
+                        builds.append(dict(reader=t,edit=detail['edit'],cut=cut,word=dig(word),edit_history=dig(edits),
                             start=detail['start'],route=detail['route'],applied=detail['applied'],
                             ok=ok,work=m.spent,fee=fee,quote=max_escrow_cash,
                             paid_guard_work=m.by_op.get('fork_word_compare',0)+m.by_op.get('fork_word_bind',0),
                             by_op=dict(m.by_op),wallet=wallet_now,tail=tail_stock.cash,
-                            cpu=process_time()-t0,
-                            terminals=[dig(x.tolist()) for x in built] if ok and built is not None else []))
+                            cpu=cpu,
+                            terminals=[x.tolist() for x in built] if ok and built is not None else []))
                     return out
                 wd=root/f'{schedule}-{grant}-{int(enabled)}';wd.mkdir()
                 with patch.object(ub.UnifiedArtifactMaterial,'produce_metered_irreversible',trace):
@@ -77,7 +90,19 @@ def study(output, all_contexts=False):
                 arm=dict(summary=res,builds=builds,**snap)
                 row['arms']['shared' if enabled else 'native']=arm
             a,b=row['arms']['native'],row['arms']['shared']
+            key=lambda x:(x['reader'],x['edit'],x['applied'],x['start'],x['route'],x['word'],x['edit_history'])
+            cold={key(x):x for x in a['builds'] if x['ok']}
+            pairs=[]
+            for x in b['builds']:
+                y=cold.get(key(x))
+                if y is None or not x['ok'] or not x['paid_guard_work']:
+                    continue
+                err=float(np.max(np.abs(np.asarray(y['terminals'])-np.asarray(x['terminals'])),initial=0))
+                assert err<3e-11,err
+                pairs.append(dict(reader=x['reader'],edit=x['edit'],cut=x['cut'],
+                    cold_work=y['work'],shared_work=x['work'],cold_fee=y['fee'],shared_fee=x['fee'],error=err))
             row['comparison']=dict(
+                matched_joint_cuts=pairs,
                 same_receipts=a['receipts']==b['receipts'],
                 same_schedule=a['schedule']==b['schedule'],
                 full_cost_delta=b['summary']['cost']-a['summary']['cost'],
