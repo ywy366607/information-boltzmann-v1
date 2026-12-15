@@ -45,10 +45,42 @@ def raw(body, U):
 
 
 def authentic(body, x, U):
-    origin = body.c.execute("""SELECT * FROM obligation WHERE id=? AND status='done'
-                              AND front=? AND version=?""",
-                            (x['origin'], x['front'], x['front'])).fetchone()
-    return (origin is not None and U.sha(x['S']+x['J']) == x['digest']
+    # New products have the same paid publication witness regardless of
+    # whether the preceding recovery also yielded an external readout.
+    rows = body.c.execute("""SELECT fee,detail FROM lease WHERE kind='archive'
+                          AND version=? AND json_extract(detail,'$.id')=?
+                          AND json_extract(detail,'$.product_digest') IS NOT NULL""",
+                          (x['front'], x['origin'])).fetchall()
+    if rows:
+        if len(rows) != 1:
+            return False
+        fee, d = rows[0]
+        d = json.loads(d)
+        kind = d.get('generation')
+        if (fee != U.ARCHIVE or d.get('front') != x['front']
+                or d.get('product_digest') != x['digest'] or kind not in ('use','regen')):
+            return False
+        paid = body.c.execute("""SELECT fee,detail FROM lease WHERE kind=?
+                             AND version=? AND json_extract(detail,'$.id')=?""",
+                             (kind,x['front'],x['origin'])).fetchall()
+        if len(paid) != 1:
+            return False
+        fee, q = paid[0]; q = json.loads(q)
+        work = d.get('work')
+        if (type(work) is not int or work < 0 or q.get('front') != x['front']
+                or q.get('work') != work or q.get('start') != d.get('start')
+                or q.get('origin') != d.get('parent')
+                or fee != 2*work + (U.READOUT if kind == 'use' else 0)
+                or q.get('aborted') or (kind == 'regen' and q.get('burn_reconciled'))):
+            return False
+        provenance = True
+    else:
+        # Historical pre-publication-witness bodies: retain their exact
+        # original authentication and migration contract.
+        provenance = body.c.execute("""SELECT 1 FROM obligation WHERE id=? AND status='done'
+                                      AND front=? AND version=?""",
+                                    (x['origin'], x['front'], x['front'])).fetchone() is not None
+    return (provenance and U.sha(x['S']+x['J']) == x['digest']
             and len(x['S']) == int(np.prod(U.SHAPE))*8
             and len(x['J']) == int(np.prod(U.JSHAPE))*8
             and body.matches(x['front'], x['S']))
@@ -90,6 +122,94 @@ def migrate(body, U):
         raise
 
 
+def recover(body, front, work, start, seed, U):
+    """One recovered material, with or without a requested readout."""
+    _, S = body.state()
+    _, _, J, Q = body.medium()
+    if Q.shape[1] == 1:
+        state, alpha, actual = body._recover_alpha_from(start, front, seed)
+        assert actual == work
+        np.testing.assert_allclose(state, S, atol=3e-11, rtol=0)
+        full = np.concatenate([alpha, J], axis=1)
+    else:
+        full, alpha = J, J[:,0:1]
+    return S, full, alpha
+
+
+def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, U):
+    """A paid publication witness binds the actual product, not its purpose."""
+    a, b = U.array(S), U.array(alpha)
+    def emit():
+        body.charge('archive', U.ARCHIVE, dict(id=uid, front=front, birth=U.BIRTH,
+                    rent=U.RENT, lease=U.LEASE, bytes=len(a)+len(b),
+                    product_digest=U.sha(a+b), generation=generation,
+                    work=work, start=start, parent=parent))
+        publish(body, front, a, b, uid, U)
+    return body.material.produce(Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,emit),
+        Stock(0,int(body.state()[0]['wallet'])),tail)[0]
+
+
+def regenerate(body, keep, cut, U):
+    """Explicit paid generation at a sealed cut; no fabricated obligation.
+
+    The caller chooses this production, not an autonomous renewal policy.
+    Full admission before any recovery; old checkpoint survives refusal.
+    The inherited tariff is 2*work, plus the same publication fee.
+    """
+    P = U.P
+    if type(keep) is not int or keep < 0:
+        raise ValueError('invalid retained cash')
+    body.reconcile_unsettled_burns()
+    body.material.clear_pending_burns()
+    body.c.execute('BEGIN IMMEDIATE')
+    try:
+        front=int(body.state()[0]['version'])
+        if (not body.sealed() or body.future() is not None
+                or body.c.execute("SELECT 1 FROM obligation WHERE status='pending'").fetchone()):
+            raise ValueError('requires sealed uncommitted-free cut')
+        if body.policy()!='checkpoint' or body.medium()[3].shape[1]!=1:
+            raise ValueError('regeneration requires compressed checkpoint policy')
+        old=raw(body,U)
+        if old is not None and old['front']==front and authentic(body,old,U):
+            body.c.commit()
+            return 'unchanged',dict(front=front,origin=old['origin'])
+        work,start,parent,seed=body._bind_use(dict(front=front),cut)
+        fee=2*work
+        if not work:
+            body.c.commit()
+            return 'unchanged',dict(front=front)
+        uid='regen:'+str(front)
+        tail=Stock(0,P.SAFE+keep)
+        publication=Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,lambda:None)
+        entry=Step('regen',0,Phase(fee,fee),0,lambda:None).pull(publication.pull(tail))
+        wallet=int(body.state()[0]['wallet'])
+        info=dict(id=uid,front=front,work=work,start=start,origin=parent,fee=fee+U.ARCHIVE,need=entry.cash)
+        if not Stock(0,wallet).covers(entry):
+            body.c.rollback()
+            return 'budget',info
+        # The fixed inherited recovery tariff is preauthorized. Conservatively
+        # burn its full logical charge before recovery, including crash cases.
+        # Not a per-matrix-product or physical energy measurement.
+        def emit(meter):
+            meter.spend(fee,'checkpoint_recovery_tariff')
+            return recover(body,front,work,start,seed,U)
+        ok, product, _, debit=body.material.produce_metered_irreversible(
+            'checkpoint_recovery','regen',0,0,0,wallet,publication.pull(tail),
+            fee,1,body.charge,emit,detail=info)
+        assert ok and debit==fee and product is not None
+        S,_,alpha=product
+        assert condense(body,front,S,alpha,uid,work,start,parent,'regen',tail,U)
+        assert body.archive_row(front)['origin']==uid
+        body.c.commit()
+        body.material.mark_committed_burns()
+        return 'done',info
+    except BaseException:
+        body.c.rollback()
+        body.material.clear_pending_burns()
+        body.reconcile_unsettled_burns()
+        raise
+
+
 def fulfill(body, uid, keep, crash, cut, U):
     """Original Use.fulfill settlement, with a single bound Material input."""
     P = U.P
@@ -109,13 +229,7 @@ def fulfill(body, uid, keep, crash, cut, U):
         tail = Stock(0, U.SAFE+keep)
         def generate():
             body.charge('use', fee, dict(id=uid, front=req['front'], start=start, origin=origin, work=work, readout=U.READOUT))
-            if Q.shape[1] == 1:
-                s, alpha, actual = body._recover_alpha_from(start, req['front'], seed)
-                assert actual == work
-                np.testing.assert_allclose(s, S, atol=3e-11, rtol=0)
-                full = np.concatenate([alpha, J], axis=1)
-            else:
-                full, alpha = J, J[:,0:1]
+            _, full, alpha = recover(body, req['front'], work, start, seed, U)
             p = P.predict(S, req['source'], req['prev'])
             d = P.dlogit(full, req['source'], req['prev'])
             return dict(id=uid, source=req['source'], prev=req['prev'], version=req['version'], prob=p.tolist(), dlogit=d.tolist()), alpha
@@ -129,10 +243,7 @@ def fulfill(body, uid, keep, crash, cut, U):
         prev = body.c.execute("SELECT MAX(front) FROM obligation WHERE status='done' AND id!=?", (uid,)).fetchone()[0]
         eligible = policy in ('checkpoint','cut') or (policy=='adaptive' and prev is not None and 0<req['front']-prev<=U.LEASE and 2*work>U.ARCHIVE)
         if eligible:
-            def condense():
-                body.charge('archive', U.ARCHIVE, dict(id=uid, front=req['front'], birth=U.BIRTH, rent=U.RENT, lease=U.LEASE, bytes=2*S.nbytes))
-                publish(body, req['front'], U.array(S), U.array(alpha), uid, U)
-            body.material.produce(Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,condense), Stock(0,r['wallet']-fee), tail)
+            condense(body, req['front'], S, alpha, uid, work, start, origin, 'use', tail, U)
         U.die('use-before', crash)
         body.c.commit()
         U.die('use-after', crash)

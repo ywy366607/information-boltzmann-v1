@@ -51,7 +51,7 @@ ZH_CORPUS = ROOT / 'data/cgb_chinese_gentle_prose_20261126/validation.bin'
 V6_LEASE_KEYS = (
     'iface-plan', 'plan-cert', 'plan-replay', 'rel-cert', 'cond-compile',
     'cond-birth', 'cond-maint', 'post-scan', 'post-proof', 'post-build',
-    'use', 'archive',
+    'use', 'archive', 'regen',
 )
 
 
