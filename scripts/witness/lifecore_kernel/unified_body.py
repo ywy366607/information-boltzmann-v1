@@ -3217,8 +3217,10 @@ def unified_body_type(root, *, share_joint_words=False):
             prior_clashes = []
             for o in self.continuations('edit_policy'):
                 prior_clashes.extend(o.payload.get('rejected_clashes', []))
-            alt_orgs = self.continuations('alt_state')
-            consumes_refs = [dict(role='alt_state', key=o.key, digest=digest(o.content())) for o in alt_orgs]
+            # The compiler reads observed evidence and old policy proofs, not
+            # every resident alternate state. Historical evidence is bound by
+            # ev_ver; do not assert a direct artifact consumption from residency.
+            consumes_refs = []
             if prior_clashes:
                 for o in self.continuations('edit_policy'):
                     consumes_refs.append(dict(role='edit_policy', key=o.key, digest=digest(o.content())))
