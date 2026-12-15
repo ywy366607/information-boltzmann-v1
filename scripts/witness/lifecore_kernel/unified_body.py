@@ -2937,13 +2937,11 @@ def unified_body_type(root, *, share_joint_words=False):
                         ]
                     }
 
-                def next_fn():
-                    return _multi_round_tail_menu(rounds_left - 1, terminal_debit, r_cost)
-
-                sub_tree, _ = solve_public_menu(next_fn(), ('protect_duty',))
-                sub_need = pull_tree(sub_tree, P.SAFE)
-                pulled_after_grant = max(P.SAFE, sub_need + r_cost - grant_obs)
-                eff_debit = max(0, pulled_after_grant - P.SAFE)
+                # Every recursive child is a single deterministic action:
+                # x_{k+1} = max(0, x_k + r_cost - grant_obs), x_0 = terminal_debit.
+                # The nonnegative terminal and constant increment imply its
+                # exact closed form; retain the original menu/guard/debit.
+                eff_debit = max(0, terminal_debit + rounds_left * (r_cost - grant_obs))
                 return {
                     'protect_duty': [
                         ['round', Fraction(1), Fraction(0), P.SAFE + eff_debit, eff_debit, None]

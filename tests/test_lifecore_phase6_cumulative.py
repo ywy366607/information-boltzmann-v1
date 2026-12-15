@@ -478,3 +478,53 @@ def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, sche
     finally:
         b.close()
         port.c.close()
+
+
+def test_single_action_duty_tail_closed_form(runtime):
+    """Exact old menu signature, tree, value, and protected stock, not a new policy."""
+    from fractions import Fraction
+    from itertools import product
+    from scripts.witness.lifecore_kernel.generative_closure import (
+        BELIEF_SCALE, pull_tree, solve_public_menu,
+    )
+    from scripts.witness.lifecore_kernel.metered_material import (
+        certify_public_tree_metered,
+    )
+    from scripts.witness.v_gob.production import Step
+    from scripts.witness.v_gob.requirements import Phase
+    _, Body, _, U, _ = runtime
+    P = U.P
+    # An independent step-by-step recurrence, not the new closed form.
+    def old_builder(args):
+        work, max_work, rem, rounds, horizon, grant, cost, hold, _, sources = args
+        terminal = min(P.CAP - P.SAFE, 2*horizon + U.READOUT + U.ARCHIVE + hold)
+        current = P.SAFE + 2*(work+rem*max_work) + U.READOUT + U.ARCHIVE + max(1,rem)*P.EDIT
+        def tail():
+            x = terminal
+            for _ in range(max(0, rounds)):
+                need = Step('protect_duty',0,Phase(P.SAFE+x,x),0,lambda:None).pull(Stock(0,P.SAFE)).cash
+                x = max(0, need + max(0,cost) - grant - P.SAFE)
+            return {'protect_duty': [[
+                'round' if rounds > 0 else 'fulfill', Fraction(1),
+                Fraction(0 if rounds > 0 else 1), P.SAFE+x, x, None,
+            ]]}
+        def menu(b):
+            return {'protect_duty': [
+                [src, prob, Fraction(1), current, 0, tail]
+                for src, prob in zip(sources, (Fraction(b,BELIEF_SCALE),Fraction(BELIEF_SCALE-b,BELIEF_SCALE)))
+                if prob
+            ]}
+        return menu
+
+    for rounds, grant, cost, b in product((0,1,2,16,32), (0,128,4096), (0,128,4096), (0,1,500,999,1000)):
+        args = (34,17,2,rounds,612,grant,cost,38,False,('contract','history'))
+        old = old_builder(args)
+        new = Body._duty_menu_builder(None,*args)
+        meter_old, meter_new = ComputeMeter(100), ComputeMeter(100)
+        a = certify_public_tree_metered(old,('protect_duty',),b,P.SAFE,'same','same',meter=meter_old)
+        z = certify_public_tree_metered(new,('protect_duty',),b,P.SAFE,'same','same',meter=meter_new)
+        assert a == z
+        assert meter_old.spent == meter_new.spent and meter_old.by_op == meter_new.by_op
+        t0, v0 = solve_public_menu(old(b),('protect_duty',))
+        t1, v1 = solve_public_menu(new(b),('protect_duty',))
+        assert (t0,v0,pull_tree(t0,P.SAFE)) == (t1,v1,pull_tree(t1,P.SAFE))
