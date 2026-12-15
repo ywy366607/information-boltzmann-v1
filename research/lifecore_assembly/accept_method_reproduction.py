@@ -283,5 +283,14 @@ summary=dict(prefix_equal=matched,same_root=same_root,root_reference=root_refere
     root_intact=a['audit']['root'],root_lesion=b['audit']['root'],
     root_evidence_intact=a['audit']['root_evidence'],root_evidence_lesion=b['audit']['root_evidence'],
     scope='Exact first-edge cut, or dynamic descendant proof-input denial throughout the same run. Later comparisons are not separately randomized. Child/descendant skip calls are observed, not independently causal. Native provenance references may remain in lesion. No claim of improved learning or lifetime economic closure.')
+# Inspect actual downstream charges and aborted work, not merely fee sums.
+summary['post_build_differences']=[]
+for z in event_deltas:
+    if z['identity'][0]!='post-build':continue
+    detail=[]
+    for arm in (a,b):
+        detail.append([dict(fee=f,**json.loads(d)) for _,k,f,d in arm['lease_events']
+            if k=='post-build' and (k,json.loads(d).get('ticket'),json.loads(d).get('reader'),json.loads(d).get('cut'),json.loads(d).get('step'))==tuple(z['identity'])])
+    summary['post_build_differences'].append(dict(identity=z['identity'],intact=detail[0],lesion=detail[1]))
 result['comparison']=summary;save()
 print(json.dumps(summary,sort_keys=True,default=str),flush=True)
