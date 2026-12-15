@@ -86,6 +86,7 @@ jobs:
           W.DEMANDS = {**original_demands, **{i:sources[j%len(sources)] for j,i in enumerate(range(40,steps+1,5))}}
           orig_cont, orig_credit, orig_grant = B.continuations, B.postuse_credit, B.grant
           orig_overlap = B._overlap_checkpoint_leases
+          orig_admit, orig_compile = B.admit_edit, B._compile_policies_entry
           
           def digest(s):
               return hashlib.sha256(s.encode()).hexdigest()
@@ -172,7 +173,7 @@ jobs:
                         reference_receipt=reference_receipt,reference_digest=reference_digest,pulse_clock=pulse_clock,pulse_extra=pulse_extra,arms={})
           for cut in (False,True):
               name = 'lesion' if cut else 'intact'
-              audit = dict(route_candidates=[],entry=None,exit=None,grants=[])
+              audit = dict(route_candidates=[],entry=None,exit=None,grants=[],method_compiles=[],method_admissions=[])
               B._overlap_checkpoint_leases = True
           
               def traced_cont(self, role=None):
@@ -221,13 +222,59 @@ jobs:
                   audit['grants'].append(dict(front=front,offered=n,accepted=g1-g0,before=before,after=wallet(self)))
                   return answer
 
+              def policy_identity(o):
+                  return dict(key=o.key,digest=digest(o.content()),origin=o.origin,
+                       action=o.payload.get('action'),certificate=o.payload.get('cert'),
+                       consumes=o.payload.get('consumes',[]))
+          
+              def traced_compile(self,t,cut,belief_b,tail):
+                  before={o.key:policy_identity(o) for o in orig_cont(self,'edit_policy')}
+                  seq=fees_at(self)
+                  answer=orig_compile(self,t,cut,belief_b,tail)
+                  after={o.key:policy_identity(o) for o in orig_cont(self,'edit_policy')}
+                  if int(t.split(':')[-1])>=int(reader.split(':')[-1]):
+                      audit['method_compiles'].append(dict(ticket=t,front=cut,belief=belief_b,
+                          evidence_version=self._evidence_version_digest(),
+                          evidence=rows(self.c,"SELECT seq,edit,edit_applied,status,shapley_gain FROM evidence WHERE reader=? ORDER BY seq",(t,)),
+                          fees=rows(self.c,"SELECT seq,kind,fee,detail FROM lease WHERE seq>? ORDER BY seq",(seq,)),
+                          before=list(before.values()),after=list(after.values())))
+                  return answer
+          
+              def traced_admit(self,t,eligible):
+                  # Observe the native material consumer's returned candidates.
+                  # No extra policy evaluation, forced decision, or modification.
+                  consume=self.material.consume_artifacts
+                  queries=[]
+                  def observed_consume(*args,**kwargs):
+                      result=consume(*args,**kwargs)
+                      role=args[0] if args else kwargs.get('role')
+                      if role=='edit_policy':
+                          queries.append(dict(context=args[2] if len(args)>2 else kwargs.get('context'),
+                             expected=kwargs.get('expected_evidence_version'),
+                             valid=[dict(policy=policy_identity(o),admitted=ok) for o,ok in result['valid']],
+                             stale=[policy_identity(o) for o in result['stale']]))
+                      return result
+                  self.material.consume_artifacts=observed_consume
+                  try:
+                      answer=orig_admit(self,t,eligible)
+                  finally:
+                      del self.material.consume_artifacts
+                  if int(t.split(':')[-1])>=int(reader.split(':')[-1]):
+                      request=self.c.execute('SELECT request FROM ticket WHERE id=?',(t,)).fetchone()
+                      audit['method_admissions'].append(dict(ticket=t,eligible=eligible,
+                           request=json.loads(request[0]) if request else None,admit=bool(answer),
+                           queries=queries,wallet=wallet(self)))
+                  return answer
+
               B.continuations, B.postuse_credit, B.grant = traced_cont, traced_credit, traced_grant
+              B.admit_edit, B._compile_policies_entry = traced_admit, traced_compile
               wd = out/name; wd.mkdir()
               try:
                   sm = run_phase4_exam(rt,wd,'reverse',4096,'unified_full','factored',
                                       steps=steps,reinvest_from=53,offers=2)
               finally:
                   B.continuations, B.postuse_credit, B.grant = orig_cont, orig_credit, orig_grant
+                  B.admit_edit, B._compile_policies_entry = orig_admit, orig_compile
                   B._overlap_checkpoint_leases = orig_overlap
               with sqlite3.connect((wd/'body').resolve().as_uri()+'?mode=ro',uri=True) as db:
                   trace = dict(contacts=rows(db,'SELECT request,reply FROM ticket ORDER BY rowid'),
@@ -338,6 +385,34 @@ jobs:
           compare['resource_birth_candidate']=any(z['gate_and_distinct_birth'] for z in pulse)
           compare['resource_birth_and_use_candidate']=any(z['gate_birth_and_later_use'] for z in pulse)
           compare['boundary']='Same factual core is not identity of all resident organizations; resource gate is directly observed but full mediation requires separate control. Pulse selection is exploratory, not held-out.'
+          # LC18→LC20→LC21: evidence and policy production/consumption in
+          # exactly the same native run. A newly published policy must be
+          # valid, selected, and actually return skip to count as a use.
+          method={}
+          for name,z in (('intact',aa),('lesion',bb)):
+              births=[p for c in z['method_compiles'] if c['ticket']==reader
+                      for p in c['after'] if p['origin']==reader]
+              identities={(p['key'],p['digest']) for p in births}
+              uses=[]
+              for call in z['method_admissions']:
+                  if call['admit']:continue
+                  for q in call['queries']:
+                      if not q['valid']:continue
+                      p=q['valid'][0]['policy']
+                      if q['valid'][0]['admitted'] and p['action']=='skip' and (p['key'],p['digest']) in identities:
+                          uses.append(dict(ticket=call['ticket'],policy=p,request=call['request']))
+              method[name]=dict(births=births,actual_direct_uses=uses,
+                  compile_at_edge=[c for c in z['method_compiles'] if c['ticket']==reader],
+                  later_admission_count=len(z['method_admissions']))
+          by_b={z['ticket']:z for z in bb['method_admissions']}
+          divergences=[]
+          for x in aa['method_admissions']:
+              y=by_b.get(x['ticket'])
+              if y and x['request']==y['request'] and x['admit']!=y['admit']:
+                  divergences.append(dict(ticket=x['ticket'],intact=x,lesion=y))
+          compare['method_lineage']=method
+          compare['same_request_admission_differences']=divergences
+          compare['method_boundary']='Exact direct policy uses only. Admission divergences after trajectory separation are descriptive; no RSI or independent policy causal effect asserted.'
           result['comparison']=compare
           save(result)
           print(json.dumps(compare,sort_keys=True),flush=True)
