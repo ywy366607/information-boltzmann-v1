@@ -11,7 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [renewal_once, renewal, never]
-        intervention: [intact]
+        intervention: [intact, history]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5f1984c4c4a3f24d0d6d0969a4cc8c1d0d01a573
+          ref: 903930a07a83441ef26e0237e7f6cf1a8f052575
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -39,20 +39,52 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "5f1984c4c4a3f24d0d6d0969a4cc8c1d0d01a573"
+          test "$(git rev-parse HEAD)" = "903930a07a83441ef26e0237e7f6cf1a8f052575"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
-          python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }} ${{ matrix.mode }} 512 ${{ matrix.intervention }}
-      - name: Corrected prior native test entrance
-        if: always()
-        run: python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'direct_duty_pull or certified_checkpoint_quote_single_read' --junitxml=/tmp/native-corrected.xml
-      - name: Check exact translation and old coverage guards
-        if: always()
-        run: python -m pytest -q tests/test_lifecore_future_use.py -k 'native_single_birth_upper_against_full_terminal_oracle or native_direct_exposure_dominance or once_terminal_root_memo or once_terminal_root_contraction or coverage_witness_common_floor_quotient or common_coverage_witness_invalidation_axes or incomparable_candidates' --junitxml=/tmp/floor-quotient.xml
+          python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }} ${{ matrix.mode }} 512 ${{ matrix.intervention }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: birth-prefix-native-${{ matrix.mode }}-${{ matrix.intervention }}
+          name: confluence-batch-native-${{ matrix.mode }}-${{ matrix.intervention }}
           path: |
-            /tmp/mixed-${{ matrix.mode }}/result.json
-            /tmp/native-corrected.xml
-            /tmp/floor-quotient.xml
+            /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }}/result.json
+  directed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 903930a07a83441ef26e0237e7f6cf1a8f052575
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy scipy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Common proof/value and existing guard oracles
+        run: |
+          test "$(git rev-parse HEAD)" = "903930a07a83441ef26e0237e7f6cf1a8f052575"
+          python -m pytest -q tests/test_lifecore_future_use.py -k 'native_single_birth_upper_against_full_terminal_oracle or native_direct_exposure_dominance or once_terminal_root or coverage_witness or incomparable_candidates or birth_proof_material or exact_and_envelope or paid_birth_zero' --junitxml=/tmp/proof-value.xml
+      - name: Common checkpoint, receipt, empirical use and burn
+        if: always()
+        run: python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'checkpoint or first_use or direct_duty_pull or irreversible_burn' --junitxml=/tmp/checkpoint.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: confluence-batch-directed
+          path: |
+            /tmp/proof-value.xml
+            /tmp/checkpoint.xml

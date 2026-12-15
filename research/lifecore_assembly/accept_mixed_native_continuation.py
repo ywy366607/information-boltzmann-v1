@@ -11,7 +11,7 @@ from scripts.witness.lifecore_kernel.assembly_audit import unpack
 from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam,reconcile_v6
 from scripts.witness.lifecore_kernel.future_use_study import schedule,cold_curve,SOURCES
-PIN='5f1984c4c4a3f24d0d6d0969a4cc8c1d0d01a573'
+PIN='903930a07a83441ef26e0237e7f6cf1a8f052575'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 mode=sys.argv[2];grant=int(sys.argv[3]); intervention=sys.argv[4]
@@ -76,13 +76,15 @@ try:
             before=snapshot()
             counts_before=[b.c.execute("SELECT COUNT(*) FROM "+tbl).fetchone()[0] for tbl in ('obligation','ticket','credit','evidence','future_receipt')]
             keep=int(P.reserve(8))
-            st,info=b.regenerate_checkpoint(keep=keep,cut=intervention=='cut')
+            st,info=b.regenerate_checkpoint(keep=keep,cut=intervention=='cut',
+                first_use='history' if intervention=='history' else None)
             after=snapshot()
             counts_after=[b.c.execute("SELECT COUNT(*) FROM "+tbl).fetchone()[0] for tbl in ('obligation','ticket','credit','evidence','future_receipt')]
             assert counts_before==counts_after
             assert all(before[k]==after[k] for k in ('version','state','jet','theta','basis','history','credit'))
             if st=='done':
-                assert before['wallet']-after['wallet']==info['fee']
+                assert before['wallet']-after['wallet']==info.get('paid_now',info['fee'])
+                assert info['parent_product'] is not None or info['start']==0
                 S,J=oracle();o=cm.archive_row(b,front,U)
                 close(P.read(o['S'],U.SHAPE),S);close(P.read(o['J'],U.JSHAPE),J[:,0:1])
                 assert o['origin']==info['id'] and o['front']==front
@@ -92,6 +94,14 @@ try:
                 assert cm.archive_row(b,front,U)['origin']==info['id']
             elif st=='budget':
                 assert before==after
+            elif st=='skip':
+                assert intervention=='history'
+                assert before['archive']==after['archive']
+                assert before['wallet']-after['wallet']==info['planning_fee']
+            elif st=='unchanged':
+                assert before==after
+            else:
+                raise AssertionError(('unexpected regeneration status',st))
             result['regenerations'].append(dict(clock=i,status=st,info=info,before=before,after=after,keep=keep))
         t=b.issue(src,8);b.open_future(t,sources=srcs,reuse=mode)
         deliver(t);f=b.future()
@@ -142,7 +152,10 @@ try:
             assert b.fulfill(uid)==('done',reply) and snapshot()==after
             reopen()
         save()
-    else:result['status']='completed'
+    else:
+        result['status']='completed'
+        assert len(result['records'])==48 and len(result['duties'])==4
+        assert not counts['late_refused_wallet']
 except Exception:
     result['status']='error';result['error']=traceback.format_exc()
 finally:
@@ -161,4 +174,4 @@ finally:
     save()
     print(json.dumps({k:v for k,v in result.items() if k not in ('records','duties','regenerations')},default=str),flush=True)
 print(json.dumps(dict(regenerations=[dict(clock=z['clock'],status=z['status'],info=z['info'],wallet_before=z['before']['wallet'],wallet_after=z['after']['wallet']) for z in result['regenerations']], duties=[dict(clock=z['clock'],status=z['status'],quote=z['quote'],wallet_before=z['before']['wallet']) for z in result['duties']])),flush=True)
-sys.exit(int(result['status']=='error' or bool(result.get('audit_error'))))
+sys.exit(int(result['status']!='completed' or bool(result.get('audit_error'))))
