@@ -94,7 +94,7 @@ from .metered_material import (
     revalidate_region_under_new_value,
     transport_interface_belief,
 )
-from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data
+from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data, shared_word_replay
 from .strict_budget_partition import BudgetExhausted, ComputeMeter
 from .unified_material import Organization, digest, pack, prefix_digest, prev_class
 
@@ -763,7 +763,7 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
-def unified_body_type(root):
+def unified_body_type(root, *, share_joint_words=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
     PaidProgram, U, A = base_body_type(root)
     T, P = A.T, U.P
@@ -3750,9 +3750,42 @@ def unified_body_type(root):
             use_arch_right = RIGHT_PREFIX_STATE if label == 'archive' else 0
             rules, b1_rules = self.certified_rules()
 
+            # Opt-in experiment: use already certified words, not a donor
+            # search. Preserve the old cold quote and the duty floor even
+            # if all words diverge immediately.
+            fork_overhead = 6 * (cut - n)
+            shared_build = bool(share_joint_words and do_joint and carrier == 'factored'
+                and int(self.state()[0]['wallet']) - tail.cash >= build_fee + fork_overhead)
+            build_quote = build_fee + (fork_overhead if shared_build else 0)
+
             def _emit_build(meter: ComputeMeter):
                 init_s = np.zeros(U.SHAPE) if not n else P.read(starts[best.program], U.SHAPE)
                 th_pre = [np.array(json.loads(x['frozen']['theta'])) for x in rows[n:inert]]
+                j_dum = np.zeros((P.H, 0, P.D, P.D))
+
+                def _advance_packet(s_cur, r_row, th_r, meter):
+                    rq = r_row['request']
+                    op_r, _, _ = relational_compile_packet_for_q(
+                        rq['source'], rq['prev'], T.data(r_row), th_r, (), rules, P, b1_rules,
+                        meter=meter, per_row_units=1, per_byte_units=2,
+                    )
+                    return relational_apply_q(s_cur, j_dum, op_r)[0]
+
+                if shared_build:
+                    masks = (alt_mask, (0, 1), (1, 1))
+                    # The exact immutable words already exist in A.domain.
+                    # Before inert the law is identical for all masks.
+                    meter.spend(3 * (cut - n), 'fork_word_bind')
+                    words, schedules = {}, {}
+                    for m_key in masks:
+                        word, suf = recipes[selected[m_key]]
+                        words[m_key] = (None,) * len(th_pre) + tuple(word[max(0, n-inert):])
+                        schedules[m_key] = list(th_pre) + list(suf[max(0, n-inert):])
+                        assert len(words[m_key]) == len(schedules[m_key]) == cut - n
+                    out = shared_word_replay(words, init_s,
+                        lambda state, mask, j, m: _advance_packet(
+                            state, rows[n+j], schedules[mask][j], m), meter)
+                    return tuple(out[m] for m in masks)
 
                 def _run_mask(m_key):
                     _, suf = recipes[selected[m_key]]
@@ -3762,15 +3795,9 @@ def unified_body_type(root):
                             meter.spend(1 + 2 * len(T.data(r_row)), 'cf_dense_row')
                         s_m, _ = contract(A, carrier, rows[n:], th_full, init_s)
                         return s_m
-                    j_dum = np.zeros((P.H, 0, P.D, P.D))
                     s_cur = init_s
                     for r_row, th_r in zip(rows[n:], th_full, strict=True):
-                        rq = r_row['request']
-                        op_r, _, _ = relational_compile_packet_for_q(
-                            rq['source'], rq['prev'], T.data(r_row), th_r, (), rules, P, b1_rules,
-                            meter=meter, per_row_units=1, per_byte_units=2,
-                        )
-                        s_cur, _, _ = relational_apply_q(s_cur, j_dum, op_r)
+                        s_cur = _advance_packet(s_cur, r_row, th_r, meter)
                     return s_cur
 
                 s_10 = _run_mask(alt_mask)
@@ -3780,9 +3807,9 @@ def unified_body_type(root):
                 s_11 = _run_mask((1, 1))
                 return s_10, s_01, s_11
 
-            ok_build, built_states, _, _ = self.material.produce_metered_irreversible(
+            ok_build, built_states, _, actual_build_fee = self.material.produce_metered_irreversible(
                 'post_build', 'post-build', use_arch_right, 0, rights_now,
-                int(self.state()[0]['wallet']), tail, build_fee, 1,
+                int(self.state()[0]['wallet']), tail, build_quote, 1,
                 lambda k, f, d: self.charge(k, f, d), _emit_build,
                 detail=dict(reader=t, edit=v, start=n, route=label, joint=do_joint, applied=is_applied),
             )
@@ -3793,7 +3820,7 @@ def unified_body_type(root):
                     'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                     (t, v, is_applied, cut, obs_index, label, 'build-budget', None, None, None, None, None,
                      edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
-                     P.pack(dict(cut=cut, quote=build_fee, tail=tail.cash, invalidated=org_rejected_reason))),
+                     P.pack(dict(cut=cut, quote=build_quote, tail=tail.cash, invalidated=org_rejected_reason))),
                 )
                 if arm == 'old_feedback' and obs_index == 1 and is_applied:
                     self.mark(t, v, 'build-budget', scan=scan, quote=build_fee)
@@ -3863,7 +3890,7 @@ def unified_body_type(root):
                 (t, v, is_applied, cut, obs_index, label, 'observed', gain, shapley_g, j_partner, j_gamma, value,
                  edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
                  P.pack(dict(
-                     cut=cut, start=n, proof=proof, fee=build_fee, tail=tail.cash,
+                     cut=cut, start=n, proof=proof, fee=actual_build_fee, tail=tail.cash,
                      born_org=born_org, invalidated=org_rejected_reason,
                      applied=is_applied, duty_mode=duty_info['mode'], joint=joint_detail,
                  ))),
