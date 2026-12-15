@@ -515,8 +515,15 @@ def relational_compile_packet_for_q(
     meter: ComputeMeter | None = None,
     per_row_units: int = 0,
     per_byte_units: int = 2,
+    *,
+    observe_local=None,
 ):
-    """Compile one packet natively with optional step-by-step `ComputeMeter` gating BEFORE work."""
+    """Compile one packet natively; optionally read the same local operator.
+
+    The observer does not alter the generated operator or compose state.
+    Native refine uses it for its existing settlement-local byte scoring.
+    The optional meter still prices compilation, not arbitrary observer work.
+    """
     if meter is not None and per_row_units > 0:
         meter.spend(per_row_units, 'rel_pkt_hdr')
     op = relational_ident_q(active_dirs, rules, P.H, P.D)
@@ -526,6 +533,8 @@ def relational_compile_packet_for_q(
         if meter is not None and per_byte_units > 0:
             meter.spend(per_byte_units, 'rel_pkt_byte')
         loc = relational_local_q(source, cur_prev, byte_val, theta, active_dirs, rules, P, block1_rules)
+        if observe_local is not None:
+            observe_local(cur_prev, byte_val, loc)
         op, comp_prod = relational_compose_q(op, loc)
         products += comp_prod
         cur_prev = int(byte_val)
@@ -1110,22 +1119,33 @@ def unified_body_type(root, *, share_joint_words=False):
             J = P.read(c['J'], (P.H, Q.shape[1], P.D, P.D))
             front = c['front']
 
-            # Online causal byte-by-byte prequential scoring BEFORE seeing each settled byte!
+            # Preserve the existing settlement-local scoring origin. It is
+            # not the issue-frozen first-byte prediction for a delayed ticket.
+            # The state projection of a Jet atom is the same affine (A, B).
+            score_local = None
             if data:
                 s_pre = self.state()[1].copy()
                 j_dummy = np.zeros((P.H, 0, P.D, P.D))
-                prev_b = int(q['prev'])
                 base_off = int(q['offset'])
-                for idx_b, b_val in enumerate(data):
+                idx_b = 0
+
+                def score_local(prev_b, b_val, loc_b):
+                    nonlocal s_pre, idx_b
                     pred_b = P.predict(s_pre, q['source'], prev_b)
                     self.c.execute(
                         'INSERT INTO byte_losses(ticket, source, byte_offset, pos_in_packet, byte_val, loss) '
                         'VALUES(?,?,?,?,?,?)',
                         (t, q['source'], base_off + idx_b, idx_b, int(b_val), float(P.loss(pred_b, int(b_val)))),
                     )
-                    loc_b = relational_local_q(q['source'], prev_b, int(b_val), theta, (), {}, P)
-                    s_pre, _, _ = relational_apply_q(s_pre, j_dummy, loc_b)
-                    prev_b = int(b_val)
+                    s_pre, _, _ = relational_apply_q(s_pre, j_dummy, (loc_b[0], loc_b[1], (), ()))
+                    idx_b += 1
+
+                if carrier == 'dense':
+                    prev_b = int(q['prev'])
+                    for b_val in data:
+                        score_local(prev_b, b_val,
+                                    relational_local_q(q['source'], prev_b, int(b_val), theta, (), {}, P))
+                        prev_b = int(b_val)
 
             live = self.future()
             if live and not data:
@@ -1140,6 +1160,7 @@ def unified_body_type(root, *, share_joint_words=False):
             rules, b1_rules = self.certified_rules()
             op, comp_prods, enc_len = relational_compile_packet_for_q(
                 q['source'], q['prev'], data, theta, active_dirs, rules, P, b1_rules,
+                observe_local=score_local,
             )
             legacy_work = 2 * len(data)
             app_prods = 0
