@@ -73,7 +73,11 @@ def authentic(body, x, U):
                 or fee != 2*work + (U.READOUT if kind == 'use' else 0)
                 or q.get('aborted') or (kind == 'regen' and q.get('burn_reconciled'))):
             return False
-        provenance = True
+        # An external readout must still satisfy its own immutable
+        # settlement contract. Internal generation has no external obligation.
+        provenance = kind == 'regen' or body.c.execute(
+            "SELECT 1 FROM obligation WHERE id=? AND status='done' AND front=? AND version=?",
+            (x['origin'],x['front'],x['front'])).fetchone() is not None
     else:
         # Historical pre-publication-witness bodies: retain their exact
         # original authentication and migration contract.
@@ -179,6 +183,8 @@ def regenerate(body, keep, cut, U):
             body.c.commit()
             return 'unchanged',dict(front=front)
         uid='regen:'+str(front)
+        if body.c.execute('SELECT 1 FROM obligation WHERE id=?',(uid,)).fetchone():
+            raise ValueError('regeneration identity collides with external obligation')
         tail=Stock(0,P.SAFE+keep)
         publication=Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,lambda:None)
         entry=Step('regen',0,Phase(fee,fee),0,lambda:None).pull(publication.pull(tail))
