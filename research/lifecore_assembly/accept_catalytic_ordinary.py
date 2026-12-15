@@ -11,7 +11,7 @@ from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam
 from scripts.witness.lifecore_kernel import checkpoint_material as cm
 
-PIN='cf9d1e53f98480d8b63db79c3ac7f13acadb19f2'
+PIN='8e70ef0112eb82c93628d4592bcb1142fd4eae4a'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 grant=int(sys.argv[2]);schedule=sys.argv[3];shared=bool(int(sys.argv[4]))
@@ -25,6 +25,8 @@ assert lesion in ('credit','publication','recovery','overlap','thinning','overla
 density=float(sys.argv[8]) if len(sys.argv)>8 else 1.0
 seed=int(sys.argv[9]) if len(sys.argv)>9 else 0
 assert 0<=density<=1
+reinvest_from=int(sys.argv[10]) if len(sys.argv)>10 else 53
+offers=int(sys.argv[11]) if len(sys.argv)>11 else 0
 import witness_use as W
 original_demands=dict(W.DEMANDS)
 # Explicit experimental extension, fixed before either arm runs. The
@@ -47,7 +49,7 @@ def normalized(v):
     return v
 def save(result):
     (out/'result.json').write_text(json.dumps(result,indent=2,default=str))
-result=dict(pin=PIN,grant=grant,schedule=schedule,shared=shared,origin=origin,steps=steps,external_demands=W.DEMANDS,lesion=lesion,density=density,seed=seed,arms={})
+result=dict(pin=PIN,grant=grant,schedule=schedule,shared=shared,origin=origin,steps=steps,external_demands=W.DEMANDS,lesion=lesion,density=density,seed=seed,reinvest_from=reinvest_from,offers=offers,arms={})
 for cut in (False,True):
     name='lesion' if cut else 'intact'
     accesses=[]; grants_trace=[]; births=[]; publication_access=[]; recovery_access=[]
@@ -129,7 +131,8 @@ for cut in (False,True):
     B.starts=starts;B.grant=traced_grant;B.fulfill=traced_fulfill;B._bind_use=bind;cm.condense=condense
     wd=out/name;wd.mkdir()
     try:
-        summary=run_phase4_exam(rt,wd,schedule,grant,'unified_full','factored',steps=steps)
+        summary=run_phase4_exam(rt,wd,schedule,grant,'unified_full','factored',steps=steps,
+                                reinvest_from=reinvest_from,offers=offers)
     finally:
         B.starts=original;B.grant=original_grant;B.fulfill=original_fulfill;B._bind_use=original_bind;cm.condense=original_condense;cm.older_inert_seed=original_older
     db=sqlite3.connect((wd/'body').resolve().as_uri()+'?mode=ro',uri=True)
@@ -172,7 +175,7 @@ for cut in (False,True):
     # Fixed separate capability challenge after the measured horizon, before
     # any further grant. Both arms receive the same request, not a forecast.
     # Its cost is NOT silently included in the original matched-life result.
-    if lesion=='thinning' and density==0 and steps==53 and grant==4096:
+    if not offers and lesion=='thinning' and density==0 and steps==53 and grant==4096:
         body=B(wd/'body')
         try:
             before=int(body.state()[0]['wallet'])
@@ -197,6 +200,36 @@ for cut in (False,True):
         finally:body.close()
     save(result)
 a,b=result['arms']['intact'],result['arms']['lesion']
+if offers:
+    def reinvest_stats(z):
+        sm=z['summary']; rows=sm['reinvestment']
+        done=[x for x in rows if x['status']=='done']
+        readers={x['ticket'].split(':')[-1] for x in done}
+        return dict(prefix=sm['prefix_at_open'],offers=len(rows),admitted=len(done),
+                    bytes=sum(x['bytes'] for x in done),
+                    statuses=dict(Counter(x['status'] for x in rows)),
+                    actual_fees=sum(x.get('fee',0) for x in rows),
+                    new_product_events=sum(len(x.get('new_keys',[])) for x in done),
+                    changed_product_events=sum(len(x.get('changed_keys',[])) for x in done),
+                    observed=sum(x.get('observed',0) for x in done),
+                    paid_births=sum(x.get('paid_births',0) for x in done),
+                    catalytic_calls_in_extra_contacts=sum(x['reader'] in readers for x in z['actual_consumptions']),
+                    total_bytes=sm['total_read_bytes'],cost=sm['cost'],
+                    offered_grants=sm['offered_grants'],accepted_grants=z['grants'],
+                    wallet=z['wallet'],wait_grants=sm['wait_grants'],duties=sm['uses'])
+    ia,ib=reinvest_stats(a),reinvest_stats(b)
+    aa0,bb0=ia['prefix'],ib['prefix']
+    prefix_equal=bool(aa0 and bb0 and all(aa0[k]==bb0[k] for k in
+                     ('clock','front','bytes','theta','state_digest','credit_digest')))
+    def status_key(x):
+        return (x['clock'],x['slot'],x['source'],x['front'],x['offset'],x['status'],x.get('bytes'))
+    divergent=next(((x,y) for x,y in zip(a['summary']['reinvestment'],b['summary']['reinvestment'])
+                    if status_key(x)!=status_key(y)),None)
+    result['open_generation']=dict(intact=ia,lesion=ib,prefix_equal=prefix_equal,
+         first_divergent_offer=divergent,
+         extra_bytes_difference=ia['bytes']-ib['bytes'],
+         note='different histories after first extra choice; throughput/capability, not matched-output cost proof')
+    print(json.dumps(dict(open_generation=result['open_generation']),sort_keys=True),flush=True)
 same_contacts=a['contacts']==b['contacts']
 def compare_duties():
     if len(a['duties'])!=len(b['duties']):return False,None
