@@ -970,7 +970,8 @@ def _advance_visit(layers, depth, values):
 def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visit_menu,
                          wide_frac, price, comparison, visit_wallet, emp_by_src, budget_clocks,
                          meter, *, revoke_after_use=False, allow_fold=True, memo=None,
-                         allow_kernel_merge=True, return_bounds=False, max_bound_visits=None):
+                         allow_kernel_merge=True, return_bounds=False, max_bound_visits=None,
+                         birth_zero_material=None):
     """Compute finite-horizon residual continuation value D_h(m_state) = Q_h(m_state) - Q_h(empty).
 
     Delegates transition compilation & Bellman recurrence directly to the unified
@@ -1035,6 +1036,26 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
                 else:
                     env_cache[c_key] = _named_bounds(layer_d, ub_params, state_tuples)
             return val_d, env_cache[c_key]
+
+    # The paid birth proof is another producer of the same fixed-root
+    # terminal result. Consult the ordinary memo first; publish into it only
+    # after the same first-visit charge succeeds. No independent result cache.
+    if terminal and birth_zero_material is not None and any(
+            p.need <= visit_wallet - comparison for p in visit_menu):
+        material, support, edit_fee = birth_zero_material
+        if _birth_terminal_zero(m_state, emp_by_src, support, visit_rows,
+                                price, edit_fee, p_match, material):
+            meter.spend(1, 'visit_first')
+            val = F(0)
+            bounds = {1: {m_state: val}}
+            if memo is not None:
+                layer = {0: (val,) * eff_h}
+                meta = dict(changed_k1=set(), closed=True, next_dirty=0)
+                # Only the terminal-root key can read this projection. There
+                # is no higher-depth gain/reach contract in this result.
+                memo[m_key] = (iter(()), [layer], {}, meta, 0, [m_state],
+                               {(1, 1): bounds})
+            return (val, bounds) if return_bounds else val
 
     goal_support = [[s, n] for s, n, _ in visit_rows]
     active_caps = [cap for cap, p_c in ((1, F(1) - F(wide_frac)), (3, F(wide_frac))) if p_c > 0]
@@ -3714,19 +3735,14 @@ def solve_renewal_cut(
     def refine_tail(key, depth):
         joint, time, limit, cold_src = key
         dist = emp_cur if cold_src is None else {**emp_cur, cold_src: _birth_dist(cold_src)}
-        if (birth_material and native_public_menu and revoke_after_use and allow_fold
-                and int(limit) == 1 and int(depth) == 1 and int(time) > 0
-                and _birth_terminal_zero(joint, dist, sup_cur, pred_rows, price,
-                                         P.EDIT, p_match0, birth_material)):
-            # Same first-visit logical charge as the existing terminal solver.
-            # Skip lattice construction, not the cost of consuming evidence.
-            meter.spend(1, 'visit_first')
-            return F(0), F(0)
+        zero_material = ((birth_material, sup_cur, P.EDIT)
+                         if birth_material and native_public_menu else None)
         val, bounds = scope_residual_value(
             joint, time, min(depth, limit), p_match0, pred_rows, pred_visit_menu, pred_wide,
             price, comparison, est_visit_wallet, dist, time, meter,
             revoke_after_use=revoke_after_use, allow_fold=allow_fold, memo=dp_memo,
             allow_kernel_merge=allow_kernel_merge, return_bounds=True, max_bound_visits=limit,
+            birth_zero_material=zero_material,
         )
         assert int(limit) in bounds and joint in bounds[int(limit)], (limit, bounds.keys())
         return val, bounds[int(limit)][joint]

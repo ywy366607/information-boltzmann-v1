@@ -3432,3 +3432,53 @@ def test_exact_and_envelope_consume_same_first_gain_and_reach(monkeypatch):
             assert new_meta == old_meta
             assert new_meter.spent == old_meter.spent
             assert new_meter.by_op == old_meter.by_op
+
+
+def test_paid_birth_zero_enters_existing_terminal_memo(runtime, monkeypatch):
+    from scripts.witness.lifecore_kernel import future_use as fu
+    from scripts.witness.lifecore_kernel.strict_budget_partition import BudgetExhausted
+    P = runtime[2].P
+    rows = [['a',8,1], ['a',24,3], ['b',8,2], ['b',24,2]]
+    price, wide, p = F(1,256), F(1,2), F(1,4)
+    menu = fu.public_programs(P,rows,wide,1,True,price,F(4),P.SAFE)
+    feasible = [x for x in menu if x.need <= 1000]
+    p0 = max(feasible, key=lambda x: x.value({}))
+    q = (-F(1),)*3
+    d = {'a': ((F(1), q, 24),)}
+    support = {'a': 1}
+    material = {}
+    fu.native_single_birth_upper(
+        rows,rows,feasible,p0,{'a': (d['a'], 1)},p,8,price,P.EDIT,8,
+        ComputeMeter(100000),stop_at=F(0),birth_material=material)
+    st = (('a','quotient',24,q,q,0),)
+    supplied = (material, support, P.EDIT)
+    def run(memo,meter,limit=1,proof=None,wallet=1000):
+        return fu.scope_residual_value(
+            st,8,1,p,rows,menu,wide,price,0,wallet,d,8,meter,
+            revoke_after_use=True,memo=memo,return_bounds=True,
+            max_bound_visits=limit,birth_zero_material=proof)
+    cold_memo, cold_meter = {}, ComputeMeter(100000)
+    expected = run(cold_memo,cold_meter)
+    assert expected == (F(0), {1:{st:F(0)}})
+    assert run(cold_memo,cold_meter) == expected
+    old_compile = fu._compile_scope_structure
+    calls = []
+    def counted(*args,**kwargs):
+        calls.append(1)
+        return old_compile(*args,**kwargs)
+    monkeypatch.setattr(fu,'_compile_scope_structure',counted)
+    memo, meter = {}, ComputeMeter(100000)
+    assert run(memo,meter,proof=supplied) == expected
+    assert run(memo,meter,proof=supplied) == expected
+    assert run(memo,meter) == expected
+    assert not calls
+    assert meter.spent == cold_meter.spent == 1
+    assert meter.by_op == cold_meter.by_op
+    assert len(memo) == 1
+    assert run(memo,meter,limit=3,proof=supplied) == run({},ComputeMeter(100000),limit=3)
+    assert len(memo) == 2 and calls
+    empty = {}
+    with pytest.raises(BudgetExhausted):
+        run(empty,ComputeMeter(0),proof=supplied)
+    assert not empty
+    assert run({},ComputeMeter(100000),proof=supplied,wallet=-1) == (F(0),{})
