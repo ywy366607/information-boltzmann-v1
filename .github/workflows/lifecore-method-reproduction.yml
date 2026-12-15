@@ -26,6 +26,10 @@ jobs:
           - {steps: 83, schedule: 'reverse', target: '115-lineage'}
           - {steps: 68, schedule: 'reverse', target: '130-lineage'}
           - {steps: 83, schedule: 'reverse', target: '130-lineage'}
+          - {steps: 68, schedule: 'reverse', target: '115-admission'}
+          - {steps: 83, schedule: 'reverse', target: '115-admission'}
+          - {steps: 68, schedule: 'reverse', target: '130-admission'}
+          - {steps: 83, schedule: 'reverse', target: '130-admission'}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
