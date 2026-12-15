@@ -299,6 +299,28 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
     horizon = {}
     reinvestment = []
     prefix_at_open = None
+    optional_lineage = {}
+    optional_birth_receipts = []
+    optional_descendant_uses = []
+    world_rounds = Counter()
+    if schedule.startswith('mix:'):
+        _, density_text, seed_text = schedule.split(':')
+        mix_density, mix_seed = float(density_text), int(seed_text)
+        if not 0 <= mix_density <= 1:
+            raise ValueError('invalid asynchronous fraction')
+    elif schedule not in ('reverse','sequential','batch-forward','sequential-reverse'):
+        raise ValueError('unknown ordinary-life schedule')
+    def round_schedule(i):
+        if not schedule.startswith('mix:'):
+            return schedule
+        u=int(sha256(f'{mix_seed}:{i}'.encode()).hexdigest()[:16],16)/2**64
+        return 'reverse' if u<mix_density else 'sequential'
+
+    def alt_products():
+        return {o.key:dict(digest=sha256(o.content().encode()).hexdigest(),
+                           payload=o.payload,origin=o.origin)
+                for o in b.continuations('alt_state')}
+
     if offers < 0 or (offers and (reinvest_from is None or not 1 <= reinvest_from <= steps)):
         raise ValueError('invalid public opportunity schedule')
 
@@ -328,7 +350,13 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
         port.execute(b.c.execute('SELECT request FROM ticket WHERE id=?', (tk,)).fetchone()[0])
         return tk
 
-    def settle(t):
+    def settle(t, *, optional=False):
+        # Offline exam instrumentation only. Track exact resident product
+        # digests, not same-name organization counts. No information flows
+        # back into the online generator.
+        before_alt = alt_products() if offers else {}
+        lease0 = (b.c.execute('SELECT COALESCE(MAX(seq),0) FROM lease').fetchone()[0]
+                  if offers else 0)
         assert b.commit(port, t)
         assert not b.commit(port, t)
         row = b.c.execute('SELECT * FROM ticket WHERE id=?', (t,)).fetchone()
@@ -342,6 +370,43 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
         received.append(dict(ticket=t, request=q, reply=e, frozen=dict(theta=json.dumps(theta))))
         credit = b.c.execute('SELECT * FROM credit WHERE ticket=?', (t,)).fetchone()
         stats[credit['reason']] += 1
+        if offers:
+            after_alt=alt_products()
+            for lease in b.c.execute('SELECT seq,kind,fee,detail FROM lease WHERE seq>? ORDER BY seq',(lease0,)):
+                d=json.loads(lease['detail'])
+                if d.get('reader')!=t or d.get('aborted'):
+                    continue
+                if lease['kind']=='cond-birth' and optional:
+                    key=f"alt:{d['edit']}:{d['applied']}"
+                    child=after_alt.get(key)
+                    if child and child['origin']==t and child['payload']['front']==d['front']:
+                        root=dict(ticket=t,receipt=lease['seq'],key=key,digest=child['digest'],
+                                  front=d['front'],fee=lease['fee'])
+                        optional_birth_receipts.append(root)
+                        optional_lineage[child['digest']]=root
+                elif lease['kind']=='post-build' and d.get('route')=='org':
+                    key=f"alt:{d['edit']}:{d['applied']}"
+                    parent=before_alt.get(key)
+                    if not parent or parent['payload']['front']!=d['start']:
+                        continue
+                    root=optional_lineage.get(parent['digest'])
+                    if root is None:
+                        continue
+                    observed=b.c.execute(
+                        "SELECT 1 FROM evidence WHERE reader=? AND edit=? AND edit_applied=? AND route='org' AND status='observed'",
+                        (t,d['edit'],d['applied'])).fetchone()
+                    if not observed:
+                        continue
+                    child=after_alt.get(key)
+                    exact_successor=bool(child and any(
+                        z.get('key')==key and z.get('digest')==parent['digest']
+                        for z in child['payload'].get('consumes',[])))
+                    optional_descendant_uses.append(dict(root=root,ticket=t,receipt=lease['seq'],
+                        start=d['start'],parent_digest=parent['digest'],build_fee=lease['fee'],
+                        successor_digest=child['digest'] if exact_successor else None,
+                        optional=optional))
+                    if exact_successor:
+                        optional_lineage[child['digest']]=root
 
         S_own, J_own = W.A.oracle(known, b.medium()[3])
         close(S_own, b.state()[1])
@@ -425,7 +490,7 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
                          fee=paid_total()-cost0)
             return entry
         t=issue(src,n)
-        settle(t)
+        settle(t,optional=True)
         after_objects=objects()
         # These are actual resident changes and paid evidence, not a count
         # of hypothetical or independently useful organizations.
@@ -441,13 +506,19 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
     try:
         for i in range(1, steps + 1):
             b.grant(grant)
-            if schedule == 'reverse':
+            mode=round_schedule(i)
+            world_rounds[mode]+=1
+            if mode in ('reverse','batch-forward'):
                 a, z = [issue(s) for s in files]
-                settle(z)
+                first, second = (z,a) if mode=='reverse' else (a,z)
+                settle(first)
                 reopen()
-                settle(a)
+                settle(second)
             else:
-                for s in files:
+                order=tuple(files)
+                if mode=='sequential-reverse':
+                    order=order[::-1]
+                for s in order:
                     settle(issue(s))
             if i in W.DEMANDS:
                 assert b.submit(f'use:{i}', W.DEMANDS[i]) == 'pending'
@@ -491,6 +562,9 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
             **(dict(reinvestment=reinvestment,prefix_at_open=prefix_at_open,
                    total_read_bytes=sum(offsets.values()),offered_grants=steps*grant,
                    accepted_grants=fin['grants'],final_wallet=fin['wallet']) if offers else {}),
+            world_rounds=dict(world_rounds),
+            **(dict(optional_birth_receipts=optional_birth_receipts,
+                   optional_descendant_uses=optional_descendant_uses) if offers else {}),
             edits=stats['edit'], postgate=stats['postgate'],
             org_hits=stats['via_org'], joint_observed=stats['joint_observed'],
             nonadditive_joint=stats['nonadditive_joint_witnesses'],
