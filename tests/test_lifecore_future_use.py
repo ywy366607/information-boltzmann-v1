@@ -3269,7 +3269,7 @@ def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
     from itertools import product
     from scripts.witness.lifecore_kernel.future_use import (
         native_single_birth_upper, public_programs, build_post_reveal_terms,
-        scope_residual_value, COLD_PROBE_DIST,
+        scope_residual_value, COLD_PROBE_DIST, _birth_terminal_zero,
     )
     P=runtime[2].P
     rows=[['a',8,1],['a',24,3],['b',8,2],['b',24,2]]
@@ -3283,6 +3283,7 @@ def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
         {'a':(((F(1),(-F(1),)*3,24),),1),'b':((),0)},
     ]
     checked=0;zero_cases=0;positive_cases=0
+    tail_zeros=0;tail_positive=0;zero_kinds=set()
     for births,wide,p_match,h,wallet in product(alternatives,(F(0),F(1,2),F(1)),(F(0),F(1,4),F(1)),(1,8),(300,1000)):
         menu=public_programs(P,rows,wide,1,True,price,F(4),P.SAFE)
         vm=public_programs(P,pred,wide,1,True,price,F(4),P.SAFE)
@@ -3294,7 +3295,8 @@ def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
         meter=ComputeMeter(100000)
         ub=native_single_birth_upper(rows,pred,feasible,p0,births,p_match,h,price,P.EDIT,unit,meter)
         short_meter=ComputeMeter(100000)
-        short=native_single_birth_upper(rows,pred,feasible,p0,births,p_match,h,price,P.EDIT,unit,short_meter,stop_at=F(1))
+        material={}
+        short=native_single_birth_upper(rows,pred,feasible,p0,births,p_match,h,price,P.EDIT,unit,short_meter,stop_at=F(1),birth_material=material)
         assert (short is None and ub>=1) or (short==ub and ub<1)
         assert short_meter.spent<=meter.spent
         if p_match>0:
@@ -3306,8 +3308,20 @@ def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
                 emp_cur=d,max_visits=1,coupled_h_cur=h,unit=unit)
             v=(act.base-p0.base)/price-1-fee
             for (st,time,lim,_cold),mass in terms.items():
-                v+=mass*scope_residual_value(st,time,1,p_match,pred,vm,wide,price,0,wallet,d,time,
+                tail=scope_residual_value(st,time,1,p_match,pred,vm,wide,price,0,wallet,d,time,
                     ComputeMeter(100000),revoke_after_use=True,allow_fold=False)
+                certified=_birth_terminal_zero(st,d,sups,pred,price,P.EDIT,p_match,material)
+                if certified:
+                    assert tail==0
+                    tail_zeros+=1
+                    zero_kinds.add(st[0][1])
+                    assert not _birth_terminal_zero(st,d,sups,pred,price*2,P.EDIT,p_match,material)
+                    assert not _birth_terminal_zero(st,d,{**sups,st[0][0]:sups.get(st[0][0],0)+1},pred,price,P.EDIT,p_match,material)
+                    assert not _birth_terminal_zero(st+st,d,sups,pred,price,P.EDIT,p_match,material)
+                if tail>0:
+                    assert not certified
+                    tail_positive+=1
+                v+=mass*tail
             best=max(best,v)
             assert v<=ub,(v,ub,act.action(),form)
             checked+=1
@@ -3315,6 +3329,7 @@ def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
         zero_cases+=int(ub==0)
         positive_cases+=int(best>0)
     assert checked>100 and zero_cases>0 and positive_cases>0
+    assert tail_zeros>0 and tail_positive>0 and zero_kinds=={'recipe','quotient'}
 
 
 def test_birth_proof_material_continues_into_exact_reveal(runtime, monkeypatch):

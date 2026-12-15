@@ -760,7 +760,7 @@ def build_post_reveal_terms(
                     # Consume only exact paid sample projections, never relaxed values.
                     material = (birth_material or {}).get(s_rev) if form_mode == 'now' else None
                     if material is not None:
-                        old_dist, old_sup, calibrated = material
+                        old_dist, old_sup, calibrated = material[:3]
                         if old_dist == dist_cache[s_rev] and old_sup == sup_map.get(s_rev, 0):
                             cal_cache[s_rev] = calibrated
                 dist_s = dist_cache[s_rev]
@@ -1308,6 +1308,7 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
         for _span,i in targets:
             born[i]=(F(0),F(0))
         calibrated = []
+        sample_gain_upper = {}
         for prob,scores,_sp in dist:
             meter.spend(1,'birth_upper_sample')
             cal=_calibrated_scores_for_record(scores,dist,sup)
@@ -1321,12 +1322,19 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
                     acc_cal+=w*max(F(0),_score_from_tuple(cal,n))
                     acc_raw+=w*max(F(0),_score_from_tuple(scores,n))
                     j+=1
+                g_cal=max(F(0),acc_cal/price-edit_fee)
+                g_raw=max(F(0),acc_raw/price-edit_fee)
+                if birth_material is not None:
+                    sample_gain_upper[(span, scores, cal)] = g_cal
                 now,raw=born[i]
-                born[i]=(now+prob*wait(max(F(0),acc_cal/price-edit_fee)),
-                         raw+prob*max(F(0),acc_raw/price-edit_fee))
+                born[i]=(now+prob*wait(g_cal), raw+prob*g_raw)
         if birth_material is not None:
             # Publish only complete source projections, even if the bound fails.
-            birth_material[src] = (dist, sup, tuple(calibrated))
+            birth_material[src] = (
+                dist, sup, tuple(calibrated), sample_gain_upper,
+                {span: born[i][1] for span,i in targets},
+                (tuple(map(tuple,pred_rows)), F(price), F(edit_fee)),
+            )
     if not born:
         return F(0)
     best=F(0)
@@ -1351,6 +1359,34 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
         if stop_at is not None and best>=stop_at:
             return None
     return best
+
+
+def _birth_terminal_zero(joint, dist, sup, pred_rows, price, edit_fee, p_match, material):
+    """Read an exact zero from the paid relaxed birth projection, or decline.
+
+    Caller must use the same native paired hold/edit menu, a nonempty feasible
+    baseline, and the fixed singleton root at visit depth one. No positive
+    value is substituted for an exact Bellman result. A hold counterpart is
+    affordable whenever its edit is, including after paying a recipe fee.
+    """
+    if len(joint) != 1:
+        return False
+    src, kind, span, scores, cal, fee = joint[0]
+    item = material.get(src)
+    if item is None:
+        return False
+    old_dist, old_sup, _, cal_bounds, raw_bounds, signature = item
+    if (old_dist != dist.get(src, ()) or old_sup != sup.get(src, 0)
+            or signature != (tuple(map(tuple, pred_rows)), F(price), F(edit_fee))):
+        return False
+    if kind == 'quotient':
+        gain = cal_bounds.get((span, scores, cal))
+    elif kind == 'recipe' and fee >= 0 and span in raw_bounds:
+        gain = max(F(0), raw_bounds[span] - fee)
+    else:
+        return False
+    # D_h = 0 for every h if the one-visit gain cannot pay stationary rent.
+    return gain is not None and p_match * gain <= 1
 
 
 def native_exposure_direct_dominates(rows, unit):
@@ -3668,6 +3704,14 @@ def solve_renewal_cut(
     def refine_tail(key, depth):
         joint, time, limit, cold_src = key
         dist = emp_cur if cold_src is None else {**emp_cur, cold_src: _birth_dist(cold_src)}
+        if (birth_material and native_public_menu and revoke_after_use and allow_fold
+                and int(limit) == 1 and int(depth) == 1 and int(time) > 0
+                and _birth_terminal_zero(joint, dist, sup_cur, pred_rows, price,
+                                         P.EDIT, p_match0, birth_material)):
+            # Same first-visit logical charge as the existing terminal solver.
+            # Skip lattice construction, not the cost of consuming evidence.
+            meter.spend(1, 'visit_first')
+            return F(0), F(0)
         val, bounds = scope_residual_value(
             joint, time, min(depth, limit), p_match0, pred_rows, pred_visit_menu, pred_wide,
             price, comparison, est_visit_wallet, dist, time, meter,
