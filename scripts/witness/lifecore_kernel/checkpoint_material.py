@@ -221,21 +221,56 @@ def first_use_projection(rows, work, cold, age, lease, archive_fee, meter):
     return eval_tree(['checkpoint_fee_difference', leaves]) - (2*work + archive_fee)
 
 
+def observed_first_use(front, recent_fronts, lease, meter):
+    """Empirical residual time to the next fulfilled external readout.
+
+    Input is a descending sequence of settled obligation frontiers, not
+    regeneration receipts or a future schedule. Condition completed gaps on
+    survival to the current age (inclusive: another use at this frontier is
+    possible). The still-open gap is censoring, not an observed non-use.
+    This is a fulfilled-use estimate under historical policy, not latent
+    demand, a calibrated posterior, or a proof of future solvency.
+    """
+    if not recent_fronts:
+        return (), dict(support=0, completed_gaps=0, elapsed=None)
+    if recent_fronts[0] > front or recent_fronts[0] < 0:
+        raise ValueError('invalid latest settled frontier')
+    elapsed = front-recent_fronts[0]
+    mass = {}
+    for newer, older in zip(recent_fronts, recent_fronts[1:]):
+        meter.spend(1, 'checkpoint_use_gap')
+        if not 0 <= older <= newer:
+            raise ValueError('unordered settled frontiers')
+        gap = newer-older
+        if gap < elapsed:
+            continue
+        offset = gap-elapsed
+        key = offset if offset <= lease else None
+        mass[key] = mass.get(key, 0)+1
+    rows = tuple(sorted(mass.items(), key=lambda x: (x[0] is None, x[0] or 0)))
+    return rows, dict(support=sum(mass.values()),
+                      completed_gaps=len(recent_fronts)-1, elapsed=elapsed)
+
+
 def regenerate(body, keep, cut, U, *, first_use=None):
     """Explicit paid generation at a sealed cut; no fabricated obligation.
 
     Without first_use, retain the explicit production contract. An optional
     public first-use law selects production only for strictly positive net
     fee saving on its declared one-use contract, including paid comparison.
-    It is not an inferred demand forecast or a guarantee of future solvency.
+    first_use='history' uses a bounded empirical estimate from existing
+    settled external obligations. No forecast state or schedule is stored.
+    Neither input is a guarantee of future solvency.
     Full admission before any recovery; old checkpoint survives refusal.
     The inherited tariff is 2*work, plus the same publication fee.
     """
     P = U.P
     if type(keep) is not int or keep < 0:
         raise ValueError('invalid retained cash')
-    if first_use is not None and (not isinstance(first_use, (list, tuple)) or not first_use):
-        raise ValueError('expected a nonempty public first-use law')
+    from_history = first_use == 'history'
+    if first_use is not None and not from_history and (
+            not isinstance(first_use, (list, tuple)) or not first_use):
+        raise ValueError('expected a nonempty public first-use law or history')
     body.reconcile_unsettled_burns()
     body.material.clear_pending_burns()
     body.c.execute('BEGIN IMMEDIATE')
@@ -272,7 +307,14 @@ def regenerate(body, keep, cut, U, *, first_use=None):
             # and the two existing conditional-tree passes. These are logical
             # tariff units, not physical SQL or matrix-work measurements.
             unit = WORK_UNITS_PER_CASH
-            units = front + 2*len(first_use)
+            if from_history:
+                # Reuse the existing empirical sample cap; gaps require one
+                # more endpoint. A bounded logical scan is not a SQL FLOP bound.
+                from .future_use import MAX_EMPIRICAL_SAMPLES
+                sample_cap = MAX_EMPIRICAL_SAMPLES
+                units = front + (sample_cap+1) + 3*sample_cap
+            else:
+                units = front + 2*len(first_use)
             escrow = (units + unit - 1)//unit
             quote_need = Step('checkpoint_first_use',0,Phase(escrow,escrow),0,
                               lambda:None).pull(entry)
@@ -282,20 +324,38 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                 return 'budget',info
 
             def compare_first_use(meter):
+                rows = first_use
+                meta = {}
+                if from_history:
+                    meter.spend(sample_cap+1, 'checkpoint_use_history')
+                    recent = tuple(r[0] for r in body.c.execute(
+                        "SELECT front FROM obligation WHERE status='done' AND version=front "
+                        "AND front<=? ORDER BY front DESC, rowid DESC LIMIT ?",
+                        (front,sample_cap+1)))
+                    rows, meta = observed_first_use(front,recent,U.LEASE,meter)
+                    if not rows:
+                        return None, meta
+                    meta['rows'] = rows
                 meter.spend(front, 'checkpoint_first_use_cold_quote')
                 cold, _, _ = body.plan_use(dict(front=front), cut=True)
                 age = front-start if seed is not None and start > 0 else None
-                return first_use_projection(first_use,work,cold,age,U.LEASE,U.ARCHIVE,meter)
+                return first_use_projection(rows,work,cold,age,U.LEASE,U.ARCHIVE,meter), meta
 
-            ok_quote, value, _, quote_fee = body.material.produce_metered_irreversible(
+            ok_quote, quote, _, quote_fee = body.material.produce_metered_irreversible(
                 'checkpoint_first_use','regen',0,0,0,wallet,entry,
                 escrow,unit,body.charge,compare_first_use,
                 detail=dict(front=front,phase='first_use_quote'))
-            assert ok_quote and value is not None
-            info.update(planning_fee=quote_fee, first_use_net=str(value-quote_fee),
+            assert ok_quote and quote is not None
+            value, forecast = quote
+            info.update(planning_fee=quote_fee,
+                        first_use_net=None if value is None else str(value-quote_fee),
                         total_fee_if_produced=fee+U.ARCHIVE+quote_fee,
                         paid_now=quote_fee)
-            if value <= quote_fee:
+            if from_history:
+                info['first_use_evidence'] = forecast
+            if value is None or value <= quote_fee:
+                if value is None:
+                    info['reason'] = 'no_completed_gap_support'
                 # A paid comparison that declines production still occurred.
                 body.c.commit()
                 body.material.mark_committed_burns()

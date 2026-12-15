@@ -750,3 +750,56 @@ def test_checkpoint_public_first_use_selects_skip_and_birth_on_same_body(runtime
     finally:
         b.close()
         port.c.close()
+
+
+def test_observed_first_use_conditions_only_completed_external_gaps():
+    from scripts.witness.lifecore_kernel.checkpoint_material import observed_first_use
+    # Gaps 10, 5, 20; elapsed 5, residuals 5, 0, 15; last exceeds lease.
+    meter=ComputeMeter(3)
+    rows,meta=observed_first_use(45,(40,30,25,5),10,meter)
+    assert rows==((0,1),(5,1),(None,1))
+    assert meta==dict(support=3,completed_gaps=3,elapsed=5)
+    assert meter.spent==3
+    assert observed_first_use(50,(40,39,38),10,ComputeMeter(2))[0]==()
+    assert observed_first_use(40,(40,40,35),10,ComputeMeter(2))[0]==((0,1),(5,1))
+    assert observed_first_use(40,(),10,ComputeMeter(0))[1]['elapsed'] is None
+    assert observed_first_use(40,(40,),10,ComputeMeter(0))[0]==()
+    with pytest.raises(BudgetExhausted):
+        observed_first_use(45,(40,30,25,5),10,ComputeMeter(2))
+    with pytest.raises(ValueError):
+        observed_first_use(40,(41,),10,ComputeMeter(0))
+    with pytest.raises(ValueError):
+        observed_first_use(40,(30,35),10,ComputeMeter(1))
+
+
+def test_history_first_use_no_support_pays_quote_without_birth(runtime,tmp_path):
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root, Body, Port, U, _A = runtime
+    P=U.P
+    b,port=Body(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+        port.register('contract',root/'research/v219_closure/FINAL_CONTRACT.zh.md')
+        def contact():
+            b.grant(P.CAP)
+            ticket=b.issue('contract',8)
+            b.dispatch(port,ticket)
+            assert b.commit(port,ticket)
+        contact()
+        assert b.submit('history-parent','contract')=='pending'
+        assert b.fulfill('history-parent')[0]=='done'
+        parent=cm.raw(b,U)
+        contact()
+        b.grant(P.CAP)
+        wallet=int(b.state()[0]['wallet'])
+        status,info=b.regenerate_checkpoint(first_use='history')
+        assert status=='skip' and info['reason']=='no_completed_gap_support'
+        assert info['first_use_net'] is None
+        assert info['first_use_evidence']['support']==0
+        assert info['planning_fee']>0
+        assert int(b.state()[0]['wallet'])==wallet-info['planning_fee']
+        assert cm.raw(b,U)['receipt_seq']==parent['receipt_seq']
+        assert not b.burn_journal.unreconciled_rows()
+    finally:
+        b.close()
+        port.c.close()
