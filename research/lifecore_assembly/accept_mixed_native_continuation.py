@@ -11,17 +11,17 @@ from scripts.witness.lifecore_kernel.assembly_audit import unpack
 from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam,reconcile_v6
 from scripts.witness.lifecore_kernel.future_use_study import schedule,cold_curve,SOURCES
-PIN='903930a07a83441ef26e0237e7f6cf1a8f052575'
+PIN='454a7e7badfb1fc33bed71b83c9a4e57c1325c88'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
-mode=sys.argv[2];grant=int(sys.argv[3]); intervention=sys.argv[4]
+mode=sys.argv[2];grant=int(sys.argv[3]); intervention=sys.argv[4]; carrier=sys.argv[5] if len(sys.argv)>5 else 'factored'
 root,hashes=unpack(out/'pinned')
 rt=unified_body_type(root)
 B,Port,U,A=rt
 P=U.P;P.torch.set_num_threads(1)
 import witness_use as W
 path=out/'life';path.mkdir()
-result=dict(pin=PIN,mode=mode,grant=grant,source_map=dict(zip(SOURCES,('contract','history'))),schedule_seed=35,scope='original phase4 files; existing future-use schedule mapped to these same two sources, not original bilingual corpus',records=[],duties=[],regenerations=[],intervention=intervention,status='started')
+result=dict(pin=PIN,mode=mode,grant=grant,source_map=dict(zip(SOURCES,('contract','history'))),schedule_seed=35,scope='original phase4 files; existing future-use schedule mapped to these same two sources, not original bilingual corpus',records=[],duties=[],regenerations=[],intervention=intervention,carrier=carrier,status='started')
 b=p=None
 def save(): (out/'result.json').write_text(json.dumps(result,indent=2,default=str))
 def snapshot():
@@ -55,7 +55,7 @@ def deliver(t):
     result['new_receipts']=result.get('new_receipts',0)+1
     return len(data)
 try:
-    result['prefix']=run_phase4_exam(rt,path,'reverse',grant,'unified_full','factored',steps=38)
+    result['prefix']=run_phase4_exam(rt,path,'reverse',grant,'unified_full',carrier,steps=38)
     assert result['prefix']['uses']=='5/5' and result['prefix']['wait_grants']==0
     b,p=B(path/'body'),Port(path/'port')
     raw={'contract':(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md').read_bytes(),'history':(W.HERE.parent/'v2128_live_economy/README.zh.md').read_bytes()}
@@ -71,13 +71,16 @@ try:
         # contact count are used. This is an explicit controlled production
         # experiment, NOT an installed policy or future-arrival forecast.
         a=b.archive_info();front=int(b.state()[0]['version'])
-        if intervention!='none' and a and a['usable'] and front>a['front'] and front+3>a['front']+U.LEASE:
+        # Opportunity arm has no externally supplied expiry clock: offer
+        # the paid history comparison at every admissible sealed frontier.
+        if (intervention!='none' and a and a['usable'] and front>a['front']
+                and (intervention=='opportunity' or front+3>a['front']+U.LEASE)):
             from scripts.witness.lifecore_kernel import checkpoint_material as cm
             before=snapshot()
             counts_before=[b.c.execute("SELECT COUNT(*) FROM "+tbl).fetchone()[0] for tbl in ('obligation','ticket','credit','evidence','future_receipt')]
             keep=int(P.reserve(8))
             st,info=b.regenerate_checkpoint(keep=keep,cut=intervention=='cut',
-                first_use='history' if intervention=='history' else None)
+                first_use='history' if intervention in ('history','opportunity') else None)
             after=snapshot()
             counts_after=[b.c.execute("SELECT COUNT(*) FROM "+tbl).fetchone()[0] for tbl in ('obligation','ticket','credit','evidence','future_receipt')]
             assert counts_before==counts_after
@@ -95,7 +98,7 @@ try:
             elif st=='budget':
                 assert before==after
             elif st=='skip':
-                assert intervention=='history'
+                assert intervention in ('history','opportunity')
                 assert before['archive']==after['archive']
                 assert before['wallet']-after['wallet']==info['planning_fee']
             elif st=='unchanged':
