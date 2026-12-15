@@ -528,3 +528,86 @@ def test_single_action_duty_tail_closed_form(runtime):
         t0, v0 = solve_public_menu(old(b),('protect_duty',))
         t1, v1 = solve_public_menu(new(b),('protect_duty',))
         assert (t0,v0,pull_tree(t0,P.SAFE)) == (t1,v1,pull_tree(t1,P.SAFE))
+
+
+@pytest.mark.parametrize('policy', ['checkpoint', 'cut', 'retain'])
+def test_direct_duty_pull_has_no_durable_plan(runtime, tmp_path, policy, monkeypatch):
+    """Same factory and paid readout, exact reserve projection, no new plan organ."""
+    import math
+    from scripts.witness.lifecore_kernel.generative_closure import pull_tree, solve_public_menu
+    from scripts.witness.lifecore_kernel import unified_body as ub
+    root, Body, Port, U, _A = runtime
+    P = U.P
+    b, port = Body(tmp_path/'body'), Port(tmp_path/'port')
+    try:
+        b.init('unified_full', 'factored', wallet=P.CAP, policy=policy)
+        for source, f in [('contract', 'research/v219_closure/FINAL_CONTRACT.zh.md'),
+                          ('history', 'research/v2128_live_economy/README.zh.md')]:
+            port.register(source, root/f)
+        def settle():
+            b.grant(P.CAP)
+            for source in ('contract', 'history'):
+                ticket = b.issue(source, 8)
+                b.dispatch(port, ticket)
+                assert b.commit(port, ticket)
+        settle()
+        assert b.submit('duty:seed', 'contract') == 'pending'
+        req = b.c.execute("SELECT * FROM obligation WHERE id='duty:seed'").fetchone()
+        work, _, _ = b.plan_use(req)
+        assert b.resolve_duty_tail_stock_metered(None, req['front'], 500)[0].cash == P.SAFE + 2*work + U.READOUT + U.ARCHIVE
+        assert b.fulfill('duty:seed')[0] == 'done'
+        settle()
+        front = b.state()[0]['version']
+        work, start, _ = b.plan_use(dict(front=front))
+        if policy == 'retain':
+            expected = P.SAFE + U.READOUT
+        else:
+            assert (start > 0) == (policy == 'checkpoint')
+            # This real sealed cut follows exactly two settlements since grant.
+            # The current menu has rem_tickets=0, two observed sources.
+            n = b.c.execute('SELECT MAX(n) FROM events').fetchone()[0]
+            one = 2*n+1
+            gap = front-start
+            if start:
+                horizon, future = start+U.LEASE+2, max(0,(U.LEASE-gap)//2)
+            else:
+                horizon = max(gap,U.LEASE//2)
+                future = max(0,(horizon-gap)//2)
+            g,c = b._observed_grant_and_ticket_cost(n)
+            menu = b._duty_menu_builder(math.ceil(work/one)*one,one,0,future,horizon*one,
+                g,2*c,2*P.reserve(n),False,('contract','history'))
+            tree,_ = solve_public_menu(menu(500),('protect_duty',))
+            expected = pull_tree(tree,P.SAFE)
+        def forbidden(*a, **kw):
+            raise AssertionError('deterministic reserve invoked a planner')
+        before = b.c.total_changes
+        wallet = b.state()[0]['wallet']
+        burn_count = b.burn_journal.c.execute('SELECT COUNT(*) FROM compute_burn').fetchone()[0]
+        with monkeypatch.context() as mp:
+            mp.setattr(ub, 'certify_public_tree_metered', forbidden)
+            mp.setattr(b, '_duty_menu_builder', forbidden)
+            for allow in (False, True):
+                for belief in (0,500,1000):
+                    stock, info = b.resolve_duty_tail_stock_metered(None,front,belief,allow_charge=allow)
+                    assert stock.cash == expected and not info['hit']
+            # At the actual same entrance, a unit beyond the reserve is refused.
+            assert b.enough(wallet-expected) if wallet >= expected else not b.enough(0)
+            assert not b.enough(max(0,wallet-expected)+1)
+        assert b.c.total_changes == before and b.state()[0]['wallet'] == wallet
+        assert b.burn_journal.c.execute('SELECT COUNT(*) FROM compute_burn').fetchone()[0] == burn_count
+        assert not b.continuations('duty_plan')
+        # Legacy derived plans retire in the existing transaction. Other
+        # organizations, paid readout and immutable history are not reinitialized.
+        b.c.execute('BEGIN IMMEDIATE')
+        legacy = Organization('continuation','duty:legacy',UNIFIED_BODY_MODEL,
+            {'role':{'eq':'duty_plan'}},0,expected,dict(role='duty_plan'), 'old',front)
+        b.material.publish(legacy)
+        assert b.continuations('duty_plan')
+        b._prune_uneconomical_continuations(front)
+        assert not b.continuations('duty_plan')
+        b.c.commit()
+        assert b.state()[0]['wallet'] == wallet
+        assert not b.c.execute("SELECT 1 FROM lease WHERE kind IN ('plan-cert','plan-replay')").fetchone()
+    finally:
+        b.close()
+        port.c.close()
