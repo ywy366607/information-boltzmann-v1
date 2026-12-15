@@ -14,6 +14,14 @@ PIN = 'c04a8c7682779b82d2027014414032d66894be98'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 steps=int(sys.argv[2]);schedule=sys.argv[3]
+# These are settlement-ordered native edges from CI 49567284248.
+target=sys.argv[4] if len(sys.argv)>4 else 'first'
+edge_targets={
+    '115':('body:115','body:117','policy:0=1_1=2_2=0:500:562'),
+    '130':('body:130','body:134','policy:1=2_2=0:250:500'),
+}
+assert target=='first' or (target in edge_targets and schedule=='reverse')
+
 root,_=unpack(out/'pinned')
 rt=native.unified_body_type(root,share_joint_words=True,overlap_checkpoint_leases=True)
 B,Port,U,A=rt
@@ -52,12 +60,12 @@ def semantic(p):
 orig_discover=native.discover_metered_with_clash_hotstart_v6
 orig_compile=B._compile_policies_entry
 orig_admit=B.admit_edit
-result=dict(pin=PIN,steps=steps,schedule=schedule,arms={})
+result=dict(pin=PIN,steps=steps,schedule=schedule,target=target,arms={})
 def save(): (out/'result.json').write_text(json.dumps(result,indent=2,default=str))
 
 for lesion in (False,True):
     name='lesion' if lesion else 'intact'
-    audit=dict(cut=None,compiles=[],admissions=[])
+    audit=dict(cut=None,compiles=[],admissions=[],root=None,root_evidence=None,root_lease=None)
     ctx={}
     def discover(refuted_cells,admitted_cells,unknown_cells,meter,prior_clashes=None,dims=(2,3,2)):
         eligible=bool(prior_clashes and refuted_cells and (admitted_cells or unknown_cells))
@@ -65,14 +73,34 @@ for lesion in (False,True):
         if not eligible or audit['cut'] is not None:
             return orig_discover(refuted_cells,admitted_cells,unknown_cells,meter,prior_clashes,dims)
         b=ctx['body'];t=ctx['ticket']
+        resident=policies(b)
+        # Filter only proof material from the specified paid product, by
+        # exact within-pair identity. Preserve other parents' contributions,
+        # including duplicate witnesses; leave residency, policy admission,
+        # guards and current evidence unchanged.
+        removed=list(prior_clashes)
+        retained=[]
+        if target!='first':
+            origin,consumer,key=edge_targets[target]
+            if t!=consumer:
+                return orig_discover(refuted_cells,admitted_cells,unknown_cells,meter,prior_clashes,dims)
+            assert audit['root'] is not None, 'target birth missing'
+            matches=[p for p in resident if p['key']==key and p['origin']==origin
+                     and p['digest']==audit['root']['digest']]
+            assert len(matches)==1, 'exact root is not resident at consumer'
+            assert [cl for p in resident for cl in p['clashes']]==list(prior_clashes), 'native compiler inputs changed'
+            removed=list(matches[0]['clashes'])
+            retained=[cl for p in resident if p!=matches[0] for cl in p['clashes']]
+            assert removed
         record=dict(ticket=t,prefix=prefix(b),wallet=wallet(b),prior_clashes=prior_clashes,
+            removed_clashes=removed,retained_clashes=retained,
             parents=policies(b),refuted=sorted(refuted_cells),admitted=sorted(admitted_cells),
             unknown=sorted(unknown_cells),dims=dims,meter_before=meter.spent,
             removed=lesion,output=None)
         audit['cut']=record
         try:
             val=orig_discover(refuted_cells,admitted_cells,unknown_cells,meter,
-                              [] if lesion else prior_clashes,dims)
+                              retained if lesion else prior_clashes,dims)
             record['output']=val
             return val
         except native.BudgetExhausted:
@@ -87,9 +115,19 @@ for lesion in (False,True):
         ctx.update(body=self,ticket=t)
         try: answer=orig_compile(self,t,cut,belief,tail)
         finally: ctx.clear()
+        current=policies(self)
+        leases=rows(self.c,'SELECT seq,kind,fee,detail FROM lease WHERE seq>? ORDER BY seq',(before,))
+        if target!='first':
+            origin,consumer,key=edge_targets[target]
+            if t==origin:
+                born=[p for p in current if p['origin']==origin and p['key']==key]
+                assert len(born)==1
+                audit['root']=born[0]
+                audit['root_evidence']=rows(self.c,"SELECT seq,edit,edit_applied,status,route,gain,shapley_gain FROM evidence WHERE reader=? ORDER BY seq",(t,))
+                audit['root_lease']=leases
+                assert any(z[3]=='observed' and z[4]=='org' for z in audit['root_evidence'])
+                assert any(z[1]=='cond-compile' and z[2]>0 and not json.loads(z[3]).get('aborted') for z in leases)
         if audit['cut'] is not None:
-            current=policies(self)
-            leases=rows(self.c,'SELECT seq,kind,fee,detail FROM lease WHERE seq>? ORDER BY seq',(before,))
             audit['compiles'].append(dict(ticket=t,front=cut,before_wallet=w0,after_wallet=wallet(self),
                 policies=current,leases=leases,evidence_version=self._evidence_version_digest()))
         return answer
@@ -121,23 +159,32 @@ for lesion in (False,True):
 
 a,b=(result['arms'][x] for x in ('intact','lesion'))
 x,y=(z['audit']['cut'] for z in (a,b))
-matched=bool(x and y and all(x[k]==y[k] for k in ('ticket','prefix','wallet','prior_clashes','parents','refuted','admitted','unknown','dims','meter_before')))
+matched=bool(x and y and all(x[k]==y[k] for k in ('ticket','prefix','wallet','prior_clashes','parents','refuted','admitted','unknown','dims','meter_before','removed_clashes','retained_clashes')))
 ac=next((z for z in a['audit']['compiles'] if x and z['ticket']==x['ticket']),None)
 bc=next((z for z in b['audit']['compiles'] if y and z['ticket']==y['ticket']),None)
 same_guards=bool(x and y and x['output'] is not None and y['output'] is not None and x['output'][0]==y['output'][0])
 same_policy=bool(ac and bc and semantic(ac['policies'])==semantic(bc['policies']))
+same_root=bool(target=='first' or (a['audit']['root'] and a['audit']['root']==b['audit']['root']))
+root_reference=bool(target!='first' and ac and a['audit']['root'] and any(
+    q['key']==a['audit']['root']['key'] and q['digest']==a['audit']['root']['digest']
+    for p in ac['policies'] if p['origin']==x['ticket'] for q in p['consumes']))
+# The original compiler's broad consumes list is unchanged in both arms:
+# it is not by itself a causal witness. The exact solver input removal is.
+
 def fee(c):return c['before_wallet']-c['after_wallet'] if c else None
 work_gap=y['work']-x['work'] if x and y else None
 cash_gap=fee(bc)-fee(ac) if ac and bc else None
 whole={k:a['trace'][k]==b['trace'][k] for k in a['trace']}
 same_admit=a['audit']['admissions']==b['audit']['admissions']
-summary=dict(prefix_equal=matched,eligible_cut=bool(x and y),same_guards=same_guards,
+summary=dict(prefix_equal=matched,same_root=same_root,root_reference=root_reference,eligible_cut=bool(x and y),same_guards=same_guards,
     same_policy_certificates=same_policy,work_saved=work_gap,cash_saved=cash_gap,
-    local_positive=bool(matched and same_guards and same_policy and cash_gap is not None and cash_gap>0),
+    local_positive=bool(matched and same_root and (target=='first' or root_reference) and same_guards and same_policy and cash_gap is not None and cash_gap>0),
     whole_equal=whole,same_admissions=same_admit,whole_saved=b['summary']['cost']-a['summary']['cost'],
     no_wait=not(a['summary']['wait_grants'] or b['summary']['wait_grants']),
     all_duties=all(z['summary']['uses']==f'{len(W.DEMANDS)}/{len(W.DEMANDS)}' for z in (a,b)),
     intact=x,lesion=y,compiler_fee_intact=fee(ac),compiler_fee_lesion=fee(bc),
-    scope='One actual compiler hotstart ablation; no claim of improved learning or continuous economic closure.')
+    root_intact=a['audit']['root'],root_lesion=b['audit']['root'],
+    root_evidence_intact=a['audit']['root_evidence'],root_evidence_lesion=b['audit']['root_evidence'],
+    scope='Exact paid policy proof input denial at one native compiler call; no claim of improved learning or continuous economic closure.')
 result['comparison']=summary;save()
 print(json.dumps(summary,sort_keys=True,default=str),flush=True)
