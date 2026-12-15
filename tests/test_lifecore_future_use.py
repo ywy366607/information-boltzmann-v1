@@ -3394,3 +3394,41 @@ def test_birth_proof_material_continues_into_exact_reveal(runtime, monkeypatch):
             assert reveal(act, 'now', changed_sup, changed_dist, material) == cold
             fallback_calls += len(calls)
         assert fallback_calls > 0
+
+
+def test_exact_and_envelope_consume_same_first_gain_and_reach(monkeypatch):
+    from scripts.witness.lifecore_kernel import future_use as fu
+    options = {
+        0: [('hold', F(0), []), ('edit', F(6), [(F(1), 1)])],
+        1: [('hold', F(0), []), ('verify_branches', 'a', F(-1),
+             ((F(1, 2), ((F(8), [(F(1), 0)]), (F(2), []))),
+              (F(1, 2), ((F(-2), []), (F(4), [(F(1), 1)])))))],
+        2: [('hold', F(0), []), ('edit', F(-1), [(F(0), 0)])],
+    }
+    rents = {0: 1, 1: 1, 2: 2}
+    subsets = {0: [0], 1: [1, 2], 2: [2]}
+    original = fu._choice_first_gain
+    calls = []
+    def counted(choice):
+        calls.append(choice)
+        return original(choice)
+    monkeypatch.setattr(fu, '_choice_first_gain', counted)
+    params = fu._choice_upper_bound_params(options, rents, subsets)
+    assert len(calls) == sum(map(len, options.values()))
+    for compress, probability, horizon in product(
+            (False, True), (F(0), F(1, 4), F(1, 2), F(1)), (1, 3, 8)):
+        old_meter, new_meter = ComputeMeter(100000), ComputeMeter(100000)
+        old_meta, new_meta = {}, {}
+        old = fu._visit_layers(options, rents, subsets, horizon, probability,
+                               old_meter, compress=compress, state_meta=old_meta)
+        new = fu._visit_layers(options, rents, subsets, horizon, probability,
+                               new_meter, compress=compress, state_meta=new_meta,
+                               ub_params=params)
+        for _depth in range(5):
+            expected = next(old)
+            calls.clear()
+            assert next(new) == expected
+            assert not calls
+            assert new_meta == old_meta
+            assert new_meter.spent == old_meter.spent
+            assert new_meter.by_op == old_meter.by_op

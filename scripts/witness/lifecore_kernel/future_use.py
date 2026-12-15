@@ -786,19 +786,22 @@ def build_post_reveal_terms(
     return terms, exp_now_fee
 
 
-def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress, state_meta=None):
+def _choice_first_gain(ch):
+    """Exact first-visit gain; shared by the Bellman layer and its envelope."""
+    if ch[0] == 'verify_branches':
+        _, _src, base_g, branches = ch
+        return base_g + sum(
+            (px * max(im for im, _ in opts_x) for px, opts_x in branches),
+            F(0),
+        )
+    return ch[1]
+
+
+def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress,
+                  state_meta=None, ub_params=None):
     """One recurrence for live and compiled scopes, in increasing visit depth."""
     zero = (F(0),) * horizon
     miss = 1 - p
-
-    def _choice_first_gain(ch):
-        if ch[0] == 'verify_branches':
-            _, _src, base_g, branches = ch
-            return base_g + sum(
-                (px * max(im for im, _ in opts_x) for px, opts_x in branches),
-                F(0),
-            )
-        return ch[1]
 
     first = {}
     for s, choices in options.items():
@@ -806,7 +809,10 @@ def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress, state
             meter.spend(1, 'visit_first')
         else:
             meter.spend(horizon, 'step_wait_clock')
-        margin = p * max(_choice_first_gain(ch) for ch in choices) - rents[s]
+        # The envelope's first gain is exact, not a relaxed multi-visit bound.
+        gain = (max(_choice_first_gain(ch) for ch in choices)
+                if ub_params is None else ub_params[s][0])
+        margin = p * gain - rents[s]
         if margin <= 0:
             first[s] = zero
         else:
@@ -831,10 +837,14 @@ def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress, state
     if compress:
         for s, choices in options.items():
             meter.spend(1, 'visit_dependencies')
-            for prob, after in _choice_posts_from_list(choices):
-                if prob > 0:
-                    for u in subsets[after]:
-                        parents[u].add(s)
+            if ub_params is not None:
+                for u in ub_params[s][1]:
+                    parents[u].add(s)
+            else:
+                for prob, after in _choice_posts_from_list(choices):
+                    if prob > 0:
+                        for u in subsets[after]:
+                            parents[u].add(s)
     prev = first
     while True:
         dirty = ({s for u in changed for s in parents[u]} if compress else set(prev))
@@ -912,14 +922,14 @@ def _choice_upper_bound_params(options, rents, subsets):
         for ch in choices:
             if ch[0] == 'verify_branches':
                 _, _src, base_g, branches = ch
-                g_vals.append(base_g + sum((px * max(im for im, _ in opts_x) for px, opts_x in branches), F(0)))
+                g_vals.append(_choice_first_gain(ch))
                 for _px, opts_x in branches:
                     for _im, posts_x in opts_x:
                         for prob, post in posts_x:
                             if prob > 0:
                                 reach.update(subsets[post])
             else:
-                g_vals.append(ch[1])
+                g_vals.append(_choice_first_gain(ch))
                 for prob, post in ch[2]:
                     if prob > 0:
                         reach.update(subsets[post])
@@ -2082,7 +2092,7 @@ def _eval_scope_lattice(
     state_meta = {} if return_dp_bundle else None
     layers = _visit_layers(
         canonical, rents, subsets, eff_h, F(p_match), meter,
-        compress=allow_fold, state_meta=state_meta,
+        compress=allow_fold, state_meta=state_meta, ub_params=ub_params,
     )
     values = []
     depth = 1 if revoke_after_use else int(max_visits)
