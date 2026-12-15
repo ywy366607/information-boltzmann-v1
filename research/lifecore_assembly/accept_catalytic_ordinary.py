@@ -164,7 +164,10 @@ for cut in (False,True):
                     if candidates:
                         assert len({a['publication'] for a in candidates})==1
                         actual.append(dict(rec,origin=candidates[0]['origin'],parent_receipt=candidates[0]['publication']))
-        byte_records=[dict(x) for x in db.execute(
+        # sqlite3.connect uses tuple rows here; preserve the exact selected
+        # columns explicitly rather than treating a tuple as key/value pairs.
+        byte_records=[dict(source=source,byte_offset=offset,byte_val=value,loss=loss)
+                      for source,offset,value,loss in db.execute(
             "SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq")]
         losses=[float(x['loss']) for x in byte_records]
         delays=[]
