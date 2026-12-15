@@ -629,3 +629,48 @@ def test_direct_duty_pull_rejects_unsupported_cut_configuration(runtime, tmp_pat
             b.init('unified_full', 'factored', policy='cut')
     finally:
         b.close()
+
+
+def test_checkpoint_paid_generation_receipt_identity(tmp_path):
+    """Receipt-level regression on the inherited lease schema; no new store."""
+    import hashlib
+    import json
+    import sqlite3
+    from types import SimpleNamespace
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    c=sqlite3.connect(tmp_path/'receipt.db')
+    c.execute("CREATE TABLE lease(seq INTEGER PRIMARY KEY AUTOINCREMENT,version INTEGER,kind TEXT,fee INTEGER,detail TEXT)")
+    c.execute("CREATE TABLE obligation(id TEXT, status TEXT, front INTEGER, version INTEGER)")
+    U=SimpleNamespace(ARCHIVE=16,READOUT=4,SHAPE=(1,),JSHAPE=(1,),
+                      sha=lambda b: hashlib.sha256(b).hexdigest())
+    body=SimpleNamespace(c=c,matches=lambda front, s: front==7 and s==b'a'*8)
+    x=dict(front=7,origin='regen:7',S=b'a'*8,J=b'b'*8)
+    x['digest']=U.sha(x['S']+x['J'])
+    def charge(kind,fee,detail):
+        c.execute("INSERT INTO lease(version,kind,fee,detail) VALUES(7,?,?,?)",
+                  (kind,fee,json.dumps(detail)))
+    body.charge=charge
+    generation=dict(id=x['origin'],front=7,work=3,start=2,origin='use:2')
+    failed=cm._charge_receipt(body,'regen',6,dict(generation,burn_reconciled=True))
+    paid=cm._charge_receipt(body,'regen',6,generation)
+    pub=dict(id=x['origin'],front=7,product_digest=x['digest'],generation='regen',
+             work=3,start=2,parent='use:2',generation_seq=paid)
+    x['receipt_seq']=cm._charge_receipt(body,'archive',16,pub)
+    c.commit()
+    assert cm.authentic(body,x,U)
+    # A historical failed attempt does not invalidate a later paid product.
+    assert failed != paid
+    assert not cm.authentic(body,dict(x,receipt_seq=failed),U)
+    assert not cm.authentic(body,dict(x,receipt_seq=999),U)
+    assert not cm.authentic(body,dict(x,J=b'c'*8),U)
+    # Never accept reconciliation of a rolled back attempt as production.
+    c.execute('UPDATE lease SET detail=? WHERE seq=?',
+              (json.dumps(dict(pub,generation_seq=failed)),x['receipt_seq']))
+    assert not cm.authentic(body,x,U)
+    c.rollback()
+    assert cm.authentic(body,x,U)
+    # Legacy objects with a unique archive witness can still follow the
+    # newly bound generation receipt (e.g. migration from old physical table).
+    legacy=dict(x); legacy.pop('receipt_seq')
+    assert cm.authentic(body,legacy,U)
+    c.close()

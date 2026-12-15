@@ -24,9 +24,22 @@ def domain(front, U):
     return {'role': {'eq': KIND}, 'front': {'interval': [front, front + U.LEASE]}}
 
 
-def publish(body, front, a, b, origin, U):
+def publish(body, front, a, b, origin, U, *, receipt_seq=None):
+    payload = dict(front=front, S=a.hex(), J=b.hex(), digest=U.sha(a+b), origin=origin)
+    if receipt_seq is not None:
+        payload['receipt_seq'] = receipt_seq
     body.material.publish(Organization(KIND, KEY, MODEL, domain(front, U), 0, 0,
-        dict(front=front, S=a.hex(), J=b.hex(), digest=U.sha(a+b), origin=origin), origin, front))
+        payload, origin, front))
+
+
+def _charge_receipt(body, kind, fee, detail):
+    """Read the actual lease identity from the existing charge transaction."""
+    body.charge(kind, fee, detail)
+    seq = body.c.execute('SELECT last_insert_rowid()').fetchone()[0]
+    row = body.c.execute('SELECT kind,fee,detail FROM lease WHERE seq=?', (seq,)).fetchone()
+    if row is None or row[0] != kind or row[1] != fee or json.loads(row[2]) != detail:
+        raise ValueError('charge did not produce the expected lease receipt')
+    return seq
 
 
 def raw(body, U):
@@ -41,16 +54,27 @@ def raw(body, U):
             or (o.rights, o.cash) != (0, 0) or (o.last, o.origin) != (p['front'], p['origin'])):
         raise ValueError('checkpoint organization identity mismatch')
     return dict(front=o.last, S=bytes.fromhex(p['S']), J=bytes.fromhex(p['J']),
-                digest=p['digest'], origin=o.origin, org=o)
+                digest=p['digest'], origin=o.origin, org=o, receipt_seq=p.get('receipt_seq'))
 
 
 def authentic(body, x, U):
     # New products have the same paid publication witness regardless of
     # whether the preceding recovery also yielded an external readout.
-    rows = body.c.execute("""SELECT fee,detail FROM lease WHERE kind='archive'
-                          AND version=? AND json_extract(detail,'$.id')=?
-                          AND json_extract(detail,'$.product_digest') IS NOT NULL""",
-                          (x['front'], x['origin'])).fetchall()
+    receipt_seq = x['receipt_seq'] if 'receipt_seq' in x.keys() else None
+    if receipt_seq is not None:
+        if type(receipt_seq) is not int or receipt_seq <= 0:
+            return False
+        rows = body.c.execute("""SELECT fee,detail FROM lease WHERE seq=? AND kind='archive'
+                              AND version=? AND json_extract(detail,'$.id')=?
+                              AND json_extract(detail,'$.product_digest') IS NOT NULL""",
+                              (receipt_seq, x['front'], x['origin'])).fetchall()
+        if len(rows) != 1:
+            return False
+    else:
+        rows = body.c.execute("""SELECT fee,detail FROM lease WHERE kind='archive'
+                              AND version=? AND json_extract(detail,'$.id')=?
+                              AND json_extract(detail,'$.product_digest') IS NOT NULL""",
+                              (x['front'], x['origin'])).fetchall()
     if rows:
         if len(rows) != 1:
             return False
@@ -60,9 +84,18 @@ def authentic(body, x, U):
         if (fee != U.ARCHIVE or d.get('front') != x['front']
                 or d.get('product_digest') != x['digest'] or kind not in ('use','regen')):
             return False
-        paid = body.c.execute("""SELECT fee,detail FROM lease WHERE kind=?
-                             AND version=? AND json_extract(detail,'$.id')=?""",
-                             (kind,x['front'],x['origin'])).fetchall()
+        generation_seq = d.get('generation_seq')
+        if generation_seq is not None or receipt_seq is not None:
+            if (type(generation_seq) is not int or generation_seq <= 0
+                    or (receipt_seq is not None and generation_seq >= receipt_seq)):
+                return False
+            paid = body.c.execute("""SELECT fee,detail FROM lease WHERE seq=? AND kind=?
+                                 AND version=? AND json_extract(detail,'$.id')=?""",
+                                 (generation_seq,kind,x['front'],x['origin'])).fetchall()
+        else:
+            paid = body.c.execute("""SELECT fee,detail FROM lease WHERE kind=?
+                                 AND version=? AND json_extract(detail,'$.id')=?""",
+                                 (kind,x['front'],x['origin'])).fetchall()
         if len(paid) != 1:
             return False
         fee, q = paid[0]; q = json.loads(q)
@@ -140,15 +173,15 @@ def recover(body, front, work, start, seed, U):
     return S, full, alpha
 
 
-def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, U):
+def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, U, *, generation_seq):
     """A paid publication witness binds the actual product, not its purpose."""
     a, b = U.array(S), U.array(alpha)
     def emit():
-        body.charge('archive', U.ARCHIVE, dict(id=uid, front=front, birth=U.BIRTH,
+        receipt_seq = _charge_receipt(body, 'archive', U.ARCHIVE, dict(id=uid, front=front, birth=U.BIRTH,
                     rent=U.RENT, lease=U.LEASE, bytes=len(a)+len(b),
                     product_digest=U.sha(a+b), generation=generation,
-                    work=work, start=start, parent=parent))
-        publish(body, front, a, b, uid, U)
+                    work=work, start=start, parent=parent, generation_seq=generation_seq))
+        publish(body, front, a, b, uid, U, receipt_seq=receipt_seq)
     return body.material.produce(Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,emit),
         Stock(0,int(body.state()[0]['wallet'])),tail)[0]
 
@@ -199,12 +232,17 @@ def regenerate(body, keep, cut, U):
         def emit(meter):
             meter.spend(fee,'checkpoint_recovery_tariff')
             return recover(body,front,work,start,seed,U)
+        receipts = []
+        def charge(kind, amount, detail):
+            receipts.append(_charge_receipt(body, kind, amount, detail))
         ok, product, _, debit=body.material.produce_metered_irreversible(
             'checkpoint_recovery','regen',0,0,0,wallet,publication.pull(tail),
-            fee,1,body.charge,emit,detail=info)
+            fee,1,charge,emit,detail=info)
         assert ok and debit==fee and product is not None
         S,_,alpha=product
-        assert condense(body,front,S,alpha,uid,work,start,parent,'regen',tail,U)
+        assert len(receipts) == 1
+        assert condense(body,front,S,alpha,uid,work,start,parent,'regen',tail,U,
+                        generation_seq=receipts[0])
         assert body.archive_row(front)['origin']==uid
         body.c.commit()
         body.material.mark_committed_burns()
@@ -234,22 +272,23 @@ def fulfill(body, uid, keep, crash, cut, U):
         fee = 2*work + U.READOUT
         tail = Stock(0, U.SAFE+keep)
         def generate():
-            body.charge('use', fee, dict(id=uid, front=req['front'], start=start, origin=origin, work=work, readout=U.READOUT))
+            generation_seq = _charge_receipt(body, 'use', fee, dict(id=uid, front=req['front'], start=start, origin=origin, work=work, readout=U.READOUT))
             _, full, alpha = recover(body, req['front'], work, start, seed, U)
             p = P.predict(S, req['source'], req['prev'])
             d = P.dlogit(full, req['source'], req['prev'])
-            return dict(id=uid, source=req['source'], prev=req['prev'], version=req['version'], prob=p.tolist(), dlogit=d.tolist()), alpha
+            return dict(id=uid, source=req['source'], prev=req['prev'], version=req['version'], prob=p.tolist(), dlogit=d.tolist()), alpha, generation_seq
         ok, product = body.material.produce(Step('readout', 0, Phase(fee,fee), 0, generate), Stock(0, r['wallet']), tail)
         if not ok:
             body.c.rollback()
             return 'budget', None
-        reply, alpha = product
+        reply, alpha, generation_seq = product
         body.c.execute("UPDATE obligation SET status='done',reply=? WHERE id=?", (U.pack(reply), uid))
         policy = body.policy()
         prev = body.c.execute("SELECT MAX(front) FROM obligation WHERE status='done' AND id!=?", (uid,)).fetchone()[0]
         eligible = policy in ('checkpoint','cut') or (policy=='adaptive' and prev is not None and 0<req['front']-prev<=U.LEASE and 2*work>U.ARCHIVE)
         if eligible:
-            condense(body, req['front'], S, alpha, uid, work, start, origin, 'use', tail, U)
+            condense(body, req['front'], S, alpha, uid, work, start, origin, 'use', tail, U,
+                     generation_seq=generation_seq)
         U.die('use-before', crash)
         body.c.commit()
         U.die('use-after', crash)
