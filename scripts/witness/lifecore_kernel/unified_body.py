@@ -889,9 +889,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self.c.rollback()
                 raise
 
+    initial_overlap_checkpoint_leases = bool(overlap_checkpoint_leases)
+
     class UnifiedLifecoreBody(PaidProgram):
         # Experimental reuse of still-paid earlier domains, not a new store.
-        _overlap_checkpoint_leases = overlap_checkpoint_leases
+        _overlap_checkpoint_leases = initial_overlap_checkpoint_leases
         @property
         def overlap_checkpoint_leases(self):
             return self._overlap_checkpoint_leases
