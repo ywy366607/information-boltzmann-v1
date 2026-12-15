@@ -1,0 +1,56 @@
+name: Lifecore native method reproduction
+on:
+  push:
+    branches:
+      - research/lifecore-cumulative-acceptance-20261215
+    paths:
+      - '.github/workflows/lifecore-method-reproduction.yml'
+      - 'research/lifecore_assembly/accept_method_reproduction.py'
+permissions:
+  contents: read
+jobs:
+  compiler-edge:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {steps: 68, schedule: 'reverse'}
+          - {steps: 83, schedule: 'reverse'}
+          - {steps: 83, schedule: 'batch-forward'}
+          - {steps: 83, schedule: 'sequential'}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c04a8c7682779b82d2027014414032d66894be98
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            results/published
+            lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy scipy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Native method reproduction edge
+        run: |
+          git show "$GITHUB_SHA:research/lifecore_assembly/accept_method_reproduction.py" > /tmp/accept_method_reproduction.py
+          python -m py_compile /tmp/accept_method_reproduction.py
+          python /tmp/accept_method_reproduction.py /tmp/method-reproduction ${{ matrix.steps }} '${{ matrix.schedule }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: method-reproduction-${{ matrix.schedule }}-${{ matrix.steps }}
+          path: /tmp/method-reproduction/result.json
