@@ -193,7 +193,17 @@ def body_type(root):
             return digest is not None and digest[0] == P.sha(data)
 
         def plan_use(self, req, cut=False):
-            return super().plan_use(req, cut=cut or self.archive_row(req['front']) is None)
+            # Consume the certified row directly. The old parent call selected the
+            # same row again and repeated its lease check after certification.
+            x = None if cut else self.archive_row(req['front'])
+            _, _, _, Q = self.medium()
+            start, origin = 0, None
+            if Q.shape[1] == 1 and x is not None and self.policy() != 'cut':
+                start, origin = x['front'], x['origin']
+            work = 0 if Q.shape[1] == 2 else self.c.execute(
+                'SELECT COALESCE(SUM(2*events.n+1),0) FROM events JOIN ticket ON events.ticket=ticket.id WHERE ticket.rowid>? AND ticket.rowid<=?',
+                (start, req['front'])).fetchone()[0]
+            return int(work), start, origin
 
         def recover_alpha(self, start, front):
             state, alpha = np.zeros(U.SHAPE), np.zeros(U.JSHAPE)

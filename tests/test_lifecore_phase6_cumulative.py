@@ -387,3 +387,87 @@ def test_single_unified_body_passes_phase4_and_phase5_and_lc22_fair_nll(runtime,
     finally:
         b.close()
         port.c.close()
+
+
+@pytest.mark.parametrize('carrier', ['factored', 'dense'])
+@pytest.mark.parametrize('schedule', ['sequential', 'reverse'])
+@pytest.mark.parametrize('policy', ['checkpoint', 'retain'])
+def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, schedule, policy):
+    """Native acceptance for the narrow quote change, not full seed binding."""
+    root, Body, Port, U, _A = runtime
+    P = U.P
+    b, port = Body(tmp_path/'body'), Port(tmp_path/'port')
+    try:
+        b.init('unified_full', carrier, wallet=P.CAP, policy=policy)
+        sources = {
+            'contract': root/'research/v219_closure/FINAL_CONTRACT.zh.md',
+            'history': root/'research/v2128_live_economy/README.zh.md',
+        }
+        for source, path in sources.items():
+            port.register(source, path)
+        def issue(source):
+            ticket = b.issue(source, 8)
+            b.dispatch(port, ticket)
+            return ticket
+        def settle():
+            b.grant(512)
+            if schedule == 'reverse':
+                for t in reversed([issue(s) for s in sources]):
+                    assert b.commit(port, t)
+            else:
+                for s in sources:
+                    assert b.commit(port, issue(s))
+        def legacy(req, cut=False):
+            return U.Use.plan_use(b, req, cut=cut or b.archive_row(req['front']) is None)
+        def measured(fn, req, cut):
+            statements = []
+            b.c.set_trace_callback(statements.append)
+            try:
+                result = fn(req, cut)
+            finally:
+                b.c.set_trace_callback(None)
+            n = sum(s.strip().lower().startswith('select * from archive') for s in statements)
+            return result, n
+        def pair(front, cut=False):
+            req = dict(front=front)
+            a, n = measured(legacy, req, cut)
+            z, m = measured(b.plan_use, req, cut)
+            assert a == z
+            assert n == m + 1
+            return z
+        for i in range(3):
+            settle()
+            front = b.state()[0]['version']
+            pair(front)
+            pair(front, True)
+            uid = f'quote:{i}'
+            assert b.submit(uid, 'contract') == 'pending'
+            assert b.fulfill(uid)[0] == 'done'
+        front = b.state()[0]['version']
+        for f in range(front+U.LEASE+3):
+            for cut in (False, True):
+                pair(f, cut)
+        if policy == 'checkpoint':
+            assert pair(front)[1] == front
+            old = b.c.execute('SELECT * FROM archive').fetchone()
+            assert old is not None
+            # Valid bytes without valid historical provenance must not be reused.
+            b.c.execute("UPDATE archive SET origin='unbound-origin'")
+            assert pair(front)[1] == 0
+            b.c.execute('UPDATE archive SET origin=?', (old['origin'],))
+            raw = bytearray(old['S'])
+            raw[0] ^= 1
+            b.c.execute('UPDATE archive SET S=?, digest=?',
+                        (bytes(raw), P.sha(bytes(raw)+old['J'])))
+            assert pair(front)[1] == 0
+            b.c.execute('UPDATE archive SET S=?, digest=?', (old['S'], old['digest']))
+            b.c.execute('UPDATE obligation SET version=0 WHERE id=?', (old['origin'],))
+            assert pair(front)[1] == 0
+            b.c.execute('UPDATE obligation SET version=? WHERE id=?',
+                        (old['front'], old['origin']))
+            assert pair(front)[1] == front
+        else:
+            assert pair(front) == (0, 0, None)
+    finally:
+        b.close()
+        port.c.close()
