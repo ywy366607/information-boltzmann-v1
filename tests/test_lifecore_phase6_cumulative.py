@@ -1012,3 +1012,40 @@ def test_paid_domain_shared_rows_preserve_exact_quotient(runtime):
                 assert new.spent<old.spent
             with pytest.raises(BudgetExhausted):
                 metered_domain_and_quotient(A,rows,chosen,ComputeMeter(new.spent-1),share_rows=True)
+
+
+def test_overlapping_paid_checkpoint_preserves_old_inert_domain(runtime,tmp_path):
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    from scripts.witness.lifecore_kernel.paid_program import ROWS,row_data
+    root,_,_,_,_=runtime
+    B,Port,U,_A=unified_body_type(root,overlap_checkpoint_leases=True)
+    b,port=B(tmp_path/'overlap'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='checkpoint')
+        port.register('contract',root/'research/v219_closure/FINAL_CONTRACT.zh.md')
+        for i in (1,2):
+            b.grant(U.P.CAP)
+            ticket=b.issue('contract',8)
+            b.dispatch(port,ticket)
+            assert b.commit(port,ticket)
+            assert b.submit(f'overlap:{i}','contract')=='pending'
+            assert b.fulfill(f'overlap:{i}')[0]=='done'
+            if i==1:old=cm.raw(b,U)
+        latest=cm.raw(b,U)
+        assert latest['front']==2 and old['front']==1
+        assert b.archive_row(2)['receipt_seq']==latest['receipt_seq']
+        assert len(b.material.rows(cm.KIND))==2
+        rows=[row_data(x) for x in b.c.execute(ROWS+'ticket.settled_version<=? ORDER BY ticket.rowid',(2,))]
+        meter=ComputeMeter(3)
+        seed=cm.older_inert_seed(b,2,1,0,rows,U,meter)
+        assert seed['receipt_seq']==old['receipt_seq'] and cm.authentic(b,seed,U)
+        assert meter.spent==3
+        assert cm.older_inert_seed(b,2,0,0,rows,U,ComputeMeter(2)) is None
+        assert cm.older_inert_seed(b,old['front']+U.LEASE+1,1,0,rows,U,ComputeMeter(3)) is None
+        assert b.c.execute("SELECT COUNT(*) FROM lease WHERE kind='archive'").fetchone()[0]==2
+        b.close()
+        b=B(tmp_path/'overlap')
+        assert cm.older_inert_seed(b,2,1,0,rows,U,ComputeMeter(3))['receipt_seq']==old['receipt_seq']
+    finally:
+        b.close()
+        port.c.close()

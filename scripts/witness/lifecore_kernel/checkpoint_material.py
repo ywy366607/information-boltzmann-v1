@@ -31,6 +31,15 @@ def publish(body, front, a, b, origin, U, *, receipt_seq=None, prefix_work=None)
         payload['receipt_seq'] = receipt_seq
     if prefix_work is not None:
         payload['prefix_work'] = prefix_work
+    if getattr(body, 'overlap_checkpoint_leases', False):
+        # Reuse the existing paid lease: replacement is not expiration.
+        # Keep only one product per earlier frontier and never extend it.
+        for old in body.material.rows(KIND):
+            if old.last + U.LEASE < front:
+                body.material.release(KIND, old.key)
+            elif old.key == KEY and old.last < front:
+                body.material.publish(Organization(KIND, f'{KEY}:{old.last}', old.model,
+                    old.domain, old.rights, old.cash, old.payload, old.origin, old.last))
     body.material.publish(Organization(KIND, KEY, MODEL, domain(front, U), 0, 0,
         payload, origin, front))
 
@@ -46,19 +55,41 @@ def _charge_receipt(body, kind, fee, detail):
 
 
 def raw(body, U):
-    rows = body.material.rows(KIND)
-    if not rows:
-        return None
-    if len(rows) != 1:
-        raise ValueError('multiple sealed checkpoint organizations')
-    o = rows[0]
+    rows = body.material.rows(KIND, key=KEY)
+    return unpack_product(rows[0], U) if rows else None
+
+
+def unpack_product(o, U):
     p = o.payload
-    if (o.key != KEY or o.model != MODEL or o.domain != domain(o.last, U)
+    if (o.key not in (KEY, f'{KEY}:{o.last}') or o.model != MODEL or o.domain != domain(o.last, U)
             or (o.rights, o.cash) != (0, 0) or (o.last, o.origin) != (p['front'], p['origin'])):
         raise ValueError('checkpoint organization identity mismatch')
     return dict(front=o.last, S=bytes.fromhex(p['S']), J=bytes.fromhex(p['J']),
                 digest=p['digest'], origin=o.origin, org=o, receipt_seq=p.get('receipt_seq'),
                 prefix_work=p.get('prefix_work'))
+
+
+def older_inert_seed(body, cut, inert, current, rows, U, meter):
+    """Only already-paid, unexpired, chronologically closed inert prefixes.
+    This is a sufficient common-word test, not a new approximate guard.
+    The newest recovery seed remains the canonical mandatory-duty input.
+    """
+    closed = [True]
+    latest = 0
+    for n, row in enumerate(rows[:inert], 1):
+        meter.spend(1, 'checkpoint_overlap_prefix')
+        latest = max(latest, row['settled'])
+        closed.append(latest <= n)
+    for o in body.material.rows(KIND):
+        meter.spend(1, 'checkpoint_overlap_bind')
+        if (o.key == KEY or not current < o.last <= inert
+                or not closed[o.last] or not o.matches(MODEL, dict(role=KIND, front=cut))
+                or not o.admits(Stock())):
+            continue
+        x = unpack_product(o, U)
+        if authentic(body, x, U):
+            return x
+    return None
 
 
 def parent_product(seed):

@@ -102,11 +102,14 @@ class Material:
             'PRIMARY KEY(kind, key))'
         )
 
-    def rows(self, kind):
+    def rows(self, kind, *, key=None):
         out = []
-        for r in self.c.execute(
-            'SELECT * FROM organization WHERE kind=? ORDER BY last DESC, key', (kind,)
-        ):
+        sql = 'SELECT * FROM organization WHERE kind=?'
+        args = (kind,)
+        if key is not None:
+            sql += ' AND key=?'
+            args += (key,)
+        for r in self.c.execute(sql+' ORDER BY last DESC, key', args):
             if digest(r['body']) != r['digest']:
                 raise ValueError(('organization digest mismatch', r['kind'], r['key']))
             obj = Organization(**json.loads(r['body']))

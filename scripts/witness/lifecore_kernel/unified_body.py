@@ -812,7 +812,7 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
-def unified_body_type(root, *, share_joint_words=False):
+def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_leases=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
     from . import checkpoint_material as checkpoint
     PaidProgram, U, A = base_body_type(root)
@@ -890,6 +890,12 @@ def unified_body_type(root, *, share_joint_words=False):
                 raise
 
     class UnifiedLifecoreBody(PaidProgram):
+        # Experimental reuse of still-paid earlier domains, not a new store.
+        _overlap_checkpoint_leases = overlap_checkpoint_leases
+        @property
+        def overlap_checkpoint_leases(self):
+            return self._overlap_checkpoint_leases
+
         """Canonical cumulative runtime body passing Phase 4, Phase 5, and Phase 6 contracts together."""
 
         def __init__(self, path):
@@ -3708,6 +3714,24 @@ def unified_body_type(root, *, share_joint_words=False):
             )
             best = common_prefix(rows, recipes, selected, starts, inert)
             label, n = best.program
+            # The latest published product can be invalid for an earlier
+            # edit even when its predecessor is still in its paid domain.
+            # Only buy the extra binding when a larger inert seed exists.
+            if (self.overlap_checkpoint_leases and n < inert
+                    and self.archive_row(cut) is not None
+                    and self.c.execute("SELECT 1 FROM organization WHERE kind=? AND key<>? AND last>? AND last<=? AND last>=? LIMIT 1",
+                        (checkpoint.KIND,checkpoint.KEY,n,inert,cut-U.LEASE)).fetchone()):
+                count = self.c.execute("SELECT COUNT(*) FROM organization WHERE kind=?", (checkpoint.KIND,)).fetchone()[0]
+                quote = inert + int(count)
+                def _emit_older(meter):
+                    return checkpoint.older_inert_seed(self,cut,inert,n,rows,U,meter)
+                ok_old, old, _, _ = self.material.produce_metered_irreversible(
+                    'post_overlap_bind', 'post-proof', 0, 0, self.active_rights(cut),
+                    int(self.state()[0]['wallet']), tail, quote, 1,
+                    self.charge, _emit_older, detail=dict(reader=t,edit=v,cut=cut,overlap=True))
+                if ok_old and old is not None:
+                    label,n='archive',old['front']
+                    starts[label,n]=old['S']
             single_work = sum(work[n:])
             joint_fee = 3 * single_work
             rights_now = self.active_rights(cut)
@@ -3741,7 +3765,7 @@ def unified_body_type(root, *, share_joint_words=False):
                     build_quote = quote
 
             def _emit_build(meter: ComputeMeter):
-                init_s = np.zeros(U.SHAPE) if not n else P.read(starts[best.program], U.SHAPE)
+                init_s = np.zeros(U.SHAPE) if not n else P.read(starts[label,n], U.SHAPE)
                 th_pre = [np.array(json.loads(x['frozen']['theta'])) for x in rows[n:inert]]
                 j_dum = np.zeros((P.H, 0, P.D, P.D))
 
