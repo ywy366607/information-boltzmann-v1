@@ -14,10 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {steps: 68, schedule: 'reverse'}
-          - {steps: 83, schedule: 'reverse'}
-          - {steps: 83, schedule: 'batch-forward'}
-          - {steps: 83, schedule: 'sequential'}
+          - {steps: 68, schedule: 'reverse', target: 'first'}
+          - {steps: 83, schedule: 'reverse', target: 'first'}
+          - {steps: 83, schedule: 'batch-forward', target: 'first'}
+          - {steps: 83, schedule: 'sequential', target: 'first'}
+          - {steps: 68, schedule: 'reverse', target: '115'}
+          - {steps: 83, schedule: 'reverse', target: '115'}
+          - {steps: 68, schedule: 'reverse', target: '130'}
+          - {steps: 83, schedule: 'reverse', target: '130'}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -48,9 +52,9 @@ jobs:
         run: |
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_method_reproduction.py" > /tmp/accept_method_reproduction.py
           python -m py_compile /tmp/accept_method_reproduction.py
-          python /tmp/accept_method_reproduction.py /tmp/method-reproduction ${{ matrix.steps }} '${{ matrix.schedule }}'
+          python /tmp/accept_method_reproduction.py /tmp/method-reproduction ${{ matrix.steps }} '${{ matrix.schedule }}' '${{ matrix.target }}'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: method-reproduction-${{ matrix.schedule }}-${{ matrix.steps }}
+          name: method-reproduction-${{ matrix.schedule }}-${{ matrix.steps }}-${{ matrix.target }}
           path: /tmp/method-reproduction/result.json
