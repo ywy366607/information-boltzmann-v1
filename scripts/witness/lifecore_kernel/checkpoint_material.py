@@ -323,6 +323,7 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                 body.c.rollback()
                 return 'budget',info
 
+            quote_detail = dict(front=front,phase='first_use_quote')
             def compare_first_use(meter):
                 rows = first_use
                 meta = {}
@@ -333,18 +334,23 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                         "AND front<=? ORDER BY front DESC, rowid DESC LIMIT ?",
                         (front,sample_cap+1)))
                     rows, meta = observed_first_use(front,recent,U.LEASE,meter)
+                    # JSON-native evidence, so receipt equality survives
+                    # serialization and the same quote can be audited on skip.
+                    meta['rows'] = [list(row) for row in rows]
+                    quote_detail['first_use_evidence'] = meta
                     if not rows:
                         return None, meta
-                    meta['rows'] = rows
                 meter.spend(front, 'checkpoint_first_use_cold_quote')
                 cold, _, _ = body.plan_use(dict(front=front), cut=True)
                 age = front-start if seed is not None and start > 0 else None
-                return first_use_projection(rows,work,cold,age,U.LEASE,U.ARCHIVE,meter), meta
+                value = first_use_projection(rows,work,cold,age,U.LEASE,U.ARCHIVE,meter)
+                quote_detail['gross_first_use_value'] = str(value)
+                return value, meta
 
             ok_quote, quote, _, quote_fee = body.material.produce_metered_irreversible(
                 'checkpoint_first_use','regen',0,0,0,wallet,entry,
                 escrow,unit,body.charge,compare_first_use,
-                detail=dict(front=front,phase='first_use_quote'))
+                detail=quote_detail)
             assert ok_quote and quote is not None
             value, forecast = quote
             info.update(planning_fee=quote_fee,

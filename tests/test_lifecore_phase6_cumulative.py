@@ -796,6 +796,9 @@ def test_history_first_use_no_support_pays_quote_without_birth(runtime,tmp_path)
         assert status=='skip' and info['reason']=='no_completed_gap_support'
         assert info['first_use_net'] is None
         assert info['first_use_evidence']['support']==0
+        import json
+        receipt=b.c.execute("SELECT detail FROM lease WHERE kind='regen' ORDER BY seq DESC LIMIT 1").fetchone()
+        assert json.loads(receipt[0])['first_use_evidence']==info['first_use_evidence']
         assert info['planning_fee']>0
         assert int(b.state()[0]['wallet'])==wallet-info['planning_fee']
         assert cm.raw(b,U)['receipt_seq']==parent['receipt_seq']
