@@ -69,6 +69,48 @@ def runtime(tmp_path_factory):
         sys.modules.update(stashed)
 
 
+def test_common_jet_atom_state_readout(runtime, monkeypatch):
+    # Exercise the actual packet compiler, not a new dynamics or proxy loss.
+    from scripts.witness.lifecore_kernel import unified_body as ub
+    _, _, _, U, _ = runtime
+    P = U.P
+    th = np.array([0.1, -0.25])
+    pkt = '书页abc'.encode('utf-8')
+    rules_raw, b1_raw, _ = ub.certify_gate_relation_v6('contract', 65, pkt, th, P)
+    rules = {int(k): tuple(v) for k, v in rules_raw.items()}
+    b1 = {int(k): tuple(v) for k, v in b1_raw.items()}
+    initial = np.random.default_rng(21).normal(size=U.SHAPE) * 0.01
+    dummy = np.zeros((P.H, 0, P.D, P.D))
+    original = ub.relational_local_q
+    for dirs in ((0,), (1,), (0,1)):
+        for r0, r1 in (({}, {}), (rules, b1)):
+            state = initial.copy()
+            expected = []
+            prev = 65
+            for val in pkt:
+                expected.append(float(P.loss(P.predict(state,'contract',prev),val)))
+                state = ub.relational_apply_q(state,dummy,original('contract',prev,val,th,(),{},P))[0]
+                prev = val
+            old_op, old_products, old_size = ub.relational_compile_packet_for_q('contract',65,pkt,th,dirs,r0,P,r1)
+            calls, losses = [], []
+            shared = initial.copy()
+            def count(*args, **kwargs):
+                calls.append(1)
+                return original(*args, **kwargs)
+            def observe(prev, val, loc):
+                nonlocal shared
+                losses.append(float(P.loss(P.predict(shared,'contract',prev),val)))
+                shared = ub.relational_apply_q(shared,dummy,(loc[0],loc[1],(),()))[0]
+            with monkeypatch.context() as m:
+                m.setattr(ub,'relational_local_q',count)
+                op, products, size = ub.relational_compile_packet_for_q(
+                    'contract',65,pkt,th,dirs,r0,P,r1,observe_local=observe)
+            assert len(calls) == len(pkt)
+            assert losses == expected and np.array_equal(shared,state)
+            assert ub.encode_rel_op(op) == ub.encode_rel_op(old_op)
+            assert (products,size) == (old_products,old_size)
+
+
 def test_lc17_native_refine_and_recover_alpha_exact_equivalence_and_product_drop(runtime):
     _root, Body, Port, U, _A = runtime
     P = U.P
