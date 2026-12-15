@@ -39,6 +39,55 @@ def common_prefix(rows, recipes, paths, candidates, inert=0):
     return first_common(support, lambda u, v, op: u - v, options())
 
 
+def shared_word_replay(words, initial, advance, meter):
+    """Evaluate existing certified Program.words from one legal common seed.
+
+    Inherit threeway/assembly.Arena/Program.word without a donor cache or
+    prefix search. Equal atoms at the same row share a state only until the
+    first actual split. Never merge diverged states by numerical equality.
+    The caller proves the word identities and pays binding before slicing;
+    advance pays the existing physical packet law and does not mutate state.
+    """
+    masks = tuple(words)
+    if not masks:
+        return {}
+    length = len(words[masks[0]])
+    if any(len(words[m]) != length for m in masks):
+        raise ValueError('word length mismatch')
+    result = {}
+
+    def run(group, i, state):
+        while i < length:
+            if len(group) == 1:
+                m = group[0]
+                for j in range(i, length):
+                    state = advance(state, m, j, meter)
+                result[m] = state
+                return
+            parts = [[group[0]]]
+            for m in group[1:]:
+                for part in parts:
+                    meter.spend(1, 'fork_word_compare')
+                    if words[m][i] == words[part[0]][i]:
+                        part.append(m)
+                        break
+                else:
+                    parts.append([m])
+            if len(parts) == 1:
+                state = advance(state, group[0], i, meter)
+                i += 1
+                continue
+            for part in parts:
+                nxt = advance(state, part[0], i, meter)
+                run(tuple(part), i + 1, nxt)
+            return
+        for m in group:
+            result[m] = state
+
+    run(masks, 0, initial)
+    return result
+
+
 def quotient(K, paths):
     """Prove which edit literals actually matter before buying a replay."""
     guards = []
