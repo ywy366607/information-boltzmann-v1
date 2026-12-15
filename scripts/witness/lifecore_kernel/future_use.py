@@ -761,6 +761,10 @@ def build_post_reveal_terms(
             surv_k = max_visits if (comp_here and form_mode != 'skip' and formed_here) else max(
                 0, max_visits - int(bool(m_cur))
             )
+            # The existing once residual evaluator has depth exactly one.
+            # Do not distinguish larger visit limits for the same legal tail.
+            if revoke_after_use:
+                surv_k = min(1, surv_k)
             for p_post_b, joint_st, _rfee in post_list:
                 if joint_st and surv_k > 0 and coupled_h_cur > 0:
                     key = (joint_st, coupled_h_cur, surv_k, s_rev if dist_s and not emp_cur.get(s_rev) else None)
@@ -998,9 +1002,16 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
 
     goal_support = [[s, n] for s, n, _ in visit_rows]
     active_caps = [cap for cap, p_c in ((1, F(1) - F(wide_frac)), (3, F(wide_frac))) if p_c > 0]
+    # This consumer asks for the fixed root's value, not the best among
+    # all subsets. At depth one no outgoing transition contributes to it.
+    # Keep the full lattice for the unfolded oracle and repeat refinement.
+    terminal = bool(revoke_after_use and allow_fold and
+                    (max_bound_visits is None or int(max_bound_visits) <= 1)
+                    and int(max_visits) == 1)
     compiled, state_tuples = _compile_scope_structure(
         m_state, goal_support, active_caps, visit_menu, comparison, visit_wallet, emp_by_src,
         revoke_after_use=revoke_after_use, meter=None, return_states=True,
+        terminal_root_only=terminal,
     )
     if compiled.get('empty') or not compiled.get('roots'):
         return (F(0), {}) if return_bounds else F(0)
@@ -1340,6 +1351,7 @@ def _nonempty_subsets(st):
 def _compile_scope_structure(
     m_full, goal_support, active_caps, pred_visit_menu, comparison,
     est_visit_wallet, emp_sc, *, revoke_after_use=False, meter=None, return_states=False,
+    terminal_root_only=False,
 ):
     """Compile the finite transition/outcome lattice of `m_full`'s subsets once.
 
@@ -1349,6 +1361,8 @@ def _compile_scope_structure(
     `p_match`, or `horizon/budget_clocks`. Returns a JSON-pure dict usable for
     both cold eval and exact/interval compiled-structure certificate evaluation.
     """
+    if terminal_root_only and not revoke_after_use:
+        raise ValueError('terminal root contraction requires once evaluation')
     feas0_indices = [i for i, p in enumerate(pred_visit_menu) if p.need <= est_visit_wallet - comparison]
     if not feas0_indices:
         empty_res = dict(empty=True, roots=[])
@@ -1364,6 +1378,8 @@ def _compile_scope_structure(
         return idx_map[st]
 
     def _compile_post_for_action(m_cur, act_prog):
+        if terminal_root_only:
+            return -1  # no subsequent visit in this particular value query
         if revoke_after_use:
             s_d, n_d = goal_support[0]
             plist, _, _ = _post_reveal_step(
@@ -1399,7 +1415,7 @@ def _compile_scope_structure(
     def _enc_score_map(d):
         return {str(k): str(v) for k, v in sorted(d.items())}
 
-    roots = _nonempty_subsets(m_full)
+    roots = [m_full] if terminal_root_only else _nonempty_subsets(m_full)
     queue = list(roots)
     seen = set()
     state_specs = {}
@@ -1413,7 +1429,7 @@ def _compile_scope_structure(
         if meter is not None:
             meter.spend(1, 'compile_scope_state')
         si = _intern(st)
-        subs = _nonempty_subsets(st)
+        subs = [st] if terminal_root_only else _nonempty_subsets(st)
         subsets_by_idx[str(si)] = [_intern(c) for c in subs]
         for sub in subs:
             if sub not in seen:

@@ -3158,3 +3158,47 @@ def test_coverage_witness_common_floor_quotient(runtime):
                                 assert max(map(value,choices)) == max(map(value,candidates))
                     checks += 1
     assert checks > 100
+
+
+def test_once_terminal_root_contraction(runtime):
+    """Fixed-root one-visit residual equals the original full lattice."""
+    from itertools import product
+    from scripts.witness.lifecore_kernel.future_use import (
+        public_programs, scope_residual_value, build_post_reveal_terms,
+        _compile_scope_structure, _eval_scope_lattice,
+    )
+    P = runtime[2].P
+    rows = [['a',8,1], ['a',24,3], ['b',8,2], ['b',24,2]]
+    price = F(1,256)
+    q = (F(1,10),F(2,10),F(3,10))
+    r = (F(-1,10),F(1,5),F(1,10))
+    dist = {'a': ((F(1,2),q,24),(F(1,2),r,24)),
+            'b': ((F(1),q,24),)}
+    states = [(('a','quotient',24,q,q,0),),
+              (('a','recipe',24,(),(),7),),
+              (('a','recipe',24,(),(),7),('b','quotient',24,r,r,0)),
+              (('a','quotient',24,q,q,0),('b','quotient',24,r,r,0))]
+    savings = 0
+    for st, h, wide, p, wallet in product(states,(1,4,16),(F(0),F(1,2),F(1)),(F(0),F(1,4),F(1)),(300,1000)):
+        menu = public_programs(P,rows,wide,1,True,price,F(4),P.SAFE)
+        caps = [c for c,z in ((1,1-wide),(3,wide)) if z]
+        support = [[a,n] for a,n,_ in rows]
+        full, full_states = _compile_scope_structure(st,support,caps,menu,2,wallet,dist,
+            revoke_after_use=True,return_states=True)
+        oldmeter,newmeter=ComputeMeter(100000),ComputeMeter(100000)
+        old = _eval_scope_lattice(full,rows,menu,wide,price,2,mode='exact',
+            eff_h=h,max_visits=1,p_match=p,revoke_after_use=True,
+            meter=oldmeter,return_dp_bundle=True,root_state_idx=full_states.index(st))
+        val,bounds=scope_residual_value(st,h,1,p,rows,menu,wide,price,2,wallet,dist,h,newmeter,
+            revoke_after_use=True,return_bounds=True,max_bound_visits=1)
+        assert val == old['value'] == bounds[1][st]
+        assert newmeter.spent <= oldmeter.spent
+        savings += oldmeter.spent-newmeter.spent
+    assert savings > 0
+    # A cap on the existing once evaluator is NOT a cap on repeat policy.
+    menu = public_programs(P,rows,F(1,2),1,True,price,F(4),P.SAFE)
+    for once in (True,False):
+        terms,_ = build_post_reveal_terms((),menu[-1],rows,F(1,2),
+            revoke_after_use=once,form_mode='now',birth_dist_fn=lambda s:dist[s],
+            sup_map={},emp_cur=dist,max_visits=3,coupled_h_cur=4,unit=8)
+        assert terms and all(k[2] == (1 if once else 3) for k in terms)
