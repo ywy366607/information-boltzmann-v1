@@ -3202,3 +3202,23 @@ def test_once_terminal_root_contraction(runtime):
             revoke_after_use=once,form_mode='now',birth_dist_fn=lambda s:dist[s],
             sup_map={},emp_cur=dist,max_visits=3,coupled_h_cur=4,unit=8)
         assert terms and all(k[2] == (1 if once else 3) for k in terms)
+
+
+def test_once_terminal_root_memo_does_not_answer_full_diagnostic(runtime):
+    from scripts.witness.lifecore_kernel.future_use import public_programs, scope_residual_value
+    P=runtime[2].P
+    rows=[['a',8,1],['a',24,3],['b',8,2],['b',24,2]]
+    price=F(1,256); wide=F(1,2)
+    menu=public_programs(P,rows,wide,1,True,price,F(4),P.SAFE)
+    q=(F(1,10),F(2,10),F(3,10))
+    st=(('a','quotient',24,q,q,0),('b','quotient',24,q,q,0))
+    memo={}
+    def run(memo,limit):
+        return scope_residual_value(st,4,1,F(1,4),rows,menu,wide,price,2,1000,{},4,
+            ComputeMeter(100000),revoke_after_use=True,memo=memo,return_bounds=True,max_bound_visits=limit)
+    a=run(memo,1)
+    b=run(memo,3)
+    assert a==run({},1)
+    assert b==run({},3)
+    assert a[0]==b[0]
+    assert len(memo)==2

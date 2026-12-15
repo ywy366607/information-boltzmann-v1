@@ -958,6 +958,13 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
         return (F(0), {}) if return_bounds else F(0)
     depth = 1 if revoke_after_use else int(max_visits)
 
+    # This consumer asks for the fixed root's value, not the best among
+    # all subsets. At depth one no outgoing transition contributes to it.
+    # Keep the full lattice for the unfolded oracle and repeat refinement.
+    terminal = bool(revoke_after_use and allow_fold and
+                    (max_bound_visits is None or int(max_bound_visits) <= 1)
+                    and int(max_visits) == 1)
+
     def _named_bounds(layer_d, ub_params, state_tuples):
         bound_lim = max_visits if max_bound_visits is None else max(depth, int(max_bound_visits))
         converged = (
@@ -982,6 +989,11 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
             tuple(visit_menu), wide_frac, price, comparison, tuple(sorted(emp_by_src.items())),
             bool(revoke_after_use), bool(allow_fold), bool(allow_kernel_merge),
         )
+        # A terminal projection is not a full lattice for a different
+        # diagnostic bound query. The existing transaction-local memo is
+        # scoped to the actual computation, not expanded into a new cache.
+        if terminal:
+            m_key += ('terminal-root',)
         if m_key in memo:
             layers, values, ub_params, _state_meta, root_si, state_tuples, env_cache = memo[m_key]
             layer_d = _advance_visit(layers, depth, values)
@@ -1002,12 +1014,6 @@ def scope_residual_value(m_state, horizon, max_visits, p_match, visit_rows, visi
 
     goal_support = [[s, n] for s, n, _ in visit_rows]
     active_caps = [cap for cap, p_c in ((1, F(1) - F(wide_frac)), (3, F(wide_frac))) if p_c > 0]
-    # This consumer asks for the fixed root's value, not the best among
-    # all subsets. At depth one no outgoing transition contributes to it.
-    # Keep the full lattice for the unfolded oracle and repeat refinement.
-    terminal = bool(revoke_after_use and allow_fold and
-                    (max_bound_visits is None or int(max_bound_visits) <= 1)
-                    and int(max_visits) == 1)
     compiled, state_tuples = _compile_scope_structure(
         m_state, goal_support, active_caps, visit_menu, comparison, visit_wallet, emp_by_src,
         revoke_after_use=revoke_after_use, meter=None, return_states=True,
