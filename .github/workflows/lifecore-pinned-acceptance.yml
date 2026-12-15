@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [renewal_once, renewal, never, renewal_direct]
+        mode: [renewal_once, renewal, never]
         intervention: [intact]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e145cf60af2ba015d61336d16274d380bb3665b4
+          ref: 768234ba764e2b66257babd8380bb246e84283a5
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -39,7 +39,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "e145cf60af2ba015d61336d16274d380bb3665b4"
+          test "$(git rev-parse HEAD)" = "768234ba764e2b66257babd8380bb246e84283a5"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
           python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }} ${{ matrix.mode }} 512 ${{ matrix.intervention }}
       - name: Corrected prior native test entrance
@@ -47,11 +47,11 @@ jobs:
         run: python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'direct_duty_pull or certified_checkpoint_quote_single_read' --junitxml=/tmp/native-corrected.xml
       - name: Check exact translation and old coverage guards
         if: always()
-        run: python -m pytest -q tests/test_lifecore_future_use.py -k 'native_direct_exposure_dominance or once_terminal_root_memo or once_terminal_root_contraction or coverage_witness_common_floor_quotient or common_coverage_witness_invalidation_axes or incomparable_candidates' --junitxml=/tmp/floor-quotient.xml
+        run: python -m pytest -q tests/test_lifecore_future_use.py -k 'native_single_birth_upper_against_full_terminal_oracle or native_direct_exposure_dominance or once_terminal_root_memo or once_terminal_root_contraction or coverage_witness_common_floor_quotient or common_coverage_witness_invalidation_axes or incomparable_candidates' --junitxml=/tmp/floor-quotient.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: metageneration-local-native-${{ matrix.mode }}-${{ matrix.intervention }}
+          name: birth-bound-native-${{ matrix.mode }}-${{ matrix.intervention }}
           path: |
             /tmp/mixed-${{ matrix.mode }}/result.json
             /tmp/native-corrected.xml
