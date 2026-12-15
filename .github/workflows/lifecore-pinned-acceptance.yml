@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 jobs:
-  native:
+  mixed:
     strategy:
       fail-fast: false
       matrix:
-        mode: [default, shared]
+        mode: [never, renewal]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -21,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 22d74130b89d0ad48315810bf34ad6d7ac53df13
+          ref: 0b0d8ec26f09762d7cc58de01e9da96ff86f732f
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -36,17 +36,18 @@ jobs:
         run: |
           python -m pip install numpy scipy pytest
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Native low-grant continuous historical exam
+      - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "22d74130b89d0ad48315810bf34ad6d7ac53df13"
-          git show "$GITHUB_SHA:research/lifecore_assembly/accept_same_native_body.py" > /tmp/accept_same_native_body.py
-          if [ "${{ matrix.mode }}" = shared ]; then
-            python /tmp/accept_same_native_body.py /tmp/native-shared --shared
-          else
-            python /tmp/accept_same_native_body.py /tmp/native-default
-          fi
+          test "$(git rev-parse HEAD)" = "0b0d8ec26f09762d7cc58de01e9da96ff86f732f"
+          git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
+          python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }} ${{ matrix.mode }} 512
+      - name: Corrected prior native test entrance
+        if: always()
+        run: python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'direct_duty_pull' --junitxml=/tmp/native-corrected.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: native-tight-${{ matrix.mode }}
-          path: /tmp/native-${{ matrix.mode }}/result.json
+          name: mixed-native-${{ matrix.mode }}
+          path: |
+            /tmp/mixed-${{ matrix.mode }}/result.json
+            /tmp/native-corrected.xml
