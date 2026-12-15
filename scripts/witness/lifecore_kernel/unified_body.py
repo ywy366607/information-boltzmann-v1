@@ -1242,8 +1242,8 @@ def unified_body_type(root, *, share_joint_words=False):
         def fulfill(self, uid, keep=0, crash=None, cut=False):
             return checkpoint.fulfill(self, uid, keep, crash, cut, U)
 
-        def regenerate_checkpoint(self, keep=0, cut=False):
-            return checkpoint.regenerate(self, keep, cut, U)
+        def regenerate_checkpoint(self, keep=0, cut=False, *, first_use=None):
+            return checkpoint.regenerate(self, keep, cut, U, first_use=first_use)
 
         def _recover_alpha_from(self, start, front, seed):
             """Native LC17 recovery consumes the already-bound seed in either carrier."""

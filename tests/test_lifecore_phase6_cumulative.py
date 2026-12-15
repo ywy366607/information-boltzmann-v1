@@ -674,3 +674,79 @@ def test_checkpoint_paid_generation_receipt_identity(tmp_path):
     legacy=dict(x); legacy.pop('receipt_seq')
     assert cm.authentic(body,legacy,U)
     c.close()
+
+
+def test_checkpoint_first_use_projection_matches_full_readout_fees():
+    from fractions import Fraction as F
+    from random import Random
+    from scripts.witness.lifecore_kernel.checkpoint_material import first_use_projection
+    rng=Random(1215)
+    for _ in range(5000):
+        lease=rng.randint(1,64); age=rng.choice([None,*range(lease+1)])
+        cold=rng.randint(0,5000); work=cold if age is None else rng.randint(0,cold)
+        archive=rng.randint(0,64); k=rng.randint(1,10)
+        rows=[(rng.choice([None,*range(2*lease+2)]),rng.randint(0,8)) for _ in range(k)]
+        if not sum(w for _,w in rows):
+            rows[0]=(rows[0][0],1)
+        suffix=[rng.randint(0,3000) for _ in rows]
+        readout=rng.randint(0,100)
+        meter=ComputeMeter(2*k)
+        value=first_use_projection(rows,work,cold,age,lease,archive,meter)
+        wait=F(0); produce=F(2*work+archive); total=sum(w for _,w in rows)
+        for (d,w),z in zip(rows,suffix,strict=True):
+            if not w or d is None:
+                continue
+            full=cold+z
+            old_start=(cold-work) if age is not None and age+d<=lease else 0
+            new_start=cold if d<=lease else 0
+            wait+=F(w,total)*(2*(full-old_start)+readout)
+            produce+=F(w,total)*(2*(full-new_start)+readout)
+        assert value==wait-produce
+        assert meter.spent==k+sum(w>0 for _,w in rows)
+        with pytest.raises(BudgetExhausted):
+            first_use_projection(rows,work,cold,age,lease,archive,ComputeMeter(meter.spent-1))
+
+
+def test_checkpoint_public_first_use_selects_skip_and_birth_on_same_body(runtime,tmp_path):
+    from fractions import Fraction
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root, Body, Port, U, _A = runtime
+    P=U.P
+    b,port=Body(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+        port.register('contract',root/'research/v219_closure/FINAL_CONTRACT.zh.md')
+        def contact():
+            b.grant(P.CAP)
+            ticket=b.issue('contract',8)
+            b.dispatch(port,ticket)
+            assert b.commit(port,ticket)
+        contact()
+        assert b.submit('first-use-parent','contract')=='pending'
+        assert b.fulfill('first-use-parent')[0]=='done'
+        parent=cm.raw(b,U)
+        assert parent is not None
+        contact()
+        b.grant(P.CAP)
+        front=int(b.state()[0]['version'])
+        before=int(b.state()[0]['wallet'])
+        status,info=b.regenerate_checkpoint(first_use=[(0,1)])
+        assert status=='skip' and Fraction(info['first_use_net'])<0
+        assert int(b.state()[0]['wallet'])==before-info['planning_fee']
+        assert cm.raw(b,U)['receipt_seq']==parent['receipt_seq']
+        assert int(b.state()[0]['version'])==front
+        before=int(b.state()[0]['wallet'])
+        status,info=b.regenerate_checkpoint(first_use=[(U.LEASE,1)])
+        assert status=='done' and Fraction(info['first_use_net'])>0
+        assert int(b.state()[0]['wallet'])==before-info['paid_now']
+        child=cm.raw(b,U)
+        assert child['front']==front and child['receipt_seq']!=parent['receipt_seq']
+        assert b.archive_row(front)['receipt_seq']==child['receipt_seq']
+        assert not b.c.execute("SELECT 1 FROM obligation WHERE id LIKE 'regen:%'").fetchone()
+        before=int(b.state()[0]['wallet'])
+        assert b.regenerate_checkpoint(first_use=[(U.LEASE,1)])[0]=='unchanged'
+        assert int(b.state()[0]['wallet'])==before
+        assert not b.burn_journal.unreconciled_rows()
+    finally:
+        b.close()
+        port.c.close()

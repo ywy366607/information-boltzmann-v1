@@ -4,6 +4,7 @@ The historical pinned class remains unchanged. Only the canonical candidate
 uses this transaction; the certified seed lives in this call, never a cache.
 """
 import json
+from fractions import Fraction as F
 import numpy as np
 from .unified_material import Organization, Step, Phase, Stock
 
@@ -186,16 +187,55 @@ def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, 
         Stock(0,int(body.state()[0]['wallet'])),tail)[0]
 
 
-def regenerate(body, keep, cut, U):
+def first_use_projection(rows, work, cold, age, lease, archive_fee, meter):
+    """Relative fee value on a public first-use law, not an executable menu.
+
+    Both arms have the same later history/readout and no intervening
+    checkpoint birth. The unknown suffix work cancels; no future bytes
+    or realized duty schedule are read. None denotes no first use.
+    Liquidity/ability to fulfill is a separate contract, not certified here.
+    """
+    from .generative_closure import eval_tree
+    if not (0 <= work <= cold and lease >= 0 and archive_fee >= 0
+            and (age is None or 0 <= age <= lease)):
+        raise ValueError('invalid checkpoint fee projection')
+    if age is None and work != cold:
+        raise ValueError('cold binding disagrees with recovery work')
+    leaves, mass = [], 0
+    for offset, weight in rows:
+        meter.spend(1, 'checkpoint_first_use_branch')
+        if (offset is not None and (type(offset) is not int or offset < 0)) or type(weight) is not int or weight < 0:
+            raise ValueError('invalid public first-use mass')
+        if not weight:
+            continue
+        saving = 0
+        if offset is not None and offset <= lease:
+            saving = 2 * (work if age is not None and age + offset <= lease else cold)
+        leaves.append([offset, weight, saving, 0, 0, None])
+        mass += weight
+    if not mass:
+        raise ValueError('empty public first-use law')
+    for leaf in leaves:
+        meter.spend(1, 'checkpoint_first_use_value')
+        leaf[1] = F(leaf[1], mass)
+    return eval_tree(['checkpoint_fee_difference', leaves]) - (2*work + archive_fee)
+
+
+def regenerate(body, keep, cut, U, *, first_use=None):
     """Explicit paid generation at a sealed cut; no fabricated obligation.
 
-    The caller chooses this production, not an autonomous renewal policy.
+    Without first_use, retain the explicit production contract. An optional
+    public first-use law selects production only for strictly positive net
+    fee saving on its declared one-use contract, including paid comparison.
+    It is not an inferred demand forecast or a guarantee of future solvency.
     Full admission before any recovery; old checkpoint survives refusal.
     The inherited tariff is 2*work, plus the same publication fee.
     """
     P = U.P
     if type(keep) is not int or keep < 0:
         raise ValueError('invalid retained cash')
+    if first_use is not None and (not isinstance(first_use, (list, tuple)) or not first_use):
+        raise ValueError('expected a nonempty public first-use law')
     body.reconcile_unsettled_burns()
     body.material.clear_pending_burns()
     body.c.execute('BEGIN IMMEDIATE')
@@ -226,6 +266,42 @@ def regenerate(body, keep, cut, U):
         if not Stock(0,wallet).covers(entry):
             body.c.rollback()
             return 'budget',info
+        if first_use is not None:
+            from .strict_budget_partition import WORK_UNITS_PER_CASH
+            # Pay for the cold quote (at most front historical row positions)
+            # and the two existing conditional-tree passes. These are logical
+            # tariff units, not physical SQL or matrix-work measurements.
+            unit = WORK_UNITS_PER_CASH
+            units = front + 2*len(first_use)
+            escrow = (units + unit - 1)//unit
+            quote_need = Step('checkpoint_first_use',0,Phase(escrow,escrow),0,
+                              lambda:None).pull(entry)
+            info['need'] = quote_need.cash
+            if not Stock(0,wallet).covers(quote_need):
+                body.c.rollback()
+                return 'budget',info
+
+            def compare_first_use(meter):
+                meter.spend(front, 'checkpoint_first_use_cold_quote')
+                cold, _, _ = body.plan_use(dict(front=front), cut=True)
+                age = front-start if seed is not None and start > 0 else None
+                return first_use_projection(first_use,work,cold,age,U.LEASE,U.ARCHIVE,meter)
+
+            ok_quote, value, _, quote_fee = body.material.produce_metered_irreversible(
+                'checkpoint_first_use','regen',0,0,0,wallet,entry,
+                escrow,unit,body.charge,compare_first_use,
+                detail=dict(front=front,phase='first_use_quote'))
+            assert ok_quote and value is not None
+            info.update(planning_fee=quote_fee, first_use_net=str(value-quote_fee),
+                        total_fee_if_produced=fee+U.ARCHIVE+quote_fee,
+                        paid_now=quote_fee)
+            if value <= quote_fee:
+                # A paid comparison that declines production still occurred.
+                body.c.commit()
+                body.material.mark_committed_burns()
+                return 'skip',info
+            wallet=int(body.state()[0]['wallet'])
+            assert Stock(0,wallet).covers(entry)
         # The fixed inherited recovery tariff is preauthorized. Conservatively
         # burn its full logical charge before recovery, including crash cases.
         # Not a per-matrix-product or physical energy measurement.
@@ -246,6 +322,8 @@ def regenerate(body, keep, cut, U):
         assert body.archive_row(front)['origin']==uid
         body.c.commit()
         body.material.mark_committed_burns()
+        if first_use is not None:
+            info['paid_now'] = info['total_fee_if_produced']
         return 'done',info
     except BaseException:
         body.c.rollback()
