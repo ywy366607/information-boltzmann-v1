@@ -1,0 +1,230 @@
+name: Lifecore optional-born generation closure
+on:
+  push:
+    branches:
+      - research/lifecore-cumulative-acceptance-20261215
+    paths:
+      - '.github/workflows/lifecore-optional-generation-closure.yml'
+permissions:
+  contents: read
+jobs:
+  optional-origin-cut:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {origin: '107', steps: 68}
+          - {origin: '114', steps: 68}
+          - {origin: '128', steps: 68}
+          - {origin: '135', steps: 68}
+          - {origin: '107', steps: 83}
+          - {origin: '128', steps: 83}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c04a8c7682779b82d2027014414032d66894be98
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            results/published
+            lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy scipy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Exact optional-born product edge intervention
+        run: |
+          cat > /tmp/optional_closure.py <<'PY'
+          import sys, json, sqlite3, hashlib, subprocess
+          from pathlib import Path
+          from scripts.witness.lifecore_kernel.assembly_audit import unpack
+          from scripts.witness.lifecore_kernel.unified_body import unified_body_type
+          from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam
+          
+          PIN = 'c04a8c7682779b82d2027014414032d66894be98'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == PIN
+          out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=False)
+          target, steps = sys.argv[2], int(sys.argv[3])
+          # Preregistered from CI 49550904285, job 152564612448.
+          targets = {
+              '107': ('body:107','body:108','alt:101:0',106,538,'acf148fce84314337fa840f917722f1c51164cb27dbfc6646ac43781e4216355'),
+              '114': ('body:114','body:115','alt:107:0',113,574,'948abfc2f46f7396995c8f53f90ae00e3a99d885f3e309a48098d8d3df10d702'),
+              '128': ('body:128','body:130','alt:114:0',127,643,'3a8f4b5d643189a6f2391620d4881d2e6c4017f9a8fabdb0b4d1fdf2b8e7b32a'),
+              '135': ('body:135','body:137','alt:118:1',134,672,'6df2eb1971d90d258c7d65dbd1c509a6a35867127939fe6610ef26a426dd78d1'),
+          }
+          birth_ticket, reader, key, front, reference_receipt, reference_digest = targets[target]
+          root, hashes = unpack(out/'pinned')
+          rt = unified_body_type(root,share_joint_words=True)
+          B, Port, U, A = rt
+          U.P.torch.set_num_threads(1)
+          import witness_use as W
+          original_demands = dict(W.DEMANDS)
+          sources = [original_demands[k] for k in sorted(original_demands)[-2:]]
+          W.DEMANDS = {**original_demands, **{i:sources[j%len(sources)] for j,i in enumerate(range(40,steps+1,5))}}
+          orig_cont, orig_credit = B.continuations, B.postuse_credit
+          orig_overlap = B._overlap_checkpoint_leases
+          
+          def digest(s):
+              return hashlib.sha256(s.encode()).hexdigest()
+          
+          def pack(x):
+              return json.dumps(x,sort_keys=True,default=str)
+          
+          def rows(c, sql, args=()):
+              return [list(x) for x in c.execute(sql,args)]
+          
+          def full_prefix(b):
+              # Offline exact logical DB snapshot at the cut; never consulted by policy.
+              return digest('\n'.join(b.c.iterdump()))
+          
+          def org_identity(o):
+              return dict(key=o.key,origin=o.origin,front=int(o.payload['front']),
+                          digest=digest(o.content()))
+          
+          def fees_at(b):
+              return int(b.c.execute('SELECT COALESCE(MAX(seq),0) FROM lease').fetchone()[0])
+          
+          def wallet(b):
+              return int(b.state()[0]['wallet'])
+          
+          def save(r):
+              (out/'result.json').write_text(json.dumps(r,indent=2,default=str))
+          
+          result = dict(pin=PIN, target=target, steps=steps, reference_run=49550904285,
+                        reference_receipt=reference_receipt,reference_digest=reference_digest,arms={})
+          for cut in (False,True):
+              name = 'lesion' if cut else 'intact'
+              audit = dict(route_candidates=[],entry=None,exit=None)
+              B._overlap_checkpoint_leases = True
+          
+              def traced_cont(self, role=None):
+                  orgs = orig_cont(self,role)
+                  caller = sys._getframe(1)
+                  # Only the actual route lookup. Do not change target selection,
+                  # residency, active rights, pruning, publication, or audit reads.
+                  if role != 'alt_state' or caller.f_code.co_name != 'postuse_credit' or caller.f_locals.get('t') != reader:
+                      return orgs
+                  matches = [o for o in orgs if o.key==key and o.origin==birth_ticket
+                             and int(o.payload['front'])==front]
+                  if not matches:
+                      return orgs
+                  assert len(matches)==1
+                  o = matches[0]
+                  identity = org_identity(o)
+                  expected = (result['arms']['intact']['audit']['route_candidates'][0]['identity']
+                              if cut and result['arms']['intact']['audit']['route_candidates'] else None)
+                  remove = bool(cut and expected == identity)
+                  audit['route_candidates'].append(dict(identity=identity,
+                      selected_edit=caller.f_locals.get('v'),selected_applied=caller.f_locals.get('is_applied'),
+                      prefix=full_prefix(self),wallet=wallet(self),removed=remove))
+                  return [x for x in orgs if x is not o] if remove else orgs
+          
+              def traced_credit(self,t,q,data,p):
+                  if t != reader:
+                      return orig_credit(self,t,q,data,p)
+                  assert audit['entry'] is None
+                  seq = fees_at(self)
+                  audit['entry'] = dict(wallet=wallet(self),lease_seq=seq,prefix=full_prefix(self))
+                  answer = orig_credit(self,t,q,data,p)
+                  lease = rows(self.c,'SELECT seq,kind,fee,detail FROM lease WHERE seq>? ORDER BY seq',(seq,))
+                  ev = rows(self.c,"SELECT edit,edit_applied,cut,status,gain,shapley_gain,joint_partner,joint_gamma,value,route FROM evidence WHERE reader=? ORDER BY rowid",(t,))
+                  successor = next((o for o in orig_cont(self,'alt_state') if o.key==key),None)
+                  audit['exit'] = dict(wallet=wallet(self),lease=lease,evidence=ev,
+                       successor=org_identity(successor) if successor else None,
+                       consumes=successor.payload.get('consumes',[]) if successor else [])
+                  return answer
+          
+              B.continuations, B.postuse_credit = traced_cont, traced_credit
+              wd = out/name; wd.mkdir()
+              try:
+                  sm = run_phase4_exam(rt,wd,'reverse',4096,'unified_full','factored',
+                                      steps=steps,reinvest_from=53,offers=2)
+              finally:
+                  B.continuations, B.postuse_credit = orig_cont, orig_credit
+                  B._overlap_checkpoint_leases = orig_overlap
+              with sqlite3.connect((wd/'body').resolve().as_uri()+'?mode=ro',uri=True) as db:
+                  trace = dict(contacts=rows(db,'SELECT request,reply FROM ticket ORDER BY rowid'),
+                               duties=rows(db,'SELECT id,source,front,status,reply FROM obligation ORDER BY rowid'),
+                               credits=rows(db,'SELECT settle_version,reason,theta_after FROM credit ORDER BY settle_version'),
+                               losses=rows(db,'SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY seq'),
+                               grants=rows(db,"SELECT delta FROM ledger WHERE kind='grant' ORDER BY rowid"))
+              result['arms'][name] = dict(summary=sm,audit=audit,trace=trace)
+              save(result)
+          
+          a,b = result['arms']['intact'],result['arms']['lesion']
+          aa,bb = a['audit'],b['audit']
+          roots = [x for x in a['summary']['optional_birth_receipts'] if x['ticket']==birth_ticket and x['key']==key and x['front']==front]
+          uses = [x for x in a['summary']['optional_descendant_uses'] if x['ticket']==reader and x['root'] in roots]
+          ca,cb = aa['route_candidates'],bb['route_candidates']
+          identity_ok = bool(len(roots)==len(uses)==len(ca)==len(cb)==1
+              and ca[0]['identity']==cb[0]['identity']
+              and ca[0]['identity']['digest']==roots[0]['digest']==uses[0]['parent_digest']
+              and aa['entry']==bb['entry'] and ca[0]['prefix']==cb[0]['prefix']
+              and not ca[0]['removed'] and cb[0]['removed'])
+          def semantic_evidence(z):
+              return [x[:-1] for x in z['exit']['evidence']] if z['exit'] else []
+          def sem_equal(x,y):
+              if not x or len(x)!=len(y): return False
+              for u,v in zip(x,y):
+                  for i,(p,q) in enumerate(zip(u,v)):
+                      if i in (4,5,7,8) and p is not None and q is not None:
+                          if abs(p-q)>3e-11:return False
+                      elif p!=q:return False
+              return all(x[3]=='observed' for x in x)
+          
+          local_quality = sem_equal(semantic_evidence(aa),semantic_evidence(bb))
+          local_cost = lambda z: z['entry']['wallet']-z['exit']['wallet'] if z['entry'] and z['exit'] else None
+          local_a,local_b = local_cost(aa),local_cost(bb)
+          local_saving = local_b-local_a if local_a is not None and local_b is not None else None
+          birth_fee = roots[0]['fee'] if len(roots)==1 else None
+          exact_successor = bool(uses and uses[0].get('successor_digest') and aa['exit']
+              and aa['exit']['successor'] and aa['exit']['successor']['digest']==uses[0]['successor_digest']
+              and any(x.get('key')==key and x.get('digest')==uses[0]['parent_digest'] for x in aa['exit']['consumes']))
+          cold_observed = bool(bb['exit'] and any(x[3]=='observed' and x[-1]!='org' for x in bb['exit']['evidence'])
+              and not any(x[-1]=='org' for x in bb['exit']['evidence']))
+          same = {k:a['trace'][k]==b['trace'][k] for k in ('contacts','duties','credits','losses')}
+          total_saving = b['summary']['cost']-a['summary']['cost']
+          no_wait = not(a['summary']['wait_grants'] or b['summary']['wait_grants'])
+          all_duties = all(z['summary']['uses']==f'{len(W.DEMANDS)}/{len(W.DEMANDS)}' for z in (a,b))
+          local_net = local_saving-birth_fee if local_saving is not None and birth_fee is not None else None
+          # Different future histories are open-life results, never matched-quality economics.
+          # A local debit advantage does not establish lifetime rent or Tier3.
+          compare = dict(identity_and_prefix_equal=identity_ok, reference_digest_equal=bool(roots and roots[0]['digest']==reference_digest),
+              exact_successor=exact_successor, cold_observed=cold_observed, same_local_evidence=local_quality,
+              local_cost_intact=local_a,local_cost_lesion=local_b,local_saving=local_saving,
+              original_paid_birth_fee=birth_fee,local_saving_less_birth_fee=local_net,
+              local_positive_witness=bool(identity_ok and exact_successor and cold_observed and local_quality and local_net is not None and local_net>0),
+              whole_trace_equal=same,whole_saving=total_saving,
+              matched_whole_positive=bool(identity_ok and exact_successor and cold_observed and local_quality and all(same.values()) and no_wait and all_duties and total_saving>0),
+              no_wait=no_wait,all_duties=all_duties,
+              further_optional_births={z:len(result['arms'][z]['summary']['optional_birth_receipts']) for z in ('intact','lesion')},
+              further_optional_uses={z:len(result['arms'][z]['summary']['optional_descendant_uses']) for z in ('intact','lesion')},
+              note='Exact one-edge denial after paid birth. Both arms retain all other catalysts. Physical rent, generalization and multi-generation net closure remain separate.')
+          result['comparison']=compare
+          save(result)
+          print(json.dumps(compare,sort_keys=True),flush=True)
+          for name in ('intact','lesion'):
+              z=result['arms'][name]
+              print(json.dumps(dict(arm=name,audit=z['audit'],optional_births=z['summary']['optional_birth_receipts'],optional_uses=z['summary']['optional_descendant_uses'],reinvestment=z['summary']['reinvestment']),sort_keys=True),flush=True)
+          
+          PY
+          python -m py_compile /tmp/optional_closure.py
+          python /tmp/optional_closure.py /tmp/optional-closure ${{ matrix.origin }} ${{ matrix.steps }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: optional-closure-${{ matrix.origin }}-${{ matrix.steps }}
+          path: /tmp/optional-closure/result.json
