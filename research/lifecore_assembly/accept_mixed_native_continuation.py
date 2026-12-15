@@ -11,17 +11,17 @@ from scripts.witness.lifecore_kernel.assembly_audit import unpack
 from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam,reconcile_v6
 from scripts.witness.lifecore_kernel.future_use_study import schedule,cold_curve,SOURCES
-PIN='0b0d8ec26f09762d7cc58de01e9da96ff86f732f'
+PIN='4d5c7b1761b3b65a992d47398138bd5ec09708e4'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
-mode=sys.argv[2];grant=int(sys.argv[3])
+mode=sys.argv[2];grant=int(sys.argv[3]); intervention=sys.argv[4]
 root,hashes=unpack(out/'pinned')
 rt=unified_body_type(root)
 B,Port,U,A=rt
 P=U.P;P.torch.set_num_threads(1)
 import witness_use as W
 path=out/'life';path.mkdir()
-result=dict(pin=PIN,mode=mode,grant=grant,source_map=dict(zip(SOURCES,('contract','history'))),schedule_seed=35,scope='original phase4 files; existing future-use schedule mapped to these same two sources, not original bilingual corpus',records=[],duties=[],status='started')
+result=dict(pin=PIN,mode=mode,grant=grant,source_map=dict(zip(SOURCES,('contract','history'))),schedule_seed=35,scope='original phase4 files; existing future-use schedule mapped to these same two sources, not original bilingual corpus',records=[],duties=[],regenerations=[],intervention=intervention,status='started')
 b=p=None
 def save(): (out/'result.json').write_text(json.dumps(result,indent=2,default=str))
 def snapshot():
@@ -67,6 +67,32 @@ try:
     for i,(cap,goal,n) in enumerate(schedule(35),1):
         goal=mapping[goal];p.world_cap(cap);b.grant(360)
         src=srcs[(i-1)%2]
+        # Only a sealed, public front and the original next-action upper
+        # contact count are used. This is an explicit controlled production
+        # experiment, NOT an installed policy or future-arrival forecast.
+        a=b.archive_info();front=int(b.state()[0]['version'])
+        if intervention!='none' and a and a['usable'] and front>a['front'] and front+3>a['front']+U.LEASE:
+            from scripts.witness.lifecore_kernel import checkpoint_material as cm
+            before=snapshot()
+            counts_before=[b.c.execute("SELECT COUNT(*) FROM "+tbl).fetchone()[0] for tbl in ('obligation','ticket','credit','evidence','future_receipt')]
+            keep=int(P.reserve(8))
+            st,info=b.regenerate_checkpoint(keep=keep,cut=intervention=='cut')
+            after=snapshot()
+            counts_after=[b.c.execute("SELECT COUNT(*) FROM "+tbl).fetchone()[0] for tbl in ('obligation','ticket','credit','evidence','future_receipt')]
+            assert counts_before==counts_after
+            assert all(before[k]==after[k] for k in ('version','state','jet','theta','basis','history','credit'))
+            if st=='done':
+                assert before['wallet']-after['wallet']==info['fee']
+                S,J=oracle();o=cm.archive_row(b,front,U)
+                close(P.read(o['S'],U.SHAPE),S);close(P.read(o['J'],U.JSHAPE),J[:,0:1])
+                assert o['origin']==info['id'] and o['front']==front
+                assert b.regenerate_checkpoint(keep=keep,cut=intervention=='cut')[0]=='unchanged'
+                assert snapshot()==after
+                reopen()
+                assert cm.archive_row(b,front,U)['origin']==info['id']
+            elif st=='budget':
+                assert before==after
+            result['regenerations'].append(dict(clock=i,status=st,info=info,before=before,after=after,keep=keep))
         t=b.issue(src,8);b.open_future(t,sources=srcs,reuse=mode)
         deliver(t);f=b.future()
         assert f is not None
@@ -133,5 +159,6 @@ finally:
         except Exception:result['audit_error']=traceback.format_exc()
         finally:b.close();p.c.close()
     save()
-    print(json.dumps({k:v for k,v in result.items() if k not in ('records','duties')},default=str),flush=True)
+    print(json.dumps({k:v for k,v in result.items() if k not in ('records','duties','regenerations')},default=str),flush=True)
+print(json.dumps(dict(regenerations=[dict(clock=z['clock'],status=z['status'],info=z['info'],wallet_before=z['before']['wallet'],wallet_after=z['after']['wallet']) for z in result['regenerations']], duties=[dict(clock=z['clock'],status=z['status'],quote=z['quote'],wallet_before=z['before']['wallet']) for z in result['duties']])),flush=True)
 sys.exit(int(result['status']=='error' or bool(result.get('audit_error'))))

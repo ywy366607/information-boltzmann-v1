@@ -11,6 +11,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [never, renewal]
+        intervention: [intact, cut]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -21,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0b0d8ec26f09762d7cc58de01e9da96ff86f732f
+          ref: 4d5c7b1761b3b65a992d47398138bd5ec09708e4
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -38,16 +39,16 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "0b0d8ec26f09762d7cc58de01e9da96ff86f732f"
+          test "$(git rev-parse HEAD)" = "4d5c7b1761b3b65a992d47398138bd5ec09708e4"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
-          python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }} ${{ matrix.mode }} 512
+          python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }} ${{ matrix.mode }} 512 ${{ matrix.intervention }}
       - name: Corrected prior native test entrance
         if: always()
-        run: python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'direct_duty_pull' --junitxml=/tmp/native-corrected.xml
+        run: python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'direct_duty_pull or certified_checkpoint_quote_single_read' --junitxml=/tmp/native-corrected.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mixed-native-${{ matrix.mode }}
+          name: regen-native-${{ matrix.mode }}-${{ matrix.intervention }}
           path: |
             /tmp/mixed-${{ matrix.mode }}/result.json
             /tmp/native-corrected.xml
