@@ -982,3 +982,33 @@ def test_checkpoint_prefix_work_and_paid_failure_retry(runtime,tmp_path,monkeypa
     finally:
         b.close()
         port.c.close()
+
+
+def test_paid_domain_shared_rows_preserve_exact_quotient(runtime):
+    from scripts.witness.lifecore_kernel.unified_body import metered_domain_and_quotient
+    _, _, _, U, A = runtime
+    from itertools import product
+    import json
+    # Use native packet identity and native theta_for; version 4's edit
+    # must not alter the proof atom at earlier issue versions.
+    rows = [dict(ticket=f'body:{i+1}', request=dict(version=i, source='contract',prev=-1),
+                 reply=dict(data='01'), frozen=dict(theta=json.dumps([0.2,-0.3])))
+            for i in range(8)]
+    for cut1, cut2 in ((0,4),(2,7),(0,0),(8,8)):
+        for d1,d2 in product((0.1,3.0),repeat=2):
+            chosen=[(cut1,np.array([d1,0.0])),(cut2,np.array([0.0,d2]))]
+            budget=32+4*(16+2*len(rows))
+            old=ComputeMeter(budget);new=ComputeMeter(budget)
+            a=tuple(metered_domain_and_quotient(A,rows,chosen,old))
+            b=tuple(metered_domain_and_quotient(A,rows,chosen,new,share_rows=True))
+            assert a[2:]==b[2:]
+            assert set(a[1])==set(b[1])
+            for key,(word,theta) in a[1].items():
+                assert b[1][key][0]==word
+                np.testing.assert_array_equal(theta,b[1][key][1])
+                assert a[0].wp({key})==b[0].wp({key})
+            assert new.spent<=old.spent
+            if cut1>0 or cut2>0:
+                assert new.spent<old.spent
+            with pytest.raises(BudgetExhausted):
+                metered_domain_and_quotient(A,rows,chosen,ComputeMeter(new.spent-1),share_rows=True)

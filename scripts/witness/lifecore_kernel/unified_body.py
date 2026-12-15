@@ -584,11 +584,52 @@ def certify_gate_relation_v6(source: str, prev: int, data: bytes, theta: np.ndar
 # Step-by-Step Metered Domain / Quotient / Discover & Guard Intersection
 # ---------------------------------------------------------------------------
 
-def metered_domain_and_quotient(A, rows_slice: list, chosen: list, meter: ComputeMeter):
+def metered_domain_and_quotient(A, rows_slice: list, chosen: list, meter: ComputeMeter, *, share_rows=False):
     """Meter domain enumeration, boundedness checks, and quotient `discover` BEFORE work."""
     meter.spend(32, 'proof_init')
     n_masks = 2 ** len(chosen)
-    n_rows = max(1, len(rows_slice))
+    if share_rows:
+        from itertools import product
+        # The frozen packet law reads only edit bits already exposed at
+        # its issue version. Generate that local atom once; subsequent
+        # masks pay a real binding unit, not another full row proof.
+        # This table exists only inside the current paid proof.
+        masks = list(product((0,1), repeat=len(chosen)))
+        arena = A.Arena()
+        programs, words, paths, invalid = {}, {}, {}, []
+        atoms = {}
+        for mask in masks:
+            meter.spend(16, 'proof_variant_hdr')
+            keys, theta, valid = [], [], True
+            for j, row in enumerate(rows_slice):
+                issued = A.T.issued(row)
+                effective = tuple(bit if issued >= v else 0
+                                  for bit, (v, _) in zip(mask, chosen, strict=True))
+                key = (j, effective)
+                if key not in atoms:
+                    meter.spend(2, 'proof_variant_row')
+                    th = A.theta_for(row, chosen, effective)
+                    atoms[key] = [th, not (np.max(abs(th)) > 2+1e-12), None]
+                else:
+                    meter.spend(1, 'proof_variant_bind')
+                th, admissible, _ = atoms[key]
+                keys.append(key)
+                theta.append(th)
+                valid = valid and admissible
+            if not valid:
+                invalid.append(mask)
+                continue
+            for key in keys:
+                entry = atoms[key]
+                if entry[2] is None:
+                    entry[2] = arena.atom_key(rows_slice[key[0]], entry[0])
+            word = tuple(atoms[key][2] for key in keys)
+            pid = words.setdefault(word, len(words))
+            programs[pid] = (word, theta)
+            paths[mask] = pid
+        K = A.Kernel(masks, programs, {m:{paths[m]:1} if m in paths else {} for m in masks})
+        selected, kept = quotient(K, paths)
+        return K, programs, paths, invalid, selected, kept
     # Pre-check each variant cost step-by-step matching `proof = variants * (2*(cut-inert) + 16) + 32`
     for _ in range(n_masks):
         meter.spend(16, 'proof_variant_hdr')
@@ -3613,7 +3654,8 @@ def unified_body_type(root, *, share_joint_words=False):
             wallet_now = int(self.state()[0]['wallet'])
 
             def _emit_proof(meter: ComputeMeter):
-                return metered_domain_and_quotient(A, rows[inert:], chosen, meter)
+                return metered_domain_and_quotient(A, rows[inert:], chosen, meter,
+                                                   share_rows=share_joint_words)
 
             ok_proof, domain_pack, _, _ = self.material.produce_metered_irreversible(
                 'post_proof', 'post-proof', 0, 0, self.active_rights(cut),
