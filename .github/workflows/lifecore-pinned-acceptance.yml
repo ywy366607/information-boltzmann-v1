@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 66bcda53a219bae3688199a8c49b64b85498ccd8
+          ref: e145cf60af2ba015d61336d16274d380bb3665b4
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -39,7 +39,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "66bcda53a219bae3688199a8c49b64b85498ccd8"
+          test "$(git rev-parse HEAD)" = "e145cf60af2ba015d61336d16274d380bb3665b4"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
           python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }} ${{ matrix.mode }} 512 ${{ matrix.intervention }}
       - name: Corrected prior native test entrance
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: metageneration-native-${{ matrix.mode }}-${{ matrix.intervention }}
+          name: metageneration-local-native-${{ matrix.mode }}-${{ matrix.intervention }}
           path: |
             /tmp/mixed-${{ matrix.mode }}/result.json
             /tmp/native-corrected.xml
