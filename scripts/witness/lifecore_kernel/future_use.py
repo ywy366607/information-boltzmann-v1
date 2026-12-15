@@ -233,7 +233,13 @@ FORMATION = {
 
 
 def coverage_signature(tariff, dim, shadow, editable, wide, rows, menu):
-    """Public contract & structural menu signature protecting a compiled coverage witness."""
+    """Public contract & structural menu signature protecting a compiled coverage witness.
+
+    For native public_programs, a common floor translates every cash need
+    by the same amount. It is not a tariff or a mask dependency. The
+    existing need_slack/ceiling_slack guards check the actual relative budget.
+    Callers keep the absolute floor for admission, not this proof identity.
+    """
     return [
         list(tariff),
         int(dim),

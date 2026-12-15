@@ -1575,7 +1575,7 @@ def unified_body_type(root, *, share_joint_words=False):
                 sources_set = sorted({s for s, _, _ in f['rows']})
                 check_units = 1 + len(sources_set)
                 base_units = 1 + 1 + 3 + 2 * (len(choices) - 1)
-                tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, U.LEASE, unit, f['price'], f['reward'], f['reserve'])
+                tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, U.LEASE, unit, f['price'], f['reward'])
                 dim = self.medium()[3].shape[1]
                 shadow = self.medium()[0]['shadow'] is not None
                 sig = coverage_signature(
@@ -1964,7 +1964,7 @@ def unified_body_type(root, *, share_joint_words=False):
                 self._sign_program(f, best, origin='P0', refine=dict(status='none', fee=0))
                 return
 
-            tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, U.LEASE, unit, f['price'], f['reward'], floor)
+            tariff = (P.BASE, P.TRACE, P.EVAL, P.BYTE, P.WORK, P.EDIT, U.LEASE, unit, f['price'], f['reward'])
             shadow = self.medium()[0]['shadow'] is not None
             grant_rows = [int(r[0]) for r in self.c.execute(
                 "SELECT delta FROM ledger WHERE kind='grant' ORDER BY seq DESC LIMIT 4"

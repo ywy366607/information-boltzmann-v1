@@ -3116,3 +3116,45 @@ def test_closure_stage3_paid_guard_isolated_shadow_and_bellman_monotonicity(runt
     assert r_sh['role_costs']['work']['recertification'] >= r_sh['program_audit']['partition_hits']
     assert r_sh['program_audit'].get('equiv_action_eq_1', 0) >= 1
 
+
+
+def test_coverage_witness_common_floor_quotient(runtime):
+    """An existing mask proof can move with a common reserve translation."""
+    from itertools import product
+    from scripts.witness.lifecore_kernel.future_use import (
+        coverage_signature, public_programs, compile_coverage_witness,
+        verify_coverage_witness,
+    )
+    P = runtime[2].P
+    rows = [['a', 8, 1], ['a', 24, 3], ['b', 8, 1], ['b', 24, 2]]
+    floor = P.SAFE
+    price, reward = F(1,256), F(4)
+    checks = 0
+    for dim, wide in product((1,2), (F(0), F(1,2), F(1))):
+        tariff = (P.BASE,P.TRACE,P.EVAL,P.BYTE,P.WORK,P.EDIT,32,8,str(price),str(reward))
+        menu = public_programs(P, rows, wide, dim, True, price, reward, floor)
+        sig = coverage_signature(tariff, dim, True, True, wide, rows, menu)
+        thresholds = sorted({p.need-floor for p in menu if p.edit})
+        for slack in thresholds:
+            feas = [p for p in menu if p.need <= floor+slack]
+            old = compile_coverage_witness(menu, feas, rows, floor, sig, ComputeMeter(10000))
+            for shift in (0,1,34,638,1896):
+                g = floor+shift
+                new = public_programs(P, rows, wide, dim, True, price, reward, g)
+                assert [(p.action(), p.need-floor, p.base, p.effects, p.mask) for p in menu] == [
+                    (p.action(), p.need-g, p.base, p.effects, p.mask) for p in new]
+                nsig = coverage_signature(tariff, dim, True, True, wide, rows, new)
+                assert nsig == sig
+                for cash in sorted({slack, max(0,slack-1),slack+1,*thresholds}):
+                    va = verify_coverage_witness(old, menu, rows, floor, floor+cash, sig, ComputeMeter(1000))
+                    vb = verify_coverage_witness(old, new, rows, g, g+cash, nsig, ComputeMeter(1000))
+                    assert (va is None) == (vb is None)
+                    if vb is not None:
+                        for src, choices in vb.items():
+                            ids = [i for i,(a,_,_) in enumerate(rows) if a==src]
+                            candidates = [p for p in new if p.edit and p.need <= g+cash]
+                            for scores in product((0,1,2),repeat=len(ids)):
+                                def value(p): return sum(p.effects[i]*z for i,z in zip(ids,scores))
+                                assert max(map(value,choices)) == max(map(value,candidates))
+                    checks += 1
+    assert checks > 100
