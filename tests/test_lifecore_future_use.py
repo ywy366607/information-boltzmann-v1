@@ -3263,3 +3263,49 @@ def test_native_direct_exposure_dominance(runtime):
     # The theorem does not globally forbid a method on a wider menu.
     wide_support=[[str(s),24,1] for s in range(20)]
     assert not native_exposure_direct_dominates(wide_support,unit)
+
+
+def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
+    from itertools import product
+    from scripts.witness.lifecore_kernel.future_use import (
+        native_single_birth_upper, public_programs, build_post_reveal_terms,
+        scope_residual_value, COLD_PROBE_DIST,
+    )
+    P=runtime[2].P
+    rows=[['a',8,1],['a',24,3],['b',8,2],['b',24,2]]
+    pred=[['a',8,3],['a',24,1],['b',8,1],['b',24,3]]
+    price=F(1,256); unit=8
+    q=(F(1,20),F(-1,20),F(1,10))
+    r=(F(-1,10),F(1,5),F(-1,20))
+    alternatives=[
+        {'a':(COLD_PROBE_DIST,0),'b':((),0)},
+        {'a':(((F(1,2),q,24),(F(1,2),r,24)),2),'b':(((F(1),r,24),),1)},
+        {'a':(((F(1),(-F(1),)*3,24),),1),'b':((),0)},
+    ]
+    checked=0;zero_cases=0;positive_cases=0
+    for births,wide,p_match,h,wallet in product(alternatives,(F(0),F(1,2),F(1)),(F(0),F(1,4),F(1)),(1,8),(300,1000)):
+        menu=public_programs(P,rows,wide,1,True,price,F(4),P.SAFE)
+        vm=public_programs(P,pred,wide,1,True,price,F(4),P.SAFE)
+        feasible=[p for p in menu if p.need<=wallet]
+        if not feasible:continue
+        p0=max(feasible,key=lambda p:p.value({}))
+        d={src:v[0] for src,v in births.items()}
+        sups={src:v[1] for src,v in births.items()}
+        meter=ComputeMeter(100000)
+        ub=native_single_birth_upper(rows,pred,feasible,p0,births,p_match,h,price,P.EDIT,unit,meter)
+        best=F(0)
+        for act,form in product(feasible,('now','later')):
+            terms,fee=build_post_reveal_terms((),act,rows,wide,revoke_after_use=True,
+                form_mode=form,birth_dist_fn=lambda src:d.get(src,()),sup_map=sups,
+                emp_cur=d,max_visits=1,coupled_h_cur=h,unit=unit)
+            v=(act.base-p0.base)/price-1-fee
+            for (st,time,lim,_cold),mass in terms.items():
+                v+=mass*scope_residual_value(st,time,1,p_match,pred,vm,wide,price,0,wallet,d,time,
+                    ComputeMeter(100000),revoke_after_use=True,allow_fold=False)
+            best=max(best,v)
+            assert v<=ub,(v,ub,act.action(),form)
+            checked+=1
+        assert best<=ub
+        zero_cases+=int(ub==0)
+        positive_cases+=int(best>0)
+    assert checked>100 and zero_cases>0 and positive_cases>0

@@ -480,6 +480,10 @@ RENEWAL_CLOCK_HORIZON = 16
 RENEWAL_MAX_VISITS = 3
 EXPLORE_BUDGET_CAP = 64
 COLD_PROBE_SCALE = F(1, 2)
+COLD_PROBE_DIST = (
+    (F(1, 2), (-COLD_PROBE_SCALE,) * 3, 24),
+    (F(1, 2), (COLD_PROBE_SCALE,) * 3, 24),
+)
 MAX_EMPIRICAL_SAMPLES = 8
 BIAS_CENSOR_STREAK = 6
 BIAS_PROBE_PROB = F(1, 4)
@@ -1249,6 +1253,67 @@ def _build_use_state_for_orgs(orgs_by_src, scope_prop, scope_dir, settled_sample
         else:
             rec_map[src] = dict(kind='recipe', span=int(p['span']), fee=replay_fee(p, unit))
     return _canon_scope_state(rec_map), emp_by_src, support_by_src
+
+
+def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
+                              p_match, horizon, price, edit_fee, unit, meter):
+    """Paid first-use upper bound on producing a continuation from an empty case set.
+
+    Preconditions: native paired hold/edit public_programs; no retained cases
+    or useful method-only continuation; one future visit. The two formation
+    modes share the actual public completion kernel p.suffixes.
+    The hold counterpart of any feasible edited program costs EDIT less and
+    has the same public base payoff, without score effects. Thus improvement
+    over the best feasible baseline is at most positive exposure minus EDIT,
+    even when verification has reduced the available menu.
+    A verified newborn uses calibrated scores; a recipe uses raw scores and
+    pays its actual suffix replay fee *before* its expected best response.
+    The nonnegative stationary first-visit value is folded only after these
+    respective conditional expectations, not after an optimistic max sample.
+    No future receipt, hidden outcome, or new evidence is consulted.
+    """
+    if horizon <= 0 or p_match <= 0:
+        return F(0)
+    denom = sum(w for _, _, w in pred_rows)
+    geom = (F(1) - (F(1)-p_match)**int(horizon)) / p_match
+    def wait(gain):
+        return geom * max(F(0), p_match * gain - 1)
+    # Reuse one score-distribution evaluation for all current actions;
+    # the current suffix determines the actual cost and probability.
+    born = {}
+    for i, (src, span, _) in enumerate(rows):
+        dist, sup = birth_inputs.get(src, ((), 0))
+        if not dist:
+            continue
+        exposure = [(n,F(w,denom)) for s,n,w in pred_rows if s==src and n<=span]
+        now, raw = F(0), F(0)
+        for prob, scores, _sp in dist:
+            meter.spend(1, 'birth_upper_sample')
+            cal = _calibrated_scores_for_record(scores, dist, sup)
+            def gain(sc):
+                return max(F(0), sum((w*max(F(0),_score_from_tuple(sc,n))
+                                      for n,w in exposure),F(0))/price-edit_fee)
+            now += prob*wait(gain(cal))
+            raw += prob*gain(scores)
+        born[i]=(now,raw)
+    if not born:
+        return F(0)
+    best=F(0)
+    for p in feasible:
+        if p.edit:
+            continue  # its hold counterpart is cheaper with identical birth kernel
+        meter.spend(1,'birth_upper_program')
+        immediate=(p.base-p0.base)/price
+        now,later=F(0),F(0)
+        for i,mass,work in p.suffixes:
+            if i not in born:
+                continue
+            fee=(work+unit-1)//unit
+            v,g=born[i]
+            now += mass*(v-fee)
+            later += mass*wait(max(F(0),g-fee))
+        best=max(best,immediate+max(now,later)-1)
+    return best
 
 
 def native_exposure_direct_dominates(rows, unit):
@@ -2131,10 +2196,7 @@ def evaluate_verified_branch_point(
     emp_cur = {}
     sup_cur = {}
     explore_rem = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
-    probe_dist = (
-        (F(1, 2), (-COLD_PROBE_SCALE, -COLD_PROBE_SCALE, -COLD_PROBE_SCALE), 24),
-        (F(1, 2), (COLD_PROBE_SCALE, COLD_PROBE_SCALE, COLD_PROBE_SCALE), 24),
-    )
+    probe_dist = COLD_PROBE_DIST
     explore_sources = {}
     for src in alphabet_sources:
         dist, sup = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src)
@@ -2891,15 +2953,19 @@ def solve_renewal_cut(
                     imm_ub_cur = g_b
 
         fut_ub_cur = F(0)
+        birth_bound_used = False
         if (orgs_cur_d0 or editable) and pred_visit_feas0:
             u_fut_src = dict(u_imm_src)
+            birth_inputs_d0 = {}
             if editable:
                 explore_rem_d0 = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
                 for src_a in alphabet_sources:
                     d_a, sp_a = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src_a)
                     if sp_a > 0 and d_a:
+                        birth_inputs_d0[src_a] = (d_a,sp_a)
                         cand_sc = max((max(F(0), max(sc_t)) for _, sc_t, _ in d_a), default=F(0))
                     elif explore_rem_d0 >= 2:
+                        birth_inputs_d0[src_a] = (COLD_PROBE_DIST,0)
                         cand_sc = COLD_PROBE_SCALE
                     else:
                         cand_sc = F(0)
@@ -2928,6 +2994,17 @@ def solve_renewal_cut(
                 fut_ub_cur = max(F(0), v_fut_raw - F(1))
             else:
                 fut_ub_cur = v_fut_raw
+            # A local higher-order alternative: quote formation using the
+            # actual conditional birth distribution before materializing its
+            # future lattice. Preserve joint/recursive and pinned consumers.
+            if (native_public_menu and revoke_after_use and allow_fold
+                    and not active_cases and not use_coverage_method and editable
+                    and price > 0 and P.EDIT >= 0 and fut_ub_cur > 0):
+                fut_ub_cur = native_single_birth_upper(
+                    rows, pred_rows, feasible_base, p0_base, birth_inputs_d0,
+                    p_match0, h_cur_d0, price, P.EDIT, unit, meter,
+                )
+                birth_bound_used = True
 
         other_scopes_d0 = [sc_d for sc_d in by_scope if sc_d != sigma0]
         editable_progs_d0 = [p for p in feasible_base if p.edit]
@@ -3047,6 +3124,7 @@ def solve_renewal_cut(
                     other_ub=str(other_ub_total),
                     imm_ub=str(imm_ub_cur),
                     fut_ub=str(fut_ub_cur),
+                    single_birth_bound=birth_bound_used,
                     method_ub=str(method_ub_d0),
                     delta_cash=int(delta_cash_d0),
                     w_min_next=int(w_min_d1),
@@ -3389,10 +3467,7 @@ def solve_renewal_cut(
         orgs_cur, current_proposal, current_direction, settled_samples, unit,
     )
     explore_rem = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
-    probe_dist = (
-        (F(1, 2), (-COLD_PROBE_SCALE, -COLD_PROBE_SCALE, -COLD_PROBE_SCALE), 24),
-        (F(1, 2), (COLD_PROBE_SCALE, COLD_PROBE_SCALE, COLD_PROBE_SCALE), 24),
-    )
+    probe_dist = COLD_PROBE_DIST
     explore_sources = {}
     for src in alphabet_sources:
         if sup_cur.get(src, 0) == 0:
