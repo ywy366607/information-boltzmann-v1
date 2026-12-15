@@ -69,6 +69,63 @@ def runtime(tmp_path_factory):
         sys.modules.update(stashed)
 
 
+def test_closed_frontier_direct_jet_from_original_history(runtime):
+    """LC07/17: test a no-macro append on actual V21.31 receipts.
+
+    Kernel acceptance only. Do not enable this in refine until native slot,
+    transaction, work accounting and cumulative replay equivalence pass.
+    """
+    import gzip
+    import json
+    from zipfile import ZipFile
+    from scripts.witness.lifecore_kernel import unified_body as ub
+    root, _, _, U, T_assembly = runtime
+    T, P = T_assembly.T, U.P
+    checked = 0
+    with ZipFile(root/'inputs/MengLi-V21.31-causal-continuation-delta.zip') as archive:
+        for name in sorted(archive.namelist()):
+            if not (Path(name).name.startswith('sequential_') and name.endswith('_merged.json.gz')):
+                continue
+            rows = json.loads(gzip.decompress(archive.read(name)))['rows']
+            rank = np.asarray(rows[0]['actual']['J']).shape[1]
+            dirs = () if rank == 0 else (1,) if rank == 1 else (0,1)
+            S = np.zeros(U.SHAPE)
+            J = np.zeros((P.H, rank, P.D, P.D))
+            known = []
+            rules, b1 = {}, {}
+            for row in rows:
+                q, data = row['request'], T.data(row)
+                assert known == list(range(1,T.num(row)))
+                th = np.asarray(json.loads(row['frozen']['theta']))
+                if not known and data:
+                    raw, raw_b1, _ = ub.certify_gate_relation_v6(q['source'], q['prev'], data, th, P)
+                    rules = {int(k): tuple(v) for k,v in raw.items()}
+                    b1 = {int(k): tuple(v) for k,v in raw_b1.items()}
+                for r0,r1 in (({},{}),(rules,b1)):
+                    M, cp, _ = ub.relational_compile_packet_for_q(q['source'],q['prev'],data,th,dirs,r0,P,r1)
+                    expect_S,expect_J,ap = ub.relational_apply_q(S,J,M)
+                    s,j,prior = S.copy(),J.copy(),S.copy()
+                    zero = np.zeros((P.H,0,P.D,P.D))
+                    prev = q['prev']
+                    work = 0
+                    for val in data:
+                        assert abs(float(P.loss(P.predict(s,q['source'],prev),val))
+                                   -float(P.loss(P.predict(prior,q['source'],prev),val))) < 3e-11
+                        atom = ub.relational_local_q(q['source'],prev,val,th,dirs,r0,P,r1)
+                        s,j,n = ub.relational_apply_q(s,j,atom)
+                        work += n
+                        prior,_,_ = ub.relational_apply_q(prior,zero,(atom[0],atom[1],(),()))
+                        prev = val
+                    assert np.max(np.abs(s-expect_S),initial=0) < 3e-11
+                    assert np.max(np.abs(j-expect_J),initial=0) < 3e-11
+                    assert work <= cp+ap+len(data)
+                S = np.asarray(row['actual']['S'])
+                J = np.asarray(row['actual']['J']).reshape(P.H,rank,P.D,P.D)
+                known.append(T.num(row))
+                checked += 1
+    assert checked == 96
+
+
 def test_common_jet_atom_state_readout(runtime, monkeypatch):
     # Exercise the actual packet compiler, not a new dynamics or proxy loss.
     from scripts.witness.lifecore_kernel import unified_body as ub
