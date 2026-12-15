@@ -234,11 +234,25 @@ def test_lc16_action_compatible_observation_no_zero_posterior_and_eof_separation
         condition_interface_belief_v6(p0, req_blocks=2, seen_bytes=24, status='ok')
 
 
-def test_single_unified_body_passes_phase4_and_phase5_and_lc22_fair_nll(runtime, tmp_path):
+def test_single_unified_body_passes_phase4_and_phase5_and_lc22_fair_nll(runtime, tmp_path, monkeypatch):
     rt_four = (runtime[1], runtime[2], runtime[3], runtime[4])
     for sub in ('p4', 'p5_cut', 'p5_full', 'p5_les'):
         (tmp_path / sub).mkdir(parents=True, exist_ok=True)
-    p4 = run_phase4_exam(rt_four, tmp_path / 'p4', 'sequential', 512, 'unified_full', 'factored')
+    # Inspect actual publication on the existing life stream, not an invented
+    # dependency graph. Evidence can descend from an alt_state without the
+    # policy compiler consuming that state's currently resident payload.
+    from scripts.witness.lifecore_kernel.unified_body import UnifiedArtifactMaterial
+    original_publish = UnifiedArtifactMaterial.publish
+    policy_publications = []
+    def check_publication(material, org):
+        if org.payload.get('role') == 'edit_policy':
+            policy_publications.append(org.key)
+            assert all(ref['role'] != 'alt_state' for ref in org.payload.get('consumes', []))
+        return original_publish(material, org)
+    with monkeypatch.context() as m:
+        m.setattr(UnifiedArtifactMaterial, 'publish', check_publication)
+        p4 = run_phase4_exam(rt_four, tmp_path / 'p4', 'sequential', 512, 'unified_full', 'factored')
+    assert policy_publications, 'lineage check must exercise actual policy publication'
     assert p4['uses'] == '5/5' and p4['wait_grants'] == 0
     assert p4['org_hits'] > 0 and p4['nonadditive_joint'] > 0
     assert p4['lc20_consumes_links'] > 0 and p4['recover_alpha_products'] < 4875
