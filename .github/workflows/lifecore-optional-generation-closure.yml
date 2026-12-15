@@ -48,7 +48,7 @@ jobs:
       - name: Exact optional-born product edge intervention
         run: |
           cat > /tmp/optional_closure.py <<'PY'
-          import sys, json, sqlite3, hashlib, subprocess
+          import sys, json, sqlite3, hashlib, subprocess, re
           from pathlib import Path
           from scripts.witness.lifecore_kernel.assembly_audit import unpack
           from scripts.witness.lifecore_kernel.unified_body import unified_body_type
@@ -74,7 +74,7 @@ jobs:
           original_demands = dict(W.DEMANDS)
           sources = [original_demands[k] for k in sorted(original_demands)[-2:]]
           W.DEMANDS = {**original_demands, **{i:sources[j%len(sources)] for j,i in enumerate(range(40,steps+1,5))}}
-          orig_cont, orig_credit = B.continuations, B.postuse_credit
+          orig_cont, orig_credit, orig_grant = B.continuations, B.postuse_credit, B.grant
           orig_overlap = B._overlap_checkpoint_leases
           
           def digest(s):
@@ -86,9 +86,42 @@ jobs:
           def rows(c, sql, args=()):
               return [list(x) for x in c.execute(sql,args)]
           
+          def canonical_dump(main, burn):
+              # Alpha-rename only registered generated compute transaction IDs.
+              # The same bijection is applied to both DBs, preserving all references,
+              # operation names, sequence, charge/status, content and all other data.
+              idmap = {}
+              for seq,sid,name in burn.execute('SELECT seq,step_id,step_name FROM compute_burn ORDER BY seq'):
+                  if re.fullmatch(re.escape(name)+r':[0-9a-f]{12}',sid):
+                      idmap[sid] = f'{name}:<burn-seq:{seq}>'
+              assert len(set(idmap.values()))==len(idmap)
+              raw = '\n'.join(main.iterdump())+'\n-- BURN JOURNAL --\n'+'\n'.join(burn.iterdump())
+              assert not any(v in raw for v in idmap.values())
+              if not idmap:return raw
+              pattern = re.compile('|'.join(re.escape(k) for k in sorted(idmap,key=len,reverse=True)))
+              return pattern.sub(lambda m:idmap[m.group(0)],raw)
+
           def full_prefix(b):
-              # Offline exact logical DB snapshot at the cut; never consulted by policy.
-              return digest('\n'.join(b.c.iterdump()))
+              return digest(canonical_dump(b.c,b.burn_journal.c))
+
+          def normalization_selftest():
+              def make(ids,swap=False,fee=4):
+                  m, j = sqlite3.connect(':memory:'), sqlite3.connect(':memory:')
+                  m.execute('CREATE TABLE lease(seq INTEGER PRIMARY KEY, detail TEXT, fee INTEGER)')
+                  j.execute('CREATE TABLE compute_burn(seq INTEGER PRIMARY KEY,step_id TEXT,step_name TEXT)')
+                  for i,sid in enumerate(ids,1):
+                      j.execute('INSERT INTO compute_burn VALUES(?,?,?)',(i,sid,'proof'))
+                      m.execute('INSERT INTO lease VALUES(?,?,?)',(i,pack(dict(step_id=ids[2-i] if swap else sid)),fee))
+                  result=canonical_dump(m,j)
+                  m.close();j.close()
+                  return result
+              ids=['proof:0123456789ab','proof:1123456789ab']
+              renamed=['proof:2123456789ab','proof:3123456789ab']
+              assert make(ids)==make(renamed)
+              assert make(ids)!=make(renamed,swap=True)
+              assert make(ids)!=make(renamed,fee=5)
+
+          normalization_selftest()
           
           def org_identity(o):
               return dict(key=o.key,origin=o.origin,front=int(o.payload['front']),
@@ -107,7 +140,7 @@ jobs:
                         reference_receipt=reference_receipt,reference_digest=reference_digest,arms={})
           for cut in (False,True):
               name = 'lesion' if cut else 'intact'
-              audit = dict(route_candidates=[],entry=None,exit=None)
+              audit = dict(route_candidates=[],entry=None,exit=None,grants=[])
               B._overlap_checkpoint_leases = True
           
               def traced_cont(self, role=None):
@@ -147,13 +180,22 @@ jobs:
                        consumes=successor.payload.get('consumes',[]) if successor else [])
                   return answer
           
-              B.continuations, B.postuse_credit = traced_cont, traced_credit
+              def traced_grant(self,n):
+                  before=wallet(self)
+                  front=int(self.state()[0]['version'])
+                  g0=int(self.c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0])
+                  answer=orig_grant(self,n)
+                  g1=int(self.c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0])
+                  audit['grants'].append(dict(front=front,offered=n,accepted=g1-g0,before=before,after=wallet(self)))
+                  return answer
+
+              B.continuations, B.postuse_credit, B.grant = traced_cont, traced_credit, traced_grant
               wd = out/name; wd.mkdir()
               try:
                   sm = run_phase4_exam(rt,wd,'reverse',4096,'unified_full','factored',
                                       steps=steps,reinvest_from=53,offers=2)
               finally:
-                  B.continuations, B.postuse_credit = orig_cont, orig_credit
+                  B.continuations, B.postuse_credit, B.grant = orig_cont, orig_credit, orig_grant
                   B._overlap_checkpoint_leases = orig_overlap
               with sqlite3.connect((wd/'body').resolve().as_uri()+'?mode=ro',uri=True) as db:
                   trace = dict(contacts=rows(db,'SELECT request,reply FROM ticket ORDER BY rowid'),
@@ -213,6 +255,30 @@ jobs:
               further_optional_births={z:len(result['arms'][z]['summary']['optional_birth_receipts']) for z in ('intact','lesion')},
               further_optional_uses={z:len(result['arms'][z]['summary']['optional_descendant_uses']) for z in ('intact','lesion')},
               note='Exact one-edge denial after paid birth. Both arms retain all other catalysts. Physical rent, generalization and multi-generation net closure remain separate.')
+          # Audit whether an extra saving survives the next grant cap and
+          # reaches actual subsequent reading/production. No change to grants.
+          grant_carry=[]
+          for x,y in zip(aa['grants'],bb['grants']):
+              if (x['front'],x['offered'])!=(y['front'],y['offered']):break
+              pre=x['before']-y['before'];post=x['after']-y['after']
+              absorbed=y['accepted']-x['accepted']
+              assert pre-post==absorbed
+              grant_carry.append(dict(front=x['front'],before_gap=pre,after_gap=post,absorbed=absorbed))
+          offers_a={(z['clock'],z['slot']):z for z in a['summary']['reinvestment']}
+          offers_b={(z['clock'],z['slot']):z for z in b['summary']['reinvestment']}
+          offer_diffs=[]
+          for k in sorted(offers_a.keys() & offers_b.keys()):
+              x,y=offers_a[k],offers_b[k]
+              sig=lambda z:tuple(z.get(p) for p in ('source','front','offset','status','bytes','paid_births','observed'))
+              if sig(x)!=sig(y):
+                  offer_diffs.append(dict(clock=k[0],slot=k[1],intact=x,lesion=y,
+                       same_public_cut=all(x.get(p)==y.get(p) for p in ('source','front','offset'))))
+          # Birth counts include cold rebuilds: not independent new knowledge.
+          # No assertion of causal reinvestment from these observational counts.
+          compare['grant_carry']=grant_carry
+          compare['first_offer_difference']=offer_diffs[0] if offer_diffs else None
+          compare['offer_difference_count']=len(offer_diffs)
+          compare['birth_fee_accounting']='direct paid publication only, not full discovery/physical cost'
           result['comparison']=compare
           save(result)
           print(json.dumps(compare,sort_keys=True),flush=True)
