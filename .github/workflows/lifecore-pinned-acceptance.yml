@@ -7,6 +7,10 @@ permissions:
   contents: read
 jobs:
   native:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [default, shared]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -32,19 +36,17 @@ jobs:
         run: |
           python -m pip install numpy scipy pytest
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Native continuous historical exam and single-source cut
+      - name: Native low-grant continuous historical exam
         run: |
           test "$(git rev-parse HEAD)" = "22d74130b89d0ad48315810bf34ad6d7ac53df13"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_same_native_body.py" > /tmp/accept_same_native_body.py
-          python /tmp/accept_same_native_body.py /tmp/native-default
-      - name: Opt-in shared words on same native factory
-        if: always()
-        run: |
-          python /tmp/accept_same_native_body.py /tmp/native-shared --shared
+          if [ "${{ matrix.mode }}" = shared ]; then
+            python /tmp/accept_same_native_body.py /tmp/native-shared --shared
+          else
+            python /tmp/accept_same_native_body.py /tmp/native-default
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: continuous-native-acceptance
-          path: |
-            /tmp/native-default/result.json
-            /tmp/native-shared/result.json
+          name: native-tight-${{ matrix.mode }}
+          path: /tmp/native-${{ matrix.mode }}/result.json

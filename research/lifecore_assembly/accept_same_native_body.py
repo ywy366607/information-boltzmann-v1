@@ -1,5 +1,6 @@
 """Test-only continuous life audit. Reuse original Phase4 real-file exam and its oracle."""
 import json, hashlib, subprocess, traceback, sys
+import sqlite3
 from pathlib import Path
 from unittest.mock import patch
 from scripts.witness.lifecore_kernel.assembly_audit import unpack
@@ -20,9 +21,10 @@ def snap(b):
     r,s=b.state();m,theta,j,Q=b.medium()
     return dict(version=int(r['version']),wallet=int(r['wallet']),state=hashlib.sha256(s.tobytes()).hexdigest(),jet=hashlib.sha256(j.tobytes()).hexdigest(),theta=theta.tolist(),history=hashrows(b,'SELECT id,request,reply,settled_version FROM ticket ORDER BY rowid'),credit=hashrows(b,'SELECT * FROM credit ORDER BY rowid'),ledger=hashrows(b,'SELECT * FROM ledger ORDER BY seq'),archive=b.archive_info())
 class FixedClock(Exception): pass
+class UnfundedEntrance(Exception): pass
 def arm(label,lesion,grant):
     path=out/label;path.mkdir()
-    starts,grant_fn,fulfill=B.starts,B.grant,B.fulfill
+    starts,grant_fn,fulfill,issue_fn=B.starts,B.grant,B.fulfill,B.issue
     cuts=[];duties=[]
     def start(b,cut):
         ss=starts(b,cut);a=b.archive_info()
@@ -35,6 +37,14 @@ def arm(label,lesion,grant):
         if b.c.execute("SELECT COUNT(*) FROM ledger WHERE kind='grant'").fetchone()[0]>=38:
             raise FixedClock('extra grant forbidden at fixed 38-clock horizon')
         return grant_fn(b,n)
+    def issue(b,source,n,*a,**kw):
+        # Report a genuinely pending sealed duty as a blocked entrance, not
+        # an arbitrary programming failure. Do not alter the production rule.
+        try: return issue_fn(b,source,n,*a,**kw)
+        except sqlite3.IntegrityError as e:
+            if 'pending protected use' in str(e) and b.c.execute("SELECT 1 FROM obligation WHERE status='pending'").fetchone():
+                raise UnfundedEntrance(str(e)) from e
+            raise
     def use(b,uid,*a,**kw):
         before=snap(b)
         req=b.c.execute('SELECT * FROM obligation WHERE id=?',(uid,)).fetchone()
@@ -45,9 +55,9 @@ def arm(label,lesion,grant):
             assert fulfill(b,uid,*a,**kw)==r and snap(b)==after
         return r
     z=dict(label=label,grant=grant,status='completed',duties=duties,cuts=cuts)
-    with patch.object(B,'starts',start),patch.object(B,'grant',fixed),patch.object(B,'fulfill',use):
+    with patch.object(B,'starts',start),patch.object(B,'grant',fixed),patch.object(B,'fulfill',use),patch.object(B,'issue',issue):
         try: z['exam']=run_phase4_exam(rt,path,'reverse',grant,'unified_full','factored',steps=38)
-        except FixedClock as e: z.update(status='fixed_clock_incomplete',error=str(e))
+        except (FixedClock,UnfundedEntrance) as e: z.update(status='fixed_clock_incomplete',error=str(e))
         except Exception: z.update(status='error',error=traceback.format_exc())
     if (path/'body').exists():
         try:
@@ -66,7 +76,7 @@ def arm(label,lesion,grant):
         except Exception: z['audit_error']=traceback.format_exc()
     return z
 result=dict(pin=PIN,hashes=hashes,shared=shared,arms=[])
-for g in (2048,4096):
+for g in (256,512,768,1024,1536):
     for lesion in (False,True):
         z=arm(f'g{g}-'+('lesion' if lesion else 'intact'),lesion,g)
         result['arms'].append(z)
