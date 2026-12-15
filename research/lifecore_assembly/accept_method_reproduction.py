@@ -65,7 +65,7 @@ def save(): (out/'result.json').write_text(json.dumps(result,indent=2,default=st
 
 for lesion in (False,True):
     name='lesion' if lesion else 'intact'
-    audit=dict(cut=None,compiles=[],admissions=[],root=None,root_evidence=None,root_lease=None)
+    audit=dict(cut=None,compiles=[],admissions=[],root=None,root_evidence=None,root_lease=None,selected_policy_calls=[])
     ctx={}
     def discover(refuted_cells,admitted_cells,unknown_cells,meter,prior_clashes=None,dims=(2,3,2)):
         eligible=bool(prior_clashes and refuted_cells and (admitted_cells or unknown_cells))
@@ -133,7 +133,29 @@ for lesion in (False,True):
         return answer
 
     def admit_entry(self,t,eligible):
-        answer=orig_admit(self,t,eligible)
+        if audit['cut'] is None:
+            answer=orig_admit(self,t,eligible)
+        else:
+            # Observe the actual selected valid policy, not every resident
+            # certificate. Capture identity at call time before replacement.
+            original=self.material.consume_artifacts
+            queries=[]
+            def observe(*args,**kwargs):
+                val=original(*args,**kwargs)
+                role=args[0] if args else kwargs.get('role')
+                if role=='edit_policy' and val['valid']:
+                    obj,ok=val['valid'][0]
+                    queries.append(dict(policy=identity(obj),admitted=bool(ok),
+                        expected=kwargs.get('expected_evidence_version')))
+                return val
+            self.material.consume_artifacts=observe
+            try:
+                answer=orig_admit(self,t,eligible)
+            finally:
+                del self.material.consume_artifacts
+            for q in queries:
+                if q['admitted'] and not answer and q['policy']['action']=='skip':
+                    audit['selected_policy_calls'].append(dict(ticket=t,**q))
         audit['admissions'].append([t,eligible,bool(answer)])
         return answer
 
@@ -176,6 +198,20 @@ work_gap=y['work']-x['work'] if x and y else None
 cash_gap=fee(bc)-fee(ac) if ac and bc else None
 whole={k:a['trace'][k]==b['trace'][k] for k in a['trace']}
 same_admit=a['audit']['admissions']==b['audit']['admissions']
+def lineage(arm,cut_record,comp):
+    if not cut_record or not comp:
+        return dict(children=[],descendants=[],actual_skip_calls=[])
+    children=[p for p in comp['policies'] if p['origin']==cut_record['ticket']]
+    reached={p['digest'] for p in children}
+    descendants=[]
+    # compiles are appended in settlement/execution order, not ticket order.
+    for c in arm['audit']['compiles']:
+        for p in c['policies']:
+            if p['origin']==c['ticket'] and p['digest'] not in reached and any(q['digest'] in reached for q in p['consumes']):
+                reached.add(p['digest'])
+                descendants.append(dict(ticket=c['ticket'],key=p['key'],digest=p['digest']))
+    selected=[q for q in arm['audit']['selected_policy_calls'] if q['policy']['digest'] in reached]
+    return dict(children=children,descendants=descendants,actual_skip_calls=selected)
 summary=dict(prefix_equal=matched,same_root=same_root,root_reference=root_reference,eligible_cut=bool(x and y),same_guards=same_guards,
     same_policy_certificates=same_policy,work_saved=work_gap,cash_saved=cash_gap,
     local_positive=bool(matched and same_root and (target=='first' or root_reference) and same_guards and same_policy and cash_gap is not None and cash_gap>0),
@@ -183,8 +219,9 @@ summary=dict(prefix_equal=matched,same_root=same_root,root_reference=root_refere
     no_wait=not(a['summary']['wait_grants'] or b['summary']['wait_grants']),
     all_duties=all(z['summary']['uses']==f'{len(W.DEMANDS)}/{len(W.DEMANDS)}' for z in (a,b)),
     intact=x,lesion=y,compiler_fee_intact=fee(ac),compiler_fee_lesion=fee(bc),
+    lineage_intact=lineage(a,x,ac),lineage_lesion=lineage(b,y,bc),
     root_intact=a['audit']['root'],root_lesion=b['audit']['root'],
     root_evidence_intact=a['audit']['root_evidence'],root_evidence_lesion=b['audit']['root_evidence'],
-    scope='Exact paid policy proof input denial at one native compiler call; no claim of improved learning or continuous economic closure.')
+    scope='Exact paid policy proof input denial at one native compiler call. Child/descendant skip calls are observed, not independently causal. Native provenance references may remain in lesion because only solver proof input is denied. No claim of improved learning or continuous economic closure.')
 result['comparison']=summary;save()
 print(json.dumps(summary,sort_keys=True,default=str),flush=True)
