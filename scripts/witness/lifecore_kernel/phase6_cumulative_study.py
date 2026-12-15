@@ -278,7 +278,7 @@ def run_section_a_contracts(runtime):
     )
 
 
-def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, carrier: str, steps: int = 36):
+def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, carrier: str, steps: int = 36, *, reinvest_from=None, offers=0):
     """Run Phase 4 sequential/reverse 512/256 exam on `UnifiedLifecoreBody` with full independent oracles."""
     Body, Port, U, A = runtime
     import witness_use as W
@@ -297,6 +297,10 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
     known, uses, evidences, received = {}, [], [], []
     stats = Counter()
     horizon = {}
+    reinvestment = []
+    prefix_at_open = None
+    if offers < 0 or (offers and (reinvest_from is None or not 1 <= reinvest_from <= steps)):
+        raise ValueError('invalid public opportunity schedule')
 
     def fixed_clock():
         if b.c.execute("SELECT count(*) FROM ledger WHERE kind='grant'").fetchone()[0] == steps and not horizon:
@@ -319,8 +323,8 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
         b, port = Body(bp), Port(pp)
         assert b.config() == (arm, carrier)
 
-    def issue(s):
-        tk = b.issue(s, 8)
+    def issue(s, n=8):
+        tk = b.issue(s, n)
         port.execute(b.c.execute('SELECT request FROM ticket WHERE id=?', (tk,)).fetchone()[0])
         return tk
 
@@ -331,7 +335,7 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
         q, e = json.loads(row['request']), json.loads(row['reply'])
         s = q['source']
         data = bytes.fromhex(e['data'])
-        assert len(data) == 8 and raw[s][offsets[s]:offsets[s] + 8] == data
+        assert len(data) == q['n'] and raw[s][offsets[s]:offsets[s] + len(data)] == data
         offsets[s] += len(data)
         theta = json.loads(b.c.execute('SELECT theta FROM frozen WHERE ticket=?', (t,)).fetchone()[0])
         known[int(t.split(':')[-1])] = (q, data, np.array(theta))
@@ -381,6 +385,59 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
                     if abs(exp_gamma) > 1e-12:
                         stats['nonadditive_joint_witnesses'] += 1
 
+    def optional_contact(clock, slot):
+        """Offer an actual next read at a sealed cut. No extra grant, reward
+        or fabricated organization. Native plan/issue/commit decides and pays.
+        Source availability is a public offer, not an oracle over its content.
+        """
+        from .future_use import contact_fees
+        src = tuple(files)[(clock+slot)%len(files)]
+        front = int(b.state()[0]['version'])
+        w0 = int(b.state()[0]['wallet'])
+        m, _, _, Q = b.medium()
+        hold = lambda n: contact_fees(P,Q.shape[1],n,n,shadow=m['shadow'] is not None)[0]
+        entry = dict(clock=clock,slot=slot,source=src,front=front,before=w0,
+                     offset=offsets[src],min_reserve=hold(N_BLOCK))
+        if b.c.execute("SELECT 1 FROM obligation WHERE status='pending'").fetchone():
+            entry.update(status='pending-duty',after=w0);return entry
+        # The exam offers at most three blocks, not source content. Leave
+        # enough source bytes for all remaining mandatory contacts.
+        available = len(raw[src])-offsets[src]-8*(steps-clock)
+        if available<N_BLOCK:
+            entry.update(status='source-exhausted',after=w0);return entry
+        tail,_ = b.resolve_duty_tail_stock_metered(None,front,0,allow_charge=False)
+        entry['tail']=tail.cash
+        if w0 < hold(N_BLOCK)+tail.cash:
+            entry.update(status='budget',after=w0);return entry
+        def paid_total():
+            return int(b.c.execute("SELECT COALESCE(-SUM(delta),0) FROM ledger WHERE kind!='grant'").fetchone()[0])
+        def objects():
+            return {(x['kind'],x['key']):x['digest'] for x in b.c.execute(
+                'SELECT kind,key,digest FROM organization')}
+        cost0=paid_total();before_objects=objects()
+        blk,belief = b.choose_read_blocks(src,w0,tail.cash)
+        # Preserve native policy choice, bounded only by public source span.
+        n=min(blk*N_BLOCK,available//N_BLOCK*N_BLOCK)
+        entry.update(chosen_blocks=blk,requested=n,belief=belief,
+                     after_plan=int(b.state()[0]['wallet']),required=hold(n)+tail.cash)
+        if not b.enough(hold(n),front):
+            entry.update(status='budget-after-plan',after=int(b.state()[0]['wallet']),
+                         fee=paid_total()-cost0)
+            return entry
+        t=issue(src,n)
+        settle(t)
+        after_objects=objects()
+        # These are actual resident changes and paid evidence, not a count
+        # of hypothetical or independently useful organizations.
+        entry.update(status='done',ticket=t,after=int(b.state()[0]['wallet']),
+                     bytes=n,fee=paid_total()-cost0,
+                     new_keys=[list(k) for k in sorted(after_objects.keys()-before_objects.keys())],
+                     changed_keys=[list(k) for k in sorted(after_objects.keys()&before_objects.keys())
+                                   if after_objects[k]!=before_objects[k]],
+                     observed=int(b.c.execute("SELECT COUNT(*) FROM evidence WHERE reader=? AND status='observed'",(t,)).fetchone()[0]),
+                     paid_births=int(b.c.execute("SELECT COUNT(*) FROM lease WHERE kind='cond-birth' AND json_extract(detail,'$.reader')=?",(t,)).fetchone()[0]))
+        return entry
+
     try:
         for i in range(1, steps + 1):
             b.grant(grant)
@@ -402,6 +459,14 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
                 if st != 'done':
                     break
                 uses.append(rep)
+            if offers and i >= reinvest_from:
+                if prefix_at_open is None:
+                    prefix_at_open=dict(clock=i,front=int(b.state()[0]['version']),wallet=int(b.state()[0]['wallet']),
+                        bytes=dict(offsets),theta=b.medium()[1].tolist(),
+                        state_digest=sha256(b.state()[1].tobytes()).hexdigest(),
+                        credit_digest=sha256(json.dumps([list(r) for r in b.c.execute('SELECT settle_version,reason,theta_after FROM credit ORDER BY settle_version')]).encode()).hexdigest())
+                for slot in range(offers):
+                    reinvestment.append(optional_contact(i,slot))
             fixed_clock()
 
         while b.c.execute("SELECT 1 FROM obligation WHERE status='pending'").fetchone():
@@ -423,6 +488,9 @@ def run_phase4_exam(runtime, path: Path, schedule: str, grant: int, arm: str, ca
             uses=f'{len(uses)}/{len(W.DEMANDS)}', wait_grants=stats['wait_grants'],
             nll=round(nll, 6), full_byte_nll=round(full_byte_nll, 6),
             cost=fin['cost'], minimum_wallet=fin['minimum'], max_error=stats['max_error'],
+            **(dict(reinvestment=reinvestment,prefix_at_open=prefix_at_open,
+                   total_read_bytes=sum(offsets.values()),offered_grants=steps*grant,
+                   accepted_grants=fin['grants'],final_wallet=fin['wallet']) if offers else {}),
             edits=stats['edit'], postgate=stats['postgate'],
             org_hits=stats['via_org'], joint_observed=stats['joint_observed'],
             nonadditive_joint=stats['nonadditive_joint_witnesses'],
