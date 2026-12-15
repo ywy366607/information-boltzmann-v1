@@ -924,3 +924,61 @@ def test_checkpoint_parent_product_is_actual_consumed_publication(runtime,tmp_pa
     finally:
         b.close()
         port.c.close()
+
+
+def test_checkpoint_prefix_work_and_paid_failure_retry(runtime,tmp_path,monkeypatch):
+    import json
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root,Body,Port,U,_A=runtime
+    P=U.P
+    b,port=Body(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+        port.register('contract',root/'research/v219_closure/FINAL_CONTRACT.zh.md')
+        def contact():
+            b.grant(P.CAP)
+            t=b.issue('contract',8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+        contact()
+        assert b.submit('prefix-parent','contract')=='pending'
+        assert b.fulfill('prefix-parent')[0]=='done'
+        a=cm.raw(b,U)
+        assert a['prefix_work']==b.plan_use(dict(front=a['front']),cut=True)[0]
+        contact()
+        b.grant(P.CAP)
+        front=int(b.state()[0]['version'])
+        cold=b.plan_use(dict(front=front),cut=True)[0]
+        original=cm.condense
+        def fail(*args,**kwargs):
+            raise RuntimeError('publication interrupted')
+        with monkeypatch.context() as mp:
+            mp.setattr(cm,'condense',fail)
+            with pytest.raises(RuntimeError,match='publication interrupted'):
+                b.regenerate_checkpoint()
+        assert cm.raw(b,U)['receipt_seq']==a['receipt_seq']
+        assert not b.burn_journal.unreconciled_rows()
+        b.close()
+        b=Body(tmp_path/'body')
+        b.grant(P.CAP)
+        original_plan=b.plan_use
+        def no_cold(req,cut=False):
+            assert not cut, 'already paid prefix must not be rescanned'
+            return original_plan(req,cut=cut)
+        with monkeypatch.context() as mp:
+            mp.setattr(b,'plan_use',no_cold)
+            status,info=b.regenerate_checkpoint(first_use=[(U.LEASE,1)])
+        assert status=='done'
+        child=cm.raw(b,U)
+        assert child['prefix_work']==cold
+        assert cm.authentic(b,child,U)
+        d=json.loads(b.c.execute('SELECT detail FROM lease WHERE seq=?',
+                                  (child['receipt_seq'],)).fetchone()[0])
+        assert d['parent_product']['prefix_work']==a['prefix_work']
+        assert d['prefix_work']==d['work']+a['prefix_work']
+        assert b.c.execute("SELECT COUNT(*) FROM lease WHERE kind='regen' AND json_extract(detail,'$.id')=?",
+                           (info['id'],)).fetchone()[0]>=2
+        assert not b.burn_journal.unreconciled_rows()
+    finally:
+        b.close()
+        port.c.close()

@@ -25,10 +25,12 @@ def domain(front, U):
     return {'role': {'eq': KIND}, 'front': {'interval': [front, front + U.LEASE]}}
 
 
-def publish(body, front, a, b, origin, U, *, receipt_seq=None):
+def publish(body, front, a, b, origin, U, *, receipt_seq=None, prefix_work=None):
     payload = dict(front=front, S=a.hex(), J=b.hex(), digest=U.sha(a+b), origin=origin)
     if receipt_seq is not None:
         payload['receipt_seq'] = receipt_seq
+    if prefix_work is not None:
+        payload['prefix_work'] = prefix_work
     body.material.publish(Organization(KIND, KEY, MODEL, domain(front, U), 0, 0,
         payload, origin, front))
 
@@ -55,15 +57,31 @@ def raw(body, U):
             or (o.rights, o.cash) != (0, 0) or (o.last, o.origin) != (p['front'], p['origin'])):
         raise ValueError('checkpoint organization identity mismatch')
     return dict(front=o.last, S=bytes.fromhex(p['S']), J=bytes.fromhex(p['J']),
-                digest=p['digest'], origin=o.origin, org=o, receipt_seq=p.get('receipt_seq'))
+                digest=p['digest'], origin=o.origin, org=o, receipt_seq=p.get('receipt_seq'),
+                prefix_work=p.get('prefix_work'))
 
 
 def parent_product(seed):
     """Name the actual already-bound input; no second archive selection."""
     if seed is None:
         return None
-    return dict(front=seed['front'], origin=seed['origin'], digest=seed['digest'],
+    edge = dict(front=seed['front'], origin=seed['origin'], digest=seed['digest'],
                 receipt_seq=seed['receipt_seq'] if 'receipt_seq' in seed.keys() else None)
+    if 'prefix_work' in seed.keys() and seed['prefix_work'] is not None:
+        edge['prefix_work'] = seed['prefix_work']
+    return edge
+
+
+def recovered_prefix_work(work, seed, compressed):
+    """The recovery already traversed this word; fold its work with the
+    authenticated consumed prefix. A resident Jet or legacy input does
+    not by itself certify a cold recovery count."""
+    if not compressed:
+        return None
+    if seed is None:
+        return work
+    prior = seed.get('prefix_work') if isinstance(seed, dict) else None
+    return None if prior is None else prior+work
 
 
 def authentic(body, x, U):
@@ -115,13 +133,22 @@ def authentic(body, x, U):
                 or fee != 2*work + (U.READOUT if kind == 'use' else 0)
                 or q.get('aborted') or (kind == 'regen' and q.get('burn_reconciled'))):
             return False
+        prefix = d.get('prefix_work')
+        if prefix != q.get('prefix_work'):
+            return False
+        if 'prefix_work' in x.keys() and x['prefix_work'] != prefix:
+            return False
+        if prefix is not None and (type(prefix) is not int or prefix < work
+                                   or 'parent_product' not in d):
+            return False
         if 'parent_product' in d or 'parent_product' in q:
             if ('parent_product' not in d or 'parent_product' not in q
                     or d['parent_product'] != q['parent_product']):
                 return False
             edge = d['parent_product']
             if edge is None:
-                if d.get('start') != 0 or d.get('parent') is not None:
+                if (d.get('start') != 0 or d.get('parent') is not None
+                        or (prefix is not None and prefix != work)):
                     return False
             else:
                 if (not isinstance(edge, dict) or type(edge.get('front')) is not int
@@ -130,6 +157,12 @@ def authentic(body, x, U):
                         or not isinstance(edge.get('digest'), str)):
                     return False
                 parent_seq = edge.get('receipt_seq')
+                parent_work = edge.get('prefix_work')
+                if prefix is not None and (type(parent_work) is not int
+                                           or parent_work < 0
+                                           or parent_seq is None
+                                           or prefix != parent_work+work):
+                    return False
                 if parent_seq is not None:
                     if (type(parent_seq) is not int or type(generation_seq) is not int
                             or not 0 < parent_seq < generation_seq):
@@ -141,7 +174,8 @@ def authentic(body, x, U):
                         return False
                     binding = json.loads(prior[1])
                     if (binding.get('id') != edge['origin'] or binding.get('front') != edge['front']
-                            or binding.get('product_digest') != edge['digest']):
+                            or binding.get('product_digest') != edge['digest']
+                            or binding.get('prefix_work') != parent_work):
                         return False
                 # A pre-receipt seed remains explicitly legacy; no exact
                 # parent-publication claim is made for that edge.
@@ -199,7 +233,9 @@ def migrate(body, U):
                 (old['front'],old['origin'],old['digest'])).fetchall()
             seq = (witnesses[0][0] if len(witnesses)==1
                    and type(json.loads(witnesses[0][1]).get('generation_seq')) is int else None)
-            publish(body, old['front'], old['S'], old['J'], old['origin'], U, receipt_seq=seq)
+            prefix = json.loads(witnesses[0][1]).get('prefix_work') if seq is not None else None
+            publish(body, old['front'], old['S'], old['J'], old['origin'], U,
+                    receipt_seq=seq, prefix_work=prefix)
         body.c.execute('DROP TABLE archive')
         body.c.commit()
     except BaseException:
@@ -221,7 +257,7 @@ def recover(body, front, work, start, seed, U):
     return S, full, alpha
 
 
-def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, U, *, generation_seq, parent_edge):
+def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, U, *, generation_seq, parent_edge, prefix_work):
     """A paid publication witness binds the actual product, not its purpose."""
     a, b = U.array(S), U.array(alpha)
     def emit():
@@ -229,8 +265,8 @@ def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, 
                     rent=U.RENT, lease=U.LEASE, bytes=len(a)+len(b),
                     product_digest=U.sha(a+b), generation=generation,
                     work=work, start=start, parent=parent, generation_seq=generation_seq,
-                    parent_product=parent_edge))
-        publish(body, front, a, b, uid, U, receipt_seq=receipt_seq)
+                    parent_product=parent_edge, prefix_work=prefix_work))
+        publish(body, front, a, b, uid, U, receipt_seq=receipt_seq, prefix_work=prefix_work)
     return body.material.produce(Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,emit),
         Stock(0,int(body.state()[0]['wallet'])),tail)[0]
 
@@ -354,8 +390,9 @@ def regenerate(body, keep, cut, U, *, first_use=None):
         entry=Step('regen',0,Phase(fee,fee),0,lambda:None).pull(publication.pull(tail))
         wallet=int(body.state()[0]['wallet'])
         edge = parent_product(seed)
+        prefix = recovered_prefix_work(work, seed, True)
         info=dict(id=uid,front=front,work=work,start=start,origin=parent,fee=fee+U.ARCHIVE,need=entry.cash,
-                  parent_product=edge)
+                  parent_product=edge,prefix_work=prefix)
         if not Stock(0,wallet).covers(entry):
             body.c.rollback()
             return 'budget',info
@@ -366,6 +403,7 @@ def regenerate(body, keep, cut, U, *, first_use=None):
             # tariff units, not physical SQL or matrix-work measurements.
             unit = WORK_UNITS_PER_CASH
             age = front-start if seed is not None and start > 0 else None
+            cold_units = 1 if prefix is not None else front
             if from_history and age is None:
                 # The known cold binding makes every possible first-use
                 # law nonprofitable. Do not buy a demand estimate.
@@ -375,9 +413,9 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                 # more endpoint. A bounded logical scan is not a SQL FLOP bound.
                 from .future_use import MAX_EMPIRICAL_SAMPLES
                 sample_cap = MAX_EMPIRICAL_SAMPLES
-                units = front + (sample_cap+1) + 3*sample_cap
+                units = cold_units + (sample_cap+1) + 3*sample_cap
             else:
-                units = front + 2*len(first_use)
+                units = cold_units + 2*len(first_use)
             escrow = (units + unit - 1)//unit
             quote_need = Step('checkpoint_first_use',0,Phase(escrow,escrow),0,
                               lambda:None).pull(entry)
@@ -412,6 +450,12 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                     if not rows:
                         return None, meta
                 def cold_quote():
+                    if prefix is not None:
+                        # Consume the already authenticated production, not a
+                        # second scan of immutable historical packet lengths.
+                        meter.spend(1, 'checkpoint_prefix_work')
+                        quote_detail['prefix_work_used'] = True
+                        return prefix
                     meter.spend(front, 'checkpoint_first_use_cold_quote')
                     cold, _, _ = body.plan_use(dict(front=front), cut=True)
                     quote_detail['cold_quote_used'] = True
@@ -457,7 +501,7 @@ def regenerate(body, keep, cut, U, *, first_use=None):
         S,_,alpha=product
         assert len(receipts) == 1
         assert condense(body,front,S,alpha,uid,work,start,parent,'regen',tail,U,
-                        generation_seq=receipts[0], parent_edge=edge)
+                        generation_seq=receipts[0], parent_edge=edge, prefix_work=prefix)
         assert body.archive_row(front)['origin']==uid
         body.c.commit()
         body.material.mark_committed_burns()
@@ -489,9 +533,10 @@ def fulfill(body, uid, keep, crash, cut, U):
         fee = 2*work + U.READOUT
         tail = Stock(0, U.SAFE+keep)
         edge = parent_product(seed)
+        prefix = recovered_prefix_work(work, seed, Q.shape[1]==1)
         def generate():
             generation_seq = _charge_receipt(body, 'use', fee, dict(id=uid, front=req['front'], start=start, origin=origin, work=work, readout=U.READOUT,
-                                                                      parent_product=edge))
+                                                                      parent_product=edge,prefix_work=prefix))
             _, full, alpha = recover(body, req['front'], work, start, seed, U)
             p = P.predict(S, req['source'], req['prev'])
             d = P.dlogit(full, req['source'], req['prev'])
@@ -507,7 +552,7 @@ def fulfill(body, uid, keep, crash, cut, U):
         eligible = policy in ('checkpoint','cut') or (policy=='adaptive' and prev is not None and 0<req['front']-prev<=U.LEASE and 2*work>U.ARCHIVE)
         if eligible:
             condense(body, req['front'], S, alpha, uid, work, start, origin, 'use', tail, U,
-                     generation_seq=generation_seq, parent_edge=edge)
+                     generation_seq=generation_seq, parent_edge=edge, prefix_work=prefix)
         U.die('use-before', crash)
         body.c.commit()
         U.die('use-after', crash)
