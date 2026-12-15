@@ -702,7 +702,10 @@ def test_checkpoint_first_use_projection_matches_full_readout_fees():
             wait+=F(w,total)*(2*(full-old_start)+readout)
             produce+=F(w,total)*(2*(full-new_start)+readout)
         assert value==wait-produce
-        assert meter.spent==k+sum(w>0 for _,w in rows)
+        classes = {('miss' if d is None or d>lease else
+                    'both' if age is not None and age+d<=lease else 'new')
+                   for d,w in rows if w}
+        assert meter.spent==k+len(classes)
         with pytest.raises(BudgetExhausted):
             first_use_projection(rows,work,cold,age,lease,archive,ComputeMeter(meter.spent-1))
 
@@ -802,6 +805,63 @@ def test_history_first_use_no_support_pays_quote_without_birth(runtime,tmp_path)
         assert info['planning_fee']>0
         assert int(b.state()[0]['wallet'])==wallet-info['planning_fee']
         assert cm.raw(b,U)['receipt_seq']==parent['receipt_seq']
+        assert not b.burn_journal.unreconciled_rows()
+    finally:
+        b.close()
+        port.c.close()
+
+
+def test_checkpoint_first_use_only_buys_relevant_cold_quote():
+    from fractions import Fraction as F
+    from scripts.witness.lifecore_kernel.checkpoint_material import first_use_projection
+    calls=[]
+    def cold():
+        calls.append(1)
+        return 1828
+    # No positive coefficient of the unknown cold prefix.
+    m=ComputeMeter(100)
+    assert first_use_projection([(0,1),(2,1),(33,1),(None,1)],
+                                638,cold,30,32,16,m)==-654
+    assert not calls
+    assert m.spent==6
+    # With a cold binding even an in-lease use cannot repay publication.
+    assert first_use_projection([(3,1)],638,cold,None,32,16,
+                                ComputeMeter(2))==-16
+    assert not calls
+    # Only the old-expired/new-valid class can justify the cold quote.
+    assert first_use_projection([(3,1),(32,1)],638,cold,30,32,16,
+                                ComputeMeter(3))==2364
+    assert calls==[1]
+    with pytest.raises(BudgetExhausted):
+        first_use_projection([(3,1),(32,1)],638,cold,30,32,16,ComputeMeter(2))
+    assert calls==[1]
+
+
+def test_checkpoint_cold_history_declines_without_demand_scan(runtime,tmp_path):
+    import json
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root,Body,Port,U,_A=runtime
+    P=U.P
+    b,port=Body(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+        port.register('contract',root/'research/v219_closure/FINAL_CONTRACT.zh.md')
+        t=b.issue('contract',8)
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        b.grant(P.CAP)
+        assert cm.raw(b,U) is None
+        before=int(b.state()[0]['wallet'])
+        status,info=b.regenerate_checkpoint(first_use='history')
+        assert status=='skip' and info['reason']=='cold_seed_no_fee_gain'
+        assert info['first_use_net'] is None
+        assert info['planning_fee']==1
+        assert int(b.state()[0]['wallet'])==before-1
+        receipt=b.c.execute("SELECT detail FROM lease WHERE kind='regen' ORDER BY seq DESC LIMIT 1").fetchone()
+        d=json.loads(receipt[0])
+        assert d['by_op']=={'checkpoint_first_use_value':1}
+        assert d['cold_quote_used'] is False
+        assert cm.raw(b,U) is None
         assert not b.burn_journal.unreconciled_rows()
     finally:
         b.close()

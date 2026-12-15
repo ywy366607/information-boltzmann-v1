@@ -188,37 +188,45 @@ def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, 
 
 
 def first_use_projection(rows, work, cold, age, lease, archive_fee, meter):
-    """Relative fee value on a public first-use law, not an executable menu.
+    """Exact affine contraction of the existing public first-use tree.
 
-    Both arms have the same later history/readout and no intervening
-    checkpoint birth. The unknown suffix work cancels; no future bytes
-    or realized duty schedule are read. None denotes no first use.
-    Liquidity/ability to fulfill is a separate contract, not certified here.
+    Both arms share later history/readout and have no intervening birth.
+    The three mass classes are sufficient for this consumer, not a new
+    posterior or a quotient for all future consumers. A callable cold
+    quote is evaluated only when its coefficient can change the answer.
+    With no usable seed, the already-bound work is the cold quote.
     """
-    from .generative_closure import eval_tree
-    if not (0 <= work <= cold and lease >= 0 and archive_fee >= 0
+    if not (work >= 0 and lease >= 0 and archive_fee >= 0
             and (age is None or 0 <= age <= lease)):
         raise ValueError('invalid checkpoint fee projection')
-    if age is None and work != cold:
+    if not callable(cold) and (cold < work or (age is None and cold != work)):
         raise ValueError('cold binding disagrees with recovery work')
-    leaves, mass = [], 0
+    both = new_only = miss = 0
     for offset, weight in rows:
         meter.spend(1, 'checkpoint_first_use_branch')
         if (offset is not None and (type(offset) is not int or offset < 0)) or type(weight) is not int or weight < 0:
             raise ValueError('invalid public first-use mass')
-        if not weight:
-            continue
-        saving = 0
-        if offset is not None and offset <= lease:
-            saving = 2 * (work if age is not None and age + offset <= lease else cold)
-        leaves.append([offset, weight, saving, 0, 0, None])
-        mass += weight
+        if offset is None or offset > lease:
+            miss += weight
+        elif age is not None and age + offset <= lease:
+            both += weight
+        else:
+            new_only += weight
+    mass = both + new_only + miss
     if not mass:
         raise ValueError('empty public first-use law')
-    for leaf in leaves:
-        meter.spend(1, 'checkpoint_first_use_value')
-        leaf[1] = F(leaf[1], mass)
-    return eval_tree(['checkpoint_fee_difference', leaves]) - (2*work + archive_fee)
+    # Same per-value logical tariff, now once per nonempty exact mass class.
+    for weight in (both, new_only, miss):
+        if weight:
+            meter.spend(1, 'checkpoint_first_use_value')
+    if age is None or not new_only:
+        gap = 0
+    else:
+        W = cold() if callable(cold) else cold
+        if W < work:
+            raise ValueError('cold binding disagrees with recovery work')
+        gap = W-work
+    return F(2*gap*new_only-2*work*miss, mass)-archive_fee
 
 
 def observed_first_use(front, recent_fronts, lease, meter):
@@ -307,7 +315,12 @@ def regenerate(body, keep, cut, U, *, first_use=None):
             # and the two existing conditional-tree passes. These are logical
             # tariff units, not physical SQL or matrix-work measurements.
             unit = WORK_UNITS_PER_CASH
-            if from_history:
+            age = front-start if seed is not None and start > 0 else None
+            if from_history and age is None:
+                # The known cold binding makes every possible first-use
+                # law nonprofitable. Do not buy a demand estimate.
+                units = 1
+            elif from_history:
                 # Reuse the existing empirical sample cap; gaps require one
                 # more endpoint. A bounded logical scan is not a SQL FLOP bound.
                 from .future_use import MAX_EMPIRICAL_SAMPLES
@@ -323,10 +336,18 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                 body.c.rollback()
                 return 'budget',info
 
-            quote_detail = dict(front=front,phase='first_use_quote')
+            quote_detail = dict(front=front,phase='first_use_quote',cold_quote_used=False)
             def compare_first_use(meter):
                 rows = first_use
                 meta = {}
+                if from_history and age is None:
+                    meter.spend(1, 'checkpoint_first_use_value')
+                    # This is an upper bound, not an inferred probability
+                    # or an exact net value. No history sample was read.
+                    meta = dict(reason='cold_seed_no_fee_gain',
+                                gross_first_use_upper=str(-U.ARCHIVE))
+                    quote_detail['first_use_evidence'] = meta
+                    return None, meta
                 if from_history:
                     meter.spend(sample_cap+1, 'checkpoint_use_history')
                     recent = tuple(r[0] for r in body.c.execute(
@@ -340,10 +361,12 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                     quote_detail['first_use_evidence'] = meta
                     if not rows:
                         return None, meta
-                meter.spend(front, 'checkpoint_first_use_cold_quote')
-                cold, _, _ = body.plan_use(dict(front=front), cut=True)
-                age = front-start if seed is not None and start > 0 else None
-                value = first_use_projection(rows,work,cold,age,U.LEASE,U.ARCHIVE,meter)
+                def cold_quote():
+                    meter.spend(front, 'checkpoint_first_use_cold_quote')
+                    cold, _, _ = body.plan_use(dict(front=front), cut=True)
+                    quote_detail['cold_quote_used'] = True
+                    return cold
+                value = first_use_projection(rows,work,cold_quote,age,U.LEASE,U.ARCHIVE,meter)
                 quote_detail['gross_first_use_value'] = str(value)
                 return value, meta
 
@@ -361,7 +384,7 @@ def regenerate(body, keep, cut, U, *, first_use=None):
                 info['first_use_evidence'] = forecast
             if value is None or value <= quote_fee:
                 if value is None:
-                    info['reason'] = 'no_completed_gap_support'
+                    info['reason'] = forecast.get('reason', 'no_completed_gap_support')
                 # A paid comparison that declines production still occurred.
                 body.c.commit()
                 body.material.mark_committed_burns()
