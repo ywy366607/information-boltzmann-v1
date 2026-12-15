@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe1b475d92d205444eb253c0c5ff07d95c5306d6
+          ref: cf9d1e53f98480d8b63db79c3ac7f13acadb19f2
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -41,7 +41,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "fe1b475d92d205444eb253c0c5ff07d95c5306d6"
+          test "$(git rev-parse HEAD)" = "cf9d1e53f98480d8b63db79c3ac7f13acadb19f2"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
           python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }}-${{ matrix.active_grant }} ${{ matrix.mode }} 512 ${{ matrix.intervention }} ${{ matrix.carrier }} ${{ matrix.active_grant }}
       - uses: actions/upload-artifact@v4
@@ -61,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe1b475d92d205444eb253c0c5ff07d95c5306d6
+          ref: cf9d1e53f98480d8b63db79c3ac7f13acadb19f2
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -79,7 +79,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Common proof/value and existing guard oracles
         run: |
-          test "$(git rev-parse HEAD)" = "fe1b475d92d205444eb253c0c5ff07d95c5306d6"
+          test "$(git rev-parse HEAD)" = "cf9d1e53f98480d8b63db79c3ac7f13acadb19f2"
           python -m pytest -q tests/test_lifecore_future_use.py -k 'native_single_birth_upper_against_full_terminal_oracle or native_direct_exposure_dominance or once_terminal_root or coverage_witness or incomparable_candidates or birth_proof_material or exact_and_envelope or paid_birth_zero' --junitxml=/tmp/proof-value.xml
       - name: Common checkpoint, receipt, empirical use and burn
         if: always()
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe1b475d92d205444eb253c0c5ff07d95c5306d6
+          ref: cf9d1e53f98480d8b63db79c3ac7f13acadb19f2
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -124,7 +124,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Entire inherited suite, without directed-test selection
         run: |
-          test "$(git rev-parse HEAD)" = "fe1b475d92d205444eb253c0c5ff07d95c5306d6"
+          test "$(git rev-parse HEAD)" = "cf9d1e53f98480d8b63db79c3ac7f13acadb19f2"
           python -m pytest -q tests/test_lifecore_${{ matrix.suite }}.py --junitxml=/tmp/inherited.xml
       - uses: actions/upload-artifact@v4
         if: always()
@@ -136,33 +136,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 0, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 0.25, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 0.25, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 0.5, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 0.5, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 0.75, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 0.75, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 38, lesion: thinning, density: 1, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 0, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 0.25, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 0.25, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 0.5, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 0.5, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 0.75, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 0.75, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: thinning, density: 1, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 0, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 0.25, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 0.25, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 0.5, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 0.5, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 0.75, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 0.75, seed: 29}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 68, lesion: thinning, density: 1, seed: 17}
-          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: overlap, density: 1, seed: 0}
-          - {grant: 2048, schedule: reverse, shared: 1, origin: all, steps: 53, lesion: overlap, density: 1, seed: 0}
-          - {grant: 4096, schedule: sequential, shared: 1, origin: all, steps: 53, lesion: overlap, density: 1, seed: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'all', steps: 53, lesion: overlap-older, density: 1, seed: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'all', steps: 53, lesion: overlap-all, density: 1, seed: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'use:35', steps: 53, lesion: overlap-publication, density: 1, seed: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'use:45', steps: 53, lesion: overlap-publication, density: 1, seed: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'all', steps: 68, lesion: overlap, density: 1, seed: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'all', steps: 68, lesion: overlap-all, density: 1, seed: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'use:55', steps: 68, lesion: overlap-publication, density: 1, seed: 0}
+          - {grant: 4096, schedule: sequential, shared: 1, origin: 'all', steps: 53, lesion: overlap-older, density: 1, seed: 0}
+          - {grant: 4096, schedule: sequential, shared: 1, origin: 'use:35', steps: 53, lesion: overlap-publication, density: 1, seed: 0}
+          - {grant: 2048, schedule: reverse, shared: 1, origin: 'use:35', steps: 53, lesion: overlap-publication, density: 1, seed: 0}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -173,7 +156,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fe1b475d92d205444eb253c0c5ff07d95c5306d6
+          ref: cf9d1e53f98480d8b63db79c3ac7f13acadb19f2
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -196,5 +179,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: criticality-probe-${{ matrix.grant }}-${{ matrix.schedule }}-${{ matrix.shared }}-${{ matrix.steps }}-${{ strategy.job-index }}
+          name: coexistence-causality-${{ matrix.grant }}-${{ matrix.schedule }}-${{ matrix.shared }}-${{ matrix.steps }}-${{ strategy.job-index }}
           path: /tmp/catalytic/result.json

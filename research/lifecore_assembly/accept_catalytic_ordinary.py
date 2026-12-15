@@ -11,7 +11,7 @@ from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam
 from scripts.witness.lifecore_kernel import checkpoint_material as cm
 
-PIN='fe1b475d92d205444eb253c0c5ff07d95c5306d6'
+PIN='cf9d1e53f98480d8b63db79c3ac7f13acadb19f2'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 grant=int(sys.argv[2]);schedule=sys.argv[3];shared=bool(int(sys.argv[4]))
@@ -21,7 +21,7 @@ B,Port,U,A=rt;P=U.P;P.torch.set_num_threads(1)
 origin=sys.argv[5] if len(sys.argv)>5 else 'use:30'
 steps=int(sys.argv[6]) if len(sys.argv)>6 else 38
 lesion=sys.argv[7] if len(sys.argv)>7 else 'credit'
-assert lesion in ('credit','publication','recovery','overlap','thinning')
+assert lesion in ('credit','publication','recovery','overlap','thinning','overlap-older','overlap-all','overlap-publication')
 density=float(sys.argv[8]) if len(sys.argv)>8 else 1.0
 seed=int(sys.argv[9]) if len(sys.argv)>9 else 0
 assert 0<=density<=1
@@ -52,13 +52,17 @@ for cut in (False,True):
     name='lesion' if cut else 'intact'
     accesses=[]; grants_trace=[]; births=[]; publication_access=[]; recovery_access=[]
     # No runtime policy change except the predeclared experimental switch.
-    B._overlap_checkpoint_leases=(lesion=='overlap' and not cut)
-    older_access=[]
+    B._overlap_checkpoint_leases=(lesion=='overlap' and not cut) or lesion.startswith('overlap-')
+    older_access=[]; older_offers=[]
     original_older=cm.older_inert_seed
     def traced_older(body,front,inert,current,rows,U0,meter):
         a=original_older(body,front,inert,current,rows,U0,meter)
         if a is not None:
-            older_access.append(dict(cut=front,start=a['front'],origin=a['origin'],receipt=a['receipt_seq']))
+            remove=cut and lesion in ('overlap-older','overlap-all') and (origin=='all' or a['origin']==origin)
+            event=dict(cut=front,start=a['front'],origin=a['origin'],receipt=a['receipt_seq'])
+            older_offers.append(dict(event,removed=remove))
+            if remove:return None
+            older_access.append(event)
         return a
     cm.older_inert_seed=traced_older
     def traced_grant(self,n):
@@ -85,7 +89,7 @@ for cut in (False,True):
     def condense(body,front,S,alpha,uid,work,start,parent,generation,tail,U0,**kw):
         # Cut only the optional publication, AFTER the real external
         # readout has been produced and the obligation settled.
-        if lesion=='publication' and uid==origin:
+        if lesion in ('publication','overlap-publication') and uid==origin:
             assert generation=='use'
             rr=body.c.execute("SELECT status,reply FROM obligation WHERE id=?",(uid,)).fetchone()
             assert rr['status']=='done' and rr['reply'] is not None
@@ -112,7 +116,7 @@ for cut in (False,True):
         a=cm.raw(self,U) if any(k[0]=='archive' for k in choices) else None
         if a and (origin=='all' or a['origin']==origin) and ('archive',a['front']) in choices:
             # Read-only instrumentation, not part of the online policy.
-            remove = cut and (lesion=='credit' or (lesion=='thinning' and
+            remove = cut and (lesion in ('credit','overlap-all') or (lesion=='thinning' and
                 int(hashlib.sha256(f'{seed}:{a["origin"]}:{front}'.encode()).hexdigest()[:16],16)/2**64>=density))
             accesses.append(dict(cut=front,parent_front=a['front'],origin=a['origin'],
                 wallet=int(self.state()[0]['wallet']),product=a['digest'],
@@ -163,7 +167,7 @@ for cut in (False,True):
         result['arms'][name]=dict(summary=summary,accesses=accesses,actual_consumptions=actual,
            builds=build_records,fees=dict(fees),contacts=contacts,duties=duties,losses=losses,
            wallet=wallet,grants=grants,credits=credits,grants_trace=grants_trace,births=births,
-           publication_access=publication_access,recovery_access=recovery_access,older_access=older_access)
+           publication_access=publication_access,recovery_access=recovery_access,older_access=older_access,older_offers=older_offers)
     finally:db.close()
     # Fixed separate capability challenge after the measured horizon, before
     # any further grant. Both arms receive the same request, not a forecast.
@@ -206,7 +210,7 @@ same_duties,duty_error=compare_duties()
 loss_error=(float(np.max(np.abs(np.array(a['losses'])-np.array(b['losses'])),initial=0))
             if len(a['losses'])==len(b['losses']) else None)
 delta=b['summary']['cost']-a['summary']['cost']
-access_key={'credit':'accesses','publication':'publication_access','recovery':'recovery_access','overlap':'accesses','thinning':'accesses'}[lesion]
+access_key={'credit':'accesses','publication':'publication_access','recovery':'recovery_access','overlap':'accesses','thinning':'accesses','overlap-older':'older_offers','overlap-all':'accesses','overlap-publication':'publication_access'}[lesion]
 aa,bb=a[access_key],b[access_key]
 first_same=bool(aa and bb and
     {k:v for k,v in aa[0].items() if k!='removed'}==
@@ -266,6 +270,7 @@ if challenge_a and challenge_b:
         and cb['before']<ca['info']['need']<=ca['before']
         and ca['grant_change']==cb['grant_change']==0)
 active_removals=sum(x['removed'] for x in bb)
+older_removals=sum(x['removed'] for x in b['older_offers'])
 # A selected older seed is not necessarily a paid successful build.
 old_consumed=[z for z in a['builds'] if z['route']=='archive' and
               any((x['cut'],x['start'])==(z['cut'],z['start']) for x in a['older_access'])]
@@ -274,9 +279,11 @@ if lesion=='overlap':
     first_same=bool(a['births'] and b['births'] and a['births'][0]==b['births'][0])
 elif lesion=='thinning':
     nonvacuous=bool(active_removals)
-elif lesion=='credit':
+elif lesion in ('credit','overlap-all'):
     nonvacuous=bool(a['actual_consumptions'] and active_removals and not b['actual_consumptions'])
-elif lesion=='publication':
+elif lesion=='overlap-older':
+    nonvacuous=bool(old_consumed and older_removals and not b['older_access'])
+elif lesion in ('publication','overlap-publication'):
     nonvacuous=bool(active_removals and origin in birth_intact and origin not in birth_lesion)
 else:
     # At least one actual child publication of the intact parent must
@@ -289,7 +296,9 @@ result['comparison']=dict(cost_intact=a['summary']['cost'],cost_lesion=b['summar
   savings=delta,first_eligible_cut_equal=first_same,actual_consumptions=len(a['actual_consumptions']),
   removed_candidates=len(b['accesses']),lesion_consumptions=len(b['actual_consumptions']),
   active_removals=active_removals,nonvacuous=nonvacuous,lesion=lesion,density=density,seed=seed,
-  old_paid_build_candidates=len(old_consumed),old_selected=len(a['older_access']),
+  old_paid_build_candidates=len(old_consumed),old_selected=len(a['older_access']),older_removals=older_removals,
+  old_selected_lesion=len(b['older_access']),
+  publication_count_intact=len(a['births']),publication_count_lesion=len(b['births']),
   peak_resident_payload_intact=max((z['resident_bytes'] for z in a['grants_trace']),default=0),
   peak_resident_payload_lesion=max((z['resident_bytes'] for z in b['grants_trace']),default=0),
   same_contacts=same_contacts,same_duties=same_duties,duty_error=duty_error,loss_error=loss_error,
@@ -314,4 +323,4 @@ print(json.dumps(result['comparison'],sort_keys=True),flush=True)
 for k,x in result['arms'].items():
     print(json.dumps(dict(arm=k,summary=x['summary'],accesses=x['accesses'],
                          actual_consumptions=x['actual_consumptions'],births=x['births'],
-                         publication_access=x['publication_access'],recovery_access=x['recovery_access'],older_access=x['older_access'])),flush=True)
+                         publication_access=x['publication_access'],recovery_access=x['recovery_access'],older_access=x['older_access'],older_offers=x['older_offers'])),flush=True)
