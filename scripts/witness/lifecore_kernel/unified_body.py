@@ -5,8 +5,8 @@ into ONE running body substrate where ALL historical and new contracts hold
 simultaneously:
 
 1. **Phase 4 + Phase 5 Confluence**:
-   - Real multi-round `U.LEASE` `duty_plan` (`Step.pull` + `Need.both`) compiled inside
-     `produce_metered_irreversible` (zero free `preview_cert`).
+   - The deterministic multi-round `U.LEASE` duty reserve is a direct
+     `Step.pull` result, not a persisted policy tree. Genuine choice remains metered.
    - Phase 4 `alt_state` continuation reuse (`first_common` + `prefix_digest` + guards),
      `postgate` shadow counterfactuals, and V20.6/9 4-mask joint variation (`Gamma_12` +
      `shapley_four_mask`) executed inside step-by-step `ComputeMeter`.
@@ -64,7 +64,6 @@ from .generative_closure import (
     PHYS_MAX_CONTINUATIONS,
     PREV_CLASSES,
     QUANT_SCALE,
-    RIGHT_DUTY_PLAN,
     RIGHT_POLICY_SCOPE,
     RIGHT_PREFIX_STATE,
     dyadic_anchor,
@@ -774,6 +773,7 @@ def condition_interface_belief_v6(
 
 def unified_body_type(root, *, share_joint_words=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
+    from . import checkpoint_material as checkpoint
     PaidProgram, U, A = base_body_type(root)
     T, P = A.T, U.P
 
@@ -853,9 +853,15 @@ def unified_body_type(root, *, share_joint_words=False):
 
         def __init__(self, path):
             self.db_path = path
-            super().__init__(path)
+            super().__init__(path, material_checkpoint=True)
             self.burn_journal = IrreversibleBurnJournal(path)
             self.material = UnifiedArtifactMaterial(self.c, self.burn_journal)
+            try:
+                checkpoint.migrate(self, U)
+            except BaseException:
+                self.burn_journal.close()
+                self.c.close()
+                raise
             self._current_commit_ctx = None
             self._future_admission = None
             self._reply = None
@@ -1055,8 +1061,6 @@ def unified_body_type(root, *, share_joint_words=False):
                 rights |= RIGHT_PREFIX_STATE
             if self._current_policies():
                 rights |= RIGHT_POLICY_SCOPE
-            if is_full and bool(self.continuations('duty_plan')):
-                rights |= RIGHT_DUTY_PLAN
             if arm in ('unified_full', 'fixed_belief_950') and any(self.certified_rules()):
                 rights |= RIGHT_REL_RULE
             if is_full and bool(self.continuations('interface_plan')):
@@ -1229,18 +1233,26 @@ def unified_body_type(root, *, share_joint_words=False):
                 self._use_state = S
             return S, J, legacy_work
 
-        def recover_alpha(self, start, front):
-            """Native `LC17` `recover_alpha`: directly uses certified scalar `(A, c_alpha)` rules!"""
+        def archive_row(self, cut):
+            return checkpoint.archive_row(self, cut, U)
+
+        def archive_info(self):
+            return checkpoint.archive_info(self, U)
+
+        def fulfill(self, uid, keep=0, crash=None, cut=False):
+            return checkpoint.fulfill(self, uid, keep, crash, cut, U)
+
+        def _recover_alpha_from(self, start, front, seed):
+            """Native LC17 recovery consumes the already-bound seed in either carrier."""
             _, carrier = self.config()
             if carrier == 'dense':
-                return super().recover_alpha(start, front)
+                return super()._recover_alpha_from(start, front, seed)
 
             state, alpha = np.zeros(U.SHAPE), np.zeros(U.JSHAPE)
             if start:
-                old = self.archive_row(front)
-                if old is None or old['front'] != start:
+                if seed is None or seed['front'] != start:
                     raise ValueError('lost checkpoint during transaction')
-                state, alpha = P.read(old['S'], U.SHAPE), P.read(old['J'], U.JSHAPE)
+                state, alpha = P.read(seed['S'], U.SHAPE), P.read(seed['J'], U.JSHAPE)
             rows = [row_data(x) for x in self.c.execute(
                 ROWS + 'ticket.rowid>? AND ticket.rowid<=? ORDER BY ticket.rowid', (start, front),
             )]
@@ -2882,7 +2894,7 @@ def unified_body_type(root, *, share_joint_words=False):
 
             return 1, b_iface
 
-        # --- Unified Phase 4 Multi-Round `duty_plan` Inside `produce_metered_irreversible` ---
+        # --- LC13 deterministic duty pull (no policy organization) ---
 
         def _byte_rent(self) -> int:
             arm, _ = self.config()
@@ -2912,8 +2924,8 @@ def unified_body_type(root, *, share_joint_words=False):
             round_base_cost: int, in_round_hold: int, has_policy: bool,
             src_pair: tuple[str, str],
         ):
-            # A conditional veto cannot discharge the cost of *all* future edits.
-            # Reserve across all directions, versions, beliefs and source histories.
+            # Historical tree oracle retained for regression only. The live
+            # reserve below is its exact single-action resource projection.
             def _multi_round_tail_menu(rounds_left: int, terminal_debit: int, r_cost: int):
                 if rounds_left <= 0:
                     return {
@@ -2922,13 +2934,11 @@ def unified_body_type(root, *, share_joint_words=False):
                         ]
                     }
 
-                def next_fn():
-                    return _multi_round_tail_menu(rounds_left - 1, terminal_debit, r_cost)
-
-                sub_tree, _ = solve_public_menu(next_fn(), ('protect_duty',))
-                sub_need = pull_tree(sub_tree, P.SAFE)
-                pulled_after_grant = max(P.SAFE, sub_need + r_cost - grant_obs)
-                eff_debit = max(0, pulled_after_grant - P.SAFE)
+                # Every recursive child is a single deterministic action:
+                # x_{k+1} = max(0, x_k + r_cost - grant_obs), x_0 = terminal_debit.
+                # The nonnegative terminal and constant increment imply its
+                # exact closed form; retain the original menu/guard/debit.
+                eff_debit = max(0, terminal_debit + rounds_left * (r_cost - grant_obs))
                 return {
                     'protect_duty': [
                         ['round', Fraction(1), Fraction(0), P.SAFE + eff_debit, eff_debit, None]
@@ -2977,15 +2987,10 @@ def unified_body_type(root, *, share_joint_words=False):
             if self.medium()[3].shape[1] == 2:
                 return Stock(0, P.SAFE + U.READOUT), dict(mode='resident_trace', hit=False)
 
-            arch = self.archive_row(cut)
-            has_arch = arch is not None
-            start = int(arch['front']) if has_arch else 0
-            work_settled = int(self.c.execute(
-                'SELECT COALESCE(SUM(2*events.n+1),0) FROM events '
-                'JOIN ticket ON events.ticket=ticket.id '
-                'WHERE ticket.rowid>? AND ticket.rowid<=?',
-                (start, cut),
-            ).fetchone()[0])
+            # Bind the actual derivative readout contract, including policy='cut'.
+            # Do not give the duty a discount from an archive it cannot use.
+            work_settled, start, _ = self.plan_use(dict(front=cut))
+            has_arch = start > 0
             max_req_n = int(self.c.execute('SELECT COALESCE(MAX(n), 8) FROM events').fetchone()[0] or 8)
             one_ticket_work = 2 * max_req_n + 1
 
@@ -3016,130 +3021,30 @@ def unified_body_type(root, *, share_joint_words=False):
             in_round_hold = int(P.reserve(max_req_n) * 2)
             round_base_cost = n_sources * per_ticket_cost
 
-            work_bucket = int(math.ceil(work_settled / one_ticket_work) * one_ticket_work) if work_settled > 0 else 0
-            has_pol = bool(self._current_policies())
-            rights_now = self.active_rights(cut)
-            req_rights = (RIGHT_PREFIX_STATE if has_arch else 0) | (RIGHT_POLICY_SCOPE if has_pol else 0)
-
-            src_pair = self.source_alphabet()[:2]
-            ev_ver = (
-                f'duty:v7:{int(has_arch)}:{int(has_pol)}:{work_bucket}:{rem_tickets}:'
-                f'{future_grants}:{grant_obs}:{per_ticket_cost}'
-            )
-            exact_need_bound = P.SAFE + 2 * (work_settled + rem_tickets * one_ticket_work) + U.READOUT + U.ARCHIVE + P.EDIT
-            if not allow_charge:
-                # Look up cached duty_plan in Material WITHOUT calling solve_public_menu free of charge!
-                if arm == 'unified_full':
-                    ctx = {
-                        'role': 'duty_plan', 'archive_ready': bool(has_arch), 'policy_ready': bool(has_pol),
-                        'work_bucket': int(work_bucket), 'rem_tickets': int(rem_tickets), 'belief': int(belief_b),
-                    }
-                    art = self.material.consume_artifacts(
-                        'duty_plan', UNIFIED_BODY_MODEL, ctx, Stock(rights_now, int(self.state()[0]['wallet'])),
-                        expected_evidence_version=ev_ver,
-                    )
-                    if art['valid']:
-                        return Stock(0, int(art['valid'][0][0].cash)), dict(mode='duty_plan_hit', need=int(art['valid'][0][0].cash), hit=True)
-                return Stock(0, exact_need_bound), dict(mode='direct_bound', need=exact_need_bound, hit=False)
-
-            menu_fn = self._duty_menu_builder(
-                work_bucket, one_ticket_work, rem_tickets, future_grants,
-                horizon_work, grant_obs, round_base_cost, in_round_hold, has_pol, src_pair,
-            )
-
-            if arm == 'unified_full' and t is not None and self.c.in_transaction:
-                ctx = {
-                    'role': 'duty_plan', 'archive_ready': bool(has_arch), 'policy_ready': bool(has_pol),
-                    'work_bucket': int(work_bucket), 'rem_tickets': int(rem_tickets), 'belief': int(belief_b),
-                }
-                wallet_now = int(self.state()[0]['wallet'])
-                art = self.material.consume_artifacts(
-                    'duty_plan', UNIFIED_BODY_MODEL, ctx, Stock(rights_now, wallet_now),
-                    expected_evidence_version=ev_ver,
-                )
-                if art['valid']:
-                    org_hit = art['valid'][0][0]
-
-                    def _emit_replay(meter: ComputeMeter):
-                        meter.spend(4, 'duty_plan_replay_instantiate')
-                        inst = instantiate_shape(org_hit.payload['shape'], menu_fn(belief_b))
-                        if inst is None:
-                            return None
-                        need_cash = pull_tree(inst, P.SAFE)
-                        assert need_cash == int(org_hit.cash)
-                        upd_payload = dict(org_hit.payload, hits=org_hit.payload.get('hits', 0) + 1)
-                        self.material.publish(Organization(
-                            'continuation', org_hit.key, UNIFIED_BODY_MODEL, org_hit.domain,
-                            org_hit.rights, org_hit.cash, upd_payload, org_hit.origin, cut,
-                        ))
-                        return need_cash
-
-                    ok_rep, rep_cash, _, _ = self.material.produce_metered_irreversible(
-                        'replay_duty_plan', 'plan-replay', req_rights, RIGHT_DUTY_PLAN,
-                        rights_now, wallet_now, Stock(0, int(org_hit.cash)),
-                        1, WORK_UNITS_PER_CASH,
-                        lambda k, f, d: self.charge(k, f, d), _emit_replay,
-                        detail=dict(ticket=t, key=org_hit.key, belief=belief_b),
-                    )
-                    if ok_rep and rep_cash is not None:
-                        return Stock(0, int(rep_cash)), dict(mode='duty_plan_hit', need=int(rep_cash), hit=True)
-
-            wallet_now = int(self.state()[0]['wallet'])
-            consumes_pol = []
-            if has_pol:
-                for po in self._current_policies():
-                    consumes_pol.append(dict(role='edit_policy', key=po.key, digest=digest(po.content())))
-
-            def _emit_duty(meter: ComputeMeter):
-                cert = certify_public_tree_metered(
-                    menu_fn, ('protect_duty',), belief_b, P.SAFE, ev_ver, ev_ver,
-                    meter=meter, extra_anchor=(arm == 'unified_full'),
-                )
-                need_cash = int(cert['need'])
-                if arm == 'unified_full':
-                    for old_o in self.continuations('duty_plan'):
-                        old_c = old_o.payload.get('cert')
-                        if old_o.domain.get('work_bucket', {}).get('eq') != int(work_bucket):
-                            self.material.release('continuation', old_o.key)
-                        elif old_c is not None:
-                            cand_c, did_m = merge_value_safe_region(cert, old_c)
-                            if did_m or (cand_c['menu_sig'] == old_c.get('menu_sig') and cand_c['lo'] == old_c['lo'] and cand_c['hi'] == old_c['hi']):
-                                self.material.release('continuation', old_o.key)
-                                cert = cand_c
-                    key = f'duty:{int(has_arch)}:{int(has_pol)}:{work_bucket}:{rem_tickets}:{cert["lo"]}:{cert["hi"]}'
-                    dom = {
-                        'role': {'eq': 'duty_plan'}, 'archive_ready': {'eq': bool(has_arch)},
-                        'policy_ready': {'eq': bool(has_pol)}, 'work_bucket': {'eq': int(work_bucket)},
-                        'rem_tickets': {'eq': int(rem_tickets)},
-                        'belief': {'interval': [int(cert['lo']), int(cert['hi'])]},
-                    }
-                    org = Organization(
-                        'continuation', key, UNIFIED_BODY_MODEL, dom,
-                        req_rights, need_cash,
-                        dict(role='duty_plan', makes=RIGHT_DUTY_PLAN, shape=cert['shape'], cert=cert, hits=0, consumes=consumes_pol),
-                        str(t), cut,
-                    )
-                    self.material.publish(org)
-                return need_cash
-
-            ok, need_res, _meter, _fee = self.material.produce_metered_irreversible(
-                'certify_duty_plan', 'plan-cert', req_rights, RIGHT_DUTY_PLAN,
-                rights_now, wallet_now, Stock(0, exact_need_bound),
-                2, WORK_UNITS_PER_CASH,
-                lambda k, f, d: self.charge(k, f, d), _emit_duty,
-                detail=dict(ticket=t, belief=belief_b),
-            )
-            final_need = int(need_res) if (ok and need_res is not None) else exact_need_bound
-            return Stock(0, final_need), dict(mode='duty_plan_metered' if ok else 'duty_unfunded_bound', need=final_need, hit=False)
+            # This exact resource projection has no action choice or posterior
+            # dependence. It is not a free planning oracle. Both callers use
+            # the same rule, even without funds for the former certificate.
+            # Preserve the fully solved MODEL floor; no CAP clamp on its result.
+            work_bucket = ((work_settled + one_ticket_work - 1) // one_ticket_work) * one_ticket_work
+            terminal_debit = min(P.CAP - P.SAFE, 2 * horizon_work + U.READOUT + U.ARCHIVE + in_round_hold)
+            future_debit = max(0, terminal_debit + max(0, future_grants) * (max(0, round_base_cost) - grant_obs))
+            current_guard = P.SAFE + 2 * (work_bucket + rem_tickets * one_ticket_work) + U.READOUT + U.ARCHIVE + max(1, rem_tickets) * P.EDIT
+            tail = Step('duty_tail', 0, Phase(P.SAFE + future_debit, future_debit), 0, lambda: None).pull(Stock(0, P.SAFE))
+            need_cash = Step('protect_duty', 0, Phase(current_guard, 0), 0, lambda: None).pull(tail).cash
+            return Stock(0, need_cash), dict(mode='duty_direct_pull', need=need_cash, hit=False)
 
         def enough(self, fee, cut=None):
             v_cut = int(cut if cut is not None else self.state()[0]['version'])
-            b_now = self.causal_source_belief()
-            tail, _ = self.resolve_duty_tail_stock_metered(None, v_cut, b_now, allow_charge=False)
+            tail, _ = self.resolve_duty_tail_stock_metered(None, v_cut, 0, allow_charge=False)
             req = Step('check', 0, Phase(int(fee), int(fee)), 0, lambda: None).pull(tail)
-            return Stock(self.active_rights(v_cut), int(self.state()[0]['wallet'])).covers(req)
+            return Stock(0, int(self.state()[0]['wallet'])).covers(req)
 
         def _prune_uneconomical_continuations(self, cut: int):
+            # Old duty certificates are no longer executable dependencies.
+            # Retire them in the existing normal-settlement transaction, not
+            # by deleting historical leases, receipts or in-flight future work.
+            for o in self.continuations('duty_plan'):
+                self.material.release('continuation', o.key)
             for o in self.continuations('alt_state'):
                 front = int(o.payload['front'])
                 v_edit = int(o.payload['edit'])

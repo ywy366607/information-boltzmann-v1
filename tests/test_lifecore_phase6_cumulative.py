@@ -392,11 +392,13 @@ def test_single_unified_body_passes_phase4_and_phase5_and_lc22_fair_nll(runtime,
 @pytest.mark.parametrize('carrier', ['factored', 'dense'])
 @pytest.mark.parametrize('schedule', ['sequential', 'reverse'])
 @pytest.mark.parametrize('policy', ['checkpoint', 'retain'])
-def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, schedule, policy):
-    """Native acceptance for the narrow quote change, not full seed binding."""
+def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, schedule, policy, monkeypatch):
+    """Native candidate: one bound seed, same quote and readout, no archive table."""
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
     root, Body, Port, U, _A = runtime
     P = U.P
-    b, port = Body(tmp_path/'body'), Port(tmp_path/'port')
+    bp = tmp_path/'body'
+    b, port = Body(bp), Port(tmp_path/'port')
     try:
         b.init('unified_full', carrier, wallet=P.CAP, policy=policy)
         sources = {
@@ -417,57 +419,213 @@ def test_certified_checkpoint_quote_single_read(runtime, tmp_path, carrier, sche
             else:
                 for s in sources:
                     assert b.commit(port, issue(s))
-        def legacy(req, cut=False):
-            return U.Use.plan_use(b, req, cut=cut or b.archive_row(req['front']) is None)
-        def measured(fn, req, cut):
-            statements = []
-            b.c.set_trace_callback(statements.append)
-            try:
-                result = fn(req, cut)
-            finally:
-                b.c.set_trace_callback(None)
-            n = sum(s.strip().lower().startswith('select * from archive') for s in statements)
-            return result, n
-        def pair(front, cut=False):
-            req = dict(front=front)
-            a, n = measured(legacy, req, cut)
-            z, m = measured(b.plan_use, req, cut)
-            assert a == z
-            assert n == m + 1
-            return z
+        def absent():
+            assert not b.c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='archive'").fetchone()
+        absent()
         for i in range(3):
             settle()
             front = b.state()[0]['version']
-            pair(front)
-            pair(front, True)
             uid = f'quote:{i}'
             assert b.submit(uid, 'contract') == 'pending'
-            assert b.fulfill(uid)[0] == 'done'
-        front = b.state()[0]['version']
-        for f in range(front+U.LEASE+3):
-            for cut in (False, True):
-                pair(f, cut)
+            raw = cm.raw(b, U)
+            for f in range(front+U.LEASE+3):
+                for cut in (False, True):
+                    want_start, want_origin = 0, None
+                    if policy == 'checkpoint' and raw is not None and not cut and 0 <= f-raw['front'] <= U.LEASE:
+                        want_start, want_origin = raw['front'], raw['origin']
+                    work = 0 if policy == 'retain' else b.c.execute(
+                        'SELECT COALESCE(SUM(2*events.n+1),0) FROM events JOIN ticket ON events.ticket=ticket.id WHERE ticket.rowid>? AND ticket.rowid<=?',
+                        (want_start, f)).fetchone()[0]
+                    assert b.plan_use(dict(front=f), cut) == (work, want_start, want_origin)
+            calls = []
+            original = b.archive_row
+            def count(cut):
+                calls.append(cut)
+                return original(cut)
+            with monkeypatch.context() as mp:
+                mp.setattr(b, 'archive_row', count)
+                result = b.fulfill(uid)
+                assert result[0] == 'done' and calls == [front]
+                assert b.fulfill(uid) == result and calls == [front]
+            absent()
+            b.close()
+            b = Body(bp)
+            absent()
         if policy == 'checkpoint':
-            assert pair(front)[1] == front
-            old = b.c.execute('SELECT * FROM archive').fetchone()
-            assert old is not None
-            # Valid bytes without valid historical provenance must not be reused.
-            b.c.execute("UPDATE archive SET origin='unbound-origin'")
-            assert pair(front)[1] == 0
-            b.c.execute('UPDATE archive SET origin=?', (old['origin'],))
-            raw = bytearray(old['S'])
-            raw[0] ^= 1
-            b.c.execute('UPDATE archive SET S=?, digest=?',
-                        (bytes(raw), P.sha(bytes(raw)+old['J'])))
-            assert pair(front)[1] == 0
-            b.c.execute('UPDATE archive SET S=?, digest=?', (old['S'], old['digest']))
-            b.c.execute('UPDATE obligation SET version=0 WHERE id=?', (old['origin'],))
-            assert pair(front)[1] == 0
-            b.c.execute('UPDATE obligation SET version=? WHERE id=?',
-                        (old['front'], old['origin']))
-            assert pair(front)[1] == front
+            raw = cm.raw(b, U)
+            assert raw is not None
+            # Emulate the exact previous physical storage on this real DB,
+            # then prove atomic migration retains the bytes and origin.
+            b.c.execute('BEGIN IMMEDIATE')
+            b.c.execute('CREATE TABLE archive(id INTEGER PRIMARY KEY CHECK(id=1),front INTEGER,S BLOB,J BLOB,digest TEXT,origin TEXT)')
+            b.c.execute('INSERT INTO archive VALUES(1,?,?,?,?,?)',
+                (raw['front'],raw['S'],raw['J'],raw['digest'],raw['origin']))
+            b.material.release(cm.KIND,cm.KEY)
+            b.c.commit()
+            wallet = b.state()[0]['wallet']
+            b.close()
+            b = Body(bp)
+            absent()
+            restored = cm.raw(b,U)
+            assert all(restored[k] == raw[k] for k in ('front','S','J','digest','origin'))
+            assert b.state()[0]['wallet'] == wallet
+            b.c.execute("UPDATE obligation SET version=0 WHERE id=?", (raw['origin'],))
+            assert b.archive_row(raw['front']) is None
+            b.c.execute("UPDATE obligation SET version=? WHERE id=?", (raw['front'],raw['origin']))
+            assert b.archive_row(raw['front']) is not None
         else:
-            assert pair(front) == (0, 0, None)
+            assert cm.raw(b,U) is None
     finally:
         b.close()
         port.c.close()
+
+
+def test_single_action_duty_tail_closed_form(runtime):
+    """Exact old menu signature, tree, value, and protected stock, not a new policy."""
+    from fractions import Fraction
+    from itertools import product
+    from scripts.witness.lifecore_kernel.generative_closure import (
+        BELIEF_SCALE, pull_tree, solve_public_menu,
+    )
+    from scripts.witness.lifecore_kernel.metered_material import (
+        certify_public_tree_metered,
+    )
+    from scripts.witness.v_gob.production import Step
+    from scripts.witness.v_gob.requirements import Phase
+    _, Body, _, U, _ = runtime
+    P = U.P
+    # An independent step-by-step recurrence, not the new closed form.
+    def old_builder(args):
+        work, max_work, rem, rounds, horizon, grant, cost, hold, _, sources = args
+        terminal = min(P.CAP - P.SAFE, 2*horizon + U.READOUT + U.ARCHIVE + hold)
+        current = P.SAFE + 2*(work+rem*max_work) + U.READOUT + U.ARCHIVE + max(1,rem)*P.EDIT
+        def tail():
+            x = terminal
+            for _ in range(max(0, rounds)):
+                need = Step('protect_duty',0,Phase(P.SAFE+x,x),0,lambda:None).pull(Stock(0,P.SAFE)).cash
+                x = max(0, need + max(0,cost) - grant - P.SAFE)
+            return {'protect_duty': [[
+                'round' if rounds > 0 else 'fulfill', Fraction(1),
+                Fraction(0 if rounds > 0 else 1), P.SAFE+x, x, None,
+            ]]}
+        def menu(b):
+            return {'protect_duty': [
+                [src, prob, Fraction(1), current, 0, tail]
+                for src, prob in zip(sources, (Fraction(b,BELIEF_SCALE),Fraction(BELIEF_SCALE-b,BELIEF_SCALE)))
+                if prob
+            ]}
+        return menu
+
+    for rounds, grant, cost, b in product((0,1,2,16,32), (0,128,4096), (0,128,4096), (0,1,500,999,1000)):
+        args = (34,17,2,rounds,612,grant,cost,38,False,('contract','history'))
+        old = old_builder(args)
+        new = Body._duty_menu_builder(None,*args)
+        meter_old, meter_new = ComputeMeter(100), ComputeMeter(100)
+        a = certify_public_tree_metered(old,('protect_duty',),b,P.SAFE,'same','same',meter=meter_old)
+        z = certify_public_tree_metered(new,('protect_duty',),b,P.SAFE,'same','same',meter=meter_new)
+        assert a == z
+        assert meter_old.spent == meter_new.spent and meter_old.by_op == meter_new.by_op
+        t0, v0 = solve_public_menu(old(b),('protect_duty',))
+        t1, v1 = solve_public_menu(new(b),('protect_duty',))
+        assert (t0,v0,pull_tree(t0,P.SAFE)) == (t1,v1,pull_tree(t1,P.SAFE))
+
+
+@pytest.mark.parametrize('policy', ['checkpoint', 'retain'])
+def test_direct_duty_pull_has_no_durable_plan(runtime, tmp_path, policy, monkeypatch):
+    """Same factory and paid readout, exact reserve projection, no new plan organ."""
+    import math
+    from scripts.witness.lifecore_kernel.generative_closure import pull_tree, solve_public_menu
+    from scripts.witness.lifecore_kernel import unified_body as ub
+    root, Body, Port, U, _A = runtime
+    P = U.P
+    b, port = Body(tmp_path/'body'), Port(tmp_path/'port')
+    try:
+        b.init('unified_full', 'factored', wallet=P.CAP, policy=policy)
+        for source, f in [('contract', 'research/v219_closure/FINAL_CONTRACT.zh.md'),
+                          ('history', 'research/v2128_live_economy/README.zh.md')]:
+            port.register(source, root/f)
+        def settle():
+            b.grant(P.CAP)
+            for source in ('contract', 'history'):
+                ticket = b.issue(source, 8)
+                b.dispatch(port, ticket)
+                assert b.commit(port, ticket)
+        settle()
+        assert b.submit('duty:seed', 'contract') == 'pending'
+        req = b.c.execute("SELECT * FROM obligation WHERE id='duty:seed'").fetchone()
+        work, _, _ = b.plan_use(req)
+        assert b.resolve_duty_tail_stock_metered(None, req['front'], 500)[0].cash == P.SAFE + 2*work + U.READOUT + U.ARCHIVE
+        assert b.fulfill('duty:seed')[0] == 'done'
+        settle()
+        front = b.state()[0]['version']
+        work, start, _ = b.plan_use(dict(front=front))
+        # 'cut' is a per-quote intervention, NOT an allowed UnifiedBody
+        # initialization policy. Preserve the real interface and its boundary.
+        cut_work, cut_start, cut_origin = b.plan_use(dict(front=front), cut=True)
+        assert (cut_start, cut_origin) == (0, None)
+        if policy == 'checkpoint':
+            assert cut_work >= work
+        else:
+            assert cut_work == work == 0
+        if policy == 'retain':
+            expected = P.SAFE + U.READOUT
+        else:
+            assert (start > 0) == (policy == 'checkpoint')
+            # This real sealed cut follows exactly two settlements since grant.
+            # The current menu has rem_tickets=0, two observed sources.
+            n = b.c.execute('SELECT MAX(n) FROM events').fetchone()[0]
+            one = 2*n+1
+            gap = front-start
+            if start:
+                horizon, future = start+U.LEASE+2, max(0,(U.LEASE-gap)//2)
+            else:
+                horizon = max(gap,U.LEASE//2)
+                future = max(0,(horizon-gap)//2)
+            g,c = b._observed_grant_and_ticket_cost(n)
+            menu = b._duty_menu_builder(math.ceil(work/one)*one,one,0,future,horizon*one,
+                g,2*c,2*P.reserve(n),False,('contract','history'))
+            tree,_ = solve_public_menu(menu(500),('protect_duty',))
+            expected = pull_tree(tree,P.SAFE)
+        def forbidden(*a, **kw):
+            raise AssertionError('deterministic reserve invoked a planner')
+        before = b.c.total_changes
+        wallet = b.state()[0]['wallet']
+        burn_count = b.burn_journal.c.execute('SELECT COUNT(*) FROM compute_burn').fetchone()[0]
+        with monkeypatch.context() as mp:
+            mp.setattr(ub, 'certify_public_tree_metered', forbidden)
+            mp.setattr(b, '_duty_menu_builder', forbidden)
+            for allow in (False, True):
+                for belief in (0,500,1000):
+                    stock, info = b.resolve_duty_tail_stock_metered(None,front,belief,allow_charge=allow)
+                    assert stock.cash == expected and not info['hit']
+            # At the actual same entrance, a unit beyond the reserve is refused.
+            assert b.enough(wallet-expected) if wallet >= expected else not b.enough(0)
+            assert not b.enough(max(0,wallet-expected)+1)
+        assert b.c.total_changes == before and b.state()[0]['wallet'] == wallet
+        assert b.burn_journal.c.execute('SELECT COUNT(*) FROM compute_burn').fetchone()[0] == burn_count
+        assert not b.continuations('duty_plan')
+        # Legacy derived plans retire in the existing transaction. Other
+        # organizations, paid readout and immutable history are not reinitialized.
+        b.c.execute('BEGIN IMMEDIATE')
+        legacy = Organization('continuation','duty:legacy',UNIFIED_BODY_MODEL,
+            {'role':{'eq':'duty_plan'}},0,expected,dict(role='duty_plan'), 'old',front)
+        b.material.publish(legacy)
+        assert b.continuations('duty_plan')
+        b._prune_uneconomical_continuations(front)
+        assert not b.continuations('duty_plan')
+        b.c.commit()
+        assert b.state()[0]['wallet'] == wallet
+        assert not b.c.execute("SELECT 1 FROM lease WHERE kind IN ('plan-cert','plan-replay')").fetchone()
+    finally:
+        b.close()
+        port.c.close()
+
+
+def test_direct_duty_pull_rejects_unsupported_cut_configuration(runtime, tmp_path):
+    _, Body, _, _, _ = runtime
+    b = Body(tmp_path/'body')
+    try:
+        with pytest.raises(ValueError, match='unsupported unified config'):
+            b.init('unified_full', 'factored', policy='cut')
+    finally:
+        b.close()

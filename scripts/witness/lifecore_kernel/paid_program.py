@@ -157,8 +157,12 @@ def body_type(root):
         mark = online.Online.mark
         enough = online.Online.enough
 
-        def __init__(self, path):
-            super().__init__(path)
+        def __init__(self, path, *, material_checkpoint=False):
+            if material_checkpoint:
+                from .checkpoint_material import init_use_schema
+                init_use_schema(self, path, U)
+            else:
+                super().__init__(path)
             self.c.executescript("""
                 CREATE TABLE IF NOT EXISTS continuation(id INTEGER PRIMARY KEY CHECK(id=1),
                     arm TEXT, carrier TEXT);
@@ -192,26 +196,32 @@ def body_type(root):
             digest = self.c.execute('SELECT digest FROM events WHERE version=?', (version,)).fetchone()
             return digest is not None and digest[0] == P.sha(data)
 
-        def plan_use(self, req, cut=False):
+        def _bind_use(self, req, cut=False):
             # Consume the certified row directly. The old parent call selected the
             # same row again and repeated its lease check after certification.
             x = None if cut else self.archive_row(req['front'])
             _, _, _, Q = self.medium()
-            start, origin = 0, None
+            start, origin, seed = 0, None, None
             if Q.shape[1] == 1 and x is not None and self.policy() != 'cut':
-                start, origin = x['front'], x['origin']
+                start, origin, seed = x['front'], x['origin'], x
             work = 0 if Q.shape[1] == 2 else self.c.execute(
                 'SELECT COALESCE(SUM(2*events.n+1),0) FROM events JOIN ticket ON events.ticket=ticket.id WHERE ticket.rowid>? AND ticket.rowid<=?',
                 (start, req['front'])).fetchone()[0]
-            return int(work), start, origin
+            return int(work), start, origin, seed
+
+        def plan_use(self, req, cut=False):
+            return self._bind_use(req, cut)[:3]
 
         def recover_alpha(self, start, front):
+            seed = self.archive_row(front) if start else None
+            return self._recover_alpha_from(start, front, seed)
+
+        def _recover_alpha_from(self, start, front, seed):
             state, alpha = np.zeros(U.SHAPE), np.zeros(U.JSHAPE)
             if start:
-                old = self.archive_row(front)
-                if old is None or old['front'] != start:
+                if seed is None or seed['front'] != start:
                     raise ValueError('lost checkpoint during transaction')
-                state, alpha = P.read(old['S'], U.SHAPE), P.read(old['J'], U.JSHAPE)
+                state, alpha = P.read(seed['S'], U.SHAPE), P.read(seed['J'], U.JSHAPE)
             rows = [row_data(x) for x in self.c.execute(
                 ROWS+'ticket.rowid>? AND ticket.rowid<=? ORDER BY ticket.rowid', (start,front))]
             theta = [np.array(json.loads(x['frozen']['theta'])) for x in rows]
