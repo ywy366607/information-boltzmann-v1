@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ed09cfc9dec2b07f3ee5c05747f44633167f1f83
+          ref: 401b0dc3d936735980d1beed42f3b2a6cb06b2e5
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -41,7 +41,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Native continuation of Phase4 into existing future use
         run: |
-          test "$(git rev-parse HEAD)" = "ed09cfc9dec2b07f3ee5c05747f44633167f1f83"
+          test "$(git rev-parse HEAD)" = "401b0dc3d936735980d1beed42f3b2a6cb06b2e5"
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_mixed_native_continuation.py" > /tmp/accept_mixed_native_continuation.py
           python /tmp/accept_mixed_native_continuation.py /tmp/mixed-${{ matrix.mode }}-${{ matrix.intervention }}-${{ matrix.carrier }}-${{ matrix.active_grant }} ${{ matrix.mode }} 512 ${{ matrix.intervention }} ${{ matrix.carrier }} ${{ matrix.active_grant }}
       - uses: actions/upload-artifact@v4
@@ -61,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ed09cfc9dec2b07f3ee5c05747f44633167f1f83
+          ref: 401b0dc3d936735980d1beed42f3b2a6cb06b2e5
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -79,7 +79,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Common proof/value and existing guard oracles
         run: |
-          test "$(git rev-parse HEAD)" = "ed09cfc9dec2b07f3ee5c05747f44633167f1f83"
+          test "$(git rev-parse HEAD)" = "401b0dc3d936735980d1beed42f3b2a6cb06b2e5"
           python -m pytest -q tests/test_lifecore_future_use.py -k 'native_single_birth_upper_against_full_terminal_oracle or native_direct_exposure_dominance or once_terminal_root or coverage_witness or incomparable_candidates or birth_proof_material or exact_and_envelope or paid_birth_zero' --junitxml=/tmp/proof-value.xml
       - name: Common checkpoint, receipt, empirical use and burn
         if: always()
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ed09cfc9dec2b07f3ee5c05747f44633167f1f83
+          ref: 401b0dc3d936735980d1beed42f3b2a6cb06b2e5
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -124,7 +124,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Entire inherited suite, without directed-test selection
         run: |
-          test "$(git rev-parse HEAD)" = "ed09cfc9dec2b07f3ee5c05747f44633167f1f83"
+          test "$(git rev-parse HEAD)" = "401b0dc3d936735980d1beed42f3b2a6cb06b2e5"
           python -m pytest -q tests/test_lifecore_${{ matrix.suite }}.py --junitxml=/tmp/inherited.xml
       - uses: actions/upload-artifact@v4
         if: always()
@@ -136,11 +136,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {grant: 2048, schedule: reverse, shared: 0}
-          - {grant: 4096, schedule: reverse, shared: 0}
-          - {grant: 2048, schedule: reverse, shared: 1}
-          - {grant: 4096, schedule: reverse, shared: 1}
-          - {grant: 4096, schedule: sequential, shared: 0}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: all, steps: 53}
+          - {grant: 2048, schedule: reverse, shared: 1, origin: all, steps: 53}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'use:35', steps: 53}
+          - {grant: 4096, schedule: reverse, shared: 1, origin: 'use:30', steps: 53}
+          - {grant: 4096, schedule: sequential, shared: 1, origin: all, steps: 53}
+          - {grant: 1024, schedule: reverse, shared: 1, origin: all, steps: 38}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -151,7 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ed09cfc9dec2b07f3ee5c05747f44633167f1f83
+          ref: 401b0dc3d936735980d1beed42f3b2a6cb06b2e5
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -170,9 +171,9 @@ jobs:
       - name: Actual single-origin cut across original ordinary life
         run: |
           git show "$GITHUB_SHA:research/lifecore_assembly/accept_catalytic_ordinary.py" > /tmp/accept_catalytic_ordinary.py
-          python /tmp/accept_catalytic_ordinary.py /tmp/catalytic ${{ matrix.grant }} ${{ matrix.schedule }} ${{ matrix.shared }}
+          python /tmp/accept_catalytic_ordinary.py /tmp/catalytic ${{ matrix.grant }} ${{ matrix.schedule }} ${{ matrix.shared }} '${{ matrix.origin }}' ${{ matrix.steps }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: active-catalytic-edge-${{ matrix.grant }}-${{ matrix.schedule }}-${{ matrix.shared }}
+          name: multigeneration-edge-${{ matrix.grant }}-${{ matrix.schedule }}-${{ matrix.shared }}-${{ matrix.steps }}-${{ strategy.job-index }}
           path: /tmp/catalytic/result.json

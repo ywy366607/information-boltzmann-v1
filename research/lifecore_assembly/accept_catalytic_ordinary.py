@@ -11,15 +11,26 @@ from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam
 from scripts.witness.lifecore_kernel import checkpoint_material as cm
 
-PIN='ed09cfc9dec2b07f3ee5c05747f44633167f1f83'
+PIN='401b0dc3d936735980d1beed42f3b2a6cb06b2e5'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 grant=int(sys.argv[2]);schedule=sys.argv[3];shared=bool(int(sys.argv[4]))
 root,hashes=unpack(out/'pinned')
 rt=unified_body_type(root,share_joint_words=shared)
 B,Port,U,A=rt;P=U.P;P.torch.set_num_threads(1)
-origin='use:30'
+origin=sys.argv[5] if len(sys.argv)>5 else 'use:30'
+steps=int(sys.argv[6]) if len(sys.argv)>6 else 38
+import witness_use as W
+original_demands=dict(W.DEMANDS)
+# Explicit experimental extension, fixed before either arm runs. The
+# runtime never receives the future table; the external exam submits duties.
+if steps>38:
+    sources=[original_demands[k] for k in sorted(original_demands)[-2:]]
+    W.DEMANDS={**original_demands, **{i:sources[j%len(sources)]
+              for j,i in enumerate(range(40,steps+1,5))}}
 original=B.starts
+original_grant=B.grant
+original_fulfill=B.fulfill
 def dig(x):
     return hashlib.sha256(json.dumps(x,sort_keys=True,default=str).encode()).hexdigest()
 def normalized(v):
@@ -29,16 +40,37 @@ def normalized(v):
     return v
 def save(result):
     (out/'result.json').write_text(json.dumps(result,indent=2,default=str))
-result=dict(pin=PIN,grant=grant,schedule=schedule,shared=shared,origin=origin,arms={})
+result=dict(pin=PIN,grant=grant,schedule=schedule,shared=shared,origin=origin,steps=steps,external_demands=W.DEMANDS,arms={})
 for cut in (False,True):
     name='lesion' if cut else 'intact'
-    accesses=[]
+    accesses=[]; grants_trace=[]; births=[]
+    def traced_grant(self,n):
+        before=int(self.state()[0]['wallet'])
+        front=int(self.state()[0]['version'])
+        g0=int(self.c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0])
+        answer=original_grant(self,n)
+        g1=int(self.c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0])
+        grants_trace.append(dict(front=front,offered=n,accepted=g1-g0,before=before,
+                                 after=int(self.state()[0]['wallet'])))
+        return answer
+    def traced_fulfill(self,uid,*args,**kwargs):
+        prior=cm.raw(self,U)
+        before=int(self.state()[0]['wallet'])
+        reply=original_fulfill(self,uid,*args,**kwargs)
+        child=cm.raw(self,U)
+        if child and (prior is None or child['receipt_seq']!=prior['receipt_seq']):
+            rec=json.loads(self.c.execute("SELECT detail FROM lease WHERE seq=?",
+                                         (child['receipt_seq'],)).fetchone()[0])
+            births.append(dict(id=uid,front=child['front'],receipt=child['receipt_seq'],
+                digest=child['digest'],parent=rec.get('parent_product'),work=rec['work'],
+                before=before,after=int(self.state()[0]['wallet'])))
+        return reply
     def starts(self,front):
         choices=original(self,front)
         a=cm.raw(self,U) if any(k[0]=='archive' for k in choices) else None
-        if a and a['origin']==origin and ('archive',a['front']) in choices:
+        if a and (origin=='all' or a['origin']==origin) and ('archive',a['front']) in choices:
             # Read-only instrumentation, not part of the online policy.
-            accesses.append(dict(cut=front,parent_front=a['front'],
+            accesses.append(dict(cut=front,parent_front=a['front'],origin=a['origin'],
                 wallet=int(self.state()[0]['wallet']),product=a['digest'],
                 receipt_count=self.c.execute("SELECT COUNT(*) FROM ticket WHERE settled_version IS NOT NULL").fetchone()[0],
                 paid=int(self.c.execute("SELECT COALESCE(SUM(fee),0) FROM lease").fetchone()[0]),
@@ -46,11 +78,12 @@ for cut in (False,True):
             if cut:
                 return {k:v for k,v in choices.items() if k!=('archive',a['front'])}
         return choices
-    B.starts=starts
+    B.starts=starts;B.grant=traced_grant;B.fulfill=traced_fulfill
     wd=out/name;wd.mkdir()
     try:
-        summary=run_phase4_exam(rt,wd,schedule,grant,'unified_full','factored',steps=38)
-    finally:B.starts=original
+        summary=run_phase4_exam(rt,wd,schedule,grant,'unified_full','factored',steps=steps)
+    finally:
+        B.starts=original;B.grant=original_grant;B.fulfill=original_fulfill
     db=sqlite3.connect((wd/'body').resolve().as_uri()+'?mode=ro',uri=True)
     try:
         contacts=[]
@@ -72,7 +105,11 @@ for cut in (False,True):
                          fee=fee,route=d.get('route'),start=d.get('start'),edit=d.get('edit'),
                          joint=d.get('joint'),applied=d.get('applied'))
                 build_records.append(rec)
-                if rec['route']=='archive' and rec['start'] in fronts:actual.append(rec)
+                if rec['route']=='archive' and rec['start'] in fronts:
+                    candidates=[a for a in accesses if a['cut']==rec['cut'] and a['parent_front']==rec['start']]
+                    if candidates:
+                        assert len({a['publication'] for a in candidates})==1
+                        actual.append(dict(rec,origin=candidates[0]['origin'],parent_receipt=candidates[0]['publication']))
         losses=[float(r[0]) for r in db.execute("SELECT loss FROM byte_losses ORDER BY rowid")]
         wallet=int(db.execute("SELECT wallet FROM body WHERE id=1").fetchone()[0])
         grants=int(db.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0])
@@ -80,7 +117,7 @@ for cut in (False,True):
                  "SELECT settle_version,reason,theta_after FROM credit ORDER BY settle_version")]
         result['arms'][name]=dict(summary=summary,accesses=accesses,actual_consumptions=actual,
            builds=build_records,fees=dict(fees),contacts=contacts,duties=duties,losses=losses,
-           wallet=wallet,grants=grants,credits=credits)
+           wallet=wallet,grants=grants,credits=credits,grants_trace=grants_trace,births=births)
     finally:db.close()
     save(result)
 a,b=result['arms']['intact'],result['arms']['lesion']
@@ -101,16 +138,37 @@ first_same=bool(a['accesses'] and b['accesses'] and
     {k:v for k,v in a['accesses'][0].items() if k!='removed'}==
     {k:v for k,v in b['accesses'][0].items() if k!='removed'})
 same_quality=same_contacts and same_duties and loss_error is not None and loss_error<3e-11
+# Directly audit how much of the cost difference survives the grant cap.
+# At each aligned grant, before/after wallet gap and accepted grant delta
+# are measured rather than assuming a saving remains available for birth.
+carry=[]
+for x,y in zip(a['grants_trace'],b['grants_trace']):
+    if (x['front'],x['offered'])!=(y['front'],y['offered']):break
+    pre=x['before']-y['before'];post=x['after']-y['after']
+    absorb=y['accepted']-x['accepted']
+    assert pre-post==absorb
+    carry.append(dict(front=x['front'],pre=pre,post=post,absorbed=absorb))
+assert delta==(b['grants']-a['grants'])+(a['wallet']-b['wallet'])
+origin_counts=Counter(x['origin'] for x in a['actual_consumptions'])
+birth_intact={x['id']:x for x in a['births']};birth_lesion={x['id']:x for x in b['births']}
+result['carry']=carry
 result['comparison']=dict(cost_intact=a['summary']['cost'],cost_lesion=b['summary']['cost'],
   savings=delta,first_eligible_cut_equal=first_same,actual_consumptions=len(a['actual_consumptions']),
   removed_candidates=len(b['accesses']),lesion_consumptions=len(b['actual_consumptions']),
   same_contacts=same_contacts,same_duties=same_duties,duty_error=duty_error,loss_error=loss_error,
-  same_quality=same_quality,wallet_delta=a['wallet']-b['wallet'],grant_delta=b['grants']-a['grants'],
+  same_quality=same_quality,same_credits=a['credits']==b['credits'],
+  matched_grants=len(carry),actual_origin_counts=dict(origin_counts),
+  intact_births=len(a['births']),lesion_births=len(b['births']),
+  intact_only_births=sorted(set(birth_intact)-set(birth_lesion)),
+  descendant_actual_origins=sorted(o for o in origin_counts if o!='use:30'),
+  no_wait_grants=not(a['summary']['wait_grants'] or b['summary']['wait_grants']),
+  wallet_delta=a['wallet']-b['wallet'],grant_delta=b['grants']-a['grants'],
   economic_pass=bool(delta>0 and first_same and a['actual_consumptions'] and b['accesses']
-                    and not b['actual_consumptions'] and same_quality),
+                    and not b['actual_consumptions'] and same_quality
+                    and not(a['summary']['wait_grants'] or b['summary']['wait_grants'])),
   fee_deltas={k:b['fees'].get(k,0)-a['fees'].get(k,0) for k in set(a['fees'])|set(b['fees'])})
 save(result)
 print(json.dumps(result['comparison'],sort_keys=True),flush=True)
 for k,x in result['arms'].items():
     print(json.dumps(dict(arm=k,summary=x['summary'],accesses=x['accesses'],
-                         actual_consumptions=x['actual_consumptions'])),flush=True)
+                         actual_consumptions=x['actual_consumptions'],births=x['births'])),flush=True)
