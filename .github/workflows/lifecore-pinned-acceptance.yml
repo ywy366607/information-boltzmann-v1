@@ -13,6 +13,7 @@ jobs:
       OMP_NUM_THREADS: '1'
       OPENBLAS_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,8 +25,6 @@ jobs:
             tests
             research/lifecore_assembly
             lean
-            data/cgb_early_english_reader_20261204
-            data/cgb_chinese_gentle_prose_20261126
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -33,17 +32,19 @@ jobs:
         run: |
           python -m pip install numpy scipy pytest
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - name: Pinned native cumulative tests
+      - name: Native continuous historical exam and single-source cut
         run: |
-          git rev-parse HEAD
           test "$(git rev-parse HEAD)" = "22d74130b89d0ad48315810bf34ad6d7ac53df13"
-          python -m pytest -q tests/test_lifecore_phase6_cumulative.py --junitxml=/tmp/native-phase6.xml
-      - name: Prior future-use and paid generation contracts
+          git show "$GITHUB_SHA:research/lifecore_assembly/accept_same_native_body.py" > /tmp/accept_same_native_body.py
+          python /tmp/accept_same_native_body.py /tmp/native-default
+      - name: Opt-in shared words on same native factory
         if: always()
         run: |
-          python -m pytest -q tests/test_lifecore_future_use.py tests/test_lifecore_paid_program.py --junitxml=/tmp/native-prior.xml
+          python /tmp/accept_same_native_body.py /tmp/native-shared --shared
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pinned-native-test-reports
-          path: /tmp/native-*.xml
+          name: continuous-native-acceptance
+          path: |
+            /tmp/native-default/result.json
+            /tmp/native-shared/result.json
