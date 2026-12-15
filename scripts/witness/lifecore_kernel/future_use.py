@@ -696,6 +696,7 @@ def _aggregate_same_kernel_choices(entries, key_fn, allow_merge=True, meter=None
 def _post_reveal_step(
     m_cur, act_prog, s_rev, n_rev, cap, *,
     revoke_after_use, form_mode='skip', birth_dist=(), birth_sup=0, unit=8,
+    birth_calibrated=None,
 ):
     """Single canonical physical transition law across ALL evaluators (`cold`, `compiled`,
     `interval`, `online _post_terms`, and `evaluate_verified_branch_point`).
@@ -727,8 +728,9 @@ def _post_reveal_step(
         return [(F(1), tuple(k2[s] for s in sorted(k2)), 0)], comp_here, True
 
     pl = []
-    for prob_s, sc_tup, _sp in birth_dist:
-        cal_sc = _calibrated_scores_for_record(sc_tup, birth_dist, birth_sup)
+    for sample_idx, (prob_s, sc_tup, _sp) in enumerate(birth_dist):
+        cal_sc = (_calibrated_scores_for_record(sc_tup, birth_dist, birth_sup)
+                  if birth_calibrated is None else birth_calibrated[sample_idx])
         k2 = dict(kept_map)
         k2[s_rev] = (s_rev, 'quotient', int(n_rev), sc_tup, cal_sc, 0)
         pl.append((prob_s, tuple(k2[s] for s in sorted(k2)), rfee))
@@ -738,7 +740,7 @@ def _post_reveal_step(
 def build_post_reveal_terms(
     m_cur, act_prog, rows, wide_frac, *,
     revoke_after_use, form_mode, birth_dist_fn, sup_map, emp_cur,
-    max_visits, coupled_h_cur, unit,
+    max_visits, coupled_h_cur, unit, birth_material=None,
 ):
     """Compute exact joint post-reveal continuation terms `(terms, exp_now_fee)` using `_post_reveal_step`."""
     total_w = sum(r[2] for r in rows)
@@ -746,6 +748,7 @@ def build_post_reveal_terms(
     terms = {}
     exp_now_fee = F(0)
     dist_cache = {}
+    cal_cache = {}
     for cap, p_cap in cap_weights:
         for s_rev, n_rev, w_rev in rows:
             b_mass = p_cap * F(w_rev, total_w)
@@ -754,11 +757,18 @@ def build_post_reveal_terms(
             else:
                 if s_rev not in dist_cache:
                     dist_cache[s_rev] = birth_dist_fn(s_rev)
+                    # Consume only exact paid sample projections, never relaxed values.
+                    material = (birth_material or {}).get(s_rev) if form_mode == 'now' else None
+                    if material is not None:
+                        old_dist, old_sup, calibrated = material
+                        if old_dist == dist_cache[s_rev] and old_sup == sup_map.get(s_rev, 0):
+                            cal_cache[s_rev] = calibrated
                 dist_s = dist_cache[s_rev]
             post_list, comp_here, formed_here = _post_reveal_step(
                 m_cur, act_prog, s_rev, n_rev, cap,
                 revoke_after_use=revoke_after_use, form_mode=form_mode,
                 birth_dist=dist_s, birth_sup=sup_map.get(s_rev, 0), unit=unit,
+                birth_calibrated=cal_cache.get(s_rev),
             )
             if formed_here and form_mode == 'now':
                 exp_now_fee += b_mass * sum((F(p_b) * F(rfee_b) for p_b, _st_b, rfee_b in post_list), F(0))
@@ -1256,7 +1266,8 @@ def _build_use_state_for_orgs(orgs_by_src, scope_prop, scope_dir, settled_sample
 
 
 def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
-                              p_match, horizon, price, edit_fee, unit, meter, *, stop_at=None):
+                              p_match, horizon, price, edit_fee, unit, meter, *, stop_at=None,
+                              birth_material=None):
     """Paid first-use upper bound on producing a continuation from an empty case set.
 
     Preconditions: native paired hold/edit public_programs; no retained cases
@@ -1296,9 +1307,12 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
         exposure=sorted((n,F(w,denom)) for s,n,w in pred_rows if s==src)
         for _span,i in targets:
             born[i]=(F(0),F(0))
+        calibrated = []
         for prob,scores,_sp in dist:
             meter.spend(1,'birth_upper_sample')
             cal=_calibrated_scores_for_record(scores,dist,sup)
+            if birth_material is not None:
+                calibrated.append(cal)
             j=0
             acc_cal,acc_raw=F(0),F(0)
             for span,i in targets:
@@ -1310,6 +1324,9 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
                 now,raw=born[i]
                 born[i]=(now+prob*wait(max(F(0),acc_cal/price-edit_fee)),
                          raw+prob*max(F(0),acc_raw/price-edit_fee))
+        if birth_material is not None:
+            # Publish only complete source projections, even if the bound fails.
+            birth_material[src] = (dist, sup, tuple(calibrated))
     if not born:
         return F(0)
     best=F(0)
@@ -2884,6 +2901,10 @@ def solve_renewal_cut(
         sc = (dom['proposal']['eq'], dom['direction']['eq'])
         by_scope.setdefault(sc, {})[p['source']] = org
 
+    # Transaction-local shared material, not a persistent organization.
+    current_empirical = {}
+    birth_material = {}
+
     # Depth=0 pre-search upper bound over all enhancements over funded P0 (`L(P0) = 0`).
     # Must run BEFORE `_eval_method_witness` and other-scope DP so provably non-paying
     # clocks stop immediately at depth=0 without wasting solver cash.
@@ -2981,6 +3002,7 @@ def solve_renewal_cut(
                 explore_rem_d0 = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
                 for src_a in alphabet_sources:
                     d_a, sp_a = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src_a)
+                    current_empirical[src_a] = (d_a, sp_a)
                     if sp_a > 0 and d_a:
                         birth_inputs_d0[src_a] = (d_a,sp_a)
                         cand_sc = max((max(F(0), max(sc_t)) for _, sc_t, _ in d_a), default=F(0))
@@ -3027,7 +3049,7 @@ def solve_renewal_cut(
                 tighter = native_single_birth_upper(
                     rows, pred_rows, feasible_base, p0_base, birth_inputs_d0,
                     p_match0, h_cur_d0, price, P.EDIT, unit, meter,
-                    stop_at=F(1),
+                    stop_at=F(1), birth_material=birth_material,
                 )
                 if tighter is not None:
                     fut_ub_cur = tighter
@@ -3094,7 +3116,10 @@ def solve_renewal_cut(
             emp_d0_sup = {}
             emp_d0_means = {}
             for src_a in alphabet_sources:
-                d_a, sp_a = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src_a)
+                if src_a in current_empirical:
+                    d_a, sp_a = current_empirical[src_a]
+                else:
+                    d_a, sp_a = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src_a)
                 emp_d0_sup[src_a] = sp_a
                 emp_d0_means[src_a] = (
                     [str(sum((w * _score_from_tuple(es, l) for w, es, _ in d_a), F(0)))
@@ -3498,7 +3523,10 @@ def solve_renewal_cut(
     explore_sources = {}
     for src in alphabet_sources:
         if sup_cur.get(src, 0) == 0:
-            dist, sup = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src)
+            if src in current_empirical:
+                dist, sup = current_empirical[src]
+            else:
+                dist, sup = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src)
             emp_cur[src] = dist
             sup_cur[src] = sup
         sup_val = sup_cur[src]
@@ -3624,6 +3652,7 @@ def solve_renewal_cut(
                 revoke_after_use=revoke_after_use, form_mode=form_mode_arg,
                 birth_dist_fn=_birth_dist, sup_map=sup_cur, emp_cur=emp_cur,
                 max_visits=max_visits, coupled_h_cur=coupled_h_cur, unit=unit,
+                birth_material=birth_material,
             )
         return joint_post_cache[c_key]
 

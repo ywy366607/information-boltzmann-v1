@@ -3315,3 +3315,67 @@ def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
         zero_cases+=int(ub==0)
         positive_cases+=int(best>0)
     assert checked>100 and zero_cases>0 and positive_cases>0
+
+
+def test_birth_proof_material_continues_into_exact_reveal(runtime, monkeypatch):
+    import scripts.witness.lifecore_kernel.future_use as fu
+    P = runtime[2].P
+    rows = [['a', 8, 1], ['a', 24, 3], ['b', 8, 2], ['b', 24, 2]]
+    pred = [['a', 8, 3], ['a', 24, 1], ['b', 8, 1], ['b', 24, 3]]
+    price, unit, wide = F(1, 256), 8, F(1, 2)
+    q = (F(1, 20), F(-1, 20), F(1, 10))
+    r = (F(-1, 10), F(1, 5), F(-1, 20))
+    dist = ((F(1, 2), q, 24), (F(1, 2), r, 24))
+    births = {'a': (dist, 2), 'b': (fu.COLD_PROBE_DIST, 0)}
+    d = {src: v[0] for src, v in births.items()}
+    sup = {src: v[1] for src, v in births.items()}
+    menu = fu.public_programs(P, rows, wide, 1, True, price, F(4), P.SAFE)
+    feasible = [p for p in menu if p.need <= 1000]
+    p0 = max(feasible, key=lambda p: p.value({}))
+    calls = []
+    original = fu._calibrated_scores_for_record
+
+    def counted(scores, empirical, support):
+        calls.append((scores, empirical, support))
+        return original(scores, empirical, support)
+
+    monkeypatch.setattr(fu, '_calibrated_scores_for_record', counted)
+    material = {}
+    meter = ComputeMeter(100000)
+    assert fu.native_single_birth_upper(
+        rows, pred, feasible, p0, births, F(1, 4), 8, price, P.EDIT, unit, meter,
+        stop_at=F(0), birth_material=material,
+    ) is None
+    assert meter.by_op['birth_upper_sample'] == sum(len(x[0]) for x in births.values())
+    assert len(calls) == meter.by_op['birth_upper_sample']
+    assert set(material) == set(births)
+
+    def reveal(act, mode, support, distributions, carried=None):
+        return fu.build_post_reveal_terms(
+            (), act, rows, wide, revoke_after_use=True, form_mode=mode,
+            birth_dist_fn=lambda src: distributions.get(src, ()), sup_map=support,
+            emp_cur=distributions, max_visits=1, coupled_h_cur=8, unit=unit,
+            birth_material=carried,
+        )
+
+    cold_calls = 0
+    for act in feasible:
+        for mode in ('skip', 'now', 'later'):
+            calls.clear()
+            cold = reveal(act, mode, sup, d)
+            cold_calls += len(calls)
+            calls.clear()
+            assert reveal(act, mode, sup, d, material) == cold
+            assert not calls
+    assert cold_calls > 0
+    for changed_sup, changed_dist in (
+        ({**sup, 'a': 3}, d),
+        (sup, {**d, 'a': ((F(1), r, 24),)}),
+    ):
+        fallback_calls = 0
+        for act in feasible:
+            cold = reveal(act, 'now', changed_sup, changed_dist)
+            calls.clear()
+            assert reveal(act, 'now', changed_sup, changed_dist, material) == cold
+            fallback_calls += len(calls)
+        assert fallback_calls > 0
