@@ -11,7 +11,7 @@ from scripts.witness.lifecore_kernel.unified_body import unified_body_type
 from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam
 from scripts.witness.lifecore_kernel import checkpoint_material as cm
 
-PIN='f9a549edecfea9184805a821a836994a2aeafdef'
+PIN='fe1b475d92d205444eb253c0c5ff07d95c5306d6'
 assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==PIN
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 grant=int(sys.argv[2]);schedule=sys.argv[3];shared=bool(int(sys.argv[4]))
@@ -138,7 +138,8 @@ for cut in (False,True):
         fees=Counter()
         actual=[]
         build_records=[]
-        fronts={a['parent_front'] for a in accesses}
+        candidate_inputs=accesses+[dict(cut=z['cut'],parent_front=z['start'],origin=z['origin'],publication=z['receipt'],removed=False) for z in older_access]
+        fronts={a['parent_front'] for a in candidate_inputs}
         for kind,fee,detail in db.execute("SELECT kind,fee,detail FROM lease ORDER BY seq"):
             fees[kind]+=fee
             if kind=='post-build':
@@ -150,7 +151,7 @@ for cut in (False,True):
                          joint=d.get('joint'),applied=d.get('applied'))
                 build_records.append(rec)
                 if rec['route']=='archive' and rec['start'] in fronts:
-                    candidates=[a for a in accesses if a['cut']==rec['cut'] and a['parent_front']==rec['start']]
+                    candidates=[a for a in candidate_inputs if a['cut']==rec['cut'] and a['parent_front']==rec['start'] and not a['removed']]
                     if candidates:
                         assert len({a['publication'] for a in candidates})==1
                         actual.append(dict(rec,origin=candidates[0]['origin'],parent_receipt=candidates[0]['publication']))
@@ -164,6 +165,32 @@ for cut in (False,True):
            wallet=wallet,grants=grants,credits=credits,grants_trace=grants_trace,births=births,
            publication_access=publication_access,recovery_access=recovery_access,older_access=older_access)
     finally:db.close()
+    # Fixed separate capability challenge after the measured horizon, before
+    # any further grant. Both arms receive the same request, not a forecast.
+    # Its cost is NOT silently included in the original matched-life result.
+    if lesion=='thinning' and density==0 and steps==53 and grant==4096:
+        body=B(wd/'body')
+        try:
+            before=int(body.state()[0]['wallet'])
+            g0=body.c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0]
+            old=cm.raw(body,U)
+            st,info=body.regenerate_checkpoint()
+            after=int(body.state()[0]['wallet'])
+            child=cm.raw(body,U)
+            g1=body.c.execute("SELECT COALESCE(SUM(delta),0) FROM ledger WHERE kind='grant'").fetchone()[0]
+            assert g0==g1
+            if st=='done':
+                assert before-after==info['fee'] and child['receipt_seq']!=old['receipt_seq']
+                assert cm.authentic(body,child,U)
+            elif st=='budget':
+                assert before==after and child['receipt_seq']==old['receipt_seq']
+            else:
+                assert st=='unchanged' and before==after
+            result['arms'][name]['terminal_challenge']=dict(status=st,info=info,
+                 before=before,after=after,old_digest=old['digest'],
+                 new_digest=child['digest'],old_origin=old['origin'],
+                 new_origin=child['origin'],grant_change=g1-g0)
+        finally:body.close()
     save(result)
 a,b=result['arms']['intact'],result['arms']['lesion']
 same_contacts=a['contacts']==b['contacts']
@@ -199,6 +226,45 @@ assert delta==(b['grants']-a['grants'])+(a['wallet']-b['wallet'])
 origin_counts=Counter(x['origin'] for x in a['actual_consumptions'])
 birth_intact={x['id']:x for x in a['births']};birth_lesion={x['id']:x for x in b['births']}
 result['carry']=carry
+def graph_metrics(arm):
+    # Actual publication identities, never edges inferred from chronology.
+    nodes={x['receipt']:x for x in arm['births']}
+    depth={};edges=[];roots=0
+    for seq,x in sorted(nodes.items()):
+        parent=(x['parent'] or {}).get('receipt_seq')
+        if parent is None:
+            roots+=1;depth[seq]=0
+        else:
+            assert parent in nodes and parent<seq
+            assert nodes[parent]['front']<=x['front']
+            assert nodes[parent]['digest']==x['parent']['digest']
+            depth[seq]=depth[parent]+1
+            edges.append((parent,seq))
+    for event in arm['actual_consumptions']:
+        assert event['parent_receipt'] in nodes
+        assert nodes[event['parent_receipt']]['front']==event['start']
+    offered={(z['origin'],z['cut']) for z in arm['accesses']}
+    retained={(z['origin'],z['cut']) for z in arm['accesses'] if not z['removed']}
+    return dict(publications=len(nodes),roots=roots,direct_generation_edges=len(edges),
+         longest_generation_chain=max(depth.values(),default=0),
+         actual_cross_use_events=len(arm['actual_consumptions']),
+         actual_cross_use_origins=len({z['origin'] for z in arm['actual_consumptions']}),
+         offered_groups=len(offered),retained_groups=len(retained),
+         realized_permission_density=len(retained)/len(offered) if offered else None,
+         # Nilpotent chronological INSTANCE graph. Not a reproduction matrix.
+         instance_genealogy_spectral_radius=0)
+graph_a=graph_metrics(a);graph_b=graph_metrics(b)
+result['graph']={'intact':graph_a,'lesion':graph_b}
+challenge_a=a.get('terminal_challenge');challenge_b=b.get('terminal_challenge')
+resource_birth_witness=False
+if challenge_a and challenge_b:
+    ca,cb=challenge_a,challenge_b
+    same_quote=all(ca['info'].get(k)==cb['info'].get(k) for k in ('front','work','need','fee','prefix_work'))
+    resource_birth_witness=bool(same_quality and a['credits']==b['credits']
+        and same_quote and ca['old_digest']==cb['old_digest']
+        and ca['status']=='done' and cb['status']=='budget'
+        and cb['before']<ca['info']['need']<=ca['before']
+        and ca['grant_change']==cb['grant_change']==0)
 active_removals=sum(x['removed'] for x in bb)
 # A selected older seed is not necessarily a paid successful build.
 old_consumed=[z for z in a['builds'] if z['route']=='archive' and
@@ -228,6 +294,12 @@ result['comparison']=dict(cost_intact=a['summary']['cost'],cost_lesion=b['summar
   peak_resident_payload_lesion=max((z['resident_bytes'] for z in b['grants_trace']),default=0),
   same_contacts=same_contacts,same_duties=same_duties,duty_error=duty_error,loss_error=loss_error,
   same_quality=same_quality,same_credits=a['credits']==b['credits'],
+  graph_intact=graph_a,graph_lesion=graph_b,
+  same_credit_and_output_quality=bool(same_quality and a['credits']==b['credits']),
+  terminal_resource_birth_witness=resource_birth_witness,
+  terminal_challenges=[challenge_a,challenge_b],
+  cost_per_contact_intact=a['summary']['cost']/len(a['contacts']),
+  cost_per_contact_lesion=b['summary']['cost']/len(b['contacts']),
   matched_grants=len(carry),actual_origin_counts=dict(origin_counts),
   intact_births=len(a['births']),lesion_births=len(b['births']),
   intact_only_births=sorted(set(birth_intact)-set(birth_lesion)),
