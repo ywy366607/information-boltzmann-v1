@@ -1,0 +1,11 @@
+# LC14/18/19 V20/GOB-8 原生高阶生成经济准入
+2026-12-15，唯一候选直接继承364d79f6875ccbc96c9bb6bf5fc5b6a1a58d6733。回查原V20.8与V20.9 README（原档报告，非全部旧代码复跑）、GOB-13合卷paid_organization.py中的GOB-8 plan/group/compile、V_GOB_PRODUCTION/RESIDUAL与HISTORICAL_CONFLUENCE。V20.8宏的可展开上界、V20.9真实条件方法价值/辨识代价/持存代价区分与GOB-8有偿精化及编译共同继承；原V20.9元岭回归未稳定胜过简单方法，本轮不重造元选择网络，不宣称整个V20程序生态已经接入。
+
+## 实际用途导致方法资格
+现有renewal coverage方法仅给max_eff_upper消费者提供候选覆盖集合，其它future_use角色不可混同。原对每个(src,n)重扫每个候选全effects向量；原distribution排序后，逐源前缀累积即可一次扫描得到全部前缀最大，保持标量精确值（含有符号效果的规范排序前提）。直接向量每扫描1原逻辑单位，不把多个扫描报成免费；额外资格界每拍1单位。原生public_programs在固定支持下全部可编辑候选数E最多1+sum(max_span/N_BLOCK)。已存在的coverage方法成功命中最少L=1+源数+目标行数逻辑单位（lookup、verify、每行exposure），且现金租1。对于任意同一已付工作m，ceil((m+E)/unit)-ceil((m+L)/unit)≤ceil((E-L)/unit)；E≤L+unit时最大节省≤1，不能严格覆盖租。新编译至少扫描完整menu并支付出生费。同固定支持的以后可用预算层均成立；不同支持签名不合法，宽menu不强禁。该比较在付费界已发生后成立，不声称守卫总能免费或长期全局经济最优。仅给原生producer调用传native_public_menu=True，不另增身体、组织表或模式。泛用求解器的历史路径保留。66bcda53最初误将use_method总开关关闭，牵涉其它休眠续存证书，不能作为最终合流；e145cf60修正为局部use_coverage_method，保留V21.32原路径。CI49492940964首版仅诊断，最终证据用49493185266。
+
+## 原生累计
+四臂原Phase4 38轮+原seed35 48主动拍、固定grant512/360、原两文件、LEASE32、显式公开租期边界再生与每12拍原外加义务，不变；均193回执，9/9义务，35目标，48 funded，0晚接触钱包拒绝，0未核销，神谕最大3.552713678800501e-15。各11旧绑定/反求+6新旧覆盖/终端/直生测试通过。新直生测试54种支持/容量/rank组合的多个预算边界、8种计价余数与宽支持不适用反例。renewal_once 35408→35378，求解256→239，post-scan3797→3831，总future-use613→596，future-rule47→0，净省30。renewal35712→35645，求解604→584，future-use969→949，future-rule47→0，净省67；V21.32 interval_step_clock90与interval_opt_setup43保留，说明没有为节费切掉该作用。never35272不变；renewal_direct35743→35633（旧对照早于floor/terminal变化，非严格单次变更）。once原46次hit与1次compile均归零，direct44/d0 skip4，visit_first731→674；repeat原44次hit与2次compile归零，direct45/d0 skip3。费用来自真实账本，非物理耗时。各自原before/edit/complete 48/48同旧对照，输入哈希同；never全部末快照字段同，repeat状态/Jet/theta/信用/历史同；once/direct浮点哈希差异，独立神谕通过，不强称逐位等价。
+
+续接评分4*完成+实际已应用编辑截断曲线和-(总费-21831)/256：never87.49609375、once87.08554428、renewal86.04257553、direct86.08945053。once仍比never贵106，净差-.41054947，Tier3尚未闭合。V20/GOB融合是高阶方法的条件生产资格，不是任意元生成最优。下一收束点仍是P0与启动P1的付费资格，而非新增长期选择器；旧w490等特定覆盖催化实验可能因方法失去用途而改变，未跑完整回归，必须保留历史原证据并验所有合法消费者。已知再生自主选择、崩溃重试、自然语料与Lean开放，稳定研究ref/main/现役未改，不升LC等级。
+原始CI ZIP及旧对照、比较脚本、README、SHA清单：Lifecore-native-metageneration-confluence.zip SHA256 4c5be1978d55ca58eabd9ea08807091a7517d3663facd731516318cd0c67efd7；comparison.json SHA256 52574a822e15ab077dcb9fb325e5cb4d4f4af016b8c7aad40dd7f40143e3609f。
