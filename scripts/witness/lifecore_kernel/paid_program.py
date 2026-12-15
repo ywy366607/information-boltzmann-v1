@@ -88,6 +88,33 @@ def shared_word_replay(words, initial, advance, meter):
     return result
 
 
+def certified_quotient_replay(ids, length, common, initial, advance, meter):
+    """Consume the already-produced domain quotient and proven inert prefix.
+
+    Equal program IDs are exact word identities, not equal readouts. All
+    programs share the first common packets by the caller's inert-prefix
+    proof. Different IDs are never merged after divergence. The old
+    packet tariff is paid once per actual generation, plus one binding
+    unit per mask. No persistent cache or second word comparison pass.
+    """
+    if not ids or not 0 <= common <= length:
+        raise ValueError('invalid certified word domain')
+    meter.spend(len(ids), 'fork_word_bind')
+    first = next(iter(ids))
+    state = initial
+    for j in range(common):
+        state = advance(state, first, j, meter)
+    terminals, out = {}, {}
+    for mask, pid in ids.items():
+        if pid not in terminals:
+            x = state
+            for j in range(common, length):
+                x = advance(x, mask, j, meter)
+            terminals[pid] = x
+        out[mask] = terminals[pid]
+    return out
+
+
 def quotient(K, paths):
     """Prove which edit literals actually matter before buying a replay."""
     guards = []

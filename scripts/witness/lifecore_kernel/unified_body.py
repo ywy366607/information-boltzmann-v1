@@ -93,7 +93,7 @@ from .metered_material import (
     revalidate_region_under_new_value,
     transport_interface_belief,
 )
-from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data, shared_word_replay
+from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data, certified_quotient_replay
 from .strict_budget_partition import BudgetExhausted, ComputeMeter
 from .unified_material import Organization, digest, pack, prefix_digest, prev_class
 
@@ -3681,13 +3681,22 @@ def unified_body_type(root, *, share_joint_words=False):
             use_arch_right = RIGHT_PREFIX_STATE if label == 'archive' else 0
             rules, b1_rules = self.certified_rules()
 
-            # Opt-in experiment: use already certified words, not a donor
-            # search. Preserve the old cold quote and the duty floor even
-            # if all words diverge immediately.
-            fork_overhead = 6 * (cut - n)
-            shared_build = bool(share_joint_words and do_joint and carrier == 'factored'
-                and int(self.state()[0]['wallet']) - tail.cash >= build_fee + fork_overhead)
-            build_quote = build_fee + (fork_overhead if shared_build else 0)
+            # Existing paid domain proof already certifies program identity
+            # and the invariant prefix. Consume that result directly rather
+            # than buying another fork-word search. The original joint
+            # admission/floor is deliberately unchanged for paired trials.
+            shared_build = False
+            build_quote = build_fee
+            ids = {}
+            common = max(0, inert-n)
+            if share_joint_words and do_joint and carrier == 'factored':
+                ids = {m: selected[m] for m in (alt_mask, (0,1), (1,1))}
+                common_work = sum(work[n:n+common])
+                quote = len(ids) + common_work + len(set(ids.values()))*(single_work-common_work)
+                # No speculative shared execution with a worse tariff.
+                shared_build = quote < build_fee
+                if shared_build:
+                    build_quote = quote
 
             def _emit_build(meter: ComputeMeter):
                 init_s = np.zeros(U.SHAPE) if not n else P.read(starts[best.program], U.SHAPE)
@@ -3703,20 +3712,15 @@ def unified_body_type(root, *, share_joint_words=False):
                     return relational_apply_q(s_cur, j_dum, op_r)[0]
 
                 if shared_build:
-                    masks = (alt_mask, (0, 1), (1, 1))
-                    # The exact immutable words already exist in A.domain.
-                    # Before inert the law is identical for all masks.
-                    meter.spend(3 * (cut - n), 'fork_word_bind')
-                    words, schedules = {}, {}
-                    for m_key in masks:
-                        word, suf = recipes[selected[m_key]]
-                        words[m_key] = (None,) * len(th_pre) + tuple(word[max(0, n-inert):])
-                        schedules[m_key] = list(th_pre) + list(suf[max(0, n-inert):])
-                        assert len(words[m_key]) == len(schedules[m_key]) == cut - n
-                    out = shared_word_replay(words, init_s,
-                        lambda state, mask, j, m: _advance_packet(
-                            state, rows[n+j], schedules[mask][j], m), meter)
-                    return tuple(out[m] for m in masks)
+                    # No reconstructed word arrays: use the paid recipes'
+                    # schedules directly after the certified common prefix.
+                    def advance(state, mask, j, m):
+                        th = (th_pre[j] if j < common else
+                              recipes[ids[mask]][1][n+j-inert])
+                        return _advance_packet(state, rows[n+j], th, m)
+                    out = certified_quotient_replay(ids, cut-n, common,
+                                                    init_s, advance, meter)
+                    return tuple(out[m] for m in ids)
 
                 def _run_mask(m_key):
                     _, suf = recipes[selected[m_key]]

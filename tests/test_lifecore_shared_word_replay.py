@@ -49,3 +49,35 @@ def test_budget_and_invalid_length():
     assert m.spent==0 and calls==[]
     with pytest.raises(ValueError):
         shared_word_replay({0:(),1:((2,1),)},1,advance,ComputeMeter(100))
+
+
+def test_certified_quotient_replay_reuses_proof_without_extra_word_search():
+    from scripts.witness.lifecore_kernel.paid_program import certified_quotient_replay
+    # The common prefix is known from the inert proof; two of the three
+    # suffix words have the same exact program ID.
+    words={0:((2,1),(3,2),(4,3)),1:((2,1),(5,4),(4,3)),2:((2,1),(3,2),(4,3))}
+    ids={0:10,1:20,2:10}
+    calls=[]
+    def advance(x,k,i,m):
+        m.spend(5,'advance')
+        calls.append((k,i))
+        a,b=words[k][i]
+        return x*a+b
+    meter=ComputeMeter(28)
+    out=certified_quotient_replay(ids,3,1,1,advance,meter)
+    expected={}
+    for k,word in words.items():
+        x=1
+        for a,b in word:x=x*a+b
+        expected[k]=x
+    assert out==expected and meter.spent==28 and len(calls)==5
+    assert meter.by_op=={'fork_word_bind':3,'advance':25}
+    assert meter.spent < 3*3*5
+    calls.clear()
+    with pytest.raises(BudgetExhausted):
+        certified_quotient_replay(ids,3,1,1,advance,ComputeMeter(2))
+    assert calls==[]
+    with pytest.raises(BudgetExhausted):
+        certified_quotient_replay(ids,3,1,1,advance,ComputeMeter(27))
+    # No false merge of different programs with a shared last packet.
+    assert out[0]!=out[1] and out[0]==out[2]
