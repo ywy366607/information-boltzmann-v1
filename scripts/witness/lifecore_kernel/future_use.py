@@ -1256,7 +1256,7 @@ def _build_use_state_for_orgs(orgs_by_src, scope_prop, scope_dir, settled_sample
 
 
 def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
-                              p_match, horizon, price, edit_fee, unit, meter):
+                              p_match, horizon, price, edit_fee, unit, meter, *, stop_at=None):
     """Paid first-use upper bound on producing a continuation from an empty case set.
 
     Preconditions: native paired hold/edit public_programs; no retained cases
@@ -1271,6 +1271,9 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
     The nonnegative stationary first-visit value is folded only after these
     respective conditional expectations, not after an optimistic max sample.
     No future receipt, hidden outcome, or new evidence is consulted.
+    When the only consumer is an economic-stop certificate, return None
+    once a partial maximum already reaches stop_at. This is failure to
+    prove the required bound, NOT a value or an upper bound on the full menu.
     """
     if horizon <= 0 or p_match <= 0:
         return F(0)
@@ -1278,30 +1281,45 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
     geom = (F(1) - (F(1)-p_match)**int(horizon)) / p_match
     def wait(gain):
         return geom * max(F(0), p_match * gain - 1)
-    # Reuse one score-distribution evaluation for all current actions;
-    # the current suffix determines the actual cost and probability.
+    # V20.8 semantic prefix sharing: one paid sample scan of a source
+    # emits ALL legal prefix gains. Calibrate only once per sample, and
+    # reuse the current predicted demand prefix in both formation modes.
     born = {}
-    for i, (src, span, _) in enumerate(rows):
-        dist, sup = birth_inputs.get(src, ((), 0))
+    by_src = {}
+    for i,(src,span,_) in enumerate(rows):
+        by_src.setdefault(src,[]).append((span,i))
+    for src,targets in by_src.items():
+        dist,sup=birth_inputs.get(src,((),0))
         if not dist:
             continue
-        exposure = [(n,F(w,denom)) for s,n,w in pred_rows if s==src and n<=span]
-        now, raw = F(0), F(0)
-        for prob, scores, _sp in dist:
-            meter.spend(1, 'birth_upper_sample')
-            cal = _calibrated_scores_for_record(scores, dist, sup)
-            def gain(sc):
-                return max(F(0), sum((w*max(F(0),_score_from_tuple(sc,n))
-                                      for n,w in exposure),F(0))/price-edit_fee)
-            now += prob*wait(gain(cal))
-            raw += prob*gain(scores)
-        born[i]=(now,raw)
+        targets.sort()
+        exposure=sorted((n,F(w,denom)) for s,n,w in pred_rows if s==src)
+        for _span,i in targets:
+            born[i]=(F(0),F(0))
+        for prob,scores,_sp in dist:
+            meter.spend(1,'birth_upper_sample')
+            cal=_calibrated_scores_for_record(scores,dist,sup)
+            j=0
+            acc_cal,acc_raw=F(0),F(0)
+            for span,i in targets:
+                while j<len(exposure) and exposure[j][0]<=span:
+                    n,w=exposure[j]
+                    acc_cal+=w*max(F(0),_score_from_tuple(cal,n))
+                    acc_raw+=w*max(F(0),_score_from_tuple(scores,n))
+                    j+=1
+                now,raw=born[i]
+                born[i]=(now+prob*wait(max(F(0),acc_cal/price-edit_fee)),
+                         raw+prob*max(F(0),acc_raw/price-edit_fee))
     if not born:
         return F(0)
     best=F(0)
-    for p in feasible:
-        if p.edit:
-            continue  # its hold counterpart is cheaper with identical birth kernel
+    # The existing incumbent is a legal producer candidate. If its
+    # relaxed gain alone defeats the requested stop proof, further bound
+    # work has no value for this consumer. Do not discard P0 or P1.
+    candidates=[p for p in feasible if not p.edit]
+    if p0 in candidates:
+        candidates=[p0]+[p for p in candidates if p!=p0]
+    for p in candidates:
         meter.spend(1,'birth_upper_program')
         immediate=(p.base-p0.base)/price
         now,later=F(0),F(0)
@@ -1313,6 +1331,8 @@ def native_single_birth_upper(rows, pred_rows, feasible, p0, birth_inputs,
             now += mass*(v-fee)
             later += mass*wait(max(F(0),g-fee))
         best=max(best,immediate+max(now,later)-1)
+        if stop_at is not None and best>=stop_at:
+            return None
     return best
 
 
@@ -3000,11 +3020,18 @@ def solve_renewal_cut(
             if (native_public_menu and revoke_after_use and allow_fold
                     and not active_cases and not use_coverage_method and editable
                     and price > 0 and P.EDIT >= 0 and fut_ub_cur > 0):
-                fut_ub_cur = native_single_birth_upper(
+                # In this empty-case scope the next unconditional work
+                # minimum is one unit, hence marginal cash <=1. A partial
+                # upper maximum >=1 cannot certify the existing economic
+                # stop; keep the original D0 envelope and stop proving.
+                tighter = native_single_birth_upper(
                     rows, pred_rows, feasible_base, p0_base, birth_inputs_d0,
                     p_match0, h_cur_d0, price, P.EDIT, unit, meter,
+                    stop_at=F(1),
                 )
-                birth_bound_used = True
+                if tighter is not None:
+                    fut_ub_cur = tighter
+                    birth_bound_used = True
 
         other_scopes_d0 = [sc_d for sc_d in by_scope if sc_d != sigma0]
         editable_progs_d0 = [p for p in feasible_base if p.edit]

@@ -3293,6 +3293,12 @@ def test_native_single_birth_upper_against_full_terminal_oracle(runtime):
         sups={src:v[1] for src,v in births.items()}
         meter=ComputeMeter(100000)
         ub=native_single_birth_upper(rows,pred,feasible,p0,births,p_match,h,price,P.EDIT,unit,meter)
+        short_meter=ComputeMeter(100000)
+        short=native_single_birth_upper(rows,pred,feasible,p0,births,p_match,h,price,P.EDIT,unit,short_meter,stop_at=F(1))
+        assert (short is None and ub>=1) or (short==ub and ub<1)
+        assert short_meter.spent<=meter.spent
+        if p_match>0:
+            assert meter.by_op.get('birth_upper_sample',0)==sum(len(v[0]) for v in births.values())
         best=F(0)
         for act,form in product(feasible,('now','later')):
             terms,fee=build_post_reveal_terms((),act,rows,wide,revoke_after_use=True,
