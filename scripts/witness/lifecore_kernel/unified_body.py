@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1162,6 +1162,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # Unknown-value optional production may use spare resources but
         # must not silently preempt an already reachable receipt word.
         common_receipt_optional_tail = True
+        common_optional_words = True
         # A paid joint-span request is a controlled exploration arm until
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
@@ -1975,7 +1976,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             self._future_admission = None
             self._settlement_choice = None
             self._receipt_settlement = None
-            self._receipt_optional = None
+            self._receipt_optional = self._receipt_policy = None
             live_reply = port.receipt(t)
             self._reply = json.loads(live_reply['reply']) if live_reply is not None else {}
             try:
@@ -1986,7 +1987,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 raise
             finally:
                 self._use_state = self._reply = self._future_admission = None
-                self._settlement_choice = self._receipt_settlement = self._receipt_optional = None
+                self._settlement_choice = self._receipt_settlement = self._receipt_optional = self._receipt_policy = None
             if ok:
                 self.material.mark_committed_burns()
             return ok
@@ -4834,10 +4835,81 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if data and not self.certified_rules()[0]:
                 self._receipt_optional=(t,q,data,theta.copy(),cut,tail)
 
+        def _optional_word_support(self,t,cut,context,candidates,meter):
+            """Read only closed, actually authorized optional schedules.
+
+            The current schedule's paid producer attempts are part of its
+            cost, even if they returned no product. The shared comparison
+            itself is sunk at the current cut, never credited as a gain.
+            """
+            meter.spend(1,'optional_word_history')
+            horizon=int(U.LEASE)
+            rows=self.c.execute("""SELECT c.settle_version,l.detail,c.ticket
+                FROM lease l JOIN credit c ON c.ticket=json_extract(l.detail,'$.ticket')
+                WHERE json_extract(l.detail,'$.role')='optional_word'
+                  AND json_extract(l.detail,'$.optional_context')=?
+                  AND c.settle_version+? < ?
+                  AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
+                ORDER BY c.settle_version DESC LIMIT ?""",
+                (context,horizon,cut,4*MAX_EMPIRICAL_SAMPLES)).fetchall()
+            groups={}
+            seen=set()
+            for origin,raw,reader in rows:
+                if meter.remaining_active<=32:
+                    return []
+                meter.spend(1,'optional_word_bind')
+                d=json.loads(raw)
+                name=d.get('action',d.get('fallback'))
+                if name not in candidates or origin in seen:
+                    continue
+                seen.add(origin)
+                groups.setdefault(name,[]).append((origin,reader))
+            if set(groups)!=set(candidates) or any(len(v)<2 for v in groups.values()):
+                return []
+            per=min(min(map(len,groups.values())),
+                    max(0,meter.remaining_active-32)//((horizon+5)*len(groups)))
+            if per<2:
+                return []
+            out=[]
+            for name,rs in groups.items():
+                for origin,reader in rs[:per]:
+                    if meter.remaining_active<horizon+5+32:
+                        return []
+                    outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,
+                                    include_consumers=True,solver_reserve=33)
+                    if outcome is None:
+                        continue
+                    meter.spend(1,'optional_word_actual_fee')
+                    fee=self.c.execute("""SELECT COALESCE(SUM(fee),0) FROM lease
+                      WHERE kind IN ('cond-compile','rel-cert')
+                        AND json_extract(detail,'$.ticket')=?""",(reader,)).fetchone()[0]
+                    out.append((name,int(origin),outcome,int(fee)))
+            return out
+
+        def _choose_optional_word(self,t,cut,tail,context,candidates):
+            # Unknown value remains unknown. The old supported attempt
+            # sequence is the fallback, not an asserted optimum.
+            fallback='policy:relation' if 'policy:relation' in candidates else (
+                'policy' if 'policy' in candidates else 'relation' if 'relation' in candidates else 'none')
+            def propose(meter,detail):
+                detail.update(optional_context=context,fallback=fallback,
+                              candidates=dict(candidates))
+                samples=self._optional_word_support(t,cut,context,candidates,meter)
+                menu,meta=matched_successor_words(candidates,samples)
+                if meta is not None:
+                    detail['whole_optional_word']=meta
+                return menu
+            action=self._renew('optional_word',t,cut,tail,propose,escrow=8,fallback=fallback)
+            return action if action in candidates else fallback
+
         def _finish_receipt_optional(self,t):
             optional=getattr(self,'_receipt_optional',None)
-            self._receipt_optional=None
+            policy=getattr(self,'_receipt_policy',None)
+            self._receipt_optional=self._receipt_policy=None
             if optional is None:
+                if policy is not None:
+                    pt,pc,pb,ps=policy
+                    self._update_edit_policies_metered(pt,pc,pb,ps)
                 return
             ot,q,data,theta,cut,tail=optional
             if ot!=t:
@@ -4860,7 +4932,36 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # This unknown-valued exploration may not evict even an
             # exact regenerable parent that the chosen word did not release.
             # The in-flight future already occupies its completion slot.
-            if self.material.replacement_room('continuation',('rel:native',),PHYS_MAX_CONTINUATIONS)<1:
+            relation_room=self.material.replacement_room('continuation',('rel:native',),PHYS_MAX_CONTINUATIONS)>=1
+            if policy is not None:
+                pt,pc,pb,ps=policy
+                if (pt,pc)!=(t,cut):
+                    raise ValueError('optional policy belongs to another cut')
+                protected=protected.both_tests(ps)
+                # The optional suffix has one protected resource cut.
+                # Quotes are conservative whole producer escrows; actual
+                # compilation may produce zero or multiple organizations.
+                candidates={'none':0,'policy':8}
+                if relation_room:
+                    candidates.update(relation=MAX_STEP_ESCROW,
+                                      **{'policy:relation':8+MAX_STEP_ESCROW})
+                context=pack(dict(source=q['source'],prev=prev_class(q['prev']),
+                    direction=self._current_commit_ctx[3],active=bool(chosen and chosen.get('active')),
+                    main=None if chosen is None else chosen.get('action'),
+                    candidates=sorted(candidates),belief=pb))
+                action=self._choose_optional_word(t,cut,protected,context,candidates)
+                if 'policy' in action:
+                    # When BOTH was chosen, preserve the full relation
+                    # quote through policy work if initially affordable.
+                    next_tail=protected
+                    if 'relation' in action and Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(
+                            Step('both',0,Phase(8+MAX_STEP_ESCROW,8+MAX_STEP_ESCROW),0,None).pull(protected)):
+                        next_tail=Step('relation',0,Phase(MAX_STEP_ESCROW,MAX_STEP_ESCROW),0,None).pull(protected)
+                    self._update_edit_policies_metered(t,cut,pb,next_tail)
+                if 'relation' not in action:
+                    return
+                relation_room=self.material.replacement_room('continuation',('rel:native',),PHYS_MAX_CONTINUATIONS)>=1
+            if not relation_room:
                 return
             self._maybe_certify_relation(t,q,data,theta,cut,protected)
 
@@ -5609,6 +5710,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 debit=receipt[1].cash_debit(edit)
                 base=Stock(chosen.get('protected_tools',0),chosen['protected_cash']) if chosen is not None else tail
                 tail=tail.both_tests(Step('receipt_edit',0,Phase(debit,debit),0,None).pull(base))
+            if (self.common_optional_words and self.renewal and self.common_receipt_optional_tail
+                    and receipt is not None and receipt[0]==t and getattr(self,'_receipt_optional',None) is not None):
+                self._receipt_policy=(t,cut,belief_b,tail)
+                return
             self._update_edit_policies_metered(t, cut, belief_b, tail)
 
         def admit_edit(self, t, eligible):
