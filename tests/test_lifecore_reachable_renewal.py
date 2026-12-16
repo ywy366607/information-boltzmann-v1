@@ -644,3 +644,46 @@ def test_completion_capacity_is_actual_two_cut_population(capacity):
                             assert contracted==legal
     finally:
         c.close()
+
+
+@pytest.mark.parametrize('capacity',[0,1,2,3,4,8])
+def test_same_generation_word_predicts_and_emits_full_material_effect(capacity):
+    import sqlite3
+    from itertools import product
+    from scripts.witness.lifecore_kernel.unified_material import Material,Organization,pack
+    c=sqlite3.connect(':memory:')
+    c.row_factory=sqlite3.Row
+    try:
+        m=Material(c)
+        keys=('a','b','c')
+        def org(k,v):
+            return Organization('continuation',k,'body',{},0,0,dict(value='x'*v),'t',v)
+        for flags in product((0,1),repeat=3):
+            for effect in product((0,1,2),repeat=3): # unchanged, absent, new version
+                c.execute('BEGIN')
+                old={k:org(k,i+1) for i,k in enumerate(keys) if flags[i]}
+                for o in old.values(): m.publish(o)
+                retire=[k for k,a in zip(keys,effect) if a==1]
+                births=[org(k,8+i) for i,(k,a) in enumerate(zip(keys,effect)) if a==2]
+                expected={k:o for k,o in old.items() if k not in retire}
+                expected.update({o.key:o for o in births})
+                word=m.word('continuation',retire,births)
+                assert m.successor(old,word)==set(expected)
+                before,after=m.replacement_payload_bytes('continuation',retire,births)
+                assert before==sum(len(pack(o.payload).encode()) for o in old.values())
+                assert after==sum(len(pack(o.payload).encode()) for o in expected.values())
+                legal=len(expected)<=max(capacity,len(old))
+                assert m.replacement_fits('continuation',retire,births,capacity)==legal
+                assert m.apply_word('continuation',word,capacity)==legal
+                assert {o.key:o.content() for o in m.rows('continuation')}=={
+                    k:o.content() for k,o in (expected if legal else old).items()}
+                c.rollback()
+        c.execute('BEGIN')
+        m.publish(org('a',1))
+        c.execute("CREATE TRIGGER reject_c BEFORE INSERT ON organization WHEN NEW.key='c' BEGIN SELECT RAISE(ABORT,'injected'); END")
+        with pytest.raises(sqlite3.IntegrityError):
+            m.replace_group('continuation',('a',),(org('b',2),org('c',3)),capacity=3)
+        assert [o.key for o in m.rows('continuation')]==['a']
+        c.rollback()
+    finally:
+        c.close()
