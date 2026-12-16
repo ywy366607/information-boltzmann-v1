@@ -3912,20 +3912,23 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             by_digest={digest(o.content()):k for k,(o,_) in retained.items() if k not in kept}
             return tuple(dict(edge,key=by_digest[edge['released']]) for edge in edges[:limit])
 
-        def _replace_optional(self, retiring, products, *, meter=None, detail=None):
+        def _replace_optional(self, retiring, products, *, meter=None, detail=None, reserved_slots=0):
             # Same capacity admission for a proof, interface law, relation
             # law or counterfactual state. No role has a reserved quota.
             if self.renewal and self.common_material_admission:
                 retiring,products=tuple(retiring),tuple(products)
                 incoming={o.key for o in products}
                 managed=set(retiring)|incoming
+                limit=PHYS_MAX_CONTINUATIONS-int(reserved_slots)
+                if limit<0:
+                    return False
                 shortage=max(0,len(incoming)-self.material.replacement_room(
-                    'continuation',managed,PHYS_MAX_CONTINUATIONS))
+                    'continuation',managed,limit))
                 edges=self._regenerable_capacity(managed,meter,shortage) if shortage and meter is not None and detail is not None else ()
                 if shortage>len(edges):
                     return False
                 ok=self.material.replace_group('continuation',retiring+tuple(e['key'] for e in edges),products,
-                                               PHYS_MAX_CONTINUATIONS)
+                                               limit)
                 if ok and edges:
                     detail['capacity_regeneration_releases']=list(edges)
                 return ok
@@ -4190,7 +4193,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 detail=rel_detail,
             )
 
-        def _update_edit_policies_metered(self, t: str, cut: int, belief_b: int, tail: Stock):
+        def _update_edit_policies_metered(self, t: str, cut: int, belief_b: int, tail: Stock, *, reserved_slots=0):
             arm, _ = self.config()
             if arm not in ('unified_full', 'unified_cut'):
                 return
@@ -4497,7 +4500,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         retained_stale=[dict(key=o.key, digest=digest(o.content()), receipt=receipt)
                                         for o, receipt in retained.values()])
                 retiring = [key for key in old_policies if key not in retained]
-                if not self._replace_optional(retiring, products,meter=meter,detail=compile_detail):
+                if not self._replace_optional(retiring, products,meter=meter,detail=compile_detail,
+                                              reserved_slots=reserved_slots):
                     # Already spent work is real; neither old products nor
                     # fictional new products are retired/published on denial.
                     compile_detail.update(capacity_denied=True, retired=[], published=[],
@@ -4961,7 +4965,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     if 'relation' in action and Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(
                             Step('both',0,Phase(8+MAX_STEP_ESCROW,8+MAX_STEP_ESCROW),0,None).pull(protected)):
                         next_tail=Step('relation',0,Phase(MAX_STEP_ESCROW,MAX_STEP_ESCROW),0,None).pull(protected)
-                    self._update_edit_policies_metered(t,cut,pb,next_tail)
+                    self._update_edit_policies_metered(t,cut,pb,next_tail,
+                                                       reserved_slots=int('relation' in action))
                 if 'relation' not in action:
                     return
                 relation_room=self.material.replacement_room('continuation',('rel:native',),PHYS_MAX_CONTINUATIONS)>=1
