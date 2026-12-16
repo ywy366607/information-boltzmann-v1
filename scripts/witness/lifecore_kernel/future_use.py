@@ -2924,7 +2924,7 @@ def _solve_proposal_cut(
     oracle_emp_dists=None, oracle_support_counts=None, oracle_next_proposals=None,
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
     allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
-    native_public_menu=False, material_slot_limit=None,
+    native_public_menu=False, material_slot_limit=None, material_completion_credit=0,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -3090,6 +3090,8 @@ def _solve_proposal_cut(
 
     pinned_keys_set = set(pinned_case_keys or ())
     pinned_orgs_all = [o for o in active_cases if getattr(o, 'key', None) in pinned_keys_set]
+    if material_completion_credit not in (0,1) or (material_slot_limit is None and material_completion_credit):
+        raise ValueError('invalid material completion credit')
     if material_slot_limit is not None:
         if material_slot_limit < len(active_cases):
             raise ValueError('slot budget must admit the existing candidate population')
@@ -4154,7 +4156,7 @@ def _solve_proposal_cut(
                         form_rent = int(form_mode != 'skip')
                         # Reserve one physical slot before choosing formation;
                         # a later same-key replacement may use less, never more.
-                        if case_slot_limit is not None and other_rent + cur_rent + form_rent > case_slot_limit:
+                        if case_slot_limit is not None and other_rent + cur_rent + max(0,form_rent-material_completion_credit) > case_slot_limit:
                             prune_counts['infeasible'] += 1
                             continue
                         coupled_h_cur = max(
