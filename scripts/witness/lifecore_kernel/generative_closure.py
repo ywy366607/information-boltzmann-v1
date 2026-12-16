@@ -114,6 +114,26 @@ def eval_tree(t) -> Fraction:
         lambda post: Fraction(post[0]) + eval_tree(post[1]))
 
 
+def project_public_word(t, safe_floor):
+    """Joint (net value, entry requirement) of ONE fixed public word.
+
+    Rewards in this representation are already net of the debit. Each
+    public outcome pulls its own actual suffix; the worst entry demand,
+    not expected cash, protects every branch. Zero-mass edges preserve
+    the historical pull_tree contract. No successor choices are invented.
+    """
+    if t is None:
+        return Fraction(0), int(safe_floor)
+    act, edges = t
+    value, demand = Fraction(0), Stock()
+    for _, mass, reward, guard, debit, child in edges:
+        tail_value, tail_cash = project_public_word(child, safe_floor)
+        step = Step(act, 0, Phase(int(guard), int(debit)), 0, None)
+        demand = demand.both_tests(step.pull(Stock(0, tail_cash)))
+        value += Fraction(mass) * (Fraction(reward) + tail_value)
+    return value, demand.cash
+
+
 def instantiate_shape(sh, menu_at_b: dict):
     """Replay a stored policy tree shape against the legal public menu at belief `b` (`LC14` contract)."""
     if sh is None:
@@ -159,6 +179,35 @@ def solve_public_menu(menu_at_b: dict, action_order: tuple[str, ...]):
             best_tree = cand_tree
     assert best_tree is not None and best_val is not None
     return best_tree, best_val
+
+
+def solve_projected_public_menu(menu_at_b, action_order, safe_floor):
+    """The existing fixed public policy choice and its resource projection.
+
+    For each candidate, recursively select the same public continuation as
+    solve_public_menu, then contract the selected child value AND demand.
+    The objective and earlier-action tie rule are unchanged. This is a
+    conditional certificate: stock admission remains a separate check,
+    not a claim that the unconditional best policy can be paid.
+    """
+    best = None
+    for act in action_order:
+        if act not in menu_at_b:
+            continue
+        edges, value, demand = [], Fraction(0), Stock()
+        for mark, mass, reward, guard, debit, child_fn in menu_at_b[act]:
+            child, child_value, child_need = (
+                (None, Fraction(0), int(safe_floor)) if child_fn is None
+                else solve_projected_public_menu(child_fn(), action_order, safe_floor)
+            )
+            edges.append([mark, str(mass), str(reward), int(guard), int(debit), child])
+            step = Step(act, 0, Phase(int(guard), int(debit)), 0, None)
+            demand = demand.both_tests(step.pull(Stock(0, child_need)))
+            value += Fraction(mass) * (Fraction(reward) + child_value)
+        if best is None or value > best[1]:
+            best = ([act, edges], value, demand.cash)
+    assert best is not None
+    return best
 
 
 def certify_public_tree(menu_fn, action_order: tuple[str, ...], b: int, safe_floor: int,
