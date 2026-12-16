@@ -45,6 +45,8 @@ def fixture(B,P,module,wd,mode):
                 if mode=='anchor' and cell==1:
                     src=s0
                 val=-.125 if src==s0 else -.25
+                if mode=='anchor' and src==s1:
+                    val=0.0
                 if mode=='value' and cell==1:
                     val=-.5
                 b.c.execute("INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
