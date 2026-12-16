@@ -189,9 +189,13 @@ class Material:
             self.publish(o)
         return True
 
-    def replacement_payload_bytes(self, kind, retiring, products):
+    def replacement_payload_bytes(self, kind, retiring, products, meter=None):
         """Exact physical payload before/after, using the same rent basis."""
-        live = {o.key:len(pack(o.payload).encode('utf-8')) for o in self.rows(kind)}
+        live = {}
+        for o in self.rows(kind):
+            if meter is not None:
+                meter.spend(1, 'material_payload_bind')
+            live[o.key] = len(pack(o.payload).encode('utf-8'))
         before = sum(live.values())
         for key in retiring:
             live.pop(key, None)
