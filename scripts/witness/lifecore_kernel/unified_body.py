@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1157,6 +1157,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         completion_slot_contraction = True
         common_receipt_evidence = True
         common_observation_formation = True
+        common_receipt_choice = True
         # A paid joint-span request is a controlled exploration arm until
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
@@ -1891,6 +1892,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             self.material.clear_pending_burns()
             self.reconcile_unsettled_burns()
             self._future_admission = None
+            self._settlement_choice = None
+            self._receipt_settlement = None
             live_reply = port.receipt(t)
             self._reply = json.loads(live_reply['reply']) if live_reply is not None else {}
             try:
@@ -1901,6 +1904,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 raise
             finally:
                 self._use_state = self._reply = self._future_admission = None
+                self._settlement_choice = self._receipt_settlement = None
             if ok:
                 self.material.mark_committed_burns()
             return ok
@@ -4477,6 +4481,115 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 active = next((e for e in all_chronological if needs_more_evidence(e)), None)
             return active, obs_by_edit
 
+        def _quote_receipt_settlement(self,t,q,data,p,m,Q,frozen,theta,candidate):
+            """Exact same settled receipt refund and gate as the pinned Paid.commit.
+
+            Called only after refine.actual is written and before any optional
+            computation. The refund cannot fund a pre-settlement production.
+            No paid work is performed from admit_edit: the inherited commit
+            has already read the wallet by that point.
+            """
+            actual=self.c.execute('SELECT actual FROM refine WHERE ticket=?',(t,)).fetchone()
+            if actual is None or actual[0] is None:
+                raise ValueError('missing actual receipt refinement')
+            rank=int(Q.shape[1])
+            refund=P.BYTE*(int(q['n'])-len(data))+P.reserve(int(q['n']))*(1+rank)-P.WORK*int(actual[0])
+            score=float(m['score'])
+            if data and frozen is not None and frozen['shadow_pred'] is not None:
+                benefit=P.loss(np.array(json.loads(frozen['shadow_pred'])),data[0])-P.loss(p,data[0])
+                score=.9*score+.1*benefit
+            eligible=(bool(data) and rank>0 and int(q['version'])==int(self.state()[0]['version'])
+                      and not (m['mode']=='gated' and ((int(m['eligible'])+1)%P.LAG!=0 or score<=0))
+                      and not np.array_equal(theta,candidate))
+            return ReceiptSettlement(int(refund),int(P.EDIT),bool(eligible))
+
+        def _matched_receipt_formation(self,t,cut,old_cell,applied,obs,new_cell,meter):
+            """Closed joint history, indexed by actual current edit AND old organization birth.
+
+            Only realized edit/postgate credit and its later first-byte observation,
+            with the old intervention's actual future verification costs. Each
+            record has one origin. No joining independent marginal estimates.
+            """
+            meter.spend(1,'receipt_joint_support')
+            pending=self.c.execute(
+                "SELECT MIN(CAST(json_extract(request,'$.version') AS INTEGER)) "
+                "FROM ticket WHERE status='pending' AND id<>?",(t,)).fetchone()[0]
+            closed=min(cut-1,int(pending)-1) if pending is not None else cut-1
+            rows=self.c.execute(
+                """SELECT e.edit,e.reader,e.cut,e.detail,c.settle_version,c.reason,f.shapley_gain
+                   FROM evidence e JOIN credit c ON c.ticket=e.reader
+                     JOIN evidence f ON f.edit=c.settle_version
+                   WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
+                     AND e.edit_dir=? AND e.reader_source=? AND e.edit_applied=? AND e.obs_index=?
+                     AND e.cut+?<=? AND c.reason IN ('edit','postgate')
+                     AND f.status='observed' AND f.edit_source=? AND f.edit_prev_cls=? AND f.edit_dir=?
+                     AND f.obs_index=1 AND f.cut>e.cut AND f.cut<=e.cut+?
+                     AND ((c.reason='edit' AND f.edit_applied=1) OR
+                          (c.reason='postgate' AND f.edit_applied=0))
+                   ORDER BY e.cut DESC,e.seq DESC,f.seq DESC LIMIT ?""",
+                (*old_cell,int(applied),int(obs),U.LEASE,closed,*new_cell,U.LEASE,
+                 4*MAX_EMPIRICAL_SAMPLES)).fetchall()
+            out=[]
+            seen=set()
+            for old,reader,front,raw_detail,origin,reason,gain in rows:
+                meter.spend(1,'receipt_joint_bind')
+                if origin in seen:
+                    continue
+                seen.add(origin)
+                detail=json.loads(raw_detail)
+                if 'born_org' not in detail:
+                    continue
+                born=bool(detail['born_org'])
+                birth_paid=self.c.execute(
+                    """SELECT coalesce(sum(fee),0) FROM lease WHERE kind='cond-birth'
+                         AND json_extract(detail,'$.reader')=? AND json_extract(detail,'$.edit')=?""",
+                    (reader,old)).fetchone()[0]
+                # Only a successful actual birth or a clean no-birth; do
+                # not train the release action on an aborted publication.
+                if int(birth_paid)!=(ALT_BIRTH_FEE if born else 0):
+                    continue
+                costs=self.c.execute(
+                    """SELECT coalesce(sum(l.fee),0) FROM lease l
+                       WHERE l.kind IN ('post-proof','post-build','cond-maint','cond-birth')
+                         AND json_extract(l.detail,'$.edit')=?
+                         AND EXISTS(SELECT 1 FROM evidence x WHERE x.reader=json_extract(l.detail,'$.reader')
+                            AND x.status='observed' AND x.edit=? AND x.cut>? AND x.cut<=?)""",
+                    (old,old,front,front+U.LEASE)).fetchone()[0]
+                out.append((int(origin),reason=='edit',born,str(gain),int(costs)))
+            return out
+
+        def _choose_receipt_formation(self,t,cut,tail,old_cell,applied,obs,settlement,candidate_factory):
+            """Real current-edit / material successor decision, using the paid NativeCut."""
+            if not settlement.editable:
+                return None
+            # Both material alternatives must be legal now. No arbitrary
+            # retirement or future budget is assumed to create a slot.
+            candidate=candidate_factory()
+            if not self.material.replacement_fits('continuation',(),(candidate,),PHYS_MAX_CONTINUATIONS):
+                return None
+            _,src,pcls,direction,_,_=self._current_commit_ctx
+            def propose(meter,detail):
+                samples=self._matched_receipt_formation(t,cut,old_cell,applied,obs,(src,pcls,direction),meter)
+                menu=receipt_formation_words(settlement,samples,birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE)
+                if menu:
+                    detail.update(receipt_joint=True,refund=settlement.refund,
+                                  samples=[list(x) for x in samples])
+                return menu
+            action=self._renew('receipt',t,cut,tail,propose,escrow=16)
+            if action not in ('apply:publish','apply:release','skip:publish','skip:release'):
+                return None
+            edit,birth=action.split(':')
+            edit=edit=='apply'
+            birth=birth=='publish'
+            protected=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
+                           RIGHT_PREFIX_STATE,None).pull(tail) if birth else tail
+            stock=Stock(self.active_rights(cut),int(self.state()[0]['wallet']))
+            if not settlement.admits(stock,protected,edit):
+                return None
+            return dict(ticket=t,cut=cut,edit=edit,birth=birth,refund=settlement.refund,
+                        material=digest(candidate.content()) if birth else None,
+                        protected_cash=tail.cash,action=action)
+
         def postuse_credit(self, t, q, data, p):
             arm, carrier = self.config()
             cut = int(q['version'])
@@ -4499,8 +4612,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             reader_pcls = prev_class(q['prev'])
             belief_b = self.causal_source_belief(reader_src)
 
-            f_row = self.c.execute('SELECT theta, dlogit FROM frozen WHERE ticket=?', (t,)).fetchone()
-            _, theta_now, _, Q = self.medium()
+            f_row = self.c.execute('SELECT theta, dlogit, shadow_pred FROM frozen WHERE ticket=?', (t,)).fetchone()
+            m_now, theta_now, _, Q = self.medium()
             theta_frozen = np.array(json.loads(f_row['theta'])) if f_row is not None else theta_now
             if Q.shape[1] and f_row is not None and data:
                 dl = np.array(json.loads(f_row['dlogit'])).reshape(Q.shape[1], T.D)
@@ -4509,9 +4622,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 edir_now = edit_dir_label(cand_now - theta_now)
             else:
                 edir_now = 'd0_pos'
+                cand_now = theta_now
+            if self.renewal and self.common_receipt_choice:
+                self._receipt_settlement = (t, self._quote_receipt_settlement(t,q,data,p,m_now,Q,f_row,theta_now,cand_now))
             future = self.future()
             if future:
-                self._advance_future(future, t, q, data, theta_now, cand_now if Q.shape[1] else theta_now)
+                legal = self._receipt_settlement is None or self._receipt_settlement[1].editable
+                self._advance_future(future, t, q, data, theta_now, cand_now if legal else theta_now)
                 return
             self._current_commit_ctx = (t, reader_src, reader_pcls, edir_now, belief_b, cut)
 
@@ -5085,10 +5202,24 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 candidate_box.append(org)
                 return org
 
-            if (arm == 'unified_full' and proof > ALT_BIRTH_FEE
+            eligible_birth=(arm == 'unified_full' and proof > ALT_BIRTH_FEE
                     and (obs_index < 3 or (self.renewal and self.common_material_admission))
-                    and self._verification_can_continue(is_applied, obs_index)
-                    and ((formation_cut.get('selected')=='publish')
+                    and self._verification_can_continue(is_applied, obs_index))
+            receipt_choice=None
+            receipt=getattr(self,'_receipt_settlement',None)
+            if (eligible_birth and self.renewal and self.common_receipt_choice
+                    and self.common_material_admission and not self.rent_aware_formation
+                    and receipt is not None and receipt[0]==t and receipt[1].editable
+                    and (formation_cut is None or 'selected' not in formation_cut)):
+                receipt_choice=self._choose_receipt_formation(t,cut,tail,cell,is_applied,
+                                                               obs_index,receipt[1],make_candidate)
+            birth_tail=tail
+            if receipt_choice is not None:
+                debit=receipt[1].cash_debit(receipt_choice['edit'])
+                birth_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail)
+            if (eligible_birth
+                    and (receipt_choice['birth'] if receipt_choice is not None else
+                         (formation_cut.get('selected')=='publish')
                          if formation_cut is not None and 'selected' in formation_cut
                          else self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index,
                                          candidate_factory=make_candidate, resident_suffix=resident_suffix,
@@ -5103,17 +5234,25 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
                 ok_birth, birth_result, _, _ = self.material.produce_metered_irreversible(
                     'birth_alt_state', 'cond-birth', 0, RIGHT_PREFIX_STATE,
-                    self.active_rights(cut), int(self.state()[0]['wallet']), tail,
+                    self.active_rights(cut), int(self.state()[0]['wallet']), birth_tail,
                     ALT_BIRTH_FEE, 1,
                     lambda k, f, d: self.charge(k, f, d), _emit_alt_birth,
                     detail=birth_detail,
                 )
                 born_org = bool(ok_birth and birth_result)
+            if receipt_choice is not None and born_org==receipt_choice['birth']:
+                # Exactly the selected material effect happened. Only now
+                # hand the selected current edit to the actual inherited gate.
+                self._settlement_choice=receipt_choice
+                tail=birth_tail
+            else:
+                receipt_choice=None
 
             self._record_edit_observation(t,cut,active,reader_src,q['prev'],belief_b,label,gain,shapley_g,
                 dict(cut=cut,start=n,proof=proof,fee=actual_build_fee,tail=tail.cash,born_org=born_org,
                      invalidated=org_rejected_reason,applied=is_applied,duty_mode=duty_info['mode'],joint=joint_detail,
-                     **({'joint_formation':formation_cut} if formation_cut is not None and 'selected' in formation_cut else {})),
+                     **({'joint_formation':formation_cut} if formation_cut is not None and 'selected' in formation_cut else {}),
+                     **({'receipt_choice':receipt_choice} if receipt_choice is not None else {})),
                 joint_partner=j_partner,joint_gamma=j_gamma)
             if arm == 'old_feedback' and obs_index == 1 and is_applied:
                 self.mark(t, v, 'observed', gain=gain, value=value, route=label, cut=cut, fee=build_fee)
@@ -5128,6 +5267,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if self._future_admission[0] != t:
                     raise ValueError('admission belongs to a different ticket')
                 return self._future_admission[1]
+            chosen=getattr(self,'_settlement_choice',None)
+            if chosen is not None:
+                receipt=getattr(self,'_receipt_settlement',None)
+                if (chosen['ticket']!=t or receipt is None or receipt[0]!=t
+                        or int(self.state()[0]['version'])!=chosen['cut']):
+                    raise ValueError('ordinary edit differs from signed receipt cut')
+                stock=Stock(self.active_rights(chosen['cut']),int(self.state()[0]['wallet']))
+                if not receipt[1].admits(stock,Stock(0,chosen['protected_cash']),chosen['edit']):
+                    raise ValueError('signed ordinary edit lost protected resources')
+                return chosen['edit']
             arm, _ = self.config()
             if arm in ('base', 'fixed_8b'):
                 return True
@@ -5152,10 +5301,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             ctx = {'role': 'edit_policy', 'source': esrc, 'prev_cls': epcls, 'edit_dir': edir, 'belief': int(belief_b)}
             wallet_now = int(self.state()[0]['wallet'])
+            receipt=getattr(self,'_receipt_settlement',None)
+            post_cash=(receipt[1].post_refund_cash(wallet_now) if receipt is not None and receipt[0]==t
+                       else wallet_now+P.EDIT)
             cur_ev = self._evidence_version_digest()
             art = self.material.consume_artifacts(
                 'edit_policy', UNIFIED_BODY_MODEL, ctx,
-                Stock(self.active_rights(cut), wallet_now + P.EDIT),
+                Stock(self.active_rights(cut), post_cash),
                 expected_evidence_version=cur_ev,
             )
             if art['stale']:
