@@ -1,0 +1,54 @@
+name: Lifecore historical oracle acceptance
+on:
+  push:
+    branches:
+      - research/lifecore-cumulative-acceptance-20261215
+    paths:
+      - '.github/workflows/lifecore-historical-oracle-acceptance.yml'
+      - 'lean/纯粹数学模型/解压/V21.9/**'
+permissions:
+  contents: read
+jobs:
+  historical-v219:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c04a8c7682779b82d2027014414032d66894be98
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            results/published
+            lean
+      - name: Restore exact original V21.9 contract
+        run: |
+          p='lean/纯粹数学模型/解压/V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/contract.py'
+          mkdir -p "$(dirname "$p")"
+          git show "$GITHUB_SHA:$p" > /tmp/v219-contract.py
+          echo '092495a5d33622084504f8a32ebfcdc85b57e1933e4ebffae1999b20a2b80ad8  /tmp/v219-contract.py' | sha256sum -c -
+          if test -e "$p"; then cmp /tmp/v219-contract.py "$p"; else cp /tmp/v219-contract.py "$p"; fi
+          git rev-parse HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy scipy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run original unchanged cross-oracle regression
+        run: |
+          python -m pytest -q tests/test_lifecore_future_use.py::test_renewal_folding_matches_v219_clock_by_clock_dp --junitxml=/tmp/historical-v219.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-v219
+          path: /tmp/historical-v219.xml
