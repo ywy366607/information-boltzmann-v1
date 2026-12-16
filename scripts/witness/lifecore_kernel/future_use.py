@@ -3197,16 +3197,22 @@ def solve_renewal_cut(*args, **kwargs):
     incumbent=_solve_proposal_cut(*args, **kwargs)
     method=incumbent['method']
     if not (method['cash_outlay'] or method['keep_org'] is not None or method['birth']):
-        incumbent['method_competition']=dict(status='no_optional_method',evaluated=1)
+        incumbent['method_competition']=dict(status='no_optional_method_offer',evaluated=1)
         return incumbent
     if not meter.remaining_active:
-        incumbent['method_competition']=dict(status='budget_unresolved',evaluated=1)
+        incumbent['method_competition']=dict(status='budget_unresolved',evaluated=1,
+                                            joint_upper=None)
+        incumbent['stop_detail']=dict(incumbent.get('stop_detail',{}),
+            whole_method_status='budget_unresolved',certificate_scope='conditional_method_plan')
         return incumbent
     try:
         meter.spend(1,'whole_method_rival')
         rival=_solve_proposal_cut(*args, **dict(kwargs,coverage_method_disabled=True))
     except BudgetExhausted:
-        incumbent['method_competition']=dict(status='budget_unresolved',evaluated=1)
+        incumbent['method_competition']=dict(status='budget_unresolved',evaluated=1,
+                                            joint_upper=None)
+        incumbent['stop_detail']=dict(incumbent.get('stop_detail',{}),
+            whole_method_status='budget_unresolved',certificate_scope='conditional_method_plan')
         incumbent['work_by_op']=dict(meter.by_op)
         return incumbent
     # The two whole plans must come from the same physical cut. A
@@ -3253,7 +3259,14 @@ def select_whole_method_successor(method_plan,direct_plan):
         method_lower=str(ml), method_optimistic=None if mu is None else str(mu),
         direct_lower=str(dl), direct_upper=None if du is None else str(du),
         method_action=method_plan['method']['action'],
-        method_need=int(method_plan['plan_need']),direct_need=int(direct_plan['plan_need']))
+        method_need=int(method_plan['plan_need']),direct_need=int(direct_plan['plan_need']),
+        joint_lower=str(max(ml,dl)),
+        joint_optimistic_upper=str(max(mu,du)) if mu is not None and du is not None else None)
+    # The underlying solver certificate remains CONDITIONAL on one
+    # method choice. Do not reinterpret it as a proof of global optimum.
+    selected['stop_detail']=dict(selected.get('stop_detail',{}),
+        whole_method_status=selected['method_competition']['status'],
+        certificate_scope='conditional_selected_method')
     return selected
 
 
