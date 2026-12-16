@@ -586,6 +586,19 @@ def certify_gate_relation_v6(source: str, prev: int, data: bytes, theta: np.ndar
 # Step-by-Step Metered Domain / Quotient / Discover & Guard Intersection
 # ---------------------------------------------------------------------------
 
+def domain_proof_quote(issued_versions, edit_versions, *, share_rows):
+    """Exact physical work of the existing domain emitter, from public shape.
+
+    For a row with k exposed edit bits, there are 2**k new atoms and
+    2**m - 2**k bindings, not 2**m new atoms. No theta is evaluated here.
+    """
+    edits = tuple(edit_versions)
+    variants = 2 ** len(edits)
+    return 32 + 16*variants + sum(
+        variants + (2 ** sum(v <= issued for v in edits) if share_rows else variants)
+        for issued in issued_versions)
+
+
 def metered_domain_and_quotient(A, rows_slice: list, chosen: list, meter: ComputeMeter, *, share_rows=False):
     """Meter domain enumeration, boundedness checks, and quotient `discover` BEFORE work."""
     meter.spend(32, 'proof_init')
@@ -3854,6 +3867,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 inert += 1
 
             proof = variants * (2 * (cut - inert) + 16) + 32
+            if self.renewal:
+                # Use the same public exposure quotient for admission,
+                # dominance and emission; no fictitious worst-case reserve.
+                proof = domain_proof_quote((T.issued(x) for x in rows[inert:]),
+                                           (v0 for v0, _ in chosen), share_rows=share_joint_words)
             work = [2 * len(T.data(x)) + 1 for x in rows]
             alt_mask = (1,) + (0,) * (len(chosen) - 1)
             base_mask = (0,) * len(chosen)
@@ -4006,14 +4024,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         paired_possible = joint_exposed_partner is not None and not self.c.execute(
                             "SELECT 1 FROM evidence WHERE status='observed' AND edit=? "
                             "AND joint_partner IS NOT NULL LIMIT 1", (v,)).fetchone()
-                        # Shared row binding can cost one instead of two.
-                        # Admission uses the upper quote; dominance uses
-                        # only the guaranteed physical proof debit.
-                        proof_lower = (32 + variants * (16 + cut - inert)
-                                       if share_joint_words else proof)
                         protected = resident_refinement_tail(
                             stock, tail, proof_step, reuse, paired_possible=paired_possible,
-                            proof_lower=proof_lower)
+                            proof_lower=proof)
                         if protected is None:
                             if consume_resident(front, o):
                                 return
@@ -4025,8 +4038,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             wallet_now = int(self.state()[0]['wallet'])
 
             def _emit_proof(meter: ComputeMeter):
-                return metered_domain_and_quotient(A, rows[inert:], chosen, meter,
-                                                   share_rows=share_joint_words)
+                before = meter.spent
+                result = metered_domain_and_quotient(A, rows[inert:], chosen, meter,
+                                                      share_rows=share_joint_words)
+                if self.renewal and meter.spent-before != proof:
+                    raise ValueError('public proof quote disagrees with physical generation')
+                return result
 
             ok_proof, domain_pack, _, _ = self.material.produce_metered_irreversible(
                 'post_proof', 'post-proof', 0, 0, self.active_rights(cut),
