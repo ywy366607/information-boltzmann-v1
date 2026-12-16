@@ -424,10 +424,36 @@ def economic(other):
         waits=[a['summary']['wait_grants'],other['summary']['wait_grants']])
 ek=economic(b);em=economic(c)
 for e in (ek,em):assert e['saving']==e['accepted_grant_gap']+e['wallet_advantage']
+# Inspect actual committed credit, not only the admission return value.
+actual_credit={}
+if target_record:
+    for label in ('intact','lesion','method_only'):
+        with sqlite3.connect((out/label/'body').resolve().as_uri()+'?mode=ro',uri=True) as db:
+            actual_credit[label]=rows(db,
+                'SELECT settle_version,reason,theta_before,theta_after FROM credit WHERE ticket=? ORDER BY settle_version',
+                (target_record['ticket'],))
+# Look for the already-existing public optional opportunities after the
+# historical root. No extra grants, no modified native opportunity price.
+# A matched factual core is weaker than an identical complete body.
+resource_gates=[]
+for k in sorted(offers_a.keys() & offers_b.keys()):
+    if k[0]<pulse_clock:continue
+    x,y=offers_a[k],offers_b[k]
+    if not all(x.get(p)==y.get(p) for p in ('source','front','offset','min_reserve','tail')):continue
+    if x['factual_core']!=y['factual_core']:continue
+    required=x.get('min_reserve',0)+x.get('tail',0)
+    if not (x['status']=='done' and y['status']=='budget' and y['before']<required<=x['before']):continue
+    prior=set(x['alt_keys_before'])|set(y['alt_keys_before'])
+    born=[z for z in a['summary']['optional_birth_receipts']
+          if z['ticket']==x.get('ticket') and z['key'] not in prior]
+    later=[z for z in a['summary']['optional_descendant_uses'] if z['root'] in born]
+    resource_gates.append(dict(clock=k[0],slot=k[1],need=required,wallets=[x['before'],y['before']],
+        bytes=[x.get('bytes'),y.get('bytes')],births=born,actual_later_uses=later))
 compare['joint_native_chain']=dict(knowledge_prefix_equal=identity_ok,knowledge_local_same_evidence=local_quality,
     knowledge_local_saving=local_saving,method_target=target_record,
     method_intervention=intervention,method_prefix_equal=matched_method,
-    actual_method_decision_changed=decision_changed,
+    actual_method_decision_changed=decision_changed,actual_committed_credit=actual_credit,
+    matched_factual_resource_gates=resource_gates,
     root_policy_births=[p for p in aa['policy_births'] if p['ticket']==reader],
     descendant_policy_birth_count=len(aa['policy_births']),
     knowledge_economy=ek,method_economy=em,
