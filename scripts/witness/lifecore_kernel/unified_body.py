@@ -92,6 +92,7 @@ from .metered_material import (
     rel_coeff,
     relational_factors,
     revalidate_region_under_new_value,
+    rebind_terminal_edit_certificate,
     transport_interface_belief,
 )
 from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data, certified_quotient_replay
@@ -3424,6 +3425,30 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # menu inputs, not observations or statistical identities.
                 # No proof from another evidence version or transaction enters.
                 proof_products = {}
+                old_policies = {o.key: o for o in self.continuations('edit_policy')}
+                prior_cells = {}
+                if self.renewal:
+                    for o in old_policies.values():
+                        meter.spend(1, 'policy_proof_candidate')
+                        guard = o.payload.get('guard', ())
+                        cert = o.payload.get('cert', {})
+                        if (o.model != UNIFIED_BODY_MODEL or len(guard) != 3
+                                or sorted(i for i, _ in guard) != [0, 1, 2]):
+                            continue
+                        cell = tuple(v for _, v in sorted(guard))
+                        covered = cert.get('covered_cells', [list(cell)])
+                        if covered != [list(cell)]:
+                            continue
+                        # Only actual successfully paid compiler products.
+                        meter.spend(1, 'policy_proof_receipt')
+                        paid = self.c.execute(
+                            "SELECT seq FROM lease WHERE kind='cond-compile' "
+                            "AND fee>0 AND json_extract(detail,'$.ticket')=? "
+                            "AND COALESCE(json_extract(detail,'$.aborted'),0)=0 "
+                            "AND COALESCE(json_extract(detail,'$.burn_reconciled'),0)=0 "
+                            "ORDER BY seq DESC LIMIT 1", (o.origin,)).fetchone()
+                        if paid is not None:
+                            prior_cells[cell] = (o, paid[0])
                 need_s0, need_s1 = (belief_b > 0), (belief_b < BELIEF_SCALE)
 
                 def _menu_factory(r0_val: Fraction, r1_val: Fraction):
@@ -3465,11 +3490,25 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 cert = None if proof is None else dict(proof, context_tag=ctx_tag)
                             else:
                                 m_fn = _menu_factory(r_0, r_1)
-                                cert = certify_public_tree_metered(
-                                    m_fn, ('apply', 'skip'), belief_b, P.SAFE,
-                                    ev_ver, ctx_tag, meter=meter, extra_anchor=extra_anchor,
-                                    required_action='skip',
-                                )
+                                cert = None
+                                if cid in prior_cells:
+                                    old_o, receipt = prior_cells[cid]
+                                    cert = rebind_terminal_edit_certificate(
+                                        old_o.payload['cert'], m_fn, belief_b, P.SAFE,
+                                        ev_ver, ctx_tag, meter, extra_anchor=extra_anchor)
+                                    if cert is not None:
+                                        ref = dict(role='edit_policy', key=old_o.key,
+                                                   digest=digest(old_o.content()))
+                                        if ref not in consumes_refs:
+                                            consumes_refs.append(ref)
+                                        compile_detail.setdefault('proof_reuse', []).append(
+                                            dict(cell=list(cid), receipt=receipt, **ref))
+                                if cert is None:
+                                    cert = certify_public_tree_metered(
+                                        m_fn, ('apply', 'skip'), belief_b, P.SAFE,
+                                        ev_ver, ctx_tag, meter=meter, extra_anchor=extra_anchor,
+                                        required_action='skip',
+                                    )
                                 proof_products[proof_key] = (m_fn, cert)
                             credible = cert is not None and ((belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi']))
                             if (credible and cert['action'] == 'skip'
@@ -3484,7 +3523,6 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     meter=meter, prior_clashes=prior_clashes,
                 )
 
-                old_policies = {o.key: o for o in self.continuations('edit_policy')}
                 products = []
                 for guard, rep_cid in guards:
                     # LC14 multi-cell guard common-interval intersection!
