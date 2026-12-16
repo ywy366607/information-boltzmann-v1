@@ -4777,10 +4777,12 @@ def test_common_material_optional_word_executes_actual_producers(runtime,tmp_pat
         port.c.close()
 
 
-@pytest.mark.parametrize('winner',['skip:release|none','skip:publish|relation',
-                                   'apply:release|policy','apply:publish|policy:relation',
-                                   'single:skip:release|none','joint:apply:publish|policy:relation'])
-def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeypatch,winner):
+@pytest.mark.parametrize('winner,fail_birth',[
+    ('skip:release|none',False),('skip:publish|relation',False),
+    ('apply:release|policy',False),('apply:publish|policy:relation',False),
+    ('single:skip:release|none',False),('joint:apply:publish|policy:relation',False),
+    ('apply:publish|policy:relation',True)])
+def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeypatch,winner,fail_birth):
     """Controlled common outcome support, actual original production and edit."""
     Body,Port,U,_=runtime
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',128)
@@ -4803,7 +4805,17 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
         def _alt_choice(self,*args,**kwargs):
             if self.common_observation_formation:
                 return False
-            return super()._alt_choice(*args,**kwargs)
+            result=super()._alt_choice(*args,**kwargs)
+            selected=(kwargs.get('receipt_offer') or {}).get('selected') or {}
+            if fail_birth and result and selected.get('action')==winner:
+                self.inject_birth_failure=True
+            return result
+        def _replace_optional(self,retiring,products,**kwargs):
+            if getattr(self,'inject_birth_failure',False) and any(
+                    o.domain.get('role',{}).get('eq')=='alt_state' for o in products):
+                self.inject_birth_failure=False
+                return False
+            return super()._replace_optional(retiring,products,**kwargs)
         def _complete_receipt_support(self,t,cut,samples,quotes,meter,**scope):
             is_route=scope.get('with_route',False)
             if is_route!=self.common_observation_formation:
@@ -4843,7 +4855,18 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
             if not b.common_observation_formation:
                 port.world_cap(1 if i%3==0 else 3)
             b.dispatch(port,t)
-            assert b.commit(port,t)
+            version=int(b.state()[0]['version'])
+            population=b.material.population('continuation')
+            try:
+                assert b.commit(port,t)
+            except ValueError as exc:
+                if not fail_birth or str(exc)!='selected receipt material effect did not settle':
+                    raise
+                assert int(b.state()[0]['version'])==version
+                assert b.material.population('continuation')==population
+                assert not b.c.execute('SELECT 1 FROM credit WHERE ticket=?',(t,)).fetchone()
+                assert b.burn_journal.totals()['unreconciled_fee']==0
+                return
             for e in b.c.execute("SELECT detail FROM evidence WHERE reader=? AND status='observed'",(t,)):
                 d=json.loads(e[0])
                 choice=d.get('receipt_choice') or {}
@@ -4871,6 +4894,7 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
                 break
             if witnessed:
                 break
+        assert not fail_birth, 'selected birth failure was never injected'
         assert witnessed
         reconcile_v6(b,U.P)
     finally:
