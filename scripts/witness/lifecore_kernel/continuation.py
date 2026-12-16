@@ -7,6 +7,12 @@ both for the reduced decision diagram and for the finite bit set.
 """
 from collections import defaultdict
 from dataclasses import dataclass
+from fractions import Fraction
+
+
+def contract_expected(gain, posts, continuation):
+    """One exact public Bellman edge, with a caller-supplied successor law."""
+    return gain + sum((p * continuation(post) for p, post in posts if p != 0), Fraction(0))
 
 
 @dataclass(frozen=True)
