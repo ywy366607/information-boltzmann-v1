@@ -2001,7 +2001,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             in actual origin, schedule or settlement rejects the whole bridge.
             """
             p=case.payload
-            if not marks or meter.remaining_active < 1+len(marks):
+            if case.model!=UNIFIED_BODY_MODEL or not marks or meter.remaining_active < 1+len(marks):
                 return
             meter.spend(1,'receipt_origin_bind')
             row=self.c.execute(
@@ -2044,20 +2044,26 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         or not np.array_equal(np.array(json.loads(frozen[0])),expected)):
                     return
             edit=(v,delta,request['source'],prev_class(request['prev']),edir,applied)
+            exposed=False
             for tid,q,_,gain in marks:
-                if gain is not None:
+                # The first byte before any intervened transition is not
+                # evidence of a parameter revision's effect on state. This
+                # is the same causal exposure test as ordinary observation.
+                if gain is not None and exposed:
                     self._record_edit_observation(tid,int(q['version']),edit,q['source'],q['prev'],
                         self.causal_source_belief(q['source'],cut=int(q['version'])),'paid_use',gain,gain,
                         dict(origin_ticket=case.origin,material_digest=digest(case.content()),
                              applied=applied,projection='first_byte',paired=False))
+                exposed=exposed or gain is not None
 
         def _use_replay(self, case, meter, current=None, *, return_terminal=False, publish_observations=False):
             """Recompute only the changed path. The factual prefix was scored in refine.
 
             A caller that has paid for this exact path may also read its generated
-            terminal state. This is not a persistent organization, new evidence,
-            or permission to substitute a different intervention. Existing
-            consumers continue to receive only the original score curve.
+            terminal state. This is not itself a persistent organization or
+            permission to substitute a different intervention. An explicitly
+            authorized paid caller may also project causally exposed first
+            bytes through the shared actual-credit binder.
             """
             p = case.payload
             s = np.asarray(p['state'])
