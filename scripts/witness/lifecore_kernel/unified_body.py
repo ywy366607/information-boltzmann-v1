@@ -1282,7 +1282,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
         def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0,
-                        candidate_factory=None, resident_suffix=None, retirement_box=None):
+                        candidate_factory=None, resident_suffix=None, retirement_box=None, receipt_offer=None):
             if not self.renewal:
                 return True
             capacity_enabled=self.common_material_admission and candidate_factory is not None and resident is None
@@ -1315,6 +1315,25 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if resident is not None:
                     return (NativeAction('reuse', (pay(ALT_MAINT_FEE + suffix),)),
                             NativeAction('rebuild', (pay(proof + suffix),)))
+                if receipt_offer is not None and capacity_enabled and not priced:
+                    settlement=receipt_offer['settlement']
+                    _,src,pcls,direction,_,_=self._current_commit_ctx
+                    samples=self._matched_receipt_formation(t,cut,receipt_offer['cell'],applied,obs,
+                                                            (src,pcls,direction),meter)
+                    menu=receipt_formation_words(settlement,samples,birth_fee=ALT_BIRTH_FEE,
+                                                 birth_right=RIGHT_PREFIX_STATE)
+                    if menu:
+                        # Bind exact material identity INSIDE the paid cut;
+                        # the same proven retirement candidates serve all
+                        # publish branches, never the no-birth alternatives.
+                        meter.spend(1,'receipt_material_bind')
+                        candidate=candidate_factory()
+                        if self.material.replacement_fits('continuation',tuple(e['key'] for e in edges),
+                                                         (candidate,),PHYS_MAX_CONTINUATIONS):
+                            receipt_offer['material']=digest(candidate.content())
+                            detail.update(receipt_joint=True,refund=settlement.refund,
+                                          samples=[list(x) for x in samples])
+                            return menu
                 meter.spend(1, 'alt_support')
                 # A known next observation after expiry is not a use of
                 # this lease. Pending earlier frontiers censor the interval.
@@ -1389,6 +1408,29 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # indefinitely beyond the historical initial exploration.
             fallback = ('keep' if prior is not None else 'release' if obs >= 3 else 'publish') if priced else 'publish'
             action = self._renew('alt_state', t, cut, tail, propose, fallback=fallback)
+            if receipt_offer is not None and action in (
+                    'apply:publish','apply:release','skip:publish','skip:release'):
+                edit,birth=action.split(':')
+                edit=edit=='apply'
+                birth=birth=='publish'
+                settlement=receipt_offer['settlement']
+                # Same current cut, exact physical pre-refund birth debit
+                # plus the uncovered part of the already quoted edit fee.
+                protected=Step('receipt_edit',0,Phase(settlement.cash_debit(edit),
+                    settlement.cash_debit(edit)),0,None).pull(tail)
+                need=(Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
+                           RIGHT_PREFIX_STATE,None).pull(protected) if birth else protected)
+                if Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(need):
+                    if birth and edges and retirement_box is None:
+                        return False
+                    if birth and retirement_box is not None:
+                        retirement_box.extend(edges)
+                    receipt_offer['selected']=dict(ticket=t,cut=cut,edit=edit,birth=birth,
+                        refund=settlement.refund,material=receipt_offer.get('material') if birth else None,
+                        protected_cash=tail.cash,action=action,
+                        retiring=[e['key'] for e in edges] if birth else [])
+                    return birth
+                return False
             if action in ('reuse','publish') and len(edges)>=missing:
                 if retirement_box is not None:
                     retirement_box.extend(edges)
@@ -4558,38 +4600,6 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 out.append((int(origin),reason=='edit',born,str(gain),int(costs)))
             return out
 
-        def _choose_receipt_formation(self,t,cut,tail,old_cell,applied,obs,settlement,candidate_factory):
-            """Real current-edit / material successor decision, using the paid NativeCut."""
-            if not settlement.editable:
-                return None
-            # Both material alternatives must be legal now. No arbitrary
-            # retirement or future budget is assumed to create a slot.
-            candidate=candidate_factory()
-            if not self.material.replacement_fits('continuation',(),(candidate,),PHYS_MAX_CONTINUATIONS):
-                return None
-            _,src,pcls,direction,_,_=self._current_commit_ctx
-            def propose(meter,detail):
-                samples=self._matched_receipt_formation(t,cut,old_cell,applied,obs,(src,pcls,direction),meter)
-                menu=receipt_formation_words(settlement,samples,birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE)
-                if menu:
-                    detail.update(receipt_joint=True,refund=settlement.refund,
-                                  samples=[list(x) for x in samples])
-                return menu
-            action=self._renew('receipt',t,cut,tail,propose,escrow=16)
-            if action not in ('apply:publish','apply:release','skip:publish','skip:release'):
-                return None
-            edit,birth=action.split(':')
-            edit=edit=='apply'
-            birth=birth=='publish'
-            protected=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
-                           RIGHT_PREFIX_STATE,None).pull(tail) if birth else tail
-            stock=Stock(self.active_rights(cut),int(self.state()[0]['wallet']))
-            if not settlement.admits(stock,protected,edit):
-                return None
-            return dict(ticket=t,cut=cut,edit=edit,birth=birth,refund=settlement.refund,
-                        material=digest(candidate.content()) if birth else None,
-                        protected_cash=tail.cash,action=action)
-
         def postuse_credit(self, t, q, data, p):
             arm, carrier = self.config()
             cut = int(q['version'])
@@ -5207,27 +5217,35 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     and self._verification_can_continue(is_applied, obs_index))
             receipt_choice=None
             receipt=getattr(self,'_receipt_settlement',None)
+            receipt_offer=None
             if (eligible_birth and self.renewal and self.common_receipt_choice
                     and self.common_material_admission and not self.rent_aware_formation
                     and receipt is not None and receipt[0]==t and receipt[1].editable
                     and (formation_cut is None or 'selected' not in formation_cut)):
-                receipt_choice=self._choose_receipt_formation(t,cut,tail,cell,is_applied,
-                                                               obs_index,receipt[1],make_candidate)
+                receipt_offer=dict(settlement=receipt[1],cell=cell)
+            want_birth=False
+            if eligible_birth:
+                if formation_cut is not None and 'selected' in formation_cut:
+                    want_birth=formation_cut['selected']=='publish'
+                else:
+                    want_birth=self._alt_choice(t,cut,tail,proof,v,is_applied,obs_index,
+                        candidate_factory=make_candidate,resident_suffix=resident_suffix,
+                        retirement_box=retirement_box,receipt_offer=receipt_offer)
+                    receipt_choice=receipt_offer.get('selected') if receipt_offer is not None else None
             birth_tail=tail
             if receipt_choice is not None:
                 debit=receipt[1].cash_debit(receipt_choice['edit'])
                 birth_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail)
-            if (eligible_birth
-                    and (receipt_choice['birth'] if receipt_choice is not None else
-                         (formation_cut.get('selected')=='publish')
-                         if formation_cut is not None and 'selected' in formation_cut
-                         else self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index,
-                                         candidate_factory=make_candidate, resident_suffix=resident_suffix,
-                                         retirement_box=retirement_box))):
+            if want_birth:
                 birth_detail=dict(reader=t,edit=v,front=cut,applied=is_applied)
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
-                    ok=self._replace_optional(tuple(e['key'] for e in retirement_box),(make_candidate(),))
+                    candidate=make_candidate()
+                    if receipt_choice is not None and (
+                        digest(candidate.content())!=receipt_choice['material']
+                        or [e['key'] for e in retirement_box]!=receipt_choice['retiring']):
+                        raise ValueError('material effect differs from selected receipt word')
+                    ok=self._replace_optional(tuple(e['key'] for e in retirement_box),(candidate,))
                     if ok and retirement_box:
                         birth_detail['capacity_regeneration_releases']=list(retirement_box)
                     return ok
