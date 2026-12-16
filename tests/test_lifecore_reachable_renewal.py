@@ -610,3 +610,37 @@ def test_paid_first_use_terminal_quote_is_exact_across_all_cash_boundaries(sizes
                 assert b.spent<a.spent
                 strict+=1
     assert strict>0
+
+
+@pytest.mark.parametrize('capacity',range(1,7))
+def test_completion_capacity_is_actual_two_cut_population(capacity):
+    import sqlite3
+    from scripts.witness.lifecore_kernel.unified_material import Material, Organization
+    c=sqlite3.connect(':memory:')
+    c.row_factory=sqlite3.Row
+    try:
+        m=Material(c)
+        c.execute('BEGIN')
+        def org(k):
+            return Organization('continuation',k,'body',{},0,0,{},'t',0)
+        for other in range(7):
+            for managed_n in range(5):
+                for o in m.rows('continuation'):
+                    m.release('continuation',o.key)
+                managed=[f'm:{i}' for i in range(managed_n)]
+                for k in [f'o:{i}' for i in range(other)]+managed+['future:active']:
+                    m.publish(org(k))
+                current,terminal=m.successor_room('continuation',managed,('future:active',),capacity)
+                assert terminal-current in (0,1)
+                for kept in range(managed_n+1):
+                    for method in (0,1):
+                        for formed in (0,1):
+                            # Literal population at the two transaction cuts.
+                            live=other+managed_n+1
+                            final=live-1
+                            legal=(other+kept+method+1<=max(capacity,live)
+                                   and other+kept+method+formed<=max(capacity,final))
+                            contracted=kept+method+max(0,formed-(terminal-current))<=current
+                            assert contracted==legal
+    finally:
+        c.close()
