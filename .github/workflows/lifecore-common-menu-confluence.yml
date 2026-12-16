@@ -1,0 +1,55 @@
+name: Lifecore common menu confluence
+on:
+  push:
+    branches:
+      - research/lifecore-cumulative-acceptance-20261215
+    paths:
+      - '.github/workflows/lifecore-common-menu-confluence.yml'
+      - 'research/lifecore_assembly/accept_common_menu_confluence.py'
+permissions:
+  contents: read
+jobs:
+  common-menu:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {schedule: reverse, steps: 83, grant: 4096}
+          - {schedule: sequential, steps: 83, grant: 4096}
+          - {schedule: batch-forward, steps: 83, grant: 4096}
+          - {schedule: reverse, steps: 68, grant: 2048}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8e31fce6d63bad001771c08b7e84b5d8bed9f1bc
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            results/published
+            lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy scipy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Original native paired comparison
+        run: |
+          git show "$GITHUB_SHA:research/lifecore_assembly/accept_common_menu_confluence.py" > /tmp/common_menu.py
+          python /tmp/common_menu.py /tmp/common-menu '${{ matrix.schedule }}' ${{ matrix.steps }} ${{ matrix.grant }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: common-menu-${{ matrix.schedule }}-${{ matrix.steps }}-${{ matrix.grant }}
+          path: /tmp/common-menu/result.json
