@@ -186,6 +186,7 @@ def certify_public_tree_metered(
     context_tag: str,
     meter: ComputeMeter | None = None,
     extra_anchor: bool = True,
+    *, required_action: str | None = None,
 ):
     """Compile and certify an `LC13/14` continuation certificate INSIDE `meter`,
     strictly binding `evidence_version`, full rational `value_vector`, and `menu_sig`!
@@ -198,6 +199,12 @@ def certify_public_tree_metered(
     if meter is not None:
         meter.spend(max(1, len(menu_b)), 'plan_bellman')
     t_b, val_b = solve_public_menu(menu_b, action_order)
+    # A consumer needing only a particular optimal action can project the
+    # already paid point solve. A nonmatching action has no certificate
+    # consumer here; do not produce its unused anchor or continuation proof.
+    # Default retains the entire historical certificate contract.
+    if required_action is not None and t_b[0] != required_action:
+        return None
     sh_b = tree_shape(t_b)
     need_b = pull_tree(t_b, safe_floor)
     anchors = [dict(b=int(b), value=str(val_b))]
