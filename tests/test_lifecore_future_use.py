@@ -3547,6 +3547,13 @@ def test_common_material_native_ordinary_and_active_same_life(runtime,tmp_path,m
                 signed=f['program']
                 assert signed['action']==[f['early'],f['width'],f['edit']]
                 assert signed['cut']==f['cut']
+                receipt=signed['receipt_settlement']
+                credit=b.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]
+                refund=b.c.execute("SELECT delta FROM ledger WHERE ticket=? AND kind='refund'",(t,)).fetchone()[0]
+                assert receipt['refund']==refund
+                assert receipt['edit']==(credit=='edit')
+                assert receipt['physical_edit_debit']==max(0,U.P.EDIT-refund)*int(receipt['edit'])
+                assert receipt['economic_edit_fee']==U.P.EDIT*int(receipt['edit'])
                 if signed['funded']:
                     wide=F(f['wide'],1000)
                     expected={}
@@ -3651,7 +3658,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','separate_evidence','separate_formation','forecast','separate_slot','independent'):
+    for arm in ('structure','separate_evidence','separate_formation','separate_receipt','forecast','separate_slot','independent'):
         class Exam(Body):
             renewal=True
             common_material_admission=arm!='independent'
@@ -3659,6 +3666,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
             completion_slot_contraction=arm!='separate_slot'
             common_receipt_evidence=arm not in ('separate_evidence','independent')
             common_observation_formation=arm not in ('separate_formation','independent')
+            common_receipt_choice=arm not in ('separate_receipt','independent')
         b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
         try:
             b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
@@ -3726,6 +3734,10 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                 joint_birth_choices=sum('joint_formation' in json.loads(r[0]) for r in b.c.execute(
                     "SELECT detail FROM evidence WHERE status='observed'")),
                 serial_span_bindings=sum(bool(d.get('projection',{}).get('intervention')) for _,d in leases if not d.get('aborted')),
+                receipt_joint_menus=sum(bool(d.get('receipt_joint')) for _,d in leases if not d.get('aborted')),
+                receipt_joint_executions=sum('receipt_choice' in json.loads(r[0]) for r in b.c.execute(
+                    "SELECT detail FROM evidence WHERE status='observed'")),
+                active_receipt_quotes=sum('receipt_settlement' in r.get('program',{}) for r in records),
                 resident_roles=sorted(o.payload.get('role','') for o in b.material.rows('continuation')))))
         finally:
             b.close()
@@ -4125,6 +4137,107 @@ def test_common_material_joint_span_paid_masks_match_independent_cold(runtime,tm
         assert d['fee']==(1+6*len(data)+ub.WORK_UNITS_PER_CASH-1)//ub.WORK_UNITS_PER_CASH
         assert b.c.execute("SELECT 1 FROM lease WHERE json_extract(detail,'$.step')='joint_packet_projection' AND json_extract(detail,'$.reader')=?",(t,)).fetchone()
         reconcile_v6(b,P)
+    finally:
+        b.close()
+        port.c.close()
+
+
+@pytest.mark.parametrize('edit,birth',[(False,False),(False,True),(True,False),(True,True)])
+def test_common_material_receipt_joint_choice_executes_both_effects(runtime,tmp_path,edit,birth):
+    """Controlled matched forecast, but actual receipt/refund/edit/organization.
+    No override of inherited final edit or physical material production.
+    """
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        common_observation_formation=False
+        def _matched_receipt_formation(self,t,cut,old_cell,applied,obs,new_cell,meter):
+            meter.spend(8,'controlled_receipt_joint_support')
+            return [(4*int(e)+2*int(b)+k,e,b,('1' if edit else '-1'),
+                     (0 if b==birth else 40))
+                    for e in (False,True) for b in (False,True) for k in (0,1)]
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        en,zh=tmp_path/'en.bin',tmp_path/'zh.bin'
+        en.write_bytes(b'The same receipt gives a legal generation cut and a later world. '*500)
+        zh.write_bytes(('实际关系与共同生成。'*500).encode())
+        for src,path in zip(SOURCES,(en,zh)):
+            port.register(src,path)
+        selected=None
+        for i in range(64):
+            b.grant(U.P.CAP)
+            t=b.issue(SOURCES[i%2],8)
+            port.world_cap(1 if i%3==0 else 3)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            for e in b.c.execute("SELECT * FROM evidence WHERE reader=? AND status='observed'",(t,)):
+                detail=json.loads(e['detail'])
+                choice=detail.get('receipt_choice')
+                if choice is None:
+                    continue
+                assert choice['edit']==edit and choice['birth']==birth
+                credit=b.c.execute('SELECT reason,settle_version,theta_before,theta_after FROM credit WHERE ticket=?',(t,)).fetchone()
+                assert credit['reason']==('edit' if edit else 'postgate')
+                assert credit['settle_version']==choice['cut']+1
+                assert (credit['theta_before']!=credit['theta_after'])==edit
+                refund=b.c.execute("SELECT delta FROM ledger WHERE ticket=? AND kind='refund'",(t,)).fetchone()[0]
+                assert refund==choice['refund']
+                assert bool(detail['born_org'])==birth
+                fees=b.c.execute("SELECT coalesce(sum(fee),0) FROM lease WHERE kind='cond-birth' AND json_extract(detail,'$.reader')=?",(t,)).fetchone()[0]
+                assert fees==ub.ALT_BIRTH_FEE*int(birth)
+                if birth:
+                    assert any(o.origin==t and o.payload['edit']==e['edit']
+                               for o in b.continuations('alt_state'))
+                row=b.c.execute("""SELECT detail FROM lease WHERE json_extract(detail,'$.ticket')=?
+                           AND json_extract(detail,'$.receipt_joint')=1""",(t,)).fetchone()
+                assert row is not None and json.loads(row[0])['action']==choice['action']
+                selected=choice
+                break
+            if selected is not None:
+                break
+        assert selected is not None
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
+
+
+def test_common_material_actual_receipt_quote_matches_refund_and_gate(runtime,tmp_path):
+    """Serial and delayed actual receipt: no fake refund or legal stale edit."""
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        quotes={}
+        def _quote_receipt_settlement(self,t,*args):
+            quote=super()._quote_receipt_settlement(t,*args)
+            self.quotes[t]=quote
+            return quote
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'text.bin'
+        path.write_bytes(b'Settlement credit is an actual refund, not a forecast. '*500)
+        for src in SOURCES:
+            port.register(src,path)
+        port.world_cap(1)
+        for i in range(8):
+            b.grant(U.P.CAP)
+            first=b.issue(SOURCES[0],24)
+            second=b.issue(SOURCES[1],8)
+            for t in (first,second):
+                b.dispatch(port,t)
+            for t in (second,first):
+                assert b.commit(port,t)
+                q=b.quotes[t]
+                refund=b.c.execute("SELECT delta FROM ledger WHERE ticket=? AND kind='refund'",(t,)).fetchone()[0]
+                assert refund==q.refund
+                reason=b.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]
+                if t==first:
+                    assert reason=='stale' and not q.editable
+                if reason=='edit':
+                    assert q.editable
+        reconcile_v6(b,U.P)
     finally:
         b.close()
         port.c.close()
