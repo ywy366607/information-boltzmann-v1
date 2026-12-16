@@ -4760,7 +4760,8 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,winner)
         common_observation_formation=False
         enabled=False
         def _maybe_certify_relation(self,*args,**kwargs):
-            if self.enabled:
+            selected=getattr(self,'_settlement_choice',None)
+            if self.enabled and selected is not None and 'complete_optional' in selected:
                 return super()._maybe_certify_relation(*args,**kwargs)
         def _complete_receipt_quotes(self,t,cut):
             return super()._complete_receipt_quotes(t,cut) if self.enabled else None
@@ -4785,9 +4786,9 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,winner)
         for src in SOURCES:
             port.register(src,path)
         witnessed=None
-        for i in range(64):
+        for i in range(32+int(U.LEASE)+64):
             b.grant(U.P.CAP)
-            b.enabled=i>=6
+            b.enabled=i>=32+int(U.LEASE)
             t=b.issue(SOURCES[i%2],8)
             b.dispatch(port,t)
             assert b.commit(port,t)
