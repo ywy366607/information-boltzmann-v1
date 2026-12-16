@@ -1156,6 +1156,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         rent_aware_formation = False
         completion_slot_contraction = True
         common_receipt_evidence = True
+        common_observation_formation = True
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -1223,7 +1224,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # Only previous, settled, paired observations in the same cell.
                 # A correction is useful here only if it changes an edit decision.
                 meter.spend(1, 'native_support')
-                rows = self._settled_edit_samples(cell[:3], cell[3], paired=True)
+                rows = self._settled_edit_samples(cell[:3], cell[3], paired=True, cut=cut)
                 meter.spend(len(rows), 'native_paired')
                 dist, count = settled_edit_distribution(
                     [(r[2], r[-2], r[-1]) for r in rows], cell[:3], cell[3])
@@ -1398,7 +1399,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # the same settled-credit source rather than duplicate queries.
             return next(iter(self._method_samples(cell, src)), None)
 
-        def _settled_edit_samples(self, cell, src, *, paired=False):
+        def _settled_edit_samples(self, cell, src, *, paired=False, cut=None):
             # Both consumers bind the same actual committed edit and its
             # newest applicable observation, not the number of readers.
             return self.c.execute(
@@ -1406,22 +1407,24 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                    FROM evidence e JOIN credit c ON c.settle_version=e.edit
                    WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
                    AND e.edit_dir=? AND e.reader_source=?
+                   AND (? IS NULL OR (e.cut<=? AND c.settle_version<=?))
                    AND ((e.edit_applied=1 AND c.reason='edit') OR (e.edit_applied=0 AND c.reason='postgate'))
                    AND (NOT ? OR e.joint_partner IS NOT NULL)
                    AND e.seq=(SELECT x.seq FROM evidence x
                               WHERE x.edit=e.edit AND x.status='observed'
                               AND x.edit_source=e.edit_source AND x.edit_prev_cls=e.edit_prev_cls
                               AND x.edit_dir=e.edit_dir AND x.reader_source=e.reader_source
+                              AND (? IS NULL OR x.cut<=?)
                               AND ((x.edit_applied=1 AND c.reason='edit') OR (x.edit_applied=0 AND c.reason='postgate'))
                               AND (NOT ? OR x.joint_partner IS NOT NULL)
                               ORDER BY x.cut DESC,x.seq DESC LIMIT 1)
                    ORDER BY e.seq DESC LIMIT ?""",
-                (*cell, src, int(paired), int(paired), MAX_EMPIRICAL_SAMPLES)).fetchall()
+                (*cell, src, cut, cut, cut, int(paired), cut, cut, int(paired), MAX_EMPIRICAL_SAMPLES)).fetchall()
 
-        def _method_samples(self, cell, src):
+        def _method_samples(self, cell, src, *, cut=None):
             # Keep the existing method receipt layout; common binder above
             # also exposes the paired single gain to the other consumer.
-            return [tuple(r[:5]) + (r[-1],) for r in self._settled_edit_samples(cell, src)]
+            return [tuple(r[:5]) + (r[-1],) for r in self._settled_edit_samples(cell, src, cut=cut)]
 
         def _method_distribution(self, rows, cell, src):
             return settled_edit_distribution(
@@ -4054,7 +4057,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 evidence, supports, means, origins = [], {}, {}, set()
                 for src in src_pair:
                     meter.spend(1, 'method_use')
-                    rows = self._method_samples((s, pc, ed), src)
+                    rows = self._method_samples((s, pc, ed), src, cut=cut)
                     meter.spend(len(rows), 'method_bind')
                     dist, count = self._method_distribution(rows, (s, pc, ed), src)
                     evidence.extend(list(r) for r in rows)
@@ -4849,6 +4852,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # eviction, rent model or current reserved edit cash is borrowed.
             if (do_joint and resident_candidate is None and org_obj is None
                     and arm=='unified_full' and self.renewal and self.common_material_admission
+                    and self.common_observation_formation
                     and not self.rent_aware_formation and proof>ALT_BIRTH_FEE
                     and self._verification_can_continue(is_applied,obs_index)
                     and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=1):
