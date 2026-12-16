@@ -997,3 +997,29 @@ def test_receipt_observation_edit_birth_whole_joint_menu():
         assert solve_renewal_cut(cut,meter=ComputeMeter(1024))['values']==native_menu_oracle(cut)
     assert solve(menu,wallet=60,reserve=20)['action']=='joint:apply:publish'
     assert not receipt_observation_words(receipt,routes,samples[:-2],birth_fee=3)
+
+
+@pytest.mark.parametrize('method_value,method_cost,method_forecast,direct_value,expected,status',[
+    (2,4,3,8,'direct','separated_surrogate_intervals'),
+    (5,2,20,6,'direct','conservative_overlap'),
+    (9,2,1,3,'method','separated_surrogate_intervals'),
+    (4,1,5,3,'direct','conservative_overlap'),
+])
+def test_whole_method_successor_competes_not_role_value(method_value,method_cost,method_forecast,
+                                                         direct_value,expected,status):
+    from scripts.witness.lifecore_kernel.future_use import select_whole_method_successor
+    def plan(name,value,cash,forecast):
+        return dict(total_value=str(value),value_bounds=[str(value),str(value)],
+                    plan_need=20+cash,method=dict(action=name,cash_outlay=cash,res_value=F(forecast)),
+                    chosen_program=name,kept_orgs=[name])
+    method=plan('method',method_value,method_cost,method_forecast)
+    direct=plan('direct',direct_value,0,0)
+    got=select_whole_method_successor(method,direct)
+    assert got['chosen_program']==expected
+    assert got['kept_orgs']==[expected]
+    assert got['method_competition']['status']==status
+    assert got['method_competition']['method_lower']==str(method_value-method_cost)
+    # Unknown remaining search bounds never become a separation claim.
+    method['value_bounds'][1]=None
+    direct['value_bounds'][1]=None
+    assert select_whole_method_successor(method,direct)['method_competition']['status']=='conservative_overlap'
