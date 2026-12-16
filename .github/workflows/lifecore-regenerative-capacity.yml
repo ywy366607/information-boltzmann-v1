@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fcf84dd0042aba1569d2bd8bdd5f80d5bc32110b
+          ref: 92b65473bccd04fdea81b49b5614f7b59cc96d0a
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fcf84dd0042aba1569d2bd8bdd5f80d5bc32110b
+          ref: 92b65473bccd04fdea81b49b5614f7b59cc96d0a
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
