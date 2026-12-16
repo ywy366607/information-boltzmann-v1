@@ -1087,6 +1087,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         share_joint_words = shared_replay
         renewal = native_renewal
         common_refinement = True  # historical comparison arm may disable only this reserve
+        common_material_admission = True
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -3253,14 +3254,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         meter=meter, extra_anchor=(arm == 'unified_full'),
                     )
                     if arm == 'unified_full':
+                        retiring = []
                         for old_o in self.continuations('interface_plan'):
                             old_c = old_o.payload.get('cert')
                             if old_c is not None and old_c.get('evidence_version') != ev_ver:
-                                self.material.release('continuation', old_o.key)
+                                retiring.append(old_o.key)
                             elif old_c is not None:
                                 cand_c, did_m = merge_value_safe_region(cert, old_c)
                                 if did_m or (cand_c['menu_sig'] == old_c.get('menu_sig') and cand_c['lo'] == old_c['lo'] and cand_c['hi'] == old_c['hi']):
-                                    self.material.release('continuation', old_o.key)
+                                    retiring.append(old_o.key)
                                     cert = cand_c
                         dom = {
                             'role': {'eq': 'interface_plan'},
@@ -3274,7 +3276,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             dict(role='interface_plan', makes=RIGHT_IFACE_PLAN, cert=cert, consumes=consumes_rel),
                             f'iface:{b_iface}', int(self.state()[0]['version']),
                         )
-                        self.material.publish(org)
+                        # The paid current read decision remains usable even
+                        # if the optional durable copy cannot be admitted.
+                        self._replace_optional(retiring, (org,))
                     return int(cert['action'].split(':')[1])
 
                 ok, chosen_blk, _meter, _fee = self.material.produce_metered_irreversible(
@@ -3300,6 +3304,18 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return 1, b_iface
 
         # --- LC13 deterministic duty pull (no policy organization) ---
+
+        def _replace_optional(self, retiring, products):
+            # Same capacity admission for a proof, interface law, relation
+            # law or counterfactual state. No role has a reserved quota.
+            if self.renewal and self.common_material_admission:
+                return self.material.replace_group('continuation', retiring, products,
+                                                   PHYS_MAX_CONTINUATIONS)
+            for key in retiring:
+                self.material.release('continuation', key)
+            for o in products:
+                self.material.publish(o)
+            return True
 
         def _byte_rent(self) -> int:
             arm, _ = self.config()
@@ -3476,6 +3492,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         or (seen_readers >= 2 and cnt_edit >= 3) or (cut - front > U.LEASE)):
                     self.material.release('continuation', o.key)
 
+            if self.renewal and self.common_material_admission:
+                # A full population is not evidence that its oldest
+                # non-policy product has no reachable use. Admission is
+                # checked by each real replacement, not this age trim.
+                return
             protected_roles = ('edit_policy', 'relation_rule')
             non_policy = [
                 o for o in self.material.rows('continuation')
@@ -3531,8 +3552,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     dict(role='relation_rule', makes=RIGHT_REL_RULE, rules=rules, b1_rules=b1_rules, certificate=cert_info),
                     t, cut,
                 )
-                self.material.publish(org)
-                return rules
+                return rules if self._replace_optional((), (org,)) else None
 
             self.material.produce_metered_irreversible(
                 'certify_relation', 'rel-cert', 0, RIGHT_REL_RULE,
@@ -3856,11 +3876,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         published=[digest(o.content()) for o in products],
                         retained_stale=[dict(key=o.key, digest=digest(o.content()), receipt=receipt)
                                         for o, receipt in retained.values()])
-                for key in old_policies:
-                    if key not in retained:
-                        self.material.release('continuation', key)
-                for org in products:
-                    self.material.publish(org)
+                retiring = [key for key in old_policies if key not in retained]
+                if not self._replace_optional(retiring, products):
+                    # Already spent work is real; neither old products nor
+                    # fictional new products are retired/published on denial.
+                    compile_detail.update(capacity_denied=True, retired=[], published=[],
+                                          retained_stale=[], proof_parent_edges=[],
+                                          regenerable_release=[])
+                    compile_detail.pop('clash_material', None)
+                    return 0
                 return len(products)
 
             self.material.produce_metered_irreversible(
@@ -4527,17 +4551,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         ),
                         t, cut,
                     )
-                    self.material.publish(org)
-                    return True
+                    return self._replace_optional((), (org,))
 
-                ok_birth, _, _, _ = self.material.produce_metered_irreversible(
+                ok_birth, birth_result, _, _ = self.material.produce_metered_irreversible(
                     'birth_alt_state', 'cond-birth', 0, RIGHT_PREFIX_STATE,
                     self.active_rights(cut), int(self.state()[0]['wallet']), tail,
                     ALT_BIRTH_FEE, 1,
                     lambda k, f, d: self.charge(k, f, d), _emit_alt_birth,
                     detail=dict(reader=t, edit=v, front=cut, applied=is_applied),
                 )
-                born_org = bool(ok_birth)
+                born_org = bool(ok_birth and birth_result)
 
             self.c.execute(
                 'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
