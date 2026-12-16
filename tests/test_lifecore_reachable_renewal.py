@@ -363,3 +363,63 @@ def test_terminal_parent_selection_rejects_missing_endpoint_and_changed_law():
                                  (('en','zh'),(F(-1,8),F(-1,4)),20,5),
                                  (('en','zh'),(F(-1,8),F(-1,3)),20,4)]:
         assert terminal_edit_proof_key(edit_policy_menu(src,values,500,floor,fee))!=terminal_edit_proof_key(menu(500))
+
+
+def test_shared_clash_material_has_one_real_carrier_and_one_parent_per_witness():
+    import sqlite3
+    from scripts.witness.lifecore_kernel.unified_body import (
+        bind_shared_policy_clashes, shared_policy_clash_payload,
+        discover_metered_with_clash_hotstart_v6,
+    )
+    from scripts.witness.lifecore_kernel.unified_material import Material, Organization, digest
+    clashes=[[0],[1],[2],[0,1],[0,2],[1,2],[0,1,2]]
+    def org(i,witnesses):
+        return Organization('continuation',f'policy:{i}','body',{'role':{'eq':'edit_policy'}},
+                            0,20,dict(rejected_clashes=witnesses,action='skip'),'t',1)
+    replicated=[org(i,clashes) for i in range(12)]
+    compact=[org(i,shared_policy_clash_payload(clashes,i)) for i in range(12)]
+    def stored(products):
+        c=sqlite3.connect(':memory:')
+        c.row_factory=sqlite3.Row
+        try:
+            m=Material(c)
+            c.execute('BEGIN')
+            for p in products:
+                m.publish(p)
+            c.commit()
+            return m.rows('continuation'), m.payload_bytes('continuation')
+        finally:
+            c.close()
+    original,old_bytes=stored(replicated)
+    common,new_bytes=stored(compact)
+    assert new_bytes<old_bytes
+    a,parents_a=bind_shared_policy_clashes(original)
+    b,parents_b=bind_shared_policy_clashes(common)
+    assert a==b==clashes
+    assert len({p['digest'] for p in parents_a.values()})==1
+    assert {p['digest'] for p in parents_b.values()}=={digest(compact[0].content())}
+    refuted={(0,1,0),(0,1,1)}
+    protected={(1,1,0),(0,0,0),(0,2,1)}
+    m0,m1=ComputeMeter(100),ComputeMeter(100)
+    assert discover_metered_with_clash_hotstart_v6(refuted,protected,set(),m0,a)==discover_metered_with_clash_hotstart_v6(refuted,protected,set(),m1,b)
+    assert m0.spent==m1.spent
+    # Removing the common carrier does not authorize an unknown cell.
+    # Discover can reconstruct the missing witness from protected support.
+    missing,_=bind_shared_policy_clashes(common[1:])  # order is key, first is policy:0
+    assert not missing
+    guards,_=discover_metered_with_clash_hotstart_v6(refuted,protected,set(),ComputeMeter(100),missing)
+    for guard,cell in guards:
+        assert all(cell[k]==v for k,v in guard)
+        assert not any(all(p[k]==v for k,v in guard) for p in protected)
+
+
+def test_shared_clash_binding_preserves_order_and_distinct_provenance():
+    from scripts.witness.lifecore_kernel.unified_body import bind_shared_policy_clashes
+    from scripts.witness.lifecore_kernel.unified_material import Organization, digest
+    def org(key,clashes):
+        return Organization('continuation',key,'body',{},0,0,dict(rejected_clashes=clashes),'t',1)
+    a,b=org('a',[[1],[0]]),org('b',[[1],[2]])
+    witnesses,parents=bind_shared_policy_clashes([a,b])
+    assert witnesses==[[1],[0],[2]]
+    assert parents[(1,)]['digest']==parents[(0,)]['digest']==digest(a.content())
+    assert parents[(2,)]['digest']==digest(b.content())
