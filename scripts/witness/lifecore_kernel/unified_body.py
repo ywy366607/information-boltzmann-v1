@@ -1354,7 +1354,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if not (self.common_complete_receipt_words and self.common_optional_words
                     and self.common_receipt_optional_tail and optional is not None
                     and optional[0]==t and optional[4]==cut
-                    and cut>=minimum_origins+int(U.LEASE)
+                    and (minimum_origins is None or cut>=minimum_origins+int(U.LEASE))
                     and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=2):
                 return None
             return {'none':0,'policy':8,'relation':MAX_STEP_ESCROW,
@@ -4282,7 +4282,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return False
                 shortage=max(0,len(incoming)-self.material.replacement_room(
                     'continuation',managed,limit))
-                edges=self._regenerable_capacity(managed,meter,shortage) if shortage and meter is not None and detail is not None else ()
+                # A signed whole receipt has already selected its population
+                # effect. A subsequent producer may replace its own declared
+                # products, but must not discover extra cross-role retirements
+                # after that selection. Failed admission consumes paid work,
+                # not an unselected release of an unrelated organization.
+                chosen=getattr(self,'_settlement_choice',None)
+                sealed=chosen is not None and ('complete_optional' in chosen or chosen.get('active'))
+                edges=self._regenerable_capacity(managed,meter,shortage) if (shortage and not sealed
+                        and meter is not None and detail is not None) else ()
                 if shortage>len(edges):
                     return False
                 ok=self.material.replace_group('continuation',retiring+tuple(e['key'] for e in edges),products,
@@ -6192,6 +6200,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self._settlement_choice=receipt_choice
                 tail=birth_tail
             else:
+                if receipt_choice is not None:
+                    # A selected birth is a material effect, not permission
+                    # to silently choose a different edit after it fails.
+                    # The inherited transaction rolls back the failed word;
+                    # irreversible metered work remains in the burn ledger.
+                    raise ValueError('selected receipt material effect did not settle')
                 receipt_choice=None
 
             self._record_edit_observation(t,cut,active,reader_src,q['prev'],belief_b,label,gain,shapley_g,
