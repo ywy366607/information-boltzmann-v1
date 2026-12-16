@@ -70,7 +70,7 @@ def contact_fees(P, dimension, requested, seen, *, shadow=True):
     return hold, debit
 
 
-def public_programs(P, rows, wide, dimension, editable, price, reward, floor):
+def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *, word_sink=None):
     """Compute b(Lv) once per early request. Later actions depend only on public marks.
 
     Width 0 waits. The late slot completes a reachable goal if possible.
@@ -119,9 +119,24 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor):
         tree = ['prepare', edges]
         base, need = eval_tree(tree), pull_tree(tree, floor)
         for edit in range(1 + int(editable)):
-            programs.append(Program(src, width, bool(edit), need + P.EDIT*edit,
-                                    base-price*P.EDIT*edit, tuple(p*edit for p in coverage),
+            # The edit is an actual prefix of the same public successor word,
+            # not a second independent need/value rule. Contract the already
+            # evaluated suffix rather than walking the contact tree again.
+            if edit:
+                from ..v_gob.production import Step
+                from ..v_gob.requirements import Phase, Stock
+                edge = ['settle', F(1), -price*P.EDIT, floor+P.EDIT, P.EDIT, tree]
+                step = Step('edit', 0, Phase(edge[3], edge[4]), 0, None)
+                word = ['edit', [edge]]
+                word_need = step.pull(Stock(0, need)).cash
+                word_value = base + edge[2]
+            else:
+                word, word_need, word_value = tree, need, base
+            programs.append(Program(src, width, bool(edit), word_need,
+                                    word_value, tuple(p*edit for p in coverage),
                                     tuple(suffixes), raw_mask if edit else (0,)*len(rows)))
+            if word_sink is not None:
+                word_sink.append(word)
     return programs
 
 
@@ -1585,6 +1600,44 @@ class NativeAction:
     steps: tuple = ()
     utility: F = F(0)
     replies: tuple = ()
+
+
+def native_public_word(name, tree, value_per_cash, *, successors=()):
+    """Embed an existing fixed public word in the same paid NativeCut.
+
+    Tree rewards are already net of their physical debits. Convert once to
+    cash units and restore the debit only because NativeAction subtracts it.
+    Outcome-dependent guards belong to the actual edge, and every positive
+    probability branch must be funded. A caller may attach the SAME legal
+    successor menu at each terminal cut, not an independently added value.
+    This is an exact reference projection, not a new planner or free runtime
+    comparison. Unknown scores must be bound by the caller before projection.
+    """
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+
+    price = F(value_per_cash)
+    if price <= 0:
+        raise ValueError('positive value per cash required')
+    successors = tuple(successors)
+
+    def bind(label, node, steps=(), utility=F(0)):
+        if node is None:
+            replies = ((F(1), successors),) if successors else ()
+            return NativeAction(label, steps, utility, replies)
+        act, edges = node
+        if not edges or any(F(e[1]) <= 0 for e in edges):
+            raise ValueError('empty or nonpositive public branch')
+        if sum(F(e[1]) for e in edges) != 1:
+            raise ValueError('public branch mass must sum to one')
+        replies = []
+        for i, (_, mass, reward, guard, debit, child) in enumerate(edges):
+            step = Step(str(act), 0, Phase(int(guard), int(debit)), 0, None)
+            edge = bind('edge:'+str(i), child, (step,), F(reward)/price+int(debit))
+            replies.append((F(mass), (edge,)))
+        return NativeAction(label, steps, utility, tuple(replies))
+
+    return bind(name, tree)
 
 
 @dataclass(frozen=True)
