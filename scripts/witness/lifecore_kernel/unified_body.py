@@ -968,8 +968,15 @@ def first_use_material_menu(dist, old_fee, new_fee, birth_fee, before_bytes, aft
     def pay(n):
         return Step('material_first_use',0,Phase(n,n),0,None)
     def replies(use, rent):
-        return tuple((mass,(NativeAction('visit',(pay(int(hit)*use+int(scans)*rent),)),))
-                     for mass,(hit,scans),_ in dist if mass)
+        # Equal terminal words have identical requirements and value.
+        # Add their masses, never their work or number of uses.
+        masses = {}
+        for mass,(hit,scans),_ in dist:
+            if mass:
+                fee = int(hit)*use+int(scans)*rent
+                masses[fee] = masses.get(fee,Fraction(0))+mass
+        return tuple((mass,(NativeAction('visit',(pay(fee),)),))
+                     for fee,mass in masses.items())
     return (NativeAction('keep' if existing else 'release',
                          replies=replies(old_fee,payload_rent(before_bytes))),
             NativeAction('publish',(pay(birth_fee),),
@@ -1114,6 +1121,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         renewal = native_renewal
         common_refinement = True  # historical comparison arm may disable only this reserve
         common_material_admission = True
+        rent_aware_formation = True
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -1187,7 +1195,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         candidate_factory=None, resident_suffix=None):
             if not self.renewal:
                 return True
-            priced = self.common_material_admission and candidate_factory is not None and resident is None
+            priced = self.common_material_admission and self.rent_aware_formation and candidate_factory is not None and resident is None
             prior = None
             if priced:
                 key = f'alt:{v}:{applied}'
@@ -2311,6 +2319,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
         def _select_renewal(self, f, q, s_after, theta, candidate, floor):
             """Unified residual continuation solver for RENEWAL_MODES."""
+            if self.renewal and self.common_material_admission:
+                self._prune_uneconomical_continuations(int(f['cut']))
             rows = f['rows']
             price, reward = Fraction(f['price']), Fraction(f['reward'])
             editable = not np.array_equal(candidate, theta)
@@ -3564,6 +3574,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return bool(is_applied) or int(observed_count) < 2
 
         def _prune_uneconomical_continuations(self, cut: int):
+            # Shared terminal release; preserve earlier pending frontiers.
+            expiry_cut = cut
+            if self.renewal and self.common_material_admission:
+                pending = self.c.execute(
+                    "SELECT MIN(CAST(json_extract(request,'$.version') AS INTEGER)) FROM ticket WHERE status='pending'"
+                ).fetchone()[0]
+                if pending is not None:
+                    expiry_cut = min(cut,int(pending))
             # Old duty certificates are no longer executable dependencies.
             # Retire them in the existing normal-settlement transaction, not
             # by deleting historical leases, receipts or in-flight future work.
@@ -3586,7 +3604,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 legacy_terminal = (seen_readers >= 2 and cnt_edit >= 3
                                    and not (self.renewal and self.common_material_admission))
                 if (not self._verification_can_continue(o.payload['applied'], cnt_edit)
-                        or legacy_terminal or (cut - front > U.LEASE)):
+                        or legacy_terminal or (expiry_cut - front > U.LEASE)):
                     self.material.release('continuation', o.key)
 
             if self.renewal and self.common_material_admission:
