@@ -132,3 +132,40 @@ def test_native_acyclic_fold_is_exact_projection_of_layered_visit():
         count += 1
     assert strict > 0
     print(dict(native_fold_cases=count, strict=strict, old_work=old_total, new_work=new_total))
+
+
+@pytest.mark.parametrize('paired,fee,available,expected', [
+    (False, 20, 500, None),  # proof alone is dearer for the same mark
+    (True, 20, 500, 38),    # paired alternative is not eliminated on price
+    (True, 20, 77, None),   # one unit short of proof+comparison+reuse+tail
+    (True, 20, 78, 38),     # exact shared resource boundary
+    (False, 60, 118, 78),   # cold single may cost less; bind its real quote
+])
+def test_resident_refinement_reserves_real_fallback(paired, fee, available, expected):
+    from scripts.witness.lifecore_kernel.unified_body import resident_refinement_tail
+    tail = Stock(0, 10)
+    reuse = cost(fee, uses=1, makes=1)
+    proof = cost(40)
+    stock = Stock(1, available)
+    protected = resident_refinement_tail(stock, tail, proof, reuse, paired_possible=paired)
+    if expected is None:
+        assert protected is None
+    else:
+        assert protected == Stock(1, expected)
+        assert stock.covers(proof.pull(protected))
+        assert Stock(1, available-40-8).covers(reuse.pull(tail))
+        assert resident_refinement_tail(Stock(0, available), tail, proof, reuse,
+                                        paired_possible=paired) is None
+
+
+def test_bound_resident_and_single_and_joint_compete_with_actual_resources():
+    reuse = Action('reuse', (cost(20, uses=1, makes=1),))
+    single = Action('single', (cost(30),))
+    joint = Action('joint', (cost(45),), F(40))
+    tail = Stock(0, 10)
+    for stock, winner in ((Stock(1, 54), 'reuse'), (Stock(1, 55), 'joint'),
+                          (Stock(0, 40), 'single')):
+        cut = NativeCut((reuse, single, joint), stock, tail)
+        result = solve_renewal_cut(cut, meter=ComputeMeter(512))
+        assert result['values'] == native_menu_oracle(cut)
+        assert result['action'] == winner
