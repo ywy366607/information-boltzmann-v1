@@ -4726,6 +4726,43 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         ledger=[int(lo),int(hi)],horizon=horizon,
                         readouts=len(consumers['readouts']),futures=len(consumers['futures']))
 
+        def _paid_closed_outcome_parent(self,origin,horizon,closed,meter):
+            """Reuse an exact immutable outcome, not its policy conclusion.
+
+            A previously paid complete match binds the same historical
+            receipt interval. The current decision still recomputes its
+            arm support, matching and value on its own cut. No new cache
+            or persistent value state is introduced.
+            """
+            if origin+horizon>closed:
+                return None
+            meter.spend(1,'whole_outcome_parent_address')
+            row=self.c.execute("""SELECT l.seq,j.value FROM lease l,
+                    json_each(l.detail,'$.whole_receipt_outcome.receipts') j
+                WHERE l.kind='post-proof' AND l.fee>0
+                  AND json_extract(l.detail,'$.step')='native_renewal'
+                  AND json_extract(l.detail,'$.whole_receipt_outcome.projector')='closed_consumers_v2'
+                  AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
+                  AND json_extract(j.value,'$.origin')=?
+                  AND json_extract(j.value,'$.horizon')=?
+                  AND json_extract(l.detail,'$.cut')<=?
+                ORDER BY l.seq DESC LIMIT 1""",(origin,horizon,closed)).fetchone()
+            if row is None:
+                return None
+            meter.spend(1,'whole_outcome_parent_bind')
+            o=json.loads(row[1])
+            lo,hi=o['ledger']
+            # Bind both endpoints to the same immutable settled tickets;
+            # a forecast or a later unrelated record cannot supply this.
+            endpoints=self.c.execute("""SELECT c.settle_version,MAX(l.seq)
+                FROM credit c JOIN ledger l ON l.ticket=c.ticket
+                WHERE c.settle_version IN (?,?) AND l.kind IN ('refund','edit')
+                GROUP BY c.settle_version ORDER BY c.settle_version""",
+                (origin,origin+horizon)).fetchall()
+            if [tuple(x) for x in endpoints]!=[(origin,lo),(origin+horizon,hi)]:
+                return None
+            return {k:o[k] for k in ('workload','cost','loss','ledger','horizon','readouts','futures')},int(row[0])
+
         def _whole_receipt_support(self,samples,cut,meter,*,with_route=False):
             # First establish support for the same real arms. Do not buy
             # a more expensive projection if it cannot possibly compete.
@@ -4742,7 +4779,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # prefix per arm, never select records by realized gain.
             allowance=40 if with_route else 24
             per_arm=min(len(v) for v in groups.values())
-            per_arm=min(per_arm,max(0,meter.remaining_active-allowance)//((horizon+4)*len(groups)))
+            per_arm=min(per_arm,max(0,meter.remaining_active-allowance)//((horizon+6)*len(groups)))
             if per_arm<2:
                 return [],None
             selected=[]
@@ -4758,17 +4795,24 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 counted[arm]=counted.get(arm,0)+1
                 selected.append(row)
             outcomes={}
+            parents={}
             for row in selected:
                 origin=row[1] if with_route else row[0]
-                if meter.remaining_active<horizon+4+allowance:
+                if meter.remaining_active<horizon+6+allowance:
                     return [],None
-                outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,include_consumers=True,
-                                                     solver_reserve=allowance)
+                parent=self._paid_closed_outcome_parent(origin,horizon,cut-1,meter)
+                if parent is not None:
+                    outcome,parents[origin]=parent
+                else:
+                    outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,include_consumers=True,
+                                                         solver_reserve=allowance)
                 if outcome is not None:
                     outcomes[origin]=outcome
             result,meta=matched_whole_receipt_samples(selected,outcomes,with_route=with_route)
             if meta is not None:
+                meta['projector']='closed_consumers_v2'
                 meta['receipts']=[dict(origin=i,**outcomes[i]) for i in meta['origins']]
+                meta['paid_parents']=[dict(origin=i,receipt=parents[i]) for i in meta['origins'] if i in parents]
             return result,meta
 
         def _matched_receipt_formation(self,t,cut,old_cell,applied,obs,new_cell,meter,*,with_route=False):
