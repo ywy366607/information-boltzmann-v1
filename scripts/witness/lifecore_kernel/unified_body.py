@@ -1158,6 +1158,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         common_receipt_evidence = True
         common_observation_formation = True
         common_receipt_choice = True
+        common_method_competition = True
         # Unknown-value optional production may use spare resources but
         # must not silently preempt an already reachable receipt word.
         common_receipt_optional_tail = True
@@ -2885,6 +2886,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
                     recent_grant_headroom=recent_headroom, meter=meter,
                     pinned_case_keys=pinned_keys, native_public_menu=True,
+                    joint_method_choice=self.common_method_competition,
                     material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
                     material_completion_credit=completion_credit,
                 )
@@ -3317,6 +3319,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 value_bounds=plan.get('value_bounds'),
                 stop_detail=plan.get('stop_detail'),
                 kernel_merge_stats=plan.get('kernel_merge_stats'),
+                method_competition=plan.get('method_competition'),
                 emp_support=plan['emp_support'],
                 emp_means=plan['emp_means'],
                 explore=plan['explore'],
