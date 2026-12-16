@@ -1309,8 +1309,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         def archive_info(self):
             return checkpoint.archive_info(self, U)
 
-        def fulfill(self, uid, keep=0, crash=None, cut=False):
-            return checkpoint.fulfill(self, uid, keep, crash, cut, U)
+        def fulfill(self, uid, keep=0, crash=None, cut=False, *, first_use=None):
+            return checkpoint.fulfill(self, uid, keep, crash, cut, U, first_use=first_use)
 
         def regenerate_checkpoint(self, keep=0, cut=False, *, first_use=None):
             return checkpoint.regenerate(self, keep, cut, U, first_use=first_use)
