@@ -1,0 +1,86 @@
+name: Lifecore catalytic proof transfer
+on:
+  push:
+    branches:
+      - research/lifecore-cumulative-acceptance-20261215
+    paths:
+      - '.github/workflows/lifecore-catalytic-proof-transfer.yml'
+permissions:
+  contents: read
+jobs:
+  directed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7c020fc6f0ec28ccb1cc8d43e266adefc475927d
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            results/published
+            lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install numpy scipy sympy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Existing native menu and new direct bindings
+        run: |
+          python -m pytest -q -s tests/test_lifecore_reachable_renewal.py
+          python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'first_use or settled or paid_first_use or joint_checkpoint'
+  life:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7c020fc6f0ec28ccb1cc8d43e266adefc475927d
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            results/published
+            lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install numpy scipy sympy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Full vs local-only, and one exact donor intervention if naturally present
+        run: |
+          git show "$GITHUB_SHA:research/lifecore_assembly/accept_catalytic_proof_transfer.py" >/tmp/catalytic_proof_transfer.py
+          python /tmp/catalytic_proof_transfer.py >/tmp/catalytic-proof-transfer.json
+          python - <<'PY'
+          import json
+          d=json.load(open('/tmp/catalytic-proof-transfer.json'))
+          print(json.dumps(d['contrasts'],sort_keys=True))
+          for k,r in d.items():
+              if k=='contrasts': continue
+              c=dict(r['catalytic'])
+              c.pop('edges')
+              print(k,json.dumps(dict(**c, cost=r['cost'], nll=r['full_byte_nll'], uses=r['uses'],
+                                      bytes=r['total_read_bytes'], wallet=r['final_wallet'], choices=r['choices'])))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalytic-proof-transfer
+          path: /tmp/catalytic-proof-transfer.json
