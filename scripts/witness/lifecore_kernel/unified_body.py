@@ -835,7 +835,7 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
-def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, escrow=8):
+def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, proof_lower, escrow=8):
     """Reserve the certified observation while purchasing an unresolved domain.
 
     None means stop refining: either proof alone cannot beat the known
@@ -843,7 +843,9 @@ def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, escr
     comparison cannot be funded while preserving the certified route.
     This is a local observation bound, not a forecast of publication value.
     """
-    if not paired_possible and reuse.phase.debit <= proof.phase.debit:
+    if not 0 <= proof_lower <= proof.phase.debit:
+        raise ValueError('invalid proof cost bound')
+    if not paired_possible and reuse.phase.debit <= proof_lower:
         return None
     compare = Step('native_renewal', 0, Phase(escrow, escrow), 0, None)
     protected = compare.pull(reuse.pull(tail))
@@ -3982,8 +3984,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         paired_possible = joint_exposed_partner is not None and not self.c.execute(
                             "SELECT 1 FROM evidence WHERE status='observed' AND edit=? "
                             "AND joint_partner IS NOT NULL LIMIT 1", (v,)).fetchone()
+                        # Shared row binding can cost one instead of two.
+                        # Admission uses the upper quote; dominance uses
+                        # only the guaranteed physical proof debit.
+                        proof_lower = (32 + variants * (16 + cut - inert)
+                                       if share_joint_words else proof)
                         protected = resident_refinement_tail(
-                            stock, tail, proof_step, reuse, paired_possible=paired_possible)
+                            stock, tail, proof_step, reuse, paired_possible=paired_possible,
+                            proof_lower=proof_lower)
                         if protected is None:
                             if consume_resident(front, o):
                                 return
