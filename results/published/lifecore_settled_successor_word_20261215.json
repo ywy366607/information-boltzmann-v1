@@ -1,0 +1,226 @@
+{
+  "base": "cd2d6542017dd46ba0d274146928658cc500dbec",
+  "scope": "Matched native Phase 4 file worlds; one early publication omitted in the comparison",
+  "protocol": "Both arms decline publication at use:9 and request the existing regeneration immediately after that obligation. The successor proof is purchased after the life from committed ledger evidence on reopen.",
+  "original_sequential_negative_control": "lifecore_shared_continuation_publication_20261215.json",
+  "tests": {
+    "targeted": 12,
+    "inherited": 18
+  },
+  "cases": [
+    {
+      "schedule": "reverse",
+      "steps": 36,
+      "grant": 2048,
+      "duties": [
+        "5/5",
+        "5/5"
+      ],
+      "nll": [
+        5.591075,
+        5.591075
+      ],
+      "same": {
+        "contacts": true,
+        "losses": true,
+        "credits": true,
+        "duties": false,
+        "evidence": false
+      },
+      "wait": [
+        0,
+        0
+      ],
+      "costs_with_then_without_root": [
+        42674,
+        44019
+      ],
+      "retention_saved": 1345,
+      "conservation_fee_difference": {
+        "archive": 16,
+        "cond-birth": 0,
+        "cond-compile": 0,
+        "cond-maint": 0,
+        "post-build": -1023,
+        "post-proof": 70,
+        "post-scan": 0,
+        "regen": -204,
+        "rel-cert": 0,
+        "use": -204
+      },
+      "charged_successor_proof": {
+        "word": {
+          "origin": {
+            "front": 6,
+            "origin": "use:3",
+            "digest": "3151ac8b83822e4df3a16ded3281312b9cc2716c7020a7f5abac60c101d3fb84",
+            "receipt_seq": 7,
+            "prefix_work": 102
+          },
+          "through_seq": 67,
+          "complete": true,
+          "first_use": 33,
+          "word": [
+            {
+              "seq": 33,
+              "kind": "post-build",
+              "target": "body:11",
+              "fee": 204,
+              "version": 11
+            },
+            {
+              "seq": 42,
+              "kind": "post-build",
+              "target": "body:13",
+              "fee": 102,
+              "version": 13
+            },
+            {
+              "seq": 46,
+              "kind": "post-build",
+              "target": "body:16",
+              "fee": 275,
+              "version": 14
+            },
+            {
+              "seq": 51,
+              "kind": "post-build",
+              "target": "body:15",
+              "fee": 136,
+              "version": 15
+            },
+            {
+              "seq": 56,
+              "kind": "post-build",
+              "target": "body:18",
+              "fee": 309,
+              "version": 16
+            },
+            {
+              "seq": 61,
+              "kind": "post-build",
+              "target": "body:17",
+              "fee": 170,
+              "version": 17
+            },
+            {
+              "seq": 64,
+              "kind": "use",
+              "target": "use:9",
+              "fee": 410,
+              "version": 18
+            },
+            {
+              "seq": 66,
+              "kind": "regen",
+              "target": "regen:18",
+              "fee": 408,
+              "version": 18
+            }
+          ]
+        },
+        "fee": 9,
+        "work": 72
+      },
+      "consumers": {
+        "post-build": 6,
+        "use": 1,
+        "regen": 1
+      },
+      "retention_saved_if_one_sided_proof_is_included": 1336
+    },
+    {
+      "schedule": "sequential",
+      "steps": 36,
+      "grant": 2048,
+      "duties": [
+        "5/5",
+        "5/5"
+      ],
+      "nll": [
+        5.508673,
+        5.508673
+      ],
+      "same": {
+        "contacts": true,
+        "losses": true,
+        "credits": true,
+        "duties": false,
+        "evidence": false
+      },
+      "wait": [
+        0,
+        0
+      ],
+      "costs_with_then_without_root": [
+        50938,
+        51071
+      ],
+      "retention_saved": 133,
+      "conservation_fee_difference": {
+        "archive": 16,
+        "cond-birth": 0,
+        "cond-compile": 0,
+        "cond-maint": 0,
+        "post-build": 105,
+        "post-proof": 154,
+        "post-scan": 0,
+        "regen": -204,
+        "rel-cert": 0,
+        "use": -204
+      },
+      "charged_successor_proof": {
+        "word": {
+          "origin": {
+            "front": 6,
+            "origin": "use:3",
+            "digest": "1081bc80a3d600c722cdd32f96df694514f9765c417431864c4e5d69163a6f97",
+            "receipt_seq": 17,
+            "prefix_work": 102
+          },
+          "through_seq": 74,
+          "complete": true,
+          "first_use": 55,
+          "word": [
+            {
+              "seq": 55,
+              "kind": "post-build",
+              "target": "body:15",
+              "fee": 408,
+              "version": 14
+            },
+            {
+              "seq": 64,
+              "kind": "post-build",
+              "target": "body:17",
+              "fee": 479,
+              "version": 16
+            },
+            {
+              "seq": 71,
+              "kind": "use",
+              "target": "use:9",
+              "fee": 410,
+              "version": 18
+            },
+            {
+              "seq": 73,
+              "kind": "regen",
+              "target": "regen:18",
+              "fee": 408,
+              "version": 18
+            }
+          ]
+        },
+        "fee": 9,
+        "work": 65
+      },
+      "consumers": {
+        "post-build": 2,
+        "use": 1,
+        "regen": 1
+      },
+      "retention_saved_if_one_sided_proof_is_included": 124
+    }
+  ]
+}

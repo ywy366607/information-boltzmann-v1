@@ -3764,6 +3764,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 return
 
             starts = self.starts(cut)
+            # Carry the actual certified publication from the prefix menu.
+            # Historical study overrides can still supply a plain menu.
+            archive = starts.archive if hasattr(starts, 'archive') else self.archive_row(cut)
             can_4mask = (
                 joint_exposed_partner is not None
                 and len(chosen) == 2
@@ -3775,7 +3778,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # edit even when its predecessor is still in its paid domain.
             # Only buy the extra binding when a larger inert seed exists.
             if (self.overlap_checkpoint_leases and n < inert
-                    and self.archive_row(cut) is not None
+                    and archive is not None
                     and self.c.execute("SELECT 1 FROM organization WHERE kind=? AND key<>? AND last>? AND last<=? AND last>=? LIMIT 1",
                         (checkpoint.KIND,checkpoint.KEY,n,inert,cut-U.LEASE)).fetchone()):
                 count = self.c.execute("SELECT COUNT(*) FROM organization WHERE kind=?", (checkpoint.KIND,)).fetchone()[0]
@@ -3789,6 +3792,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if ok_old and old is not None:
                     label,n='archive',old['front']
                     starts[label,n]=old['S']
+                    archive = old
             single_work = sum(work[n:])
             joint_fee = 3 * single_work
             rights_now = self.active_rights(cut)
@@ -3868,11 +3872,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 return s_10, s_01, s_11
 
             priced_build = checkpoint.checkpoint_effect('post-build', build_quote, U, emit=_emit_build)
+            build_detail = dict(reader=t, edit=v, cut=cut, start=n, route=label, joint=do_joint, applied=is_applied)
+            if (label == 'archive' and archive is not None
+                    and (n, starts[label, n]) == (archive['front'], archive['S'])):
+                build_detail['parent_product'] = checkpoint.parent_product(archive)
+                build_detail['quoted_work'] = build_quote
+                build_detail['admission_guard'] = 2 * joint_fee if do_joint else build_quote
             ok_build, built_states, _, actual_build_fee = self.material.produce_metered_irreversible(
                 'post_build', 'post-build', use_arch_right, 0, rights_now,
                 int(self.state()[0]['wallet']), tail, priced_build.phase.debit, 1,
                 lambda k, f, d: self.charge(k, f, d), priced_build.emit,
-                detail=dict(reader=t, edit=v, start=n, route=label, joint=do_joint, applied=is_applied),
+                detail=build_detail,
             )
             if not ok_build or built_states is None:
                 self.c.execute(

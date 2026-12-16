@@ -19,6 +19,14 @@ def row_data(x):
                 settled=x['settled_version'], frozen=dict(theta=x['theta']))
 
 
+class PrefixStarts(dict):
+    """The original prefix menu with its authenticated archive binding."""
+
+    def __init__(self, archive):
+        super().__init__({('cold', 0): None})
+        self.archive = archive
+
+
 ROWS = """SELECT ticket.id, ticket.request, ticket.reply, ticket.settled_version, frozen.theta
           FROM ticket JOIN frozen ON frozen.ticket=ticket.id WHERE """
 
@@ -258,14 +266,14 @@ def body_type(root):
         def starts(self, cut):
             # Free alternative in EVERY arm: the body already keeps the state
             # just before its last nonempty commit. Bind to the actual origin.
-            sources = {('cold', 0): None}
+            archive = self.archive_row(cut)
+            sources = PrefixStarts(archive)
             m = self.medium()[0]
             if m['shadow'] is not None:
                 v = self.c.execute('SELECT settled_version FROM ticket WHERE id=?',
                                    (m['origin'],)).fetchone()[0]-1
                 if 0 < v <= cut and self.matches(v, m['shadow']):
                     sources['shadow', v] = m['shadow']
-            archive = self.archive_row(cut)
             if archive is not None:
                 sources['archive', archive['front']] = archive['S']
             return sources

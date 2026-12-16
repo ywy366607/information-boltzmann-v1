@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 from fractions import Fraction as F
 import numpy as np
+from ..v_gob.production import first_use
 from .unified_material import Organization, Step, Phase, Stock, digest, pack
 
 KIND = 'alpha_checkpoint'
@@ -187,6 +188,90 @@ def parent_product(seed):
     if 'prefix_work' in seed.keys() and seed['prefix_work'] is not None:
         edge['prefix_work'] = seed['prefix_work']
     return edge
+
+
+def settled_checkpoint_successors(body, receipt_seq, through_seq, U, meter, *, limit):
+    """Recover an observed successor word from paid, completed receipt edges.
+
+    This is a bounded proof about an already closed ledger prefix. An
+    incomplete scan does not certify absence of a successor. No destination
+    is inferred from a shared frontier or from a debit that failed to settle.
+    """
+    if not (0 < receipt_seq <= through_seq and limit > 0):
+        raise ValueError('expected an ordered nonempty receipt interval')
+    meter.spend(1, 'checkpoint_consumer_origin')
+    root = body.c.execute(
+        "SELECT fee,detail FROM lease WHERE kind='archive' AND seq=?", (receipt_seq,)
+    ).fetchone()
+    if root is None or root[0] != U.ARCHIVE:
+        raise ValueError('unknown checkpoint publication')
+    publication = json.loads(root[1])
+    if (publication.get('generation') not in ('use', 'regen')
+            or type(publication.get('generation_seq')) is not int
+            or not 0 < publication['generation_seq'] < receipt_seq
+            or not publication.get('product_digest')):
+        raise ValueError('publication has no bound paid generation')
+    meter.spend(2, 'checkpoint_consumer_source')
+    settled_front = body.c.execute('SELECT MAX(seq) FROM lease').fetchone()[0]
+    source = body.c.execute(
+        'SELECT fee,detail FROM lease WHERE seq=? AND kind=? AND version=?',
+        (publication['generation_seq'], publication['generation'], publication['front']),
+    ).fetchone()
+    if through_seq > settled_front or source is None:
+        raise ValueError('unsettled checkpoint receipt interval')
+    generated = json.loads(source[1])
+    expected_fee = 2 * publication['work'] + (U.READOUT if publication['generation'] == 'use' else 0)
+    if (source[0] != expected_fee or generated.get('id') != publication['id']
+            or generated.get('work') != publication['work']
+            or generated.get('aborted') or generated.get('burn_reconciled')):
+        raise ValueError('checkpoint generation receipt did not settle')
+    parent = dict(front=publication['front'], origin=publication['id'],
+                  digest=publication['product_digest'], receipt_seq=receipt_seq)
+    if publication.get('prefix_work') is not None:
+        parent['prefix_work'] = publication['prefix_work']
+
+    meter.spend(limit + 1, 'checkpoint_consumer_receipts')
+    rows = [
+        (seq, kind, version, fee, json.loads(detail))
+        for seq, kind, version, fee, detail in body.c.execute(
+            'SELECT seq,kind,version,fee,detail FROM lease '
+            'WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?',
+            (receipt_seq, through_seq, limit + 1),
+        )
+    ]
+    complete = len(rows) <= limit
+    rows = rows[:limit]
+    published = {
+        (d.get('generation_seq'), d.get('id'), version)
+        for _, kind, version, fee, d in rows
+        if kind == 'archive' and fee == U.ARCHIVE and d.get('generation') == 'regen'
+    }
+    word = []
+    for seq, kind, version, fee, detail in rows:
+        if (kind not in ('use', 'post-build', 'regen') or detail.get('aborted')
+                or detail.get('burn_reconciled') or detail.get('parent_product') != parent):
+            continue
+        meter.spend(1, 'checkpoint_consumer_verify')
+        if kind == 'use':
+            target = detail.get('id')
+            settled = body.c.execute(
+                "SELECT 1 FROM obligation WHERE id=? AND status='done' AND version=? AND front=?",
+                (target, version, version),
+            ).fetchone()
+        elif kind == 'post-build':
+            target = detail.get('reader')
+            settled = body.c.execute(
+                "SELECT 1 FROM evidence WHERE reader=? AND edit=? AND cut=? AND status='observed' AND route='archive'",
+                (target, detail.get('edit'), detail.get('cut')),
+            ).fetchone()
+        else:
+            target = detail.get('id')
+            settled = (seq, target, version) in published
+        if settled:
+            word.append(dict(seq=seq, kind=kind, target=target, fee=fee, version=version))
+    edges = [(d['seq'], (receipt_seq,)) for d in word]
+    first = first_use(edges, receipt_seq, {d['seq'] for d in word})
+    return dict(origin=parent, through_seq=through_seq, complete=complete, first_use=first, word=word)
 
 
 def recovered_prefix_work(work, seed, compressed):

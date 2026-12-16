@@ -1207,3 +1207,48 @@ def test_joint_checkpoint_continuation_settles_both_native_entries(runtime, tmp_
     finally:
         body.close()
         port.c.close()
+
+
+def test_settled_checkpoint_word_requires_the_generation_to_publish(runtime, tmp_path):
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    from scripts.witness.lifecore_kernel.strict_budget_partition import ComputeMeter
+
+    root, Body, Port, U, _ = runtime
+    body, port = Body(tmp_path / 'body'), Port(tmp_path / 'port')
+    body.init('unified_full', 'factored', wallet=U.P.CAP, policy='checkpoint')
+    port.register('contract', root / 'research/v219_closure/FINAL_CONTRACT.zh.md')
+
+    def read():
+        body.grant(U.P.CAP)
+        ticket = body.issue('contract', 8)
+        body.dispatch(port, ticket)
+        assert body.commit(port, ticket)
+        body.grant(U.P.CAP)
+
+    try:
+        read()
+        assert body.submit('root', 'contract') == 'pending'
+        assert body.fulfill('root')[0] == 'done'
+        parent = cm.raw(body, U)['receipt_seq']
+        read()
+        assert body.submit('reader', 'contract') == 'pending'
+        assert body.fulfill('reader', first_use=[(None, 1)])[0] == 'done'
+        assert body.regenerate_checkpoint()[0] == 'done'
+        child = cm.raw(body, U)['receipt_seq']
+
+        partial = cm.settled_checkpoint_successors(body, parent, child, U, ComputeMeter(256), limit=1)
+        assert not partial['complete']
+        before_publication = cm.settled_checkpoint_successors(
+            body, parent, child - 1, U, ComputeMeter(256), limit=64
+        )
+        assert before_publication['complete']
+        assert [term['kind'] for term in before_publication['word']] == ['use']
+        after_publication = cm.settled_checkpoint_successors(
+            body, parent, child, U, ComputeMeter(256), limit=64
+        )
+        assert [term['kind'] for term in after_publication['word']] == ['use', 'regen']
+        assert after_publication['first_use'] == before_publication['first_use']
+        assert after_publication['origin']['receipt_seq'] == parent
+    finally:
+        body.close()
+        port.c.close()
