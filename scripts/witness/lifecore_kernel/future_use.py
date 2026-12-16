@@ -2005,7 +2005,8 @@ def matched_successor_words(candidates, observations, *, price=F(1,256), minimum
     return matched_native_words(generators,observations,price=price,minimum=minimum)
 
 
-def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_right=0):
+def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_right=0,
+                                routes=None):
     """Compose the same GOB steps, preserving the actual pre-refund order."""
     from ..v_gob.production import Step
     from ..v_gob.requirements import Phase
@@ -2024,7 +2025,17 @@ def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_rig
                 if debit:
                     steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
                 economic=-(settlement.edit_fee if edit=='apply' else 0)-(birth_fee if birth=='publish' else 0)
-                yield name,(NativeAction(name,tuple(steps),F(economic)),quote)
+                if routes is None:
+                    yield name,(NativeAction(name,tuple(steps),F(economic)),quote)
+                else:
+                    # Same GOB word with a real observation prefix. Its
+                    # known tariff is paid once, not inferred again from
+                    # a local gain. The closed outcome starts after the
+                    # current receipt, not before this prefix.
+                    for route,step,_ in routes:
+                        full=route+':'+name
+                        yield full,(NativeAction(full,(step,)+tuple(steps),
+                                      F(economic)-step.phase.debit),quote)
 
 
 def complete_receipt_words(settlement,optional_quotes,observations,*,birth_fee,
