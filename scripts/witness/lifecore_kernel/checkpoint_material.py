@@ -230,17 +230,26 @@ def settled_checkpoint_successors(body, receipt_seq, through_seq, U, meter, *, l
     if publication.get('prefix_work') is not None:
         parent['prefix_work'] = publication['prefix_work']
 
-    meter.spend(limit + 1, 'checkpoint_consumer_receipts')
-    rows = [
-        (seq, kind, version, fee, json.loads(detail))
-        for seq, kind, version, fee, detail in body.c.execute(
-            'SELECT seq,kind,version,fee,detail FROM lease '
-            'WHERE seq>? AND seq<=? ORDER BY seq LIMIT ?',
-            (receipt_seq, through_seq, limit + 1),
-        )
-    ]
-    complete = len(rows) <= limit
-    rows = rows[:limit]
+    # Address the already paid parent directly, rather than purchasing
+    # every unrelated lease in the interval again. This is a logical
+    # receipt-binding tariff; it is not a measurement of SQL wall time.
+    # All legal consumers and their child publications carry this exact
+    # receipt identity. A candidate is still verified against the FULL
+    # parent edge below; an equal frontier or forged digest is insufficient.
+    meter.spend(1, 'checkpoint_consumer_receipts')
+    rows = []
+    cursor=body.c.execute(
+        """SELECT seq,kind,version,fee,detail FROM lease
+           WHERE seq>? AND seq<=? AND kind IN ('use','post-build','regen','archive')
+             AND json_extract(detail,'$.parent_product.receipt_seq')=?
+           ORDER BY seq LIMIT ?""",(receipt_seq,through_seq,receipt_seq,limit+1))
+    complete=True
+    for seq,kind,version,fee,detail in cursor:
+        meter.spend(1,'checkpoint_consumer_receipts')
+        if len(rows)==limit:
+            complete=False
+            break
+        rows.append((seq,kind,version,fee,json.loads(detail)))
     published = {
         (d.get('generation_seq'), d.get('id'), version, d.get('work'))
         for seq, kind, version, fee, d in rows
