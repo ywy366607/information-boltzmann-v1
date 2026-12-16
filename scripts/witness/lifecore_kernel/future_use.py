@@ -1918,6 +1918,26 @@ def matched_whole_receipt_samples(samples, outcomes, *, with_route=False, minimu
     return [],None
 
 
+def funded_native_generators(generators,stock,tail):
+    """Exact GOB backward pull on each generated word, before evidence work."""
+    legal={}
+    excluded=[]
+    for name,(word,quote) in generators.items():
+        if word.name!=name or word.replies or quote<0:
+            raise ValueError('invalid fixed whole-word projection')
+        if stock is not None:
+            if tail is None:
+                raise ValueError('stock projection requires actual tail')
+            need=tail
+            for step in reversed(word.steps):
+                need=step.pull(need)
+            if not stock.covers(need):
+                excluded.append(name)
+                continue
+        legal[name]=(word,quote)
+    return legal,excluded
+
+
 def matched_native_words(generators, observations, *, price=F(1,256), minimum=2,
                          stock=None, tail=None, incumbent=None):
     """GOB whole-tail pullback and V-GOB residual on actual supported words.
@@ -1934,21 +1954,7 @@ def matched_native_words(generators, observations, *, price=F(1,256), minimum=2,
     """
     if price<=0 or not generators:
         return (),None
-    legal={}
-    excluded=[]
-    for name,(word,quote) in generators.items():
-        if word.name!=name or word.replies or quote<0:
-            raise ValueError('invalid fixed whole-word projection')
-        if stock is not None:
-            if tail is None:
-                raise ValueError('stock projection requires actual tail')
-            need=tail
-            for step in reversed(word.steps):
-                need=step.pull(need)
-            if not stock.covers(need):
-                excluded.append(name)
-                continue
-        legal[name]=(word,quote)
+    legal,excluded=funded_native_generators(generators,stock,tail)
     if not legal or (incumbent is not None and incumbent not in legal):
         return (),None
     groups={}
