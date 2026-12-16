@@ -1676,6 +1676,61 @@ def native_public_word(name, tree, value_per_cash, *, successors=()):
     return bind(name, tree)
 
 
+def observation_formation_words(routes, samples, *, edit_fee, birth_fee, proof_fee, maintenance_fee,
+                                price=F(1,256), birth_right=0):
+    """Joint legal route/formation words on a matched empirical support.
+
+    Samples are (origin, single gain, attributed gain, observed later use),
+    at the SAME historical observation and completed lease interval. Never
+    multiply two unrelated marginal distributions. Formation is chosen
+    before the observation, the optional future edit sees only its mark,
+    and the later use is not revealed to that edit. The edit is a modeled
+    subsequent consumer, not permission to modify the current receipt.
+    """
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+
+    price=F(price)
+    if price<=0:
+        raise ValueError('positive cash exchange required')
+    # Rows ordered newest first; a repeated reader is not another edit.
+    by_origin={}
+    for origin,single,attributed,hit in samples:
+        if hit not in (0,1):
+            raise ValueError('unclosed lease outcome')
+        by_origin.setdefault(origin,(F(single),F(attributed),int(hit)))
+    if not by_origin:
+        return ()
+    total=len(by_origin)
+    def pay(name,n,makes=0):
+        return Step(name,0,Phase(int(n),int(n)),makes,None)
+    out=[]
+    for route,step,idx in routes:
+        groups={}
+        for single,attributed,hit in by_origin.values():
+            mark=(single if idx==0 else attributed)>0
+            groups.setdefault(mark,[]).append((attributed,hit))
+        # Prefer the existing release alternative on an exact tie.
+        for publish in (False,True):
+            replies=[]
+            for marks in groups.values():
+                n=len(marks)
+                gain=sum((g for g,_ in marks),F(0))/n
+                hit_count=sum(hit for _,hit in marks)
+                use_fee=maintenance_fee if publish else proof_fee
+                later=tuple((F(count,n),(NativeAction('visit',(pay('next-observation',fee),)),))
+                            for count,fee in ((hit_count,use_fee),(n-hit_count,0)) if count)
+                # The future edit observes the historical sign mark, not
+                # the later use. Both choices share the same supported tail.
+                choices=(NativeAction('skip',replies=later),
+                         NativeAction('apply',(pay('edit',edit_fee),),gain/price,later))
+                replies.append((F(n,total),choices))
+            steps=(step,pay('birth_alt_state',birth_fee,birth_right)) if publish else (step,)
+            out.append(NativeAction(route+(':publish' if publish else ':release'),steps,
+                                    replies=tuple(replies)))
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class NativeCut:
     menu: tuple
