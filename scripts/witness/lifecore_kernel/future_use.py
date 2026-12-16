@@ -1594,7 +1594,7 @@ class NativeCut:
     tail: object
 
 
-def _native_scope(cut, meter):
+def _native_scope(cut, meter, *, contract_terminal=False):
     # Compile the reachable stock tree to standard visit choices. A common
     # potential per state cancels at every edge: the optional zero in the
     # visit lattice cannot erase a mandatory suffix with negative payoff.
@@ -1613,16 +1613,29 @@ def _native_scope(cut, meter):
                 for step in a.steps:
                     after = Stock(after.tools | step.makes, after.cash - step.phase.debit)
                 posts = []
+                terminal = []
                 mass = sum(w for w, _ in a.replies)
                 for w, successors in a.replies:
                     if w <= 0:
                         raise ValueError('nonpositive public mass')
-                    child = visit(successors, after)
-                    if child is None:
-                        break  # every public outcome must be funded
-                    posts.append((F(w, mass), child))
+                    if contract_terminal and len(successors)==1 and not successors[0].replies:
+                        # A mandatory terminal word has no remaining choice.
+                        # Pull the actual word, then contract its value directly.
+                        leaf = successors[0]
+                        meter.spend(1+len(leaf.steps), 'native_action_pull')
+                        leaf_need = cut.tail
+                        for step in reversed(leaf.steps):
+                            leaf_need = step.pull(leaf_need)
+                        if not after.covers(leaf_need):
+                            break
+                        terminal.append((F(w,mass), leaf.utility-sum(step.phase.debit for step in leaf.steps)))
+                    else:
+                        child = visit(successors, after)
+                        if child is None:
+                            break  # every public outcome must be funded
+                        posts.append((F(w, mass), child))
                 else:
-                    base = a.utility - (stock.cash - after.cash)
+                    base = contract_expected(a.utility - (stock.cash - after.cash), terminal, lambda x:x)
                     choices.append((a.name, base - sum(p * offsets[i] for p, i in posts), posts))
         if not choices:
             return None
@@ -2893,9 +2906,9 @@ def solve_renewal_cut(*args, **kwargs):
     if args and isinstance(args[0], NativeCut):
         cut, = args
         meter = kwargs['meter']
-        compiled = _compile_scope_structure(cut, (), (), (), 0, cut.stock.cash, {}, meter=meter)
-        return _eval_scope_lattice(compiled, (), (), 0, F(1), 0, meter=meter,
-                                   allow_fold=kwargs.get('allow_fold', True))
+        folded = kwargs.get('allow_fold', True)
+        compiled = _native_scope(cut, meter, contract_terminal=folded and kwargs.get('contract_terminal',True))
+        return _eval_scope_lattice(compiled, (), (), 0, F(1), 0, meter=meter, allow_fold=folded)
     return _solve_proposal_cut(*args, **kwargs)
 
 
