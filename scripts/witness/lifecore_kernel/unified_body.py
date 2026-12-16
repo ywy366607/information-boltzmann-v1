@@ -3691,7 +3691,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     dom.setdefault('edit_dir', {'in': list(EDIT_DIRS)})
                     dom['belief'] = {'interval': [int(cert_for_merge['lo']), int(cert_for_merge['hi'])]}
                     dependencies = [] if partial else list(consumes_refs)
-                    inherited_proofs = []
+                    inherited_proofs, proof_bindings = [], []
                     for cell in cert_for_merge.get('covered_cells', [list(cell_id)]):
                         ref = proof_refs.get(tuple(cell))
                         if ref is not None:
@@ -3699,6 +3699,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 dependencies.append(ref)
                             if ref not in inherited_proofs:
                                 inherited_proofs.append(ref)
+                            local = prior_cells.get(tuple(cell))
+                            proof_bindings.append(dict(cell=list(cell), parent=ref['digest'],
+                                                       transferred=local is None or digest(local[0].content()) != ref['digest']))
                     org = Organization(
                         'continuation',
                         f'policy:{g_tag}:{cert_for_merge["lo"]}:{cert_for_merge["hi"]}',
@@ -3714,7 +3717,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     products.append(org)
                     if self.renewal and inherited_proofs:
                         compile_detail.setdefault('proof_parent_edges', []).append(
-                            dict(child=digest(org.content()), parents=inherited_proofs))
+                            dict(child=digest(org.content()), parents=inherited_proofs, bindings=proof_bindings))
                 retained = {}
                 if self.renewal and partial:
                     # A stale exact proof is not a live right. Keep at most
