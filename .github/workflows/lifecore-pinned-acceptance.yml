@@ -122,6 +122,29 @@ jobs:
         run: |
           python -m pip install numpy scipy pytest
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Restore verified historical oracle inputs without changing the body pin
+        if: matrix.suite == 'future_use' || matrix.suite == 'unified_reduction'
+        run: |
+          python - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import os, subprocess
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == 'c04a8c7682779b82d2027014414032d66894be98'
+          root=Path('lean/纯粹数学模型/解压')
+          assets={
+              root/'V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/contract.py':'092495a5d33622084504f8a32ebfcdc85b57e1933e4ebffae1999b20a2b80ad8',
+              root/'V21.32/MengLi-V21.32-paid-future-continuation-delta/research/v2132_paid_continuation/sequential.json':'dfb5b575eae71994191304c6f02daea75656364da9ec50f497f97d6cbf08c7bc',
+          }
+          for path, expected in assets.items():
+              data=subprocess.check_output(['git','show',os.environ['GITHUB_SHA']+':'+path.as_posix()])
+              assert sha256(data).hexdigest()==expected, path
+              if path.exists():
+                  assert path.read_bytes()==data, path
+              else:
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  path.write_bytes(data)
+              print('Verified original:',path,expected)
+          PY
       - name: Entire inherited suite, without directed-test selection
         run: |
           test "$(git rev-parse HEAD)" = "c04a8c7682779b82d2027014414032d66894be98"
