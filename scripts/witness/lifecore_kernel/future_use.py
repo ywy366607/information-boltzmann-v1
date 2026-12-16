@@ -1739,6 +1739,95 @@ def observation_formation_words(routes, samples, *, edit_fee, birth_fee, proof_f
 
 
 @dataclass(frozen=True)
+class ReceiptSettlement:
+    """The actual receipt's already-computed refund and legal edit gate.
+
+    No speculative grant. Work before settlement cannot spend this refund.
+    The debit projection conservatively leaves any excess refund in the
+    inherited ledger, rather than advertising it as spendable before issue.
+    """
+    refund: int
+    edit_fee: int
+    editable: bool
+
+    def __post_init__(self):
+        if self.refund < 0 or self.edit_fee < 0:
+            raise ValueError('invalid receipt settlement')
+
+    def post_refund_cash(self, cash):
+        return int(cash)+self.refund
+
+    def cash_debit(self, edit):
+        if edit and not self.editable:
+            raise ValueError('edit outside receipt gate')
+        return max(0,self.edit_fee-self.refund) if edit else 0
+
+    def admits(self, stock, tail, edit):
+        if edit and not self.editable:
+            return False
+        from ..v_gob.production import Step
+        from ..v_gob.requirements import Phase
+        debit=self.cash_debit(edit)
+        return stock.covers(Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail))
+
+
+def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
+                            birth_right=0, minimum=2):
+    """Actual current revision x actual optional publication, in one cut.
+
+    A sample is (origin, actual_edit, actual_birth, later_edit_gain,
+    later_paid_cost). Each arm needs its own closed, matched receipts.
+    This is conditional historical-policy prediction, NOT an identified
+    intervention effect across arms. Missing arms are unsupported.
+    Birth occurs before refund; the edit debits only at settlement.
+    The common tail is protected without using excess refund in advance.
+    """
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+    price=F(price)
+    if price<=0 or not settlement.editable:
+        return ()
+    arms={(edit,birth):{} for edit in (False,True) for birth in (False,True)}
+    seen={}
+    for origin,edit,birth,gain,cost in samples:
+        arm=(bool(edit),bool(birth))
+        value=(arm,F(gain),int(cost))
+        if cost<0 or (origin in seen and seen[origin]!=value):
+            raise ValueError('conflicting receipt outcome')
+        seen[origin]=value
+        arms[arm].setdefault(origin,(F(gain),int(cost)))
+    if any(len(rows)<minimum for rows in arms.values()):
+        return ()
+    words=[]
+    for (edit,birth),rows in arms.items():
+        steps=[]
+        if birth:
+            steps.append(Step('birth_alt_state',0,Phase(birth_fee,birth_fee),birth_right,None))
+        debit=settlement.cash_debit(edit)
+        if debit:
+            steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
+        # EDIT is charged exactly once in utility, even when the confirmed
+        # refund covers some/all of its physical post-settlement debit.
+        gain=sum((g for g,_ in rows.values()),F(0))/len(rows) if edit else F(0)
+        utility=gain/price-(settlement.edit_fee if edit else 0)+debit
+        counts={}
+        for _,fee in rows.values():
+            counts[fee]=counts.get(fee,0)+1
+        replies=tuple((F(n,len(rows)),(NativeAction('later_observed_work',
+                       (Step('later_observed_work',0,Phase(fee,fee),0,None),) if fee else ()),))
+                      for fee,n in sorted(counts.items()))
+        if len(counts)==1:
+            # Exact deterministic future word, no redundant Bellman node.
+            fee=next(iter(counts))
+            if fee:
+                steps.append(Step('later_observed_work',0,Phase(fee,fee),0,None))
+            replies=()
+        words.append(NativeAction(('apply' if edit else 'skip')+(':publish' if birth else ':release'),
+                                  tuple(steps),utility,replies))
+    return tuple(words)
+
+
+@dataclass(frozen=True)
 class NativeCut:
     menu: tuple
     stock: object
