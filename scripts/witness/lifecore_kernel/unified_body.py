@@ -53,7 +53,7 @@ from .future_use import (
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
     formation_region, formation_terms, meta_check_worthwhile, meta_should_condense,
-    omission_bound, prefix_scores, public_programs, region_accepts, remaining,
+    observation_formation_words, omission_bound, prefix_scores, public_programs, region_accepts, remaining,
     replay_fee, score_curve, signed_score, solve_renewal_cut,
     verify_coverage_witness, verify_partition_cells,
 )
@@ -1178,9 +1178,48 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 WORK_UNITS_PER_CASH, self.charge, choose, detail=detail)
             return result if ok else None
 
-        def _choose_observation_route(self, ticket, cut, tail, cell, routes, fallback):
+        def _matched_observation_formation(self, ticket, cut, cell, applied, obs, meter):
+            """Same-origin paired gain AND a closed later verification interval."""
+            meter.spend(1,'joint_formation_support')
+            pending=self.c.execute(
+                "SELECT MIN(CAST(json_extract(request,'$.version') AS INTEGER)) "
+                "FROM ticket WHERE status='pending' AND id<>?",(ticket,)).fetchone()[0]
+            closed=min(cut-1,int(pending)-1) if pending is not None else cut-1
+            rows=self.c.execute(
+                """SELECT e.edit,e.gain,e.shapley_gain,
+                      EXISTS(SELECT 1 FROM evidence x WHERE x.status='observed'
+                          AND x.edit=e.edit AND x.edit_applied=e.edit_applied
+                          AND x.seq>e.seq AND x.obs_index>e.obs_index
+                          AND x.cut>e.cut AND x.cut<=e.cut+?)
+                   FROM evidence e JOIN credit c ON c.settle_version=e.edit
+                     JOIN credit j ON j.settle_version=e.joint_partner
+                   WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
+                     AND e.edit_dir=? AND e.reader_source=? AND e.edit_applied=?
+                     AND e.obs_index=? AND e.cut+?<=?
+                     AND ((e.edit_applied=1 AND c.reason='edit') OR
+                          (e.edit_applied=0 AND c.reason='postgate'))
+                     AND j.reason='edit' AND j.settle_version<=e.cut
+                   ORDER BY e.cut DESC,e.seq DESC LIMIT ?""",
+                (U.LEASE,*cell,int(applied),int(obs),U.LEASE,closed,MAX_EMPIRICAL_SAMPLES)).fetchall()
+            meter.spend(len(rows),'joint_formation_bind')
+            return [tuple(row) for row in rows]
+
+        def _choose_observation_route(self, ticket, cut, tail, cell, routes, fallback, *, formation=None):
             """One actual stock menu over bound single and paired routes."""
             def propose(meter, detail):
+                # The current route and optional organization birth are
+                # actual coexisting candidates. The future gain/use model
+                # must come from matched, closed intervals, not two marginals.
+                if formation is not None:
+                    samples=self._matched_observation_formation(
+                        ticket,cut,cell,formation['applied'],formation['obs'],meter)
+                    if samples:
+                        words=observation_formation_words(routes,samples,edit_fee=P.EDIT,
+                            birth_fee=ALT_BIRTH_FEE,proof_fee=formation['proof'],
+                            maintenance_fee=ALT_MAINT_FEE,birth_right=RIGHT_PREFIX_STATE)
+                        detail.update(joint_formation=True,matched_origins=list(dict.fromkeys(
+                            row[0] for row in samples)))
+                        return words
                 # Only previous, settled, paired observations in the same cell.
                 # A correction is useful here only if it changes an edit decision.
                 meter.spend(1, 'native_support')
@@ -1215,14 +1254,26 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                  comparison_tail=comparison_tail)
             if choice is None and funded is not None and self.common_refinement:
                 return funded[2]
+            if formation is not None and isinstance(choice,str) and ':' in choice:
+                route,birth=choice.split(':',1)
+                step=next(step for name,step,_ in routes if name==route)
+                need=tail
+                if birth=='publish':
+                    need=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
+                              RIGHT_PREFIX_STATE,None).pull(need)
+                if Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(step.pull(need)):
+                    formation['selected']=birth
+                    formation['route']=route
+                    return route
+                return funded[2] if funded is not None else fallback
             return choice
 
-        def _choose_joint(self, ticket, cut, tail, cell, single, joint):
+        def _choose_joint(self, ticket, cut, tail, cell, single, joint, *, formation=None):
             if not self.renewal:
                 return True
             choice = self._choose_observation_route(ticket, cut, tail, cell,
                                                     (('single', single, 0), ('joint', joint, 1)),
-                                                    'joint')
+                                                    'joint', formation=formation)
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
         def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0,
@@ -4792,6 +4843,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             joint_step = (Step('post-build', use_arch_right, Phase(req_j.cash, build_quote), 0, None)
                           if do_joint else None)
             cell = (edit_src, edit_pcls, edit_dir, reader_src)
+            formation_cut=None
+            # The joint menu is admitted only when both route choices can
+            # legally produce the same new alternative state. No unproved
+            # eviction, rent model or current reserved edit cash is borrowed.
+            if (do_joint and resident_candidate is None and org_obj is None
+                    and arm=='unified_full' and self.renewal and self.common_material_admission
+                    and not self.rent_aware_formation and proof>ALT_BIRTH_FEE
+                    and self._verification_can_continue(is_applied,obs_index)
+                    and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=1):
+                formation_cut=dict(applied=is_applied,obs=obs_index,proof=proof)
             if resident_candidate is not None:
                 rfront, resident = resident_candidate
                 fee = ALT_MAINT_FEE + sum(work[rfront:])
@@ -4818,7 +4879,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     do_joint = False
                     shared_quote = None
                     build_fee = build_quote = admission_guard = single_work
-            elif do_joint and not self._choose_joint(t, cut, tail, cell, single_step, joint_step):
+            elif do_joint and not self._choose_joint(t, cut, tail, cell, single_step, joint_step, formation=formation_cut):
                 do_joint = False
                 shared_quote = None
                 build_fee = build_quote = admission_guard = single_work
@@ -4949,9 +5010,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if (arm == 'unified_full' and proof > ALT_BIRTH_FEE
                     and (obs_index < 3 or (self.renewal and self.common_material_admission))
                     and self._verification_can_continue(is_applied, obs_index)
-                    and self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index,
+                    and ((formation_cut.get('selected')=='publish')
+                         if formation_cut is not None and 'selected' in formation_cut
+                         else self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index,
                                          candidate_factory=make_candidate, resident_suffix=resident_suffix,
-                                         retirement_box=retirement_box)):
+                                         retirement_box=retirement_box))):
                 birth_detail=dict(reader=t,edit=v,front=cut,applied=is_applied)
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
@@ -4971,7 +5034,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             self._record_edit_observation(t,cut,active,reader_src,q['prev'],belief_b,label,gain,shapley_g,
                 dict(cut=cut,start=n,proof=proof,fee=actual_build_fee,tail=tail.cash,born_org=born_org,
-                     invalidated=org_rejected_reason,applied=is_applied,duty_mode=duty_info['mode'],joint=joint_detail),
+                     invalidated=org_rejected_reason,applied=is_applied,duty_mode=duty_info['mode'],joint=joint_detail,
+                     **({'joint_formation':formation_cut} if formation_cut is not None and 'selected' in formation_cut else {})),
                 joint_partner=j_partner,joint_gamma=j_gamma)
             if arm == 'old_feedback' and obs_index == 1 and is_applied:
                 self.mark(t, v, 'observed', gain=gain, value=value, route=label, cut=cut, fee=build_fee)
