@@ -101,3 +101,34 @@ def test_paid_terminal_endpoint_binding_matches_cold_and_rejects_changed_contrac
                             (m,750,20), (m,0,20)):
         assert rebind_terminal_edit_certificate(old,changed,b,floor,'ev:5:5','new',
                                                 ComputeMeter(100),extra_anchor=True) is None
+
+
+def test_native_acyclic_fold_is_exact_projection_of_layered_visit():
+    import random
+    rng = random.Random(714)
+    def menu(depth):
+        actions = []
+        for i in range(rng.randint(1,3)):
+            steps = tuple(cost(rng.randint(0,8), guard=rng.randint(0,12),
+                               uses=rng.randrange(4), makes=rng.randrange(4))
+                          for _ in range(rng.randrange(3)))
+            replies = tuple((rng.randint(1,3),menu(depth-1))
+                            for _ in range(rng.randint(1,2))) if depth and rng.randrange(2) else ()
+            actions.append(Action(str(i),steps,F(rng.randint(-20,20),3),replies))
+        return tuple(actions)
+    count = strict = old_total = new_total = 0
+    for i in range(256):
+        cut = NativeCut(menu(i%4),Stock(rng.randrange(4),rng.randint(0,45)),
+                        Stock(rng.randrange(4),rng.randrange(9)))
+        old, new = ComputeMeter(100000), ComputeMeter(100000)
+        a = solve_renewal_cut(cut,meter=old,allow_fold=False)
+        b = solve_renewal_cut(cut,meter=new)
+        assert a == b
+        assert a['values'] == native_menu_oracle(cut)
+        assert new.spent <= old.spent
+        strict += new.spent < old.spent
+        old_total += old.spent
+        new_total += new.spent
+        count += 1
+    assert strict > 0
+    print(dict(native_fold_cases=count, strict=strict, old_work=old_total, new_work=new_total))
