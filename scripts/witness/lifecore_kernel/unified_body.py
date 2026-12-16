@@ -1155,6 +1155,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # matched-quality economy supports adoption.
         rent_aware_formation = False
         completion_slot_contraction = True
+        common_receipt_evidence = True
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -1954,7 +1955,87 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                      size=sum(x[1] for x in tickets)), f['seed'], f['cut'],
             )
 
-        def _use_replay(self, case, meter, current=None, *, return_terminal=False):
+        def _record_edit_observation(self, reader, cut, edit, reader_src, reader_prev,
+                                     belief, route, gain, attributed, detail,
+                                     *, joint_partner=None, joint_gamma=None):
+            """One observation of one actual committed intervention.
+            A packet curve and a first-byte contrast are different projections;
+            neither creates another independent edit origin.
+            """
+            v, delta, esrc, epcls, edir, applied = edit
+            if not math.isfinite(gain) or not math.isfinite(attributed):
+                raise ValueError('nonfinite intervention observation')
+            if self.c.execute(
+                "SELECT 1 FROM evidence WHERE status='observed' AND edit=? AND reader=? AND edit_applied=?",
+                (v,reader,applied)).fetchone():
+                return False
+            obs=int(self.c.execute(
+                "SELECT COALESCE(MAX(obs_index),0) FROM evidence WHERE edit=? AND status='observed'",
+                (v,)).fetchone()[0])+1
+            value=float(np.clip(attributed/max(float(np.linalg.norm(delta)),0.001),-1,1))
+            self.c.execute(
+                'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                (reader,v,applied,cut,obs,route,'observed',gain,attributed,joint_partner,joint_gamma,value,
+                 esrc,epcls,edir,reader_src,prev_class(reader_prev),belief,pack(detail)))
+            return True
+
+        def _bind_paid_replay_observations(self, case, marks, meter):
+            """Project an already paid serial replay into the common evidence.
+            No new replay, no forecast-as-fact, no synthetic credit. A mismatch
+            in actual origin, schedule or settlement rejects the whole bridge.
+            """
+            p=case.payload
+            if not marks or meter.remaining_active < 1+len(marks):
+                return
+            meter.spend(1,'receipt_origin_bind')
+            row=self.c.execute(
+                'SELECT c.settle_version,c.reason,c.theta_before,c.theta_after,c.grad,t.request '
+                'FROM credit c JOIN ticket t ON t.id=c.ticket WHERE c.ticket=?',
+                (case.origin,)).fetchone()
+            if row is None:
+                return
+            v,reason,before,after,grad,request=row
+            before=np.array(json.loads(before))
+            after=np.array(json.loads(after))
+            request=json.loads(request)
+            applied=int(p['edit'])
+            expected=np.array(p['theta'][applied])
+            if not np.array_equal(before,np.array(p['theta'][0])) or not np.array_equal(after,expected):
+                return
+            if applied:
+                if reason!='edit':
+                    return
+                delta=after-before
+            else:
+                if reason!='postgate' or grad is None:
+                    return
+                cand=np.clip(before-P.RATE*np.clip(np.array(json.loads(grad)),-1,1),-P.BOUND,P.BOUND)
+                if not np.array_equal(cand,np.array(p['theta'][1])):
+                    return
+                delta=before-cand
+            if not np.any(delta):
+                return
+            edir=edit_dir_label(delta if applied else -delta)
+            if case.domain.get('proposal',{}).get('eq')!=request['source'] or case.domain.get('direction',{}).get('eq')!=edir:
+                return
+            # Every packet, including an empty contact, belongs to this
+            # exact constant-schedule continuation. Never bridge a hole,
+            # a changed schedule or a different issue/settlement order.
+            for i,(tid,q,settled,frozen_theta,gain) in enumerate(marks):
+                meter.spend(1,'receipt_schedule_bind')
+                if int(q['version'])!=v+i or settled!=v+i+1 or not np.array_equal(frozen_theta,expected):
+                    return
+            edit=(v,delta,request['source'],prev_class(request['prev']),edir,applied)
+            for tid,q,_,_,gain in marks:
+                if gain is not None:
+                    self._record_edit_observation(tid,int(q['version']),edit,q['source'],q['prev'],
+                        self.causal_source_belief(q['source']),'paid_use',gain,gain,
+                        dict(origin_ticket=case.origin,material_digest=digest(case.content()),
+                             applied=applied,projection='first_byte',paired=False))
+
+        def _use_replay(self, case, meter, current=None, *, return_terminal=False, publish_observations=False):
             """Recompute only the changed path. The factual prefix was scored in refine.
 
             A caller that has paid for this exact path may also read its generated
@@ -1966,6 +2047,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             s = np.asarray(p['state'])
             theta = np.asarray(p['theta'][1-int(p['edit'])])
             pieces = []
+            marks=[]
+            bridge=publish_observations and self.renewal and self.common_receipt_evidence
             dummy = np.zeros((P.H, 0, P.D, P.D))
             for tid, size in p['tickets']:
                 meter.spend(1, 'suffix_address')
@@ -1973,12 +2056,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     # Paid.commit validated this exact last receipt. Its
                     # settled_version becomes visible only after this hook.
                     _, q, data = current
+                    settled=int(q['version'])+1
                 else:
                     row = self.c.execute(
-                        'SELECT request,reply FROM ticket WHERE id=? AND settled_version IS NOT NULL', (tid,)
+                        'SELECT request,reply,settled_version FROM ticket WHERE id=? AND settled_version IS NOT NULL', (tid,)
                     ).fetchone()
                     q, reply = json.loads(row['request']), json.loads(row['reply'])
                     data = bytes.fromhex(reply['data'])
+                    settled=int(row['settled_version'])
                 if len(data) != size:
                     raise ValueError('changed suffix length')
                 meter.spend(2*size, 'paired_byte')
@@ -1993,7 +2078,20 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     s, _, _ = relational_apply_q(s, dummy, loc)
                     prev = val
                 pieces.append((q['source'], q['offset'], delta))
+                if bridge:
+                    marks.append((tid,q,settled,None,delta[0] if delta else None))
             curve = score_curve(pieces, p['source'], p['offset'], p['span'])
+            if bridge and meter.remaining_active>=1+len(marks):
+                # The same paid address/schedule binding is used for the
+                # first-byte readout. Historical fixed replay fee stays
+                # intact: only unused work in its prepaid final unit is used.
+                for i,(tid,q,settled,_,gain) in enumerate(marks):
+                    frozen=self.c.execute('SELECT theta FROM frozen WHERE ticket=?',(tid,)).fetchone()
+                    if frozen is None:
+                        marks=[]
+                        break
+                    marks[i]=(tid,q,settled,np.array(json.loads(frozen[0])),gain)
+                self._bind_paid_replay_observations(case,marks,meter)
             return (curve, s) if return_terminal else curve
 
         def _formation(self, f, menu, best, feasible, known, comparison, pay, affordable_cutoff):
@@ -2697,7 +2795,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if int(self.state()[0]['wallet']) - fee < need_tail:
                     verify_skipped += 1
                     continue
-                ok_v, curve, _, debit = pay('verify_use', lambda m, obj=o: self._use_replay(obj, m),
+                ok_v, curve, _, debit = pay('verify_use', lambda m, obj=o: self._use_replay(obj, m, publish_observations=True),
                                             need_tail, fee, dict(origin=o.origin))
                 if not ok_v or debit != fee:
                     verify_skipped += 1
@@ -3220,7 +3318,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     ok, curve, _, debit = self.material.produce_metered_irreversible(
                         'form_now', 'future-use', 0, 0, 0, self.state()[0]['wallet'],
                         Stock(0, f['reserve']), fee, WORK_UNITS_PER_CASH, self.charge,
-                        lambda m: self._use_replay(o, m, current), detail=dict(ticket=f['seed']))
+                        lambda m: self._use_replay(o, m, current, publish_observations=True), detail=dict(ticket=f['seed']))
                     if not ok or debit != fee:
                         raise AssertionError('missing prepaid suffix')
                     o.payload = dict(role='use_case', source=src, span=n, scores=prefix_scores(curve))
@@ -4458,15 +4556,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         loss_fact = float(P.loss(p, data[0]))
                         gain = (loss_alt - loss_fact) if is_applied else (loss_fact - loss_alt)
                         val_sc = float(np.clip(gain / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
-                        self.c.execute(
-                            'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
-                            'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
-                            'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                            (t, v, is_applied, cut, obs_index, 'org', 'observed', gain, gain, None, None, val_sc,
-                             edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
-                             P.pack(dict(cut=cut, front=front, fee=ALT_MAINT_FEE + inc_work, tail=tail.cash,
-                                         duty_mode=duty_info['mode'], applied=is_applied))),
-                        )
+                        self._record_edit_observation(t,cut,active,reader_src,q['prev'],belief_b,'org',gain,gain,
+                            dict(cut=cut,front=front,fee=ALT_MAINT_FEE+inc_work,tail=tail.cash,
+                                 duty_mode=duty_info['mode'],applied=is_applied))
                         self._compile_policies_entry(t, cut, belief_b, tail)
                         return True
                 return False
@@ -4824,18 +4916,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 )
                 born_org = bool(ok_birth and birth_result)
 
-            self.c.execute(
-                'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
-                'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
-                'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                (t, v, is_applied, cut, obs_index, label, 'observed', gain, shapley_g, j_partner, j_gamma, value,
-                 edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
-                 P.pack(dict(
-                     cut=cut, start=n, proof=proof, fee=actual_build_fee, tail=tail.cash,
-                     born_org=born_org, invalidated=org_rejected_reason,
-                     applied=is_applied, duty_mode=duty_info['mode'], joint=joint_detail,
-                 ))),
-            )
+            self._record_edit_observation(t,cut,active,reader_src,q['prev'],belief_b,label,gain,shapley_g,
+                dict(cut=cut,start=n,proof=proof,fee=actual_build_fee,tail=tail.cash,born_org=born_org,
+                     invalidated=org_rejected_reason,applied=is_applied,duty_mode=duty_info['mode'],joint=joint_detail),
+                joint_partner=j_partner,joint_gamma=j_gamma)
             if arm == 'old_feedback' and obs_index == 1 and is_applied:
                 self.mark(t, v, 'observed', gain=gain, value=value, route=label, cut=cut, fee=build_fee)
             self._compile_policies_entry(t, cut, belief_b, tail)
