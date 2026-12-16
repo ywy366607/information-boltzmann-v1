@@ -3495,12 +3495,12 @@ def test_common_material_capacity_enters_active_formation_before_selection(runti
                    0,P.SAFE,dict(role='use_case',source='zh_prose',span=24,scores=['1/2']*3),'old:1',1)
     settled=[dict(origin='old:1',proposal='zh_prose',direction='d0_pos',
                   source='zh_prose',span=24,scores=['1/2']*3,prob='1')]
-    def run(cases,limit,credit=0,release=None):
+    def run(cases,limit,credit=0):
         return solve_renewal_cut(P,2,False,tariff,menu,500,P.SAFE,2,F(1,256),4,8,
                    'en_reader','d0_pos',True,rows,500,None,None,2,
                    cases,None,{},{},settled,0,{},'t1',use_method=False,
                    material_slot_limit=limit,material_completion_credit=credit,
-                   material_release_offer=release,meter=ComputeMeter(10000))
+                   meter=ComputeMeter(10000))
     none=run([],0)
     assert not none['kept_orgs'] and none['form_choice']=='skip'
     for limit in (1,2,24):
@@ -3513,17 +3513,6 @@ def test_common_material_capacity_enters_active_formation_before_selection(runti
     assert len(contracted['kept_orgs'])==1 and contracted['form_choice']==rich['form_choice']
     assert contracted['plan_need']==rich['plan_need']
     assert len(contracted['kept_orgs'])+int(contracted['form_choice']!='skip')<=2
-    # A release is compared, not automatically applied just because it
-    # opens a slot. Controlled costs exercise the same live solver.
-    free=dict(key='alt:controlled',digest='controlled',opportunity_cost='0')
-    cheap=run([o],1,release=free)
-    assert cheap['material_release']==free
-    assert cheap['total_value']==contracted['total_value']
-    dear=dict(free,opportunity_cost='100000')
-    expensive=run([o],1,release=dear)
-    baseline=run([o],1)
-    assert not expensive.get('material_release')
-    assert expensive['total_value']==baseline['total_value']
 
 
 def test_common_material_native_ordinary_and_active_same_life(runtime,tmp_path,monkeypatch):
@@ -3642,13 +3631,12 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','cross_role','forecast','separate_slot','independent'):
+    for arm in ('structure','forecast','separate_slot','independent'):
         class Exam(Body):
             renewal=True
             common_material_admission=arm!='independent'
             rent_aware_formation=arm=='forecast'
             completion_slot_contraction=arm!='separate_slot'
-            cross_role_first_use=arm=='cross_role'
         b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
         try:
             b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
@@ -3693,11 +3681,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                     c=r['capacity_cut']
                     released=len(r.get('capacity_regeneration_releases',[]))
                     assert c['kept']+c['method']<=c['coexisting']+released
-                    assert c['kept']+c['method']+c['formed']<=c['terminal']+released+int('material_retirement_reserved' in r)
-                if 'material_retirement' in r:
-                    assert r['complete'] and r['keep']
-                    assert r['material_retirement']==r['material_retirement_reserved']
-                    assert F(r['material_retirement']['opportunity_cost'])>=0
+                    assert c['kept']+c['method']+c['formed']<=c['terminal']+released
             n,nll=b.c.execute('SELECT COUNT(*),AVG(loss) FROM byte_losses').fetchone()
             leases=[(int(r[0]),json.loads(r[1])) for r in b.c.execute('SELECT seq,detail FROM lease ORDER BY seq')]
             publications={p:seq for seq,d in leases if not d.get('aborted') for p in d.get('published',[])}
@@ -3714,10 +3698,72 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                 completion_slots_used=sum(c['formed'] and c['terminal']>c['coexisting']
                                           and c['kept']+c['method']+c['formed']>c['coexisting'] for c in cuts),
                 regeneration_releases=len(releases),
-                retirement_offers=sum('material_retirement_offer' in r for r in records),
-                retirement_reserved=sum('material_retirement_reserved' in r for r in records),
-                retirement_realized=sum('material_retirement' in r for r in records),
                 resident_roles=sorted(o.payload.get('role','') for o in b.material.rows('continuation')))))
         finally:
             b.close()
             port.c.close()
+
+
+@pytest.mark.parametrize('role',['edit_policy','relation_rule','interface_plan','alt_state','use_case','renewal_method','future','checkpoint'])
+@pytest.mark.parametrize('failure',['budget','exception','settlement','success'])
+def test_common_generation_cut_effect_or_burn(runtime,tmp_path,role,failure):
+    """The law is role independent, including non-Material SQLite effects.
+    A completed partial product is an ordinary successful shorter word.
+    A failing emitter is not a successful partial production.
+    """
+    from scripts.witness.lifecore_kernel.strict_budget_partition import BudgetExhausted
+    Body,_,U,_=runtime
+    b=Body(tmp_path/'body')
+    try:
+        b.init('unified_full','factored',wallet=500,policy='retain')
+        b.c.execute('CREATE TABLE witness_effect(key TEXT PRIMARY KEY, value INTEGER)')
+        b.c.execute('BEGIN IMMEDIATE')
+        def org(key,value):
+            return Organization('continuation',key,'test',{'role':{'eq':role}},0,0,
+                                dict(role=role,value=value),'origin',value)
+        old=org('old',1)
+        b.material.publish(old)
+        b.c.execute("INSERT INTO witness_effect VALUES('old',1)")
+        b.c.commit()
+        b.c.execute('BEGIN IMMEDIATE')
+        before=[o.content() for o in b.material.rows('continuation')]
+        def emit(m):
+            m.spend(8,'first')
+            b.material.replace_group('continuation',('old',),(org('new',2),),1)
+            b.c.execute("UPDATE witness_effect SET value=2 WHERE key='old'")
+            if failure=='budget':
+                m.spend(100000,'overflow')
+            if failure=='exception':
+                raise ValueError('injected')
+            return 'certified'
+        def charge(k,f,d):
+            b.charge(k,f,d)
+            if failure=='settlement':
+                raise ValueError('settlement injected')
+        def execute():
+            return b.material.produce_metered_irreversible(
+                'test_generation','future-use',0,0,0,500,Stock(0,U.P.SAFE),
+                4,8,charge,emit,detail=dict(role=role))
+        if failure in ('exception','settlement'):
+            with pytest.raises(ValueError):
+                execute()
+        else:
+            ok,value,_,fee=execute()
+            assert fee==1 and ok==(failure=='success')
+            assert value==('certified' if ok else None)
+        if failure=='success':
+            assert [o.key for o in b.material.rows('continuation')]==['new']
+            assert b.c.execute('SELECT value FROM witness_effect').fetchone()[0]==2
+        else:
+            assert [o.content() for o in b.material.rows('continuation')]==before
+            assert b.c.execute('SELECT value FROM witness_effect').fetchone()[0]==1
+        b.c.commit()
+        b.material.mark_committed_burns()
+        b.reconcile_unsettled_burns()
+        assert b.state()[0]['wallet']==499
+        assert b.reconcile_unsettled_burns()==0
+        assert b.burn_journal.totals()['unreconciled_fee']==0
+        assert b.c.execute("SELECT SUM(fee) FROM lease WHERE kind='future-use'").fetchone()[0]==1
+        reconcile_v6(b,U.P,init_wallet=500)
+    finally:
+        b.close()
