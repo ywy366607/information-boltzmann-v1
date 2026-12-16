@@ -1841,6 +1841,29 @@ def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
     return tuple(words)
 
 
+def receipt_observation_words(settlement,routes,samples,*,birth_fee,price=F(1,256),
+                              birth_right=0,minimum=2):
+    """Current observation x current revision x actual material successor.
+
+    Each route must have matched closed support for all four receipt
+    effects. This is one menu, not a sum of independently optimized
+    observation, edit and publication values.
+    """
+    groups={name:[] for name,_,_ in routes}
+    for route,*sample in samples:
+        if route in groups:
+            groups[route].append(tuple(sample))
+    words=[]
+    for name,step,_ in routes:
+        sub=receipt_formation_words(settlement,groups[name],birth_fee=birth_fee,
+                   price=price,birth_right=birth_right,minimum=minimum)
+        if not sub:
+            return ()
+        words.extend(NativeAction(name+':'+word.name,(step,)+word.steps,
+                                  word.utility,word.replies) for word in sub)
+    return tuple(words)
+
+
 @dataclass(frozen=True)
 class NativeCut:
     menu: tuple
