@@ -1157,6 +1157,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         completion_slot_contraction = True
         common_receipt_evidence = True
         common_observation_formation = True
+        # A paid joint-span request is a controlled exploration arm until
+        # its effect on actual future decisions earns its additional cost.
+        joint_span_exploration = False
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -2138,6 +2141,72 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         readers=[m[0] for m in marks], first_byte_published=published,
                         projection='serial_span', paired=False)
 
+        def _replay_mask_packet(self, tid, q, data, s, theta, applied, meter, factual=None):
+            """The single physical changed-packet word for ordinary and active readers.
+
+            Prepay actual byte work before accessing the factual loss vector.
+            A multi-mask reader supplies the same factual vector to each
+            changed path. Neither the number of views nor a prefix makes
+            another independent intervention.
+            """
+            meter.spend(2*len(data),'paired_byte')
+            if factual is None:
+                factual=self.c.execute(
+                    'SELECT loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet',(tid,)
+                ).fetchall()
+            dummy=np.zeros((P.H,0,P.D,P.D))
+            delta,prev=[],q['prev']
+            for val,(loss,) in zip(data,factual,strict=True):
+                alt=P.loss(P.predict(s,q['source'],prev),val)
+                delta.append((alt-loss) if applied else (loss-alt))
+                loc=relational_local_q(q['source'],prev,val,theta,(),{},P)
+                s,_,_=relational_apply_q(s,dummy,loc)
+                prev=val
+            return delta,s,factual
+
+        def _paid_joint_packet_projection(self,t,q,data,theta_frozen,states,active,partner,tail):
+            """Buy the other three masks of THIS observed packet.
+
+            The paid historical prefix has already yielded the mask states.
+            This extension has no permission to re-use them at another
+            origin, other interval or schedule. It retains raw prefix
+            Shapley/interaction effects, not active-goal forecast scores.
+            """
+            if not (self.joint_span_exploration and self.renewal and partner is not None
+                    and active[-1] and partner[-1] and len(data)>1):
+                return None
+            v,delta,*_=active
+            vp,dp,*_=partner
+            if min(int(q['version'])-v,int(q['version'])-vp)<0:
+                return None
+            thetas=(theta_frozen-delta,theta_frozen-dp,theta_frozen-delta-dp)
+            if not all(np.all(np.isfinite(th)) and np.all(np.abs(th)<=P.BOUND+1e-12)
+                       for th in thetas):
+                return None
+            work=1+6*len(data)
+            fee=(work+WORK_UNITS_PER_CASH-1)//WORK_UNITS_PER_CASH
+            detail=dict(reader=t,edit=v,partner=vp,cut=int(q['version']),
+                        source=q['source'],offset=int(q['offset']),span=len(data),
+                        projection='joint_packet_prefix',paired=True)
+            def emit(meter):
+                meter.spend(1,'joint_packet_address')
+                curves=[]
+                factual=None
+                for state,theta in zip(states,thetas,strict=True):
+                    curve,_,factual=self._replay_mask_packet(
+                        t,q,data,state,theta,True,meter,factual=factual)
+                    curves.append(curve)
+                prefixes=[]
+                for n in sorted({1,len(data),*range(N_BLOCK,len(data)+1,N_BLOCK)}):
+                    d1,d2,d12=(math.fsum(curve[:n]) for curve in curves)
+                    prefixes.append(dict(span=n,**shapley_four_mask(0,d1,d2,d12)))
+                return prefixes
+            ok,result,_,paid=self.material.produce_metered_irreversible(
+                'joint_packet_projection','post-proof',0,0,self.active_rights(int(q['version'])),
+                int(self.state()[0]['wallet']),tail,fee,WORK_UNITS_PER_CASH,
+                self.charge,emit,detail=detail)
+            return dict(**detail,prefixes=result,fee=paid) if ok else None
+
         def _use_replay(self, case, meter, current=None, *, return_terminal=False, publish_observations=False, projection_detail=None):
             """Recompute only the changed path. The factual prefix was scored in refine.
 
@@ -2153,7 +2222,6 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             pieces = []
             marks=[]
             bridge=publish_observations and self.renewal and self.common_receipt_evidence
-            dummy = np.zeros((P.H, 0, P.D, P.D))
             for tid, size in p['tickets']:
                 meter.spend(1, 'suffix_address')
                 if current is not None and tid == current[0]:
@@ -2170,17 +2238,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     settled=int(row['settled_version'])
                 if len(data) != size:
                     raise ValueError('changed suffix length')
-                meter.spend(2*size, 'paired_byte')
-                factual = self.c.execute(
-                    'SELECT loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet', (tid,)
-                ).fetchall()
-                delta, prev = [], q['prev']
-                for val, (loss,) in zip(data, factual, strict=True):
-                    alt = P.loss(P.predict(s, q['source'], prev), val)
-                    delta.append((alt-loss) if p['edit'] else (loss-alt))
-                    loc = relational_local_q(q['source'], prev, val, theta, (), {}, P)
-                    s, _, _ = relational_apply_q(s, dummy, loc)
-                    prev = val
+                delta,s,_=self._replay_mask_packet(
+                    tid,q,data,s,theta,bool(p['edit']),meter)
                 pieces.append((q['source'], q['offset'], delta))
                 if bridge:
                     marks.append((tid,q,settled,delta[0] if delta else None))
@@ -4980,6 +5039,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     d1=jf['d1'], d2=jf['d2'], d12=jf['d12'],
                     gamma=jf['gamma'], g_hat1=jf['g_hat1'], g_hat2=jf['g_hat2'],
                 )
+                span_projection=self._paid_joint_packet_projection(
+                    t,q,data,theta_frozen,(s_10,s_01,s_11),active,joint_exposed_partner,tail)
+                if span_projection is not None:
+                    first=span_projection['prefixes'][0]
+                    if any(not math.isclose(first[k],jf[k],rel_tol=1e-8,abs_tol=3e-10)
+                           for k in ('d1','d2','d12','gamma','g_hat1','g_hat2')):
+                        raise ValueError('joint span does not agree with first-byte projection')
+                    joint_detail['span_projection']=span_projection
 
             shapley_g = self._policy_gain(t, gain, shapley_g)
             value = float(np.clip(shapley_g / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
