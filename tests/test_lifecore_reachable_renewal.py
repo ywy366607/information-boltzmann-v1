@@ -487,3 +487,61 @@ def test_overlap_can_open_an_unfunded_route_without_inventing_a_fallback():
     routes=(('archive',cost(80,uses=1)),)
     assert overlap_refinement_tail(Stock(1,40),tail,routes,18,12,1,paired_possible=True)==tail
     assert overlap_refinement_tail(Stock(1,31),tail,routes,18,12,1,paired_possible=True) is None
+
+
+def test_common_optional_population_replacement_and_real_payload_rent():
+    import sqlite3
+    from scripts.witness.lifecore_kernel.unified_material import Material, Organization
+    from scripts.witness.lifecore_kernel.unified_body import payload_rent
+    c=sqlite3.connect(':memory:')
+    c.row_factory=sqlite3.Row
+    try:
+        m=Material(c)
+        c.execute('BEGIN')
+        def org(k,role,size=0):
+            return Organization('continuation',k,'body',{'role':{'eq':role}},0,0,
+                                dict(role=role,material='a'*size),'t',1)
+        a,b=org('a','edit_policy',4000),org('b','alt_state',100)
+        assert m.replace_group('continuation',(),(a,b),2)
+        assert m.replacement_room('continuation',(),2)==0
+        assert m.replacement_room('continuation',('a',),2)==1
+        for role in ('relation_rule','interface_plan','use_case','renewal_method','alt_state','edit_policy'):
+            proposal=org('x',role)
+            old=m.payload_bytes('continuation')
+            assert not m.replace_group('continuation',(),(proposal,),2)
+            assert m.payload_bytes('continuation')==old
+            assert {o.key for o in m.rows('continuation')}=={'a','b'}
+        proposal=org('x','use_case',0)
+        before,after=m.replacement_payload_bytes('continuation',('a',),(proposal,),meter=ComputeMeter(2))
+        assert before==m.payload_bytes('continuation')
+        assert m.replace_group('continuation',('a',),(proposal,),2)
+        assert after==m.payload_bytes('continuation')
+        assert payload_rent(before)==2 and payload_rent(after)==1
+        # Grandfather an already occupied historical body without growth.
+        assert m.replace_group('continuation',('b',),(org('y','interface_plan'),),1)
+        assert not m.replace_group('continuation',(),(org('z','relation_rule'),),1)
+        # The actual in-flight product can become an ordinary product in one slot.
+        assert m.replace_group('continuation',('y',),(org('future:active','future'),),2)
+        assert m.replace_group('continuation',('future:active',),(org('child','use_case'),),2)
+        assert {o.key for o in m.rows('continuation')}=={'x','child'}
+        c.rollback()
+        assert not m.rows('continuation')
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('scans',[0,1,8,16])
+@pytest.mark.parametrize('sizes',[(4095,4096),(4096,4097),(4097,4096)])
+@pytest.mark.parametrize('existing',[False,True])
+def test_first_use_material_rent_is_paid_in_every_empirical_branch(scans,sizes,existing):
+    from scripts.witness.lifecore_kernel.unified_body import first_use_material_menu,payload_rent
+    dist=((F(1,2),(F(1),F(scans+1)),1),(F(1,2),(F(0),F(scans)),1))
+    menu=first_use_material_menu(dist,40,4,10,*sizes,existing=existing)
+    old='keep' if existing else 'release'
+    cut=NativeCut(menu,Stock(0,2000),Stock(0,20))
+    solved=solve_renewal_cut(cut,meter=ComputeMeter(512))
+    assert solved['values']==native_menu_oracle(cut)
+    assert solved['values'][old]==-20-(F(scans)+F(1,2))*payload_rent(sizes[0])
+    assert solved['values']['publish']==-12-(F(scans)+F(1,2))*payload_rent(sizes[1])
+    poor=NativeCut(menu,Stock(0,20),Stock(0,20))
+    assert solve_renewal_cut(poor,meter=ComputeMeter(512))['values']==native_menu_oracle(poor)
