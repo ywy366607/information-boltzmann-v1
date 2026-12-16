@@ -27,7 +27,7 @@ import numpy as np
 from ..v_gob.condition_discovery import discover
 from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock, one
-from .continuation import first_common
+from .continuation import first_common, contract_expected
 from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data
 from .unified_material import Material, Organization, digest, pack, prefix_digest, prev_class
 
@@ -109,10 +109,9 @@ def eval_tree(t) -> Fraction:
     """Exact rational expected value of a public conditional continuation tree."""
     if t is None:
         return Fraction(0)
-    total = Fraction(0)
-    for _mark, p_str, r_str, _guard, _debit, child in t[1]:
-        total += Fraction(p_str) * (Fraction(r_str) + eval_tree(child))
-    return total
+    return contract_expected(
+        Fraction(0), ((Fraction(p), (r, child)) for _, p, r, _, _, child in t[1]),
+        lambda post: Fraction(post[0]) + eval_tree(post[1]))
 
 
 def instantiate_shape(sh, menu_at_b: dict):
