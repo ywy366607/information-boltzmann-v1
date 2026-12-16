@@ -280,8 +280,11 @@ def rebind_terminal_edit_certificate(old, menu_fn, b, safe_floor, evidence_versi
         # source-law per action. Its only probability parameter is pt.
         law = [Fraction(pt, BELIEF_SCALE), Fraction(BELIEF_SCALE-pt, BELIEF_SCALE)]
         law = [p for p in law if p]
-        if any([edge[1] for edge in menu[act]] != law
-               or any(edge[5] is not None for edge in menu[act]) for act in order):
+        if (any([edge[1] for edge in menu[act]] != law
+                or any(edge[5] is not None or edge[3] != safe_floor + edge[4]
+                       or edge[4] < 0 for edge in menu[act]) for act in order)
+                or any(edge[2] != 0 or edge[4] != 0 for edge in menu['skip'])
+                or [edge[0] for edge in menu['apply']] != [edge[0] for edge in menu['skip']]):
             return None
         sig, vec = _canonical_menu_signature(menu, order, old['evidence_version'])
         if sig != old.get('menu_sig') or vec != old.get('value_vector'):
