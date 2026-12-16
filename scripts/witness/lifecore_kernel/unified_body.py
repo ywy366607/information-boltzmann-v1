@@ -4604,7 +4604,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                       and not np.array_equal(theta,candidate))
             return ReceiptSettlement(int(refund),int(P.EDIT),bool(eligible))
 
-        def _closed_receipt_consumers(self,origin,end,rows,meter):
+        def _closed_receipt_consumers(self,origin,end,rows,meter,*,reserve_units=1):
             """Exact equality contract for additional external consumers.
 
             A byte-only score cannot compensate for an unmatched readout or
@@ -4618,7 +4618,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             for uid,src,prev,front,status,reply in self.c.execute(
                     """SELECT id,source,prev,front,status,reply FROM obligation
                        WHERE version>=? AND version<? ORDER BY version,rowid""",(origin,end)):
-                if meter.remaining_active<1:
+                if meter.remaining_active<=reserve_units:
                     return None
                 meter.spend(1,'whole_readout_bind')
                 if status!='done' or reply is None:
@@ -4626,6 +4626,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 out=json.loads(reply)
                 if (out.get('id')!=uid or out.get('source')!=src or out.get('prev')!=prev
                         or out.get('version')!=front or 'prob' not in out or 'dlogit' not in out):
+                    return None
+                paid=self.c.execute("""SELECT COUNT(*) FROM lease WHERE kind='use' AND version=?
+                    AND json_extract(detail,'$.id')=? AND fee>0""",(front,uid)).fetchone()[0]
+                if paid!=1:
                     return None
                 readouts.append((int(front)-origin,src,prev,digest(pack([out['prob'],out['dlogit']]))))
             futures=[]
@@ -4636,7 +4640,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                           JOIN ticket u ON u.id=json_extract(x.value,'$[0]')
                           WHERE u.settled_version BETWEEN ? AND ?)
                     ORDER BY t.settled_version""",(origin,end,origin,end)):
-                if meter.remaining_active<1:
+                if meter.remaining_active<=reserve_units:
                     return None
                 meter.spend(1,'whole_future_bind')
                 f=json.loads(detail)
@@ -4646,7 +4650,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return None
                 if not f.get('complete') or int(f.get('covered',-1))!=int(f['goal'][1]):
                     return None
-                futures.append((by_ticket[seed]-origin,tuple(f['goal']),int(f['covered'])))
+                futures.append((by_ticket[seed]-origin,tuple(f['goal']),int(f['covered']),str(f['reward']),str(f['price'])))
             live=self.future()
             if live is not None:
                 seeds={live['seed']}|{x[0] for x in live.get('tickets',())}
@@ -4654,7 +4658,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return None
             return dict(readouts=readouts,futures=futures)
 
-        def _closed_receipt_outcome(self,origin,horizon,closed,meter,*,include_consumers=False):
+        def _closed_receipt_outcome(self,origin,horizon,closed,meter,*,include_consumers=False,solver_reserve=0):
             """Factual whole ordinary suffix between two settled receipt cuts.
 
             Charge logical receipt/packet bindings, not an invented FLOP
@@ -4689,7 +4693,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return None
             # The whole ordinary word must not silently omit the quality of
             # a readout or the still open future of an active proposal.
-            consumers=self._closed_receipt_consumers(origin,end,rows,meter)
+            consumers=self._closed_receipt_consumers(origin,end,rows,meter,reserve_units=1+solver_reserve)
             if consumers is None:
                 return None
             if not include_consumers and (consumers['readouts'] or consumers['futures']):
@@ -4753,7 +4757,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 origin=row[1] if with_route else row[0]
                 if meter.remaining_active<horizon+4+allowance:
                     return [],None
-                outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,include_consumers=True)
+                outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,include_consumers=True,
+                                                     solver_reserve=allowance)
                 if outcome is not None:
                     outcomes[origin]=outcome
             result,meta=matched_whole_receipt_samples(selected,outcomes,with_route=with_route)
