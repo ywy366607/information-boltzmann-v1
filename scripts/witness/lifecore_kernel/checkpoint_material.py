@@ -302,7 +302,7 @@ def condense(body, front, S, alpha, uid, work, start, parent, generation, tail, 
         Stock(0,int(body.state()[0]['wallet'])),tail)[0]
 
 
-def first_use_projection(rows, work, cold, age, lease, archive_fee, meter):
+def first_use_projection(rows, work, cold, age, lease, archive_fee, meter, *, recovery_paid=False):
     """Exact affine contraction of the existing public first-use tree.
 
     Both arms share later history/readout and have no intervening birth.
@@ -341,7 +341,9 @@ def first_use_projection(rows, work, cold, age, lease, archive_fee, meter):
         if W < work:
             raise ValueError('cold binding disagrees with recovery work')
         gap = W-work
-    return F(2*gap*new_only-2*work*miss, mass)-archive_fee
+    # A real settled readout has already paid recovery in both alternatives.
+    # Compare only incremental production, never charge that sunk cost twice.
+    return F(2*gap*new_only-2*work*miss, mass)-archive_fee + (2*work if recovery_paid else 0)
 
 
 def observed_first_use(front, recent_fronts, lease, meter):
@@ -373,6 +375,103 @@ def observed_first_use(front, recent_fronts, lease, meter):
     rows = tuple(sorted(mass.items(), key=lambda x: (x[0] is None, x[0] or 0)))
     return rows, dict(support=sum(mass.values()),
                       completed_gaps=len(recent_fronts)-1, elapsed=elapsed)
+
+
+def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, info, *, recovery_paid=False, uid=None):
+    """One existing paid first-use comparison shared by explicit regeneration
+    and a real fulfilled readout. The caller owns settlement and recovery.
+    An unavailable forecast is not a fabricated zero-value observation.
+    """
+    from_history = first_use == 'history'
+    wallet=int(body.state()[0]['wallet'])
+    fee=2*work
+    from .strict_budget_partition import WORK_UNITS_PER_CASH
+    # Pay for the cold quote (at most front historical row positions)
+    # and the two existing conditional-tree passes. These are logical
+    # tariff units, not physical SQL or matrix-work measurements.
+    unit = WORK_UNITS_PER_CASH
+    age = front-start if seed is not None and start > 0 else None
+    cold_units = 1 if prefix is not None else front
+    if from_history and age is None and not recovery_paid:
+        # The known cold binding makes every possible first-use
+        # law nonprofitable. Do not buy a demand estimate.
+        units = 1
+    elif from_history:
+        # Reuse the existing empirical sample cap; gaps require one
+        # more endpoint. A bounded logical scan is not a SQL FLOP bound.
+        from .future_use import MAX_EMPIRICAL_SAMPLES
+        sample_cap = MAX_EMPIRICAL_SAMPLES
+        units = cold_units + (sample_cap+1) + 3*sample_cap
+    else:
+        units = cold_units + 2*len(first_use)
+    escrow = (units + unit - 1)//unit
+    quote_need = Step('checkpoint_first_use',0,Phase(escrow,escrow),0,
+                      lambda:None).pull(entry)
+    info['need'] = quote_need.cash
+    if not Stock(0,wallet).covers(quote_need):
+        return 'budget', info
+
+    quote_detail = dict(front=front,phase='first_use_quote',cold_quote_used=False)
+    if recovery_paid:
+        quote_detail.update(recovery_paid=True,id=uid)
+    def compare_first_use(meter):
+        rows = first_use
+        meta = {}
+        if from_history and age is None and not recovery_paid:
+            meter.spend(1, 'checkpoint_first_use_value')
+            # This is an upper bound, not an inferred probability
+            # or an exact net value. No history sample was read.
+            meta = dict(reason='cold_seed_no_fee_gain',
+                        gross_first_use_upper=str(-U.ARCHIVE))
+            quote_detail['first_use_evidence'] = meta
+            return None, meta
+        if from_history:
+            meter.spend(sample_cap+1, 'checkpoint_use_history')
+            recent = tuple(r[0] for r in body.c.execute(
+                "SELECT front FROM obligation WHERE status='done' AND version=front "
+                "AND front<=? ORDER BY front DESC, rowid DESC LIMIT ?",
+                (front,sample_cap+1)))
+            rows, meta = observed_first_use(front,recent,U.LEASE,meter)
+            # JSON-native evidence, so receipt equality survives
+            # serialization and the same quote can be audited on skip.
+            meta['rows'] = [list(row) for row in rows]
+            quote_detail['first_use_evidence'] = meta
+            if not rows:
+                return None, meta
+        def cold_quote():
+            if prefix is not None:
+                # Consume the already authenticated production, not a
+                # second scan of immutable historical packet lengths.
+                meter.spend(1, 'checkpoint_prefix_work')
+                quote_detail['prefix_work_used'] = True
+                return prefix
+            meter.spend(front, 'checkpoint_first_use_cold_quote')
+            cold, _, _ = body.plan_use(dict(front=front), cut=True)
+            quote_detail['cold_quote_used'] = True
+            return cold
+        value = first_use_projection(rows,work,cold_quote,age,U.LEASE,U.ARCHIVE,meter,
+                                     recovery_paid=recovery_paid)
+        quote_detail['gross_first_use_value'] = str(value)
+        return value, meta
+
+    ok_quote, quote, _, quote_fee = body.material.produce_metered_irreversible(
+        'checkpoint_first_use','regen',0,0,0,wallet,entry,
+        escrow,unit,body.charge,compare_first_use,
+        detail=quote_detail)
+    assert ok_quote and quote is not None
+    value, forecast = quote
+    info.update(planning_fee=quote_fee,
+                first_use_net=None if value is None else str(value-quote_fee),
+                total_fee_if_produced=(0 if recovery_paid else fee)+U.ARCHIVE+quote_fee,
+                paid_now=quote_fee)
+    if from_history:
+        info['first_use_evidence'] = forecast
+    if value is None or value <= quote_fee:
+        if value is None:
+            info['reason'] = forecast.get('reason', 'no_completed_gap_support')
+        return 'skip',info
+
+    return 'done', info
 
 
 def regenerate(body, keep, cut, U, *, first_use=None):
@@ -428,92 +527,14 @@ def regenerate(body, keep, cut, U, *, first_use=None):
             body.c.rollback()
             return 'budget',info
         if first_use is not None:
-            from .strict_budget_partition import WORK_UNITS_PER_CASH
-            # Pay for the cold quote (at most front historical row positions)
-            # and the two existing conditional-tree passes. These are logical
-            # tariff units, not physical SQL or matrix-work measurements.
-            unit = WORK_UNITS_PER_CASH
-            age = front-start if seed is not None and start > 0 else None
-            cold_units = 1 if prefix is not None else front
-            if from_history and age is None:
-                # The known cold binding makes every possible first-use
-                # law nonprofitable. Do not buy a demand estimate.
-                units = 1
-            elif from_history:
-                # Reuse the existing empirical sample cap; gaps require one
-                # more endpoint. A bounded logical scan is not a SQL FLOP bound.
-                from .future_use import MAX_EMPIRICAL_SAMPLES
-                sample_cap = MAX_EMPIRICAL_SAMPLES
-                units = cold_units + (sample_cap+1) + 3*sample_cap
-            else:
-                units = cold_units + 2*len(first_use)
-            escrow = (units + unit - 1)//unit
-            quote_need = Step('checkpoint_first_use',0,Phase(escrow,escrow),0,
-                              lambda:None).pull(entry)
-            info['need'] = quote_need.cash
-            if not Stock(0,wallet).covers(quote_need):
+            decision,info=paid_first_use(body,front,work,start,seed,prefix,first_use,entry,U,info)
+            if decision=='budget':
                 body.c.rollback()
-                return 'budget',info
-
-            quote_detail = dict(front=front,phase='first_use_quote',cold_quote_used=False)
-            def compare_first_use(meter):
-                rows = first_use
-                meta = {}
-                if from_history and age is None:
-                    meter.spend(1, 'checkpoint_first_use_value')
-                    # This is an upper bound, not an inferred probability
-                    # or an exact net value. No history sample was read.
-                    meta = dict(reason='cold_seed_no_fee_gain',
-                                gross_first_use_upper=str(-U.ARCHIVE))
-                    quote_detail['first_use_evidence'] = meta
-                    return None, meta
-                if from_history:
-                    meter.spend(sample_cap+1, 'checkpoint_use_history')
-                    recent = tuple(r[0] for r in body.c.execute(
-                        "SELECT front FROM obligation WHERE status='done' AND version=front "
-                        "AND front<=? ORDER BY front DESC, rowid DESC LIMIT ?",
-                        (front,sample_cap+1)))
-                    rows, meta = observed_first_use(front,recent,U.LEASE,meter)
-                    # JSON-native evidence, so receipt equality survives
-                    # serialization and the same quote can be audited on skip.
-                    meta['rows'] = [list(row) for row in rows]
-                    quote_detail['first_use_evidence'] = meta
-                    if not rows:
-                        return None, meta
-                def cold_quote():
-                    if prefix is not None:
-                        # Consume the already authenticated production, not a
-                        # second scan of immutable historical packet lengths.
-                        meter.spend(1, 'checkpoint_prefix_work')
-                        quote_detail['prefix_work_used'] = True
-                        return prefix
-                    meter.spend(front, 'checkpoint_first_use_cold_quote')
-                    cold, _, _ = body.plan_use(dict(front=front), cut=True)
-                    quote_detail['cold_quote_used'] = True
-                    return cold
-                value = first_use_projection(rows,work,cold_quote,age,U.LEASE,U.ARCHIVE,meter)
-                quote_detail['gross_first_use_value'] = str(value)
-                return value, meta
-
-            ok_quote, quote, _, quote_fee = body.material.produce_metered_irreversible(
-                'checkpoint_first_use','regen',0,0,0,wallet,entry,
-                escrow,unit,body.charge,compare_first_use,
-                detail=quote_detail)
-            assert ok_quote and quote is not None
-            value, forecast = quote
-            info.update(planning_fee=quote_fee,
-                        first_use_net=None if value is None else str(value-quote_fee),
-                        total_fee_if_produced=fee+U.ARCHIVE+quote_fee,
-                        paid_now=quote_fee)
-            if from_history:
-                info['first_use_evidence'] = forecast
-            if value is None or value <= quote_fee:
-                if value is None:
-                    info['reason'] = forecast.get('reason', 'no_completed_gap_support')
-                # A paid comparison that declines production still occurred.
+                return decision,info
+            if decision=='skip':
                 body.c.commit()
                 body.material.mark_committed_burns()
-                return 'skip',info
+                return decision,info
             wallet=int(body.state()[0]['wallet'])
             assert Stock(0,wallet).covers(entry)
         # The fixed inherited recovery tariff is preauthorized. Conservatively
@@ -546,9 +567,17 @@ def regenerate(body, keep, cut, U, *, first_use=None):
         raise
 
 
-def fulfill(body, uid, keep, crash, cut, U):
-    """Original Use.fulfill settlement, with a single bound Material input."""
+def fulfill(body, uid, keep, crash, cut, U, *, first_use=None):
+    """Same paid readout, optionally applying the existing first-use law
+    to the already generated result; only the publication is optional.
+    The original explicit checkpoint contract remains the default.
+    """
     P = U.P
+    if first_use is not None:
+        if first_use != 'history' and (not isinstance(first_use,(list,tuple)) or not first_use):
+            raise ValueError('expected a nonempty public first-use law or history')
+        body.reconcile_unsettled_burns()
+        body.material.clear_pending_burns()
     body.c.execute('BEGIN IMMEDIATE')
     try:
         req = body.c.execute('SELECT * FROM obligation WHERE id=?', (uid,)).fetchone()
@@ -581,13 +610,29 @@ def fulfill(body, uid, keep, crash, cut, U):
         policy = body.policy()
         prev = body.c.execute("SELECT MAX(front) FROM obligation WHERE status='done' AND id!=?", (uid,)).fetchone()[0]
         eligible = policy in ('checkpoint','cut') or (policy=='adaptive' and prev is not None and 0<req['front']-prev<=U.LEASE and 2*work>U.ARCHIVE)
+        if eligible and first_use is not None and policy=='checkpoint' and not cut and Q.shape[1]==1:
+            if seed is not None and start==req['front']:
+                # The current authentic product already covers this cut.
+                eligible=False
+            else:
+                publication=Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,lambda:None)
+                entry=publication.pull(tail)
+                info=dict(front=req['front'],work=work,start=start,origin=origin)
+                decision,info=paid_first_use(body,req['front'],work,start,seed,prefix,
+                    first_use,entry,U,info,recovery_paid=True,uid=uid)
+                eligible=decision=='done'
         if eligible:
             condense(body, req['front'], S, alpha, uid, work, start, origin, 'use', tail, U,
                      generation_seq=generation_seq, parent_edge=edge, prefix_work=prefix)
         U.die('use-before', crash)
         body.c.commit()
+        if first_use is not None:
+            body.material.mark_committed_burns()
         U.die('use-after', crash)
         return 'done', reply
     except BaseException:
         body.c.rollback()
+        if first_use is not None:
+            body.material.clear_pending_burns()
+            body.reconcile_unsettled_burns()
         raise
