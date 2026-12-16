@@ -101,7 +101,7 @@ def life(runtime, folder, arm, schedule='reverse', steps=83, target=None):
         for seq, fee, text in body.c.execute('SELECT seq,fee,detail FROM lease ORDER BY seq'):
             d = json.loads(text)
             if d.get('step') in ('post_overlap_bind','native_renewal'):
-                refinement_receipts.append(dict(seq=seq,fee=fee,**d))
+                refinement_receipts.append(dict(d,seq=seq,fee=fee))
             if d.get('step')=='post_scan':
                 # A non-aborted scan paid its whole header including rent.
                 if not d.get('aborted'):
