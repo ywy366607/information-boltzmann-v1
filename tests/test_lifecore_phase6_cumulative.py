@@ -1249,6 +1249,27 @@ def test_settled_checkpoint_word_requires_the_generation_to_publish(runtime, tmp
         assert [term['kind'] for term in after_publication['word']] == ['use', 'regen']
         assert after_publication['first_use'] == before_publication['first_use']
         assert after_publication['origin']['receipt_seq'] == parent
+
+        body.close()
+        body = Body(tmp_path / 'body')
+        read()
+        # The two settled consumers are repriced at a new cut. Even after
+        # recovery, publication and proof, their combined savings suffice.
+        seed = cm.raw(body, U)
+        plan, meta = cm.settled_continuation(body, seed, 3, 17, U, ComputeMeter(256))
+        assert (plan.front, plan.parent_receipt) == (3, child)
+        assert meta['consumers'] == ['use', 'regen']
+        expired, reason = cm.settled_continuation(body, seed, 2 + U.LEASE, 17 * U.LEASE, U, ComputeMeter(256))
+        assert expired is None and reason['reason'] == 'outside_joint_lease'
+        status, quote = body.regenerate_checkpoint(first_use='settled')
+        assert status == 'done' and quote['settled_word'] == meta
+        assert int(quote['first_use_net']) == 34 - U.ARCHIVE - quote['planning_fee']
+        assert cm.raw(body, U)['origin'] == 'regen:3'
+        read()
+        assert body.submit('next', 'contract') == 'pending'
+        assert body.fulfill('next', first_use='settled')[0] == 'done'
+        assert cm.raw(body, U)['origin'] == 'next'
+        reconcile_v6(body, U.P)
     finally:
         body.close()
         port.c.close()

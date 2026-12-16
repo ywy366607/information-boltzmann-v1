@@ -911,10 +911,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 raise
 
     initial_overlap_checkpoint_leases = bool(overlap_checkpoint_leases)
+    shared_replay = bool(share_joint_words)
 
     class UnifiedLifecoreBody(PaidProgram):
         # Experimental reuse of still-paid earlier domains, not a new store.
         _overlap_checkpoint_leases = initial_overlap_checkpoint_leases
+        share_joint_words = shared_replay
         @property
         def overlap_checkpoint_leases(self):
             return self._overlap_checkpoint_leases
@@ -3814,18 +3816,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # and the invariant prefix. Consume that result directly rather
             # than buying another fork-word search. The original joint
             # admission/floor is deliberately unchanged for paired trials.
-            shared_build = False
-            build_quote = build_fee
             ids = {}
             common = max(0, inert-n)
-            if share_joint_words and do_joint and carrier == 'factored':
+            shared_quote = None
+            if self.share_joint_words and do_joint and carrier == 'factored':
                 ids = {m: selected[m] for m in (alt_mask, (0,1), (1,1))}
                 common_work = sum(work[n:n+common])
-                quote = len(ids) + common_work + len(set(ids.values()))*(single_work-common_work)
-                # No speculative shared execution with a worse tariff.
-                shared_build = quote < build_fee
-                if shared_build:
-                    build_quote = quote
+                shared_quote = len(ids) + common_work + len(set(ids.values()))*(single_work-common_work)
+            build_quote, admission_guard = checkpoint.build_cash(single_work, do_joint, shared_quote)
+            shared_build = build_quote < build_fee
 
             def _emit_build(meter: ComputeMeter):
                 init_s = np.zeros(U.SHAPE) if not n else P.read(starts[label,n], U.SHAPE)
@@ -3876,8 +3875,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if (label == 'archive' and archive is not None
                     and (n, starts[label, n]) == (archive['front'], archive['S'])):
                 build_detail['parent_product'] = checkpoint.parent_product(archive)
-                build_detail['quoted_work'] = build_quote
-                build_detail['admission_guard'] = 2 * joint_fee if do_joint else build_quote
+                build_detail.update(quoted_work=build_quote, single_work=single_work,
+                                    shared_quote=shared_quote, inert=inert, carrier=carrier)
+                build_detail['admission_guard'] = admission_guard
             ok_build, built_states, _, actual_build_fee = self.material.produce_metered_irreversible(
                 'post_build', 'post-build', use_arch_right, 0, rights_now,
                 int(self.state()[0]['wallet']), tail, priced_build.phase.debit, 1,

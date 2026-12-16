@@ -1,0 +1,460 @@
+{
+  "reverse": {
+    "cases": {
+      "settled": {
+        "decision": {
+          "status": "done",
+          "quote": {
+            "id": "regen:20",
+            "front": 20,
+            "work": 34,
+            "start": 18,
+            "origin": "regen:18",
+            "fee": 84,
+            "need": 153,
+            "parent_product": {
+              "front": 18,
+              "origin": "regen:18",
+              "digest": "3022e925b7ce79abc05c23764bba36873ff84bf7494677c34c62998c886be85e",
+              "receipt_seq": 67,
+              "prefix_work": 306
+            },
+            "prefix_work": 340,
+            "planning_fee": 15,
+            "first_use_net": "244",
+            "total_fee_if_produced": 99,
+            "paid_now": 99,
+            "settled_word": {
+              "source_receipt": 7,
+              "through_seq": 67,
+              "first_use": 33,
+              "consumers": [
+                "post-build",
+                "post-build",
+                "post-build",
+                "post-build",
+                "post-build",
+                "post-build",
+                "use",
+                "regen"
+              ]
+            },
+            "joint_continuation": {
+              "keep_need": 2389,
+              "publish_need": 2130,
+              "public_mass": 1,
+              "proved_effects": 16,
+              "gross_joint_value": "259",
+              "contract": "28402a27c0819d9cf61a458765ee70e20cefe570df7a92121f82ee13bb588b23",
+              "keep_funded": true,
+              "publish_funded": true
+            }
+          }
+        },
+        "builds_from_new_product": 30,
+        "schedule": "reverse",
+        "grant": 2048,
+        "arm": "unified_full",
+        "carrier": "factored",
+        "uses": "5/5",
+        "wait_grants": 0,
+        "nll": 5.429399,
+        "full_byte_nll": 5.591075,
+        "cost": 42758,
+        "minimum_wallet": 105,
+        "max_error": 2.6645352591003757e-15,
+        "world_rounds": {
+          "reverse": 36
+        },
+        "edits": 20,
+        "postgate": 15,
+        "org_hits": 3,
+        "joint_observed": 17,
+        "nonadditive_joint": 17,
+        "shadow_observed": 21,
+        "lc20_consumes_links": 4,
+        "recover_alpha_calls": 7,
+        "recover_alpha_products": 2822,
+        "burn_records": 325
+      },
+      "duty_only": {
+        "decision": {
+          "status": "skip",
+          "quote": {
+            "id": "regen:20",
+            "front": 20,
+            "work": 34,
+            "start": 18,
+            "origin": "regen:18",
+            "fee": 84,
+            "need": 153,
+            "parent_product": {
+              "front": 18,
+              "origin": "regen:18",
+              "digest": "3022e925b7ce79abc05c23764bba36873ff84bf7494677c34c62998c886be85e",
+              "receipt_seq": 67,
+              "prefix_work": 306
+            },
+            "prefix_work": 340,
+            "planning_fee": 15,
+            "first_use_net": "-31",
+            "total_fee_if_produced": 99,
+            "paid_now": 15,
+            "settled_word": {
+              "source_receipt": 7,
+              "through_seq": 67,
+              "first_use": 33,
+              "consumers": [
+                "post-build",
+                "post-build",
+                "post-build",
+                "post-build",
+                "post-build",
+                "post-build",
+                "use",
+                "regen"
+              ]
+            },
+            "joint_continuation": {
+              "keep_need": 2389,
+              "publish_need": 2130,
+              "public_mass": 1,
+              "proved_effects": 16,
+              "gross_joint_value": "-16",
+              "contract": "28402a27c0819d9cf61a458765ee70e20cefe570df7a92121f82ee13bb588b23",
+              "removed": 275,
+              "keep_funded": true,
+              "publish_funded": true
+            }
+          }
+        },
+        "builds_from_new_product": 0,
+        "schedule": "reverse",
+        "grant": 2048,
+        "arm": "unified_full",
+        "carrier": "factored",
+        "uses": "5/5",
+        "wait_grants": 0,
+        "nll": 5.429399,
+        "full_byte_nll": 5.591075,
+        "cost": 44033,
+        "minimum_wallet": 105,
+        "max_error": 2.6645352591003757e-15,
+        "world_rounds": {
+          "reverse": 36
+        },
+        "edits": 20,
+        "postgate": 15,
+        "org_hits": 3,
+        "joint_observed": 17,
+        "nonadditive_joint": 17,
+        "shadow_observed": 20,
+        "lc20_consumes_links": 4,
+        "recover_alpha_calls": 6,
+        "recover_alpha_products": 2766,
+        "burn_records": 321
+      },
+      "history": {
+        "decision": {
+          "status": "skip",
+          "quote": {
+            "id": "regen:20",
+            "front": 20,
+            "work": 34,
+            "start": 18,
+            "origin": "regen:18",
+            "fee": 84,
+            "need": 105,
+            "parent_product": {
+              "front": 18,
+              "origin": "regen:18",
+              "digest": "3022e925b7ce79abc05c23764bba36873ff84bf7494677c34c62998c886be85e",
+              "receipt_seq": 67,
+              "prefix_work": 306
+            },
+            "prefix_work": 340,
+            "planning_fee": 2,
+            "first_use_net": "-18",
+            "total_fee_if_produced": 86,
+            "paid_now": 2,
+            "first_use_evidence": {
+              "support": 2,
+              "completed_gaps": 2,
+              "elapsed": 0,
+              "rows": [
+                [
+                  2,
+                  1
+                ],
+                [
+                  12,
+                  1
+                ]
+              ]
+            }
+          }
+        },
+        "builds_from_new_product": 0,
+        "schedule": "reverse",
+        "grant": 2048,
+        "arm": "unified_full",
+        "carrier": "factored",
+        "uses": "5/5",
+        "wait_grants": 0,
+        "nll": 5.429399,
+        "full_byte_nll": 5.591075,
+        "cost": 44020,
+        "minimum_wallet": 105,
+        "max_error": 2.6645352591003757e-15,
+        "world_rounds": {
+          "reverse": 36
+        },
+        "edits": 20,
+        "postgate": 15,
+        "org_hits": 3,
+        "joint_observed": 17,
+        "nonadditive_joint": 17,
+        "shadow_observed": 20,
+        "lc20_consumes_links": 4,
+        "recover_alpha_calls": 6,
+        "recover_alpha_products": 2766,
+        "burn_records": 321
+      }
+    },
+    "exact": [
+      "ticket",
+      "credit",
+      "byte_losses",
+      "obligation"
+    ],
+    "saving": {
+      "history": 1262,
+      "duty_only": 1275
+    }
+  },
+  "sequential": {
+    "cases": {
+      "settled": {
+        "decision": {
+          "status": "done",
+          "quote": {
+            "id": "regen:20",
+            "front": 20,
+            "work": 34,
+            "start": 18,
+            "origin": "regen:18",
+            "fee": 84,
+            "need": 153,
+            "parent_product": {
+              "front": 18,
+              "origin": "regen:18",
+              "digest": "e355fceb32826b6390c93b6dbd0bfba7baf55b9cf1b04b961073cbcbbe4da91b",
+              "receipt_seq": 74,
+              "prefix_work": 306
+            },
+            "prefix_work": 340,
+            "planning_fee": 11,
+            "first_use_net": "112",
+            "total_fee_if_produced": 95,
+            "paid_now": 95,
+            "settled_word": {
+              "source_receipt": 17,
+              "through_seq": 74,
+              "first_use": 55,
+              "consumers": [
+                "post-build",
+                "post-build",
+                "use",
+                "regen"
+              ]
+            },
+            "joint_continuation": {
+              "keep_need": 1944,
+              "publish_need": 1821,
+              "public_mass": 1,
+              "proved_effects": 8,
+              "gross_joint_value": "123",
+              "contract": "d2a07add086c64167096162cdb938dee226e5194e10bbf28d653ea0df6aa9aa9",
+              "keep_funded": true,
+              "publish_funded": true
+            }
+          }
+        },
+        "builds_from_new_product": 5,
+        "schedule": "sequential",
+        "grant": 2048,
+        "arm": "unified_full",
+        "carrier": "factored",
+        "uses": "5/5",
+        "wait_grants": 0,
+        "nll": 5.410548,
+        "full_byte_nll": 5.508673,
+        "cost": 51018,
+        "minimum_wallet": 329,
+        "max_error": 2.6645352591003757e-15,
+        "world_rounds": {
+          "sequential": 36
+        },
+        "edits": 69,
+        "postgate": 2,
+        "org_hits": 36,
+        "joint_observed": 21,
+        "nonadditive_joint": 21,
+        "shadow_observed": 4,
+        "lc20_consumes_links": 15,
+        "recover_alpha_calls": 7,
+        "recover_alpha_products": 2822,
+        "burn_records": 324
+      },
+      "duty_only": {
+        "decision": {
+          "status": "skip",
+          "quote": {
+            "id": "regen:20",
+            "front": 20,
+            "work": 34,
+            "start": 18,
+            "origin": "regen:18",
+            "fee": 84,
+            "need": 153,
+            "parent_product": {
+              "front": 18,
+              "origin": "regen:18",
+              "digest": "e355fceb32826b6390c93b6dbd0bfba7baf55b9cf1b04b961073cbcbbe4da91b",
+              "receipt_seq": 74,
+              "prefix_work": 306
+            },
+            "prefix_work": 340,
+            "planning_fee": 11,
+            "first_use_net": "-27",
+            "total_fee_if_produced": 95,
+            "paid_now": 11,
+            "settled_word": {
+              "source_receipt": 17,
+              "through_seq": 74,
+              "first_use": 55,
+              "consumers": [
+                "post-build",
+                "post-build",
+                "use",
+                "regen"
+              ]
+            },
+            "joint_continuation": {
+              "keep_need": 1944,
+              "publish_need": 1821,
+              "public_mass": 1,
+              "proved_effects": 8,
+              "gross_joint_value": "-16",
+              "contract": "d2a07add086c64167096162cdb938dee226e5194e10bbf28d653ea0df6aa9aa9",
+              "removed": 139,
+              "keep_funded": true,
+              "publish_funded": true
+            }
+          }
+        },
+        "builds_from_new_product": 0,
+        "schedule": "sequential",
+        "grant": 2048,
+        "arm": "unified_full",
+        "carrier": "factored",
+        "uses": "5/5",
+        "wait_grants": 0,
+        "nll": 5.410548,
+        "full_byte_nll": 5.508673,
+        "cost": 50160,
+        "minimum_wallet": 363,
+        "max_error": 2.6645352591003757e-15,
+        "world_rounds": {
+          "sequential": 36
+        },
+        "edits": 69,
+        "postgate": 2,
+        "org_hits": 37,
+        "joint_observed": 20,
+        "nonadditive_joint": 20,
+        "shadow_observed": 4,
+        "lc20_consumes_links": 16,
+        "recover_alpha_calls": 6,
+        "recover_alpha_products": 2766,
+        "burn_records": 324
+      },
+      "history": {
+        "decision": {
+          "status": "skip",
+          "quote": {
+            "id": "regen:20",
+            "front": 20,
+            "work": 34,
+            "start": 18,
+            "origin": "regen:18",
+            "fee": 84,
+            "need": 105,
+            "parent_product": {
+              "front": 18,
+              "origin": "regen:18",
+              "digest": "e355fceb32826b6390c93b6dbd0bfba7baf55b9cf1b04b961073cbcbbe4da91b",
+              "receipt_seq": 74,
+              "prefix_work": 306
+            },
+            "prefix_work": 340,
+            "planning_fee": 2,
+            "first_use_net": "-18",
+            "total_fee_if_produced": 86,
+            "paid_now": 2,
+            "first_use_evidence": {
+              "support": 2,
+              "completed_gaps": 2,
+              "elapsed": 0,
+              "rows": [
+                [
+                  2,
+                  1
+                ],
+                [
+                  12,
+                  1
+                ]
+              ]
+            }
+          }
+        },
+        "builds_from_new_product": 0,
+        "schedule": "sequential",
+        "grant": 2048,
+        "arm": "unified_full",
+        "carrier": "factored",
+        "uses": "5/5",
+        "wait_grants": 0,
+        "nll": 5.410548,
+        "full_byte_nll": 5.508673,
+        "cost": 50151,
+        "minimum_wallet": 363,
+        "max_error": 2.6645352591003757e-15,
+        "world_rounds": {
+          "sequential": 36
+        },
+        "edits": 69,
+        "postgate": 2,
+        "org_hits": 37,
+        "joint_observed": 20,
+        "nonadditive_joint": 20,
+        "shadow_observed": 4,
+        "lc20_consumes_links": 16,
+        "recover_alpha_calls": 6,
+        "recover_alpha_products": 2766,
+        "burn_records": 324
+      }
+    },
+    "exact": [
+      "ticket",
+      "credit",
+      "byte_losses",
+      "obligation"
+    ],
+    "saving": {
+      "history": -867,
+      "duty_only": -858
+    }
+  }
+}

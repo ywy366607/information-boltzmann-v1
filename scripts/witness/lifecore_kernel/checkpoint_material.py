@@ -190,7 +190,7 @@ def parent_product(seed):
     return edge
 
 
-def settled_checkpoint_successors(body, receipt_seq, through_seq, U, meter, *, limit):
+def settled_checkpoint_successors(body, receipt_seq, through_seq, U, meter, *, limit, effects=False):
     """Recover an observed successor word from paid, completed receipt edges.
 
     This is a bounded proof about an already closed ledger prefix. An
@@ -242,9 +242,11 @@ def settled_checkpoint_successors(body, receipt_seq, through_seq, U, meter, *, l
     complete = len(rows) <= limit
     rows = rows[:limit]
     published = {
-        (d.get('generation_seq'), d.get('id'), version)
-        for _, kind, version, fee, d in rows
+        (d.get('generation_seq'), d.get('id'), version, d.get('work'))
+        for seq, kind, version, fee, d in rows
         if kind == 'archive' and fee == U.ARCHIVE and d.get('generation') == 'regen'
+        and d.get('parent_product') == parent and d.get('product_digest')
+        and 0 < (d.get('generation_seq') or 0) < seq
     }
     word = []
     for seq, kind, version, fee, detail in rows:
@@ -252,6 +254,11 @@ def settled_checkpoint_successors(body, receipt_seq, through_seq, U, meter, *, l
                 or detail.get('burn_reconciled') or detail.get('parent_product') != parent):
             continue
         meter.spend(1, 'checkpoint_consumer_verify')
+        if detail.get('start') != parent['front']:
+            continue
+        if kind != 'post-build' and (detail.get('front') != version
+                or fee != 2 * detail.get('work', -1) + (U.READOUT if kind == 'use' else 0)):
+            continue
         if kind == 'use':
             target = detail.get('id')
             settled = body.c.execute(
@@ -260,18 +267,83 @@ def settled_checkpoint_successors(body, receipt_seq, through_seq, U, meter, *, l
             ).fetchone()
         elif kind == 'post-build':
             target = detail.get('reader')
-            settled = body.c.execute(
-                "SELECT 1 FROM evidence WHERE reader=? AND edit=? AND cut=? AND status='observed' AND route='archive'",
-                (target, detail.get('edit'), detail.get('cut')),
+            settled = detail.get('route') == 'archive' and fee == detail.get('spent_units') and body.c.execute(
+                "SELECT 1 FROM evidence WHERE reader=? AND edit=? AND cut=? AND edit_applied=? "
+                "AND status='observed' AND route='archive' AND (joint_partner IS NOT NULL)=?",
+                (target, detail.get('edit'), detail.get('cut'), detail.get('applied'), detail.get('joint')),
             ).fetchone()
         else:
             target = detail.get('id')
-            settled = (seq, target, version) in published
+            settled = (seq, target, version, detail['work']) in published
         if settled:
-            word.append(dict(seq=seq, kind=kind, target=target, fee=fee, version=version))
+            term = dict(seq=seq, kind=kind, target=target, fee=fee, version=version)
+            if effects:
+                term['effect'] = detail
+            word.append(term)
     edges = [(d['seq'], (receipt_seq,)) for d in word]
     first = first_use(edges, receipt_seq, {d['seq'] for d in word})
     return dict(origin=parent, through_seq=through_seq, complete=complete, first_use=first, word=word)
+
+
+def build_cash(single, joint, shared=None, *, extra=0):
+    """Replaying an extra inert prefix costs once when shared, thrice otherwise."""
+    single += extra
+    if not joint:
+        return single, single
+    separate = 3 * single
+    return (separate if shared is None else min(separate, shared + extra)), 2 * separate
+
+
+def settled_continuation(body, seed, front, work, U, meter):
+    """Propose one conditional workload from the last closed production interval.
+
+    Translate only an unchanged suffix after a sealed, inert prefix. No old
+    target, state, future grant or observation becomes a new obligation.
+    """
+    meter.spend(1, 'checkpoint_interval')
+    end = seed.get('receipt_seq') if seed else None
+    if not end or not seed['front'] < front <= seed['front'] + U.LEASE:
+        return None, dict(reason='no_bound_interval')
+    publication = json.loads(body.c.execute('SELECT detail FROM lease WHERE seq=?', (end,)).fetchone()[0])
+    parent = publication.get('parent_product')
+    if not parent or not parent.get('receipt_seq'):
+        return None, dict(reason='no_bound_interval')
+    start = parent['receipt_seq']
+    sample = settled_checkpoint_successors(body, start, end, U, meter,
+                                          limit=min(end - start, 4 * U.LEASE), effects=True)
+    word = sample['word']
+    meta = dict(source_receipt=start, through_seq=end, first_use=sample['first_use'])
+    if (not sample['complete'] or sample['origin'] != parent or not 0 < len(word) <= U.LEASE
+            or word[-1]['seq'] != publication['generation_seq']):
+        return None, dict(meta, reason='incomplete_interval')
+
+    current, produced = [], []
+    for term in word:
+        meter.spend(1, 'checkpoint_rebind')
+        d, name = term['effect'], term['kind']
+        # A build consumes the cut, not the lease's settlement version.
+        gap = d['cut' if name == 'post-build' else 'front'] - parent['front']
+        if not 0 < gap <= seed['front'] + U.LEASE - front:
+            return None, dict(meta, reason='outside_joint_lease')
+        target = f"{front + gap}:{name}:{term['seq']}"
+        if name == 'post-build':
+            shared = d.get('shared_quote')
+            if (d.get('carrier') != body.config()[1] or d.get('inert', -1) < parent['front']
+                    or (shared is not None) != (d['joint'] and body.share_joint_words and d['carrier'] == 'factored')):
+                return None, dict(meta, reason='unsupported_build_domain')
+            price, guard = build_cash(d['single_work'], d['joint'], shared, extra=work)
+            old = checkpoint_effect(name, price, U, guard=guard)
+            price, guard = build_cash(d['single_work'], d['joint'], shared)
+            new = checkpoint_effect(name, price, U, guard=guard)
+            if (guard, price) != (d['admission_guard'], term['fee']):
+                return None, dict(meta, reason='changed_build_tariff')
+        else:
+            old = checkpoint_effect(name, d['work'] + work, U)
+            new = checkpoint_effect(name, d['work'], U)
+        current.append((target, old))
+        produced.append((target, new))
+    meta['consumers'] = [t['kind'] for t in word]
+    return CheckpointContinuation(front, end, ((1, tuple(current), tuple(produced)),)), meta
 
 
 def recovered_prefix_work(work, seed, compressed):
@@ -564,8 +636,13 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
     unit = WORK_UNITS_PER_CASH
     age = front-start if seed is not None and start > 0 else None
     cold_units = 1 if prefix is not None else front
+    settled = first_use == 'settled'
     joint = isinstance(first_use, CheckpointContinuation)
-    if joint:
+    if settled:
+        # One interval lookup, bounded scan + verification, one rebind and
+        # at most two bindings and two pulls per effect, one branch.
+        units = 6 + 2 * (4 * U.LEASE) + 5 * U.LEASE
+    elif joint:
         receipt = seed['receipt_seq'] if seed is not None else None
         if (first_use.front, first_use.parent_receipt) != (front, receipt):
             raise ValueError('stale public checkpoint continuation')
@@ -599,11 +676,17 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
     if recovery_paid:
         quote_detail.update(recovery_paid=True,id=uid)
     def compare_first_use(meter):
-        if joint:
+        if joint or settled:
+            plan = first_use
+            if settled:
+                plan, evidence = settled_continuation(body, seed, front, work, U, meter)
+                quote_detail['settled_word'] = evidence
+                if plan is None:
+                    return None, evidence
             debit = U.ARCHIVE if recovery_paid else fee + U.ARCHIVE
             publication = Step('publish_checkpoint', 0, Phase(debit, debit), 0, NO_EMIT)
-            value, meta = joint_continuation_projection(first_use, tail, publication, meter, U.LEASE)
-            quote_detail['joint_continuation'] = dict(meta, parent_receipt=first_use.parent_receipt)
+            value, meta = joint_continuation_projection(plan, tail, publication, meter, U.LEASE)
+            quote_detail['joint_continuation'] = dict(meta, parent_receipt=plan.parent_receipt)
             return value, meta
         rows = first_use
         meta = {}
@@ -656,7 +739,12 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
                 paid_now=quote_fee)
     if from_history:
         info['first_use_evidence'] = forecast
-    if joint:
+    if settled:
+        info['settled_word'] = quote_detail['settled_word']
+        if value is None:
+            info['reason'] = forecast['reason']
+            return 'unsupported', info
+    if joint or settled:
         available = wallet - quote_fee
         keep_funded = available >= forecast['keep_need']
         publish_funded = available >= forecast['publish_need']
@@ -681,6 +769,12 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
     return 'done', info
 
 
+def validate_first_use(value):
+    if (value not in ('history', 'settled') and not isinstance(value, CheckpointContinuation)
+            and not (isinstance(value, (list, tuple)) and value)):
+        raise ValueError('expected a public first-use law, history or settled')
+
+
 def regenerate(body, keep, cut, U, *, first_use=None):
     """Explicit paid generation at a sealed cut; no fabricated obligation.
 
@@ -696,10 +790,8 @@ def regenerate(body, keep, cut, U, *, first_use=None):
     P = U.P
     if type(keep) is not int or keep < 0:
         raise ValueError('invalid retained cash')
-    from_history = first_use == 'history'
-    if first_use is not None and not from_history and not isinstance(first_use, CheckpointContinuation) and (
-            not isinstance(first_use, (list, tuple)) or not first_use):
-        raise ValueError('expected a nonempty public first-use law or history')
+    if first_use is not None:
+        validate_first_use(first_use)
     body.reconcile_unsettled_burns()
     body.material.clear_pending_burns()
     body.c.execute('BEGIN IMMEDIATE')
@@ -781,9 +873,7 @@ def fulfill(body, uid, keep, crash, cut, U, *, first_use=None):
     """
     P = U.P
     if first_use is not None:
-        if (first_use != 'history' and not isinstance(first_use, CheckpointContinuation)
-                and (not isinstance(first_use,(list,tuple)) or not first_use)):
-            raise ValueError('expected a nonempty public first-use law or history')
+        validate_first_use(first_use)
         body.reconcile_unsettled_burns()
         body.material.clear_pending_burns()
     body.c.execute('BEGIN IMMEDIATE')
@@ -798,7 +888,7 @@ def fulfill(body, uid, keep, crash, cut, U, *, first_use=None):
         m, theta, J, Q = body.medium()
         assert body.sealed() and r['version'] == req['version'] and body.c.execute('SELECT front FROM chain').fetchone()[0] == req['front']
         policy = body.policy()
-        if isinstance(first_use, CheckpointContinuation) and (
+        if (first_use == 'settled' or isinstance(first_use, CheckpointContinuation)) and (
                 policy != 'checkpoint' or cut or Q.shape[1] != 1):
             raise ValueError('joint continuation requires compressed checkpoint policy')
         work, start, origin, seed = body._bind_use(req, cut)
