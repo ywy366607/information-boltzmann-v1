@@ -1278,8 +1278,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                  ((hit_mass, n), (1 - hit_mass, 0)) if w)
                 return (NativeAction('release', replies=continuation(proof)),
                         NativeAction('publish', (pay(ALT_BIRTH_FEE),), replies=continuation(ALT_MAINT_FEE)))
-            action = self._renew('alt_state', t, cut, tail, propose,
-                                 fallback='keep' if priced and prior is not None else 'publish')
+            # Unknown continuation is not a terminal fact. Preserve a
+            # prior product; do not repeat unsupported cold formation
+            # indefinitely beyond the historical initial exploration.
+            fallback = ('keep' if prior is not None else 'release' if obs >= 3 else 'publish') if priced else 'publish'
+            action = self._renew('alt_state', t, cut, tail, propose, fallback=fallback)
             return action in ('reuse', 'publish')
 
         def _policy_gain(self, ticket, gain, shapley_gain):
@@ -3580,8 +3583,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # V21.33 actual-use retention / V20 terminal production:
                 # do not retain a shadow that no legal future verification
                 # can select. Existing historical receipts remain untouched.
+                legacy_terminal = (seen_readers >= 2 and cnt_edit >= 3
+                                   and not (self.renewal and self.common_material_admission))
                 if (not self._verification_can_continue(o.payload['applied'], cnt_edit)
-                        or (seen_readers >= 2 and cnt_edit >= 3) or (cut - front > U.LEASE)):
+                        or legacy_terminal or (cut - front > U.LEASE)):
                     self.material.release('continuation', o.key)
 
             if self.renewal and self.common_material_admission:
@@ -4647,7 +4652,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 candidate_box.append(org)
                 return org
 
-            if (arm == 'unified_full' and proof > ALT_BIRTH_FEE and obs_index < 3
+            if (arm == 'unified_full' and proof > ALT_BIRTH_FEE
+                    and (obs_index < 3 or (self.renewal and self.common_material_admission))
                     and self._verification_can_continue(is_applied, obs_index)
                     and self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index,
                                          candidate_factory=make_candidate, resident_suffix=resident_suffix)):
