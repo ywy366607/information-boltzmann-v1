@@ -2620,8 +2620,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self._sign_program(f, best, origin='P0', refine=dict(status='p1_rejected_after_fee', fee=int(plan_cost)))
                 return
 
-            # Commit only the capacity contraction actually needed by the
-            # selected plan, not every proposed equivalent material.
+            # Emit the selected population effect, not a sequence of
+            # independent retirement and method-birth decisions.
+            retiring, products = [], []
             if material_slots is not None:
                 method=plan['method']
                 method_slot=int(method['keep_org'] is not None or bool(method['birth'] and method['new_payload'] is not None))
@@ -2632,15 +2633,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 use_edges=capacity_edges[:max(0,needed-material_slots)]
                 if needed>material_slots+len(use_edges):
                     raise ValueError('active plan exceeded paid material slots')
-                for edge in use_edges:
-                    self.material.release('continuation',edge['key'])
+                retiring.extend(edge['key'] for edge in use_edges)
                 f['capacity_regeneration_releases']=use_edges
             # Retire only the existing solver's selected products before
             # settling the new population, in the same transaction.
             kept_orgs = list(plan['kept_orgs'])
             released_orgs = list(plan['released_orgs'])
             for o in released_orgs:
-                self.material.release('continuation', o.key)
+                retiring.append(o.key)
                 f['released'].append(o.origin)
 
             # Settle method witness rule charges directly from certified plan.
@@ -2654,10 +2654,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     'continuation', 'future:renewal_method', RENEWAL_MODEL,
                     {'role': {'eq': 'renewal_method'}}, 0, P.SAFE, m_res['new_payload'], f['seed'], f['cut'],
                 )
-                if not self._replace_optional((), (method,)):
-                    raise ValueError('native method birth outside certified material population')
+                products.append(method)
             elif m_res['keep_org'] is None:
-                self.material.release('continuation', 'future:renewal_method')
+                retiring.append('future:renewal_method')
+            word=self.material.word('continuation',retiring,products)
+            capacity=PHYS_MAX_CONTINUATIONS if material_slots is not None else None
+            if not self.material.apply_word('continuation',word,capacity):
+                raise ValueError('selected generation outside certified material population')
 
             # Commit exact certified organization set, form choice, and rents without post-solve squeezing.
             form_choice = plan['form_choice']
