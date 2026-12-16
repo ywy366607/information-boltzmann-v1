@@ -454,3 +454,36 @@ def test_regeneration_equivalence_releases_only_redundant_stale_material():
             ra=rebind_terminal_edit_certificate(a,menu,pt,20,'ev:4:4','receiver',x,extra_anchor=anchor)
             rb=rebind_terminal_edit_certificate(b,menu,pt,20,'ev:4:4','receiver',y,extra_anchor=anchor)
             assert ra==rb and x.spent==y.spent
+
+
+@pytest.mark.parametrize('cash',range(20,121))
+def test_common_refinement_never_spends_the_funded_single_route(cash):
+    from scripts.witness.lifecore_kernel.unified_body import common_route_fallback, overlap_refinement_tail
+    tail=Stock(0,20)
+    routes=(('archive',cost(35,uses=1)),('resident',cost(25,uses=1)))
+    for rights in (0,1):
+        stock=Stock(rights,cash)
+        funded=common_route_fallback(stock,tail,routes)
+        oracle=solve_renewal_cut(NativeCut(tuple(Action(k,(step,)) for k,step in routes),stock,tail),meter=ComputeMeter(100))
+        assert (funded is None)==(not oracle['values'])
+        if funded is not None:
+            assert funded[2]==oracle['action']
+        for paired in (False,True):
+            protected=overlap_refinement_tail(stock,tail,routes,18,12,10,paired_possible=paired,compare_escrow=8)
+            if protected is None:
+                continue
+            assert stock.covers(cost(12).pull(protected))
+            if funded is not None:
+                for actual in range(12, min(18,cash-protected.cash)+1):
+                    after=Stock(rights,cash-actual-8)
+                    assert after.covers(funded[3].pull(tail))
+    # No paired effect, and even the optimistic archive saving cannot repay binding.
+    assert overlap_refinement_tail(Stock(1,120),tail,routes,18,12,13,paired_possible=False) is None
+
+
+def test_overlap_can_open_an_unfunded_route_without_inventing_a_fallback():
+    from scripts.witness.lifecore_kernel.unified_body import overlap_refinement_tail
+    tail=Stock(0,20)
+    routes=(('archive',cost(80,uses=1)),)
+    assert overlap_refinement_tail(Stock(1,40),tail,routes,18,12,1,paired_possible=True)==tail
+    assert overlap_refinement_tail(Stock(1,31),tail,routes,18,12,1,paired_possible=True) is None
