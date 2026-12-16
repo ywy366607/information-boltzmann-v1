@@ -4425,7 +4425,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             """
             return bool(is_applied) or int(observed_count) < 2
 
-        def _prune_uneconomical_continuations(self, cut: int):
+        def _terminal_continuation_word(self,cut: int):
+            # A proved terminal calling right is not an economic bid.
+            # Return a pure material effect at the actual causal cut;
+            # no mutation is needed to derive its successor.
+            retiring=[]
             # Shared terminal release; preserve earlier pending frontiers.
             expiry_cut = cut
             if self.renewal and self.common_material_admission:
@@ -4438,7 +4442,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # Retire them in the existing normal-settlement transaction, not
             # by deleting historical leases, receipts or in-flight future work.
             for o in self.continuations('duty_plan'):
-                self.material.release('continuation', o.key)
+                retiring.append(o.key)
             for o in self.continuations('alt_state'):
                 front = int(o.payload['front'])
                 v_edit = int(o.payload['edit'])
@@ -4457,25 +4461,33 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                    and not (self.renewal and self.common_material_admission))
                 if (not self._verification_can_continue(o.payload['applied'], cnt_edit)
                         or legacy_terminal or (expiry_cut - front > U.LEASE)):
-                    self.material.release('continuation', o.key)
+                    retiring.append(o.key)
 
             if self.renewal and self.common_material_admission:
                 # A full population is not evidence that its oldest
                 # non-policy product has no reachable use. Admission is
                 # checked by each real replacement, not this age trim.
-                return
+                return self.material.word('continuation',retiring)
             protected_roles = ('edit_policy', 'relation_rule')
             non_policy = [
                 o for o in self.material.rows('continuation')
-                if o.domain.get('role', {}).get('eq') not in protected_roles
+                if o.key not in retiring and o.domain.get('role', {}).get('eq') not in protected_roles
             ]
             n_prot = sum(
                 1 for o in self.material.rows('continuation')
-                if o.domain.get('role', {}).get('eq') in protected_roles
+                if o.key not in retiring and o.domain.get('role', {}).get('eq') in protected_roles
             )
             keep_non_pol = max(4, PHYS_MAX_CONTINUATIONS - n_prot)
             for o in non_policy[keep_non_pol:]:
-                self.material.release('continuation', o.key)
+                retiring.append(o.key)
+            return self.material.word('continuation',retiring)
+
+        def _prune_uneconomical_continuations(self, cut: int):
+            # Mandatory normalization only. Optional economic retirement
+            # remains in the selected generation word. One atomic emission.
+            word=self._terminal_continuation_word(cut)
+            if word and not self.material.apply_word('continuation',word):
+                raise ValueError('terminal continuation word rejected')
 
         def _mask_supported_by_guards(self, masks, guards, recipes_meta, rows_suffix, v, signed_vec):
             valid_masks = set()
