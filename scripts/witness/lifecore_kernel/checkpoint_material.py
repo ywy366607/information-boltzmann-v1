@@ -303,7 +303,7 @@ def build_cash(single, joint, shared=None, *, extra=0):
     return (separate if shared is None else min(separate, shared + extra)), 2 * separate
 
 
-def settled_continuation(body, seed, front, work, U, meter, *, alternatives=None):
+def settled_continuation(body, seed, front, work, U, meter, *, alternatives=None, support_sink=None):
     """Propose one conditional workload from the last closed production interval.
 
     Translate only an unchanged suffix after a sealed, inert prefix. No old
@@ -360,10 +360,12 @@ def settled_continuation(body, seed, front, work, U, meter, *, alternatives=None
         current.append((target, old))
         produced.append((target, new))
     meta['consumers'] = [t['kind'] for t in word]
+    if support_sink is not None:
+        support_sink.update(end=end,publication=publication,sample=sample)
     return CheckpointContinuation(front, end, ((1, tuple(current), tuple(produced)),)), meta
 
 
-def settled_external_continuation(body,seed,front,work,U,meter):
+def settled_external_continuation(body,seed,front,work,U,meter,*,bound_support=None):
     """Two actual closed parent intervals, projected without future regeneration.
 
     Only independently fulfilled external readouts are mandatory in this
@@ -379,22 +381,32 @@ def settled_external_continuation(body,seed,front,work,U,meter):
     end=seed['receipt_seq']
     increments=[]
     receipts=[]
-    for _ in range(2):
+    for i in range(2):
+        if meter.remaining_active<16:
+            return None,None
         meter.spend(1,'external_interval_bind')
-        row=body.c.execute("SELECT detail FROM lease WHERE seq=? AND kind='archive'",(end,)).fetchone()
-        if row is None:
-            return None,None
-        publication=json.loads(row[0])
-        parent=publication.get('parent_product')
-        if not parent or not parent.get('receipt_seq') or parent.get('prefix_work') is None:
-            return None,None
-        start=parent['receipt_seq']
-        bound=min(end-start,4*U.LEASE)
-        # The original escrow is shared with the native solve. Never
-        # consume the last work units trying to add an optional forecast.
-        if bound<1 or meter.remaining_active<2*bound+16:
-            return None,None
-        sample=settled_checkpoint_successors(body,start,end,U,meter,limit=bound,effects=True)
+        if i==0 and bound_support is not None and bound_support.get('end')==end:
+            # This exact interval was just bound by the same paid solve.
+            # Reuse only this transaction-local, verified receipt word.
+            publication=bound_support['publication']
+            sample=bound_support['sample']
+            parent=publication['parent_product']
+            start=parent['receipt_seq']
+        else:
+            row=body.c.execute("SELECT detail FROM lease WHERE seq=? AND kind='archive'",(end,)).fetchone()
+            if row is None:
+                return None,None
+            publication=json.loads(row[0])
+            parent=publication.get('parent_product')
+            if not parent or not parent.get('receipt_seq') or parent.get('prefix_work') is None:
+                return None,None
+            start=parent['receipt_seq']
+            bound=min(end-start,4*U.LEASE)
+            # The original escrow is shared with the native solve. Never
+            # consume the last work units trying to add an optional forecast.
+            if bound<1 or meter.remaining_active<2*bound+16:
+                return None,None
+            sample=settled_checkpoint_successors(body,start,end,U,meter,limit=bound,effects=True)
         gap=publication['front']-parent['front']
         delta=publication.get('prefix_work',-1)-parent['prefix_work']
         uses=[t for t in sample['word'] if t['kind']=='use']
@@ -786,7 +798,9 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
             plan = first_use
             if settled:
                 alternatives = {} if native else None
-                plan, evidence = settled_continuation(body, seed, front, work, U, meter, alternatives=alternatives)
+                bound_support={} if native else None
+                plan, evidence = settled_continuation(body, seed, front, work, U, meter,
+                                                      alternatives=alternatives,support_sink=bound_support)
                 quote_detail['settled_word'] = evidence
                 if plan is None:
                     return None, evidence
@@ -797,7 +811,8 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
                 # generation cycle where there is enough repeated evidence.
                 # The existing one-interval word remains a conditional
                 # workload forecast, not a global economic certificate.
-                external,independent=settled_external_continuation(body,seed,front,work,U,meter)
+                external,independent=settled_external_continuation(body,seed,front,work,U,meter,
+                                                                      bound_support=bound_support)
                 if external is not None:
                     plan,alternatives=external,{}
                     quote_detail['independent_word']=independent
