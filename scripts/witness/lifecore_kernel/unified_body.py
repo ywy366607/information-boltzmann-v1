@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, complete_receipt_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, complete_receipt_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1164,6 +1164,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         common_receipt_optional_tail = True
         common_optional_words = True
         common_complete_receipt_words = True
+        common_active_complete_words = True
         # A paid joint-span request is a controlled exploration arm until
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
@@ -2828,6 +2829,130 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 total_work=total_burn_work,
             )
 
+        def _active_word_shape(self,plan):
+            # Reuse the already generated deterministic public word. A
+            # verification-dependent branch needs its own exact public
+            # outcome binding; do not treat its representative as a word.
+            if plan.get('verify_sources') or plan.get('branch_policy',{}).get('mode')!='deterministic':
+                return None
+            m=plan['method']
+            p=plan['chosen_program']
+            # Exact product identities and all funded branch guards, not
+            # a role label or an independently predicted method reward.
+            return digest(pack(dict(action=list(p.action()),need=int(p.need),
+                form=plan['form_choice'],kept=[digest(o.content()) for o in plan['kept_orgs']],
+                released=[digest(o.content()) for o in plan['released_orgs']],
+                method=[m['action'],int(m['rent']),int(m['birth']),int(m['cash_outlay']),
+                        None if m['keep_org'] is None else digest(m['keep_org'].content()),
+                        m['new_payload']],
+                work=plan['work_by_idx'],branch=plan['branch_policy'],
+                survival=plan['new_surv_certs'])))
+
+        def _active_complete_support(self,context,names,cut,meter):
+            """Actual closed active intervals, beginning BEFORE seed costs.
+
+            The same closed-task projector checks completed goals and
+            exact byte/readout quality. No additive relation value, no
+            marginal method forecast, no duplicate current fee.
+            """
+            horizon=int(U.LEASE)
+            if meter.remaining_active<4*(horizon+5)+20:
+                return []
+            meter.spend(1,'active_word_history')
+            rows=self.c.execute("""SELECT c.settle_version-1,f.detail FROM future_receipt f
+                    JOIN credit c ON c.ticket=f.seed
+                    WHERE json_extract(f.detail,'$.formation.active_complete.context')=?
+                      AND json_extract(f.detail,'$.formation.active_complete.actual_word') IS NOT NULL
+                      AND c.settle_version-1+? < ?
+                    ORDER BY c.settle_version DESC LIMIT ?""",
+                    (context,horizon,cut,MAX_EMPIRICAL_SAMPLES*len(names))).fetchall()
+            groups={}
+            for origin,raw in rows:
+                if meter.remaining_active<=20:
+                    return []
+                meter.spend(1,'active_word_bind')
+                f=json.loads(raw)
+                name=f['formation']['active_complete']['actual_word']
+                if f.get('complete') and name in names:
+                    groups.setdefault(name,[]).append(int(origin))
+            groups={name:list(dict.fromkeys(v)) for name,v in groups.items() if len(set(v))>=2}
+            if len(groups)<2:
+                return []
+            per=min(min(map(len,groups.values())),max(0,meter.remaining_active-20)//((horizon+4)*len(groups)))
+            if per<2:
+                return []
+            out=[]
+            for name,origins in groups.items():
+                for origin in origins[:per]:
+                    if meter.remaining_active<horizon+4+20:
+                        return []
+                    outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,
+                                                         include_consumers=True,solver_reserve=20)
+                    if outcome is not None:
+                        out.append((name,origin,outcome,0))
+            return out
+
+        def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit):
+            optional=getattr(self,'_receipt_optional',None)
+            if not (self.common_active_complete_words and self.common_optional_words
+                    and self.common_receipt_optional_tail and optional is not None
+                    and optional[0]==f['seed'] and slots is not None):
+                return plan
+            shape=self._active_word_shape(plan)
+            if shape is None:
+                return plan
+            # A shared public contract, not the identity of the old ticket.
+            context=pack(dict(source=q['source'],prev=q['prev'],n=q['n'],
+                packet=optional[2].hex(),direction=f['direction'],rows=f['rows'],
+                wide=f['wide'],price=f['price'],reward=f['reward'],reuse=f['reuse'],
+                floor=int(optional[5].cash)))
+            generators={}
+            owners={}
+            stock=Stock(0,int(wallet))
+            for candidate in [plan]+list(offers):
+                key=self._active_word_shape(candidate)
+                if key is None or key+'|none' in owners:
+                    continue
+                m=candidate['method']
+                count=len(candidate['kept_orgs'])+int(m['keep_org'] is not None or
+                         bool(m['birth'] and m['new_payload'] is not None))
+                count+=max(0,int(candidate['form_choice']!='skip')-completion_credit)
+                for optional_name,quote in (('none',0),('relation',MAX_STEP_ESCROW)):
+                    # Do not grant extra retirement authority. No optional
+                    # relation can displace a promised completion slot.
+                    if quote and count+1>slots:
+                        continue
+                    name=key+'|'+optional_name
+                    steps=(Step('active_plan_guard',0,Phase(int(candidate['plan_need']),0),0,None),)
+                    if quote:
+                        steps=(Step('relation',0,Phase(quote,quote),0,None),)+steps
+                    demand=Stock()
+                    for step in reversed(steps):
+                        demand=step.pull(demand)
+                    if not stock.covers(demand):
+                        continue
+                    generators[name]=(NativeAction(name,steps),0)
+                    owners[name]=candidate
+            baseline=shape+'|relation' if shape+'|relation' in owners else shape+'|none'
+            record=dict(context=context,shape=shape,baseline=baseline,
+                        expected_action=list(plan['chosen_program'].action()),status='unresolved')
+            if baseline in owners and len(owners)>1:
+                samples=self._active_complete_support(context,tuple(owners),int(q['version']),meter)
+                words,meta=matched_native_words(generators,samples,stock=stock,tail=Stock(),
+                                                incumbent=baseline)
+                if words and meter.remaining_active>=4*len(words)+8:
+                    result=solve_renewal_cut(NativeCut(words,stock,Stock()),meter=meter)
+                    name=result['action']
+                    if name in owners:
+                        plan=owners[name]
+                        record.update(shape=name.split('|')[0],selected=name,status='selected',
+                                      expected_action=list(plan['chosen_program'].action()),
+                                      evidence=meta,values={k:str(v) for k,v in result['values'].items()})
+            plan=dict(plan)
+            plan['active_complete']=record
+            plan['work_by_op']=dict(meter.by_op)
+            return plan
+
         def _select_renewal(self, f, q, s_after, theta, candidate, floor):
             """Unified residual continuation solver for RENEWAL_MODES."""
             if self.renewal and self.common_material_admission:
@@ -2998,12 +3123,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         'continuation', managed, PHYS_MAX_CONTINUATIONS)
 
             def _run_solver(meter):
+                offers=[]
                 if material_slots is not None:
                     # At most one new method and one formed use; retirement
                     # candidates are optional, not yet removed from Material.
                     missing=max(0,len(cases)+2-completion_credit-material_slots)
                     capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
-                return solve_renewal_cut(
+                plan=solve_renewal_cut(
                     P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
                     f['proposal'], f['direction'], editable, rows, wide,
                     f.get('prior_model'), f.get('goals'), f['cut'],
@@ -3015,7 +3141,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     joint_method_choice=self.common_method_competition,
                     material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
                     material_completion_credit=completion_credit,
+                    offer_sink=offers,
                 )
+                return self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
+                                                    material_slots,completion_credit)
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
@@ -3446,6 +3575,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 stop_detail=plan.get('stop_detail'),
                 kernel_merge_stats=plan.get('kernel_merge_stats'),
                 method_competition=plan.get('method_competition'),
+                active_complete=plan.get('active_complete'),
                 emp_support=plan['emp_support'],
                 emp_means=plan['emp_means'],
                 explore=plan['explore'],
@@ -5113,6 +5243,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # Includes ALL public branches, optional formation work
                 # and the current edit, not just the immediate contact.
                 signed=f['program']
+                complete=f.get('formation',{}).get('active_complete')
+                if complete and complete.get('status')=='selected':
+                    if signed['action']!=complete['expected_action']:
+                        raise ValueError('active complete word changed after selection')
+                    if complete['selected'].endswith('|none'):
+                        return
                 protected=Stock(tail.tools,max(tail.cash,int(signed['need'])+int(signed['work_reserve'])))
             else:
                 edit=bool(chosen['edit']) if chosen is not None else bool(
@@ -5172,6 +5308,19 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # and no deferred side effect is allowed to escape it.
             self._postuse_credit_word(t,q,data,p)
             self._finish_receipt_optional(t)
+            f=self.future()
+            if f is not None and f['seed']==t:
+                record=f.get('formation',{}).get('active_complete')
+                if record:
+                    fee=int(self.c.execute("""SELECT COALESCE(SUM(fee),0) FROM lease
+                         WHERE kind='rel-cert' AND json_extract(detail,'$.ticket')=?""",(t,)).fetchone()[0])
+                    if f['program']['action']==record['expected_action'] and f['program']['funded']:
+                        actual=record['shape']+('|relation' if fee else '|none')
+                        if record['status']=='selected' and actual!=record['selected']:
+                            raise ValueError('active complete word lost its actual producer attempt')
+                        record['actual_word']=actual
+                        record['actual_fee']=fee
+                    self._publish_future(f)
             self._seal_receipt_edit(t)
 
         def _seal_receipt_edit(self,t):
