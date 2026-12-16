@@ -4959,3 +4959,54 @@ def test_common_material_active_complete_conditional_contract(runtime,tmp_path):
             verify_policy=dict(policy,branch_policy=dict(plan['branch_policy'],fallback='forged'))))
     finally:
         b.close()
+
+
+def test_common_material_renewal_search_does_not_emit_population_prefix(runtime,tmp_path,monkeypatch):
+    """The actual solver must see the original resident population.
+    A projected lapse frees capacity, but no speculative deletion is
+    allowed to realize it. The selected or funded fallback word emits
+    the whole lapse together in the actual settlement transaction.
+    """
+    Body,Port,U,_=runtime
+    P=U.P
+    class Exam(Body):
+        renewal=True
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='retain')
+        path=tmp_path/'repeat.bin'
+        path.write_bytes(b'abcdefgh'*500)
+        port.register(SOURCES[0],path)
+        b.c.execute('BEGIN IMMEDIATE')
+        keys={'future:formation','future:coverage','invalid:use','terminal:duty'}
+        for key,role in [('future:formation','formation'),('future:coverage','coverage'),
+                         ('invalid:use','use_case'),('terminal:duty','duty_plan')]:
+            org=Organization('continuation',key,'obsolete_model',{'role':{'eq':role}},
+                             0,P.SAFE,dict(role=role,tickets=[]),'old:'+key,0)
+            b.material.publish(org)
+        assert keys<=b.material.population('continuation')
+        terminal=b._terminal_continuation_word(0)
+        assert terminal=={'terminal:duty':None}
+        assert keys<=b.material.population('continuation')
+        b.c.commit()
+        calls=[]
+        original=ub.solve_renewal_cut
+        def solve(*args,**kwargs):
+            if args and args[0] is P:
+                calls.append(b.material.population('continuation'))
+                assert keys<=calls[-1]
+            return original(*args,**kwargs)
+        monkeypatch.setattr(ub,'solve_renewal_cut',solve)
+        b.grant(P.CAP)
+        t=b.issue(SOURCES[0],8)
+        b.open_future(t,[[SOURCES[0],8,1]],reuse='renewal')
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        assert calls
+        assert not keys & b.material.population('continuation')
+        f=b.future()
+        assert f['program']['funded']
+        reconcile_v6(b,P)
+    finally:
+        b.close()
+        port.c.close()
