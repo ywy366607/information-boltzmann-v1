@@ -4671,7 +4671,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     (ticket,)).fetchall()
                 if not data or bytes(x[0] for x in facts)!=data:
                     return None
-                word.append((q['source'],int(q['n']),data.hex()))
+                word.append((q['source'],int(q['prev']),int(q['n']),data.hex()))
                 loss+=sum((Fraction(str(x[1])) for x in facts),Fraction(0))
             return dict(workload=digest(pack(word)),cost=int(cost),loss=str(loss),
                         ledger=[int(lo),int(hi)],horizon=horizon)
