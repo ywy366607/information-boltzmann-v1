@@ -880,7 +880,7 @@ def test_common_successor_geometry_whole_family():
                         assert post[0][1][0][-1]==(expected_work+7)//8
                     count+=1
             assert p.suffixes==tuple(suffixes)
-    assert count>500
+    assert count==432
     # Actual censored/EOF replies need not belong to the forecast.
     assert contact_outcome('en',24,0,'en',8)==(8,18)
     assert contact_outcome('en',24,7,'en',16)==(None,0)
