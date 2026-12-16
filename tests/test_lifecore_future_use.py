@@ -4679,3 +4679,64 @@ def test_common_material_whole_receipt_outcome_matches_actual_closed_ledger(runt
     finally:
         b.close()
         port.c.close()
+
+
+@pytest.mark.parametrize('winner',['none','policy','relation','policy:relation'])
+def test_common_material_optional_word_executes_actual_producers(runtime,tmp_path,winner):
+    """Controlled matched forecasts; real receipt and real producer calls.
+    Defer the first relation opportunity until a policy compile coexists.
+    Never inject a relation certificate, policy product or debit.
+    """
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        enabled=False
+        selected=[]
+        def _maybe_certify_relation(self,*args,**kwargs):
+            if self.enabled:
+                return super()._maybe_certify_relation(*args,**kwargs)
+        def _optional_word_support(self,t,cut,context,candidates,meter):
+            if not self.enabled:
+                return []
+            meter.spend(8,'controlled_optional_word_support')
+            return [(name,i*2+k,dict(workload='same',loss='0',
+                        cost=1000 if name==winner else 2000),quote)
+                    for i,(name,quote) in enumerate(candidates.items()) for k in range(2)]
+        def _choose_optional_word(self,t,cut,tail,context,candidates):
+            if not self.enabled:
+                return 'policy'
+            result=super()._choose_optional_word(t,cut,tail,context,candidates)
+            self.selected.append((t,result,dict(candidates)))
+            return result
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'text.bin'
+        path.write_bytes(b'A relation and its policy can share a common future. '*500)
+        port.register(SOURCES[0],path)
+        port.register(SOURCES[1],path)
+        for i in range(40):
+            b.grant(U.P.CAP)
+            b.enabled=i>=6
+            t=b.issue(SOURCES[i%2],8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            if b.selected:
+                ticket,action,candidates=b.selected[-1]
+                assert ticket==t
+                assert set(candidates)=={'none','policy','relation','policy:relation'}
+                assert action==winner
+                actual={r[0] for r in b.c.execute(
+                    """SELECT kind FROM lease WHERE kind IN ('cond-compile','rel-cert')
+                       AND json_extract(detail,'$.ticket')=? AND fee>0""",(t,))}
+                assert actual==({'cond-compile'} if 'policy' in winner else set()) | (
+                               {'rel-cert'} if 'relation' in winner else set())
+                assert b.c.execute("""SELECT 1 FROM lease WHERE json_extract(detail,'$.role')='optional_word'
+                    AND json_extract(detail,'$.ticket')=? AND json_extract(detail,'$.action')=?
+                    AND json_extract(detail,'$.whole_optional_word') IS NOT NULL""",(t,winner)).fetchone()
+                break
+        assert b.selected
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
