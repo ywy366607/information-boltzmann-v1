@@ -1326,6 +1326,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if not (self.common_complete_receipt_words and self.common_optional_words
                     and self.common_receipt_optional_tail and optional is not None
                     and optional[0]==t and optional[4]==cut
+                    and cut>=32+int(U.LEASE)
                     and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=2):
                 return None
             return {'none':0,'policy':8,'relation':MAX_STEP_ESCROW,
@@ -1367,9 +1368,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 name=d.get('action') or d.get('fallback')
                 if not isinstance(name,str):
                     continue
+                main=('apply' if edit else 'skip')+(':publish' if birth else ':release')
                 if '|' in name:
-                    name=name.split('|',1)[1]
-                if name not in quotes:
+                    prior_main,name=name.split('|',1)
+                    if prior_main!=main:
+                        continue
+                if name not in quotes or context.get('candidates')!=sorted(quotes):
                     continue
                 fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
                      WHERE kind IN ('cond-compile','rel-cert') AND fee>0
@@ -1380,7 +1384,6 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 fee=sum(map(int,fees.values()))
                 if set(fees)!=expected or fee>quotes[name]:
                     continue
-                main=('apply' if edit else 'skip')+(':publish' if birth else ':release')
                 groups.setdefault(main+'|'+name,[]).append((origin,fee))
             if len(groups)!=required or any(len(v)<2 for v in groups.values()):
                 return []
@@ -1454,7 +1457,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 receipt_offer['material']=digest(candidate.content())
                                 detail.update(complete_receipt_word=meta,receipt_joint=True,refund=settlement.refund,
                                     complete_receipt_context=pack(dict(source=src,prev=pcls,direction=direction,
-                                        belief=self._current_commit_ctx[4],active=False)),
+                                        belief=self._current_commit_ctx[4],active=False,candidates=sorted(complete_quotes))),
                                     samples=[list(x) for x in samples])
                                 return complete
                     whole,whole_meta=self._whole_receipt_support(samples,cut,meter)
@@ -5077,6 +5080,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             optional=getattr(self,'_receipt_optional',None)
             policy=getattr(self,'_receipt_policy',None)
             self._receipt_optional=self._receipt_policy=None
+            selected=getattr(self,'_settlement_choice',None)
+            if selected is not None and 'complete_optional' in selected and (optional is None or policy is None):
+                raise ValueError('complete receipt lost its producer opportunity')
             if optional is None:
                 if policy is not None:
                     pt,pc,pb,ps=policy
