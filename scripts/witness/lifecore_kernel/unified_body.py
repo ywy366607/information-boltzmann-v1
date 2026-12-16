@@ -1150,6 +1150,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # matched-quality economy supports adoption.
         rent_aware_formation = False
         completion_slot_contraction = True
+        cross_role_first_use = False  # experimental historical-policy projection
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -2510,6 +2511,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             material_slots = None
             completion_credit = 0
             capacity_edges=[]
+            retirement_offer=None
             if self.renewal and self.common_material_admission:
                 managed = [o.key for o in cases]
                 if active_method_org is not None:
@@ -2523,11 +2525,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         'continuation', managed, PHYS_MAX_CONTINUATIONS)
 
             def _run_solver(meter):
+                nonlocal retirement_offer
                 if material_slots is not None:
                     # At most one new method and one formed use; retirement
                     # candidates are optional, not yet removed from Material.
                     missing=max(0,len(cases)+2-completion_credit-material_slots)
                     capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
+                    if self.cross_role_first_use and missing>len(capacity_edges):
+                        retirement_offer=self._ordinary_retirement_offer(f['seed'],int(f['cut']),managed,meter)
                 return solve_renewal_cut(
                     P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
                     f['proposal'], f['direction'], editable, rows, wide,
@@ -2539,6 +2544,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     pinned_case_keys=pinned_keys, native_public_menu=True,
                     material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
                     material_completion_credit=completion_credit,
+                    material_release_offer=retirement_offer,
                 )
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
@@ -2624,9 +2630,20 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 needed=len(plan['kept_orgs'])+method_slot+max(0,formed-completion_credit)
                 f['capacity_cut']=dict(coexisting=material_slots,terminal=material_slots+completion_credit,
                     method=method_slot,kept=len(plan['kept_orgs']),formed=formed)
-                use_edges=capacity_edges[:max(0,needed-material_slots)]
-                if needed>material_slots+len(use_edges):
+                external=plan.get('material_release')
+                use_edges=capacity_edges[:max(0,needed-material_slots-int(external is not None))]
+                if needed>material_slots+len(use_edges)+int(external is not None):
                     raise ValueError('active plan exceeded paid material slots')
+                if retirement_offer is not None:
+                    f['material_retirement_offer']=retirement_offer
+                if external is not None:
+                    if external!=retirement_offer or not formed:
+                        raise ValueError('unbound material retirement')
+                    old=next(iter(self.material.rows('continuation',key=external['key'])),None)
+                    if old is None or digest(old.content())!=external['digest']:
+                        raise ValueError('material retirement version changed')
+                    self.material.release('continuation',old.key)
+                    f['material_retirement']=external
                 for edge in use_edges:
                     self.material.release('continuation',edge['key'])
                 f['capacity_regeneration_releases']=use_edges
@@ -3497,6 +3514,82 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 "WHERE value=?) ORDER BY l.seq DESC LIMIT 1",
                 (o.origin,digest(o.content()))).fetchone()
             return None if paid is None else paid[0]
+
+        def _ordinary_retirement_offer(self, seed, cut, managed, meter):
+            """One optional cold first-use projection; never a claim of exact equivalence.
+
+            Retain unknowns. Only closed origin-distinct intervals, and every
+            observed successor must have a paid, single cold construction.
+            The whole cold bill is used, not an invented hot/cold saving.
+            This is historical-policy conditional, not a lifetime upper bound.
+            """
+            if self.c.execute("SELECT 1 FROM ticket WHERE status='pending' AND id<>? LIMIT 1",
+                              (seed,)).fetchone() or self.c.execute(
+                    "SELECT 1 FROM obligation WHERE status='pending' LIMIT 1").fetchone():
+                return None
+            managed=set(managed)
+            offers=[]
+            for o in self.continuations('alt_state'):
+                if o.key in managed or meter.remaining_active < 12:
+                    continue
+                meter.spend(1,'material_retirement_candidate')
+                v=int(o.payload['edit'])
+                applied=int(o.payload['applied'])
+                origin=self.c.execute(
+                    "SELECT obs_index FROM evidence WHERE reader=? AND edit=? AND edit_applied=? "
+                    "AND status='observed' ORDER BY seq DESC LIMIT 1",(o.origin,v,applied)).fetchone()
+                if origin is None:
+                    continue
+                obs=int(origin[0])
+                rows=self.c.execute(
+                    """SELECT e.edit,e.reader,
+                       (SELECT x.seq FROM evidence x WHERE x.status='observed'
+                        AND x.edit=e.edit AND x.edit_applied=e.edit_applied
+                        AND x.seq>e.seq AND x.obs_index>e.obs_index
+                        AND x.cut>e.cut AND x.cut<=e.cut+? ORDER BY x.seq LIMIT 1)
+                       FROM evidence e JOIN credit c ON c.settle_version=e.edit
+                       WHERE e.status='observed' AND e.edit_applied=? AND e.obs_index=?
+                       AND ((e.edit_applied=1 AND c.reason='edit') OR
+                            (e.edit_applied=0 AND c.reason='postgate'))
+                       AND e.cut+?<? ORDER BY e.seq DESC LIMIT ?""",
+                    (U.LEASE,applied,obs,U.LEASE,cut,MAX_EMPIRICAL_SAMPLES)).fetchall()
+                if meter.remaining_active < 3*len(rows):
+                    continue
+                samples, witnesses, seen = [],[],set()
+                for edit,reader,succ in rows:
+                    meter.spend(1,'material_retirement_interval')
+                    if edit in seen:
+                        continue
+                    seen.add(edit)
+                    if succ is None:
+                        samples.append((edit,0,0))
+                        witnesses.append(dict(origin=edit,reader=reader,successor=None,fees=[]))
+                        continue
+                    meter.spend(1,'material_retirement_successor')
+                    x=self.c.execute("SELECT reader,route,joint_partner FROM evidence WHERE seq=?",(succ,)).fetchone()
+                    if x is None or x[1] not in ('cold','archive') or x[2] is not None:
+                        break
+                    meter.spend(1,'material_retirement_receipt')
+                    paid=self.c.execute(
+                        """SELECT seq,kind,fee FROM lease WHERE kind IN ('post-proof','post-build')
+                           AND fee>0 AND json_extract(detail,'$.reader')=?
+                           AND json_extract(detail,'$.edit')=?
+                           AND COALESCE(json_extract(detail,'$.aborted'),0)=0
+                           AND COALESCE(json_extract(detail,'$.burn_reconciled'),0)=0
+                           ORDER BY seq""",(x[0],edit)).fetchall()
+                    if len(paid)!=2 or {r[1] for r in paid}!={'post-proof','post-build'}:
+                        break
+                    cost=sum(r[2] for r in paid)
+                    samples.append((edit,cost,cost))
+                    witnesses.append(dict(origin=edit,reader=reader,successor=x[0],fees=[list(r) for r in paid]))
+                else:
+                    dist,count=settled_edit_distribution(samples,('alt_state',str(applied),str(obs)),'closed_lease')
+                    if count>=2 and any(w['fees'] for w in witnesses):
+                        opportunity=contract_expected(Fraction(0),
+                            ((p,scores[0]) for p,scores,_ in dist),lambda x:x)
+                        offers.append(dict(key=o.key,digest=digest(o.content()),
+                            opportunity_cost=str(opportunity),support=count,first_use=witnesses))
+            return min(offers,key=lambda x:(Fraction(x['opportunity_cost']),x['key']),default=None)
 
         def _regenerable_capacity(self, managed, meter, limit):
             # Only already paid, stale, exact regeneration equivalents.
