@@ -12,6 +12,7 @@ from itertools import combinations, product as cart_product
 import math
 
 from .generative_closure import eval_tree, pull_tree
+from .continuation import contract_expected
 from .metered_material import N_BLOCK
 from .strict_budget_partition import BudgetExhausted, ComputeMeter
 from .unified_material import digest, pack
@@ -820,13 +821,11 @@ def _choice_with_continuation(ch, continuation):
     """Common one-edge Bellman contraction; continuation supplies a state value."""
     if ch[0] == 'verify_branches':
         _, _src, base_g, branches = ch
-        return base_g + sum(
-            (px * max(im + sum((prob * continuation(post)
-                               for prob, post in posts_x if prob > 0), F(0))
-                      for im, posts_x in opts_x)
-             for px, opts_x in branches), F(0))
+        return contract_expected(base_g, branches, lambda opts_x: max(
+            contract_expected(im, ((p, post) for p, post in posts_x if p > 0), continuation)
+            for im, posts_x in opts_x))
     _, gain, posts = ch
-    return gain + sum((prob * continuation(post) for prob, post in posts if prob > 0), F(0))
+    return contract_expected(gain, ((p, post) for p, post in posts if p > 0), continuation)
 
 
 def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress,
