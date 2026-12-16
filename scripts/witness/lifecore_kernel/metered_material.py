@@ -248,6 +248,57 @@ def certify_public_tree_metered(
     )
 
 
+def rebind_terminal_edit_certificate(old, menu_fn, b, safe_floor, evidence_version,
+                                     context_tag, meter, *, extra_anchor):
+    """Exact reuse of an already paid singleton edit-cell endpoint proof.
+
+    Only the native two-action terminal affine menu is supported. At every
+    requested endpoint the complete old value/guard/debit vector, support,
+    and belief-induced probabilities must agree. No reuse under changed
+    values, a new endpoint, a different floor, or a nonterminal menu.
+    A new evidence version is issued only after paid binding; this is not
+    a merge across evidence versions or an authorization of a stale policy.
+    """
+    order = ('apply', 'skip')
+    if old.get('action') != 'skip':
+        return None
+    points = [int(b)]
+    if extra_anchor and 0 < b < BELIEF_SCALE:
+        a = dyadic_anchor(b)
+        if a != b and 0 < a < BELIEF_SCALE:
+            points.append(a)
+    anchors = {int(a['b']): a['value'] for a in old.get('anchors', ())}
+    if any(pt not in anchors or not old['lo'] <= pt <= old['hi'] for pt in points):
+        return None
+    trees, vector = {}, None
+    for pt in points:
+        meter.spend(1, 'policy_endpoint_bind')
+        menu = menu_fn(pt)
+        if tuple(menu) != order:
+            return None
+        # This is the old native terminal menu with a single common
+        # source-law per action. Its only probability parameter is pt.
+        law = [Fraction(pt, BELIEF_SCALE), Fraction(BELIEF_SCALE-pt, BELIEF_SCALE)]
+        law = [p for p in law if p]
+        if any([edge[1] for edge in menu[act]] != law
+               or any(edge[5] is not None for edge in menu[act]) for act in order):
+            return None
+        sig, vec = _canonical_menu_signature(menu, order, old['evidence_version'])
+        if sig != old.get('menu_sig') or vec != old.get('value_vector'):
+            return None
+        tree = instantiate_shape(old['shape'], menu)
+        if (tree is None or pull_tree(tree, safe_floor) != old['need']
+                or str(eval_tree(tree)) != anchors[pt]):
+            return None
+        trees[pt], vector = tree, vec
+    sig = digest(pack(dict(ev=str(evidence_version), menu=vector)))
+    tree = trees[int(b)]
+    return dict(old, context_tag=str(context_tag), evidence_version=str(evidence_version),
+                menu_sig=sig, value_vector=vector, tree=tree,
+                lo=min(points), hi=max(points), value=str(eval_tree(tree)),
+                anchors=[dict(b=pt, value=anchors[pt]) for pt in sorted(points)])
+
+
 def merge_value_safe_region(cert_new: dict, cert_old: dict) -> tuple[dict, bool]:
     """Value-version-safe `LC14` merge: rejects merging across ANY change in `menu_sig`,
     `evidence_version`, `value_vector`, `shape`, `need`, or boundary supports `{0, 1000}`.
