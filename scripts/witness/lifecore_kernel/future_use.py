@@ -1825,18 +1825,27 @@ def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
         gain=(sum((g for g,_ in rows.values()),F(0))/len(rows)
               if edit or whole_outcomes else F(0))
         utility=gain/price-(settlement.edit_fee if edit else 0)+debit
-        counts={}
-        for _,fee in rows.values():
-            counts[fee]=counts.get(fee,0)+1
-        replies=tuple((F(n,len(rows)),(NativeAction('later_observed_work',
-                       (Step('later_observed_work',0,Phase(fee,fee),0,None),) if fee else ()),))
-                      for fee,n in sorted(counts.items()))
-        if len(counts)==1:
-            # Exact deterministic future word, no redundant Bellman node.
-            fee=next(iter(counts))
-            if fee:
-                steps.append(Step('later_observed_work',0,Phase(fee,fee),0,None))
+        if whole_outcomes:
+            # This is a historical conditional future policy, NOT a
+            # current promise to execute its discretionary work. Current
+            # mandatory obligations are already in NativeCut.tail. Charge
+            # the complete future cost in expected value, but do not
+            # require its entire historical expense as today's stock.
+            # No future grant is assumed or added to current resources.
+            utility-=sum((F(fee) for _,fee in rows.values()),F(0))/len(rows)
             replies=()
+        else:
+            counts={}
+            for _,fee in rows.values():
+                counts[fee]=counts.get(fee,0)+1
+            replies=tuple((F(n,len(rows)),(NativeAction('later_observed_work',
+                           (Step('later_observed_work',0,Phase(fee,fee),0,None),) if fee else ()),))
+                          for fee,n in sorted(counts.items()))
+            if len(counts)==1:
+                fee=next(iter(counts))
+                if fee:
+                    steps.append(Step('later_observed_work',0,Phase(fee,fee),0,None))
+                replies=()
         words.append(NativeAction(('apply' if edit else 'skip')+(':publish' if birth else ':release'),
                                   tuple(steps),utility,replies))
     return tuple(words)
@@ -1945,14 +1954,11 @@ def matched_successor_words(candidates, observations, *, price=F(1,256), minimum
             rows=arms[name][:count]
             value=sum(((reference-F(o['loss']))/price-fee for _,o,fee in rows),F(0))/count
             steps=(Step('optional_word',0,Phase(quote,quote),0,None),) if quote else ()
-            costs={}
-            for _,o,_ in rows:
-                n=int(o['cost'])
-                costs[n]=costs.get(n,0)+1
-            replies=tuple((F(n,count),(NativeAction('closed_tail',
-                (Step('closed_tail',0,Phase(c,c),0,None),) if c else ()),))
-                for c,n in sorted(costs.items()))
-            words.append(NativeAction(name,steps,value+quote,replies))
+            # Economic continuation cost is not a currently signed
+            # duty. Physical affordability covers only this quote and
+            # the real existing mandatory tail.
+            value-=sum((F(o['cost']) for _,o,_ in rows),F(0))/count
+            words.append(NativeAction(name,steps,value+quote))
         return tuple(words),dict(workload=workload,per_arm=count,
             origins={name:[origin for origin,_,_ in rows[:count]] for name,rows in arms.items()})
     return (),None
