@@ -3293,16 +3293,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             if proof_key in proof_products:
                                 meter.spend(1, 'plan_menu_eval')
                                 m_fn, proof = proof_products[proof_key]
-                                cert = dict(proof, context_tag=ctx_tag)
+                                cert = None if proof is None else dict(proof, context_tag=ctx_tag)
                             else:
                                 m_fn = _menu_factory(r_0, r_1)
                                 cert = certify_public_tree_metered(
                                     m_fn, ('apply', 'skip'), belief_b, P.SAFE,
                                     ev_ver, ctx_tag, meter=meter, extra_anchor=extra_anchor,
+                                    required_action='skip',
                                 )
                                 proof_products[proof_key] = (m_fn, cert)
-                            credible = (belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi'])
-                            if cert['action'] == 'skip' and credible:
+                            credible = cert is not None and ((belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi']))
+                            if credible and cert['action'] == 'skip':
                                 refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=m0, m1=m1)
                                 fresh_cells[cid] = (cert, m_fn, P.SAFE, str(ev_ver))
                             else:
