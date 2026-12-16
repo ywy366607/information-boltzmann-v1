@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, complete_receipt_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1163,6 +1163,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # must not silently preempt an already reachable receipt word.
         common_receipt_optional_tail = True
         common_optional_words = True
+        common_complete_receipt_words = True
         # A paid joint-span request is a controlled exploration arm until
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
@@ -1316,6 +1317,90 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                     'joint', formation=formation)
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
+        def _complete_receipt_quotes(self,t,cut):
+            # Only compare complete producer schedules whose opportunities
+            # coexist now. With two free slots, an alt birth and a relation
+            # birth can coexist; policy compilation retains its original
+            # bounded, possibly partial, production contract.
+            optional=getattr(self,'_receipt_optional',None)
+            if not (self.common_complete_receipt_words and self.common_optional_words
+                    and self.common_receipt_optional_tail and optional is not None
+                    and optional[0]==t and optional[4]==cut
+                    and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=2):
+                return None
+            return {'none':0,'policy':8,'relation':MAX_STEP_ESCROW,
+                    'policy:relation':8+MAX_STEP_ESCROW}
+
+        def _complete_receipt_support(self,t,cut,samples,quotes,meter):
+            """Same actual origin for current edit/birth, producer attempts
+            and closed successor. Never combine two marginal menus.
+            """
+            required=4*len(quotes)
+            if len({x[0] for x in samples})<2*required:
+                return []
+            groups={}
+            _,src,pcls,direction,belief,_=self._current_commit_ctx
+            seen=set()
+            for origin,edit,birth,_,_ in samples:
+                if origin in seen:
+                    continue
+                seen.add(origin)
+                if meter.remaining_active<=80:
+                    return []
+                meter.spend(1,'complete_word_address')
+                row=self.c.execute("""SELECT c.ticket,l.detail FROM credit c JOIN lease l
+                     ON json_extract(l.detail,'$.ticket')=c.ticket
+                     WHERE c.settle_version=? AND l.fee>0
+                       AND json_extract(l.detail,'$.role') IN ('optional_word','alt_state')
+                       AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
+                       AND (json_extract(l.detail,'$.optional_context') IS NOT NULL
+                         OR json_extract(l.detail,'$.complete_receipt_context') IS NOT NULL)
+                     ORDER BY l.seq DESC LIMIT 1""",(origin,)).fetchone()
+                if row is None:
+                    continue
+                reader,raw=row
+                d=json.loads(raw)
+                context=json.loads(d.get('complete_receipt_context',d.get('optional_context')))
+                if (context.get('source'),context.get('prev'),context.get('direction'),
+                        context.get('belief'),bool(context.get('active')))!=(src,pcls,direction,belief,False):
+                    continue
+                name=d.get('action') or d.get('fallback')
+                if not isinstance(name,str):
+                    continue
+                if '|' in name:
+                    name=name.split('|',1)[1]
+                if name not in quotes:
+                    continue
+                fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
+                     WHERE kind IN ('cond-compile','rel-cert') AND fee>0
+                     AND json_extract(detail,'$.ticket')=? GROUP BY kind""",(reader,)))
+                meter.spend(1,'complete_word_attempt')
+                expected=({'cond-compile'} if 'policy' in name else set()) | (
+                          {'rel-cert'} if 'relation' in name else set())
+                fee=sum(map(int,fees.values()))
+                if set(fees)!=expected or fee>quotes[name]:
+                    continue
+                main=('apply' if edit else 'skip')+(':publish' if birth else ':release')
+                groups.setdefault(main+'|'+name,[]).append((origin,fee))
+            if len(groups)!=required or any(len(v)<2 for v in groups.values()):
+                return []
+            horizon=int(U.LEASE)
+            per=min(min(map(len,groups.values())),
+                    max(0,meter.remaining_active-80)//((horizon+6)*required))
+            if per<2:
+                return []
+            out=[]
+            for name,rows in groups.items():
+                for origin,fee in rows[:per]:
+                    if meter.remaining_active<horizon+6+80:
+                        return []
+                    parent=self._paid_closed_outcome_parent(origin,horizon,cut-1,meter)
+                    outcome=parent[0] if parent is not None else self._closed_receipt_outcome(
+                        origin,horizon,cut-1,meter,include_consumers=True,solver_reserve=80)
+                    if outcome is not None:
+                        out.append((name,origin,outcome,fee))
+            return out
+
         def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0,
                         candidate_factory=None, resident_suffix=None, retirement_box=None, receipt_offer=None):
             if not self.renewal:
@@ -1334,6 +1419,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # baseline when its own admissible route is unresolved.
                 if prior is not None and resident_suffix is None:
                     return False
+            complete_quotes=(self._complete_receipt_quotes(t,cut)
+                             if receipt_offer is not None and capacity_enabled and not priced and not missing else None)
             def propose(meter, detail):
                 detail.update(edit=v, applied=applied, observation=obs)
                 if missing:
@@ -1356,6 +1443,20 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     _,src,pcls,direction,_,_=self._current_commit_ctx
                     samples=self._matched_receipt_formation(t,cut,receipt_offer['cell'],applied,obs,
                                                             (src,pcls,direction),meter)
+                    if complete_quotes is not None:
+                        complete_samples=self._complete_receipt_support(t,cut,samples,complete_quotes,meter)
+                        complete,meta=complete_receipt_words(settlement,complete_quotes,complete_samples,
+                                    birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE)
+                        if complete:
+                            meter.spend(1,'complete_word_material_bind')
+                            candidate=candidate_factory()
+                            if self.material.replacement_fits('continuation',(),(candidate,),PHYS_MAX_CONTINUATIONS):
+                                receipt_offer['material']=digest(candidate.content())
+                                detail.update(complete_receipt_word=meta,receipt_joint=True,refund=settlement.refund,
+                                    complete_receipt_context=pack(dict(source=src,prev=pcls,direction=direction,
+                                        belief=self._current_commit_ctx[4],active=False)),
+                                    samples=[list(x) for x in samples])
+                                return complete
                     whole,whole_meta=self._whole_receipt_support(samples,cut,meter)
                     menu=receipt_formation_words(settlement,whole or samples,birth_fee=ALT_BIRTH_FEE,
                                                  birth_right=RIGHT_PREFIX_STATE,
@@ -1447,7 +1548,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # prior product; do not repeat unsupported cold formation
             # indefinitely beyond the historical initial exploration.
             fallback = ('keep' if prior is not None else 'release' if obs >= 3 else 'publish') if priced else 'publish'
-            action = self._renew('alt_state', t, cut, tail, propose, fallback=fallback)
+            action = self._renew('alt_state', t, cut, tail, propose, fallback=fallback,
+                                 escrow=96 if complete_quotes is not None else 8)
+            optional_action=None
+            full_action=action
+            if complete_quotes is not None and isinstance(action,str) and '|' in action:
+                action,optional_action=action.split('|',1)
+                if optional_action not in complete_quotes:
+                    raise ValueError('unknown complete receipt producer word')
             if receipt_offer is not None and action in (
                     'apply:publish','apply:release','skip:publish','skip:release'):
                 edit,birth=action.split(':')
@@ -1458,6 +1566,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # plus the uncovered part of the already quoted edit fee.
                 protected=Step('receipt_edit',0,Phase(settlement.cash_debit(edit),
                     settlement.cash_debit(edit)),0,None).pull(tail)
+                if optional_action is not None:
+                    quote=complete_quotes[optional_action]
+                    protected=Step('optional_word',0,Phase(quote,quote),0,None).pull(protected)
                 need=(Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
                            RIGHT_PREFIX_STATE,None).pull(protected) if birth else protected)
                 if Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(need):
@@ -1469,6 +1580,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         refund=settlement.refund,material=receipt_offer.get('material') if birth else None,
                         protected_cash=tail.cash,protected_tools=tail.tools,action=action,
                         retiring=[e['key'] for e in edges] if birth else [])
+                    if optional_action is not None:
+                        receipt_offer['selected'].update(action=full_action,
+                            complete_optional=optional_action,optional_quote=complete_quotes[optional_action])
                     return birth
                 return False
             if action in ('reuse','publish') and len(edges)>=missing:
@@ -5007,7 +5121,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     active=bool(chosen and chosen.get('active')),
                     main=None if chosen is None else chosen.get('action'),
                     candidates=sorted(candidates),belief=pb))
-                action=self._choose_optional_word(t,cut,protected,context,candidates)
+                if chosen is not None and 'complete_optional' in chosen:
+                    action=chosen['complete_optional']
+                    if action not in candidates or candidates[action]!=chosen['optional_quote']:
+                        raise ValueError('complete receipt producer word no longer legal')
+                    quote=candidates[action]
+                    if not Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(
+                            Step('optional_word',0,Phase(quote,quote),0,None).pull(protected)):
+                        raise ValueError('complete receipt lost protected production funds')
+                else:
+                    action=self._choose_optional_word(t,cut,protected,context,candidates)
                 if 'policy' in action:
                     # When BOTH was chosen, preserve the full relation
                     # quote through policy work if initially affordable.
@@ -5714,6 +5837,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 debit=receipt[1].cash_debit(receipt_choice['edit'])
                 birth_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail)
             if want_birth:
+                # An already selected complete word owns the optional
+                # producer reserve until its actual later execution.
+                production_tail=birth_tail
+                if receipt_choice is not None and 'optional_quote' in receipt_choice:
+                    quote=receipt_choice['optional_quote']
+                    production_tail=Step('optional_word',0,Phase(quote,quote),0,None).pull(production_tail)
                 birth_detail=dict(reader=t,edit=v,front=cut,applied=is_applied)
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
@@ -5734,7 +5863,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
                 ok_birth, birth_result, _, _ = self.material.produce_metered_irreversible(
                     'birth_alt_state', 'cond-birth', 0, RIGHT_PREFIX_STATE,
-                    self.active_rights(cut), int(self.state()[0]['wallet']), birth_tail,
+                    self.active_rights(cut), int(self.state()[0]['wallet']), production_tail,
                     ALT_BIRTH_FEE, 1,
                     lambda k, f, d: self.charge(k, f, d), _emit_alt_birth,
                     detail=birth_detail,
