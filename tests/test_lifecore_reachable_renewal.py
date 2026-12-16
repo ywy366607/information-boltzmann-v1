@@ -1143,3 +1143,28 @@ def test_native_whole_word_residual_does_not_assume_unknown_or_unfunded_value():
     assert native_menu_oracle(cut)=={'incumbent':F(-13),'rival':F(-5)}
     assert solve_renewal_cut(cut,meter=ComputeMeter(512))['action']=='rival'
     assert not matched_native_words(generators,samples[2:],stock=stock,tail=tail,incumbent='incumbent')[0]
+
+
+def test_observation_prefix_complete_word_backward_resource_and_value():
+    from scripts.witness.lifecore_kernel.future_use import (
+        ReceiptSettlement, complete_receipt_generators, matched_native_words,
+    )
+    quotes={'none':0,'relation':16}
+    routes=(('single',cost(2),0),('joint',cost(5,40),1))
+    generators=dict(complete_receipt_generators(ReceiptSettlement(2,4,True),quotes,
+                                      birth_fee=3,routes=routes))
+    target='joint:apply:publish|relation'
+    samples=[(name,2*i+k,dict(workload='same',loss='0',
+                      cost=0 if name==target else 100),quote//2)
+             for i,(name,(_,quote)) in enumerate(generators.items()) for k in range(2)]
+    for wallet in range(20,61):
+        stock,tail=Stock(0,wallet),Stock(0,20)
+        words,meta=matched_native_words(generators,samples,stock=stock,tail=tail)
+        assert words
+        cut=NativeCut(words,stock,tail)
+        values=native_menu_oracle(cut)
+        assert solve_renewal_cut(cut,meter=ComputeMeter(1024))['values']==values
+        assert (target in values)==(wallet>=46)
+        if target in values:
+            assert values[target]==-20 # route 5 + birth 3 + edit 4 + actual relation 8
+            assert solve_renewal_cut(cut,meter=ComputeMeter(1024))['action']==target
