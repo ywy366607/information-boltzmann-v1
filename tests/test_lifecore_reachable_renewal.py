@@ -1056,3 +1056,38 @@ def test_whole_receipt_outcomes_match_tasks_and_count_skip_quality():
         if e and b and origin!=999:
             outcomes.pop(origin)
     assert matched_whole_receipt_samples(samples,outcomes)==([],None)
+
+
+def test_whole_receipt_value_does_not_prepay_unpromised_future_history():
+    from scripts.witness.lifecore_kernel.future_use import ReceiptSettlement, receipt_formation_words
+    samples=[(len_id,e,b,10 if e else 0,1000 if b else 1200)
+             for len_id,(e,b,k) in enumerate((e,b,k) for e in (False,True)
+                       for b in (False,True) for k in range(2))]
+    settlement=ReceiptSettlement(2,4,True)
+    menu=receipt_formation_words(settlement,samples,birth_fee=3,price=F(1),whole_outcomes=True)
+    cut=NativeCut(menu,Stock(0,25),Stock(0,20))
+    values=native_menu_oracle(cut)
+    assert values=={'skip:release':F(-1200),'skip:publish':F(-1003),
+                    'apply:release':F(-1194),'apply:publish':F(-997)}
+    assert solve_renewal_cut(cut,meter=ComputeMeter(512))['action']=='apply:publish'
+    # Current birth and edit still cannot borrow a future grant.
+    cut=NativeCut(menu,Stock(0,24),Stock(0,20))
+    assert 'apply:publish' not in native_menu_oracle(cut)
+    assert 'skip:publish' in native_menu_oracle(cut)
+
+
+def test_matched_optional_words_common_quality_and_cash_cut():
+    from scripts.witness.lifecore_kernel.future_use import matched_successor_words
+    quotes={'none':0,'policy':8,'relation':16,'policy:relation':24}
+    observations=[]
+    for name,quote in quotes.items():
+        for k in range(2):
+            observations.append((name,len(observations),dict(workload='same',loss='0',
+                            cost=1000 if name=='policy:relation' else 1100),quote//2))
+    menu,meta=matched_successor_words(quotes,observations,price=F(1))
+    assert meta['per_arm']==2
+    assert solve(menu,wallet=44,reserve=20)['action']=='policy:relation'
+    assert solve(menu,wallet=43,reserve=20)['action']=='none'
+    assert not matched_successor_words(quotes,observations[:-2],price=F(1))[0]
+    assert not matched_successor_words(quotes,[(*x[:2],dict(x[2],workload=x[0]),x[3])
+                                               for x in observations],price=F(1))[0]
