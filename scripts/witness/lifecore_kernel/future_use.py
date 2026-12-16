@@ -3209,6 +3209,15 @@ def solve_renewal_cut(*args, **kwargs):
         incumbent['method_competition']=dict(status='budget_unresolved',evaluated=1)
         incumbent['work_by_op']=dict(meter.by_op)
         return incumbent
+    # The two whole plans must come from the same physical cut. A
+    # protected in-flight origin kept by the first plan is not an
+    # optional resource for its rival to destroy.
+    pins=set(kwargs.get('pinned_case_keys') or ())
+    protected={o.key for o in incumbent['kept_orgs']} & pins
+    if not protected <= {o.key for o in rival['kept_orgs']}:
+        incumbent['method_competition']=dict(status='rival_lost_protected_dependency',evaluated=2)
+        incumbent['work_by_op']=dict(meter.by_op)
+        return incumbent
     answer=select_whole_method_successor(incumbent,rival)
     answer['work_by_op']=dict(meter.by_op)
     return answer
@@ -3239,7 +3248,7 @@ def select_whole_method_successor(method_plan,direct_plan):
                ml>du if not choose_direct and du is not None else False)
     selected=dict(selected)
     selected['method_competition']=dict(
-        status='separated_model_bounds' if separated else 'conservative_overlap',
+        status='separated_surrogate_intervals' if separated else 'conservative_overlap',
         evaluated=2, selected='direct' if choose_direct else 'method',
         method_lower=str(ml), method_optimistic=None if mu is None else str(mu),
         direct_lower=str(dl), direct_upper=None if du is None else str(du),
