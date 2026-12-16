@@ -3495,11 +3495,11 @@ def test_common_material_capacity_enters_active_formation_before_selection(runti
                    0,P.SAFE,dict(role='use_case',source='zh_prose',span=24,scores=['1/2']*3),'old:1',1)
     settled=[dict(origin='old:1',proposal='zh_prose',direction='d0_pos',
                   source='zh_prose',span=24,scores=['1/2']*3,prob='1')]
-    def run(cases,limit):
+    def run(cases,limit,credit=0):
         return solve_renewal_cut(P,2,False,tariff,menu,500,P.SAFE,2,F(1,256),4,8,
                    'en_reader','d0_pos',True,rows,500,None,None,2,
                    cases,None,{},{},settled,0,{},'t1',use_method=False,
-                   material_slot_limit=limit,meter=ComputeMeter(10000))
+                   material_slot_limit=limit,material_completion_credit=credit,meter=ComputeMeter(10000))
     none=run([],0)
     assert not none['kept_orgs'] and none['form_choice']=='skip'
     for limit in (1,2,24):
@@ -3508,6 +3508,10 @@ def test_common_material_capacity_enters_active_formation_before_selection(runti
         assert plan['plan_need']<=500
     rich=run([o],24)
     assert len(rich['kept_orgs'])==1 and rich['form_choice'] in ('later','now')
+    contracted=run([o],1,1)
+    assert len(contracted['kept_orgs'])==1 and contracted['form_choice']==rich['form_choice']
+    assert contracted['plan_need']==rich['plan_need']
+    assert len(contracted['kept_orgs'])+int(contracted['form_choice']!='skip')<=2
 
 
 def test_common_material_native_ordinary_and_active_same_life(runtime,tmp_path,monkeypatch):
@@ -3626,11 +3630,12 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','forecast','independent'):
+    for arm in ('structure','forecast','separate_slot','independent'):
         class Exam(Body):
             renewal=True
             common_material_admission=arm!='independent'
             rent_aware_formation=arm=='forecast'
+            completion_slot_contraction=arm!='separate_slot'
         b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
         try:
             b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
@@ -3639,7 +3644,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
             def deliver(t):
                 b.dispatch(port,t)
                 assert b.commit(port,t)
-            peak=0
+            peak=peak_inflight=0
             for i in range(48):
                 b.grant(4096)
                 port.world_cap(1 if 16<=i<32 else 3)
@@ -3648,7 +3653,9 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                 if i%2:
                     rows=[[s,n,1] for s in sources for n in (8,16,24)]
                     b.open_future(t,rows,reuse='renewal')
+                    peak_inflight=max(peak_inflight,len(b.material.rows('continuation')))
                     deliver(t)
+                    peak_inflight=max(peak_inflight,len(b.material.rows('continuation')))
                     f=b.future()
                     assert f is not None
                     if f['stage']=='early':
@@ -3666,7 +3673,14 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
             assert len(records)==24
             assert b.c.execute('SELECT COUNT(*) FROM evidence').fetchone()[0]>0
             if arm!='independent':
-                assert peak<=capacity
+                assert peak<=capacity and peak_inflight<=capacity+1
+            cuts=[r['capacity_cut'] for r in records if 'capacity_cut' in r]
+            for r in records:
+                if 'capacity_cut' in r:
+                    c=r['capacity_cut']
+                    released=len(r.get('capacity_regeneration_releases',[]))
+                    assert c['kept']+c['method']<=c['coexisting']+released
+                    assert c['kept']+c['method']+c['formed']<=c['terminal']+released
             n,nll=b.c.execute('SELECT COUNT(*),AVG(loss) FROM byte_losses').fetchone()
             leases=[(int(r[0]),json.loads(r[1])) for r in b.c.execute('SELECT seq,detail FROM lease ORDER BY seq')]
             publications={p:seq for seq,d in leases if not d.get('aborted') for p in d.get('published',[])}
@@ -3678,7 +3692,11 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
             print('mixed_archive',json.dumps(dict(capacity=capacity,arm=arm,cost=final['cost'],
                 wallet=final['wallet'],grants=final['grants'],minimum=final['minimum'],
                 bytes=n,nll=nll,complete=sum(bool(r['complete']) for r in records),
-                futures=len(records),peak=peak,regeneration_releases=len(releases),
+                futures=len(records),peak=peak,peak_inflight=peak_inflight,
+                completion_slots=sum(c['terminal']>c['coexisting'] for c in cuts),
+                completion_slots_used=sum(c['formed'] and c['terminal']>c['coexisting']
+                                          and c['kept']+c['method']+c['formed']>c['coexisting'] for c in cuts),
+                regeneration_releases=len(releases),
                 resident_roles=sorted(o.payload.get('role','') for o in b.material.rows('continuation')))))
         finally:
             b.close()
