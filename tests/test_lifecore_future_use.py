@@ -4142,8 +4142,9 @@ def test_common_material_joint_span_paid_masks_match_independent_cold(runtime,tm
         port.c.close()
 
 
-@pytest.mark.parametrize('edit,birth',[(False,False),(False,True),(True,False),(True,True)])
-def test_common_material_receipt_joint_choice_executes_both_effects(runtime,tmp_path,edit,birth):
+@pytest.mark.parametrize('edit,birth,retire',[(False,False,False),(False,True,False),
+    (True,False,False),(True,True,False),(True,True,True)])
+def test_common_material_receipt_joint_choice_executes_both_effects(runtime,tmp_path,monkeypatch,edit,birth,retire):
     """Controlled matched forecast, but actual receipt/refund/edit/organization.
     No override of inherited final edit or physical material production.
     """
@@ -4151,6 +4152,9 @@ def test_common_material_receipt_joint_choice_executes_both_effects(runtime,tmp_
     class Exam(Body):
         renewal=True
         common_observation_formation=False
+        def _maybe_certify_relation(self,*args,**kwargs):
+            if not retire:
+                return super()._maybe_certify_relation(*args,**kwargs)
         def _matched_receipt_formation(self,t,cut,old_cell,applied,obs,new_cell,meter):
             meter.spend(8,'controlled_receipt_joint_support')
             return [(4*int(e)+2*int(b)+k,e,b,('1' if edit else '-1'),
@@ -4159,6 +4163,32 @@ def test_common_material_receipt_joint_choice_executes_both_effects(runtime,tmp_
     b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
     try:
         b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        if retire:
+            from scripts.witness.lifecore_kernel.metered_material import certify_public_tree_metered
+            from scripts.witness.lifecore_kernel.unified_material import digest
+            monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',2)
+            b.c.execute('BEGIN IMMEDIATE')
+            menu=lambda v:ub.edit_policy_menu(('en','zh'),(F(-1,8),F(-1,4)),v,U.P.SAFE,U.P.EDIT)
+            for k in range(2):
+                tag=f'controlled:joint-parent:{k}'
+                detail=dict(ticket=tag)
+                def emit(m):
+                    cert=certify_public_tree_metered(menu,('apply','skip'),500,U.P.SAFE,
+                                                    f'ev:{k+1}:1',tag,m)
+                    org=Organization('continuation',f'policy:{k}',ub.UNIFIED_BODY_MODEL,
+                       {'role':{'eq':'edit_policy'}},0,cert['need'],
+                       dict(role='edit_policy',cert=cert,guard=[[0,k],[1,0],[2,0]],
+                            rejected_clashes=[[0]]),tag,k)
+                    b.material.publish(org)
+                    detail['published']=[digest(org.content())]
+                    return org
+                ok,org,_,fee=b.material.produce_metered_irreversible(
+                    'compile_edit_policy','cond-compile',0,0,0,int(b.state()[0]['wallet']),
+                    Stock(0,U.P.SAFE),16,8,b.charge,emit,detail=detail)
+                assert ok and fee>0
+            assert b.material.replacement_room('continuation',(),2)==0
+            b.c.commit()
+            b.material.mark_committed_burns()
         en,zh=tmp_path/'en.bin',tmp_path/'zh.bin'
         en.write_bytes(b'The same receipt gives a legal generation cut and a later world. '*500)
         zh.write_bytes(('实际关系与共同生成。'*500).encode())
@@ -4192,6 +4222,15 @@ def test_common_material_receipt_joint_choice_executes_both_effects(runtime,tmp_
                 row=b.c.execute("""SELECT detail FROM lease WHERE json_extract(detail,'$.ticket')=?
                            AND json_extract(detail,'$.receipt_joint')=1""",(t,)).fetchone()
                 assert row is not None and json.loads(row[0])['action']==choice['action']
+                if retire:
+                    assert len(choice['retiring'])==1
+                    assert choice['retiring'][0].startswith('policy:')
+                    bd=json.loads(b.c.execute(
+                        "SELECT detail FROM lease WHERE kind='cond-birth' AND json_extract(detail,'$.reader')=?",(t,)).fetchone()[0])
+                    edge,=bd['capacity_regeneration_releases']
+                    assert edge['key']==choice['retiring'][0]
+                    for seq in (edge['receipt'],edge['parent_receipt']):
+                        assert b.c.execute('SELECT fee FROM lease WHERE seq=?',(seq,)).fetchone()[0]>0
                 selected=choice
                 break
             if selected is not None:
@@ -4238,6 +4277,100 @@ def test_common_material_actual_receipt_quote_matches_refund_and_gate(runtime,tm
                 if reason=='edit':
                     assert q.editable
         reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
+
+
+def test_common_material_receipt_joint_history_life(runtime,tmp_path):
+    """Collect ACTUAL matched outcomes in one continuing body.
+    A balanced controlled exploration policy chooses the historical actions,
+    not their gains, state transitions or later costs. After exploration,
+    real NativeCut selects the receipt word. Retain a no-support result.
+    """
+    from random import Random
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        common_observation_formation=False
+        common_receipt_choice=False
+        explore=True
+        probe_edit=False
+        probe_birth=False
+        def admit_edit(self,t,eligible):
+            return self.probe_edit if self.explore else super().admit_edit(t,eligible)
+        def _alt_choice(self,*args,**kwargs):
+            if self.explore and kwargs.get('candidate_factory') is not None:
+                return self.probe_birth
+            return super()._alt_choice(*args,**kwargs)
+        def _select_verification_target(self,arm,applied_edits,shadow_probes,exposed,reader_src):
+            # Controlled observation curriculum: every newest already
+            # exposed actual edit gets an actual first-use evaluation.
+            counts={int(e):int(n) for e,n in self.c.execute(
+                "SELECT edit,COUNT(*) FROM evidence WHERE status='observed' GROUP BY edit")}
+            candidates=[x for x in applied_edits+shadow_probes if x[0]<=exposed and not counts.get(x[0])]
+            if candidates:
+                return max(candidates,key=lambda x:x[0]),counts
+            return super()._select_verification_target(arm,applied_edits,shadow_probes,exposed,reader_src)
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'repeated.bin'
+        path.write_bytes((b'Repeated related things can be learned, changed and used again. 0123456789. '*500))
+        port.register(SOURCES[0],path)
+        rng=Random(17)
+        def deliver(t):
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+        for i in range(128):
+            b.grant(U.P.CAP)
+            b.probe_edit=bool(rng.randrange(2))
+            b.probe_birth=bool(rng.randrange(2))
+            deliver(b.issue(SOURCES[0],8))
+        b.explore=False
+        b.common_receipt_choice=True
+        active_count=0
+        for i in range(32):
+            b.grant(U.P.CAP)
+            t=b.issue(SOURCES[0],8)
+            if i%5==4:
+                b.open_future(t,[[SOURCES[0],8,1]],reuse='renewal')
+                deliver(t)
+                f=b.future()
+                assert f is not None and 'receipt_settlement' in f['program']
+                if f['stage']=='early':
+                    deliver(b.issue(*f['request']))
+                if b.reveal_future(t,SOURCES[0],8)=='late':
+                    deliver(b.issue(*b.future()['request']))
+                active_count+=1
+            else:
+                deliver(t)
+        matched=[]
+        for row in b.c.execute("SELECT detail FROM lease WHERE json_extract(detail,'$.receipt_joint')=1"):
+            detail=json.loads(row[0])
+            if detail.get('aborted'):
+                continue
+            samples=detail['samples']
+            groups={(bool(e),bool(birth)):set() for e in (0,1) for birth in (0,1)}
+            for origin,edit,birth,gain,cost in samples:
+                groups[(bool(edit),bool(birth))].add(origin)
+                assert b.c.execute('SELECT 1 FROM credit WHERE settle_version=?',(origin,)).fetchone()
+                assert F(gain)==F(gain) and cost>=0
+            assert all(len(ids)>=2 for ids in groups.values())
+            matched.append(detail)
+        selected=[]
+        for row in b.c.execute("SELECT reader,detail FROM evidence WHERE status='observed'"):
+            choice=json.loads(row[1]).get('receipt_choice')
+            if choice is not None:
+                c=b.c.execute('SELECT reason FROM credit WHERE ticket=?',(row[0],)).fetchone()
+                assert c[0]==('edit' if choice['edit'] else 'postgate')
+                selected.append(choice)
+        final=reconcile_v6(b,U.P)
+        print('receipt_joint_history_life',json.dumps(dict(
+            matched_menus=len(matched),executed=len(selected),active=active_count,
+            cost=final['cost'],observations=b.c.execute("SELECT COUNT(*) FROM evidence WHERE status='observed'").fetchone()[0],
+            actions=[r['action'] for r in selected])))
+        assert active_count==6
     finally:
         b.close()
         port.c.close()
