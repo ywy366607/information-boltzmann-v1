@@ -950,6 +950,32 @@ def edit_policy_menu(src_pair, values, belief, safe_floor, edit_fee):
     return {'apply': apply, 'skip': skip}
 
 
+def payload_rent(size):
+    """The actual resident scan tariff; no role-dependent rebate."""
+    if size < 0:
+        raise ValueError('negative resident payload')
+    return (int(size) + 4095) // 4096
+
+
+def first_use_material_menu(dist, old_fee, new_fee, birth_fee, before_bytes, after_bytes,
+                            *, existing=False):
+    """One paid first-use comparison with observed scan exposure.
+
+    The background payload is held fixed in the public scenario. Historical
+    exposure is not a prediction of exact future resident population.
+    Both branches include their corresponding physical rent.
+    """
+    def pay(n):
+        return Step('material_first_use',0,Phase(n,n),0,None)
+    def replies(use, rent):
+        return tuple((mass,(NativeAction('visit',(pay(int(hit)*use+int(scans)*rent),)),))
+                     for mass,(hit,scans),_ in dist if mass)
+    return (NativeAction('keep' if existing else 'release',
+                         replies=replies(old_fee,payload_rent(before_bytes))),
+            NativeAction('publish',(pay(birth_fee),),
+                         replies=replies(new_fee,payload_rent(after_bytes))))
+
+
 def common_route_fallback(stock, tail, routes):
     """Cheapest currently funded equivalent single observation, not role rank."""
     feasible = [(step.phase.debit, i, name, step) for i,(name,step) in enumerate(routes)
@@ -1157,9 +1183,21 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                     'joint')
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
-        def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0):
+        def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0,
+                        candidate_factory=None, resident_suffix=None):
             if not self.renewal:
                 return True
+            priced = self.common_material_admission and candidate_factory is not None and resident is None
+            prior = None
+            if priced:
+                key = f'alt:{v}:{applied}'
+                prior = next(iter(self.material.rows('continuation',key=key)),None)
+                if self.material.replacement_room('continuation',(key,),PHYS_MAX_CONTINUATIONS) < 1:
+                    return False
+                # Do not replace an existing product by assuming a cold
+                # baseline when its own admissible route is unresolved.
+                if prior is not None and resident_suffix is None:
+                    return False
             def propose(meter, detail):
                 detail.update(edit=v, applied=applied, observation=obs)
                 if resident is not None:
@@ -1179,11 +1217,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     "FROM ticket WHERE status='pending' AND id<>?", (t,)).fetchone()[0]
                 closed_before = min(cut - 1, int(pending) - 1) if pending is not None else cut - 1
                 rows = self.c.execute(
-                    """SELECT e.edit, e.cut,
-                              EXISTS(SELECT 1 FROM evidence x WHERE x.status='observed'
+                    """SELECT e.edit, e.cut, e.reader,
+                              (SELECT x.reader FROM evidence x WHERE x.status='observed'
                                   AND x.edit=e.edit AND x.edit_applied=e.edit_applied
                                   AND x.seq>e.seq AND x.obs_index>e.obs_index
-                                  AND x.cut>e.cut AND x.cut<=e.cut+?)
+                                  AND x.cut>e.cut AND x.cut<=e.cut+?
+                                  ORDER BY x.seq LIMIT 1)
                        FROM evidence e JOIN credit c ON c.settle_version=e.edit
                        WHERE e.status='observed' AND e.edit_applied=? AND e.obs_index=?
                        AND ((e.edit_applied=1 AND c.reason='edit') OR (e.edit_applied=0 AND c.reason='postgate'))
@@ -1191,21 +1230,56 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                        ORDER BY e.seq DESC LIMIT ?""",
                     (U.LEASE, applied, obs, U.LEASE, closed_before, MAX_EMPIRICAL_SAMPLES)).fetchall()
                 meter.spend(len(rows), 'alt_samples')
+                samples = []
+                for origin, front, reader, successor in rows:
+                    hit = int(successor is not None)
+                    scans = hit
+                    if priced:
+                        meter.spend(1,'material_rent_interval')
+                        begin = self.c.execute(
+                            "SELECT MAX(seq) FROM lease WHERE kind='post-scan' AND json_extract(detail,'$.reader')=?",
+                            (reader,)).fetchone()[0]
+                        end = self.c.execute(
+                            "SELECT MAX(seq) FROM lease WHERE kind='post-scan' AND json_extract(detail,'$.reader')=?",
+                            (successor,)).fetchone()[0] if hit else None
+                        if begin is None or (hit and end is None):
+                            continue  # no paid exposure certificate
+                        scans = int(self.c.execute(
+                            """SELECT COUNT(*) FROM lease WHERE kind='post-scan' AND fee>0
+                               AND seq>? AND (? IS NULL OR seq<=?)
+                               AND CAST(json_extract(detail,'$.cut') AS INTEGER)>?
+                               AND CAST(json_extract(detail,'$.cut') AS INTEGER)<=?
+                               AND COALESCE(json_extract(detail,'$.by_op.post_scan_hdr'),0)>0""",
+                            (begin,end,end,front,front+U.LEASE)).fetchone()[0])
+                        if hit and not scans:
+                            continue
+                    samples.append((origin,hit,scans))
                 dist, count = settled_edit_distribution(
-                    [(origin, int(hit), int(hit)) for origin, _, hit in rows],
-                    ('alt_state', str(applied), str(obs)), 'closed_lease')
+                    samples, ('alt_state', str(applied), str(obs)), 'closed_lease')
                 detail.update(support=count, closed_before=closed_before,
                               settled_intervals=[list(r) for r in rows])
                 if not count:
                     return ()
-                hit_mass = sum((m*scores[1] for m,scores,_ in dist), Fraction(0))
+                if priced:
+                    meter.spend(1,'material_candidate_bind')
+                    candidate = candidate_factory()
+                    before, after = self.material.replacement_payload_bytes(
+                        'continuation',(),(candidate,),meter=meter)
+                    old_fee = proof if prior is None else ALT_MAINT_FEE+resident_suffix
+                    detail.update(material_rent=dict(before_bytes=before,after_bytes=after,
+                                  samples=[list(x) for x in samples],old_fee=old_fee,
+                                  new_fee=ALT_MAINT_FEE,existing=prior is not None))
+                    return first_use_material_menu(dist,old_fee,ALT_MAINT_FEE,ALT_BIRTH_FEE,
+                                                   before,after,existing=prior is not None)
+                hit_mass = sum((m*scores[0] for m,scores,_ in dist), Fraction(0))
                 detail['hit_mass'] = str(hit_mass)
                 def continuation(n):
                     return tuple((w, (NativeAction('visit', (pay(f),)),)) for w, f in
                                  ((hit_mass, n), (1 - hit_mass, 0)) if w)
                 return (NativeAction('release', replies=continuation(proof)),
                         NativeAction('publish', (pay(ALT_BIRTH_FEE),), replies=continuation(ALT_MAINT_FEE)))
-            action = self._renew('alt_state', t, cut, tail, propose, fallback='publish')
+            action = self._renew('alt_state', t, cut, tail, propose,
+                                 fallback='keep' if priced and prior is not None else 'publish')
             return action in ('reuse', 'publish')
 
         def _policy_gain(self, ticket, gain, shapley_gain):
@@ -3340,8 +3414,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             arm, _ = self.config()
             if arm != 'unified_full':
                 return 0
-            total_bytes = self.material.payload_bytes('continuation')
-            return math.ceil(total_bytes / 4096) if total_bytes > 0 else 0
+            return payload_rent(self.material.payload_bytes('continuation'))
 
         def _observed_grant_and_ticket_cost(self, max_req_n: int) -> tuple[int, int]:
             g_row = self.c.execute("SELECT delta FROM ledger WHERE kind='grant' ORDER BY seq DESC LIMIT 1").fetchone()
@@ -4162,6 +4235,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # A certified resident route is an actual alternative, not
             # a second estimate of the archive's cost.
             resident_candidate = None
+            resident_suffix = None
             proof_tail = tail
 
             def consume_resident(front, o):
@@ -4249,6 +4323,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if verdict_org.accepted:
                     front, o = verdict_org.program[1:]
                     inc_work = sum(work[front:])
+                    resident_suffix = inc_work
                     if not self.renewal:
                         if consume_resident(front, o):
                             return
@@ -4547,30 +4622,38 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             value = float(np.clip(shapley_g / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
 
             born_org = False
+            candidate_box = []
+            def make_candidate():
+                if candidate_box:
+                    return candidate_box[0]
+                s_hex = P.array(s_10).hex()
+                rec_meta = dict(
+                    base=int(selected[base_mask]), alt=int(selected[alt_mask]),
+                    mask_len_tuple=list(base_mask),
+                    other_v=int(other[0]) if other is not None else -1,
+                    other_delta=other[1].tolist() if other is not None else [],
+                )
+                org = Organization(
+                    'continuation', f'alt:{v}:{is_applied}', UNIFIED_BODY_MODEL,
+                    {'role': {'eq': 'alt_state'}, 'word_prefix': {'eq': prefix_digest(rows[:cut])}},
+                    0, ALT_MAINT_FEE,
+                    dict(
+                        role='alt_state', makes=RIGHT_PREFIX_STATE, edit=v, applied=is_applied,
+                        front=cut, inert=inert, guards=raw_guards, recipes_meta=rec_meta,
+                        S_alt=s_hex, S_digest=digest(s_hex), hits=0,
+                    ),
+                    t, cut,
+                )
+                candidate_box.append(org)
+                return org
+
             if (arm == 'unified_full' and proof > ALT_BIRTH_FEE and obs_index < 3
                     and self._verification_can_continue(is_applied, obs_index)
-                    and self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index)):
+                    and self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index,
+                                         candidate_factory=make_candidate, resident_suffix=resident_suffix)):
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
-                    s_hex = P.array(s_10).hex()
-                    rec_meta = dict(
-                        base=int(selected[base_mask]), alt=int(selected[alt_mask]),
-                        mask_len_tuple=list(base_mask),
-                        other_v=int(other[0]) if other is not None else -1,
-                        other_delta=other[1].tolist() if other is not None else [],
-                    )
-                    org = Organization(
-                        'continuation', f'alt:{v}:{is_applied}', UNIFIED_BODY_MODEL,
-                        {'role': {'eq': 'alt_state'}, 'word_prefix': {'eq': prefix_digest(rows[:cut])}},
-                        0, ALT_MAINT_FEE,
-                        dict(
-                            role='alt_state', makes=RIGHT_PREFIX_STATE, edit=v, applied=is_applied,
-                            front=cut, inert=inert, guards=raw_guards, recipes_meta=rec_meta,
-                            S_alt=s_hex, S_digest=digest(s_hex), hits=0,
-                        ),
-                        t, cut,
-                    )
-                    return self._replace_optional((), (org,))
+                    return self._replace_optional((), (make_candidate(),))
 
                 ok_birth, birth_result, _, _ = self.material.produce_metered_irreversible(
                     'birth_alt_state', 'cond-birth', 0, RIGHT_PREFIX_STATE,
