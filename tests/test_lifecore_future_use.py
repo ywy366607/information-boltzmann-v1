@@ -4775,9 +4775,10 @@ def test_common_material_optional_word_executes_actual_producers(runtime,tmp_pat
 
 @pytest.mark.parametrize('winner',['skip:release|none','skip:publish|relation',
                                    'apply:release|policy','apply:publish|policy:relation'])
-def test_common_material_complete_receipt_word_executes(runtime,tmp_path,winner):
+def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeypatch,winner):
     """Controlled common outcome support, actual original production and edit."""
     Body,Port,U,_=runtime
+    monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',128)
     class Exam(Body):
         renewal=True
         common_observation_formation=False
@@ -4813,6 +4814,7 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,winner)
             b.grant(U.P.CAP)
             b.enabled=i>=32+int(U.LEASE)
             t=b.issue(SOURCES[i%2],8)
+            port.world_cap(1 if i%3==0 else 3)
             b.dispatch(port,t)
             assert b.commit(port,t)
             for e in b.c.execute("SELECT detail FROM evidence WHERE reader=? AND status='observed'",(t,)):
