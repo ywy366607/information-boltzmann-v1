@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1225,8 +1225,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         _,src,pcls,direction,_,_=self._current_commit_ctx
                         samples=self._matched_receipt_formation(ticket,cut,cell,formation['applied'],
                             formation['obs'],(src,pcls,direction),meter,with_route=True)
-                        words=receipt_observation_words(receipt[1],routes,samples,
-                            birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE)
+                        whole,whole_meta=self._whole_receipt_support(samples,cut,meter,with_route=True)
+                        words=receipt_observation_words(receipt[1],routes,whole or samples,
+                            birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE,
+                            whole_outcomes=bool(whole))
+                        if whole_meta is not None:
+                            detail['whole_receipt_outcome']=whole_meta
                         if words:
                             detail.update(receipt_observation_joint=True,refund=receipt[1].refund,
                                           samples=[list(x) for x in samples])
@@ -1351,8 +1355,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     _,src,pcls,direction,_,_=self._current_commit_ctx
                     samples=self._matched_receipt_formation(t,cut,receipt_offer['cell'],applied,obs,
                                                             (src,pcls,direction),meter)
-                    menu=receipt_formation_words(settlement,samples,birth_fee=ALT_BIRTH_FEE,
-                                                 birth_right=RIGHT_PREFIX_STATE)
+                    whole,whole_meta=self._whole_receipt_support(samples,cut,meter)
+                    menu=receipt_formation_words(settlement,whole or samples,birth_fee=ALT_BIRTH_FEE,
+                                                 birth_right=RIGHT_PREFIX_STATE,
+                                                 whole_outcomes=bool(whole))
+                    if whole_meta is not None:
+                        detail['whole_receipt_outcome']=whole_meta
                     if menu:
                         # Bind exact material identity INSIDE the paid cut;
                         # the same proven retirement candidates serve all
@@ -4595,6 +4603,105 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                       and not (m['mode']=='gated' and ((int(m['eligible'])+1)%P.LAG!=0 or score<=0))
                       and not np.array_equal(theta,candidate))
             return ReceiptSettlement(int(refund),int(P.EDIT),bool(eligible))
+
+        def _closed_receipt_outcome(self,origin,horizon,closed,meter):
+            """Factual whole ordinary suffix between two settled receipt cuts.
+
+            Charge logical receipt/packet bindings, not an invented FLOP
+            measurement. Exclude overlapping reservations, external uses
+            and active goals: their complete endpoint quality contract is
+            not the ordinary byte-loss contract. No future grant is credited
+            as production revenue. Missing/partial support is not zero.
+            """
+            end=int(origin)+int(horizon)
+            if horizon<1 or end>closed:
+                return None
+            meter.spend(1+horizon,'whole_receipt_bind')
+            rows=self.c.execute(
+                """SELECT c.settle_version,t.id,t.request,t.reply
+                   FROM credit c JOIN ticket t ON t.id=c.ticket
+                   WHERE c.settle_version>=? AND c.settle_version<=?
+                   ORDER BY c.settle_version""",(origin,end)).fetchall()
+            if [int(r[0]) for r in rows]!=list(range(origin,end+1)):
+                return None
+            def boundary(ticket):
+                return self.c.execute(
+                    "SELECT MAX(seq) FROM ledger WHERE ticket=? AND kind IN ('refund','edit')",
+                    (ticket,)).fetchone()[0]
+            lo,hi=boundary(rows[0][1]),boundary(rows[-1][1])
+            if lo is None or hi is None or lo>=hi:
+                return None
+            meter.spend(2,'whole_receipt_seal')
+            for seq in (lo,hi):
+                if self.c.execute("""SELECT 1 FROM ledger a WHERE a.kind='reserve' AND a.seq<=?
+                         AND NOT EXISTS(SELECT 1 FROM ledger b WHERE b.ticket=a.ticket
+                                      AND b.kind='refund' AND b.seq<=?) LIMIT 1""",(seq,seq)).fetchone():
+                    return None
+            # The whole ordinary word must not silently omit the quality of
+            # a readout or the still open future of an active proposal.
+            if self.c.execute("SELECT 1 FROM obligation WHERE version>=? AND version<=? LIMIT 1",
+                              (origin,end)).fetchone():
+                return None
+            if self.c.execute("""SELECT 1 FROM future_receipt f JOIN ticket t ON t.id=f.seed
+                     WHERE t.settled_version BETWEEN ? AND ?
+                       OR EXISTS(SELECT 1 FROM json_each(f.detail,'$.tickets') x
+                           JOIN ticket u ON u.id=json_extract(x.value,'$[0]')
+                           WHERE u.settled_version BETWEEN ? AND ?) LIMIT 1""",
+                              (origin,end,origin,end)).fetchone():
+                return None
+            live=self.future()
+            if live is not None:
+                seeds={live['seed']}|{x[0] for x in live.get('tickets',())}
+                if any(r[1] in seeds for r in rows):
+                    return None
+            meter.spend(1,'whole_receipt_ledger')
+            cost,reserves,refunds,uses=self.c.execute(
+                """SELECT COALESCE(-SUM(CASE WHEN kind='grant' THEN 0 ELSE delta END),0),
+                          SUM(kind='reserve'),SUM(kind='refund'),SUM(kind='use')
+                   FROM ledger WHERE seq>? AND seq<=?""",(lo,hi)).fetchone()
+            if cost<0 or reserves!=horizon or refunds!=horizon or uses:
+                return None
+            word=[]
+            loss=Fraction(0)
+            for _,ticket,request,reply in rows[1:]:
+                q=json.loads(request)
+                data=bytes.fromhex(json.loads(reply)['data'])
+                facts=self.c.execute(
+                    "SELECT byte_val,loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet",
+                    (ticket,)).fetchall()
+                if not data or bytes(x[0] for x in facts)!=data:
+                    return None
+                word.append((q['source'],int(q['n']),data.hex()))
+                loss+=sum((Fraction(str(x[1])) for x in facts),Fraction(0))
+            return dict(workload=digest(word),cost=int(cost),loss=str(loss),
+                        ledger=[int(lo),int(hi)],horizon=horizon)
+
+        def _whole_receipt_support(self,samples,cut,meter,*,with_route=False):
+            # First establish support for the same real arms. Do not buy
+            # a more expensive projection if it cannot possibly compete.
+            groups={}
+            for row in samples:
+                route=row[0] if with_route else None
+                origin,e,b,*_=row[1:] if with_route else row
+                groups.setdefault((route,bool(e),bool(b)),set()).add(origin)
+            if len(groups)!=(8 if with_route else 4) or any(len(g)<2 for g in groups.values()):
+                return [],None
+            horizon=int(U.LEASE)
+            origins=list(dict.fromkeys(row[1] if with_route else row[0] for row in samples))
+            # Leave a conservative allowance for the existing menu solve.
+            # Unknown full-word evidence must never consume its last units.
+            allowance=40 if with_route else 24
+            if meter.remaining_active < len(origins)*(horizon+4)+allowance:
+                return [],None
+            outcomes={}
+            for origin in origins:
+                outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter)
+                if outcome is not None:
+                    outcomes[origin]=outcome
+            result,meta=matched_whole_receipt_samples(samples,outcomes,with_route=with_route)
+            if meta is not None:
+                meta['receipts']=[dict(origin=i,**outcomes[i]) for i in meta['origins']]
+            return result,meta
 
         def _matched_receipt_formation(self,t,cut,old_cell,applied,obs,new_cell,meter,*,with_route=False):
             """Closed joint history, indexed by actual current edit AND old organization birth.
