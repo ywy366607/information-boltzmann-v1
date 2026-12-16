@@ -950,6 +950,40 @@ def edit_policy_menu(src_pair, values, belief, safe_floor, edit_fee):
     return {'apply': apply, 'skip': skip}
 
 
+def common_route_fallback(stock, tail, routes):
+    """Cheapest currently funded equivalent single observation, not role rank."""
+    feasible = [(step.phase.debit, i, name, step) for i,(name,step) in enumerate(routes)
+                if stock.covers(step.pull(tail))]
+    return min(feasible, default=None)
+
+
+def overlap_refinement_tail(stock, tail, routes, quote, lower, best_single, *, paired_possible,
+                            compare_escrow=0):
+    """Buy an optional prefix binding without spending a known feasible route.
+
+    All single routes have the same declared observation effect. Without a
+    paired alternative the best possible saving must exceed the minimum
+    binding cost. With no funded fallback, allow a search that may open a
+    previously unreachable route. The lower bound is not an authorization
+    to spend the full quote: Material still meters the actual lookup.
+    """
+    if not 0 < lower <= quote or best_single < 0:
+        raise ValueError('invalid overlap refinement bound')
+    fallback = common_route_fallback(stock, tail, routes)
+    if fallback is None:
+        protected = tail
+    else:
+        debit, _, _, step = fallback
+        if not paired_possible and debit <= lower + best_single:
+            return None
+        protected = step.pull(tail)
+        if compare_escrow:
+            compare = Step('native_renewal', 0, Phase(compare_escrow, compare_escrow), 0, None)
+            protected = compare.pull(protected)
+    binding = Step('post_overlap_bind', 0, Phase(lower, lower), 0, None)
+    return protected if stock.covers(binding.pull(protected)) else None
+
+
 def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, proof_lower, escrow=8):
     """Reserve the certified observation while purchasing an unresolved domain.
 
@@ -4257,31 +4291,55 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             )
             best = common_prefix(rows, recipes, selected, starts, inert)
             label, n = best.program
-            # The latest published product can be invalid for an earlier
-            # edit even when its predecessor is still in its paid domain.
-            # Only buy the extra binding when a larger inert seed exists.
+            already_joint = int(self.c.execute(
+                "SELECT COUNT(*) FROM evidence WHERE status='observed' AND edit=? AND joint_partner IS NOT NULL", (v,),
+            ).fetchone()[0])
+            # The latest product may be invalid for an earlier edit. An
+            # older seed competes in the SAME continuation as the resident
+            # alternate state, not through an independent spend authority.
             if (self.overlap_checkpoint_leases and n < inert
                     and archive is not None
                     and self.c.execute("SELECT 1 FROM organization WHERE kind=? AND key<>? AND last>? AND last<=? AND last>=? LIMIT 1",
                         (checkpoint.KIND,checkpoint.KEY,n,inert,cut-U.LEASE)).fetchone()):
                 count = self.c.execute("SELECT COUNT(*) FROM organization WHERE kind=?", (checkpoint.KIND,)).fetchone()[0]
                 quote = inert + int(count)
-                def _emit_older(meter):
-                    return checkpoint.older_inert_seed(self,cut,inert,n,rows,U,meter)
-                ok_old, old, _, _ = self.material.produce_metered_irreversible(
-                    'post_overlap_bind', 'post-proof', 0, 0, self.active_rights(cut),
-                    int(self.state()[0]['wallet']), tail, quote, 1,
-                    self.charge, _emit_older, detail=dict(reader=t,edit=v,cut=cut,overlap=True))
-                if ok_old and old is not None:
-                    label,n='archive',old['front']
-                    starts[label,n]=old['S']
-                    archive = old
+                overlap_tail = tail
+                if self.renewal:
+                    current_work = sum(work[n:])
+                    current_right = RIGHT_PREFIX_STATE if label == 'archive' else 0
+                    single = Step('post-build', current_right, Phase(current_work,current_work),0,None)
+                    routes = [('single',single)]
+                    if resident_candidate is not None:
+                        rfront, _ = resident_candidate
+                        fee = ALT_MAINT_FEE + sum(work[rfront:])
+                        routes.append(('reuse',Step('post-build-org', RIGHT_PREFIX_STATE,
+                                                    Phase(fee,fee),RIGHT_PREFIX_STATE,None)))
+                    stock = Stock(self.active_rights(cut),int(self.state()[0]['wallet']))
+                    overlap_tail = overlap_refinement_tail(
+                        stock, tail, tuple(routes), quote, inert+1, sum(work[inert:]),
+                        paired_possible=bool(can_4mask and already_joint==0),
+                        compare_escrow=8 if resident_candidate is not None else 0)
+                    # The original resident reserve remains inviolable.
+                    if overlap_tail is not None and resident_candidate is not None:
+                        overlap_tail = Stock(overlap_tail.tools | proof_tail.tools,
+                                             max(overlap_tail.cash,proof_tail.cash))
+                        if not stock.covers(Step('post_overlap_bind',0,Phase(inert+1,inert+1),0,None).pull(overlap_tail)):
+                            overlap_tail = None
+                if overlap_tail is not None:
+                    def _emit_older(meter):
+                        return checkpoint.older_inert_seed(self,cut,inert,n,rows,U,meter)
+                    ok_old, old, _, _ = self.material.produce_metered_irreversible(
+                        'post_overlap_bind', 'post-proof', 0, 0, self.active_rights(cut),
+                        int(self.state()[0]['wallet']), overlap_tail, quote, 1,
+                        self.charge, _emit_older, detail=dict(reader=t,edit=v,cut=cut,overlap=True,
+                                                             protected=overlap_tail.cash))
+                    if ok_old and old is not None:
+                        label,n='archive',old['front']
+                        starts[label,n]=old['S']
+                        archive = old
             single_work = sum(work[n:])
             joint_fee = 3 * single_work
             rights_now = self.active_rights(cut)
-            already_joint = int(self.c.execute(
-                "SELECT COUNT(*) FROM evidence WHERE status='observed' AND edit=? AND joint_partner IS NOT NULL", (v,),
-            ).fetchone()[0])
             do_joint = False
             if can_4mask and already_joint == 0:
                 req_j = checkpoint.checkpoint_effect(
@@ -4318,11 +4376,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     routes.append(('joint', joint_step, 1))
                 chosen_route = self._choose_observation_route(
                     t, cut, tail, cell, tuple(routes), 'single')
-                if chosen_route in ('reuse', None) and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(reuse_step.pull(tail)):
-                    if consume_resident(rfront, resident):
-                        return
-                if chosen_route != 'joint' or joint_step is None or not Stock(
-                        self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint_step.pull(tail)):
+                remaining = Stock(self.active_rights(cut), int(self.state()[0]['wallet']))
+                joint_selected = chosen_route == 'joint' and joint_step is not None and remaining.covers(joint_step.pull(tail))
+                if not joint_selected:
+                    # Exact single effects are equal in the common menu.
+                    # If refinement was exhausted, use the real funded
+                    # fallback rather than losing an already paid route.
+                    fallback = common_route_fallback(remaining, tail,
+                                                    (('single',single_step),('reuse',reuse_step)))
+                    if fallback is not None and fallback[2]=='reuse':
+                        if consume_resident(rfront, resident):
+                            return
                     do_joint = False
                     shared_quote = None
                     build_fee = build_quote = admission_guard = single_work
