@@ -94,6 +94,7 @@ from .metered_material import (
     revalidate_region_under_new_value,
     rebind_terminal_edit_certificate,
     terminal_edit_proof_key,
+    terminal_edit_regeneration_key,
     terminal_edit_parent,
     transport_interface_belief,
 )
@@ -866,6 +867,25 @@ def bind_shared_policy_clashes(organizations):
                 witnesses[key] = list(clash)
                 parents[key] = ref
     return list(witnesses.values()), parents
+
+
+def compact_stale_policy_parents(retained, material_keys):
+    """Release duplicate stale material only; the caller excludes live rights."""
+    representatives, kept, released = {}, {}, []
+    for key, (o, receipt) in retained.items():
+        signature = material_keys.get(key)
+        if signature is None:
+            kept[key] = (o, receipt)
+            continue
+        if signature not in representatives:
+            representatives[signature] = (o, receipt)
+            kept[key] = (o, receipt)
+        else:
+            survivor, parent_receipt = representatives[signature]
+            released.append(dict(released=digest(o.content()), receipt=receipt,
+                                 regenerable_from=digest(survivor.content()),
+                                 parent_receipt=parent_receipt))
+    return kept, released
 
 
 def shared_policy_clash_payload(clashes, index):
@@ -3557,6 +3577,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 old_policies = {o.key: o for o in self.continuations('edit_policy')}
                 prior_cells = {}
                 proof_donors = {}
+                regeneration_keys = {}
                 if self.renewal:
                     # This is the same paid resident candidate read used
                     # by the proof donor index, not a second population scan.
@@ -3587,6 +3608,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 cell = tuple(v for _, v in sorted(guard))
                                 if cert.get('covered_cells', [list(cell)]) == [list(cell)]:
                                     prior_cells.setdefault(cell, donor)
+                                    # The paid candidate binding already reads
+                                    # this exact certificate. Keep its material
+                                    # identity for the partial-publication cut.
+                                    regeneration_keys[o.key] = terminal_edit_regeneration_key(cert)
                     prior_clashes, clash_parents = bind_shared_policy_clashes(clash_carriers)
                     # Candidate read is already paid above; the actual
                     # per-cell witness revalidation is still metered by discover.
@@ -3767,6 +3792,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     retained = {o.key: (o, receipt) for cell, (o, receipt) in prior_cells.items()
                                 if cell in unknown_ids
                                 and o.payload['cert']['evidence_version'] != ev_ver}
+                    retained, released_duplicates = compact_stale_policy_parents(retained, regeneration_keys)
+                    if released_duplicates:
+                        compile_detail['regenerable_release'] = released_duplicates
                     for item in compile_detail.get('renewal', []):
                         s0, pc0, ed0 = item['cell']
                         if (src_to_id[s0], pcls_to_id[pc0], dir_to_id[ed0]) in unknown_ids:
