@@ -1287,7 +1287,7 @@ def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_
     root,Body,Port,U,_=runtime
     P=U.P
     results={}
-    for arm in ('chain','cut_parent','automatic'):
+    for arm in ('chain','cut_parent','automatic','retain_root'):
         class Exam(Body):
             renewal=True
             common_receipt_choice=False
@@ -1333,6 +1333,9 @@ def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_
                 assert cm.raw(b,U)['receipt_seq']==old['receipt_seq']
                 # Explicit bootstrap of one actual producer/consumer
                 # interval, then the existing native paid choice.
+                if arm=='retain_root':
+                    decisions.append(dict(status='no_regeneration',info={}))
+                    continue
                 forecast='settled' if arm=='automatic' and i>1 else None
                 status,info=cm.regenerate(b,0,False,U,first_use=forecast)
                 assert status in ('done','skip')
@@ -1361,11 +1364,11 @@ def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_
         finally:
             b.close()
             port.c.close()
-    chain,cut,auto=(results[k] for k in ('chain','cut_parent','automatic'))
+    chain,cut,auto,retain=(results[k] for k in ('chain','cut_parent','automatic','retain_root'))
     assert len(chain['edges'])==6 and len(cut['edges'])==0
-    assert len(chain['products'])==len(cut['products'])==7
-    assert chain['fulfilled']==cut['fulfilled']==auto['fulfilled']==7
-    for a in (cut,auto):
+    assert len(chain['products'])==len(cut['products'])==7 and len(retain['products'])==1
+    assert chain['fulfilled']==cut['fulfilled']==auto['fulfilled']==retain['fulfilled']==7
+    for a in (cut,auto,retain):
         assert [x[:3] for x in a['factual']]==[x[:3] for x in chain['factual']]
         assert np.allclose([x[3] for x in a['factual']],[x[3] for x in chain['factual']],atol=1e-10,rtol=1e-10)
         for x,y in zip(a['replies'],chain['replies'],strict=True):
