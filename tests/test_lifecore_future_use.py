@@ -3541,6 +3541,26 @@ def test_common_material_native_ordinary_and_active_same_life(runtime,tmp_path,m
                 deliver(t)
                 f=b.future()
                 assert f is not None
+                # A live committed candidate carries the same public geometry
+                # as its signed execution. Check the independent literal law
+                # on every public branch, not just the realized one.
+                signed=f['program']
+                assert signed['action']==[f['early'],f['width'],f['edit']]
+                assert signed['cut']==f['cut']
+                if signed['funded']:
+                    wide=F(f['wide'],1000)
+                    expected={}
+                    for cap,mass in ((1,1-wide),(3,wide)):
+                        if mass:
+                            got=min(f['width'],8*cap)
+                            expected[got]=expected.get(got,F(0))+mass
+                    assert [(got,F(prob)) for got,prob,_ in signed['branches']]==list(expected.items())
+                    for got,_,goals in signed['branches']:
+                        for idx,late,guard in goals:
+                            goal,n,_=f['rows'][idx]
+                            missing=max(0,n-(got if f['early']==goal else 0))
+                            assert late==(missing if missing<=8 else None)
+                            assert (guard is None)==(late is None)
                 if f['stage']=='early':
                     deliver(b.issue(*f['request']))
                 if b.reveal_future(t,SOURCES[(i+1)%2],8)=='late':
@@ -3868,6 +3888,40 @@ def test_common_receipt_paid_word_projects_exact_ordinary_observations(runtime,t
         replay(bad)
         assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==1
         reconcile_v6(b,P)
+    finally:
+        b.close()
+        port.c.close()
+
+
+@pytest.mark.parametrize('corrupt', ['action','cut'])
+def test_common_material_signed_successor_fault_cannot_edit(runtime,tmp_path,corrupt):
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        def _sign_program(self,*args,**kwargs):
+            result=super()._sign_program(*args,**kwargs)
+            if corrupt=='action':
+                result['action'][2]=not result['action'][2]
+            else:
+                result['cut']+=1
+            return result
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'bytes.bin'
+        path.write_bytes(b'Common material and public continuation. '*300)
+        port.register(SOURCES[0],path)
+        t=b.issue(SOURCES[0],8)
+        b.open_future(t,[[SOURCES[0],8,1]],reuse='renewal')
+        b.dispatch(port,t)
+        theta=b.medium()[1].copy()
+        version=int(b.state()[0]['version'])
+        with pytest.raises(ValueError,match='future edit differs from signed successor'):
+            b.commit(port,t)
+        assert np.array_equal(b.medium()[1],theta)
+        assert int(b.state()[0]['version'])==version
+        assert b.c.execute('SELECT 1 FROM credit WHERE ticket=?',(t,)).fetchone() is None
+        assert b.future()['stage']=='proposal'
     finally:
         b.close()
         port.c.close()
