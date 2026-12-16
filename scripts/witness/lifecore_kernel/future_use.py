@@ -3353,12 +3353,18 @@ def solve_renewal_cut(*args, **kwargs):
         compiled = _native_scope(cut, meter, contract_terminal=folded and kwargs.get('contract_terminal',True))
         return _eval_scope_lattice(compiled, (), (), 0, F(1), 0, meter=meter, allow_fold=folded)
     joint_method_choice = kwargs.pop('joint_method_choice', False)
+    offer_sink=kwargs.pop('offer_sink',None)
     if not joint_method_choice:
-        return _solve_proposal_cut(*args, **kwargs)
+        plan=_solve_proposal_cut(*args, **kwargs)
+        if offer_sink is not None:
+            offer_sink.append(plan)
+        return plan
     # Each offer is a COMPLETE downstream plan on the same public
     # initial cut. Never grant the method a separate wallet or escrow.
     meter=kwargs['meter']
     incumbent=_solve_proposal_cut(*args, **kwargs)
+    if offer_sink is not None:
+        offer_sink.append(incumbent)
     method=incumbent['method']
     if not (method['cash_outlay'] or method['keep_org'] is not None or method['birth']):
         incumbent['method_competition']=dict(status='no_optional_method_offer',evaluated=1)
@@ -3388,6 +3394,8 @@ def solve_renewal_cut(*args, **kwargs):
         incumbent['method_competition']=dict(status='rival_lost_protected_dependency',evaluated=2)
         incumbent['work_by_op']=dict(meter.by_op)
         return incumbent
+    if offer_sink is not None:
+        offer_sink.append(rival)
     answer=select_whole_method_successor(incumbent,rival)
     answer['work_by_op']=dict(meter.by_op)
     return answer
