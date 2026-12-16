@@ -4042,3 +4042,89 @@ def test_common_material_joint_observation_formation_executes_winner(runtime,tmp
     finally:
         b.close()
         port.c.close()
+
+
+def test_common_material_joint_span_paid_masks_match_independent_cold(runtime,tmp_path):
+    """Real actual edits and four-mask states, optional paid span exploration.
+    The control requests joint observation; it never supplies a score/state.
+    """
+    from scripts.witness.lifecore_kernel.paid_program import ROWS,row_data,contract
+    Body,Port,U,A=runtime
+    P,T=U.P,A.T
+    class Exam(Body):
+        renewal=True
+        joint_span_exploration=True
+        common_observation_formation=False
+        def _alt_choice(self,*args,**kwargs):
+            return False
+        def _choose_joint(self,*args,**kwargs):
+            return True
+        def admit_edit(self,t,eligible):
+            return True
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='retain')
+        en,zh=tmp_path/'en.bin',tmp_path/'zh.bin'
+        en.write_bytes(b'An observed world must preserve a common generation path. '*500)
+        zh.write_bytes(('共同关系与真实干预。'*500).encode())
+        for src,path in zip(SOURCES,(en,zh)):
+            port.register(src,path)
+        witnessed=None
+        for i in range(60):
+            b.grant(P.CAP)
+            t=b.issue(SOURCES[i%2],8 if i<15 else 16)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            for e in b.c.execute("SELECT * FROM evidence WHERE reader=? AND status='observed'",(t,)):
+                d=json.loads(e['detail']).get('joint',{}).get('span_projection')
+                if d is not None:
+                    witnessed=(e,d)
+                    break
+            if witnessed:
+                break
+        assert witnessed is not None
+        e,d=witnessed
+        t=e['reader']
+        cut=int(e['cut'])
+        q,rep,frozen=b.c.execute(
+            'SELECT ticket.request,ticket.reply,frozen.theta FROM ticket JOIN frozen ON frozen.ticket=ticket.id WHERE ticket.id=?',(t,)).fetchone()
+        q=json.loads(q)
+        data=bytes.fromhex(json.loads(rep)['data'])
+        frozen=np.array(json.loads(frozen))
+        history=[row_data(x) for x in b.c.execute(ROWS+'ticket.settled_version<=? ORDER BY ticket.rowid',(cut,))]
+        def change(v):
+            bef,aft=b.c.execute('SELECT theta_before,theta_after FROM credit WHERE settle_version=?',(v,)).fetchone()
+            return np.array(json.loads(aft))-np.array(json.loads(bef))
+        v,vp=int(e['edit']),int(e['joint_partner'])
+        dv,dp=change(v),change(vp)
+        factual=[r[0] for r in b.c.execute('SELECT loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet',(t,))]
+        curves=[]
+        for mask in ((v,),(vp,),(v,vp)):
+            def shifted(th,issued):
+                for ev,delta in ((v,dv),(vp,dp)):
+                    if ev in mask and issued>=ev:
+                        th=th-delta
+                return th
+            ths=[shifted(np.array(json.loads(r['frozen']['theta'])),T.issued(r)) for r in history]
+            state,_=contract(A,'factored',history,ths,np.zeros(U.SHAPE))
+            th=shifted(frozen,int(q['version']))
+            curve=[]
+            prev=q['prev']
+            for byte,loss in zip(data,factual,strict=True):
+                rq=dict(q,prev=prev)
+                curve.append(float(T.loss(T.logit(state,rq),byte))-loss)
+                state,_=contract(A,'factored',[dict(request=rq,reply=dict(data=bytes([byte]).hex()))],[th],state)
+                prev=byte
+            curves.append(curve)
+        assert d['edit']==v and d['partner']==vp and d['span']==len(data)
+        assert [x['span'] for x in d['prefixes']]==sorted({1,len(data),*range(8,len(data)+1,8)})
+        for x in d['prefixes']:
+            a,c,ac=[sum(y[:x['span']]) for y in curves]
+            assert np.allclose([x['d1'],x['d2'],x['d12'],x['gamma'],x['g_hat1'],x['g_hat2']],
+                               [a,c,ac,ac-a-c,(a+ac-c)/2,(c+ac-a)/2],atol=3e-10,rtol=1e-8)
+        assert d['fee']==(1+6*len(data)+ub.WORK_UNITS_PER_CASH-1)//ub.WORK_UNITS_PER_CASH
+        assert b.c.execute("SELECT 1 FROM lease WHERE json_extract(detail,'$.step')='joint_packet_projection' AND json_extract(detail,'$.reader')=?",(t,)).fetchone()
+        reconcile_v6(b,P)
+    finally:
+        b.close()
+        port.c.close()
