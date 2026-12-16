@@ -1909,6 +1909,55 @@ def matched_whole_receipt_samples(samples, outcomes, *, with_route=False, minimu
     return [],None
 
 
+def matched_successor_words(candidates, observations, *, price=F(1,256), minimum=2):
+    """Common closed-word comparison for ANY coexisting optional producers.
+
+    candidates: name -> exact conservative current cash quote.
+    observations: (name, origin, identical-workload outcome, actual current fee).
+    Equal workload and independent origins are required for every candidate.
+    A quote is a resource bound, not a forecast of realized fee. The
+    historical fee replaces it in modeled utility, without lending the
+    difference to another pre-settlement producer.
+    """
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+    if not candidates or price<=0:
+        return (),None
+    groups={}
+    seen={}
+    for name,origin,o,fee in observations:
+        if name not in candidates or not 0<=fee<=candidates[name] or int(o['cost'])<0:
+            continue
+        key=(name,o['workload'],str(o['loss']),int(o['cost']),int(fee))
+        if origin in seen:
+            if seen[origin]!=key:
+                raise ValueError('conflicting closed successor origin')
+            continue
+        seen[origin]=key
+        groups.setdefault(o['workload'],{}).setdefault(name,[]).append((origin,o,fee))
+    for workload,arms in groups.items():
+        if set(arms)!=set(candidates) or any(len(v)<minimum for v in arms.values()):
+            continue
+        count=min(map(len,arms.values()))
+        reference=max(F(o['loss']) for rows in arms.values() for _,o,_ in rows[:count])
+        words=[]
+        for name,quote in candidates.items():
+            rows=arms[name][:count]
+            value=sum(((reference-F(o['loss']))/price-fee for _,o,fee in rows),F(0))/count
+            steps=(Step('optional_word',0,Phase(quote,quote),0,None),) if quote else ()
+            costs={}
+            for _,o,_ in rows:
+                n=int(o['cost'])
+                costs[n]=costs.get(n,0)+1
+            replies=tuple((F(n,count),(NativeAction('closed_tail',
+                (Step('closed_tail',0,Phase(c,c),0,None),) if c else ()),))
+                for c,n in sorted(costs.items()))
+            words.append(NativeAction(name,steps,value+quote,replies))
+        return tuple(words),dict(workload=workload,per_arm=count,
+            origins={name:[origin for origin,_,_ in rows[:count]] for name,rows in arms.items()})
+    return (),None
+
+
 @dataclass(frozen=True)
 class NativeCut:
     menu: tuple
