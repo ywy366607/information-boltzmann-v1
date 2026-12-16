@@ -3677,6 +3677,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         or signed['cut'] != f['cut']):
                     raise ValueError('future edit differs from signed successor')
                 self._future_admission = (t, bool(signed['action'][2]))
+                receipt=getattr(self,'_receipt_settlement',None)
+                if receipt is not None and receipt[0]==t:
+                    # Active plan already owns its material word, future
+                    # contact branches and edit. Bind that same final edit
+                    # to the common actual settlement authority.
+                    self._settlement_choice=dict(ticket=t,cut=int(q['version']),
+                        edit=bool(signed['action'][2]),refund=receipt[1].refund,
+                        protected_cash=int(f['reserve']),action=list(signed['action']),
+                        program_need=int(signed['need']),active=True)
+                    signed['receipt_settlement']=dict(refund=receipt[1].refund,
+                        editable=receipt[1].editable,edit=bool(signed['action'][2]))
             else:
                 if (f['stage'] not in ('early', 'late') or
                         [q['source'], q['n']] != f['request']):
@@ -4563,7 +4574,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                      JOIN evidence f ON f.edit=c.settle_version
                    WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
                      AND e.edit_dir=? AND e.reader_source=? AND e.edit_applied=? AND e.obs_index=?
-                     AND e.cut+?<=? AND c.reason IN ('edit','postgate')
+                     AND e.cut+?<=? AND c.settle_version=e.cut+1 AND c.reason IN ('edit','postgate')
                      AND f.status='observed' AND f.edit_source=? AND f.edit_prev_cls=? AND f.edit_dir=?
                      AND f.obs_index=1 AND f.cut>e.cut AND f.cut<=e.cut+?
                      AND ((c.reason='edit' AND f.edit_applied=1) OR
@@ -4594,9 +4605,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     """SELECT coalesce(sum(l.fee),0) FROM lease l
                        WHERE l.kind IN ('post-proof','post-build','cond-maint','cond-birth')
                          AND json_extract(l.detail,'$.edit')=?
-                         AND EXISTS(SELECT 1 FROM evidence x WHERE x.reader=json_extract(l.detail,'$.reader')
-                            AND x.status='observed' AND x.edit=? AND x.cut>? AND x.cut<=?)""",
-                    (old,old,front,front+U.LEASE)).fetchone()[0]
+                         AND EXISTS(SELECT 1 FROM ticket x WHERE x.id=json_extract(l.detail,'$.reader')
+                            AND x.settled_version IS NOT NULL
+                            AND CAST(json_extract(x.request,'$.version') AS INTEGER)>?
+                            AND CAST(json_extract(x.request,'$.version') AS INTEGER)<=?)""",
+                    (old,front,front+U.LEASE)).fetchone()[0]
                 out.append((int(origin),reason=='edit',born,str(gain),int(costs)))
             return out
 
@@ -5281,20 +5294,27 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
         def admit_edit(self, t, eligible):
             """Strict call-time `evidence_version` check: stale certificates are REJECTED and audited!"""
-            if self._future_admission is not None:
-                if self._future_admission[0] != t:
-                    raise ValueError('admission belongs to a different ticket')
-                return self._future_admission[1]
             chosen=getattr(self,'_settlement_choice',None)
             if chosen is not None:
                 receipt=getattr(self,'_receipt_settlement',None)
                 if (chosen['ticket']!=t or receipt is None or receipt[0]!=t
-                        or int(self.state()[0]['version'])!=chosen['cut']):
-                    raise ValueError('ordinary edit differs from signed receipt cut')
+                        or int(self.state()[0]['version'])!=chosen['cut']
+                        or chosen['refund']!=receipt[1].refund
+                        or (self._future_admission is not None and
+                            self._future_admission!=(t,chosen['edit']))):
+                    raise ValueError('edit differs from signed receipt cut')
                 stock=Stock(self.active_rights(chosen['cut']),int(self.state()[0]['wallet']))
-                if not receipt[1].admits(stock,Stock(0,chosen['protected_cash']),chosen['edit']):
-                    raise ValueError('signed ordinary edit lost protected resources')
+                # A mandatory active budget fallback may have less than
+                # the optional duty tail. It has no edit authority. Any
+                # selected edit or ordinary joint word must preserve tail.
+                if (chosen['edit'] or not chosen.get('active')) and not receipt[1].admits(
+                        stock,Stock(0,chosen['protected_cash']),chosen['edit']):
+                    raise ValueError('signed edit lost protected resources')
                 return chosen['edit']
+            if self._future_admission is not None:
+                if self._future_admission[0] != t:
+                    raise ValueError('admission belongs to a different ticket')
+                return self._future_admission[1]
             arm, _ = self.config()
             if arm in ('base', 'fixed_8b'):
                 return True
