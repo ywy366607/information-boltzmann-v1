@@ -3215,6 +3215,44 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     final_slots=self.material.room_at_cut(after,managed,PHYS_MAX_CONTINUATIONS)
                     completion_credit=final_slots-material_slots
 
+            def selected_population(plan):
+                # Derive the actual effect from the winning word while Material
+                # is still read-only. Emission consumes this same object.
+                retiring, products = list(fixed_retiring), []
+                cap_cut=None
+                use_edges=[]
+                if material_slots is not None:
+                    method=plan['method']
+                    method_slot=int(method['keep_org'] is not None or bool(method['birth'] and method['new_payload'] is not None))
+                    formed=int(plan['form_choice']!='skip')
+                    needed=len(plan['kept_orgs'])+method_slot+max(0,formed-completion_credit)
+                    cap_cut=dict(coexisting=material_slots,terminal=material_slots+completion_credit,
+                        method=method_slot,kept=len(plan['kept_orgs']),formed=formed)
+                    use_edges=capacity_edges[:max(0,needed-material_slots)]
+                    if needed>material_slots+len(use_edges):
+                        raise ValueError('active plan exceeded paid material slots')
+                    retiring.extend(edge['key'] for edge in use_edges)
+                # Retire only the existing solver's selected products before
+                # settling the new population, in the same transaction.
+                released_orgs = list(plan['released_orgs'])
+                for o in released_orgs:
+                    retiring.append(o.key)
+    
+                # Settle method witness rule charges directly from certified plan.
+                m_res = plan['method']
+                m_rent = int(bool(m_res['rent'] and active_method_org is not None))
+                m_birth = int(bool(m_res['birth'] and m_res['new_payload'] is not None))
+                if m_birth:
+                    method = Organization(
+                        'continuation', 'future:renewal_method', RENEWAL_MODEL,
+                        {'role': {'eq': 'renewal_method'}}, 0, P.SAFE, m_res['new_payload'], f['seed'], f['cut'],
+                    )
+                    products.append(method)
+                elif m_res['keep_org'] is None:
+                    retiring.append('future:renewal_method')
+                word=self.material.word('continuation',retiring,products)
+                return word,m_rent,m_birth,cap_cut,use_edges
+
             def _run_solver(meter):
                 with self.material.projecting():
                     offers=[]
@@ -3237,10 +3275,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         material_completion_credit=completion_credit,
                         offer_sink=offers,
                     )
-                    return self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
+                    chosen=self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
                                                         material_slots,completion_credit,menu=menu)
+                    return chosen,selected_population(chosen)
 
-            ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
+            ok_plan, solved, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
                 kept_pin = settle_fallback_population(cases, p0_reserve)
                 best = p0
@@ -3275,6 +3314,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self._sign_program(f, best, origin='P0', refine=dict(status='exhausted', fee=int(plan_cost)))
                 return
 
+            plan,population_effect=solved
             w_post = int(self.state()[0]['wallet'])
             if int(plan['plan_need']) > w_post:
                 kept_pin = settle_fallback_population(cases, p0_reserve)
@@ -3312,44 +3352,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self._sign_program(f, best, origin='P0', refine=dict(status='p1_rejected_after_fee', fee=int(plan_cost)))
                 return
 
-            # Emit the selected population effect, not a sequence of
-            # independent retirement and method-birth decisions.
-            retiring, products = list(fixed_retiring), []
-            if material_slots is not None:
-                method=plan['method']
-                method_slot=int(method['keep_org'] is not None or bool(method['birth'] and method['new_payload'] is not None))
-                formed=int(plan['form_choice']!='skip')
-                needed=len(plan['kept_orgs'])+method_slot+max(0,formed-completion_credit)
-                f['capacity_cut']=dict(coexisting=material_slots,terminal=material_slots+completion_credit,
-                    method=method_slot,kept=len(plan['kept_orgs']),formed=formed)
-                use_edges=capacity_edges[:max(0,needed-material_slots)]
-                if needed>material_slots+len(use_edges):
-                    raise ValueError('active plan exceeded paid material slots')
-                retiring.extend(edge['key'] for edge in use_edges)
+            # Consume the EXACT effect derived within the paid projection.
+            word,m_rent,m_birth,cap_cut,use_edges=population_effect
+            if cap_cut is not None:
+                f['capacity_cut']=cap_cut
                 f['capacity_regeneration_releases']=use_edges
-            # Retire only the existing solver's selected products before
-            # settling the new population, in the same transaction.
-            kept_orgs = list(plan['kept_orgs'])
-            released_orgs = list(plan['released_orgs'])
-            for o in released_orgs:
-                retiring.append(o.key)
-                f['released'].append(o.origin)
-
-            # Settle method witness rule charges directly from certified plan.
-            m_res = plan['method']
-            m_rent = int(bool(m_res['rent'] and active_method_org is not None))
-            m_birth = int(bool(m_res['birth'] and m_res['new_payload'] is not None))
-            if m_rent + m_birth:
-                self.charge('future-rule', m_rent + m_birth, dict(ticket=f['seed'], rent=m_rent, birth=m_birth))
-            if m_birth:
-                method = Organization(
-                    'continuation', 'future:renewal_method', RENEWAL_MODEL,
-                    {'role': {'eq': 'renewal_method'}}, 0, P.SAFE, m_res['new_payload'], f['seed'], f['cut'],
-                )
-                products.append(method)
-            elif m_res['keep_org'] is None:
-                retiring.append('future:renewal_method')
-            word=self.material.word('continuation',retiring,products)
+            kept_orgs=list(plan['kept_orgs'])
+            m_res=plan['method']
+            f['released'].extend(o.origin for o in plan['released_orgs'])
+            if m_rent+m_birth:
+                self.charge('future-rule',m_rent+m_birth,
+                            dict(ticket=f['seed'],rent=m_rent,birth=m_birth))
             capacity=PHYS_MAX_CONTINUATIONS if material_slots is not None else None
             if not self.material.apply_word('continuation',word,capacity):
                 raise ValueError('selected generation outside certified material population')
