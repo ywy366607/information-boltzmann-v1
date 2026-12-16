@@ -3188,7 +3188,64 @@ def solve_renewal_cut(*args, **kwargs):
         folded = kwargs.get('allow_fold', True)
         compiled = _native_scope(cut, meter, contract_terminal=folded and kwargs.get('contract_terminal',True))
         return _eval_scope_lattice(compiled, (), (), 0, F(1), 0, meter=meter, allow_fold=folded)
-    return _solve_proposal_cut(*args, **kwargs)
+    joint_method_choice = kwargs.pop('joint_method_choice', False)
+    if not joint_method_choice:
+        return _solve_proposal_cut(*args, **kwargs)
+    # Each offer is a COMPLETE downstream plan on the same public
+    # initial cut. Never grant the method a separate wallet or escrow.
+    meter=kwargs['meter']
+    incumbent=_solve_proposal_cut(*args, **kwargs)
+    method=incumbent['method']
+    if not (method['cash_outlay'] or method['keep_org'] is not None or method['birth']):
+        incumbent['method_competition']=dict(status='no_optional_method',evaluated=1)
+        return incumbent
+    if not meter.remaining_active:
+        incumbent['method_competition']=dict(status='budget_unresolved',evaluated=1)
+        return incumbent
+    try:
+        meter.spend(1,'whole_method_rival')
+        rival=_solve_proposal_cut(*args, **dict(kwargs,coverage_method_disabled=True))
+    except BudgetExhausted:
+        incumbent['method_competition']=dict(status='budget_unresolved',evaluated=1)
+        incumbent['work_by_op']=dict(meter.by_op)
+        return incumbent
+    answer=select_whole_method_successor(incumbent,rival)
+    answer['work_by_op']=dict(meter.by_op)
+    return answer
+
+
+def select_whole_method_successor(method_plan,direct_plan):
+    """Compare complete downstream plans, not independently ranked roles.
+
+    Both totals are in the existing active residual cash units relative
+    to the same P0; the current method debit is not in that residual.
+    Future method savings have no joint lower witness here. Keep their
+    modeled optimistic allowance separate from the conservative ranking.
+    These are surrogate intervals, not bounds on realized world utility.
+    """
+    def interval(plan):
+        method=plan['method']
+        debit=F(method['cash_outlay'])
+        lo=F(plan['total_value'])-debit
+        bounds=plan.get('value_bounds') or (None,None)
+        hi=(max(F(bounds[1]),F(plan['total_value']))
+            +max(F(0),F(method.get('res_value',0)))) if bounds[1] is not None else None
+        return lo,hi
+    ml,mu=interval(method_plan)
+    dl,du=interval(direct_plan)
+    choose_direct=dl>=ml
+    selected=direct_plan if choose_direct else method_plan
+    separated=(dl>mu if choose_direct and mu is not None else
+               ml>du if not choose_direct and du is not None else False)
+    selected=dict(selected)
+    selected['method_competition']=dict(
+        status='separated_model_bounds' if separated else 'conservative_overlap',
+        evaluated=2, selected='direct' if choose_direct else 'method',
+        method_lower=str(ml), method_optimistic=None if mu is None else str(mu),
+        direct_lower=str(dl), direct_upper=None if du is None else str(du),
+        method_action=method_plan['method']['action'],
+        method_need=int(method_plan['plan_need']),direct_need=int(direct_plan['plan_need']))
+    return selected
 
 
 def _solve_proposal_cut(
@@ -3204,6 +3261,7 @@ def _solve_proposal_cut(
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
     allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
     native_public_menu=False, material_slot_limit=None, material_completion_credit=0,
+    coverage_method_disabled=False,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -3250,7 +3308,7 @@ def _solve_proposal_cut(
             direct_exposure = True
     # This is a local generation alternative. Do not disable other
     # residual, dormant-survival, or recertification consumers of use_method.
-    use_coverage_method = use_method and not direct_exposure
+    use_coverage_method = use_method and not direct_exposure and not coverage_method_disabled
 
     # Forecast next public menu (0.065 hazard on demand & wide capacity) for future visit values.
     pred_rows, pred_wide = transport_public_step(prior_model, goals, wide_permille, rows)
