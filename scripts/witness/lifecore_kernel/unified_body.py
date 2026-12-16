@@ -940,9 +940,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 WORK_UNITS_PER_CASH, self.charge, choose, detail=detail)
             return result if ok else None
 
-        def _choose_joint(self, ticket, cut, tail, cell, single, joint):
-            if not self.renewal:
-                return True
+        def _choose_observation_route(self, ticket, cut, tail, cell, routes, fallback):
+            """One actual stock menu over bound single and paired routes."""
             def propose(meter, detail):
                 # Only previous, settled, paired observations in the same cell.
                 # A correction is useful here only if it changes an edit decision.
@@ -951,9 +950,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 meter.spend(len(rows), 'native_paired')
                 dist, count = settled_edit_distribution(
                     [(r[2], r[-2], r[-1]) for r in rows], cell[:3], cell[3])
-                detail.update(support=count, single=single.phase.debit, joint=joint.phase.debit)
+                detail.update(support=count,
+                              routes={name: step.phase.debit for name, step, _ in routes})
                 if not count:
-                    return ()  # preserve the original first probe without a fabricated return
+                    # Equal single-mask effects can be compared exactly
+                    # without pretending to know the utility of a new mark.
+                    singles = tuple(NativeAction(name, (step,)) for name, step, idx in routes if idx == 0)
+                    return singles if len(singles) > 1 else ()
                 # Same empirical outcomes on both sides; only the visible mark differs.
                 def replies(index):
                     groups = {}
@@ -964,9 +967,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return tuple((w, (NativeAction('skip'), NativeAction('apply',
                                   (Step('edit', 0, Phase(P.EDIT, P.EDIT), 0, None),),
                                   g / w / Fraction('1/256')))) for w, g in groups.values())
-                return (NativeAction('single', (single,), replies=replies(0)),
-                        NativeAction('joint', (joint,), replies=replies(1)))
-            choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback='joint')
+                return tuple(NativeAction(name, (step,), replies=replies(idx))
+                             for name, step, idx in routes)
+            choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback=fallback)
+            return choice
+
+        def _choose_joint(self, ticket, cut, tail, cell, single, joint):
+            if not self.renewal:
+                return True
+            choice = self._choose_observation_route(ticket, cut, tail, cell,
+                                                    (('single', single, 0), ('joint', joint, 1)),
+                                                    'joint')
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
         def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0):
@@ -3851,88 +3862,102 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             else:
                                 candidates.append((('org', front, org_obj), support))
 
+            # A certified resident route is an actual alternative, not
+            # a second estimate of the archive's cost.
+            resident_candidate = None
+
+            def consume_resident(front, o):
+                inc_work = sum(work[front:])
+                wallet_now = int(self.state()[0]['wallet'])
+
+                def _emit_maint(meter: ComputeMeter):
+                    meter.spend(ALT_MAINT_FEE, 'alt_state_maint')
+                    return True
+
+                ok_maint, _, _, _ = self.material.produce_metered_irreversible(
+                    'continue_alt_state', 'cond-maint', RIGHT_PREFIX_STATE, RIGHT_PREFIX_STATE,
+                    self.active_rights(cut), wallet_now, tail,
+                    ALT_MAINT_FEE, 1,
+                    lambda k, f, d: self.charge(k, f, d), _emit_maint,
+                    detail=dict(reader=t, edit=v, front=front, cut=cut),
+                )
+                if ok_maint:
+                    rules, b1_rules = self.certified_rules()
+
+                    def _emit_suffix_replay(meter: ComputeMeter):
+                        s_alt = P.read(bytes.fromhex(o.payload['S_alt']), U.SHAPE)
+                        th_suffix = [
+                            np.array(json.loads(x['frozen']['theta'])) - (signed_vec if T.issued(x) >= v else 0.0)
+                            for x in rows[front:cut]
+                        ]
+                        if carrier == 'dense':
+                            for r_row in rows[front:cut]:
+                                meter.spend(1 + 2 * len(T.data(r_row)), 'cf_dense_row')
+                            s_out, _ = contract(A, carrier, rows[front:cut], th_suffix, s_alt)
+                        else:
+                            j_dum = np.zeros((P.H, 0, P.D, P.D))
+                            s_out = s_alt
+                            for r_row, th_r in zip(rows[front:cut], th_suffix, strict=True):
+                                rq = r_row['request']
+                                op_r, _, _ = relational_compile_packet_for_q(
+                                    rq['source'], rq['prev'], T.data(r_row), th_r, (), rules, P, b1_rules,
+                                    meter=meter, per_row_units=1, per_byte_units=2,
+                                )
+                                s_out, _, _ = relational_apply_q(s_out, j_dum, op_r)
+                        new_hex = P.array(s_out).hex()
+                        updated = Organization(
+                            'continuation', o.key, UNIFIED_BODY_MODEL,
+                            {'role': {'eq': 'alt_state'}, 'word_prefix': {'eq': prefix_digest(rows[:cut])}},
+                            0, ALT_MAINT_FEE,
+                            dict(
+                                role='alt_state', makes=RIGHT_PREFIX_STATE, edit=v, applied=is_applied,
+                                front=cut, inert=int(o.payload['inert']), guards=o.payload['guards'],
+                                recipes_meta=o.payload['recipes_meta'], S_alt=new_hex, S_digest=digest(new_hex),
+                                hits=o.payload.get('hits', 0) + 1,
+                                consumes=[dict(role='alt_state', key=o.key, digest=digest(o.content()))],
+                            ),
+                            t, cut,
+                        )
+                        self.material.publish(updated)
+                        return s_out
+
+                    ok_build, s_alt, _, _ = self.material.produce_metered_irreversible(
+                        'post_build_org', 'post-build', RIGHT_PREFIX_STATE, RIGHT_PREFIX_STATE,
+                        self.active_rights(cut), int(self.state()[0]['wallet']), tail,
+                        inc_work, 1,
+                        lambda k, f, d: self.charge(k, f, d), _emit_suffix_replay,
+                        detail=dict(reader=t, edit=v, start=front, route='org', applied=is_applied),
+                    )
+                    if ok_build and s_alt is not None:
+                        loss_alt = float(T.loss(T.logit(s_alt, q), data[0]))
+                        loss_fact = float(P.loss(p, data[0]))
+                        gain = (loss_alt - loss_fact) if is_applied else (loss_fact - loss_alt)
+                        val_sc = float(np.clip(gain / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
+                        self.c.execute(
+                            'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
+                            'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
+                            'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+                            (t, v, is_applied, cut, obs_index, 'org', 'observed', gain, gain, None, None, val_sc,
+                             edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
+                             P.pack(dict(cut=cut, front=front, fee=ALT_MAINT_FEE + inc_work, tail=tail.cash,
+                                         duty_mode=duty_info['mode'], applied=is_applied))),
+                        )
+                        self._compile_policies_entry(t, cut, belief_b, tail)
+                        return True
+                return False
+
             if candidates:
                 verdict_org = first_common(support, lambda u, w, _op: u - w, candidates)
-                if verdict_org.accepted and self._alt_choice(t, cut, tail, proof, v, is_applied,
-                                                            obs_index, org_obj, inc_work):
-                    _, front, o = verdict_org.program
+                if verdict_org.accepted:
+                    front, o = verdict_org.program[1:]
                     inc_work = sum(work[front:])
-                    wallet_now = int(self.state()[0]['wallet'])
-
-                    def _emit_maint(meter: ComputeMeter):
-                        meter.spend(ALT_MAINT_FEE, 'alt_state_maint')
-                        return True
-
-                    ok_maint, _, _, _ = self.material.produce_metered_irreversible(
-                        'continue_alt_state', 'cond-maint', RIGHT_PREFIX_STATE, RIGHT_PREFIX_STATE,
-                        self.active_rights(cut), wallet_now, tail,
-                        ALT_MAINT_FEE, 1,
-                        lambda k, f, d: self.charge(k, f, d), _emit_maint,
-                        detail=dict(reader=t, edit=v, front=front, cut=cut),
-                    )
-                    if ok_maint:
-                        rules, b1_rules = self.certified_rules()
-
-                        def _emit_suffix_replay(meter: ComputeMeter):
-                            s_alt = P.read(bytes.fromhex(o.payload['S_alt']), U.SHAPE)
-                            th_suffix = [
-                                np.array(json.loads(x['frozen']['theta'])) - (signed_vec if T.issued(x) >= v else 0.0)
-                                for x in rows[front:cut]
-                            ]
-                            if carrier == 'dense':
-                                for r_row in rows[front:cut]:
-                                    meter.spend(1 + 2 * len(T.data(r_row)), 'cf_dense_row')
-                                s_out, _ = contract(A, carrier, rows[front:cut], th_suffix, s_alt)
-                            else:
-                                j_dum = np.zeros((P.H, 0, P.D, P.D))
-                                s_out = s_alt
-                                for r_row, th_r in zip(rows[front:cut], th_suffix, strict=True):
-                                    rq = r_row['request']
-                                    op_r, _, _ = relational_compile_packet_for_q(
-                                        rq['source'], rq['prev'], T.data(r_row), th_r, (), rules, P, b1_rules,
-                                        meter=meter, per_row_units=1, per_byte_units=2,
-                                    )
-                                    s_out, _, _ = relational_apply_q(s_out, j_dum, op_r)
-                            new_hex = P.array(s_out).hex()
-                            updated = Organization(
-                                'continuation', o.key, UNIFIED_BODY_MODEL,
-                                {'role': {'eq': 'alt_state'}, 'word_prefix': {'eq': prefix_digest(rows[:cut])}},
-                                0, ALT_MAINT_FEE,
-                                dict(
-                                    role='alt_state', makes=RIGHT_PREFIX_STATE, edit=v, applied=is_applied,
-                                    front=cut, inert=int(o.payload['inert']), guards=o.payload['guards'],
-                                    recipes_meta=o.payload['recipes_meta'], S_alt=new_hex, S_digest=digest(new_hex),
-                                    hits=o.payload.get('hits', 0) + 1,
-                                    consumes=[dict(role='alt_state', key=o.key, digest=digest(o.content()))],
-                                ),
-                                t, cut,
-                            )
-                            self.material.publish(updated)
-                            return s_out
-
-                        ok_build, s_alt, _, _ = self.material.produce_metered_irreversible(
-                            'post_build_org', 'post-build', RIGHT_PREFIX_STATE, RIGHT_PREFIX_STATE,
-                            self.active_rights(cut), int(self.state()[0]['wallet']), tail,
-                            inc_work, 1,
-                            lambda k, f, d: self.charge(k, f, d), _emit_suffix_replay,
-                            detail=dict(reader=t, edit=v, start=front, route='org', applied=is_applied),
-                        )
-                        if ok_build and s_alt is not None:
-                            loss_alt = float(T.loss(T.logit(s_alt, q), data[0]))
-                            loss_fact = float(P.loss(p, data[0]))
-                            gain = (loss_alt - loss_fact) if is_applied else (loss_fact - loss_alt)
-                            val_sc = float(np.clip(gain / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
-                            self.c.execute(
-                                'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
-                                'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
-                                'belief_permille,detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                                (t, v, is_applied, cut, obs_index, 'org', 'observed', gain, gain, None, None, val_sc,
-                                 edit_src, edit_pcls, edit_dir, reader_src, reader_pcls, belief_b,
-                                 P.pack(dict(cut=cut, front=front, fee=ALT_MAINT_FEE + inc_work, tail=tail.cash,
-                                             duty_mode=duty_info['mode'], applied=is_applied))),
-                            )
-                            self._compile_policies_entry(t, cut, belief_b, tail)
+                    if self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index, o, inc_work):
+                        if consume_resident(front, o):
                             return
+                    elif self.renewal:
+                        # No work was done on this alternative. Preserve its
+                        # identity through the paid domain proof below.
+                        resident_candidate = (front, o)
 
             # 2. Metered cold/archive domain proof + step-by-step replay (`{(1,0)}` or 4-mask Shapley)
             wallet_now = int(self.state()[0]['wallet'])
@@ -4043,10 +4068,28 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 common_work = sum(work[n:n+common])
                 shared_quote = len(ids) + common_work + len(set(ids.values()))*(single_work-common_work)
             build_quote, admission_guard = checkpoint.build_cash(single_work, do_joint, shared_quote)
-            if do_joint and not self._choose_joint(
-                    t, cut, tail, (edit_src, edit_pcls, edit_dir, reader_src),
-                    Step('post-build', use_arch_right, Phase(single_work, single_work), 0, None),
-                    Step('post-build', use_arch_right, Phase(req_j.cash, build_quote), 0, None)):
+            single_step = Step('post-build', use_arch_right, Phase(single_work, single_work), 0, None)
+            joint_step = (Step('post-build', use_arch_right, Phase(req_j.cash, build_quote), 0, None)
+                          if do_joint else None)
+            cell = (edit_src, edit_pcls, edit_dir, reader_src)
+            if resident_candidate is not None:
+                rfront, resident = resident_candidate
+                fee = ALT_MAINT_FEE + sum(work[rfront:])
+                reuse_step = Step('post-build-org', RIGHT_PREFIX_STATE, Phase(fee, fee), RIGHT_PREFIX_STATE, None)
+                routes = [('single', single_step, 0), ('reuse', reuse_step, 0)]
+                if joint_step is not None:
+                    routes.append(('joint', joint_step, 1))
+                chosen_route = self._choose_observation_route(
+                    t, cut, tail, cell, tuple(routes), 'single')
+                if chosen_route == 'reuse' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(reuse_step.pull(tail)):
+                    if consume_resident(rfront, resident):
+                        return
+                if chosen_route != 'joint' or joint_step is None or not Stock(
+                        self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint_step.pull(tail)):
+                    do_joint = False
+                    shared_quote = None
+                    build_fee = build_quote = admission_guard = single_work
+            elif do_joint and not self._choose_joint(t, cut, tail, cell, single_step, joint_step):
                 do_joint = False
                 shared_quote = None
                 build_fee = build_quote = admission_guard = single_work
