@@ -844,6 +844,17 @@ def net_edit_policy_gain(attributed_gain, edit_fee):
     return Fraction(attributed_gain) - Fraction(edit_fee, 256)
 
 
+def edit_policy_menu(src_pair, values, belief, safe_floor, edit_fee):
+    """A conditional terminal certificate; values are already in net units."""
+    weights = (Fraction(belief, BELIEF_SCALE), Fraction(BELIEF_SCALE-belief, BELIEF_SCALE))
+    apply, skip = [], []
+    for src, weight, value in zip(src_pair, weights, values, strict=True):
+        if weight:
+            apply.append([src, weight, value, safe_floor+edit_fee, edit_fee, None])
+            skip.append([src, weight, Fraction(0), safe_floor, 0, None])
+    return {'apply': apply, 'skip': skip}
+
+
 def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, proof_lower, escrow=8):
     """Reserve the certified observation while purchasing an unresolved domain.
 
@@ -3497,15 +3508,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
                 def _menu_factory(r0_val: Fraction, r1_val: Fraction):
                     def _menu_at(bv: int):
-                        w0 = Fraction(bv, BELIEF_SCALE)
-                        w1 = Fraction(BELIEF_SCALE - bv, BELIEF_SCALE)
-                        app_e, skp_e = [], []
-                        for rs, w, rw in ((src_pair[0], w0, r0_val), (src_pair[1], w1, r1_val)):
-                            if w == 0:
-                                continue
-                            app_e.append([rs, w, rw, P.SAFE + P.EDIT, P.EDIT, None])
-                            skp_e.append([rs, w, Fraction(0), P.SAFE, 0, None])
-                        return {'apply': app_e, 'skip': skp_e}
+                        return edit_policy_menu(src_pair, (r0_val, r1_val), bv, P.SAFE, P.EDIT)
                     return _menu_at
 
                 for s in src_pair:
@@ -3574,7 +3577,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 # independent withdraw/retain menu or wallet
                                 # snapshot for a mutually exclusive future cell.
                                 net = Fraction(belief_b, BELIEF_SCALE)*r_0 + Fraction(BELIEF_SCALE-belief_b, BELIEF_SCALE)*r_1
-                                policy_detail.update(action='retain' if credible and cert['action']=='skip' else 'withdraw',
+                                action = ('retain' if credible and cert['action']=='skip'
+                                          else 'withdraw' if net >= 0 else 'unknown')
+                                policy_detail.update(action=action,
                                                      values={'withdraw': str(256*net), 'retain': '0'},
                                                      net_certificate=True)
                                 compile_detail.setdefault('renewal', []).append(policy_detail)
