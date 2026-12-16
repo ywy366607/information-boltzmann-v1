@@ -848,6 +848,38 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
+def complete_policy_units(refuted, admitted, unknown, belief, floor, ev_ver, meter,
+                          prior_clashes, fresh, *, partial=False, allow_partial=False):
+    """Retain already paid exact cells if wider guard production exhausts.
+
+    A singleton is its own fully certified guard. The caller has paid its
+    product binding before admitting it into refuted. Unfinished cells never
+    acquire a policy, and no partially generated broad guard is published.
+    """
+    def singletons():
+        return [(tuple(enumerate(c)), c, refuted[c]['cert']) for c in sorted(refuted)]
+
+    if partial:
+        return singletons(), [], True
+    try:
+        guards, clashes = discover_metered_with_clash_hotstart_v6(
+            set(refuted), admitted, unknown, meter=meter, prior_clashes=prior_clashes)
+        units = []
+        for guard, rep in guards:
+            ok, cert, _, covered = intersect_guard_certificates(
+                guard, refuted, admitted, unknown, belief, floor, ev_ver,
+                meter=meter, _fresh_cells=fresh)
+            if ok and cert is not None:
+                units.append((guard, rep, cert))
+            else:
+                units.extend((tuple(enumerate(c)), c, refuted[c]['cert']) for c in covered)
+        return units, clashes, False
+    except BudgetExhausted:
+        if not allow_partial or not refuted:
+            raise
+        return singletons(), [], True
+
+
 def net_edit_policy_gain(attributed_gain, edit_fee):
     """The existing native edit exchange rate, expressed in certificate units.
 
@@ -3440,7 +3472,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             consumes_refs = []
             if prior_clashes:
                 for o in self.continuations('edit_policy'):
-                    consumes_refs.append(dict(role='edit_policy', key=o.key, digest=digest(o.content())))
+                    if not self.renewal or o.payload.get('rejected_clashes'):
+                        consumes_refs.append(dict(role='edit_policy', key=o.key, digest=digest(o.content())))
             # Old counterexamples are data for a fresh proof, never live policy rights.
             uses_rights = 0
 
@@ -3491,6 +3524,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # menu inputs, not observations or statistical identities.
                 # No proof from another evidence version or transaction enters.
                 proof_products = {}
+                proof_refs = {}
                 old_policies = {o.key: o for o in self.continuations('edit_policy')}
                 prior_cells = {}
                 if self.renewal:
@@ -3524,139 +3558,144 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         return edit_policy_menu(src_pair, (r0_val, r1_val), bv, P.SAFE, P.EDIT)
                     return _menu_at
 
-                for s in src_pair:
-                    for pc in PREV_CLASSES:
-                        for ed in EDIT_DIRS:
-                            cid = (src_to_id[s], pcls_to_id[pc], dir_to_id[ed])
-                            by_r = stats.get((s, pc, ed), {})
-                            c0, m0 = by_r.get(src_pair[0], (0, 0.0))
-                            c1, m1 = by_r.get(src_pair[1], (0, 0.0))
-                            n_ed = cell_d_edits.get((s, pc, ed), 0)
-                            if (need_s0 and c0 == 0) or (need_s1 and c1 == 0) or n_ed < 2 or (c0 + c1 < 3):
-                                unknown_ids.add(cid)
-                                continue
-                            policy_detail = None
-                            if self.renewal:
-                                means, counts, n_ed, policy_detail = bind_policy_cell(meter, s, pc, ed)
-                                c0, c1 = (counts[src] for src in src_pair)
-                                if ((need_s0 and not c0) or (need_s1 and not c1)
-                                        or n_ed < 2 or c0 + c1 < 3):
+                partial = False
+                try:
+                    for s in src_pair:
+                        for pc in PREV_CLASSES:
+                            for ed in EDIT_DIRS:
+                                cid = (src_to_id[s], pcls_to_id[pc], dir_to_id[ed])
+                                by_r = stats.get((s, pc, ed), {})
+                                c0, m0 = by_r.get(src_pair[0], (0, 0.0))
+                                c1, m1 = by_r.get(src_pair[1], (0, 0.0))
+                                n_ed = cell_d_edits.get((s, pc, ed), 0)
+                                if (need_s0 and c0 == 0) or (need_s1 and c1 == 0) or n_ed < 2 or (c0 + c1 < 3):
                                     unknown_ids.add(cid)
-                                    policy_detail.update(action='unknown', values={}, unsupported=True)
-                                    compile_detail.setdefault('renewal', []).append(policy_detail)
                                     continue
-                                m0, m1 = (means[src] for src in src_pair)
-                                r_0 = net_edit_policy_gain(m0, P.EDIT)
-                                r_1 = net_edit_policy_gain(m1, P.EDIT)
-                            else:
-                                r_0 = Fraction(int(round(m0 * QUANT_SCALE)), QUANT_SCALE)
-                                r_1 = Fraction(int(round(m1 * QUANT_SCALE)), QUANT_SCALE)
-                            ctx_tag = f'edit_pol:{s}:{pc}:{ed}'
-                            extra_anchor = (c0 >= 1 and c1 >= 1)
-                            # Source alphabet, belief, safe floor, edit fee,
-                            # action order and evidence version are invariant
-                            # for this emitter. The remaining full menu inputs
-                            # are the two exact rational values and anchor rule.
-                            proof_key = (r_0, r_1, extra_anchor)
-                            if proof_key in proof_products:
-                                meter.spend(1, 'plan_menu_eval')
-                                m_fn, proof = proof_products[proof_key]
-                                cert = None if proof is None else dict(proof, context_tag=ctx_tag)
-                            else:
-                                m_fn = _menu_factory(r_0, r_1)
-                                cert = None
-                                if cid in prior_cells:
-                                    old_o, receipt = prior_cells[cid]
-                                    cert = rebind_terminal_edit_certificate(
-                                        old_o.payload['cert'], m_fn, belief_b, P.SAFE,
-                                        ev_ver, ctx_tag, meter, extra_anchor=extra_anchor)
-                                    if cert is not None:
-                                        ref = dict(role='edit_policy', key=old_o.key,
-                                                   digest=digest(old_o.content()))
-                                        if ref not in consumes_refs:
-                                            consumes_refs.append(ref)
-                                        compile_detail.setdefault('proof_reuse', []).append(
-                                            dict(cell=list(cid), receipt=receipt, **ref))
-                                if cert is None:
-                                    cert = certify_public_tree_metered(
-                                        m_fn, ('apply', 'skip'), belief_b, P.SAFE,
-                                        ev_ver, ctx_tag, meter=meter, extra_anchor=extra_anchor,
-                                        required_action='skip',
-                                    )
-                                proof_products[proof_key] = (m_fn, cert)
-                            credible = cert is not None and ((belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi']))
-                            if policy_detail is not None:
-                                # One value law, one certificate. No second
-                                # independent withdraw/retain menu or wallet
-                                # snapshot for a mutually exclusive future cell.
-                                net = Fraction(belief_b, BELIEF_SCALE)*r_0 + Fraction(BELIEF_SCALE-belief_b, BELIEF_SCALE)*r_1
-                                action = ('retain' if credible and cert['action']=='skip'
-                                          else 'withdraw' if net >= 0 else 'unknown')
-                                policy_detail.update(action=action,
-                                                     values={'withdraw': str(256*net), 'retain': '0'},
-                                                     net_certificate=True)
-                                compile_detail.setdefault('renewal', []).append(policy_detail)
-                            if credible and cert['action'] == 'skip':
-                                refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=float(m0), m1=float(m1))
-                                fresh_cells[cid] = (cert, m_fn, P.SAFE, str(ev_ver))
-                            else:
-                                admitted_ids.add(cid)
-
-                guards, clashes_used = discover_metered_with_clash_hotstart_v6(
-                    set(refuted_certs.keys()), admitted_ids, unknown_ids,
-                    meter=meter, prior_clashes=prior_clashes,
-                )
-
+                                policy_detail = None
+                                if self.renewal:
+                                    means, counts, n_ed, policy_detail = bind_policy_cell(meter, s, pc, ed)
+                                    c0, c1 = (counts[src] for src in src_pair)
+                                    if ((need_s0 and not c0) or (need_s1 and not c1)
+                                            or n_ed < 2 or c0 + c1 < 3):
+                                        unknown_ids.add(cid)
+                                        policy_detail.update(action='unknown', values={}, unsupported=True)
+                                        compile_detail.setdefault('renewal', []).append(policy_detail)
+                                        continue
+                                    m0, m1 = (means[src] for src in src_pair)
+                                    r_0 = net_edit_policy_gain(m0, P.EDIT)
+                                    r_1 = net_edit_policy_gain(m1, P.EDIT)
+                                else:
+                                    r_0 = Fraction(int(round(m0 * QUANT_SCALE)), QUANT_SCALE)
+                                    r_1 = Fraction(int(round(m1 * QUANT_SCALE)), QUANT_SCALE)
+                                ctx_tag = f'edit_pol:{s}:{pc}:{ed}'
+                                extra_anchor = (c0 >= 1 and c1 >= 1)
+                                # Source alphabet, belief, safe floor, edit fee,
+                                # action order and evidence version are invariant
+                                # for this emitter. The remaining full menu inputs
+                                # are the two exact rational values and anchor rule.
+                                proof_key = (r_0, r_1, extra_anchor)
+                                if proof_key in proof_products:
+                                    meter.spend(1, 'plan_menu_eval')
+                                    m_fn, proof, inherited = proof_products[proof_key]
+                                    cert = None if proof is None else dict(proof, context_tag=ctx_tag)
+                                    if inherited is not None:
+                                        proof_refs[cid] = inherited
+                                else:
+                                    m_fn = _menu_factory(r_0, r_1)
+                                    cert = None
+                                    if cid in prior_cells:
+                                        old_o, receipt = prior_cells[cid]
+                                        cert = rebind_terminal_edit_certificate(
+                                            old_o.payload['cert'], m_fn, belief_b, P.SAFE,
+                                            ev_ver, ctx_tag, meter, extra_anchor=extra_anchor)
+                                        if cert is not None:
+                                            ref = dict(role='edit_policy', key=old_o.key,
+                                                       digest=digest(old_o.content()))
+                                            proof_refs[cid] = ref
+                                            compile_detail.setdefault('proof_reuse', []).append(
+                                                dict(cell=list(cid), receipt=receipt, **ref))
+                                    if cert is None:
+                                        cert = certify_public_tree_metered(
+                                            m_fn, ('apply', 'skip'), belief_b, P.SAFE,
+                                            ev_ver, ctx_tag, meter=meter, extra_anchor=extra_anchor,
+                                            required_action='skip',
+                                        )
+                                    proof_products[proof_key] = (m_fn, cert, proof_refs.get(cid))
+                                credible = cert is not None and ((belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi']))
+                                if policy_detail is not None:
+                                    # One value law, one certificate. No second
+                                    # independent withdraw/retain menu or wallet
+                                    # snapshot for a mutually exclusive future cell.
+                                    net = Fraction(belief_b, BELIEF_SCALE)*r_0 + Fraction(BELIEF_SCALE-belief_b, BELIEF_SCALE)*r_1
+                                    action = ('retain' if credible and cert['action']=='skip'
+                                              else 'withdraw' if net >= 0 else 'unknown')
+                                    policy_detail.update(action=action,
+                                                         values={'withdraw': str(256*net), 'retain': '0'},
+                                                         net_certificate=True)
+                                    compile_detail.setdefault('renewal', []).append(policy_detail)
+                                if credible and cert['action'] == 'skip':
+                                    if self.renewal:
+                                        # Pay the exact singleton binding now, so
+                                        # this completed product survives a later
+                                        # failed attempt at broader condensation.
+                                        meter.spend(1, 'policy_singleton_product')
+                                    refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=float(m0), m1=float(m1))
+                                    fresh_cells[cid] = (cert, m_fn, P.SAFE, str(ev_ver))
+                                else:
+                                    admitted_ids.add(cid)
+                except BudgetExhausted:
+                    if not self.renewal or not refuted_certs:
+                        raise
+                    partial = True
+                    # Every not-yet-certified cell remains unknown.
+                    unknown_ids.update(
+                        (i,j,k) for i in range(2) for j in range(3) for k in range(2)
+                        if (i,j,k) not in refuted_certs and (i,j,k) not in admitted_ids)
+                publish_units, clashes_used, partial = complete_policy_units(
+                    refuted_certs, admitted_ids, unknown_ids, belief_b, P.SAFE, ev_ver,
+                    meter, prior_clashes, fresh_cells, partial=partial, allow_partial=self.renewal)
+                if self.renewal:
+                    compile_detail.update(partial=partial, unknown_cells=[list(c) for c in sorted(unknown_ids)])
                 products = []
-                for guard, rep_cid in guards:
-                    # LC14 multi-cell guard common-interval intersection!
-                    ok_common, common_cert, _reason, covered = intersect_guard_certificates(
-                        guard, refuted_certs, admitted_ids, unknown_ids, belief_b, P.SAFE, ev_ver, meter=meter,
-                        _fresh_cells=fresh_cells,
+                for g_item, cell_id, cert_to_use in publish_units:
+                    g_list = [[int(idx), int(val)] for idx, val in g_item]
+                    g_tag = '_'.join(f'{idx}={val}' for idx, val in g_item)
+                    cert_for_merge = dict(cert_to_use, context_tag=f'guard:{g_tag}')
+                    for old_o in old_policies.values():
+                        old_c = old_o.payload.get('cert')
+                        if old_c is not None and old_c.get('context_tag') == cert_for_merge['context_tag']:
+                            cert_for_merge, _ = merge_value_safe_region(cert_for_merge, old_c)
+
+                    dom = {'role': {'eq': 'edit_policy'}}
+                    for idx, val in g_item:
+                        if idx == 0:
+                            dom['source'] = {'eq': id_to_src[val]}
+                        elif idx == 1:
+                            dom['prev_cls'] = {'eq': id_to_pcls[val]}
+                        elif idx == 2:
+                            dom['edit_dir'] = {'eq': id_to_dir[val]}
+                    dom.setdefault('source', {'in': list(src_pair)})
+                    dom.setdefault('prev_cls', {'in': list(PREV_CLASSES)})
+                    dom.setdefault('edit_dir', {'in': list(EDIT_DIRS)})
+                    dom['belief'] = {'interval': [int(cert_for_merge['lo']), int(cert_for_merge['hi'])]}
+                    dependencies = [] if partial else list(consumes_refs)
+                    for cell in cert_for_merge.get('covered_cells', [list(cell_id)]):
+                        ref = proof_refs.get(tuple(cell))
+                        if ref is not None and ref not in dependencies:
+                            dependencies.append(ref)
+                    org = Organization(
+                        'continuation',
+                        f'policy:{g_tag}:{cert_for_merge["lo"]}:{cert_for_merge["hi"]}',
+                        UNIFIED_BODY_MODEL, dom, 0, int(cert_for_merge['need']),
+                        dict(
+                            role='edit_policy', makes=RIGHT_POLICY_SCOPE,
+                            action=cert_for_merge['action'], guard=g_list,
+                            cert=cert_for_merge, rejected_clashes=clashes_used,
+                            cut=cut, consumes=dependencies,
+                        ),
+                        t, cut,
                     )
-                    if ok_common and common_cert is not None:
-                        publish_units = [(guard, rep_cid, common_cert)]
-                    else:
-                        # Split into per-cell full guards so no covered cell claims an invalid merged interval!
-                        publish_units = [
-                            (tuple((idx, c_cell[idx]) for idx in range(3)), c_cell, refuted_certs[c_cell]['cert'])
-                            for c_cell in covered
-                        ]
-
-                    for g_item, cell_id, cert_to_use in publish_units:
-                        g_list = [[int(idx), int(val)] for idx, val in g_item]
-                        g_tag = '_'.join(f'{idx}={val}' for idx, val in g_item)
-                        cert_for_merge = dict(cert_to_use, context_tag=f'guard:{g_tag}')
-                        for old_o in old_policies.values():
-                            old_c = old_o.payload.get('cert')
-                            if old_c is not None and old_c.get('context_tag') == cert_for_merge['context_tag']:
-                                cert_for_merge, _ = merge_value_safe_region(cert_for_merge, old_c)
-
-                        dom = {'role': {'eq': 'edit_policy'}}
-                        for idx, val in g_item:
-                            if idx == 0:
-                                dom['source'] = {'eq': id_to_src[val]}
-                            elif idx == 1:
-                                dom['prev_cls'] = {'eq': id_to_pcls[val]}
-                            elif idx == 2:
-                                dom['edit_dir'] = {'eq': id_to_dir[val]}
-                        dom.setdefault('source', {'in': list(src_pair)})
-                        dom.setdefault('prev_cls', {'in': list(PREV_CLASSES)})
-                        dom.setdefault('edit_dir', {'in': list(EDIT_DIRS)})
-                        dom['belief'] = {'interval': [int(cert_for_merge['lo']), int(cert_for_merge['hi'])]}
-                        org = Organization(
-                            'continuation',
-                            f'policy:{g_tag}:{cert_for_merge["lo"]}:{cert_for_merge["hi"]}',
-                            UNIFIED_BODY_MODEL, dom, 0, int(cert_for_merge['need']),
-                            dict(
-                                role='edit_policy', makes=RIGHT_POLICY_SCOPE,
-                                action=cert_for_merge['action'], guard=g_list,
-                                cert=cert_for_merge, rejected_clashes=clashes_used,
-                                cut=cut, consumes=consumes_refs,
-                            ),
-                            t, cut,
-                        )
-                        products.append(org)
+                    products.append(org)
                 if self.renewal:
                     compile_detail.update(retired=[digest(o.content()) for o in old_policies.values()],
                                           published=[digest(o.content()) for o in products])
