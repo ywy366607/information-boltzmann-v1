@@ -1428,7 +1428,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         retirement_box.extend(edges)
                     receipt_offer['selected']=dict(ticket=t,cut=cut,edit=edit,birth=birth,
                         refund=settlement.refund,material=receipt_offer.get('material') if birth else None,
-                        protected_cash=tail.cash,action=action,
+                        protected_cash=tail.cash,protected_tools=tail.tools,action=action,
                         retiring=[e['key'] for e in edges] if birth else [])
                     return birth
                 return False
@@ -5250,7 +5250,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 else:
                     want_birth=self._alt_choice(t,cut,tail,proof,v,is_applied,obs_index,
                         candidate_factory=make_candidate,resident_suffix=resident_suffix,
-                        retirement_box=retirement_box,receipt_offer=receipt_offer)
+                        retirement_box=retirement_box,
+                        **({'receipt_offer':receipt_offer} if receipt_offer is not None else {}))
                     receipt_choice=receipt_offer.get('selected') if receipt_offer is not None else None
             birth_tail=tail
             if receipt_choice is not None:
@@ -5315,7 +5316,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # the optional duty tail. It has no edit authority. Any
                 # selected edit or ordinary joint word must preserve tail.
                 if (chosen['edit'] or not chosen.get('active')) and not receipt[1].admits(
-                        stock,Stock(0,chosen['protected_cash']),chosen['edit']):
+                        stock,Stock(chosen.get('protected_tools',0),chosen['protected_cash']),chosen['edit']):
                     raise ValueError('signed edit lost protected resources')
                 return chosen['edit']
             if self._future_admission is not None:
