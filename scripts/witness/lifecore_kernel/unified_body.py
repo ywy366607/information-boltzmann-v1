@@ -5390,6 +5390,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             self._compile_policies_entry(t, cut, belief_b, tail)
 
         def _compile_policies_entry(self, t: str, cut: int, belief_b: int, tail: Stock):
+            receipt=getattr(self,'_receipt_settlement',None)
+            chosen=getattr(self,'_settlement_choice',None)
+            if receipt is not None and receipt[0]==t and self.common_receipt_optional_tail:
+                # A selected receipt can no longer be displaced by optional
+                # policy publication. If its edit is not yet selected,
+                # keep the legal funded apply alternative available.
+                edit=chosen['edit'] if chosen is not None else receipt[1].editable
+                debit=receipt[1].cash_debit(edit)
+                base=Stock(chosen.get('protected_tools',0),chosen['protected_cash']) if chosen is not None else tail
+                tail=tail.both_tests(Step('receipt_edit',0,Phase(debit,debit),0,None).pull(base))
             self._update_edit_policies_metered(t, cut, belief_b, tail)
 
         def admit_edit(self, t, eligible):
