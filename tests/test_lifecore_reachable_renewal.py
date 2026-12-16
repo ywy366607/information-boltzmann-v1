@@ -242,3 +242,75 @@ def test_domain_proof_quote_is_exact_mask_binding_cost():
             assert domain_proof_quote(iter(issues), iter(edits), share_rows=True) == shared
             assert domain_proof_quote(iter(issues), iter(edits), share_rows=False) == cold
             assert shared <= cold
+
+
+@pytest.mark.parametrize("quota", [0, 1, 2, 4, 8, 16, 32, 64])
+def test_paid_singleton_survives_optional_guard_condensation(quota):
+    from itertools import product
+    from scripts.witness.lifecore_kernel.unified_body import complete_policy_units, edit_policy_menu
+    from scripts.witness.lifecore_kernel.metered_material import certify_public_tree_metered
+    from scripts.witness.lifecore_kernel.generative_closure import solve_public_menu
+    from scripts.witness.lifecore_kernel.strict_budget_partition import BudgetExhausted
+    universe = set(product(range(2),range(3),range(2)))
+    cells = {(0,1,0), (0,1,1)}
+    admitted = {(1,1,0)}
+    unknown = universe - cells - admitted
+    refuted, fresh = {}, {}
+    # Bind every completed product before buying wider guard discovery.
+    initial = ComputeMeter(100)
+    for c in sorted(cells):
+        menu = lambda b: edit_policy_menu(('en','zh'), (F(-1,8),F(-1,8)), b, 20, 4)
+        cert = certify_public_tree_metered(menu, ('apply','skip'), 500,20,'ev:5:5',str(c),initial)
+        initial.spend(1,'policy_singleton_product')
+        refuted[c] = dict(cert=cert,menu_fn=menu)
+        fresh[c] = (cert,menu,20,'ev:5:5')
+    m = ComputeMeter(quota)
+    units, clashes, partial = complete_policy_units(
+        refuted, admitted, unknown, 500,20,'ev:5:5',m, [],fresh,allow_partial=True)
+    covered = set()
+    for guard, rep, cert in units:
+        domain = {c for c in universe if all(c[i]==v for i,v in guard)}
+        assert domain <= cells
+        covered |= domain
+        assert cert['evidence_version']=='ev:5:5'
+        for c in domain:
+            for b in range(cert['lo'],cert['hi']+1):
+                assert solve_public_menu(refuted[c]['menu_fn'](b),('apply','skip'))[0][0]=='skip'
+        if partial:
+            assert len(guard)==3 and domain=={rep}
+    assert covered==cells
+    assert m.spent<=quota
+    if quota==0:
+        assert partial and not clashes
+        with pytest.raises(BudgetExhausted):
+            complete_policy_units(refuted,admitted,unknown,500,20,'ev:5:5',
+                                  ComputeMeter(0),[],fresh)
+    partial_units, clashes, partial = complete_policy_units(
+        refuted,admitted,unknown,500,20,'ev:5:5',ComputeMeter(0),[],fresh,partial=True,allow_partial=True)
+    assert partial and not clashes
+    assert {rep for _,rep,_ in partial_units}==cells
+
+
+def test_recovered_partial_product_can_catalyze_next_certificate_without_reusing_stale_authority():
+    from scripts.witness.lifecore_kernel.unified_body import complete_policy_units, edit_policy_menu
+    from scripts.witness.lifecore_kernel.metered_material import (
+        certify_public_tree_metered, rebind_terminal_edit_certificate,
+    )
+    cell=(0,1,0)
+    menu=lambda b: edit_policy_menu(('en','zh'),(F(-1,8),F(-1,8)),b,20,4)
+    m=ComputeMeter(100)
+    cert=certify_public_tree_metered(menu,('apply','skip'),500,20,'ev:5:5','old',m)
+    m.spend(1,'policy_singleton_product')
+    units,_,partial=complete_policy_units({cell:dict(cert=cert,menu_fn=menu)},set(),set(),
+                                          500,20,'ev:5:5',ComputeMeter(0),[],{},partial=True,allow_partial=True)
+    assert partial
+    parent=units[0][2]
+    cold, inherited=ComputeMeter(100),ComputeMeter(100)
+    expected=certify_public_tree_metered(menu,('apply','skip'),500,20,'ev:6:6','new',cold)
+    product=rebind_terminal_edit_certificate(parent,menu,500,20,'ev:6:6','new',inherited,extra_anchor=True)
+    assert product==expected
+    assert product['evidence_version']!=parent['evidence_version']
+    assert 0<inherited.spent<cold.spent
+    changed=lambda b: edit_policy_menu(('en','zh'),(F(1,8),F(1,8)),b,20,4)
+    assert rebind_terminal_edit_certificate(parent,changed,500,20,'ev:6:6','new',
+                                            ComputeMeter(100),extra_anchor=True) is None
