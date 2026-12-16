@@ -157,6 +157,24 @@ class Material:
             'SELECT key FROM organization WHERE kind=?', (kind,))}
         return max(capacity, len(live)) - len(live - set(managed))
 
+    def successor_room(self, kind, managed, completing, capacity):
+        """Coexisting and terminal capacity for the same production.
+
+        A mandatory in-flight object is not a second durable product.
+        Its slot becomes available only at its actual completion, not
+        during the method's execution. Do not grandfather a temporary
+        obligation's overflow into permanent population growth.
+        """
+        live = {r[0] for r in self.c.execute(
+            'SELECT key FROM organization WHERE kind=?', (kind,))}
+        managed, completing = set(managed), set(completing)
+        if capacity < 0 or managed & completing or not completing <= live:
+            raise ValueError('invalid material successor cut')
+        after = live - completing
+        current_room = max(capacity, len(live)) - len(live - managed)
+        final_room = max(capacity, len(after)) - len(after - managed)
+        return current_room, final_room
+
     def replacement_fits(self, kind, retiring, products, capacity):
         """One physical slot contract for all optional producers.
 
