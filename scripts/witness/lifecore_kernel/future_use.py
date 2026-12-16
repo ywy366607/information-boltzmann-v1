@@ -816,6 +816,19 @@ def _choice_first_gain(ch):
     return ch[1]
 
 
+def _choice_with_continuation(ch, continuation):
+    """Common one-edge Bellman contraction; continuation supplies a state value."""
+    if ch[0] == 'verify_branches':
+        _, _src, base_g, branches = ch
+        return base_g + sum(
+            (px * max(im + sum((prob * continuation(post)
+                               for prob, post in posts_x if prob > 0), F(0))
+                      for im, posts_x in opts_x)
+             for px, opts_x in branches), F(0))
+    _, gain, posts = ch
+    return gain + sum((prob * continuation(post) for prob, post in posts if prob > 0), F(0))
+
+
 def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress,
                   state_meta=None, ub_params=None):
     """One recurrence for live and compiled scopes, in increasing visit depth."""
@@ -886,26 +899,8 @@ def _visit_layers(options, rents, subsets, horizon, p, meter, *, compress,
             for h in range(horizon - 1):
                 best = None
                 for ch in options[s]:
-                    if ch[0] == 'verify_branches':
-                        _, _src, base_g, branches = ch
-                        val = base_g + sum(
-                            (px * max(
-                                im + sum(
-                                    (prob * max((prev[u][h] for u in subsets[post]), default=F(0))
-                                     for prob, post in posts_x if prob > 0),
-                                    F(0),
-                                )
-                                for im, posts_x in opts_x
-                            ) for px, opts_x in branches),
-                            F(0),
-                        )
-                    else:
-                        _, gain, posts = ch
-                        val = gain + sum(
-                            (prob * max((prev[u][h] for u in subsets[post]), default=F(0))
-                             for prob, post in posts if prob > 0),
-                            F(0),
-                        )
+                    val = _choice_with_continuation(
+                        ch, lambda post: max((prev[u][h] for u in subsets[post]), default=F(0)))
                     if best is None or val > best:
                         best = val
                 prefix.append(max(F(0), p * best - rents[s] + miss * prefix[-1]))
@@ -2190,10 +2185,29 @@ def _eval_scope_lattice(
     if 'native_options' in compiled:
         opts = compiled['native_options']
         h = compiled['depth']
-        layers = _visit_layers(opts, dict.fromkeys(opts, 0), {i: (i,) for i in opts},
-                               h, F(1), meter, compress=True)
-        top = _advance_visit(layers, h, [])
-        values = {name: top[i][-1] - shift for i, shift, name in compiled['roots']}
+        if allow_fold:
+            # Exact projection of the SAME visit recurrence for a finite
+            # native reply tree: p=1, rent=0, singleton subsets. Children
+            # were compiled before parents and h is at least every path
+            # depth. No waiting or recurrent transition can contribute.
+            # The compiler's potential retains mandatory negative suffixes.
+            top = {}
+            for i, choices in opts.items():
+                meter.spend(1, 'visit_native_fold')
+                def child(post):
+                    if post not in top:
+                        raise ValueError('native reply tree is not topologically ordered')
+                    return top[post]
+                top[i] = max(F(0), max(_choice_with_continuation(ch, child)
+                                       for ch in choices))
+            values = {name: top[i] - shift for i, shift, name in compiled['roots']}
+        else:
+            # Keep the original full layered calculation as an exact
+            # independent reduction control; do not change the live menu.
+            layers = _visit_layers(opts, dict.fromkeys(opts, 0), {i: (i,) for i in opts},
+                                   h, F(1), meter, compress=True)
+            top = _advance_visit(layers, h, [])
+            values = {name: top[i][-1] - shift for i, shift, name in compiled['roots']}
         return dict(values=values, action=max(values, key=values.get, default=None))
     if compiled.get('empty') or eff_h <= 0 or max_visits <= 0 or not compiled.get('roots'):
         empty_exact = dict(value=F(0), best_surplus=F(0), best_srcs=())
@@ -2881,7 +2895,8 @@ def solve_renewal_cut(*args, **kwargs):
         cut, = args
         meter = kwargs['meter']
         compiled = _compile_scope_structure(cut, (), (), (), 0, cut.stock.cash, {}, meter=meter)
-        return _eval_scope_lattice(compiled, (), (), 0, F(1), 0, meter=meter)
+        return _eval_scope_lattice(compiled, (), (), 0, F(1), 0, meter=meter,
+                                   allow_fold=kwargs.get('allow_fold', True))
     return _solve_proposal_cut(*args, **kwargs)
 
 
