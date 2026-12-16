@@ -3251,6 +3251,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
                 refuted_certs, admitted_ids, unknown_ids = {}, set(), set()
                 fresh_cells = {}
+                # Within this single paid generation, quotient the exact
+                # menu inputs, not observations or statistical identities.
+                # No proof from another evidence version or transaction enters.
+                proof_products = {}
                 need_s0, need_s1 = (belief_b > 0), (belief_b < BELIEF_SCALE)
 
                 def _menu_factory(r0_val: Fraction, r1_val: Fraction):
@@ -3279,12 +3283,24 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 continue
                             r_0 = Fraction(int(round(m0 * QUANT_SCALE)), QUANT_SCALE)
                             r_1 = Fraction(int(round(m1 * QUANT_SCALE)), QUANT_SCALE)
-                            m_fn = _menu_factory(r_0, r_1)
                             ctx_tag = f'edit_pol:{s}:{pc}:{ed}'
-                            cert = certify_public_tree_metered(
-                                m_fn, ('apply', 'skip'), belief_b, P.SAFE,
-                                ev_ver, ctx_tag, meter=meter, extra_anchor=(c0 >= 1 and c1 >= 1),
-                            )
+                            extra_anchor = (c0 >= 1 and c1 >= 1)
+                            # Source alphabet, belief, safe floor, edit fee,
+                            # action order and evidence version are invariant
+                            # for this emitter. The remaining full menu inputs
+                            # are the two exact rational values and anchor rule.
+                            proof_key = (r_0, r_1, extra_anchor)
+                            if proof_key in proof_products:
+                                meter.spend(1, 'plan_menu_eval')
+                                m_fn, proof = proof_products[proof_key]
+                                cert = dict(proof, context_tag=ctx_tag)
+                            else:
+                                m_fn = _menu_factory(r_0, r_1)
+                                cert = certify_public_tree_metered(
+                                    m_fn, ('apply', 'skip'), belief_b, P.SAFE,
+                                    ev_ver, ctx_tag, meter=meter, extra_anchor=extra_anchor,
+                                )
+                                proof_products[proof_key] = (m_fn, cert)
                             credible = (belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi'])
                             if cert['action'] == 'skip' and credible:
                                 refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=m0, m1=m1)
