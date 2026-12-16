@@ -3612,14 +3612,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                         donors = proof_donors.get(terminal_edit_proof_key(m_fn(belief_b)), ())
                                         # Prefer a local donor if its law and endpoints match.
                                         local = prior_cells.get(cid)
-                                        candidates = tuple(d for d in donors if d == local) + tuple(d for d in donors if d != local)
-                                        # Pay for each examined donor, including failed endpoint checks.
-                                        donor = None
-                                        for candidate in candidates:
-                                            meter.spend(1, 'policy_donor_check')
-                                            donor = terminal_edit_parent((candidate,), belief_b, extra_anchor=extra_anchor)
-                                            if donor is not None:
-                                                break
+                                        donor = terminal_edit_parent(donors, belief_b, extra_anchor=extra_anchor,
+                                                                     local=local, meter=meter)
                                         if donor is not None:
                                             old_o, receipt = donor
                                             cert = rebind_terminal_edit_certificate(
