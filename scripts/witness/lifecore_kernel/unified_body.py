@@ -4083,6 +4083,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                           regenerable_release=[])
                     compile_detail.pop('clash_material', None)
                     return 0
+                if self.renewal:
+                    capacity_edges=compile_detail.get('capacity_regeneration_releases',[])
+                    if capacity_edges:
+                        released={e['released'] for e in capacity_edges}
+                        compile_detail['retired'].extend(sorted(released-set(compile_detail['retired'])))
+                        compile_detail['retained_stale']=[r for r in compile_detail['retained_stale']
+                                                          if r['digest'] not in released]
                 return len(products)
 
             self.material.produce_metered_irreversible(
