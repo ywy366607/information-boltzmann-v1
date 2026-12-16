@@ -4700,6 +4700,42 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # and no deferred side effect is allowed to escape it.
             self._postuse_credit_word(t,q,data,p)
             self._finish_receipt_optional(t)
+            self._seal_receipt_edit(t)
+
+        def _seal_receipt_edit(self,t):
+            """Close the same actual receipt authority on every editable path.
+
+            A missing matched joint forecast still permits the inherited
+            certificate/unknown-policy fallback. Read it once, after its
+            paid producers have settled, not again in the inherited edit
+            gate. Distinguish a policy rejection from a physical budget
+            rejection: Paid.commit tests those in that exact order.
+            """
+            if getattr(self,'_settlement_choice',None) is not None:
+                return
+            receipt=getattr(self,'_receipt_settlement',None)
+            if receipt is None or receipt[0]!=t or not receipt[1].editable:
+                return
+            # Historical control arms may deliberately override the
+            # final gate. They are not evidence of native sealing.
+            if getattr(self.admit_edit,'__func__',None) is not UnifiedLifecoreBody.admit_edit:
+                return
+            settlement=receipt[1]
+            wallet=int(self.state()[0]['wallet'])
+            cut=int(self.state()[0]['version'])
+            active=self._future_admission is not None
+            if active:
+                if self._future_admission!=(t,False):
+                    raise ValueError('unsigned active proposal edit')
+                admission=False
+            else:
+                eligible=int(self.medium()[0]['eligible'])+1
+                admission=bool(self._policy_admission(t,eligible))
+            edit=bool(admission and settlement.admits(Stock(0,wallet),Stock(0,P.SAFE),True))
+            self._settlement_choice=dict(ticket=t,cut=cut,refund=settlement.refund,
+                edit=edit,admission=admission,cash_at_sign=wallet,
+                active=active,protected_cash=P.SAFE,
+                action='active_suffix' if active else 'policy_fallback')
 
         def _postuse_credit_word(self, t, q, data, p):
             arm, carrier = self.config()
@@ -5423,11 +5459,21 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if (chosen['edit'] or not chosen.get('active')) and not receipt[1].admits(
                         stock,Stock(chosen.get('protected_tools',0),chosen['protected_cash']),chosen['edit']):
                     raise ValueError('signed edit lost protected resources')
+                if 'admission' in chosen:
+                    if stock.cash!=chosen['cash_at_sign'] or (
+                        bool(chosen['admission']) and receipt[1].admits(
+                            stock,Stock(0,P.SAFE),True))!=chosen['edit']:
+                        raise ValueError('sealed receipt fallback changed before settlement')
+                    return bool(chosen['admission'])
                 return chosen['edit']
             if self._future_admission is not None:
                 if self._future_admission[0] != t:
                     raise ValueError('admission belongs to a different ticket')
                 return self._future_admission[1]
+            return self._policy_admission(t,eligible)
+
+        def _policy_admission(self,t,eligible):
+            """Existing certificate/unknown-policy projection; no new spend."""
             arm, _ = self.config()
             if arm in ('base', 'fixed_8b'):
                 return True
