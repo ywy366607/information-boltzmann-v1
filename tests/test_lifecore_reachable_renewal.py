@@ -772,3 +772,71 @@ def test_common_priced_successor_word_rejects_missing_mass():
     from scripts.witness.lifecore_kernel.future_use import native_public_word
     with pytest.raises(ValueError,match='mass'):
         native_public_word('unbound',['edit',[[0,F(1,2),0,4,4,None]]],F(1))
+
+
+@pytest.mark.parametrize('floor', [0, 20, 120])
+@pytest.mark.parametrize('belief', [0, 1, 500, 999, 1000])
+def test_common_public_projection_preserves_paid_certificate_and_native_word(floor, belief):
+    from scripts.witness.lifecore_kernel.generative_closure import (
+        eval_tree, pull_tree, project_public_word, solve_projected_public_menu,
+    )
+    from scripts.witness.lifecore_kernel.metered_material import certify_public_tree_metered
+    from scripts.witness.lifecore_kernel.future_use import native_public_word
+
+    order = ('apply', 'skip', 'use', 'cold')
+    def menu(b):
+        p = F(b,1000)
+        def successors():
+            return {'use': [('x', F(1), F(3), floor+8, 8, None)],
+                    'cold': [('x', F(1), F(2), floor+1, 1, None)]}
+        return {
+            'apply': [(m,w,r,floor+4,4,successors)
+                      for m,w,r in [('a',p,F(-4)),('b',1-p,F(-1))] if w],
+            'skip': [('x',F(1),F(0),floor,0,None)],
+        }
+
+    def exhaustive(m):
+        # Independent policy expansion, with original scalar tree
+        # evaluation and original backward resource traversal.
+        from itertools import product
+        out = []
+        for action in order:
+            if action not in m:
+                continue
+            branches = m[action]
+            children = [exhaustive(fn()) if fn is not None else [None]
+                        for _,_,_,_,_,fn in branches]
+            for selected in product(*children):
+                out.append([action, [[mark,str(w),str(v),g,d,t]
+                            for (mark,w,v,g,d,_),t in zip(branches,selected,strict=True)]])
+        return out
+
+    all_words = exhaustive(menu(belief))
+    expected = max(all_words, key=eval_tree)
+    tree, value, need = solve_projected_public_menu(menu(belief),order,floor)
+    # A zero-probability child is absent. Each positive branch selects its
+    # own earliest maximizer; the independently enumerated tie agrees.
+    assert tree == expected
+    assert (value,need) == (eval_tree(expected),pull_tree(expected,floor))
+    assert project_public_word(tree,floor) == (value,need)
+    cert = certify_public_tree_metered(menu,order,belief,floor,'ev:joint','same',
+                                       ComputeMeter(256),extra_anchor=False)
+    assert cert['tree'] == tree and cert['value'] == str(value) and cert['need'] == need
+    action = native_public_word('fixed',tree,F(1))
+    cut = NativeCut((action,),Stock(0,need),Stock(0,floor))
+    assert native_menu_oracle(cut) == {'fixed':value}
+    assert solve_renewal_cut(cut,meter=ComputeMeter(256))['values'] == {'fixed':value}
+    if need:
+        poor = NativeCut((action,),Stock(0,need-1),Stock(0,floor))
+        assert native_menu_oracle(poor) == {}
+
+
+def test_common_public_projection_keeps_zero_mass_resource_guard_and_earlier_tie():
+    from scripts.witness.lifecore_kernel.generative_closure import (
+        eval_tree, pull_tree, project_public_word, solve_projected_public_menu,
+    )
+    word = ['apply', [['present','1','0',4,4,None],['zero','0','100',40,2,None]]]
+    assert project_public_word(word,20) == (eval_tree(word),pull_tree(word,20)) == (0,40)
+    menu = {k:[['x',F(1),F(0),g,d,None]] for k,g,d in [('apply',8,4),('skip',0,0)]}
+    tree,value,need = solve_projected_public_menu(menu,('apply','skip'),20)
+    assert tree[0] == 'apply' and (value,need) == (0,24)
