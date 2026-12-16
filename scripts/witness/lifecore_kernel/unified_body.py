@@ -877,11 +877,17 @@ def compact_stale_policy_parents(retained, material_keys):
         if signature is None:
             kept[key] = (o, receipt)
             continue
-        if signature not in representatives:
-            representatives[signature] = (o, receipt)
+        # The same endpoint law need not carry the same common clash
+        # witnesses. Do not lose a unique hot-start production material.
+        clashes = {tuple(c) for c in o.payload.get('rejected_clashes',())}
+        parents = representatives.setdefault(signature,[])
+        match = next(((p,r) for p,r in parents
+                      if clashes <= {tuple(c) for c in p.payload.get('rejected_clashes',())}),None)
+        if match is None:
+            parents.append((o,receipt))
             kept[key] = (o, receipt)
         else:
-            survivor, parent_receipt = representatives[signature]
+            survivor, parent_receipt = match
             released.append(dict(released=digest(o.content()), receipt=receipt,
                                  regenerable_from=digest(survivor.content()),
                                  parent_receipt=parent_receipt))
@@ -3411,12 +3417,65 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
         # --- LC13 deterministic duty pull (no policy organization) ---
 
-        def _replace_optional(self, retiring, products):
+        def _paid_terminal_policy_receipt(self,o,meter):
+            # Same paid material binding used by both regeneration and
+            # capacity pressure; a retained certificate is not its receipt.
+            cert=o.payload.get('cert',{})
+            if (o.model != UNIFIED_BODY_MODEL or cert.get('action')!='skip'
+                    or 'value_vector' not in cert):
+                return None
+            meter.spend(1,'policy_proof_receipt')
+            paid=self.c.execute(
+                "SELECT l.seq FROM lease l WHERE l.kind='cond-compile' "
+                "AND l.fee>0 AND json_extract(l.detail,'$.ticket')=? "
+                "AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0 "
+                "AND COALESCE(json_extract(l.detail,'$.burn_reconciled'),0)=0 "
+                "AND EXISTS(SELECT 1 FROM json_each(l.detail,'$.published') "
+                "WHERE value=?) ORDER BY l.seq DESC LIMIT 1",
+                (o.origin,digest(o.content()))).fetchone()
+            return None if paid is None else paid[0]
+
+        def _regenerable_capacity(self, managed, meter, limit):
+            # Only already paid, stale, exact regeneration equivalents.
+            # This is a sufficient release witness, not a role ranking.
+            ev=self._evidence_version_digest()
+            managed=set(managed)
+            candidates=[o for o in self.continuations('edit_policy') if o.key not in managed
+                        and o.payload.get('cert',{}).get('evidence_version')!=ev]
+            if not limit or len(candidates)<2 or meter.remaining_active < 2*len(candidates):
+                return ()
+            retained,keys={},{}
+            for o in candidates:
+                meter.spend(1,'policy_proof_candidate')
+                cert=o.payload.get('cert',{})
+                signature=terminal_edit_regeneration_key(cert)
+                if signature is None:
+                    continue
+                receipt=self._paid_terminal_policy_receipt(o,meter)
+                if receipt is not None:
+                    retained[o.key]=(o,receipt)
+                    keys[o.key]=signature
+            kept,edges=compact_stale_policy_parents(retained,keys)
+            by_digest={digest(o.content()):k for k,(o,_) in retained.items() if k not in kept}
+            return tuple(dict(edge,key=by_digest[edge['released']]) for edge in edges[:limit])
+
+        def _replace_optional(self, retiring, products, *, meter=None, detail=None):
             # Same capacity admission for a proof, interface law, relation
             # law or counterfactual state. No role has a reserved quota.
             if self.renewal and self.common_material_admission:
-                return self.material.replace_group('continuation', retiring, products,
-                                                   PHYS_MAX_CONTINUATIONS)
+                retiring,products=tuple(retiring),tuple(products)
+                incoming={o.key for o in products}
+                managed=set(retiring)|incoming
+                shortage=max(0,len(incoming)-self.material.replacement_room(
+                    'continuation',managed,PHYS_MAX_CONTINUATIONS))
+                edges=self._regenerable_capacity(managed,meter,shortage) if shortage and meter is not None and detail is not None else ()
+                if shortage>len(edges):
+                    return False
+                ok=self.material.replace_group('continuation',retiring+tuple(e['key'] for e in edges),products,
+                                               PHYS_MAX_CONTINUATIONS)
+                if ok and edges:
+                    detail['capacity_regeneration_releases']=list(edges)
+                return ok
             for key in retiring:
                 self.material.release('continuation', key)
             for o in products:
@@ -3771,17 +3830,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 or 'value_vector' not in cert):
                             continue
                         # Only actual successfully paid compiler products.
-                        meter.spend(1, 'policy_proof_receipt')
-                        paid = self.c.execute(
-                            "SELECT l.seq FROM lease l WHERE l.kind='cond-compile' "
-                            "AND l.fee>0 AND json_extract(l.detail,'$.ticket')=? "
-                            "AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0 "
-                            "AND COALESCE(json_extract(l.detail,'$.burn_reconciled'),0)=0 "
-                            "AND EXISTS(SELECT 1 FROM json_each(l.detail,'$.published') "
-                            "WHERE value=?) ORDER BY l.seq DESC LIMIT 1",
-                            (o.origin, digest(o.content()))).fetchone()
+                        paid = self._paid_terminal_policy_receipt(o,meter)
                         if paid is not None:
-                            donor = (o, paid[0])
+                            donor = (o, paid)
                             proof_donors.setdefault(pack(cert['value_vector']), []).append(donor)
                             if len(guard) == 3 and sorted(i for i, _ in guard) == [0, 1, 2]:
                                 cell = tuple(v for _, v in sorted(guard))
@@ -3992,7 +4043,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         retained_stale=[dict(key=o.key, digest=digest(o.content()), receipt=receipt)
                                         for o, receipt in retained.values()])
                 retiring = [key for key in old_policies if key not in retained]
-                if not self._replace_optional(retiring, products):
+                if not self._replace_optional(retiring, products,meter=meter,detail=compile_detail):
                     # Already spent work is real; neither old products nor
                     # fictional new products are retired/published on denial.
                     compile_detail.update(capacity_denied=True, retired=[], published=[],
