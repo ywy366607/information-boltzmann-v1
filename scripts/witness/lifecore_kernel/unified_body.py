@@ -3112,6 +3112,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             req = Step('check', 0, Phase(int(fee), int(fee)), 0, lambda: None).pull(tail)
             return Stock(0, int(self.state()[0]['wallet'])).covers(req)
 
+        @staticmethod
+        def _verification_can_continue(is_applied: int, observed_count: int) -> bool:
+            """The existing shadow observation contract has a terminal count.
+            Applied edits may still be queried by a new source. Never infer
+            their termination from the currently known source alphabet.
+            """
+            return bool(is_applied) or int(observed_count) < 2
+
         def _prune_uneconomical_continuations(self, cut: int):
             # Old duty certificates are no longer executable dependencies.
             # Retire them in the existing normal-settlement transaction, not
@@ -3129,7 +3137,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     "SELECT COUNT(*) FROM evidence WHERE status='observed' AND edit=?",
                     (v_edit,),
                 ).fetchone()[0])
-                if (seen_readers >= 2 and cnt_edit >= 3) or (cut - front > U.LEASE):
+                # V21.33 actual-use retention / V20 terminal production:
+                # do not retain a shadow that no legal future verification
+                # can select. Existing historical receipts remain untouched.
+                if (not self._verification_can_continue(o.payload['applied'], cnt_edit)
+                        or (seen_readers >= 2 and cnt_edit >= 3) or (cut - front > U.LEASE)):
                     self.material.release('continuation', o.key)
 
             protected_roles = ('edit_policy', 'relation_rule')
@@ -3438,8 +3450,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 cnt = obs_by_edit.get(v, 0)
                 seen_srcs = sources_by_edit.get(v, set())
                 cell_here = cell_branch_cnt.get((esrc, epcls, edir, reader_src), 0)
+                if not self._verification_can_continue(is_app, cnt):
+                    return False
                 if not is_app:
-                    return cnt == 0 or (reader_src not in seen_srcs and cnt < 2)
+                    return cnt == 0 or reader_src not in seen_srcs
                 return cnt == 0 or (reader_src not in seen_srcs) or (cell_here < 2 and cnt < 3)
 
             active = next((e for e in all_chronological if (e[0], e[5]) in persisted_edits and needs_more_evidence(e)), None)
@@ -3894,7 +3908,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             value = float(np.clip(shapley_g / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
 
             born_org = False
-            if arm == 'unified_full' and proof > ALT_BIRTH_FEE and obs_index < 3:
+            if (arm == 'unified_full' and proof > ALT_BIRTH_FEE and obs_index < 3
+                    and self._verification_can_continue(is_applied, obs_index)):
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
                     s_hex = P.array(s_10).hex()
