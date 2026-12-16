@@ -4,7 +4,7 @@ on:
     branches:
       - research/lifecore-cumulative-acceptance-20261215
     paths:
-      - '.github/workflows/lifecore-consumer-projection-confluence.yml'
+      - '.github/workflows/lifecore-consumer-projection.yml'
       - 'research/lifecore_assembly/accept_consumer_projection.py'
 permissions:
   contents: read
