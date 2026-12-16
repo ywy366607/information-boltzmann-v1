@@ -687,3 +687,88 @@ def test_same_generation_word_predicts_and_emits_full_material_effect(capacity):
         c.rollback()
     finally:
         c.close()
+
+
+@pytest.mark.parametrize('wide', [F(0), F(1,3), F(1)])
+def test_common_priced_successor_word_matches_active_program_and_stock(wide):
+    from scripts.witness.lifecore_kernel.future_use import (
+        native_public_word, public_programs, remaining,
+    )
+
+    class Tariff:
+        BASE, TRACE, EVAL, BYTE, WORK, EDIT = 3, 2, 1, 1, 1, 4
+
+        @staticmethod
+        def reserve(n):
+            return 2*n+1
+
+    floor, price = 20, F(1,256)
+    rows = [('en',8,2), ('en',24,1), ('zh',16,3)]
+    scores = {0:F(-1,3), 1:F(3,4), 2:F(-1,2)}
+    words = []
+    programs = public_programs(Tariff, rows, wide, 2, True, price, 4, floor,
+                               word_sink=words)
+    assert len(words) == len(programs)
+
+    # Bind a known full-span score at the successful reveal, never at the
+    # early contact or at an unsuccessful/censored span. This is a public
+    # fixed-score oracle, not an estimate from a single-byte observation.
+    def bind_scores(word, program):
+        if not program.edit:
+            return word
+        _, outer = word
+        mark, mass, reward, guard, debit, prepare = outer[0]
+        adjusted = []
+        for got, p, r, g, d, reveal in prepare[1]:
+            edges = []
+            for i, q, v, gg, dd, child in reveal[1]:
+                src, span, _ = rows[i]
+                success = remaining((src,span), program.source, got) is not None
+                edges.append([i,q,v+scores[i]*int(success),gg,dd,child])
+            adjusted.append([got,p,r,g,d,['reveal',edges]])
+        return ['edit', [[mark,mass,reward,guard,debit,['prepare',adjusted]]]]
+
+    actions = []
+    for idx, (prog,word) in enumerate(zip(programs,words,strict=True)):
+        name = str(idx)
+        action = native_public_word(name,bind_scores(word,prog),price)
+        actions.append(action)
+        at_need = NativeCut((action,),Stock(0,prog.need),Stock(0,floor))
+        below = NativeCut((action,),Stock(0,prog.need-1),Stock(0,floor))
+        assert native_menu_oracle(at_need) == {name:prog.value(scores)/price}
+        assert native_menu_oracle(below) == {}
+        result = solve_renewal_cut(at_need,meter=ComputeMeter(4096))
+        assert result['values'] == native_menu_oracle(at_need)
+    for wallet in sorted({p.need for p in programs}):
+        cut = NativeCut(tuple(actions),Stock(0,wallet),Stock(0,floor))
+        expected = {str(i):p.value(scores)/price for i,p in enumerate(programs)
+                    if p.need <= wallet}
+        answer = solve_renewal_cut(cut,meter=ComputeMeter(16384))
+        assert answer['values'] == expected == native_menu_oracle(cut)
+        assert answer['action'] == max(expected,key=expected.get)
+
+
+def test_common_priced_successor_word_changes_terminal_edit_with_shared_future_stock():
+    from scripts.witness.lifecore_kernel.future_use import native_public_word
+    from scripts.witness.lifecore_kernel.unified_body import edit_policy_menu
+
+    # The actual ordinary terminal menu, in its declared 1/256 value units,
+    # prefers applying in isolation. The same physical cut may not afford
+    # that edit AND a valuable subsequent production.
+    floor, fee, price = 20, 4, F(1,256)
+    terminal = edit_policy_menu(('en','zh'), (2*price,2*price), 500, floor, fee)
+    roots = tuple(native_public_word(k,[k,v],price) for k,v in terminal.items())
+    assert solve(roots,wallet=24,reserve=floor)['action'] == 'apply'
+    downstream = (Action('stop'), Action('retain',(cost(4),),9))
+    joint = tuple(native_public_word(k,[k,v],price,successors=downstream)
+                  for k,v in terminal.items())
+    assert solve(joint,wallet=24,reserve=floor)['values'] == {'apply':2,'skip':5}
+    assert solve(joint,wallet=28,reserve=floor)['values'] == {'apply':7,'skip':5}
+    assert solve(joint,wallet=24,reserve=floor)['action'] == 'skip'
+    assert solve(joint,wallet=28,reserve=floor)['action'] == 'apply'
+
+
+def test_common_priced_successor_word_rejects_missing_mass():
+    from scripts.witness.lifecore_kernel.future_use import native_public_word
+    with pytest.raises(ValueError,match='mass'):
+        native_public_word('unbound',['edit',[[0,F(1,2),0,4,4,None]]],F(1))
