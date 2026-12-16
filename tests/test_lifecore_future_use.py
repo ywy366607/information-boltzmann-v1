@@ -4286,7 +4286,8 @@ def test_common_material_actual_receipt_quote_matches_refund_and_gate(runtime,tm
         port.c.close()
 
 
-def test_common_material_receipt_joint_history_life(runtime,tmp_path):
+@pytest.mark.parametrize('whole',[False,True])
+def test_common_material_receipt_joint_history_life(runtime,tmp_path,whole):
     """Collect ACTUAL matched outcomes in one continuing body.
     A balanced controlled exploration policy chooses the historical actions,
     not their gains, state transitions or later costs. After exploration,
@@ -4301,6 +4302,13 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path):
         explore=True
         probe_edit=False
         probe_birth=False
+        def _renew(self,role,ticket,cut,tail,propose,*,escrow=8,fallback=None,comparison_tail=None):
+            # Explicitly metered larger evidence budget for the repeated
+            # workload arm, not a new default or a free oracle.
+            if whole and not self.explore and role=='alt_state':
+                escrow=max(escrow,64)
+            return super()._renew(role,ticket,cut,tail,propose,escrow=escrow,
+                                  fallback=fallback,comparison_tail=comparison_tail)
         def admit_edit(self,t,eligible):
             return self.probe_edit if self.explore else super().admit_edit(t,eligible)
         def _alt_choice(self,*args,**kwargs):
@@ -4320,7 +4328,7 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path):
     try:
         b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
         path=tmp_path/'repeated.bin'
-        path.write_bytes((b'Repeated related things can be learned, changed and used again. 0123456789. '*500))
+        path.write_bytes(b'abcdefgh'*500 if whole else (b'Repeated related things can be learned, changed and used again. 0123456789. '*500))
         port.register(SOURCES[0],path)
         rng=Random(17)
         def deliver(t):
@@ -4362,6 +4370,16 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path):
                 assert F(gain)==F(gain) and cost>=0
             assert all(len(ids)>=2 for ids in groups.values())
             matched.append(detail)
+        whole_matched=[d['whole_receipt_outcome'] for d in matched if 'whole_receipt_outcome' in d]
+        for d in whole_matched:
+            assert len(d['receipts'])==len(d['origins'])==4*d['per_arm']
+            assert d['per_arm']>=2
+            assert len({r['workload'] for r in d['receipts']})==1
+            for receipt in d['receipts']:
+                lo,hi=receipt['ledger']
+                assert receipt['cost']==b.c.execute(
+                    "SELECT -SUM(CASE WHEN kind='grant' THEN 0 ELSE delta END) FROM ledger WHERE seq>? AND seq<=?",
+                    (lo,hi)).fetchone()[0]
         selected=[]
         for row in b.c.execute("SELECT reader,detail FROM evidence WHERE status='observed'"):
             choice=json.loads(row[1]).get('receipt_choice')
@@ -4371,6 +4389,7 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path):
                 selected.append(choice)
         final=reconcile_v6(b,U.P)
         print('receipt_joint_history_life',json.dumps(dict(
+            whole_experiment=whole,whole_matched=len(whole_matched),
             matched_menus=len(matched),executed=len(selected),active=active_count,
             cost=final['cost'],observations=b.c.execute("SELECT COUNT(*) FROM evidence WHERE status='observed'").fetchone()[0],
             actions=[r['action'] for r in selected])))
