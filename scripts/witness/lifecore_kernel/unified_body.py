@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, complete_receipt_words, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1333,74 +1333,109 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return {'none':0,'policy':8,'relation':MAX_STEP_ESCROW,
                     'policy:relation':8+MAX_STEP_ESCROW}
 
-        def _complete_receipt_support(self,t,cut,samples,quotes,meter):
-            """Same actual origin for current edit/birth, producer attempts
-            and closed successor. Never combine two marginal menus.
+        def _complete_receipt_support(self,t,cut,samples,quotes,meter,*,eligible_names,cell,applied,obs):
+            """Directly bind actual complete words, not a later local credit.
+
+            GOB sufficient condition: the current actual gate, birth and
+            producer attempts plus the closed quality/cost interval are
+            enough. Requiring a later counterfactual read of this same
+            edit is an unnecessary restriction and buys the wrong fact.
             """
-            required=4*len(quotes)
-            if len({x[0] for x in samples})<2*required:
+            required=set(eligible_names)
+            if len(required)<2:
                 return []
-            groups={}
             _,src,pcls,direction,belief,_=self._current_commit_ctx
+            pending=self.c.execute("""SELECT MIN(CAST(json_extract(request,'$.version') AS INTEGER))
+                              FROM ticket WHERE status='pending' AND id<>?""",(t,)).fetchone()[0]
+            closed=min(cut-1,int(pending)-1) if pending is not None else cut-1
+            horizon=int(U.LEASE)
+            # Address only actual settled gate/birth receipts in the same
+            # causal cell. SQL scope is not a physical FLOP claim.
+            if meter.remaining_active<2*len(required)*(horizon+4)+80:
+                return []
+            meter.spend(1,'complete_word_history')
+            rows=self.c.execute("""SELECT c.settle_version,c.reason,c.ticket,e.edit,e.detail,l.detail
+                     FROM evidence e JOIN credit c ON c.ticket=e.reader
+                     JOIN lease l ON json_extract(l.detail,'$.ticket')=c.ticket
+                     WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
+                       AND e.edit_dir=? AND e.reader_source=? AND e.edit_applied=? AND e.obs_index=?
+                       AND c.settle_version=e.cut+1 AND c.settle_version+?<=?
+                       AND c.reason IN ('edit','postgate') AND l.fee>0
+                       AND json_extract(l.detail,'$.role') IN ('optional_word','alt_state')
+                       AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
+                       AND (json_extract(l.detail,'$.optional_context') IS NOT NULL
+                         OR json_extract(l.detail,'$.complete_receipt_context') IS NOT NULL)
+                       AND json_extract(COALESCE(json_extract(l.detail,'$.complete_receipt_context'),
+                            json_extract(l.detail,'$.optional_context')),'$.source')=?
+                       AND json_extract(COALESCE(json_extract(l.detail,'$.complete_receipt_context'),
+                            json_extract(l.detail,'$.optional_context')),'$.prev')=?
+                       AND json_extract(COALESCE(json_extract(l.detail,'$.complete_receipt_context'),
+                            json_extract(l.detail,'$.optional_context')),'$.direction')=?
+                       AND json_extract(COALESCE(json_extract(l.detail,'$.complete_receipt_context'),
+                            json_extract(l.detail,'$.optional_context')),'$.belief')=?
+                     ORDER BY c.settle_version DESC,l.seq DESC LIMIT ?""",
+                     (*cell,int(applied),int(obs),horizon,closed,src,pcls,direction,belief,
+                      MAX_EMPIRICAL_SAMPLES*len(required))).fetchall()
+            groups={}
             seen=set()
-            for origin,edit,birth,_,_ in samples:
+            for origin,reason,reader,old,raw_e,raw in rows:
                 if origin in seen:
                     continue
                 seen.add(origin)
                 if meter.remaining_active<=80:
                     return []
                 meter.spend(1,'complete_word_address')
-                row=self.c.execute("""SELECT c.ticket,l.detail FROM credit c JOIN lease l
-                     ON json_extract(l.detail,'$.ticket')=c.ticket
-                     WHERE c.settle_version=? AND l.fee>0
-                       AND json_extract(l.detail,'$.role') IN ('optional_word','alt_state')
-                       AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
-                       AND (json_extract(l.detail,'$.optional_context') IS NOT NULL
-                         OR json_extract(l.detail,'$.complete_receipt_context') IS NOT NULL)
-                     ORDER BY l.seq DESC LIMIT 1""",(origin,)).fetchone()
-                if row is None:
-                    continue
-                reader,raw=row
                 d=json.loads(raw)
                 context=json.loads(d.get('complete_receipt_context',d.get('optional_context')))
-                if (context.get('source'),context.get('prev'),context.get('direction'),
-                        context.get('belief'),bool(context.get('active')))!=(src,pcls,direction,belief,False):
+                if bool(context.get('active')) or context.get('candidates')!=sorted(quotes):
                     continue
+                e=json.loads(raw_e)
+                if 'born_org' not in e:
+                    continue
+                birth=bool(e['born_org'])
+                main=('apply' if reason=='edit' else 'skip')+(':publish' if birth else ':release')
                 name=d.get('action') or d.get('fallback')
                 if not isinstance(name,str):
                     continue
-                main=('apply' if edit else 'skip')+(':publish' if birth else ':release')
                 if '|' in name:
                     prior_main,name=name.split('|',1)
                     if prior_main!=main:
                         continue
-                if name not in quotes or context.get('candidates')!=sorted(quotes):
+                word=main+'|'+name
+                if word not in required:
+                    continue
+                meter.spend(1,'complete_word_attempt')
+                birth_paid=self.c.execute("""SELECT COALESCE(SUM(fee),0) FROM lease
+                         WHERE kind='cond-birth' AND json_extract(detail,'$.reader')=?
+                           AND json_extract(detail,'$.edit')=?""",(reader,old)).fetchone()[0]
+                if int(birth_paid)!=(ALT_BIRTH_FEE if birth else 0):
                     continue
                 fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
                      WHERE kind IN ('cond-compile','rel-cert') AND fee>0
                      AND json_extract(detail,'$.ticket')=? GROUP BY kind""",(reader,)))
-                meter.spend(1,'complete_word_attempt')
                 expected=({'cond-compile'} if 'policy' in name else set()) | (
                           {'rel-cert'} if 'relation' in name else set())
                 fee=sum(map(int,fees.values()))
                 if set(fees)!=expected or fee>quotes[name]:
                     continue
-                groups.setdefault(main+'|'+name,[]).append((origin,fee))
-            if len(groups)!=required or any(len(v)<2 for v in groups.values()):
+                groups.setdefault(word,[]).append((int(origin),fee))
+            if set(groups)!=required or any(len(v)<2 for v in groups.values()):
                 return []
-            horizon=int(U.LEASE)
             per=min(min(map(len,groups.values())),
-                    max(0,meter.remaining_active-80)//((horizon+6)*required))
+                    max(0,meter.remaining_active-80)//((horizon+4)*len(required)))
             if per<2:
                 return []
+            origins=[origin for rows in groups.values() for origin,_ in rows[:per]]
+            parents=self._paid_closed_outcome_parents(origins,horizon,closed,meter,
+                              reserve_units=80+(horizon+4)*len(origins))
             out=[]
             for name,rows in groups.items():
                 for origin,fee in rows[:per]:
-                    if meter.remaining_active<horizon+6+80:
+                    parent=parents.get(origin)
+                    if parent is None and meter.remaining_active<horizon+4+80:
                         return []
-                    parent=self._paid_closed_outcome_parent(origin,horizon,cut-1,meter)
                     outcome=parent[0] if parent is not None else self._closed_receipt_outcome(
-                        origin,horizon,cut-1,meter,include_consumers=True,solver_reserve=80)
+                        origin,horizon,closed,meter,include_consumers=True,solver_reserve=80)
                     if outcome is not None:
                         out.append((name,origin,outcome,fee))
             return out
@@ -1425,6 +1460,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return False
             complete_quotes=(self._complete_receipt_quotes(t,cut)
                              if receipt_offer is not None and capacity_enabled and not priced and not missing else None)
+            compare_escrow=96 if complete_quotes is not None else 8
+            wallet=int(self.state()[0]['wallet'])
+            comparison_stock=Stock(self.active_rights(cut),wallet-min(compare_escrow,max(0,wallet-tail.cash)))
             def propose(meter, detail):
                 detail.update(edit=v, applied=applied, observation=obs)
                 if missing:
@@ -1445,22 +1483,25 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         and not self.material.rows('continuation',key=key)):
                     settlement=receipt_offer['settlement']
                     _,src,pcls,direction,_,_=self._current_commit_ctx
-                    samples=self._matched_receipt_formation(t,cut,receipt_offer['cell'],applied,obs,
-                                                            (src,pcls,direction),meter)
                     if complete_quotes is not None:
-                        complete_samples=self._complete_receipt_support(t,cut,samples,complete_quotes,meter)
-                        complete,meta=complete_receipt_words(settlement,complete_quotes,complete_samples,
-                                    birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE)
+                        generators=dict(complete_receipt_generators(settlement,complete_quotes,
+                                    birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE))
+                        funded,unfunded=funded_native_generators(generators,comparison_stock,tail)
+                        complete_samples=self._complete_receipt_support(t,cut,(),complete_quotes,meter,
+                            eligible_names=tuple(funded),cell=receipt_offer['cell'],applied=applied,obs=obs)
+                        complete,meta=matched_native_words(funded,complete_samples)
                         if complete:
                             meter.spend(1,'complete_word_material_bind')
                             candidate=candidate_factory()
                             if self.material.replacement_fits('continuation',(),(candidate,),PHYS_MAX_CONTINUATIONS):
                                 receipt_offer['material']=digest(candidate.content())
-                                detail.update(complete_receipt_word=meta,receipt_joint=True,refund=settlement.refund,
+                                meta['unfunded']=unfunded
+                                detail.update(complete_receipt_word=meta,refund=settlement.refund,
                                     complete_receipt_context=pack(dict(source=src,prev=pcls,direction=direction,
-                                        belief=self._current_commit_ctx[4],active=False,candidates=sorted(complete_quotes))),
-                                    samples=[list(x) for x in samples])
+                                        belief=self._current_commit_ctx[4],active=False,candidates=sorted(complete_quotes))))
                                 return complete
+                    samples=self._matched_receipt_formation(t,cut,receipt_offer['cell'],applied,obs,
+                                                            (src,pcls,direction),meter)
                     whole,whole_meta=self._whole_receipt_support(samples,cut,meter)
                     menu=receipt_formation_words(settlement,whole or samples,birth_fee=ALT_BIRTH_FEE,
                                                  birth_right=RIGHT_PREFIX_STATE,
@@ -1553,7 +1594,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # indefinitely beyond the historical initial exploration.
             fallback = ('keep' if prior is not None else 'release' if obs >= 3 else 'publish') if priced else 'publish'
             action = self._renew('alt_state', t, cut, tail, propose, fallback=fallback,
-                                 escrow=96 if complete_quotes is not None else 8)
+                                 escrow=compare_escrow)
             optional_action=None
             full_action=action
             if complete_quotes is not None and isinstance(action,str) and '|' in action:
