@@ -149,6 +149,50 @@ class Material:
     def payload_bytes(self, kind):
         return sum(len(pack(o.payload).encode('utf-8')) for o in self.rows(kind))
 
+    def replacement_fits(self, kind, retiring, products, capacity):
+        """One physical slot contract for all optional producers.
+
+        The existing population may be over capacity after a historical
+        restore. Permit non-growing replacement, not arbitrary eviction of
+        a product with an unknown future value. Retiring keys must already
+        be selected by the producer's semantic replacement contract.
+        """
+        if capacity < 0:
+            raise ValueError('negative material capacity')
+        live = {r[0] for r in self.c.execute(
+            'SELECT key FROM organization WHERE kind=?', (kind,))}
+        outgoing = set(retiring)
+        incoming = {o.key for o in products}
+        if any(o.kind != kind for o in products):
+            raise ValueError('mixed material kind in replacement')
+        after = (live - outgoing) | incoming
+        return len(after) <= max(capacity, len(live))
+
+    def replace_group(self, kind, retiring, products, capacity):
+        """Atomic optional publication; rejected admission changes no material."""
+        if not self.c.in_transaction:
+            raise RuntimeError('replacement must share settlement transaction')
+        retiring, products = tuple(retiring), tuple(products)
+        if not self.replacement_fits(kind, retiring, products, capacity):
+            return False
+        for key in retiring:
+            self.release(kind, key)
+        for o in products:
+            self.publish(o)
+        return True
+
+    def replacement_payload_bytes(self, kind, retiring, products):
+        """Exact physical payload before/after, using the same rent basis."""
+        live = {o.key:len(pack(o.payload).encode('utf-8')) for o in self.rows(kind)}
+        before = sum(live.values())
+        for key in retiring:
+            live.pop(key, None)
+        for o in products:
+            if o.kind != kind:
+                raise ValueError('mixed material kind in replacement')
+            live[o.key] = len(pack(o.payload).encode('utf-8'))
+        return before, sum(live.values())
+
 
 def body_type(root):
     """Subclass `PaidProgram` using shared `Material`, `Step.pull`, and conditional learning."""
