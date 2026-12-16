@@ -2871,10 +2871,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             )
 
         def _active_word_shape(self,plan):
-            # Reuse the already generated deterministic public word. A
-            # verification-dependent branch needs its own exact public
-            # outcome binding; do not treat its representative as a word.
-            if plan.get('verify_sources') or plan.get('branch_policy',{}).get('mode')!='deterministic':
+            # V21.9: the entire paid conditional policy is the word,
+            # including its verification schedule and fallback branches.
+            if plan.get('branch_policy',{}).get('mode') not in ('deterministic','verified_branches'):
                 return None
             m=plan['method']
             p=plan['chosen_program']
@@ -2887,6 +2886,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         None if m['keep_org'] is None else digest(m['keep_org'].content()),
                         m['new_payload']],
                 work=plan['work_by_idx'],branch=plan['branch_policy'],
+                verify=plan['verify_sources'],avail=plan['avail_idx'],branches=plan['branch_actions'],
                 survival=plan['new_surv_certs'])))
 
         def _active_complete_support(self,context,names,cut,meter):
@@ -2933,7 +2933,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         out.append((name,origin,outcome,0))
             return out
 
-        def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit):
+        def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit,*,menu):
             optional=getattr(self,'_receipt_optional',None)
             if not (self.common_active_complete_words and self.common_optional_words
                     and self.common_receipt_optional_tail and optional is not None
@@ -2975,8 +2975,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     generators[name]=(NativeAction(name,steps),0)
                     owners[name]=candidate
             baseline=shape+'|relation' if shape+'|relation' in owners else shape+'|none'
+            def execution_contract(p):
+                return dict(expected_action=list(p['chosen_program'].action()),
+                            conditional=p['branch_policy']['mode']=='verified_branches',
+                            allowed_actions=[list(menu[i].action()) for i in p['avail_idx']],
+                            expected_policy=digest(pack(p['branch_policy'])),
+                            expected_avail=list(p['avail_idx']))
             record=dict(context=context,shape=shape,baseline=baseline,
-                        expected_action=list(plan['chosen_program'].action()),status='unresolved')
+                        status='unresolved',**execution_contract(plan))
             if baseline in owners and len(owners)>1:
                 try:
                     samples=self._active_complete_support(context,tuple(owners),int(q['version']),meter)
@@ -2988,8 +2994,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         if name in owners:
                             plan=owners[name]
                             record.update(shape=name.split('|')[0],selected=name,status='selected',
-                                          expected_action=list(plan['chosen_program'].action()),
-                                          evidence=meta,values={k:str(v) for k,v in result['values'].items()})
+                                          evidence=meta,values={k:str(v) for k,v in result['values'].items()},
+                                          **execution_contract(plan))
                 except BudgetExhausted:
                     record['status']='budget_unresolved'
             plan=dict(plan)
@@ -3188,7 +3194,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     offer_sink=offers,
                 )
                 return self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
-                                                    material_slots,completion_credit)
+                                                    material_slots,completion_credit,menu=menu)
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
@@ -3312,6 +3318,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             avail_exec = [menu[i] for i in plan['avail_idx']]
             work_by_idx = dict(plan['work_by_idx'])
             max_exec_need = max(int(p.need) + int(work_by_idx[str(menu.index(p))]) for p in avail_exec)
+            complete=plan.get('active_complete') or {}
+            # Retain the chosen producer's escrow through paid verification
+            # and any branch recertification. The live public fallback
+            # may choose only an action in the same funded conditional word.
+            if complete.get('status')=='selected' and complete['selected'].endswith('|relation'):
+                max_exec_need += MAX_STEP_ESCROW
 
             form_rent = int(form_choice != 'skip')
             total_rent = len(kept_orgs) + form_rent
@@ -5263,6 +5275,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             action=self._renew('optional_word',t,cut,tail,propose,escrow=48,fallback=fallback)
             return action if action in candidates else fallback
 
+        def _active_execution_matches(self,record,signed):
+            if not record.get('conditional'):
+                return signed['action']==record['expected_action']
+            verify=signed.get('verify_policy') or {}
+            return (signed['action'] in record['allowed_actions']
+                    and verify.get('avail_idx')==record['expected_avail']
+                    and digest(pack(verify.get('branch_policy')))==record['expected_policy'])
+
         def _finish_receipt_optional(self,t):
             optional=getattr(self,'_receipt_optional',None)
             policy=getattr(self,'_receipt_policy',None)
@@ -5289,7 +5309,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 signed=f['program']
                 complete=f.get('formation',{}).get('active_complete')
                 if complete and complete.get('status')=='selected':
-                    if signed['action']!=complete['expected_action']:
+                    if not self._active_execution_matches(complete,signed):
                         raise ValueError('active complete word changed after selection')
                     if complete['selected'].endswith('|none'):
                         return
@@ -5358,12 +5378,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if record:
                     fee=int(self.c.execute("""SELECT COALESCE(SUM(fee),0) FROM lease
                          WHERE kind='rel-cert' AND json_extract(detail,'$.ticket')=?""",(t,)).fetchone()[0])
-                    if f['program']['action']==record['expected_action'] and f['program']['funded']:
+                    if self._active_execution_matches(record,f['program']) and f['program']['funded']:
                         actual=record['shape']+('|relation' if fee else '|none')
                         if record['status']=='selected' and actual!=record['selected']:
                             raise ValueError('active complete word lost its actual producer attempt')
                         record['actual_word']=actual
                         record['actual_fee']=fee
+                        record['actual_action']=list(f['program']['action'])
                     self._publish_future(f)
             self._seal_receipt_edit(t)
 
