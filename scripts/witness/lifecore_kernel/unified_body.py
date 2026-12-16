@@ -3200,13 +3200,19 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 managed = list(dict.fromkeys(fixed_retiring+[o.key for o in cases]))
                 if active_method_org is not None:
                     managed.append(active_method_org.key)
+                # GOB resource pullback over the projected material
+                # successor, without actually emitting its prefix. Preserve
+                # the old grandfathered-capacity semantics AFTER lapse.
+                live=self.material.population('continuation')
+                projected=self.material.successor(live,self.material.word('continuation',fixed_retiring))
+                material_slots=self.material.room_at_cut(projected,managed,PHYS_MAX_CONTINUATIONS)
                 if self.completion_slot_contraction:
-                    material_slots, final_slots = self.material.successor_room(
-                        'continuation',managed,('future:active',),PHYS_MAX_CONTINUATIONS)
+                    if 'future:active' not in projected or 'future:active' in managed:
+                        raise ValueError('invalid material successor cut')
+                    after=self.material.successor(projected,self.material.word(
+                        'continuation',('future:active',)))
+                    final_slots=self.material.room_at_cut(after,managed,PHYS_MAX_CONTINUATIONS)
                     completion_credit=final_slots-material_slots
-                else:
-                    material_slots = self.material.replacement_room(
-                        'continuation', managed, PHYS_MAX_CONTINUATIONS)
 
             def _run_solver(meter):
                 offers=[]
