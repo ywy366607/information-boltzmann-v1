@@ -4635,7 +4635,39 @@ def test_common_material_whole_receipt_outcome_matches_actual_closed_ledger(runt
         b.dispatch(port,t)
         assert b.commit(port,t)
         assert b._closed_receipt_outcome(7,2,9,ComputeMeter(1000)) is None
-        reconcile_v6(b,P)
+        after_readout=reconcile_v6(b,P)['cost']
+        mixed=b._closed_receipt_outcome(7,2,9,ComputeMeter(1000),include_consumers=True)
+        assert mixed is not None and mixed['readouts']==1 and mixed['futures']==0
+        assert mixed['cost']==after_readout-snapshots[7]
+        # A real active obligation must finish inside the window. The
+        # next ordinary settlement closes its cost and quality boundary.
+        b.grant(P.CAP)
+        t=b.issue(SOURCES[0],8)
+        b.open_future(t,[[SOURCES[0],8,1]],reuse='renewal')
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        f=b.future()
+        if f['stage']=='early':
+            t2=b.issue(*f['request'])
+            b.dispatch(port,t2)
+            assert b.commit(port,t2)
+        if b.reveal_future(t,SOURCES[0],8)=='late':
+            t2=b.issue(*b.future()['request'])
+            b.dispatch(port,t2)
+            assert b.commit(port,t2)
+        assert b.future() is None
+        finished=json.loads(b.c.execute("SELECT detail FROM future_receipt WHERE seed=?",(t,)).fetchone()[0])
+        assert finished['complete']
+        b.grant(P.CAP)
+        t2=b.issue(SOURCES[0],8)
+        b.dispatch(port,t2)
+        assert b.commit(port,t2)
+        end=int(b.state()[0]['version'])
+        final=reconcile_v6(b,P)
+        active=b._closed_receipt_outcome(9,end-9,end,ComputeMeter(1000),include_consumers=True)
+        assert active is not None and active['futures']==1 and active['readouts']==0
+        assert active['cost']==final['cost']-after_readout
+        assert b._closed_receipt_outcome(9,end-10,end,ComputeMeter(1000),include_consumers=True) is None
     finally:
         b.close()
         port.c.close()
