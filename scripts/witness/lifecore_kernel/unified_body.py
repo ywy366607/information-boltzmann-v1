@@ -1149,6 +1149,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # predictor remains an explicit experimental arm until whole-life
         # matched-quality economy supports adoption.
         rent_aware_formation = False
+        completion_slot_contraction = True
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -2507,19 +2508,25 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             active_surv_certs = dict(f.get('surv_certs', {}))
 
             material_slots = None
+            completion_credit = 0
             capacity_edges=[]
             if self.renewal and self.common_material_admission:
                 managed = [o.key for o in cases]
                 if active_method_org is not None:
                     managed.append(active_method_org.key)
-                material_slots = self.material.replacement_room(
-                    'continuation', managed, PHYS_MAX_CONTINUATIONS)
+                if self.completion_slot_contraction:
+                    material_slots, final_slots = self.material.successor_room(
+                        'continuation',managed,('future:active',),PHYS_MAX_CONTINUATIONS)
+                    completion_credit=final_slots-material_slots
+                else:
+                    material_slots = self.material.replacement_room(
+                        'continuation', managed, PHYS_MAX_CONTINUATIONS)
 
             def _run_solver(meter):
                 if material_slots is not None:
                     # At most one new method and one formed use; retirement
                     # candidates are optional, not yet removed from Material.
-                    missing=max(0,len(cases)+2-material_slots)
+                    missing=max(0,len(cases)+2-completion_credit-material_slots)
                     capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
                 return solve_renewal_cut(
                     P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
@@ -2531,6 +2538,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     recent_grant_headroom=recent_headroom, meter=meter,
                     pinned_case_keys=pinned_keys, native_public_menu=True,
                     material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
+                    material_completion_credit=completion_credit,
                 )
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
@@ -2612,7 +2620,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if material_slots is not None:
                 method=plan['method']
                 method_slot=int(method['keep_org'] is not None or bool(method['birth'] and method['new_payload'] is not None))
-                needed=len(plan['kept_orgs'])+method_slot+int(plan['form_choice']!='skip')
+                formed=int(plan['form_choice']!='skip')
+                needed=len(plan['kept_orgs'])+method_slot+max(0,formed-completion_credit)
+                f['capacity_cut']=dict(coexisting=material_slots,terminal=material_slots+completion_credit,
+                    method=method_slot,kept=len(plan['kept_orgs']),formed=formed)
                 use_edges=capacity_edges[:max(0,needed-material_slots)]
                 if needed>material_slots+len(use_edges):
                     raise ValueError('active plan exceeded paid material slots')
