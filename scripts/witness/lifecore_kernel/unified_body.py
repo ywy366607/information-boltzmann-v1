@@ -4884,10 +4884,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     if outcome is None:
                         continue
                     meter.spend(1,'optional_word_actual_fee')
-                    fee=self.c.execute("""SELECT COALESCE(SUM(fee),0) FROM lease
+                    fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
                       WHERE kind IN ('cond-compile','rel-cert')
-                        AND json_extract(detail,'$.ticket')=?""",(reader,)).fetchone()[0]
-                    out.append((name,int(origin),outcome,int(fee)))
+                        AND json_extract(detail,'$.ticket')=? AND fee>0 GROUP BY kind""",(reader,)))
+                    expected=({'cond-compile'} if 'policy' in name else set()) | (
+                              {'rel-cert'} if 'relation' in name else set())
+                    # A fallback intent whose producer could not even
+                    # execute is not a sample of that complete schedule.
+                    if set(fees)!=expected:
+                        continue
+                    out.append((name,int(origin),outcome,sum(map(int,fees.values()))))
             return out
 
         def _choose_optional_word(self,t,cut,tail,context,candidates):
