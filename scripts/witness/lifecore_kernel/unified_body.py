@@ -2380,6 +2380,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             censor_streaks = dict(f.get('censor_streaks', {}))
             active_surv_certs = dict(f.get('surv_certs', {}))
 
+            material_slots = None
+            if self.renewal and self.common_material_admission:
+                managed = [o.key for o in cases]
+                if active_method_org is not None:
+                    managed.append(active_method_org.key)
+                material_slots = self.material.replacement_room(
+                    'continuation', managed, PHYS_MAX_CONTINUATIONS)
+
             def _run_solver(meter):
                 return solve_renewal_cut(
                     P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
@@ -2390,6 +2398,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
                     recent_grant_headroom=recent_headroom, meter=meter,
                     pinned_case_keys=pinned_keys, native_public_menu=True,
+                    material_slot_limit=material_slots,
                 )
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
@@ -2466,32 +2475,36 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self._sign_program(f, best, origin='P0', refine=dict(status='p1_rejected_after_fee', fee=int(plan_cost)))
                 return
 
-            # Settle method witness rule charges (`rent` and/or `birth`) directly from certified plan.
+            # Retire only the existing solver's selected products before
+            # settling the new population, in the same transaction.
+            kept_orgs = list(plan['kept_orgs'])
+            released_orgs = list(plan['released_orgs'])
+            for o in released_orgs:
+                self.material.release('continuation', o.key)
+                f['released'].append(o.origin)
+
+            # Settle method witness rule charges directly from certified plan.
             m_res = plan['method']
             m_rent = int(bool(m_res['rent'] and active_method_org is not None))
             m_birth = int(bool(m_res['birth'] and m_res['new_payload'] is not None))
             if m_rent + m_birth:
                 self.charge('future-rule', m_rent + m_birth, dict(ticket=f['seed'], rent=m_rent, birth=m_birth))
             if m_birth:
-                self.material.publish(Organization(
+                method = Organization(
                     'continuation', 'future:renewal_method', RENEWAL_MODEL,
                     {'role': {'eq': 'renewal_method'}}, 0, P.SAFE, m_res['new_payload'], f['seed'], f['cut'],
-                ))
+                )
+                if not self._replace_optional((), (method,)):
+                    raise ValueError('native method birth outside certified material population')
             elif m_res['keep_org'] is None:
                 self.material.release('continuation', 'future:renewal_method')
 
             # Commit exact certified organization set, form choice, and rents without post-solve squeezing.
-            kept_orgs = list(plan['kept_orgs'])
-            released_orgs = list(plan['released_orgs'])
             form_choice = plan['form_choice']
             ver_sources = set(plan['verify_sources'])
             avail_exec = [menu[i] for i in plan['avail_idx']]
             work_by_idx = dict(plan['work_by_idx'])
             max_exec_need = max(int(p.need) + int(work_by_idx[str(menu.index(p))]) for p in avail_exec)
-
-            for o in released_orgs:
-                self.material.release('continuation', o.key)
-                f['released'].append(o.origin)
 
             form_rent = int(form_choice != 'skip')
             total_rent = len(kept_orgs) + form_rent
@@ -3070,7 +3083,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             pred_sc = Fraction(emp_means[idx_len])
                             real_sc = Fraction(o.payload['scores'][idx_len])
                             f['formation']['forecast_error'] = str(abs(real_sc - pred_sc))
-                self.material.publish(o)
+                if self.renewal and self.common_material_admission and f.get('reuse') in RENEWAL_MODES:
+                    # The fulfilled in-flight continuation gives up its own
+                    # slot to the generated product, not a second allocation.
+                    if not self._replace_optional(('future:active',), (o,)):
+                        raise ValueError('completed future product outside reserved material population')
+                else:
+                    self.material.publish(o)
             elif f['complete'] and f.get('formation'):
                 # No older estimate may masquerade as the latest observation.
                 self.material.release('continuation', self._use_key(f, src)[0])
