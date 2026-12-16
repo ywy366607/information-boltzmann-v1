@@ -835,6 +835,21 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
+def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, escrow=8):
+    """Reserve the certified observation while purchasing an unresolved domain.
+
+    None means stop refining: either proof alone cannot beat the known
+    single-observation price (no paired alternative), or the proof and
+    comparison cannot be funded while preserving the certified route.
+    This is a local observation bound, not a forecast of publication value.
+    """
+    if not paired_possible and reuse.phase.debit <= proof.phase.debit:
+        return None
+    compare = Step('native_renewal', 0, Phase(escrow, escrow), 0, None)
+    protected = compare.pull(reuse.pull(tail))
+    return protected if stock.covers(proof.pull(protected)) else None
+
+
 def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_leases=False, native_renewal=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
     from . import checkpoint_material as checkpoint
@@ -3865,6 +3880,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # A certified resident route is an actual alternative, not
             # a second estimate of the archive's cost.
             resident_candidate = None
+            proof_tail = tail
 
             def consume_resident(front, o):
                 inc_work = sum(work[front:])
@@ -3951,13 +3967,29 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if verdict_org.accepted:
                     front, o = verdict_org.program[1:]
                     inc_work = sum(work[front:])
-                    if self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index, o, inc_work):
+                    if not self.renewal:
                         if consume_resident(front, o):
                             return
-                    elif self.renewal:
-                        # No work was done on this alternative. Preserve its
-                        # identity through the paid domain proof below.
-                        resident_candidate = (front, o)
+                    else:
+                        # Do not decide against an imaginary cold replay
+                        # with the resident's suffix price. Either stop on a
+                        # resource/dominance bound or bind the actual menu.
+                        stock = Stock(self.active_rights(cut), int(self.state()[0]['wallet']))
+                        fee = ALT_MAINT_FEE + inc_work
+                        reuse = Step('post-build-org', RIGHT_PREFIX_STATE, Phase(fee, fee),
+                                     RIGHT_PREFIX_STATE, None)
+                        proof_step = Step('post-proof', 0, Phase(proof, proof), 0, None)
+                        paired_possible = joint_exposed_partner is not None and not self.c.execute(
+                            "SELECT 1 FROM evidence WHERE status='observed' AND edit=? "
+                            "AND joint_partner IS NOT NULL LIMIT 1", (v,)).fetchone()
+                        protected = resident_refinement_tail(
+                            stock, tail, proof_step, reuse, paired_possible=paired_possible)
+                        if protected is None:
+                            if consume_resident(front, o):
+                                return
+                        else:
+                            resident_candidate = (front, o)
+                            proof_tail = protected
 
             # 2. Metered cold/archive domain proof + step-by-step replay (`{(1,0)}` or 4-mask Shapley)
             wallet_now = int(self.state()[0]['wallet'])
@@ -3968,11 +4000,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             ok_proof, domain_pack, _, _ = self.material.produce_metered_irreversible(
                 'post_proof', 'post-proof', 0, 0, self.active_rights(cut),
-                wallet_now, tail, proof, 1,
+                wallet_now, proof_tail, proof, 1,
                 lambda k, f, d: self.charge(k, f, d), _emit_proof,
-                detail=dict(reader=t, edit=v, cut=cut, variants=variants, applied=is_applied),
+                detail=dict(reader=t, edit=v, cut=cut, variants=variants, applied=is_applied,
+                            resident_refinement=resident_candidate is not None),
             )
             if not ok_proof or domain_pack is None:
+                # A failed purchase is not contrary evidence about the
+                # already certified resident; the proof reserved this route.
+                if resident_candidate is not None and consume_resident(*resident_candidate):
+                    return
                 self.c.execute(
                     'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
                     'joint_partner,joint_gamma,value,edit_source,edit_prev_cls,edit_dir,reader_source,reader_prev_cls,'
@@ -4081,7 +4118,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     routes.append(('joint', joint_step, 1))
                 chosen_route = self._choose_observation_route(
                     t, cut, tail, cell, tuple(routes), 'single')
-                if chosen_route == 'reuse' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(reuse_step.pull(tail)):
+                if chosen_route in ('reuse', None) and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(reuse_step.pull(tail)):
                     if consume_resident(rfront, resident):
                         return
                 if chosen_route != 'joint' or joint_step is None or not Stock(
