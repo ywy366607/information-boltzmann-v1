@@ -1315,7 +1315,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if resident is not None:
                     return (NativeAction('reuse', (pay(ALT_MAINT_FEE + suffix),)),
                             NativeAction('rebuild', (pay(proof + suffix),)))
-                if receipt_offer is not None and capacity_enabled and not priced:
+                if (receipt_offer is not None and capacity_enabled and not priced
+                        and not self.material.rows('continuation',key=key)):
                     settlement=receipt_offer['settlement']
                     _,src,pcls,direction,_,_=self._current_commit_ctx
                     samples=self._matched_receipt_formation(t,cut,receipt_offer['cell'],applied,obs,
@@ -2693,7 +2694,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             def generate(meter):
                 meter.spend(len(rows) * (1 + sum(max(n for a, n, _ in rows if a == src) // N_BLOCK
                                                 for src in f['starts'])) * 2, 'public_effect')
-                return public_programs(P, rows, Fraction(wide, 1000), dim, editable, price, reward, floor)
+                receipt=getattr(self,'_receipt_settlement',None)
+                debit=(receipt[1].cash_debit(True) if editable and receipt is not None
+                       and receipt[0]==f['seed'] else None)
+                return public_programs(P, rows, Fraction(wide, 1000), dim, editable, price, reward, floor,
+                                       receipt_debit=debit)
 
             def pay(name, emit, tail, bound, info):
                 return self.material.produce_metered_irreversible(
@@ -3687,7 +3692,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         protected_cash=int(f['reserve']),action=list(signed['action']),
                         program_need=int(signed['need']),active=True)
                     signed['receipt_settlement']=dict(refund=receipt[1].refund,
-                        editable=receipt[1].editable,edit=bool(signed['action'][2]))
+                        editable=receipt[1].editable,edit=bool(signed['action'][2]),
+                        physical_edit_debit=receipt[1].cash_debit(bool(signed['action'][2])),
+                        economic_edit_fee=P.EDIT*int(bool(signed['action'][2])))
             else:
                 if (f['stage'] not in ('early', 'late') or
                         [q['source'], q['n']] != f['request']):
