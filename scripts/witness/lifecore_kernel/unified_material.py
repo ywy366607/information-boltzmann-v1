@@ -149,6 +149,14 @@ class Material:
     def payload_bytes(self, kind):
         return sum(len(pack(o.payload).encode('utf-8')) for o in self.rows(kind))
 
+    def replacement_room(self, kind, managed, capacity):
+        """Available slots for a producer's whole replaceable population."""
+        if capacity < 0:
+            raise ValueError('negative material capacity')
+        live = {r[0] for r in self.c.execute(
+            'SELECT key FROM organization WHERE kind=?', (kind,))}
+        return max(capacity, len(live)) - len(live - set(managed))
+
     def replacement_fits(self, kind, retiring, products, capacity):
         """One physical slot contract for all optional producers.
 
