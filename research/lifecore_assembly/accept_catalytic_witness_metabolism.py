@@ -77,7 +77,10 @@ def life(runtime, folder, arm, schedule='reverse', steps=83, target=None):
             return answer
         return original_solve(*args, **kwargs)
     payload = ub.shared_policy_clash_payload
-    with (patch.object(ub,'shared_policy_clash_payload',
+    compact = ub.compact_stale_policy_parents
+    with (patch.object(ub,'compact_stale_policy_parents',
+                       (lambda retained,keys:(retained,[])) if arm=='replicated' else compact),
+          patch.object(ub,'shared_policy_clash_payload',
                        (lambda clashes,index:clashes) if arm=='replicated' else payload),
           patch.object(ub,'solve_renewal_cut',solve), patch.object(fu,'solve_renewal_cut',solve),
           patch.object(ub,'terminal_edit_parent',parent),
@@ -92,6 +95,7 @@ def life(runtime, folder, arm, schedule='reverse', steps=83, target=None):
         transferred_products, transferred_descendants = set(), set()
         compile_fee = compile_work = rent_paid = 0
         compact_saved_bytes, common_carriers, common_births = 0, 0, 0
+        regeneration_releases = []
         for seq, fee, text in body.c.execute('SELECT seq,fee,detail FROM lease ORDER BY seq'):
             d = json.loads(text)
             if d.get('step')=='post_scan':
@@ -108,6 +112,13 @@ def life(runtime, folder, arm, schedule='reverse', steps=83, target=None):
                         assert material['carriers']<=1
                     if arm=='replicated':
                         assert material['replicated_bytes']==material['bytes']
+                if not d.get('aborted'):
+                    for release in d.get('regenerable_release',[]):
+                        assert publications[release['released']]==release['receipt']
+                        assert publications[release['regenerable_from']]==release['parent_receipt']
+                        assert release['released'] in d.get('retired',[])
+                        assert release['regenerable_from'] in {x['digest'] for x in d.get('retained_stale',[])}
+                        regeneration_releases.append(dict(seq=seq,**release))
                 compile_fee += fee
                 compile_work += d.get('spent_units',0)
                 if d.get('partial') and not d.get('aborted'):
@@ -173,9 +184,10 @@ def life(runtime, folder, arm, schedule='reverse', steps=83, target=None):
                          exact_selected_transfer_adoptions=transfer_adoptions,
                          compact_saved_bytes=compact_saved_bytes, common_carriers=common_carriers,
                          common_births=common_births, completed_scan_rent=rent_paid,
-                         final_resident_bytes=body.material.payload_bytes('continuation'))
+                         final_resident_bytes=body.material.payload_bytes('continuation'),
+                         redundant_stale_releases=len(regeneration_releases))
         return dict(**result, choices=choices, revisions=changes, adopted=actual, root=root, prefix=prefix,
-                    catalytic=catalytic,
+                    catalytic=catalytic, regeneration_releases=regeneration_releases,
                     revision_prefix=revision_prefix, revision_credit=revision, next_births=next_uses,
                     proof_reuse=proof_reuse, denied_proof=denied, transfers=transfers, native_calls=calls,
                     tables=signature(body,('ticket','credit','byte_losses','obligation','medium')))
