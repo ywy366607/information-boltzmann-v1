@@ -728,6 +728,8 @@ def intersect_guard_certificates(
     ev_ver: str,
     meter: ComputeMeter | None = None,
     dims: tuple[int, int, int] = (2, 3, 2),
+    *,
+    _fresh_cells: dict | None = None,
 ):
     """LC14 multi-cell guard common validity interval: intersect `[lo, hi]` over ALL cells matching `guard`!
 
@@ -762,7 +764,21 @@ def intersect_guard_certificates(
         if c_cert['shape'] != rep_cert['shape'] or c_cert['need'] != rep_cert['need']:
             return False, None, 'shape_or_need_mismatch', covered
         if menu_fn is not None:
+            # The native compiler just produced these exact cell certificates
+            # in this same transaction, from this exact menu closure and floor.
+            # A certified endpoint is already a solved terminal value. Consume
+            # the fresh proof once under the existing cell-binding charge.
+            # Imported, stale, changed, or non-anchor inputs still take the
+            # original full endpoint verification path.
+            fresh = None if _fresh_cells is None else _fresh_cells.get(c)
+            points = set()
+            if (fresh is not None and fresh[0] is c_cert and fresh[1] is menu_fn
+                    and fresh[2] == safe_floor and fresh[3] == str(ev_ver)
+                    and c_cert.get('evidence_version') == str(ev_ver)):
+                points = {int(a['b']) for a in c_cert.get('anchors', ())}
             for pt in sorted({lo_common, hi_common}):
+                if pt in points:
+                    continue
                 if meter is not None:
                     meter.spend(1, 'guard_endpoint_verify')
                 m_pt = menu_fn(pt)
@@ -3234,6 +3250,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     )
 
                 refuted_certs, admitted_ids, unknown_ids = {}, set(), set()
+                fresh_cells = {}
                 need_s0, need_s1 = (belief_b > 0), (belief_b < BELIEF_SCALE)
 
                 def _menu_factory(r0_val: Fraction, r1_val: Fraction):
@@ -3271,6 +3288,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             credible = (belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi'])
                             if cert['action'] == 'skip' and credible:
                                 refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=m0, m1=m1)
+                                fresh_cells[cid] = (cert, m_fn, P.SAFE, str(ev_ver))
                             else:
                                 admitted_ids.add(cid)
 
@@ -3288,6 +3306,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     # LC14 multi-cell guard common-interval intersection!
                     ok_common, common_cert, _reason, covered = intersect_guard_certificates(
                         guard, refuted_certs, admitted_ids, unknown_ids, belief_b, P.SAFE, ev_ver, meter=meter,
+                        _fresh_cells=fresh_cells,
                     )
                     if ok_common and common_cert is not None:
                         publish_units = [(guard, rep_cid, common_cert)]
