@@ -1357,12 +1357,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                    AND e.edit_dir=? AND e.reader_source=?
                    AND ((e.edit_applied=1 AND c.reason='edit') OR (e.edit_applied=0 AND c.reason='postgate'))
                    AND (NOT ? OR e.joint_partner IS NOT NULL)
-                   AND e.seq=(SELECT MAX(x.seq) FROM evidence x
+                   AND e.seq=(SELECT x.seq FROM evidence x
                               WHERE x.edit=e.edit AND x.status='observed'
                               AND x.edit_source=e.edit_source AND x.edit_prev_cls=e.edit_prev_cls
                               AND x.edit_dir=e.edit_dir AND x.reader_source=e.reader_source
                               AND ((x.edit_applied=1 AND c.reason='edit') OR (x.edit_applied=0 AND c.reason='postgate'))
-                              AND (NOT ? OR x.joint_partner IS NOT NULL))
+                              AND (NOT ? OR x.joint_partner IS NOT NULL)
+                              ORDER BY x.cut DESC,x.seq DESC LIMIT 1)
                    ORDER BY e.seq DESC LIMIT ?""",
                 (*cell, src, int(paired), int(paired), MAX_EMPIRICAL_SAMPLES)).fetchall()
 
@@ -1615,12 +1616,25 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             ).fetchone()
             return f"ev:{int(row['mseq'])}:{int(row['cnt'])}"
 
-        def causal_source_belief(self, current_source: str | None = None) -> int:
-            alpha = self.source_alphabet(current_source)
+        def causal_source_belief(self, current_source: str | None = None, *, cut=None) -> int:
+            if cut is None:
+                alpha = self.source_alphabet(current_source)
+                rows = self.c.execute(
+                    'SELECT source FROM ticket WHERE settled_version IS NOT NULL ORDER BY settled_version DESC LIMIT 15'
+                ).fetchall()
+            else:
+                # A delayed replay does not move the observation's context
+                # forward in time. Its serial reader saw this prefix only.
+                found={r[0] for r in self.c.execute(
+                    'SELECT DISTINCT source FROM ticket WHERE settled_version<=?',(cut,))}
+                if current_source:
+                    found.add(current_source)
+                alpha=LEGACY_SOURCES if not found or found.issubset(LEGACY_SOURCES) else tuple(sorted(found))
+                if len(alpha)==1:
+                    alpha=(*alpha,'_other')
+                rows=self.c.execute(
+                    'SELECT source FROM ticket WHERE settled_version<=? ORDER BY settled_version DESC LIMIT 15',(cut,)).fetchall()
             s0, s1 = alpha[0], alpha[1]
-            rows = self.c.execute(
-                'SELECT source FROM ticket WHERE settled_version IS NOT NULL ORDER BY settled_version DESC LIMIT 15'
-            ).fetchall()
             srcs = [r['source'] for r in rows]
             if current_source in (s0, s1):
                 srcs.append(current_source)
@@ -2023,15 +2037,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # Every packet, including an empty contact, belongs to this
             # exact constant-schedule continuation. Never bridge a hole,
             # a changed schedule or a different issue/settlement order.
-            for i,(tid,q,settled,frozen_theta,gain) in enumerate(marks):
+            for i,(tid,q,settled,gain) in enumerate(marks):
                 meter.spend(1,'receipt_schedule_bind')
-                if int(q['version'])!=v+i or settled!=v+i+1 or not np.array_equal(frozen_theta,expected):
+                frozen=self.c.execute('SELECT theta FROM frozen WHERE ticket=?',(tid,)).fetchone()
+                if (frozen is None or int(q['version'])!=v+i or settled!=v+i+1
+                        or not np.array_equal(np.array(json.loads(frozen[0])),expected)):
                     return
             edit=(v,delta,request['source'],prev_class(request['prev']),edir,applied)
-            for tid,q,_,_,gain in marks:
+            for tid,q,_,gain in marks:
                 if gain is not None:
                     self._record_edit_observation(tid,int(q['version']),edit,q['source'],q['prev'],
-                        self.causal_source_belief(q['source']),'paid_use',gain,gain,
+                        self.causal_source_belief(q['source'],cut=int(q['version'])),'paid_use',gain,gain,
                         dict(origin_ticket=case.origin,material_digest=digest(case.content()),
                              applied=applied,projection='first_byte',paired=False))
 
@@ -2079,18 +2095,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     prev = val
                 pieces.append((q['source'], q['offset'], delta))
                 if bridge:
-                    marks.append((tid,q,settled,None,delta[0] if delta else None))
+                    marks.append((tid,q,settled,delta[0] if delta else None))
             curve = score_curve(pieces, p['source'], p['offset'], p['span'])
             if bridge and meter.remaining_active>=1+len(marks):
                 # The same paid address/schedule binding is used for the
                 # first-byte readout. Historical fixed replay fee stays
                 # intact: only unused work in its prepaid final unit is used.
-                for i,(tid,q,settled,_,gain) in enumerate(marks):
-                    frozen=self.c.execute('SELECT theta FROM frozen WHERE ticket=?',(tid,)).fetchone()
-                    if frozen is None:
-                        marks=[]
-                        break
-                    marks[i]=(tid,q,settled,np.array(json.loads(frozen[0])),gain)
                 self._bind_paid_replay_observations(case,marks,meter)
             return (curve, s) if return_terminal else curve
 
