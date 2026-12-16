@@ -1023,3 +1023,36 @@ def test_whole_method_successor_competes_not_role_value(method_value,method_cost
     method['value_bounds'][1]=None
     direct['value_bounds'][1]=None
     assert select_whole_method_successor(method,direct)['method_competition']['status']=='conservative_overlap'
+
+
+def test_whole_receipt_outcomes_match_tasks_and_count_skip_quality():
+    from scripts.witness.lifecore_kernel.future_use import (
+        ReceiptSettlement, matched_whole_receipt_samples, receipt_formation_words,
+    )
+    samples=[]
+    outcomes={}
+    for e in (False,True):
+        for b in (False,True):
+            for k in range(3):
+                origin=len(samples)+1
+                samples.append((origin,e,b,'1000000',0))
+                outcomes[origin]=dict(workload='matched',loss=str(1 if not e and b else 9),
+                                      cost=2 if b else 10)
+    # A superficially impressive different task must not enter any arm.
+    samples.insert(0,(999,True,True,'10000000',0))
+    outcomes[999]=dict(workload='different',loss='0',cost=0)
+    actual,meta=matched_whole_receipt_samples(samples,outcomes)
+    assert len(actual)==12 and 999 not in meta['origins']
+    assert meta['per_arm']==3
+    menu=receipt_formation_words(ReceiptSettlement(0,4,True),actual,birth_fee=3,
+                                 price=F(1),whole_outcomes=True)
+    result=solve(menu,wallet=60,reserve=20)
+    assert result['action']=='skip:publish'
+    assert result['values']=={'skip:release':F(-10),'skip:publish':F(3),
+                             'apply:release':F(-14),'apply:publish':F(-9)}
+    # Remove all matching evidence in one legal arm, even though that arm
+    # has a different-workload record: no common estimate is licensed.
+    for origin,e,b,*_ in samples:
+        if e and b and origin!=999:
+            outcomes.pop(origin)
+    assert matched_whole_receipt_samples(samples,outcomes)==([],None)
