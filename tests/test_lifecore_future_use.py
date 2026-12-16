@@ -3631,12 +3631,13 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','forecast','separate_slot','independent'):
+    for arm in ('structure','separate_evidence','forecast','separate_slot','independent'):
         class Exam(Body):
             renewal=True
             common_material_admission=arm!='independent'
             rent_aware_formation=arm=='forecast'
             completion_slot_contraction=arm!='separate_slot'
+            common_receipt_evidence=arm not in ('separate_evidence','independent')
         b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
         try:
             b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
@@ -3698,6 +3699,8 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                 completion_slots_used=sum(c['formed'] and c['terminal']>c['coexisting']
                                           and c['kept']+c['method']+c['formed']>c['coexisting'] for c in cuts),
                 regeneration_releases=len(releases),
+                paid_use_observations=b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use' AND status='observed'").fetchone()[0],
+                shared_edit_origins=b.c.execute("SELECT COUNT(DISTINCT edit) FROM evidence WHERE route='paid_use' AND status='observed'").fetchone()[0],
                 resident_roles=sorted(o.payload.get('role','') for o in b.material.rows('continuation')))))
         finally:
             b.close()
@@ -3767,3 +3770,101 @@ def test_common_generation_cut_effect_or_burn(runtime,tmp_path,role,failure):
         reconcile_v6(b,U.P,init_wallet=500)
     finally:
         b.close()
+
+
+@pytest.mark.parametrize('applied',[False,True])
+def test_common_receipt_paid_word_projects_exact_ordinary_observations(runtime,tmp_path,applied):
+    """Use real committed edits, real sequential bytes, and the existing
+    paid use replay. The independent cold ordinary word is test-only.
+    Disable ordinary optional observation purchases to isolate this bridge;
+    the inherited commit still produces its real credit and factual losses.
+    """
+    from scripts.witness.lifecore_kernel.paid_program import ROWS,row_data,contract
+    Body,Port,U,A=runtime
+    P,T=U.P,A.T
+    class Exam(Body):
+        renewal=True
+        common_receipt_evidence=True
+        permit=applied
+        def postuse_credit(self,*args):
+            pass
+        def admit_edit(self,t,eligible):
+            return self.permit
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='retain')
+        path=tmp_path/'text.bin'
+        path.write_bytes(('A compact causal world. 关系生成关系。'*200).encode())
+        port.register(SOURCES[0],path)
+        port.world_cap(3)
+        def contact():
+            b.grant(4096)
+            t=b.issue(SOURCES[0],8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            return t
+        origin=None
+        for i in range(40):
+            t=contact()
+            r=b.c.execute('SELECT settle_version,reason,theta_before,theta_after,grad FROM credit WHERE ticket=?',(t,)).fetchone()
+            if r[1]==('edit' if applied else 'postgate') and r[4] is not None:
+                before,after,grad=map(lambda x:np.array(json.loads(x)),r[2:])
+                candidate=after if applied else np.clip(before-P.RATE*np.clip(grad,-1,1),-P.BOUND,P.BOUND)
+                if not np.array_equal(candidate,before):
+                    origin=t
+                    v=int(r[0])
+                    break
+        assert origin is not None
+        state=b.state()[1].copy()
+        b.permit=False
+        readers=[contact(),contact()]
+        rows=[b.c.execute('SELECT request,reply FROM ticket WHERE id=?',(t,)).fetchone() for t in readers]
+        requests=[json.loads(r[0]) for r in rows]
+        sizes=[len(bytes.fromhex(json.loads(r[1])['data'])) for r in rows]
+        assert sizes==[8,8]
+        f=dict(seed=origin,proposal=SOURCES[0],direction=ub.edit_dir_label(candidate-before),
+               starts={SOURCES[0]:requests[0]['offset']},state=state.tolist(),
+               theta=[before.tolist(),candidate.tolist()],edit=applied,cut=v)
+        o=b._use_case(f,SOURCES[0],16,list(zip(readers,sizes)))
+        fee=replay_fee(o.payload,ub.WORK_UNITS_PER_CASH)
+        def replay(obj):
+            b.c.execute('BEGIN IMMEDIATE')
+            ok,curve,_,paid=b.material.produce_metered_irreversible(
+                'verify_use','future-use',0,0,0,int(b.state()[0]['wallet']),Stock(0,P.SAFE),
+                fee,ub.WORK_UNITS_PER_CASH,b.charge,
+                lambda m:b._use_replay(obj,m,publish_observations=True),detail=dict(origin=origin))
+            assert ok and paid==fee
+            b.c.commit()
+            b.material.mark_committed_burns()
+            return curve
+        curve=replay(o)
+        observed=b.c.execute("SELECT * FROM evidence WHERE route='paid_use' ORDER BY cut").fetchall()
+        assert len(observed)==2 and {r['reader'] for r in observed}==set(readers)
+        for i,r in enumerate(observed):
+            cut=int(r['cut'])
+            history=[row_data(x) for x in b.c.execute(ROWS+'ticket.settled_version<=? ORDER BY ticket.rowid',(cut,))]
+            theta=[np.array(json.loads(x['frozen']['theta'])) if T.issued(x)<v
+                   else (before if applied else candidate) for x in history]
+            cold,_=contract(A,'factored',history,theta,np.zeros(U.SHAPE))
+            q=requests[i]
+            val=bytes.fromhex(json.loads(rows[i][1])['data'])[0]
+            alternative=float(T.loss(T.logit(cold,q),val))
+            factual=b.c.execute('SELECT loss FROM byte_losses WHERE ticket=? AND pos_in_packet=0',(readers[i],)).fetchone()[0]
+            expected=(alternative-factual) if applied else (factual-alternative)
+            assert abs(r['gain']-expected)<3e-10
+            assert abs(r['gain']-curve[8*i])<3e-10
+            assert r['edit']==v and r['edit_applied']==int(applied)
+            assert r['joint_partner'] is None and r['gain']==r['shapley_gain']
+        assert len(b._method_samples((SOURCES[0],ub.prev_class(json.loads(b.c.execute(
+            'SELECT request FROM ticket WHERE id=?',(origin,)).fetchone()[0])['prev']),f['direction']),SOURCES[0]))==1
+        # Replay is a new real cost, not a new independent experience.
+        replay(o)
+        assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==2
+        # Mismatched origin/schedule cannot grant another observation.
+        bad=Organization(o.kind,o.key,o.model,o.domain,o.rights,o.cash,o.payload,'no-such-credit',o.last)
+        replay(bad)
+        assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==2
+        reconcile_v6(b,P)
+    finally:
+        b.close()
+        port.c.close()
