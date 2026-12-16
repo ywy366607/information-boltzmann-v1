@@ -4684,6 +4684,29 @@ def test_common_material_whole_receipt_outcome_matches_actual_closed_ledger(runt
         assert active is not None and active['futures']==1 and active['readouts']==0
         assert active['cost']==final['cost']-after_readout
         assert b._closed_receipt_outcome(9,end-10,end,ComputeMeter(1000),include_consumers=True) is None
+        # A genuinely paid projection is reused, while unrelated misses
+        # share one address. The reused facts, not its chosen policy,
+        # must match a fresh cold projection exactly.
+        from scripts.witness.lifecore_kernel.future_use import NativeAction
+        b.grant(P.CAP)
+        b.c.execute('BEGIN IMMEDIATE')
+        def publish(meter,detail):
+            outcome=b._closed_receipt_outcome(2,3,end,meter,include_consumers=True)
+            assert outcome is not None
+            detail['whole_receipt_outcome']=dict(projector='closed_consumers_v2',
+                                               receipts=[dict(origin=2,**outcome)])
+            return (NativeAction('keep'),)
+        assert b._renew('outcome_test',t2,end,Stock(0,P.SAFE),publish,escrow=16)=='keep'
+        b.c.commit()
+        b.material.mark_committed_burns()
+        probe=ComputeMeter(100)
+        parents=b._paid_closed_outcome_parents((1,2,3,4),3,end,probe)
+        assert set(parents)=={2}
+        assert probe.by_op['whole_outcome_parent_address']==1
+        assert probe.by_op['whole_outcome_parent_bind']==1
+        assert parents[2][0]==b._closed_receipt_outcome(2,3,end,ComputeMeter(1000),include_consumers=True)
+        assert not b._paid_closed_outcome_parents((2,),3,4,ComputeMeter(100))
+        reconcile_v6(b,P)
     finally:
         b.close()
         port.c.close()
