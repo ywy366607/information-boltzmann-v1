@@ -3482,3 +3482,71 @@ def test_paid_birth_zero_enters_existing_terminal_memo(runtime, monkeypatch):
         run(empty,ComputeMeter(0),proof=supplied)
     assert not empty
     assert run({},ComputeMeter(100000),proof=supplied,wallet=-1) == (F(0),{})
+
+
+def test_common_material_capacity_enters_active_formation_before_selection(runtime):
+    P=runtime[2].P
+    rows=distribution([['en_reader',24,9],['zh_prose',8,1]])
+    menu=public_programs(P,rows,F(1,2),2,True,F(1,256),4,P.SAFE)
+    tariff=(P.BASE,P.TRACE,P.EVAL,P.BYTE,P.WORK,P.EDIT,1,8,'1/256','4',P.SAFE)
+    o=Organization('continuation','use:other','unified',
+                   {'role':{'eq':'use_case'},'proposal':{'eq':'zh_prose'},
+                    'direction':{'eq':'d0_pos'},'source':{'eq':'zh_prose'}},
+                   0,P.SAFE,dict(role='use_case',source='zh_prose',span=24,scores=['1/2']*3),'old:1',1)
+    settled=[dict(origin='old:1',proposal='zh_prose',direction='d0_pos',
+                  source='zh_prose',span=24,scores=['1/2']*3,prob='1')]
+    def run(cases,limit):
+        return solve_renewal_cut(P,2,False,tariff,menu,500,P.SAFE,2,F(1,256),4,8,
+                   'en_reader','d0_pos',True,rows,500,None,None,2,
+                   cases,None,{},{},settled,0,{},'t1',use_method=False,
+                   material_slot_limit=limit,meter=ComputeMeter(10000))
+    none=run([],0)
+    assert not none['kept_orgs'] and none['form_choice']=='skip'
+    for limit in (1,2,24):
+        plan=run([o],limit)
+        assert len(plan['kept_orgs'])+int(plan['form_choice']!='skip')<=limit
+        assert plan['plan_need']<=500
+    rich=run([o],24)
+    assert len(rich['kept_orgs'])==1 and rich['form_choice'] in ('later','now')
+
+
+def test_common_material_native_ordinary_and_active_same_life(runtime,tmp_path,monkeypatch):
+    Body,Port,U,A=runtime
+    class Exam(Body):
+        renewal=True
+        common_material_admission=True
+    monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',4)
+    en,zh=tmp_path/'en.bin',tmp_path/'zh.bin'
+    en.write_bytes(b'A small shared world with repeated observations. '*300)
+    zh.write_bytes(('生成与再生，共同质料。'*300).encode())
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    def deliver(t):
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+    try:
+        b.init('unified_full','factored',wallet=4096,policy='retain')
+        for src,path in zip(SOURCES,(en,zh)):
+            port.register(src,path)
+        port.world_cap(3)
+        for i in range(12):
+            b.grant(4096)
+            t=b.issue(SOURCES[i%2],8)
+            if i%2:
+                b.open_future(t,[[SOURCES[0],8,1],[SOURCES[1],8,1]],reuse='renewal')
+                deliver(t)
+                f=b.future()
+                assert f is not None
+                if f['stage']=='early':
+                    deliver(b.issue(*f['request']))
+                if b.reveal_future(t,SOURCES[(i+1)%2],8)=='late':
+                    deliver(b.issue(*b.future()['request']))
+                assert b.future() is None
+                assert b.c.execute('SELECT 1 FROM future_receipt WHERE seed=?',(t,)).fetchone()
+            else:
+                deliver(t)
+            assert len(b.material.rows('continuation'))<=4
+        assert b.c.execute('SELECT COUNT(*) FROM future_receipt').fetchone()[0]==6
+        assert b.c.execute('SELECT COUNT(*) FROM evidence').fetchone()[0]>0
+    finally:
+        b.close()
+        port.close()
