@@ -3696,11 +3696,28 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         t, cut,
                     )
                     products.append(org)
+                retained = {}
+                if self.renewal and partial:
+                    # A stale exact proof is not a live right. Keep at most
+                    # one paid parent per uncompleted cell, for later rebinding.
+                    # Never retain a contradicted or currently usable policy
+                    # through this fallback.
+                    retained = {o.key: (o, receipt) for cell, (o, receipt) in prior_cells.items()
+                                if cell in unknown_ids
+                                and o.payload['cert']['evidence_version'] != ev_ver}
+                    for item in compile_detail.get('renewal', []):
+                        s0, pc0, ed0 = item['cell']
+                        if (src_to_id[s0], pcls_to_id[pc0], dir_to_id[ed0]) in unknown_ids:
+                            item.update(action='unknown', unfinished=True)
                 if self.renewal:
-                    compile_detail.update(retired=[digest(o.content()) for o in old_policies.values()],
-                                          published=[digest(o.content()) for o in products])
+                    compile_detail.update(
+                        retired=[digest(o.content()) for o in old_policies.values() if o.key not in retained],
+                        published=[digest(o.content()) for o in products],
+                        retained_stale=[dict(key=o.key, digest=digest(o.content()), receipt=receipt)
+                                        for o, receipt in retained.values()])
                 for key in old_policies:
-                    self.material.release('continuation', key)
+                    if key not in retained:
+                        self.material.release('continuation', key)
                 for org in products:
                     self.material.publish(org)
                 return len(products)
