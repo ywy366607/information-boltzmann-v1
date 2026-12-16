@@ -3612,3 +3612,74 @@ def test_common_material_paid_regeneration_funds_other_role(runtime,tmp_path,mon
         b.material.mark_committed_burns()
     finally:
         b.close()
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    """Same body, same two existing Phase4 byte streams, ordinary/active alternation.
+    Capacity and public cap changes are controlled stressors, not natural language
+    or independent historical corpus reproduction."""
+    from scripts.witness.lifecore_kernel.unified_material import digest
+    import witness_use as W
+    Body,Port,U,_=runtime
+    sources=('contract','history')
+    paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
+           W.HERE.parent/'v2128_live_economy/README.zh.md')
+    monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
+    for arm in ('structure','forecast','independent'):
+        class Exam(Body):
+            renewal=True
+            common_material_admission=arm!='independent'
+            rent_aware_formation=arm=='forecast'
+        b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
+        try:
+            b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+            for src,path in zip(sources,paths):
+                port.register(src,path)
+            def deliver(t):
+                b.dispatch(port,t)
+                assert b.commit(port,t)
+            peak=0
+            for i in range(48):
+                b.grant(4096)
+                port.world_cap(1 if 16<=i<32 else 3)
+                src=sources[(i//2)%2]
+                t=b.issue(src,8)
+                if i%2:
+                    rows=[[s,n,1] for s in sources for n in (8,16,24)]
+                    b.open_future(t,rows,reuse='renewal')
+                    deliver(t)
+                    f=b.future()
+                    assert f is not None
+                    if f['stage']=='early':
+                        deliver(b.issue(*f['request']))
+                    goal=sources[(i//3)%2]
+                    n=(8,16,24)[(i//2)%3]
+                    if b.reveal_future(t,goal,n)=='late':
+                        deliver(b.issue(*b.future()['request']))
+                    assert b.future() is None
+                else:
+                    deliver(t)
+                peak=max(peak,len(b.material.rows('continuation')))
+            final=reconcile_v6(b,U.P)
+            records=[json.loads(r[0]) for r in b.c.execute('SELECT detail FROM future_receipt')]
+            assert len(records)==24
+            assert b.c.execute('SELECT COUNT(*) FROM evidence').fetchone()[0]>0
+            if arm!='independent':
+                assert peak<=capacity
+            n,nll=b.c.execute('SELECT COUNT(*),AVG(loss) FROM byte_losses').fetchone()
+            leases=[(int(r[0]),json.loads(r[1])) for r in b.c.execute('SELECT seq,detail FROM lease ORDER BY seq')]
+            publications={p:seq for seq,d in leases if not d.get('aborted') for p in d.get('published',[])}
+            releases=[e for _,d in leases if not d.get('aborted') for e in d.get('capacity_regeneration_releases',[])]
+            releases.extend(e for d in records for e in d.get('capacity_regeneration_releases',[]))
+            for e in releases:
+                assert publications[e['released']]==e['receipt']
+                assert publications[e['regenerable_from']]==e['parent_receipt']
+            print('mixed_archive',json.dumps(dict(capacity=capacity,arm=arm,cost=final['cost'],
+                wallet=final['wallet'],grants=final['grants'],minimum=final['minimum'],
+                bytes=n,nll=nll,complete=sum(bool(r['complete']) for r in records),
+                futures=len(records),peak=peak,regeneration_releases=len(releases),
+                resident_roles=sorted(o.payload.get('role','') for o in b.material.rows('continuation')))))
+        finally:
+            b.close()
+            port.c.close()
