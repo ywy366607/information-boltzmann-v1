@@ -915,3 +915,59 @@ def test_common_observation_formation_joint_resource_and_information():
     with pytest.raises(ValueError,match='unclosed'):
         observation_formation_words(routes,[(3,1,1,None)],edit_fee=2,birth_fee=4,
             proof_fee=12,maintenance_fee=1)
+
+
+@pytest.mark.parametrize('refund',[0,2,4,12])
+def test_receipt_joint_edit_birth_resource_cut(refund):
+    from scripts.witness.lifecore_kernel.future_use import ReceiptSettlement,receipt_formation_words
+    receipt=ReceiptSettlement(refund,4,True)
+    # 4 realized choices, each from two independent receipt origins.
+    samples=[(4*int(edit)+2*int(birth)+k,edit,birth,10 if edit else -10,
+              (0 if birth else 9)+k)
+             for edit in (False,True) for birth in (False,True) for k in (0,1)]
+    words=receipt_formation_words(receipt,samples,birth_fee=3,price=F(1))
+    assert len(words)==4
+    for wallet in range(20,45):
+        cut=NativeCut(words,Stock(0,wallet),Stock(0,20))
+        actual=solve_renewal_cut(cut,meter=ComputeMeter(1024))
+        assert actual['values']==native_menu_oracle(cut)
+        expected={}
+        for edit in (False,True):
+            for birth in (False,True):
+                debit=max(0,4-refund)*edit
+                fee=int(birth)*3
+                later=0 if birth else 9
+                if wallet>=20+debit+fee+later+1:
+                    expected[('apply' if edit else 'skip')+(':publish' if birth else ':release')]=(
+                        F(6)*edit-fee-later-F(1,2))
+        assert actual['values']==expected
+    # Even a large confirmed refund cannot purchase a birth before settlement.
+    cut=NativeCut(words,Stock(0,22),Stock(0,20))
+    assert not any(k.endswith(':publish') for k in native_menu_oracle(cut))
+    assert not receipt_formation_words(receipt,samples[:-2],birth_fee=3,price=F(1))
+    assert not receipt_formation_words(ReceiptSettlement(refund,4,False),samples,birth_fee=3)
+    assert receipt.post_refund_cash(20)==20+refund
+
+
+def test_current_active_word_same_edit_value_and_receipt_debit():
+    from scripts.witness.lifecore_kernel.future_use import public_programs,native_public_word
+    class Tariff:
+        BASE,TRACE,EVAL,BYTE,WORK,EDIT=3,2,1,1,1,4
+        @staticmethod
+        def reserve(n):
+            return 2*n+1
+    rows=[('en',8,1),('zh',16,2)]
+    price=F(1,256)
+    old=public_programs(Tariff,rows,F(1,2),2,True,price,F(4),20)
+    for debit in range(5):
+        words=[]
+        current=public_programs(Tariff,rows,F(1,2),2,True,price,F(4),20,
+                               receipt_debit=debit,word_sink=words)
+        for a,b,tree in zip(old,current,words,strict=True):
+            assert a.action()==b.action()
+            assert a.value({})==b.value({})
+            assert b.need==a.need-(Tariff.EDIT-debit)*int(b.edit)
+            action=native_public_word('current',tree,price)
+            cut=NativeCut((action,),Stock(0,b.need),Stock(0,20))
+            assert native_menu_oracle(cut)=={'current':b.value({})/price}
+            assert solve_renewal_cut(cut,meter=ComputeMeter(512))['values']==native_menu_oracle(cut)
