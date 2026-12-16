@@ -11,7 +11,7 @@ from hashlib import sha256
 from itertools import combinations, product as cart_product
 import math
 
-from .generative_closure import eval_tree, pull_tree
+from .generative_closure import eval_tree, pull_tree, project_public_word
 from .continuation import contract_expected
 from .metered_material import N_BLOCK
 from .strict_budget_partition import BudgetExhausted, ComputeMeter
@@ -117,7 +117,7 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
             for s, n, _ in rows
         )
         tree = ['prepare', edges]
-        base, need = eval_tree(tree), pull_tree(tree, floor)
+        base, need = project_public_word(tree, floor)
         for edit in range(1 + int(editable)):
             # The edit is an actual prefix of the same public successor word,
             # not a second independent need/value rule. Contract the already
