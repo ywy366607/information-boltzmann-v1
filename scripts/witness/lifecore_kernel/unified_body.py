@@ -2937,17 +2937,20 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             record=dict(context=context,shape=shape,baseline=baseline,
                         expected_action=list(plan['chosen_program'].action()),status='unresolved')
             if baseline in owners and len(owners)>1:
-                samples=self._active_complete_support(context,tuple(owners),int(q['version']),meter)
-                words,meta=matched_native_words(generators,samples,stock=stock,tail=Stock(),
-                                                incumbent=baseline)
-                if words and meter.remaining_active>=4*len(words)+8:
-                    result=solve_renewal_cut(NativeCut(words,stock,Stock()),meter=meter)
-                    name=result['action']
-                    if name in owners:
-                        plan=owners[name]
-                        record.update(shape=name.split('|')[0],selected=name,status='selected',
-                                      expected_action=list(plan['chosen_program'].action()),
-                                      evidence=meta,values={k:str(v) for k,v in result['values'].items()})
+                try:
+                    samples=self._active_complete_support(context,tuple(owners),int(q['version']),meter)
+                    words,meta=matched_native_words(generators,samples,stock=stock,tail=Stock(),
+                                                    incumbent=baseline)
+                    if words and meter.remaining_active>=4*len(words)+8:
+                        result=solve_renewal_cut(NativeCut(words,stock,Stock()),meter=meter)
+                        name=result['action']
+                        if name in owners:
+                            plan=owners[name]
+                            record.update(shape=name.split('|')[0],selected=name,status='selected',
+                                          expected_action=list(plan['chosen_program'].action()),
+                                          evidence=meta,values={k:str(v) for k,v in result['values'].items()})
+                except BudgetExhausted:
+                    record['status']='budget_unresolved'
             plan=dict(plan)
             plan['active_complete']=record
             plan['work_by_op']=dict(meter.by_op)
