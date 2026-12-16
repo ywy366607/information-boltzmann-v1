@@ -702,6 +702,9 @@ def test_checkpoint_first_use_projection_matches_full_readout_fees():
             wait+=F(w,total)*(2*(full-old_start)+readout)
             produce+=F(w,total)*(2*(full-new_start)+readout)
         assert value==wait-produce
+        paid_meter=ComputeMeter(2*k)
+        assert first_use_projection(rows,work,cold,age,lease,archive,paid_meter,recovery_paid=True)==wait-produce+2*work
+        assert paid_meter.spent==meter.spent
         classes = {('miss' if d is None or d>lease else
                     'both' if age is not None and age+d<=lease else 'new')
                    for d,w in rows if w}
@@ -1046,6 +1049,56 @@ def test_overlapping_paid_checkpoint_preserves_old_inert_domain(runtime,tmp_path
         b.close()
         b=B(tmp_path/'overlap')
         assert cm.older_inert_seed(b,2,1,0,rows,U,ComputeMeter(3))['receipt_seq']==old['receipt_seq']
+    finally:
+        b.close()
+        port.c.close()
+
+
+def test_paid_first_use_shared_with_real_fulfillment(runtime,tmp_path):
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root, Body, Port, U, _A = runtime
+    P=U.P
+    b,port=Body(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+        port.register('contract',root/'research/v219_closure/FINAL_CONTRACT.zh.md')
+        def contact():
+            b.grant(P.CAP)
+            ticket=b.issue('contract',8)
+            b.dispatch(port,ticket)
+            assert b.commit(port,ticket)
+            b.grant(P.CAP)
+        contact()
+        assert b.submit('parent','contract')=='pending'
+        assert b.fulfill('parent')[0]=='done'
+        parent=cm.raw(b,U)
+        assert parent is not None
+        contact()
+        assert b.submit('skip','contract')=='pending'
+        before=int(b.state()[0]['wallet'])
+        work,_,_=b.plan_use(dict(front=b.state()[0]['version']))
+        status,reply=b.fulfill('skip',first_use=[(None,1)])
+        assert status=='done'
+        assert cm.raw(b,U)['receipt_seq']==parent['receipt_seq']
+        fee,d=b.c.execute("SELECT fee,detail FROM lease WHERE kind='regen' ORDER BY seq DESC LIMIT 1").fetchone()
+        import json
+        assert json.loads(d)['recovery_paid'] is True
+        assert int(b.state()[0]['wallet'])==before-2*work-U.READOUT-fee
+        before=int(b.state()[0]['wallet'])
+        assert b.fulfill('skip',first_use=[(None,1)])==('done',reply)
+        assert int(b.state()[0]['wallet'])==before
+        contact()
+        assert b.submit('birth','contract')=='pending'
+        before=int(b.state()[0]['wallet'])
+        front=int(b.state()[0]['version'])
+        work,_,_=b.plan_use(dict(front=front))
+        assert b.fulfill('birth',first_use=[(0,1)])[0]=='done'
+        fee,d=b.c.execute("SELECT fee,detail FROM lease WHERE kind='regen' ORDER BY seq DESC LIMIT 1").fetchone()
+        assert int(b.state()[0]['wallet'])==before-2*work-U.READOUT-fee-U.ARCHIVE
+        child=cm.raw(b,U)
+        assert child['front']==front and child['receipt_seq']!=parent['receipt_seq']
+        assert b.archive_row(front)['receipt_seq']==child['receipt_seq']
+        assert not b.burn_journal.unreconciled_rows()
     finally:
         b.close()
         port.c.close()
