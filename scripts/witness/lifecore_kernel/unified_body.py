@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common
 from .future_use import (
-    NativeAction, NativeCut, empirical_postuse_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -952,9 +952,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     'AND edit_dir=? AND reader_source=? ORDER BY seq DESC LIMIT ?',
                     (*cell, MAX_EMPIRICAL_SAMPLES)).fetchall()
                 meter.spend(len(rows), 'native_paired')
-                samples = [dict(proposal=cell[:2], direction=cell[2], source=cell[3], origin=v,
-                                scores=(str(g), str(j)), span=1) for v, g, j in rows]
-                dist, count = empirical_postuse_distribution(samples, cell[:2], *cell[2:])
+                dist, count = settled_edit_distribution(rows, cell[:3], cell[3])
                 detail.update(support=count, single=single.phase.debit, joint=joint.phase.debit)
                 if not count:
                     return ()  # preserve the original first probe without a fabricated return
@@ -1016,6 +1014,27 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 'AND e.edit_source=? AND e.edit_prev_cls=? AND e.edit_dir=? AND e.reader_source=? '
                 'AND (e.edit_applied=1 OR c.reason=\'postgate\') ORDER BY e.seq DESC LIMIT 1',
                 (*cell, src)).fetchone()
+
+        def _method_samples(self, cell, src):
+            # Same settled-credit domain as the old latest-observation query,
+            # but select a bounded window of distinct committed edits.
+            return self.c.execute(
+                """SELECT e.seq,e.reader,e.edit,c.ticket,c.reason,e.shapley_gain
+                   FROM evidence e JOIN credit c ON c.settle_version=e.edit
+                   WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
+                   AND e.edit_dir=? AND e.reader_source=?
+                   AND (e.edit_applied=1 OR c.reason='postgate')
+                   AND e.seq=(SELECT MAX(x.seq) FROM evidence x
+                              WHERE x.edit=e.edit AND x.status='observed'
+                              AND x.edit_source=e.edit_source AND x.edit_prev_cls=e.edit_prev_cls
+                              AND x.edit_dir=e.edit_dir AND x.reader_source=e.reader_source
+                              AND (x.edit_applied=1 OR c.reason='postgate'))
+                   ORDER BY e.seq DESC LIMIT ?""",
+                (*cell, src, MAX_EMPIRICAL_SAMPLES)).fetchall()
+
+        def _method_distribution(self, rows, cell, src):
+            return settled_edit_distribution(
+                [(r[2], r[-1], r[-1]) for r in rows], cell, src)
 
         @property
         def overlap_checkpoint_leases(self):
@@ -3347,26 +3366,34 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             compile_detail = dict(ticket=t, cut=cut, ev_ver=ev_ver)
 
             def renew_cell(meter, s, pc, ed):
-                # Last independent reader per supported source, linked to the
-                # exact committed version, including genuine postgate shadows.
-                utility, evidence = Fraction(0), []
+                # Same bounded unique-origin empirical law as joint evidence.
+                # No support is not a refutation of the already certified skip.
+                utility, evidence, supports = Fraction(0), [], {}
                 for src, weight in zip(src_pair, (belief_b, BELIEF_SCALE - belief_b)):
                     if not weight:
                         continue
                     meter.spend(1, 'method_use')
-                    row = self._method_sample((s, pc, ed), src)
-                    if row is None:
-                        return False
-                    evidence.append(list(row))
-                    utility += Fraction(weight, BELIEF_SCALE) * Fraction(str(row[-1]))
+                    rows = self._method_samples((s, pc, ed), src)
+                    meter.spend(len(rows), 'method_bind')
+                    dist, count = self._method_distribution(rows, (s, pc, ed), src)
+                    evidence.extend(list(r) for r in rows)
+                    supports[src] = count
+                    if not count:
+                        compile_detail.setdefault('renewal', []).append(dict(
+                            cell=[s, pc, ed], evidence=evidence, support=supports,
+                            action='retain', values={}, unsupported=True))
+                        return True
+                    utility += Fraction(weight, BELIEF_SCALE) * sum(
+                        (mass * scores[1] for mass, scores, _ in dist), Fraction(0))
                 edit = Step('apply', 0, Phase(P.EDIT, P.EDIT), 0, None)
                 menu = (NativeAction('withdraw', (edit,), utility / Fraction('1/256')), NativeAction('retain'))
                 stock = Stock(0, max(0, wallet_now - 8))
                 result = solve_renewal_cut(NativeCut(menu, stock, Stock(0, tail.cash)), meter=meter)
                 compile_detail.setdefault('renewal', []).append(dict(
-                    cell=[s, pc, ed], evidence=evidence, action=result['action'],
+                    cell=[s, pc, ed], evidence=evidence, support=supports, action=result['action'],
                     values={k: str(v) for k, v in result['values'].items()}))
-                return result['action'] == 'retain'
+                # No funded comparison is not new contrary evidence.
+                return result['action'] in ('retain', None)
 
             def _emit_compile(meter: ComputeMeter):
                 rows = self.c.execute(
