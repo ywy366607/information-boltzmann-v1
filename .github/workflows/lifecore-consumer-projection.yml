@@ -1,0 +1,55 @@
+name: Lifecore consumer projection
+on:
+  push:
+    branches:
+      - research/lifecore-cumulative-acceptance-20261215
+    paths:
+      - '.github/workflows/lifecore-consumer-projection-confluence.yml'
+      - 'research/lifecore_assembly/accept_consumer_projection.py'
+permissions:
+  contents: read
+jobs:
+  consumer-projection:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {schedule: reverse, steps: 83, grant: 4096}
+          - {schedule: sequential, steps: 83, grant: 4096}
+          - {schedule: batch-forward, steps: 83, grant: 4096}
+          - {schedule: reverse, steps: 68, grant: 2048}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PYTHONPATH: '.'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f00a4008efae72ae4016c3b5d7f48fb0c221693
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            scripts
+            tests
+            research/lifecore_assembly
+            results/published
+            lean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install test dependencies
+        run: |
+          python -m pip install numpy scipy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Original native paired comparison
+        run: |
+          git show "$GITHUB_SHA:research/lifecore_assembly/accept_consumer_projection.py" > /tmp/common_menu.py
+          python /tmp/common_menu.py /tmp/consumer-projection '${{ matrix.schedule }}' ${{ matrix.steps }} ${{ matrix.grant }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: consumer-projection-${{ matrix.schedule }}-${{ matrix.steps }}-${{ matrix.grant }}
+          path: /tmp/consumer-projection/result.json
