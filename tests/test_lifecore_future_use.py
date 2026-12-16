@@ -3658,7 +3658,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','separate_evidence','separate_formation','separate_receipt','eager_optional','forecast','separate_slot','independent'):
+    for arm in ('structure','separate_evidence','separate_formation','separate_receipt','eager_optional','separate_method','forecast','separate_slot','independent'):
         class Exam(Body):
             renewal=True
             common_material_admission=arm!='independent'
@@ -3668,6 +3668,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
             common_observation_formation=arm not in ('separate_formation','independent')
             common_receipt_choice=arm not in ('separate_receipt','independent')
             common_receipt_optional_tail=arm!='eager_optional'
+            common_method_competition=arm!='separate_method'
         b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
         try:
             b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
@@ -3739,6 +3740,8 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                 receipt_joint_executions=sum('receipt_choice' in json.loads(r[0]) for r in b.c.execute(
                     "SELECT detail FROM evidence WHERE status='observed'")),
                 active_receipt_quotes=sum('receipt_settlement' in r.get('program',{}) for r in records),
+                whole_method_competitions=sum((r.get('formation',{}).get('method_competition') or {}).get('evaluated',0)==2 for r in records),
+                method_competition_statuses=[(r.get('formation',{}).get('method_competition') or {}).get('status') for r in records],
                 resident_roles=sorted(o.payload.get('role','') for o in b.material.rows('continuation')))))
         finally:
             b.close()
@@ -4472,3 +4475,58 @@ def test_common_material_optional_relation_cannot_preempt_signed_active_word(run
     finally:
         b.close()
         port.c.close()
+
+
+def test_common_material_whole_method_rival_paid_solver(runtime,monkeypatch):
+    """Force a legal method proposal, not its downstream value or winner.
+    Both actual residual searches use the same meter and initial stock.
+    """
+    from scripts.witness.lifecore_kernel import future_use as fu
+    P=runtime[2].P
+    price,reward=F(1,256),F(4)
+    unit=8
+    rows=distribution([['en_reader',24,1],['zh_prose',24,1]])
+    menu=public_programs(P,rows,F(1,2),2,True,price,reward,P.SAFE)
+    tariff=(P.BASE,P.TRACE,P.EVAL,P.BYTE,P.WORK,P.EDIT,1,unit,str(price),str(reward))
+    w=compile_coverage_witness(menu,menu,rows,P.SAFE,
+          coverage_signature(tariff,2,True,True,F(1,2),rows,menu),ComputeMeter(10000))
+    method=Organization('continuation','future:renewal_method',ub.RENEWAL_MODEL,
+        {'role':{'eq':'renewal_method'}},0,P.SAFE,w,'m',0)
+    case=Organization('continuation','case:en',ub.UNIFIED_BODY_MODEL,
+        {'proposal':{'eq':'en_reader'},'direction':{'eq':'d0_pos'}},0,P.SAFE,
+        dict(role='use_case',source='en_reader',span=24,scores=['1','1','1']),'case',0)
+    original=fu._eval_method_witness
+    calls=[]
+    def candidate(*args,**kwargs):
+        if not kwargs.get('use_method'):
+            calls.append('direct')
+            return original(*args,**kwargs)
+        meter=args[14]
+        meter.spend(1,'controlled_legal_method_offer')
+        calls.append('method')
+        return dict(action='hit',keep_org=method,new_payload=None,verified=None,
+                    rent=1,birth=0,cash_outlay=1,res_value=F(2))
+    # A small controlled menu normally proves direct exposure dominance.
+    # Keep the candidate for this test so that its cash/slot competition
+    # with a valuable actual use_case is exercised.
+    monkeypatch.setattr(fu,'native_exposure_direct_dominates',lambda *a:False)
+    monkeypatch.setattr(fu,'_eval_method_witness',candidate)
+    meter=ComputeMeter(100000)
+    opts=dict(P=P,dim=2,shadow=True,tariff=tariff,menu=menu,wallet=4096,
+        floor=P.SAFE,comparison=1,price=price,reward=reward,unit=unit,
+        current_proposal='en_reader',current_direction='d0_pos',editable=True,
+        rows=rows,wide_permille=500,prior_model=None,goals=('en_reader','zh_prose'),cut=8,
+        active_cases=[case],active_method_org=method,active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]':10},settled_samples=[],
+        explore_spent=64,censor_streaks={},public_seed_tag='rival',
+        horizon=4,max_visits=2,meter=meter,native_public_menu=True,
+        material_slot_limit=1,joint_method_choice=True,allow_economic_stop=False)
+    plan=solve_renewal_cut(**opts)
+    audit=plan['method_competition']
+    assert audit['evaluated']==2 and audit['selected']=='direct'
+    assert plan['method']['keep_org'] is None
+    assert calls==['method','direct']
+    assert meter.by_op['whole_method_rival']==1
+    assert plan['work_by_op']==dict(meter.by_op)
+    assert plan['plan_need']<=opts['wallet']
+    assert F(audit['direct_lower'])>=F(audit['method_lower'])
