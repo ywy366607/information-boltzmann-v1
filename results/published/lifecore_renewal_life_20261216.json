@@ -1,0 +1,3611 @@
+{
+  "reverse_joint": {
+    "uses": "14/14",
+    "cost": 193129,
+    "wait_grants": 0,
+    "full_byte_nll": 5.518483,
+    "total_read_bytes": 1736,
+    "offered_grants": 339968,
+    "accepted_grants": 189530,
+    "final_wallet": 497,
+    "edits": 69,
+    "org_hits": 5,
+    "joint_observed": 4,
+    "shadow_observed": 28,
+    "optional_descendant_uses": [
+      {
+        "root": {
+          "ticket": "body:107",
+          "receipt": 633,
+          "key": "alt:101:1",
+          "digest": "bddc0c329f5ec53359b1af62ba0439c2146f708f9b00a80b2bf8c7111b44fff0",
+          "front": 106,
+          "fee": 10
+        },
+        "ticket": "body:108",
+        "receipt": 639,
+        "start": 106,
+        "parent_digest": "bddc0c329f5ec53359b1af62ba0439c2146f708f9b00a80b2bf8c7111b44fff0",
+        "build_fee": 49,
+        "successor_digest": "654a628b06ae00a0a89ae2c789d265fdf52f1f42494b79b3af3d3b17f263d80d",
+        "optional": true
+      }
+    ],
+    "choices": {
+      "archive:unsupported": 4,
+      "alt_state:unsupported": 37,
+      "alt_state:reuse": 5,
+      "checkpoint:unsupported": 4,
+      "checkpoint:single": 51,
+      "archive:publish": 5,
+      "alt_state:publish": 42,
+      "abort:post_build": 28,
+      "alt_state:release": 19,
+      "abort:post_proof": 3,
+      "archive:None": 5,
+      "abort:post_scan": 19
+    },
+    "revisions": [
+      {
+        "seq": 232,
+        "ticket": "body:40",
+        "fee": 4,
+        "before": null,
+        "published": [
+          "ea40ff89e28ecc6643f5af10307557004c20c0b652ce5c2ae368664c4e1866c3"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            36,
+            "body:37",
+            31,
+            "body:32",
+            "edit",
+            -0.13131618440105175
+          ],
+          [
+            37,
+            "body:40",
+            33,
+            "body:34",
+            "edit",
+            -0.05222411871039778
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-19135280311144953/781250000000000"
+        }
+      },
+      {
+        "seq": 293,
+        "ticket": "body:50",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "98e8d9f5bbf3ac673b74951ac1e241acb672e520a9a4ca13ae2aab30d65573fa"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            46,
+            "body:47",
+            41,
+            "body:42",
+            "postgate",
+            0.012087410940907262
+          ],
+          [
+            47,
+            "body:50",
+            43,
+            "body:44",
+            "postgate",
+            -0.0024851209022749288
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "4474475096580833/19531250000000000"
+        }
+      },
+      {
+        "seq": 297,
+        "ticket": "body:49",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "b8d2fc11dfadf4eff7b7eb596ceafb0718200256c066fc383d60254387db4db2"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            48,
+            "body:49",
+            43,
+            "body:44",
+            "postgate",
+            -0.037573813424570446
+          ],
+          [
+            47,
+            "body:50",
+            43,
+            "body:44",
+            "postgate",
+            -0.0024851209022749288
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-119678585817113437/19531250000000000"
+        }
+      },
+      {
+        "seq": 317,
+        "ticket": "body:53",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "5e6f015407e4c5a9df7ba6b3afa38d2b1316c694d63332ee079c1a12b67690cf"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            52,
+            "body:53",
+            47,
+            "body:48",
+            "postgate",
+            0.09774811532996353
+          ],
+          [
+            51,
+            "body:54",
+            47,
+            "body:48",
+            "postgate",
+            -0.0184284034711526
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "7150721185881093/781250000000000"
+        }
+      },
+      {
+        "seq": 353,
+        "ticket": "body:62",
+        "fee": 5,
+        "before": null,
+        "published": [
+          "47e09ada2f937bac54f919005921fc6950e4dece33831dea0064ff025279eabf"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "ascii",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            34,
+            "body:35",
+            29,
+            "body:30",
+            "edit",
+            0.008295203822837216
+          ],
+          [
+            59,
+            "body:62",
+            55,
+            "body:56",
+            "edit",
+            -0.1552180289576217
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-38683831283696121/1953125000000000"
+        }
+      },
+      {
+        "seq": 382,
+        "ticket": "body:65",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "73ae1f439fc02af68a679df597526602ef13a4d5232d8cc229da5fc38f973bcb"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            64,
+            "body:65",
+            59,
+            "body:60",
+            "edit",
+            4.970642366242117e-05
+          ],
+          [
+            63,
+            "body:66",
+            59,
+            "body:60",
+            "edit",
+            -0.00042134552601957864
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-818413910235715747/781250000000000000"
+        }
+      },
+      {
+        "seq": 428,
+        "ticket": "body:74",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "5ae44ba7da1dfea98a264e7358a11a62849031fd9c4d2be5c7248f6b19665adc"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            70,
+            "body:71",
+            65,
+            "body:66",
+            "edit",
+            -0.006508913872166566
+          ],
+          [
+            71,
+            "body:74",
+            67,
+            "body:68",
+            "postgate",
+            0.028587193481937945
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "14265779609771379/7812500000000000"
+        }
+      },
+      {
+        "seq": 442,
+        "ticket": "body:75",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "5825804599212dcca95c8c643ec03b14ca832b33c8dc6b0de00407a9d6917823"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            74,
+            "body:75",
+            69,
+            "body:70",
+            "postgate",
+            -0.009768468016824627
+          ],
+          [
+            73,
+            "body:76",
+            69,
+            "body:70",
+            "postgate",
+            -0.014575007956957542
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-32155975973782169/7812500000000000"
+        }
+      },
+      {
+        "seq": 474,
+        "ticket": "body:82",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "78f4d7f80624653c66c5cdb01352d11a506df2a28b40548f06860b13effc6a6c"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            78,
+            "body:79",
+            73,
+            "body:74",
+            "edit",
+            0.016571305224453603
+          ],
+          [
+            79,
+            "body:82",
+            75,
+            "body:76",
+            "edit",
+            0.07675882749516205
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "85517632719615653/7812500000000000"
+        }
+      },
+      {
+        "seq": 509,
+        "ticket": "body:88",
+        "fee": 4,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "ce3f68256917cfdd3330fd282a823deac9593897f9eb7449e78b91ac826cc1a9"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "ascii",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            84,
+            "body:85",
+            79,
+            "body:80",
+            "edit",
+            -0.010033735275746913
+          ],
+          [
+            85,
+            "body:88",
+            81,
+            "body:82",
+            "edit",
+            0.01989951134141421
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "2053276065667297/7812500000000000"
+        }
+      },
+      {
+        "seq": 620,
+        "ticket": "body:106",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "9033694dde1be50fe49a901c96359c42d036a630a50807f87dc736739276a797"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            90,
+            "body:91",
+            85,
+            "body:86",
+            "edit",
+            -0.12002685463194762
+          ],
+          [
+            103,
+            "body:106",
+            99,
+            "body:100",
+            "edit",
+            -0.0235075773556499
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-1891836649844969/97656250000000"
+        }
+      },
+      {
+        "seq": 653,
+        "ticket": "body:109",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "60706aaf91c429a2bfd877536445bfc0548a6cd73df83d5bb2b46cd736d54fe4"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            108,
+            "body:109",
+            103,
+            "body:104",
+            "edit",
+            0.06204761701181827
+          ],
+          [
+            107,
+            "body:110",
+            103,
+            "body:104",
+            "edit",
+            -0.011115479303173359
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "43119637708644911/7812500000000000"
+        }
+      },
+      {
+        "seq": 678,
+        "ticket": "body:116",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "359b1b8efb965b076f3e5aac80be43eb8edb82c937512c9be6c3d77deec2e3aa"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            111,
+            "body:112",
+            105,
+            "body:106",
+            "postgate",
+            -0.009072211493048599
+          ],
+          [
+            113,
+            "body:116",
+            107,
+            "body:107",
+            "postgate",
+            -0.01339641892990695
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-30281130422955549/7812500000000000"
+        }
+      },
+      {
+        "seq": 727,
+        "ticket": "body:131",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "33d8cf8033190f3e3333de3d73fb68cab82bd8fb7b21c8025d1c69fc1b286e83"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            111,
+            "body:112",
+            105,
+            "body:106",
+            "postgate",
+            -0.009072211493048599
+          ],
+          [
+            128,
+            "body:131",
+            112,
+            "body:113",
+            "edit",
+            0.09026861023961175
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "73383898746563151/7812500000000000"
+        }
+      },
+      {
+        "seq": 737,
+        "ticket": "body:134",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "b5da2428803df52bedb101abf6cdf5820cc4764889b221ca6ecd9ab92742a6dd"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            111,
+            "body:112",
+            105,
+            "body:106",
+            "postgate",
+            -0.009072211493048599
+          ],
+          [
+            131,
+            "body:134",
+            114,
+            "body:114",
+            "edit",
+            -0.00036723040036434895
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-80862621189600504719/39062500000000000000"
+        }
+      }
+    ],
+    "adopted": [
+      [
+        "body:40",
+        39,
+        [
+          232
+        ]
+      ],
+      [
+        "body:42",
+        41,
+        [
+          246
+        ]
+      ],
+      [
+        "body:44",
+        43,
+        [
+          260
+        ]
+      ],
+      [
+        "body:46",
+        45,
+        [
+          273
+        ]
+      ],
+      [
+        "body:48",
+        47,
+        [
+          283
+        ]
+      ],
+      [
+        "body:52",
+        51,
+        [
+          303
+        ]
+      ],
+      [
+        "body:54",
+        53,
+        [
+          313
+        ]
+      ],
+      [
+        "body:68",
+        67,
+        [
+          389
+        ]
+      ],
+      [
+        "body:70",
+        69,
+        [
+          402
+        ]
+      ],
+      [
+        "body:72",
+        71,
+        [
+          417
+        ]
+      ],
+      [
+        "body:78",
+        77,
+        [
+          448
+        ]
+      ],
+      [
+        "body:106",
+        105,
+        [
+          620
+        ]
+      ],
+      [
+        "body:107",
+        107,
+        [
+          634
+        ]
+      ],
+      [
+        "body:110",
+        109,
+        [
+          647
+        ]
+      ],
+      [
+        "body:119",
+        118,
+        [
+          688
+        ]
+      ],
+      [
+        "body:120",
+        120,
+        [
+          688
+        ]
+      ],
+      [
+        "body:122",
+        121,
+        [
+          696
+        ]
+      ],
+      [
+        "body:125",
+        124,
+        [
+          705
+        ]
+      ],
+      [
+        "body:126",
+        126,
+        [
+          705
+        ]
+      ],
+      [
+        "body:128",
+        127,
+        [
+          715
+        ]
+      ],
+      [
+        "body:134",
+        133,
+        [
+          737
+        ]
+      ],
+      [
+        "body:137",
+        136,
+        [
+          747
+        ]
+      ],
+      [
+        "body:138",
+        138,
+        [
+          747
+        ]
+      ],
+      [
+        "body:140",
+        139,
+        [
+          756
+        ]
+      ],
+      [
+        "body:142",
+        142,
+        [
+          756
+        ]
+      ],
+      [
+        "body:144",
+        143,
+        [
+          765
+        ]
+      ],
+      [
+        "body:145",
+        145,
+        [
+          765
+        ]
+      ],
+      [
+        "body:147",
+        146,
+        [
+          776
+        ]
+      ],
+      [
+        "body:150",
+        149,
+        [
+          788
+        ]
+      ],
+      [
+        "body:151",
+        151,
+        [
+          788
+        ]
+      ],
+      [
+        "body:156",
+        155,
+        [
+          788
+        ]
+      ],
+      [
+        "body:157",
+        157,
+        [
+          788
+        ]
+      ],
+      [
+        "body:159",
+        158,
+        [
+          788
+        ]
+      ],
+      [
+        "body:168",
+        167,
+        [
+          788
+        ]
+      ],
+      [
+        "body:169",
+        169,
+        [
+          788
+        ]
+      ],
+      [
+        "body:171",
+        170,
+        [
+          788
+        ]
+      ],
+      [
+        "body:174",
+        173,
+        [
+          788
+        ]
+      ],
+      [
+        "body:177",
+        176,
+        [
+          788
+        ]
+      ],
+      [
+        "body:180",
+        179,
+        [
+          788
+        ]
+      ],
+      [
+        "body:181",
+        181,
+        [
+          788
+        ]
+      ],
+      [
+        "body:187",
+        187,
+        [
+          788
+        ]
+      ],
+      [
+        "body:189",
+        188,
+        [
+          788
+        ]
+      ],
+      [
+        "body:192",
+        191,
+        [
+          788
+        ]
+      ],
+      [
+        "body:193",
+        193,
+        [
+          788
+        ]
+      ],
+      [
+        "body:195",
+        194,
+        [
+          788
+        ]
+      ],
+      [
+        "body:198",
+        197,
+        [
+          788
+        ]
+      ]
+    ],
+    "root": {
+      "ticket": "body:110",
+      "settle_version": 109,
+      "reason": "postgate",
+      "theta_before": "[0.0,-0.37396823814811925]",
+      "theta_after": "[0.0,-0.37396823814811925]",
+      "observations": [
+        [
+          "body:125",
+          "observed",
+          -0.04447827268466975
+        ],
+        [
+          "body:124",
+          "build-budget",
+          null
+        ]
+      ]
+    },
+    "prefix": {
+      "ticket": "b80902151f37d4f9d75c988373cb61ae2b26ca73710f0df42b3d0b8342680e6c",
+      "credit": "175ebae1595e5e37435a4c7d7eacb4021d877029c4ac518eb7f254e60f76ed9a",
+      "body": "80484720bb3c537b5222692f200e69836e8e5c84f4f29bd603cc40d33320b509",
+      "organization": "7f5cdc6f048250c6c779cd44c488eb3849cd8071e5aba737d0dd7e295d297147",
+      "medium": "ca2ac2aef7c940bf32fcc26712f8fcae7b6d701642879e97efe8e44886ef94ed",
+      "evidence": "6756c236783521e9f656d5aeee50c72db6ff75a81e76d4178f5adaa0ad3cde91",
+      "obligation": "83751feadd8bb8b4980d7bf750b2bde99b6e5b2232a7be3572b096b8104bd2c8"
+    },
+    "revision_prefix": {
+      "ticket": "f8fb689ec79d729f8ae7eb898e62e65c95888fecbe5916bbe6d00de725487a63",
+      "credit": "e36f31c4454e8cd732d5c33307410be706b17b8f9c235b182a4847a68d747bd4",
+      "body": "2e4eb3b924934ec0d1c97183ba4d7b982e3bc54adcb6712ca324801ab3a6d747",
+      "organization": "6994053260067d4b38818ad9c3a13ffa7980754eba68354364c3512075aba0a7",
+      "medium": "b6691486c229ae3a28ebe3c216db2694a1144166e0ac56c3b7b2827eb5c0713f",
+      "evidence": "910d1df9baef45315e9fc1084e4aa7fc1252d9de877fdcf3e080c7ee999ee1da",
+      "obligation": "0f18b585b489d4b5310fca5a781ec6891c21daffb0486a06dad0a6640273cb50"
+    },
+    "revision_credit": [
+      [
+        "body:50",
+        49,
+        "edit",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.02148269041901689]"
+      ],
+      [
+        "body:49",
+        50,
+        "stale",
+        "[0.0,-0.02148269041901689]",
+        "[0.0,-0.02148269041901689]"
+      ],
+      [
+        "body:52",
+        51,
+        "postgate",
+        "[0.0,-0.02148269041901689]",
+        "[0.0,-0.02148269041901689]"
+      ]
+    ],
+    "next_births": [
+      [
+        "body:56",
+        49,
+        -0.007806104114814083,
+        322,
+        10
+      ],
+      [
+        "body:58",
+        51,
+        -0.005305891743975444,
+        331,
+        10
+      ]
+    ],
+    "tables": {
+      "ticket": "5e3aa85f4e98ef82046778bed83f39821e5491bf39d6f40d2902ef0c62e9d4ea",
+      "credit": "5d2781a08d1335a1c75640bf4d126e0eb414768938fc7330500169de0f580148",
+      "byte_losses": "9da22776292d6cf0e34376aff814f93e957c40acd1293d446a363a503ba2daeb",
+      "obligation": "36213c20f60332e004843f1b26cc71fae39d23623e4ff8b2812a06bb098447b5",
+      "medium": "1f7d435d0794d7d5103f6a4e93171bcb90e98bef5ccf0b8398630b7029553a37"
+    }
+  },
+  "reverse_prior": {
+    "uses": "14/14",
+    "cost": 193038,
+    "wait_grants": 0,
+    "full_byte_nll": 5.518037,
+    "total_read_bytes": 1736,
+    "offered_grants": 339968,
+    "accepted_grants": 189439,
+    "final_wallet": 497,
+    "edits": 68,
+    "org_hits": 5,
+    "joint_observed": 4,
+    "shadow_observed": 29,
+    "optional_descendant_uses": [
+      {
+        "root": {
+          "ticket": "body:107",
+          "receipt": 633,
+          "key": "alt:101:1",
+          "digest": "56e071b8ef6103099f74e115c2051b9ddacc4a5c21c8732e8213413e82e700f5",
+          "front": 106,
+          "fee": 10
+        },
+        "ticket": "body:108",
+        "receipt": 639,
+        "start": 106,
+        "parent_digest": "56e071b8ef6103099f74e115c2051b9ddacc4a5c21c8732e8213413e82e700f5",
+        "build_fee": 49,
+        "successor_digest": "14274fd099d80e9265e0dc164c10ad1c1e74612c6d0e30469d33b25d881e0e91",
+        "optional": true
+      }
+    ],
+    "choices": {
+      "archive:unsupported": 4,
+      "alt_state:unsupported": 38,
+      "alt_state:reuse": 5,
+      "checkpoint:unsupported": 4,
+      "checkpoint:single": 51,
+      "archive:publish": 5,
+      "alt_state:publish": 41,
+      "abort:post_build": 29,
+      "alt_state:release": 19,
+      "abort:post_proof": 2,
+      "archive:None": 5,
+      "abort:post_scan": 19
+    },
+    "revisions": [
+      {
+        "seq": 232,
+        "ticket": "body:40",
+        "fee": 4,
+        "before": null,
+        "published": [
+          "ea40ff89e28ecc6643f5af10307557004c20c0b652ce5c2ae368664c4e1866c3"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            36,
+            "body:37",
+            31,
+            "body:32",
+            "edit",
+            -0.13131618440105175
+          ],
+          [
+            37,
+            "body:40",
+            33,
+            "body:34",
+            "edit",
+            -0.05222411871039778
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-19135280311144953/781250000000000"
+        }
+      },
+      {
+        "seq": 317,
+        "ticket": "body:53",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "4586530a4ace13eeda36794f50c085f57f1b92ae22aea46acb112679a3ae36f6"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            52,
+            "body:53",
+            47,
+            "body:48",
+            "postgate",
+            0.09791094968187952
+          ],
+          [
+            51,
+            "body:54",
+            47,
+            "body:48",
+            "postgate",
+            -0.01843978531518342
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "716586643666961/78125000000000"
+        }
+      },
+      {
+        "seq": 353,
+        "ticket": "body:62",
+        "fee": 5,
+        "before": null,
+        "published": [
+          "e8b6929473a1fb71ba40739f3b7133e8de81a064ed414f2162ab5195430e7210"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "ascii",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            34,
+            "body:35",
+            29,
+            "body:30",
+            "edit",
+            0.008295203822837216
+          ],
+          [
+            59,
+            "body:62",
+            55,
+            "body:56",
+            "edit",
+            -0.15462215351656106
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-38534862423430961/1953125000000000"
+        }
+      },
+      {
+        "seq": 382,
+        "ticket": "body:65",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "ceb2162098d22e2a759afd6b51469ed8e8c59745f0141966dd54b7593b2d3c68"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            64,
+            "body:65",
+            59,
+            "body:60",
+            "edit",
+            2.255245323823374e-05
+          ],
+          [
+            63,
+            "body:66",
+            59,
+            "body:60",
+            "edit",
+            -0.00032324211979872786
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-202829741664012353/195312500000000000"
+        }
+      },
+      {
+        "seq": 428,
+        "ticket": "body:74",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "7f0c165817f86bf90a19dc8e31612c8394002c9013c0bd679de24c0e8f081f74"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            70,
+            "body:71",
+            65,
+            "body:66",
+            "edit",
+            -0.006438437182971768
+          ],
+          [
+            71,
+            "body:74",
+            67,
+            "body:68",
+            "postgate",
+            0.027946105354040185
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "13695168171068417/7812500000000000"
+        }
+      },
+      {
+        "seq": 442,
+        "ticket": "body:75",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "cdf98bb72fbc076628eef8569a4bcee103f4fa9550c3f91db9b26fb220aaeafc"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            74,
+            "body:75",
+            69,
+            "body:70",
+            "postgate",
+            -0.009910994800925721
+          ],
+          [
+            73,
+            "body:76",
+            69,
+            "body:70",
+            "postgate",
+            -0.01456363626188395
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-32287131062809671/7812500000000000"
+        }
+      },
+      {
+        "seq": 474,
+        "ticket": "body:82",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "3981e4d29bf48b0966c433e77a4b24b6a91b752dd56b51692a1d1955b62f952d"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            78,
+            "body:79",
+            73,
+            "body:74",
+            "edit",
+            0.016503653954295316
+          ],
+          [
+            79,
+            "body:82",
+            75,
+            "body:76",
+            "edit",
+            0.07500277898923535
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "41846966471765333/3906250000000000"
+        }
+      },
+      {
+        "seq": 509,
+        "ticket": "body:88",
+        "fee": 4,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "c31f0d6deb7db039f2625087ad5b8e15513695736c6e9c70180d1c4be90a591a"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "ascii",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            84,
+            "body:85",
+            79,
+            "body:80",
+            "edit",
+            -0.010102938498786962
+          ],
+          [
+            85,
+            "body:88",
+            81,
+            "body:82",
+            "edit",
+            0.01948810764644815
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "393167286915297/1953125000000000"
+        }
+      },
+      {
+        "seq": 620,
+        "ticket": "body:106",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "3e4cad3a3378e3c4a0c8e82b2a522f1960df5d02c59e61a3da8aca247d75de19"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            90,
+            "body:91",
+            85,
+            "body:86",
+            "edit",
+            -0.11956151691521733
+          ],
+          [
+            103,
+            "body:106",
+            99,
+            "body:100",
+            "edit",
+            -0.023375374329648757
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-150749391244866087/7812500000000000"
+        }
+      },
+      {
+        "seq": 653,
+        "ticket": "body:109",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "a0dddecc1567cd351b73212129b2bdb28777d7364b94250a4108fb4e9c6f15e4"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            108,
+            "body:109",
+            103,
+            "body:104",
+            "edit",
+            0.06189273598087475
+          ],
+          [
+            107,
+            "body:110",
+            103,
+            "body:104",
+            "edit",
+            -0.011277622904574791
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "42802613076299959/7812500000000000"
+        }
+      },
+      {
+        "seq": 678,
+        "ticket": "body:116",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "3595baa77d6b3c309375d73ad1225b75559b4298d945e097e09608285cc2565e"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            111,
+            "body:112",
+            105,
+            "body:106",
+            "postgate",
+            -0.008988369113368755
+          ],
+          [
+            113,
+            "body:116",
+            107,
+            "body:107",
+            "postgate",
+            -0.0133103848954077
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-6022250801755291/1562500000000000"
+        }
+      },
+      {
+        "seq": 728,
+        "ticket": "body:131",
+        "fee": 3,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "82f6ae84dac1d7ff8848c2d74a52eb3e857e47aad2a50e5ca756e7cd4ac7cd2f"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            111,
+            "body:112",
+            105,
+            "body:106",
+            "postgate",
+            -0.008988369113368755
+          ],
+          [
+            128,
+            "body:131",
+            112,
+            "body:113",
+            "edit",
+            0.08976841702497129
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "14593509582320507/1562500000000000"
+        }
+      },
+      {
+        "seq": 738,
+        "ticket": "body:134",
+        "fee": 4,
+        "before": "withdraw",
+        "published": [
+          "26f1fd8ac3e50163b458fbb586666a3a30da0c25557c8b8df0b59e013c4b31ac"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            111,
+            "body:112",
+            105,
+            "body:106",
+            "postgate",
+            -0.008988369113368755
+          ],
+          [
+            131,
+            "body:134",
+            114,
+            "body:114",
+            "edit",
+            -0.00040323306172851403
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-403488632617346978743/195312500000000000000"
+        }
+      }
+    ],
+    "adopted": [
+      [
+        "body:40",
+        39,
+        [
+          232
+        ]
+      ],
+      [
+        "body:42",
+        41,
+        [
+          246
+        ]
+      ],
+      [
+        "body:44",
+        43,
+        [
+          260
+        ]
+      ],
+      [
+        "body:46",
+        45,
+        [
+          273
+        ]
+      ],
+      [
+        "body:48",
+        47,
+        [
+          283
+        ]
+      ],
+      [
+        "body:50",
+        49,
+        [
+          293
+        ]
+      ],
+      [
+        "body:52",
+        51,
+        [
+          303
+        ]
+      ],
+      [
+        "body:54",
+        53,
+        [
+          313
+        ]
+      ],
+      [
+        "body:68",
+        67,
+        [
+          389
+        ]
+      ],
+      [
+        "body:70",
+        69,
+        [
+          402
+        ]
+      ],
+      [
+        "body:72",
+        71,
+        [
+          417
+        ]
+      ],
+      [
+        "body:78",
+        77,
+        [
+          448
+        ]
+      ],
+      [
+        "body:106",
+        105,
+        [
+          620
+        ]
+      ],
+      [
+        "body:107",
+        107,
+        [
+          634
+        ]
+      ],
+      [
+        "body:110",
+        109,
+        [
+          647
+        ]
+      ],
+      [
+        "body:119",
+        118,
+        [
+          688
+        ]
+      ],
+      [
+        "body:120",
+        120,
+        [
+          688
+        ]
+      ],
+      [
+        "body:122",
+        121,
+        [
+          696
+        ]
+      ],
+      [
+        "body:125",
+        124,
+        [
+          706
+        ]
+      ],
+      [
+        "body:126",
+        126,
+        [
+          706
+        ]
+      ],
+      [
+        "body:128",
+        127,
+        [
+          716
+        ]
+      ],
+      [
+        "body:134",
+        133,
+        [
+          738
+        ]
+      ],
+      [
+        "body:137",
+        136,
+        [
+          748
+        ]
+      ],
+      [
+        "body:138",
+        138,
+        [
+          748
+        ]
+      ],
+      [
+        "body:140",
+        139,
+        [
+          757
+        ]
+      ],
+      [
+        "body:142",
+        142,
+        [
+          757
+        ]
+      ],
+      [
+        "body:144",
+        143,
+        [
+          766
+        ]
+      ],
+      [
+        "body:145",
+        145,
+        [
+          766
+        ]
+      ],
+      [
+        "body:147",
+        146,
+        [
+          777
+        ]
+      ],
+      [
+        "body:150",
+        149,
+        [
+          789
+        ]
+      ],
+      [
+        "body:151",
+        151,
+        [
+          789
+        ]
+      ],
+      [
+        "body:156",
+        155,
+        [
+          789
+        ]
+      ],
+      [
+        "body:157",
+        157,
+        [
+          789
+        ]
+      ],
+      [
+        "body:159",
+        158,
+        [
+          789
+        ]
+      ],
+      [
+        "body:168",
+        167,
+        [
+          789
+        ]
+      ],
+      [
+        "body:169",
+        169,
+        [
+          789
+        ]
+      ],
+      [
+        "body:171",
+        170,
+        [
+          789
+        ]
+      ],
+      [
+        "body:174",
+        173,
+        [
+          789
+        ]
+      ],
+      [
+        "body:177",
+        176,
+        [
+          789
+        ]
+      ],
+      [
+        "body:180",
+        179,
+        [
+          789
+        ]
+      ],
+      [
+        "body:181",
+        181,
+        [
+          789
+        ]
+      ],
+      [
+        "body:187",
+        187,
+        [
+          789
+        ]
+      ],
+      [
+        "body:189",
+        188,
+        [
+          789
+        ]
+      ],
+      [
+        "body:192",
+        191,
+        [
+          789
+        ]
+      ],
+      [
+        "body:193",
+        193,
+        [
+          789
+        ]
+      ],
+      [
+        "body:195",
+        194,
+        [
+          789
+        ]
+      ],
+      [
+        "body:198",
+        197,
+        [
+          789
+        ]
+      ]
+    ],
+    "root": {
+      "ticket": "body:110",
+      "settle_version": 109,
+      "reason": "postgate",
+      "theta_before": "[0.0,-0.37949769011183565]",
+      "theta_after": "[0.0,-0.37949769011183565]",
+      "observations": [
+        [
+          "body:125",
+          "observed",
+          -0.04490939522895632
+        ],
+        [
+          "body:124",
+          "build-budget",
+          null
+        ]
+      ]
+    },
+    "prefix": {
+      "ticket": "7bd8b0b96978be70c2d1270ad6aba8fe99fa9ba89e968f84c0c5135611343e4d",
+      "credit": "ce1fb9a1fb65f56ad8cb34909c5e40ca1ad893b44c13e373a1488a5df0f6d1bd",
+      "body": "faecc78d0db1b96d4c3b013da0494f8cc19bac2b138aa5510d616755359f5869",
+      "organization": "5ada03fe5668514dd353642c844fefb318a1917b87525d4b654ee613e8b11bdf",
+      "medium": "25495acac0e7b1cb1695b682646bea3debc62897f7e7ace5b4463a468909f276",
+      "evidence": "d20a08eaebcafebcaa353e6184a642369c3cfe8fdb2f628953367cb2107c0100",
+      "obligation": "6623142708f054e86fc0a3251f0ec83fa0e32c5adc67b2a2de25ba36eb68b461"
+    },
+    "revision_prefix": {
+      "ticket": "f8fb689ec79d729f8ae7eb898e62e65c95888fecbe5916bbe6d00de725487a63",
+      "credit": "e36f31c4454e8cd732d5c33307410be706b17b8f9c235b182a4847a68d747bd4",
+      "body": "2e4eb3b924934ec0d1c97183ba4d7b982e3bc54adcb6712ca324801ab3a6d747",
+      "organization": "6994053260067d4b38818ad9c3a13ffa7980754eba68354364c3512075aba0a7",
+      "medium": "b6691486c229ae3a28ebe3c216db2694a1144166e0ac56c3b7b2827eb5c0713f",
+      "evidence": "910d1df9baef45315e9fc1084e4aa7fc1252d9de877fdcf3e080c7ee999ee1da",
+      "obligation": "0f18b585b489d4b5310fca5a781ec6891c21daffb0486a06dad0a6640273cb50"
+    },
+    "revision_credit": [
+      [
+        "body:50",
+        49,
+        "postgate",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ],
+      [
+        "body:49",
+        50,
+        "stale",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ],
+      [
+        "body:52",
+        51,
+        "postgate",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ]
+    ],
+    "next_births": [
+      [
+        "body:56",
+        49,
+        -0.007806104114814971,
+        322,
+        10
+      ],
+      [
+        "body:58",
+        51,
+        -0.0052346450745845985,
+        331,
+        10
+      ]
+    ],
+    "tables": {
+      "ticket": "2839ac87bb9aae6db82203b1228ebe7ad02fa8da16f8e325a33466c352ae7c59",
+      "credit": "a23a857950acaa759ceb31f4a3672c515b250115f0811decda595437ef2fb5c6",
+      "byte_losses": "124c75ae84255605b231ec4117ae9518e2989cee4c491ce5e03a82dc05ac8b90",
+      "obligation": "b75f258f47c510c61c03a32041376b131293d982d808629826c8b160941e6847",
+      "medium": "476066fa63ad6ba066bc433adb3bd497c518882a8123e7bc29564ce14dfefbd9"
+    }
+  },
+  "reverse_original": {
+    "uses": "14/14",
+    "cost": 194725,
+    "wait_grants": 0,
+    "full_byte_nll": 5.518549,
+    "total_read_bytes": 1736,
+    "offered_grants": 339968,
+    "accepted_grants": 191126,
+    "final_wallet": 497,
+    "edits": 54,
+    "org_hits": 5,
+    "joint_observed": 23,
+    "shadow_observed": 53,
+    "optional_descendant_uses": [
+      {
+        "root": {
+          "ticket": "body:107",
+          "receipt": 494,
+          "key": "alt:101:0",
+          "digest": "acf148fce84314337fa840f917722f1c51164cb27dbfc6646ac43781e4216355",
+          "front": 106,
+          "fee": 10
+        },
+        "ticket": "body:108",
+        "receipt": 499,
+        "start": 106,
+        "parent_digest": "acf148fce84314337fa840f917722f1c51164cb27dbfc6646ac43781e4216355",
+        "build_fee": 49,
+        "successor_digest": "51e1100d1ea51403178103c87d980dfa9eaebd7dc6d9261f71ddf5978713d224",
+        "optional": true
+      }
+    ],
+    "choices": {
+      "abort:post_build": 29,
+      "abort:post_proof": 2,
+      "abort:post_scan": 19
+    },
+    "revisions": [],
+    "adopted": [
+      [
+        "body:40",
+        39,
+        [
+          null
+        ]
+      ],
+      [
+        "body:42",
+        41,
+        [
+          null
+        ]
+      ],
+      [
+        "body:44",
+        43,
+        [
+          null
+        ]
+      ],
+      [
+        "body:46",
+        45,
+        [
+          null
+        ]
+      ],
+      [
+        "body:48",
+        47,
+        [
+          null
+        ]
+      ],
+      [
+        "body:50",
+        49,
+        [
+          null
+        ]
+      ],
+      [
+        "body:52",
+        51,
+        [
+          null
+        ]
+      ],
+      [
+        "body:54",
+        53,
+        [
+          null
+        ]
+      ],
+      [
+        "body:60",
+        59,
+        [
+          null
+        ]
+      ],
+      [
+        "body:62",
+        61,
+        [
+          null
+        ]
+      ],
+      [
+        "body:64",
+        63,
+        [
+          null
+        ]
+      ],
+      [
+        "body:66",
+        65,
+        [
+          null
+        ]
+      ],
+      [
+        "body:68",
+        67,
+        [
+          null
+        ]
+      ],
+      [
+        "body:70",
+        69,
+        [
+          null
+        ]
+      ],
+      [
+        "body:72",
+        71,
+        [
+          null
+        ]
+      ],
+      [
+        "body:74",
+        73,
+        [
+          null
+        ]
+      ],
+      [
+        "body:76",
+        75,
+        [
+          null
+        ]
+      ],
+      [
+        "body:78",
+        77,
+        [
+          null
+        ]
+      ],
+      [
+        "body:86",
+        85,
+        [
+          null
+        ]
+      ],
+      [
+        "body:88",
+        87,
+        [
+          null
+        ]
+      ],
+      [
+        "body:100",
+        99,
+        [
+          null
+        ]
+      ],
+      [
+        "body:102",
+        101,
+        [
+          null
+        ]
+      ],
+      [
+        "body:104",
+        103,
+        [
+          null
+        ]
+      ],
+      [
+        "body:106",
+        105,
+        [
+          null
+        ]
+      ],
+      [
+        "body:107",
+        107,
+        [
+          null
+        ]
+      ],
+      [
+        "body:110",
+        109,
+        [
+          null
+        ]
+      ],
+      [
+        "body:113",
+        112,
+        [
+          null
+        ]
+      ],
+      [
+        "body:114",
+        114,
+        [
+          null
+        ]
+      ],
+      [
+        "body:119",
+        118,
+        [
+          null
+        ]
+      ],
+      [
+        "body:120",
+        120,
+        [
+          null
+        ]
+      ],
+      [
+        "body:122",
+        121,
+        [
+          null
+        ]
+      ],
+      [
+        "body:125",
+        124,
+        [
+          null
+        ]
+      ],
+      [
+        "body:126",
+        126,
+        [
+          null
+        ]
+      ],
+      [
+        "body:128",
+        127,
+        [
+          null
+        ]
+      ],
+      [
+        "body:131",
+        130,
+        [
+          null
+        ]
+      ],
+      [
+        "body:134",
+        133,
+        [
+          null
+        ]
+      ],
+      [
+        "body:137",
+        136,
+        [
+          null
+        ]
+      ],
+      [
+        "body:138",
+        138,
+        [
+          null
+        ]
+      ],
+      [
+        "body:140",
+        139,
+        [
+          null
+        ]
+      ],
+      [
+        "body:142",
+        142,
+        [
+          null
+        ]
+      ],
+      [
+        "body:144",
+        143,
+        [
+          null
+        ]
+      ],
+      [
+        "body:145",
+        145,
+        [
+          null
+        ]
+      ],
+      [
+        "body:147",
+        146,
+        [
+          null
+        ]
+      ],
+      [
+        "body:150",
+        149,
+        [
+          null
+        ]
+      ],
+      [
+        "body:151",
+        151,
+        [
+          null
+        ]
+      ],
+      [
+        "body:156",
+        155,
+        [
+          null
+        ]
+      ],
+      [
+        "body:157",
+        157,
+        [
+          null
+        ]
+      ],
+      [
+        "body:159",
+        158,
+        [
+          null
+        ]
+      ],
+      [
+        "body:168",
+        167,
+        [
+          null
+        ]
+      ],
+      [
+        "body:169",
+        169,
+        [
+          null
+        ]
+      ],
+      [
+        "body:171",
+        170,
+        [
+          null
+        ]
+      ],
+      [
+        "body:174",
+        173,
+        [
+          null
+        ]
+      ],
+      [
+        "body:177",
+        176,
+        [
+          null
+        ]
+      ],
+      [
+        "body:180",
+        179,
+        [
+          null
+        ]
+      ],
+      [
+        "body:181",
+        181,
+        [
+          null
+        ]
+      ],
+      [
+        "body:187",
+        187,
+        [
+          null
+        ]
+      ],
+      [
+        "body:189",
+        188,
+        [
+          null
+        ]
+      ],
+      [
+        "body:192",
+        191,
+        [
+          null
+        ]
+      ],
+      [
+        "body:193",
+        193,
+        [
+          null
+        ]
+      ],
+      [
+        "body:195",
+        194,
+        [
+          null
+        ]
+      ],
+      [
+        "body:198",
+        197,
+        [
+          null
+        ]
+      ]
+    ],
+    "root": {
+      "ticket": "body:110",
+      "settle_version": 109,
+      "reason": "postgate",
+      "theta_before": "[0.0,-0.4757170293584133]",
+      "theta_after": "[0.0,-0.4757170293584133]",
+      "observations": [
+        [
+          "body:125",
+          "observed",
+          -0.046897972738284555
+        ],
+        [
+          "body:124",
+          "build-budget",
+          null
+        ]
+      ]
+    },
+    "prefix": {
+      "ticket": "2f635ac27f8696f7fab1bd0bff1df7e4e67025fdbaba6d702dc1f3b3a305aa02",
+      "credit": "83003a1f94188efe1c9a258864c305f0b431854781a54f74fae7192b69304fc6",
+      "body": "3dcfa452017d582b63806dcdcc8f1e44ae00a3d6f7971a2ee14fa63f155fcd4d",
+      "organization": "8a48863475dddd59723792ff8a886d1e731d52a4aa1f52bb69873eb9cc7ae034",
+      "medium": "ccb212ef44363e200f37bdf8e6863b243711438c4476a14cc143743c8de2a9a8",
+      "evidence": "681f4080bd26d0d779c1d7a96776a0e7e95cdca363c2dee66e41c0cf0a5cc7b7",
+      "obligation": "2a00a3a9f33dfbca3758a26df8a0b73a846f7a044a1fa25d643f41ffb5b76f69"
+    },
+    "revision_prefix": {},
+    "revision_credit": [
+      [
+        "body:50",
+        49,
+        "postgate",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ],
+      [
+        "body:49",
+        50,
+        "stale",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ],
+      [
+        "body:52",
+        51,
+        "postgate",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ]
+    ],
+    "next_births": [
+      [
+        "body:56",
+        49,
+        -0.007806104114814971,
+        246,
+        10
+      ],
+      [
+        "body:58",
+        51,
+        -0.0052346450745845985,
+        254,
+        10
+      ]
+    ],
+    "tables": {
+      "ticket": "3599b5679b3c8460328b64e4a9105d72c04dfc5dfcbb23d14988353c9fbbfd05",
+      "credit": "2350f97133d15c0f367877611c5032b965cce967f4ba8d4548e465a4a063f35a",
+      "byte_losses": "a3d501b1dd1f03bce92ffdfe7379c643fa3279f67fee464da55d9e0416072f44",
+      "obligation": "7b3caf16e7259683b54ea01d17efc5718efae9bbab8590bed11f91c4ea0697d9",
+      "medium": "687732bb0c9e5440670ba7114995d317e9716652f947b9499aa7092dd9193c6c"
+    }
+  },
+  "reverse_cut": {
+    "uses": "14/14",
+    "cost": 194725,
+    "wait_grants": 0,
+    "full_byte_nll": 5.516999,
+    "total_read_bytes": 1736,
+    "offered_grants": 339968,
+    "accepted_grants": 191126,
+    "final_wallet": 497,
+    "edits": 55,
+    "org_hits": 5,
+    "joint_observed": 23,
+    "shadow_observed": 52,
+    "optional_descendant_uses": [
+      {
+        "root": {
+          "ticket": "body:107",
+          "receipt": 494,
+          "key": "alt:101:0",
+          "digest": "acf148fce84314337fa840f917722f1c51164cb27dbfc6646ac43781e4216355",
+          "front": 106,
+          "fee": 10
+        },
+        "ticket": "body:108",
+        "receipt": 499,
+        "start": 106,
+        "parent_digest": "acf148fce84314337fa840f917722f1c51164cb27dbfc6646ac43781e4216355",
+        "build_fee": 49,
+        "successor_digest": "51e1100d1ea51403178103c87d980dfa9eaebd7dc6d9261f71ddf5978713d224",
+        "optional": true
+      }
+    ],
+    "choices": {
+      "abort:post_build": 29,
+      "abort:post_proof": 2,
+      "abort:post_scan": 19
+    },
+    "revisions": [],
+    "adopted": [
+      [
+        "body:40",
+        39,
+        [
+          null
+        ]
+      ],
+      [
+        "body:42",
+        41,
+        [
+          null
+        ]
+      ],
+      [
+        "body:44",
+        43,
+        [
+          null
+        ]
+      ],
+      [
+        "body:46",
+        45,
+        [
+          null
+        ]
+      ],
+      [
+        "body:48",
+        47,
+        [
+          null
+        ]
+      ],
+      [
+        "body:50",
+        49,
+        [
+          null
+        ]
+      ],
+      [
+        "body:52",
+        51,
+        [
+          null
+        ]
+      ],
+      [
+        "body:54",
+        53,
+        [
+          null
+        ]
+      ],
+      [
+        "body:60",
+        59,
+        [
+          null
+        ]
+      ],
+      [
+        "body:62",
+        61,
+        [
+          null
+        ]
+      ],
+      [
+        "body:64",
+        63,
+        [
+          null
+        ]
+      ],
+      [
+        "body:66",
+        65,
+        [
+          null
+        ]
+      ],
+      [
+        "body:68",
+        67,
+        [
+          null
+        ]
+      ],
+      [
+        "body:70",
+        69,
+        [
+          null
+        ]
+      ],
+      [
+        "body:72",
+        71,
+        [
+          null
+        ]
+      ],
+      [
+        "body:74",
+        73,
+        [
+          null
+        ]
+      ],
+      [
+        "body:76",
+        75,
+        [
+          null
+        ]
+      ],
+      [
+        "body:78",
+        77,
+        [
+          null
+        ]
+      ],
+      [
+        "body:86",
+        85,
+        [
+          null
+        ]
+      ],
+      [
+        "body:88",
+        87,
+        [
+          null
+        ]
+      ],
+      [
+        "body:100",
+        99,
+        [
+          null
+        ]
+      ],
+      [
+        "body:102",
+        101,
+        [
+          null
+        ]
+      ],
+      [
+        "body:104",
+        103,
+        [
+          null
+        ]
+      ],
+      [
+        "body:106",
+        105,
+        [
+          null
+        ]
+      ],
+      [
+        "body:107",
+        107,
+        [
+          null
+        ]
+      ],
+      [
+        "body:113",
+        112,
+        [
+          null
+        ]
+      ],
+      [
+        "body:114",
+        114,
+        [
+          null
+        ]
+      ],
+      [
+        "body:119",
+        118,
+        [
+          null
+        ]
+      ],
+      [
+        "body:120",
+        120,
+        [
+          null
+        ]
+      ],
+      [
+        "body:122",
+        121,
+        [
+          null
+        ]
+      ],
+      [
+        "body:125",
+        124,
+        [
+          null
+        ]
+      ],
+      [
+        "body:126",
+        126,
+        [
+          null
+        ]
+      ],
+      [
+        "body:128",
+        127,
+        [
+          null
+        ]
+      ],
+      [
+        "body:131",
+        130,
+        [
+          null
+        ]
+      ],
+      [
+        "body:134",
+        133,
+        [
+          null
+        ]
+      ],
+      [
+        "body:137",
+        136,
+        [
+          null
+        ]
+      ],
+      [
+        "body:138",
+        138,
+        [
+          null
+        ]
+      ],
+      [
+        "body:140",
+        139,
+        [
+          null
+        ]
+      ],
+      [
+        "body:142",
+        142,
+        [
+          null
+        ]
+      ],
+      [
+        "body:144",
+        143,
+        [
+          null
+        ]
+      ],
+      [
+        "body:145",
+        145,
+        [
+          null
+        ]
+      ],
+      [
+        "body:147",
+        146,
+        [
+          null
+        ]
+      ],
+      [
+        "body:150",
+        149,
+        [
+          null
+        ]
+      ],
+      [
+        "body:151",
+        151,
+        [
+          null
+        ]
+      ],
+      [
+        "body:156",
+        155,
+        [
+          null
+        ]
+      ],
+      [
+        "body:157",
+        157,
+        [
+          null
+        ]
+      ],
+      [
+        "body:159",
+        158,
+        [
+          null
+        ]
+      ],
+      [
+        "body:168",
+        167,
+        [
+          null
+        ]
+      ],
+      [
+        "body:169",
+        169,
+        [
+          null
+        ]
+      ],
+      [
+        "body:171",
+        170,
+        [
+          null
+        ]
+      ],
+      [
+        "body:174",
+        173,
+        [
+          null
+        ]
+      ],
+      [
+        "body:177",
+        176,
+        [
+          null
+        ]
+      ],
+      [
+        "body:180",
+        179,
+        [
+          null
+        ]
+      ],
+      [
+        "body:181",
+        181,
+        [
+          null
+        ]
+      ],
+      [
+        "body:187",
+        187,
+        [
+          null
+        ]
+      ],
+      [
+        "body:189",
+        188,
+        [
+          null
+        ]
+      ],
+      [
+        "body:192",
+        191,
+        [
+          null
+        ]
+      ],
+      [
+        "body:193",
+        193,
+        [
+          null
+        ]
+      ],
+      [
+        "body:195",
+        194,
+        [
+          null
+        ]
+      ],
+      [
+        "body:198",
+        197,
+        [
+          null
+        ]
+      ]
+    ],
+    "root": {
+      "ticket": "body:110",
+      "settle_version": 109,
+      "reason": "edit",
+      "theta_before": "[0.0,-0.4757170293584133]",
+      "theta_after": "[0.0,-0.5691718453334952]",
+      "observations": [
+        [
+          "body:125",
+          "observed",
+          -0.046630555765708515
+        ],
+        [
+          "body:124",
+          "build-budget",
+          null
+        ]
+      ]
+    },
+    "prefix": {
+      "ticket": "2f635ac27f8696f7fab1bd0bff1df7e4e67025fdbaba6d702dc1f3b3a305aa02",
+      "credit": "83003a1f94188efe1c9a258864c305f0b431854781a54f74fae7192b69304fc6",
+      "body": "3dcfa452017d582b63806dcdcc8f1e44ae00a3d6f7971a2ee14fa63f155fcd4d",
+      "organization": "8a48863475dddd59723792ff8a886d1e731d52a4aa1f52bb69873eb9cc7ae034",
+      "medium": "ccb212ef44363e200f37bdf8e6863b243711438c4476a14cc143743c8de2a9a8",
+      "evidence": "681f4080bd26d0d779c1d7a96776a0e7e95cdca363c2dee66e41c0cf0a5cc7b7",
+      "obligation": "2a00a3a9f33dfbca3758a26df8a0b73a846f7a044a1fa25d643f41ffb5b76f69"
+    },
+    "revision_prefix": {},
+    "revision_credit": [
+      [
+        "body:50",
+        49,
+        "postgate",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ],
+      [
+        "body:49",
+        50,
+        "stale",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ],
+      [
+        "body:52",
+        51,
+        "postgate",
+        "[0.0,-0.032449830864427695]",
+        "[0.0,-0.032449830864427695]"
+      ]
+    ],
+    "next_births": [
+      [
+        "body:56",
+        49,
+        -0.007806104114814971,
+        246,
+        10
+      ],
+      [
+        "body:58",
+        51,
+        -0.0052346450745845985,
+        254,
+        10
+      ]
+    ],
+    "tables": {
+      "ticket": "0cace6e4383149ee4b7f266d61c8cd9ba027b29f6b49ef1c2edcd221d657ccd2",
+      "credit": "ea6d9e70c948e2c48b13a31c99729e8a2de94ddda0e3459737b2f6ad0ef6ae72",
+      "byte_losses": "40f0da22375ab0e0c058f79757509ea059bb5d94f281711db30280ab977ae3b1",
+      "obligation": "c3ecb7e95efa2882e58d89361c88e3885d9290159114faf50bcbbf15d90e4b1b",
+      "medium": "87993164ddb2bfc6aab8749148318ef08f80e982cd6a0597a90f93751fd0a046"
+    }
+  },
+  "sequential_joint": {
+    "uses": "14/14",
+    "cost": 194576,
+    "wait_grants": 0,
+    "full_byte_nll": 5.466621,
+    "total_read_bytes": 1936,
+    "offered_grants": 339968,
+    "accepted_grants": 191062,
+    "final_wallet": 582,
+    "edits": 190,
+    "org_hits": 59,
+    "joint_observed": 6,
+    "shadow_observed": 4,
+    "optional_descendant_uses": [],
+    "choices": {
+      "alt_state:unsupported": 15,
+      "alt_state:reuse": 59,
+      "archive:unsupported": 4,
+      "checkpoint:unsupported": 6,
+      "checkpoint:single": 11,
+      "archive:publish": 5,
+      "alt_state:publish": 42,
+      "abort:post_build": 23,
+      "abort:post_proof": 2,
+      "abort:post_scan": 14,
+      "archive:None": 5
+    },
+    "revisions": [
+      {
+        "seq": 62,
+        "ticket": "body:13",
+        "fee": 4,
+        "before": null,
+        "published": [
+          "061d6a2c8b2e6e4dbf7c0e378706c3a4e83c4e8b39ac76e04f9810c80edce8e6"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "contract",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            11,
+            "body:13",
+            5,
+            "body:5",
+            "edit",
+            0.0013272845047627158
+          ],
+          [
+            6,
+            "body:8",
+            3,
+            "body:3",
+            "edit",
+            -0.055938617457842454
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-72589530504902181619/9765625000000000000"
+        }
+      },
+      {
+        "seq": 133,
+        "ticket": "body:24",
+        "fee": 5,
+        "before": null,
+        "published": [
+          "6de9792f24b7f387c8d6e749bf8c503a1d46fab2c4f7f3db540e79db5aa88711"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            19,
+            "body:21",
+            8,
+            "body:8",
+            "edit",
+            -0.046036037526445917
+          ],
+          [
+            22,
+            "body:24",
+            10,
+            "body:10",
+            "edit",
+            -0.0011729306139049989
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-550214681403509159/78125000000000000"
+        }
+      },
+      {
+        "seq": 157,
+        "ticket": "body:28",
+        "fee": 4,
+        "before": "retain",
+        "published": [],
+        "retired": [
+          "7c9442abb6f2bc611c4baaa029826665f1492ce3d15d9966269b43e752ca89c5"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            23,
+            "body:25",
+            10,
+            "body:10",
+            "edit",
+            0.0089597422687957
+          ],
+          [
+            26,
+            "body:28",
+            12,
+            "body:12",
+            "edit",
+            0.006293495936732896
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "1860184551382149/1953125000000000"
+        }
+      },
+      {
+        "seq": 162,
+        "ticket": "body:29",
+        "fee": 5,
+        "before": "withdraw",
+        "published": [
+          "d351f9a37edc23652bdfee5863991a151a7e1f920e6f4cbc49f4c1784bba2de2"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            27,
+            "body:29",
+            12,
+            "body:12",
+            "edit",
+            -0.011579131976381163
+          ],
+          [
+            26,
+            "body:28",
+            12,
+            "body:12",
+            "edit",
+            0.006293495936732896
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-13098136039648267/7812500000000000"
+        }
+      },
+      {
+        "seq": 312,
+        "ticket": "body:55",
+        "fee": 6,
+        "before": null,
+        "published": [
+          "bd4108234e649db87779ddabca79b00e377b574b0e8f048a753791bd95f62e5d"
+        ],
+        "retired": [],
+        "action": "retain",
+        "cell": [
+          "contract",
+          "ascii",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            53,
+            "body:55",
+            25,
+            "body:25",
+            "edit",
+            -0.0018532825151211796
+          ],
+          [
+            38,
+            "body:40",
+            17,
+            "body:17",
+            "edit",
+            -0.037063551309259424
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "-116823334560951509/19531250000000000"
+        }
+      },
+      {
+        "seq": 555,
+        "ticket": "body:97",
+        "fee": 6,
+        "before": "retain",
+        "published": [
+          "db70f42a1bc8eb3a087f4b89f03d573d3e1e28e90c845f126596076b59ed027d"
+        ],
+        "retired": [
+          "8af0ba7469463b5f674bbd43bab51ae5eb66f5f7e117a93c284a0dc2e53f1180",
+          "b214849acc82153eb1ccab1141860ee5e380c3b06641ba8b3ff9b6f64be36638"
+        ],
+        "action": "withdraw",
+        "cell": [
+          "history",
+          "utf8",
+          "d0_pos"
+        ],
+        "evidence": [
+          [
+            95,
+            "body:97",
+            46,
+            "body:46",
+            "edit",
+            0.01625525034937958
+          ],
+          [
+            92,
+            "body:94",
+            44,
+            "body:44",
+            "edit",
+            -0.005988181907243373
+          ]
+        ],
+        "values": {
+          "retain": "0",
+          "withdraw": "2454568442136207/7812500000000000"
+        }
+      }
+    ],
+    "adopted": [
+      [
+        "body:13",
+        13,
+        [
+          62
+        ]
+      ],
+      [
+        "body:26",
+        26,
+        [
+          145
+        ]
+      ],
+      [
+        "body:86",
+        86,
+        [
+          491
+        ]
+      ],
+      [
+        "body:97",
+        97,
+        [
+          555
+        ]
+      ],
+      [
+        "body:116",
+        116,
+        [
+          651
+        ]
+      ],
+      [
+        "body:120",
+        120,
+        [
+          671
+        ]
+      ],
+      [
+        "body:133",
+        133,
+        [
+          705
+        ]
+      ],
+      [
+        "body:135",
+        135,
+        [
+          705
+        ]
+      ],
+      [
+        "body:151",
+        151,
+        [
+          705
+        ]
+      ],
+      [
+        "body:187",
+        187,
+        [
+          705
+        ]
+      ],
+      [
+        "body:193",
+        193,
+        [
+          705
+        ]
+      ]
+    ],
+    "root": {
+      "ticket": "body:110",
+      "settle_version": 110,
+      "reason": "edit",
+      "theta_before": "[0.0,-1.6416451465545276]",
+      "theta_after": "[0.0,-1.6164016830377341]",
+      "observations": []
+    },
+    "prefix": {
+      "ticket": "f9fbfc25307148a8c0d54a44840235fb1590c919cbc2f1eb4ffba7d375f22318",
+      "credit": "d5d99240ba4a7aa59624d0548aa7fa9b4b6b3c8672087c2858e61c069d95388d",
+      "body": "98f4b4d126194a8de1fb71a2d54c45c791f3acd443d642fc752bc16799f2397c",
+      "organization": "029c871194a5e5c908e29c74aa1cb7e19d671641e33a529d2cabcfd18e4af800",
+      "medium": "6f5e78d200da24524039c70432f2940a7b87d93f6e8b7f7e35bd03df08eabf0d",
+      "evidence": "3a0e94c03a35c8105373388c330db3d3b2b651f18f508800e30b4ab76af6e210",
+      "obligation": "161e83a9631e8914478b699337531174c53014e3056aac9d3739fb58e6fa4a34"
+    },
+    "revision_prefix": {},
+    "revision_credit": [
+      [
+        "body:49",
+        49,
+        "edit",
+        "[0.0,-0.8583618594008692]",
+        "[0.0,-0.8998302237366321]"
+      ],
+      [
+        "body:50",
+        50,
+        "edit",
+        "[0.0,-0.8998302237366321]",
+        "[0.0,-0.8649569669478516]"
+      ],
+      [
+        "body:52",
+        52,
+        "edit",
+        "[0.0,-0.8408743001226899]",
+        "[0.0,-0.8170504492208898]"
+      ]
+    ],
+    "next_births": [
+      [
+        "body:103",
+        49,
+        -0.002659754476857401,
+        590,
+        10
+      ],
+      [
+        "body:108",
+        51,
+        0.00856181608587292,
+        616,
+        10
+      ]
+    ],
+    "tables": {
+      "ticket": "ad8a8aef75d01abe5bcbab0f0b44bffbf460ad97583aa578de0d534842ffbbee",
+      "credit": "a1bcdfd129062e0d18c83e90275d79bdc6c38f466e904a134883ca8c51a28886",
+      "byte_losses": "49875fa7c1b40667a841ba35424de31b452af152b32ac4e857e38f9ea830c81d",
+      "obligation": "a56205a0ecd84164837e14431fc66531d52cb34e8c3f9a04b8a32b6106fcf01b",
+      "medium": "4260fadcf7c47628f39e75a59c3a9250c51d04cb1c15b0cff9d391026b90427a"
+    }
+  },
+  "sequential_original": {
+    "uses": "14/14",
+    "cost": 201777,
+    "wait_grants": 0,
+    "full_byte_nll": 5.468448,
+    "total_read_bytes": 1936,
+    "offered_grants": 339968,
+    "accepted_grants": 198264,
+    "final_wallet": 583,
+    "edits": 193,
+    "org_hits": 58,
+    "joint_observed": 17,
+    "shadow_observed": 4,
+    "optional_descendant_uses": [],
+    "choices": {
+      "abort:post_scan": 17,
+      "abort:post_proof": 2,
+      "abort:post_build": 22
+    },
+    "revisions": [],
+    "adopted": [
+      [
+        "body:13",
+        13,
+        [
+          null
+        ]
+      ],
+      [
+        "body:26",
+        26,
+        [
+          null
+        ]
+      ],
+      [
+        "body:97",
+        97,
+        [
+          null
+        ]
+      ],
+      [
+        "body:112",
+        112,
+        [
+          null
+        ]
+      ],
+      [
+        "body:130",
+        130,
+        [
+          null
+        ]
+      ],
+      [
+        "body:145",
+        145,
+        [
+          null
+        ]
+      ],
+      [
+        "body:190",
+        190,
+        [
+          null
+        ]
+      ],
+      [
+        "body:192",
+        192,
+        [
+          null
+        ]
+      ]
+    ],
+    "root": {
+      "ticket": "body:110",
+      "settle_version": 110,
+      "reason": "edit",
+      "theta_before": "[0.0,-1.509308736888693]",
+      "theta_after": "[0.0,-1.6480824896577904]",
+      "observations": []
+    },
+    "prefix": {
+      "ticket": "61f6dcea4260294ab52bbe932594c963d510cbd9eadf9a2b383aa7e0e67d2b11",
+      "credit": "65591f12b2d147cbec58f1eb8c4a1b0093170930ad3410b83c433f5cd8cd4d2e",
+      "body": "8d6d4b3a7489174216a3ca8b8e956d3928f7d16b9a6837ad764f03239196e5ef",
+      "organization": "7c9aba2d4ca8ffeb2d5a460f0413c8bfe4d03147110b7b71f876555036cdc9f5",
+      "medium": "68c2d7a9f0cd994d7484905cacec6bf699dc824243d3ff711fd9d7fb8a206b71",
+      "evidence": "a52160afb989b90b33cb803c3b67ef0eff8b570440db26835e2ceb9775965650",
+      "obligation": "995d1b573644f71ed60979a7c62bf3d77f50712d205a31a355e7ea092f319ba4"
+    },
+    "revision_prefix": {},
+    "revision_credit": [
+      [
+        "body:49",
+        49,
+        "edit",
+        "[0.0,-0.8583618594008692]",
+        "[0.0,-0.8998302237366321]"
+      ],
+      [
+        "body:50",
+        50,
+        "edit",
+        "[0.0,-0.8998302237366321]",
+        "[0.0,-0.8649569669478516]"
+      ],
+      [
+        "body:52",
+        52,
+        "edit",
+        "[0.0,-0.8408743001226899]",
+        "[0.0,-0.8170504492208898]"
+      ]
+    ],
+    "next_births": [
+      [
+        "body:103",
+        49,
+        -0.0025113895409063502,
+        462,
+        10
+      ],
+      [
+        "body:109",
+        51,
+        0.007916820947142078,
+        487,
+        10
+      ]
+    ],
+    "tables": {
+      "ticket": "b2932480269cccf16faf2958062d2082d7948c311484960e4e5b12222a881337",
+      "credit": "e06c4f7d8687b736ac028ef8e629f98dcafe187559dfb75ed8cebbc6b70bcfd3",
+      "byte_losses": "81ad1b2a4a76d4451ad21077eb4f8399e49323f089695d5bbfaecd5f4434e0b4",
+      "obligation": "bd13928f9d4e5dddb77503a11fabb64a9d403b238a9789177ac6eab10a17c813",
+      "medium": "70a09a576c1fb0b767db4007d2cc4f54a13d691c29fd6eb1cfead5d5601cb83a"
+    }
+  }
+}

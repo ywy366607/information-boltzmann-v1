@@ -28,6 +28,32 @@ from .future_use import contact_fees, envelope, public_programs, remaining
 from .metered_material import N_BLOCK
 
 
+def native_menu_oracle(cut):
+    """Independent exhaustive forward execution on tiny public stock trees."""
+    def enumerate_at(menu, cash, tools):
+        result = {}
+        for action in menu:
+            w, held = cash, tools
+            for step in action.steps:
+                if held & step.uses != step.uses or w < max(step.phase.guard, step.phase.debit):
+                    break
+                w -= step.phase.debit
+                held |= step.makes
+            else:
+                if not action.replies and (w < cut.tail.cash or held & cut.tail.tools != cut.tail.tools):
+                    continue
+                value = action.utility + w - cash
+                for weight, children in action.replies:
+                    child = enumerate_at(children, w, held)
+                    if not child:
+                        break
+                    value += F(weight, sum(m for m, _ in action.replies)) * max(child.values())
+                else:
+                    result[action.name] = value
+        return result
+    return enumerate_at(cut.menu, cut.stock.cash, cut.stock.tools)
+
+
 def _all_subsets(seq):
     items = tuple(seq)
     out = [()]

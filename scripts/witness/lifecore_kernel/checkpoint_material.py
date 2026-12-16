@@ -294,7 +294,7 @@ def build_cash(single, joint, shared=None, *, extra=0):
     return (separate if shared is None else min(separate, shared + extra)), 2 * separate
 
 
-def settled_continuation(body, seed, front, work, U, meter):
+def settled_continuation(body, seed, front, work, U, meter, *, alternatives=None):
     """Propose one conditional workload from the last closed production interval.
 
     Translate only an unchanged suffix after a sealed, inert prefix. No old
@@ -335,6 +335,9 @@ def settled_continuation(body, seed, front, work, U, meter):
             old = checkpoint_effect(name, price, U, guard=guard)
             price, guard = build_cash(d['single_work'], d['joint'], shared)
             new = checkpoint_effect(name, price, U, guard=guard)
+            if alternatives is not None and d['joint']:
+                alternatives[target] = (checkpoint_effect(name, d['single_work'] + work, U),
+                                        checkpoint_effect(name, d['single_work'], U))
             if (guard, price) != (d['admission_guard'], term['fee']):
                 return None, dict(meta, reason='changed_build_tariff')
         else:
@@ -344,6 +347,32 @@ def settled_continuation(body, seed, front, work, U, meter):
         produced.append((target, new))
     meta['consumers'] = [t['kind'] for t in word]
     return CheckpointContinuation(front, end, ((1, tuple(current), tuple(produced)),)), meta
+
+
+def reachable_projection(plan, alternatives, publication, stock, tail, meter):
+    from .future_use import NativeAction, NativeCut, solve_renewal_cut
+    # Rebind the same supported demands. No extra payoff for producing an
+    # observation. Keep the expensive option at its own guard, alongside
+    # ordinary single replay; the executing cut can supply newer evidence.
+    def route(word, side):
+        replies = ()
+        for target, step in reversed(word):
+            actions = [NativeAction(target, (step,), replies=replies)]
+            if target in alternatives:
+                single = alternatives[target][side]
+                actions.insert(0, NativeAction(target + ':single', (single,), replies=replies))
+            replies = ((1, tuple(actions)),)
+        return replies[0][1]
+
+    menu = tuple(NativeAction(key, (publication,) if side else (), replies=tuple(
+        (mass, route(pair[side], side)) for mass, *pair in plan.branches))
+        for side, key in enumerate(('keep', 'publish')))
+    result = solve_renewal_cut(NativeCut(menu, stock, tail), meter=meter)
+    q = result['values']
+    delta = q['publish'] - q['keep'] if len(q) == 2 else None
+    return delta, dict(action=result['action'], values={k: str(v) for k, v in q.items()},
+                       support=len(plan.branches), paired_builds=len(alternatives),
+                       conditional=True, cash=stock.cash)
 
 
 def recovered_prefix_work(work, seed, compressed):
@@ -638,6 +667,7 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
     cold_units = 1 if prefix is not None else front
     settled = first_use == 'settled'
     joint = isinstance(first_use, CheckpointContinuation)
+    native = settled and getattr(body, 'renewal', False)
     if settled:
         # One interval lookup, bounded scan + verification, one rebind and
         # at most two bindings and two pulls per effect, one branch.
@@ -679,12 +709,18 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
         if joint or settled:
             plan = first_use
             if settled:
-                plan, evidence = settled_continuation(body, seed, front, work, U, meter)
+                alternatives = {} if native else None
+                plan, evidence = settled_continuation(body, seed, front, work, U, meter, alternatives=alternatives)
                 quote_detail['settled_word'] = evidence
                 if plan is None:
                     return None, evidence
             debit = U.ARCHIVE if recovery_paid else fee + U.ARCHIVE
             publication = Step('publish_checkpoint', 0, Phase(debit, debit), 0, NO_EMIT)
+            if native:
+                value, meta = reachable_projection(plan, alternatives, publication,
+                                                   Stock(0, wallet - escrow), tail, meter)
+                quote_detail['native_menu'] = meta
+                return value, meta
             value, meta = joint_continuation_projection(plan, tail, publication, meter, U.LEASE)
             quote_detail['joint_continuation'] = dict(meta, parent_receipt=plan.parent_receipt)
             return value, meta
@@ -731,7 +767,9 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
         'checkpoint_first_use','regen',0,0,0,wallet,entry,
         escrow,unit,body.charge,compare_first_use,
         detail=quote_detail)
-    assert ok_quote and quote is not None
+    if not ok_quote:
+        info.update(reason='comparison_exhausted', planning_fee=quote_fee, paid_now=quote_fee)
+        return 'unsupported', info
     value, forecast = quote
     info.update(planning_fee=quote_fee,
                 first_use_net=None if value is None else str(value-quote_fee),
@@ -741,6 +779,13 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
         info['first_use_evidence'] = forecast
     if settled:
         info['settled_word'] = quote_detail['settled_word']
+        if 'native_menu' in quote_detail:
+            info['native_menu'] = forecast
+            if forecast['action'] is None:
+                info['reason'] = 'no_funded_continuation'
+                return 'unsupported', info
+            return ('done' if forecast['action'] == 'publish' and (value is None or value > quote_fee)
+                    else 'skip'), info
         if value is None:
             info['reason'] = forecast['reason']
             return 'unsupported', info

@@ -169,3 +169,18 @@ CI49715200963 六臂两个嵌套horizon均完成。83轮方法切断确实修订
 [六臂原生结果](../../../results/published/lifecore_settled_checkpoint_study_20261215.json)：`python -m scripts.witness.lifecore_kernel.settled_checkpoint_study`。各 36 轮，补给 2048。统一在 use:9 后请求再生，use:10 已履约未出版，提供 regen:20 机会。旧 history 和同价只计义务收益均跳过；同价臂保留扫描、证明、两侧支付资格，只切最终价值中的非义务贡献。联合臂实际生成，逆序/顺序估计净值 +244/+112，后续 30/5 次反事实取用。逆序费用 42758 对 history 44020、同价切断 44033；顺序 51018 对 50151、50160。同日程三臂票据、信用、逐字节损失、义务行完全相等，各 5/5、无等待补给。
 
 顺序负例：body:45 已用新前缀，1224 对 1261；到 body:53，起点 20 的联合守卫 3264 可达，冷起点守卫 5304 超过上限 4096，实际联合 1499 对单路 884。最终联合观察 21 对 20。下一接点是共同后继中随资格变化的菜单和真实后用；固定后缀估价不能裁决新获得的联合证据是否值得。保留候选，不改默认及 LC 等级。`tests/test_lifecore_phase6_cumulative.py` 全 33 项通过，`lean lean/CGBAxioms/reviews/LifecoreSettledCheckpoint.lean` 验证共享费用界、单用与多用反转及守卫反例。
+
+### LC06/12/14/18/19/20/21 可达菜单与三类原生组织（2026-12-16，基线 66177b1f）
+
+`unified_body_type(..., native_renewal=True)` 是研究候选。`NativeCut` 把当前钱包、资格、保护尾和带公开回复的实际 Step 词编入 `solve_renewal_cut → _compile_scope_structure → _eval_scope_lattice → _visit_layers`。各侧按实际付费后的存量独立生成可达菜单，每种回复都要有可行续行；相消势保留必付负值。共享访问递推，原 proposal 的专用搜索及停止证书仍独立。`joint_public_oracle.native_menu_oracle` 仅离线穷举。六项测试覆盖固定词退化、菜单扩张、共同钱包挤占、无收益、资格及多回复。Lean `LifecoreReachableRenewal.lean` 通过。
+
+- 检查点：已闭合的最近一段有偿消费仍只是一条条件工作量，不是校准需求分布。重绑后在原联合构建旁开放单路，已恢复出版及主动再生使用各侧可付菜单。实际构建用同格历史成功配对、去重经验质量及后续采用/跳过的条件菜单替换有钱就联合；无配对支持沿用首次探测。公开估值价格 1/256，估值不入实收。租期、认证、重叠种子和未决保护继续由原域控制。
+- alt_state：已关闭租期内的同类观察频次提出一次复访，比较付费出生、重证与续用；现有 first_common、实际后缀、摘要和到期释放保留。edit_policy：原证书先验合格后，再按各来源最近一笔绑定 credit 的实际证据裁决续用或撤销，编译结束统一替换，调用仍核证据版本。三类共用有偿菜单；物理容量逐出、硬失效、首次无支持回退仍属各自入口，未实施全体组织任意子集共同重排。
+
+[五臂与逆序核验](../../../results/published/lifecore_reachable_renewal_20261216.json) `python -m scripts.witness.lifecore_kernel.reachable_renewal_study`。36 轮顺序 A 旧历史 50151；B 仅 body:53 单路 49815；C 旧联合 51018；D 同付费保留四路原读数、仅下游改用单路 gain 51018；E 仅该拍开放共同求值 49818。B–E 事实前缀相同；A–E 终点 ticket、credit、byte_losses、obligation、medium 相同，5/5。884→544 节约340；544→1499 多955；E 支付3，支持1，选择单路。C/D 策略及采用无差。逆序30、顺序5笔构建均经已结算收据查到 observed；离线核验不计入身体费用。
+
+[83轮六臂](../../../results/published/lifecore_renewal_life_20261216.json) `python -m scripts.witness.lifecore_kernel.renewal_life_study`。W1–W7 沿用世界协议，顺逆两日程、每轮4096、53轮起每轮两次公开机会、14/14 无等待。逆序原体→候选 194725→193129，逐字节 NLL 5.518549→5.518483，1736 B；顺序 201777→194576，5.468448→5.466621，1936 B。两组历史均改变，为组合效应；末钱包逆序497/497、顺序583/582，节余未形成新增购买力。逆序 body:107 出生 alt:101:1 收据633，108按相同摘要消费639。无独占多代净再生产或独立未见迁移结论。
+
+逆序原体 body:110 同前缀只切跳过决定，NLL 5.516999，旧负例保留。候选在 body:50 用 body:47 与50 两份实收撤销跳过策略（293），实际编辑第49版；随后乱序 body:49 新证据使策略再生（297），body:52 再采用新编译版本。仅把47在该次续用中的取样换回上一实收，同前缀转为跳过，第49版参数不变。两侧 body:56 均为第49版付10再生产；当前取样较对照多91，NLL 高0.000446。功能生效、选择有害，保留反例。
+
+本地五文件 113 通过、1 失败：`test_stageE_same_cut_stepping_stone_and_three_tier_tracking` 的 w490 期待 hit；单独以 66177b1f 原始四模块复验同处失败。原历史两级见证和断言保留，未上调 LC 等级。

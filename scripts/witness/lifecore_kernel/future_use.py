@@ -1565,6 +1565,70 @@ def _nonempty_subsets(st):
     return list(dict.fromkeys(out))
 
 
+@dataclass(frozen=True)
+class NativeAction:
+    """A paid word and public (mass, next menu) replies, in cash units."""
+    name: str
+    steps: tuple = ()
+    utility: F = F(0)
+    replies: tuple = ()
+
+
+@dataclass(frozen=True)
+class NativeCut:
+    menu: tuple
+    stock: object
+    tail: object
+
+
+def _native_scope(cut, meter):
+    # Compile the reachable stock tree to standard visit choices. A common
+    # potential per state cancels at every edge: the optional zero in the
+    # visit lattice cannot erase a mandatory suffix with negative payoff.
+    from ..v_gob.requirements import Stock
+    options, offsets, roots = {}, {}, []
+
+    def visit(menu, stock, root=False):
+        choices = []
+        for a in menu:
+            meter.spend(1 + len(a.steps), 'native_action_pull')
+            need = Stock() if a.replies else cut.tail
+            for step in reversed(a.steps):
+                need = step.pull(need)
+            if stock.covers(need):
+                after = stock
+                for step in a.steps:
+                    after = Stock(after.tools | step.makes, after.cash - step.phase.debit)
+                posts = []
+                mass = sum(w for w, _ in a.replies)
+                for w, successors in a.replies:
+                    if w <= 0:
+                        raise ValueError('nonpositive public mass')
+                    child = visit(successors, after)
+                    if child is None:
+                        break  # every public outcome must be funded
+                    posts.append((F(w, mass), child))
+                else:
+                    base = a.utility - (stock.cash - after.cash)
+                    choices.append((a.name, base - sum(p * offsets[i] for p, i in posts), posts))
+        if not choices:
+            return None
+        offset = max(F(0), -min(g for _, g, _ in choices))
+        entries = [(name, g + offset, posts) for name, g, posts in choices]
+        for group in ([[entry] for entry in entries] if root else [entries]):
+            i = len(options)
+            options[i], offsets[i] = group, offset
+            if root:
+                roots.append((i, offset, group[0][0]))
+        return i
+
+    visit(cut.menu, cut.stock, True)
+    depth = {}
+    for i, choices in options.items():
+        depth[i] = 1 + max((depth[k] for _, _, posts in choices for _, k in posts), default=0)
+    return dict(native_options=options, roots=roots, depth=max(depth.values(), default=1))
+
+
 def _compile_scope_structure(
     m_full, goal_support, active_caps, pred_visit_menu, comparison,
     est_visit_wallet, emp_sc, *, revoke_after_use=False, meter=None, return_states=False,
@@ -1578,6 +1642,8 @@ def _compile_scope_structure(
     `p_match`, or `horizon/budget_clocks`. Returns a JSON-pure dict usable for
     both cold eval and exact/interval compiled-structure certificate evaluation.
     """
+    if isinstance(m_full, NativeCut):
+        return _native_scope(m_full, meter)
     if terminal_root_only and not revoke_after_use:
         raise ValueError('terminal root contraction requires once evaluation')
     feas0_indices = [i for i, p in enumerate(pred_visit_menu) if p.need <= est_visit_wallet - comparison]
@@ -2102,6 +2168,14 @@ def _eval_scope_lattice(
         )
 
     # Exact mode
+    if 'native_options' in compiled:
+        opts = compiled['native_options']
+        h = compiled['depth']
+        layers = _visit_layers(opts, dict.fromkeys(opts, 0), {i: (i,) for i in opts},
+                               h, F(1), meter, compress=True)
+        top = _advance_visit(layers, h, [])
+        values = {name: top[i][-1] - shift for i, shift, name in compiled['roots']}
+        return dict(values=values, action=max(values, key=values.get, default=None))
     if compiled.get('empty') or eff_h <= 0 or max_visits <= 0 or not compiled.get('roots'):
         empty_exact = dict(value=F(0), best_surplus=F(0), best_srcs=())
         return empty_exact if return_dp_bundle else (F(0), ())
@@ -2783,7 +2857,16 @@ def _solve_joint_renewal_exact(
     )
 
 
-def solve_renewal_cut(
+def solve_renewal_cut(*args, **kwargs):
+    if args and isinstance(args[0], NativeCut):
+        cut, = args
+        meter = kwargs['meter']
+        compiled = _compile_scope_structure(cut, (), (), (), 0, cut.stock.cash, {}, meter=meter)
+        return _eval_scope_lattice(compiled, (), (), 0, F(1), 0, meter=meter)
+    return _solve_proposal_cut(*args, **kwargs)
+
+
+def _solve_proposal_cut(
     P, dim, shadow, tariff, menu, wallet, floor, comparison, price, reward, unit,
     current_proposal, current_direction, editable, rows, wide_permille,
     prior_model, goals, cut,

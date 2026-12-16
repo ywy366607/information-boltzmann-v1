@@ -1,0 +1,1260 @@
+{
+  "A": {
+    "cost": 50151,
+    "nll": 5.508673,
+    "joint": 20,
+    "uses": "5/5",
+    "accepted": 47289,
+    "offered": 73728,
+    "wallet": 1234,
+    "prefix": {
+      "ticket": "d97688c9cbcf929310e95505accee1dfc424a8a84ab3ca9bd3f324d03d7a872d",
+      "credit": "23a75c9945c872abaff424513384f11c33d129f1f8dc79ae90e058780a018550",
+      "byte_losses": "d8c28ce6ac968fdd3e839cf005c297f978d40a4b9dc70710ac94b35096a2eec2",
+      "obligation": "507f185df0d92853c93eeac33b299291d2a7cd31764a020abe0b00fcff35a8ad",
+      "body": "1e31b3052a12e5eae20012079937fb6ab1dfa0432408e42491f323d5d7591ec3",
+      "organization": "6ab1ebd8db6bd6a5708bb01533db348568c82130fb8a07fb25bfaf1ba782ceb7",
+      "medium": "094d300bd1dd2b9333f5f407d12a6dda5cb28dae4a6f511ac428b1616a8fbdbd",
+      "evidence": "c1bc890d98ce7b6dec2a72a78da7eced683437d90ddc410a6c0664089eac004c"
+    },
+    "tables": {
+      "ticket": "a49ff92a2efc060571de584912e01454bcd5e744605ce16f76625a5fd6ff1e09",
+      "credit": "e1ed8c4ea3796692a2b3600351d138776fd80a6f296345350696679b615b69cf",
+      "byte_losses": "75ba386a9a3db01bb49bf6d71af2b502293a742fcf3c73712a5df3a16783e97b",
+      "obligation": "d475141719591a3cdaca0d752c5baace424d8e9ec5bceaadda02b91ef5551a32",
+      "medium": "70602942243722c909b6e0df44ae5dcc56cc86661aaa15a089ecc5d9c116ac0c",
+      "evidence": "fd60f21a452a4656537b8594f22413dc054f700d0622f258feb83cf2542ee691",
+      "organization": "404da24c3c8a222b2444c42fc41d5421a0df528049a735800520d0a97f820a42"
+    },
+    "decisions": [
+      [
+        "use:9",
+        "done",
+        null
+      ],
+      [
+        "use:10",
+        "skip",
+        "-18"
+      ]
+    ],
+    "consumers": {
+      "paid": 0,
+      "observed": 0
+    },
+    "evidence": {
+      "seq": 51,
+      "reader": "body:53",
+      "edit": 24,
+      "edit_applied": 1,
+      "cut": 52,
+      "obs_index": 1,
+      "route": "cold",
+      "status": "observed",
+      "gain": -0.0014458202587253055,
+      "shapley_gain": -0.0014458202587253055,
+      "joint_partner": null,
+      "joint_gamma": null,
+      "value": -0.6795159409044482,
+      "edit_source": "history",
+      "edit_prev_cls": "ascii",
+      "edit_dir": "d0_pos",
+      "reader_source": "contract",
+      "reader_prev_cls": "utf8",
+      "belief_permille": 500,
+      "detail": "{\"applied\":1,\"born_org\":true,\"cut\":52,\"duty_mode\":\"duty_direct_pull\",\"fee\":884,\"invalidated\":null,\"joint\":{},\"proof\":320,\"start\":0,\"tail\":1968}"
+    },
+    "receipts": [
+      {
+        "seq": 240,
+        "fee": 114,
+        "aborted": false,
+        "by_op": {
+          "post_scan_hdr": 10,
+          "post_scan_row": 104
+        },
+        "cut": 52,
+        "duty_need": 1968,
+        "makes_rights": 0,
+        "quota": 114,
+        "reader": "body:53",
+        "rent": 9,
+        "spent_units": 114,
+        "step": "post_scan"
+      },
+      {
+        "seq": 241,
+        "fee": 266,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "proof_init": 32,
+          "proof_variant_bind": 54,
+          "proof_variant_hdr": 64,
+          "proof_variant_row": 116
+        },
+        "cut": 52,
+        "edit": 24,
+        "makes_rights": 0,
+        "quota": 320,
+        "reader": "body:53",
+        "spent_units": 266,
+        "step": "post_proof",
+        "variants": 4
+      },
+      {
+        "seq": 242,
+        "fee": 884,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "rel_pkt_byte": 832,
+          "rel_pkt_hdr": 52
+        },
+        "cut": 52,
+        "edit": 24,
+        "joint": false,
+        "makes_rights": 0,
+        "quota": 884,
+        "reader": "body:53",
+        "route": "cold",
+        "spent_units": 884,
+        "start": 0,
+        "step": "post_build"
+      },
+      {
+        "seq": 243,
+        "fee": 10,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "alt_state_birth": 10
+        },
+        "edit": 24,
+        "front": 52,
+        "makes_rights": 1,
+        "quota": 10,
+        "reader": "body:53",
+        "spent_units": 10,
+        "step": "birth_alt_state"
+      },
+      {
+        "seq": 244,
+        "fee": 3,
+        "aborted": false,
+        "by_op": {
+          "ev_cell_agg": 10,
+          "plan_anchor_bellman": 2,
+          "plan_anchor_eval": 1,
+          "plan_bellman": 6,
+          "plan_menu_eval": 3
+        },
+        "cut": 52,
+        "ev_ver": "ev:51:50",
+        "makes_rights": 2,
+        "quota": 64,
+        "spent_units": 22,
+        "step": "compile_edit_policy",
+        "ticket": "body:53"
+      }
+    ],
+    "changed_tables": [
+      "evidence",
+      "organization"
+    ],
+    "policies_changed": [
+      "body:54",
+      "body:55",
+      "body:56",
+      "body:57",
+      "body:58",
+      "body:59",
+      "body:60",
+      "body:61",
+      "body:62",
+      "body:63",
+      "body:64",
+      "body:65",
+      "body:66",
+      "body:67",
+      "body:68",
+      "body:69",
+      "body:70",
+      "body:71",
+      "body:72"
+    ],
+    "admitted_changed": []
+  },
+  "B": {
+    "cost": 49815,
+    "nll": 5.508673,
+    "joint": 20,
+    "uses": "5/5",
+    "accepted": 46953,
+    "offered": 73728,
+    "wallet": 1234,
+    "prefix": {
+      "ticket": "d97688c9cbcf929310e95505accee1dfc424a8a84ab3ca9bd3f324d03d7a872d",
+      "credit": "23a75c9945c872abaff424513384f11c33d129f1f8dc79ae90e058780a018550",
+      "byte_losses": "d8c28ce6ac968fdd3e839cf005c297f978d40a4b9dc70710ac94b35096a2eec2",
+      "obligation": "507f185df0d92853c93eeac33b299291d2a7cd31764a020abe0b00fcff35a8ad",
+      "body": "24eaefecda7812da8db8f36f826e421c903efbc2461fffbc7ddbd2acc00ed569",
+      "organization": "bad4f0389277f28abcdc117ff83b068392227f2d528131d6162cbae4a79400de",
+      "medium": "094d300bd1dd2b9333f5f407d12a6dda5cb28dae4a6f511ac428b1616a8fbdbd",
+      "evidence": "3126827b1f730575ba7b36d122e1ac8ee46b658190888033147f97bd6e680449"
+    },
+    "tables": {
+      "ticket": "a49ff92a2efc060571de584912e01454bcd5e744605ce16f76625a5fd6ff1e09",
+      "credit": "e1ed8c4ea3796692a2b3600351d138776fd80a6f296345350696679b615b69cf",
+      "byte_losses": "75ba386a9a3db01bb49bf6d71af2b502293a742fcf3c73712a5df3a16783e97b",
+      "obligation": "d475141719591a3cdaca0d752c5baace424d8e9ec5bceaadda02b91ef5551a32",
+      "medium": "70602942243722c909b6e0df44ae5dcc56cc86661aaa15a089ecc5d9c116ac0c",
+      "evidence": "d851cbcbc0ee33a34780ba4dd7101f229187b16d91f08154ab7d1c76023c833c",
+      "organization": "24e31b1ff01303b3b1a5084007cefef0d104351ed3bad01ffce55e3c9dff9f62"
+    },
+    "decisions": [
+      [
+        "use:9",
+        "done",
+        null
+      ],
+      [
+        "use:10",
+        "done",
+        "112"
+      ]
+    ],
+    "consumers": {
+      "paid": 5,
+      "observed": 5,
+      "receipts": [
+        210,
+        219,
+        228,
+        237,
+        246
+      ],
+      "offline_work": 257
+    },
+    "evidence": {
+      "seq": 51,
+      "reader": "body:53",
+      "edit": 24,
+      "edit_applied": 1,
+      "cut": 52,
+      "obs_index": 1,
+      "route": "archive",
+      "status": "observed",
+      "gain": -0.0014458202587253055,
+      "shapley_gain": -0.0014458202587253055,
+      "joint_partner": null,
+      "joint_gamma": null,
+      "value": -0.6795159409044482,
+      "edit_source": "history",
+      "edit_prev_cls": "ascii",
+      "edit_dir": "d0_pos",
+      "reader_source": "contract",
+      "reader_prev_cls": "utf8",
+      "belief_permille": 500,
+      "detail": "{\"applied\":1,\"born_org\":true,\"cut\":52,\"duty_mode\":\"duty_direct_pull\",\"fee\":544,\"invalidated\":null,\"joint\":{},\"proof\":320,\"start\":20,\"tail\":1934}"
+    },
+    "receipts": [
+      {
+        "seq": 244,
+        "fee": 114,
+        "aborted": false,
+        "by_op": {
+          "post_scan_hdr": 10,
+          "post_scan_row": 104
+        },
+        "cut": 52,
+        "duty_need": 1934,
+        "makes_rights": 0,
+        "quota": 114,
+        "reader": "body:53",
+        "rent": 9,
+        "spent_units": 114,
+        "step": "post_scan"
+      },
+      {
+        "seq": 245,
+        "fee": 266,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "proof_init": 32,
+          "proof_variant_bind": 54,
+          "proof_variant_hdr": 64,
+          "proof_variant_row": 116
+        },
+        "cut": 52,
+        "edit": 24,
+        "makes_rights": 0,
+        "quota": 320,
+        "reader": "body:53",
+        "spent_units": 266,
+        "step": "post_proof",
+        "variants": 4
+      },
+      {
+        "seq": 246,
+        "fee": 544,
+        "aborted": false,
+        "admission_guard": 544,
+        "applied": 1,
+        "by_op": {
+          "rel_pkt_byte": 512,
+          "rel_pkt_hdr": 32
+        },
+        "carrier": "factored",
+        "cut": 52,
+        "edit": 24,
+        "inert": 24,
+        "joint": false,
+        "makes_rights": 0,
+        "parent_product": {
+          "digest": "12849d85293c2f2f5d1c5ec4c9e6506c9d63a81b49ee5325af58ab783397fc45",
+          "front": 20,
+          "origin": "regen:20",
+          "prefix_work": 340,
+          "receipt_seq": 89
+        },
+        "quota": 544,
+        "quoted_work": 544,
+        "reader": "body:53",
+        "route": "archive",
+        "shared_quote": null,
+        "single_work": 544,
+        "spent_units": 544,
+        "start": 20,
+        "step": "post_build"
+      },
+      {
+        "seq": 247,
+        "fee": 10,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "alt_state_birth": 10
+        },
+        "edit": 24,
+        "front": 52,
+        "makes_rights": 1,
+        "quota": 10,
+        "reader": "body:53",
+        "spent_units": 10,
+        "step": "birth_alt_state"
+      },
+      {
+        "seq": 248,
+        "fee": 3,
+        "aborted": false,
+        "by_op": {
+          "ev_cell_agg": 10,
+          "plan_anchor_bellman": 2,
+          "plan_anchor_eval": 1,
+          "plan_bellman": 6,
+          "plan_menu_eval": 3
+        },
+        "cut": 52,
+        "ev_ver": "ev:51:50",
+        "makes_rights": 2,
+        "quota": 64,
+        "spent_units": 22,
+        "step": "compile_edit_policy",
+        "ticket": "body:53"
+      }
+    ],
+    "changed_tables": [
+      "evidence",
+      "organization"
+    ],
+    "policies_changed": [
+      "body:54",
+      "body:55",
+      "body:56",
+      "body:57",
+      "body:58",
+      "body:59",
+      "body:60",
+      "body:61",
+      "body:62",
+      "body:63",
+      "body:64",
+      "body:65",
+      "body:66",
+      "body:67",
+      "body:68",
+      "body:69",
+      "body:70",
+      "body:71",
+      "body:72"
+    ],
+    "admitted_changed": []
+  },
+  "C": {
+    "cost": 51018,
+    "nll": 5.508673,
+    "joint": 21,
+    "uses": "5/5",
+    "accepted": 47918,
+    "offered": 73728,
+    "wallet": 996,
+    "prefix": {
+      "ticket": "d97688c9cbcf929310e95505accee1dfc424a8a84ab3ca9bd3f324d03d7a872d",
+      "credit": "23a75c9945c872abaff424513384f11c33d129f1f8dc79ae90e058780a018550",
+      "byte_losses": "d8c28ce6ac968fdd3e839cf005c297f978d40a4b9dc70710ac94b35096a2eec2",
+      "obligation": "507f185df0d92853c93eeac33b299291d2a7cd31764a020abe0b00fcff35a8ad",
+      "body": "24eaefecda7812da8db8f36f826e421c903efbc2461fffbc7ddbd2acc00ed569",
+      "organization": "bad4f0389277f28abcdc117ff83b068392227f2d528131d6162cbae4a79400de",
+      "medium": "094d300bd1dd2b9333f5f407d12a6dda5cb28dae4a6f511ac428b1616a8fbdbd",
+      "evidence": "3126827b1f730575ba7b36d122e1ac8ee46b658190888033147f97bd6e680449"
+    },
+    "tables": {
+      "ticket": "a49ff92a2efc060571de584912e01454bcd5e744605ce16f76625a5fd6ff1e09",
+      "credit": "e1ed8c4ea3796692a2b3600351d138776fd80a6f296345350696679b615b69cf",
+      "byte_losses": "75ba386a9a3db01bb49bf6d71af2b502293a742fcf3c73712a5df3a16783e97b",
+      "obligation": "d475141719591a3cdaca0d752c5baace424d8e9ec5bceaadda02b91ef5551a32",
+      "medium": "70602942243722c909b6e0df44ae5dcc56cc86661aaa15a089ecc5d9c116ac0c",
+      "evidence": "e975ca7f00abc6e52a97d01fadc7e3a540a91f3b8b0892b030c86753f1ee7825",
+      "organization": "15856a38def116ecdc6a314e28d3dd06ead84e4eee99b75424973b84f17eaaec"
+    },
+    "decisions": [
+      [
+        "use:9",
+        "done",
+        null
+      ],
+      [
+        "use:10",
+        "done",
+        "112"
+      ]
+    ],
+    "consumers": {
+      "paid": 5,
+      "observed": 5,
+      "receipts": [
+        210,
+        219,
+        228,
+        237,
+        246
+      ],
+      "offline_work": 254
+    },
+    "evidence": {
+      "seq": 51,
+      "reader": "body:53",
+      "edit": 24,
+      "edit_applied": 1,
+      "cut": 52,
+      "obs_index": 1,
+      "route": "archive",
+      "status": "observed",
+      "gain": -0.0014458202587253055,
+      "shapley_gain": -0.0014498118864159082,
+      "joint_partner": 51,
+      "joint_gamma": -7.983255382093546e-06,
+      "value": -0.6813919518605484,
+      "edit_source": "history",
+      "edit_prev_cls": "ascii",
+      "edit_dir": "d0_pos",
+      "reader_source": "contract",
+      "reader_prev_cls": "utf8",
+      "belief_permille": 500,
+      "detail": "{\"applied\":1,\"born_org\":true,\"cut\":52,\"duty_mode\":\"duty_direct_pull\",\"fee\":1499,\"invalidated\":null,\"joint\":{\"d1\":-0.0014458202587253055,\"d12\":0.00045507639996156257,\"d2\":0.0019088799140680734,\"g_hat1\":-0.0014498118864159082,\"g_hat2\":0.0019048882863774708,\"gamma\":-7.983255382093546e-06},\"proof\":320,\"start\":20,\"tail\":1934}"
+    },
+    "receipts": [
+      {
+        "seq": 244,
+        "fee": 114,
+        "aborted": false,
+        "by_op": {
+          "post_scan_hdr": 10,
+          "post_scan_row": 104
+        },
+        "cut": 52,
+        "duty_need": 1934,
+        "makes_rights": 0,
+        "quota": 114,
+        "reader": "body:53",
+        "rent": 9,
+        "spent_units": 114,
+        "step": "post_scan"
+      },
+      {
+        "seq": 245,
+        "fee": 266,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "proof_init": 32,
+          "proof_variant_bind": 54,
+          "proof_variant_hdr": 64,
+          "proof_variant_row": 116
+        },
+        "cut": 52,
+        "edit": 24,
+        "makes_rights": 0,
+        "quota": 320,
+        "reader": "body:53",
+        "spent_units": 266,
+        "step": "post_proof",
+        "variants": 4
+      },
+      {
+        "seq": 246,
+        "fee": 1499,
+        "aborted": false,
+        "admission_guard": 3264,
+        "applied": 1,
+        "by_op": {
+          "fork_word_bind": 3,
+          "rel_pkt_byte": 1408,
+          "rel_pkt_hdr": 88
+        },
+        "carrier": "factored",
+        "cut": 52,
+        "edit": 24,
+        "inert": 24,
+        "joint": true,
+        "makes_rights": 0,
+        "parent_product": {
+          "digest": "12849d85293c2f2f5d1c5ec4c9e6506c9d63a81b49ee5325af58ab783397fc45",
+          "front": 20,
+          "origin": "regen:20",
+          "prefix_work": 340,
+          "receipt_seq": 89
+        },
+        "quota": 1499,
+        "quoted_work": 1499,
+        "reader": "body:53",
+        "route": "archive",
+        "shared_quote": 1499,
+        "single_work": 544,
+        "spent_units": 1499,
+        "start": 20,
+        "step": "post_build"
+      },
+      {
+        "seq": 247,
+        "fee": 10,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "alt_state_birth": 10
+        },
+        "edit": 24,
+        "front": 52,
+        "makes_rights": 1,
+        "quota": 10,
+        "reader": "body:53",
+        "spent_units": 10,
+        "step": "birth_alt_state"
+      },
+      {
+        "seq": 248,
+        "fee": 3,
+        "aborted": false,
+        "by_op": {
+          "ev_cell_agg": 10,
+          "plan_anchor_bellman": 2,
+          "plan_anchor_eval": 1,
+          "plan_bellman": 6,
+          "plan_menu_eval": 3
+        },
+        "cut": 52,
+        "ev_ver": "ev:51:50",
+        "makes_rights": 2,
+        "quota": 64,
+        "spent_units": 22,
+        "step": "compile_edit_policy",
+        "ticket": "body:53"
+      }
+    ],
+    "changed_tables": [],
+    "policies_changed": [],
+    "admitted_changed": []
+  },
+  "D": {
+    "cost": 51018,
+    "nll": 5.508673,
+    "joint": 21,
+    "uses": "5/5",
+    "accepted": 47918,
+    "offered": 73728,
+    "wallet": 996,
+    "prefix": {
+      "ticket": "d97688c9cbcf929310e95505accee1dfc424a8a84ab3ca9bd3f324d03d7a872d",
+      "credit": "23a75c9945c872abaff424513384f11c33d129f1f8dc79ae90e058780a018550",
+      "byte_losses": "d8c28ce6ac968fdd3e839cf005c297f978d40a4b9dc70710ac94b35096a2eec2",
+      "obligation": "507f185df0d92853c93eeac33b299291d2a7cd31764a020abe0b00fcff35a8ad",
+      "body": "24eaefecda7812da8db8f36f826e421c903efbc2461fffbc7ddbd2acc00ed569",
+      "organization": "bad4f0389277f28abcdc117ff83b068392227f2d528131d6162cbae4a79400de",
+      "medium": "094d300bd1dd2b9333f5f407d12a6dda5cb28dae4a6f511ac428b1616a8fbdbd",
+      "evidence": "3126827b1f730575ba7b36d122e1ac8ee46b658190888033147f97bd6e680449"
+    },
+    "tables": {
+      "ticket": "a49ff92a2efc060571de584912e01454bcd5e744605ce16f76625a5fd6ff1e09",
+      "credit": "e1ed8c4ea3796692a2b3600351d138776fd80a6f296345350696679b615b69cf",
+      "byte_losses": "75ba386a9a3db01bb49bf6d71af2b502293a742fcf3c73712a5df3a16783e97b",
+      "obligation": "d475141719591a3cdaca0d752c5baace424d8e9ec5bceaadda02b91ef5551a32",
+      "medium": "70602942243722c909b6e0df44ae5dcc56cc86661aaa15a089ecc5d9c116ac0c",
+      "evidence": "c1184f4877f7adad4de52f9197f48351808654d8df45bba6fee4646ca8ed7862",
+      "organization": "15856a38def116ecdc6a314e28d3dd06ead84e4eee99b75424973b84f17eaaec"
+    },
+    "decisions": [
+      [
+        "use:9",
+        "done",
+        null
+      ],
+      [
+        "use:10",
+        "done",
+        "112"
+      ]
+    ],
+    "consumers": {
+      "paid": 5,
+      "observed": 5,
+      "receipts": [
+        210,
+        219,
+        228,
+        237,
+        246
+      ],
+      "offline_work": 254
+    },
+    "evidence": {
+      "seq": 51,
+      "reader": "body:53",
+      "edit": 24,
+      "edit_applied": 1,
+      "cut": 52,
+      "obs_index": 1,
+      "route": "archive",
+      "status": "observed",
+      "gain": -0.0014458202587253055,
+      "shapley_gain": -0.0014458202587253055,
+      "joint_partner": 51,
+      "joint_gamma": -7.983255382093546e-06,
+      "value": -0.6795159409044482,
+      "edit_source": "history",
+      "edit_prev_cls": "ascii",
+      "edit_dir": "d0_pos",
+      "reader_source": "contract",
+      "reader_prev_cls": "utf8",
+      "belief_permille": 500,
+      "detail": "{\"applied\":1,\"born_org\":true,\"cut\":52,\"duty_mode\":\"duty_direct_pull\",\"fee\":1499,\"invalidated\":null,\"joint\":{\"d1\":-0.0014458202587253055,\"d12\":0.00045507639996156257,\"d2\":0.0019088799140680734,\"g_hat1\":-0.0014498118864159082,\"g_hat2\":0.0019048882863774708,\"gamma\":-7.983255382093546e-06},\"proof\":320,\"start\":20,\"tail\":1934}"
+    },
+    "receipts": [
+      {
+        "seq": 244,
+        "fee": 114,
+        "aborted": false,
+        "by_op": {
+          "post_scan_hdr": 10,
+          "post_scan_row": 104
+        },
+        "cut": 52,
+        "duty_need": 1934,
+        "makes_rights": 0,
+        "quota": 114,
+        "reader": "body:53",
+        "rent": 9,
+        "spent_units": 114,
+        "step": "post_scan"
+      },
+      {
+        "seq": 245,
+        "fee": 266,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "proof_init": 32,
+          "proof_variant_bind": 54,
+          "proof_variant_hdr": 64,
+          "proof_variant_row": 116
+        },
+        "cut": 52,
+        "edit": 24,
+        "makes_rights": 0,
+        "quota": 320,
+        "reader": "body:53",
+        "spent_units": 266,
+        "step": "post_proof",
+        "variants": 4
+      },
+      {
+        "seq": 246,
+        "fee": 1499,
+        "aborted": false,
+        "admission_guard": 3264,
+        "applied": 1,
+        "by_op": {
+          "fork_word_bind": 3,
+          "rel_pkt_byte": 1408,
+          "rel_pkt_hdr": 88
+        },
+        "carrier": "factored",
+        "cut": 52,
+        "edit": 24,
+        "inert": 24,
+        "joint": true,
+        "makes_rights": 0,
+        "parent_product": {
+          "digest": "12849d85293c2f2f5d1c5ec4c9e6506c9d63a81b49ee5325af58ab783397fc45",
+          "front": 20,
+          "origin": "regen:20",
+          "prefix_work": 340,
+          "receipt_seq": 89
+        },
+        "quota": 1499,
+        "quoted_work": 1499,
+        "reader": "body:53",
+        "route": "archive",
+        "shared_quote": 1499,
+        "single_work": 544,
+        "spent_units": 1499,
+        "start": 20,
+        "step": "post_build"
+      },
+      {
+        "seq": 247,
+        "fee": 10,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "alt_state_birth": 10
+        },
+        "edit": 24,
+        "front": 52,
+        "makes_rights": 1,
+        "quota": 10,
+        "reader": "body:53",
+        "spent_units": 10,
+        "step": "birth_alt_state"
+      },
+      {
+        "seq": 248,
+        "fee": 3,
+        "aborted": false,
+        "by_op": {
+          "ev_cell_agg": 10,
+          "plan_anchor_bellman": 2,
+          "plan_anchor_eval": 1,
+          "plan_bellman": 6,
+          "plan_menu_eval": 3
+        },
+        "cut": 52,
+        "ev_ver": "ev:51:50",
+        "makes_rights": 2,
+        "quota": 64,
+        "spent_units": 22,
+        "step": "compile_edit_policy",
+        "ticket": "body:53"
+      }
+    ],
+    "changed_tables": [
+      "evidence"
+    ],
+    "policies_changed": [],
+    "admitted_changed": []
+  },
+  "E": {
+    "cost": 49818,
+    "nll": 5.508673,
+    "joint": 20,
+    "uses": "5/5",
+    "accepted": 46956,
+    "offered": 73728,
+    "wallet": 1234,
+    "prefix": {
+      "ticket": "d97688c9cbcf929310e95505accee1dfc424a8a84ab3ca9bd3f324d03d7a872d",
+      "credit": "23a75c9945c872abaff424513384f11c33d129f1f8dc79ae90e058780a018550",
+      "byte_losses": "d8c28ce6ac968fdd3e839cf005c297f978d40a4b9dc70710ac94b35096a2eec2",
+      "obligation": "507f185df0d92853c93eeac33b299291d2a7cd31764a020abe0b00fcff35a8ad",
+      "body": "24eaefecda7812da8db8f36f826e421c903efbc2461fffbc7ddbd2acc00ed569",
+      "organization": "bad4f0389277f28abcdc117ff83b068392227f2d528131d6162cbae4a79400de",
+      "medium": "094d300bd1dd2b9333f5f407d12a6dda5cb28dae4a6f511ac428b1616a8fbdbd",
+      "evidence": "3126827b1f730575ba7b36d122e1ac8ee46b658190888033147f97bd6e680449"
+    },
+    "tables": {
+      "ticket": "a49ff92a2efc060571de584912e01454bcd5e744605ce16f76625a5fd6ff1e09",
+      "credit": "e1ed8c4ea3796692a2b3600351d138776fd80a6f296345350696679b615b69cf",
+      "byte_losses": "75ba386a9a3db01bb49bf6d71af2b502293a742fcf3c73712a5df3a16783e97b",
+      "obligation": "d475141719591a3cdaca0d752c5baace424d8e9ec5bceaadda02b91ef5551a32",
+      "medium": "70602942243722c909b6e0df44ae5dcc56cc86661aaa15a089ecc5d9c116ac0c",
+      "evidence": "d851cbcbc0ee33a34780ba4dd7101f229187b16d91f08154ab7d1c76023c833c",
+      "organization": "2085cd3fb6a5d8d4269c52885f23d1858525bc129ce4b0e51a8a83c2e295fba9"
+    },
+    "decisions": [
+      [
+        "use:9",
+        "done",
+        null
+      ],
+      [
+        "use:10",
+        "done",
+        "112"
+      ]
+    ],
+    "consumers": {
+      "paid": 5,
+      "observed": 5,
+      "receipts": [
+        210,
+        219,
+        228,
+        237,
+        247
+      ],
+      "offline_work": 258
+    },
+    "evidence": {
+      "seq": 51,
+      "reader": "body:53",
+      "edit": 24,
+      "edit_applied": 1,
+      "cut": 52,
+      "obs_index": 1,
+      "route": "archive",
+      "status": "observed",
+      "gain": -0.0014458202587253055,
+      "shapley_gain": -0.0014458202587253055,
+      "joint_partner": null,
+      "joint_gamma": null,
+      "value": -0.6795159409044482,
+      "edit_source": "history",
+      "edit_prev_cls": "ascii",
+      "edit_dir": "d0_pos",
+      "reader_source": "contract",
+      "reader_prev_cls": "utf8",
+      "belief_permille": 500,
+      "detail": "{\"applied\":1,\"born_org\":true,\"cut\":52,\"duty_mode\":\"duty_direct_pull\",\"fee\":544,\"invalidated\":null,\"joint\":{},\"proof\":320,\"start\":20,\"tail\":1934}"
+    },
+    "receipts": [
+      {
+        "seq": 244,
+        "fee": 114,
+        "aborted": false,
+        "by_op": {
+          "post_scan_hdr": 10,
+          "post_scan_row": 104
+        },
+        "cut": 52,
+        "duty_need": 1934,
+        "makes_rights": 0,
+        "quota": 114,
+        "reader": "body:53",
+        "rent": 9,
+        "spent_units": 114,
+        "step": "post_scan"
+      },
+      {
+        "seq": 245,
+        "fee": 266,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "proof_init": 32,
+          "proof_variant_bind": 54,
+          "proof_variant_hdr": 64,
+          "proof_variant_row": 116
+        },
+        "cut": 52,
+        "edit": 24,
+        "makes_rights": 0,
+        "quota": 320,
+        "reader": "body:53",
+        "spent_units": 266,
+        "step": "post_proof",
+        "variants": 4
+      },
+      {
+        "seq": 246,
+        "fee": 3,
+        "aborted": false,
+        "action": "single",
+        "by_op": {
+          "native_action_pull": 10,
+          "native_paired": 1,
+          "native_support": 1,
+          "visit_change": 2,
+          "visit_dependencies": 4,
+          "visit_first": 4
+        },
+        "cut": 52,
+        "joint": 1499,
+        "makes_rights": 0,
+        "quota": 64,
+        "role": "checkpoint",
+        "single": 544,
+        "spent_units": 22,
+        "step": "native_renewal",
+        "support": 1,
+        "ticket": "body:53",
+        "values": {
+          "joint": "-1499",
+          "single": "-544"
+        }
+      },
+      {
+        "seq": 247,
+        "fee": 544,
+        "aborted": false,
+        "admission_guard": 544,
+        "applied": 1,
+        "by_op": {
+          "rel_pkt_byte": 512,
+          "rel_pkt_hdr": 32
+        },
+        "carrier": "factored",
+        "cut": 52,
+        "edit": 24,
+        "inert": 24,
+        "joint": false,
+        "makes_rights": 0,
+        "parent_product": {
+          "digest": "12849d85293c2f2f5d1c5ec4c9e6506c9d63a81b49ee5325af58ab783397fc45",
+          "front": 20,
+          "origin": "regen:20",
+          "prefix_work": 340,
+          "receipt_seq": 89
+        },
+        "quota": 544,
+        "quoted_work": 544,
+        "reader": "body:53",
+        "route": "archive",
+        "shared_quote": null,
+        "single_work": 544,
+        "spent_units": 544,
+        "start": 20,
+        "step": "post_build"
+      },
+      {
+        "seq": 248,
+        "fee": 10,
+        "aborted": false,
+        "applied": 1,
+        "by_op": {
+          "alt_state_birth": 10
+        },
+        "edit": 24,
+        "front": 52,
+        "makes_rights": 1,
+        "quota": 10,
+        "reader": "body:53",
+        "spent_units": 10,
+        "step": "birth_alt_state"
+      },
+      {
+        "seq": 249,
+        "fee": 3,
+        "aborted": false,
+        "by_op": {
+          "ev_cell_agg": 10,
+          "plan_anchor_bellman": 2,
+          "plan_anchor_eval": 1,
+          "plan_bellman": 6,
+          "plan_menu_eval": 3
+        },
+        "cut": 52,
+        "ev_ver": "ev:51:50",
+        "makes_rights": 2,
+        "quota": 64,
+        "spent_units": 22,
+        "step": "compile_edit_policy",
+        "ticket": "body:53"
+      }
+    ],
+    "changed_tables": [
+      "evidence",
+      "organization"
+    ],
+    "policies_changed": [
+      "body:54",
+      "body:55",
+      "body:56",
+      "body:57",
+      "body:58",
+      "body:59",
+      "body:60",
+      "body:61",
+      "body:62",
+      "body:63",
+      "body:64",
+      "body:65",
+      "body:66",
+      "body:67",
+      "body:68",
+      "body:69",
+      "body:70",
+      "body:71",
+      "body:72"
+    ],
+    "admitted_changed": []
+  },
+  "reverse": {
+    "cost": 42758,
+    "nll": 5.591075,
+    "joint": 17,
+    "uses": "5/5",
+    "accepted": 41706,
+    "offered": 73728,
+    "wallet": 3044,
+    "prefix": {
+      "ticket": "d5d8399322f4279467f8ee10770ee8f808a03caa63b9e8460181f6aaaec88e63",
+      "credit": "57f7560c0411b09f96b92f99ef16161557815460fc9a7398b488b05c80522cf5",
+      "byte_losses": "f590d9091bf18a68bda294b8e8102d14a8c546919f118e798a1236c46074415e",
+      "obligation": "0f18b585b489d4b5310fca5a781ec6891c21daffb0486a06dad0a6640273cb50",
+      "body": "5efc6b20f2e2171b7436b1c94450d6f0bc89c6a726c16201c1ba0114306c13a6",
+      "organization": "63116392e5cf779f4948274a6230496fd18d51bf05e7503f8a00adb4c4c9cc89",
+      "medium": "0803f9ad051676db30a423c24a2080204c69ef63c8f20d8cb718daf5b8dab4b9",
+      "evidence": "079a07f9bc05b8e33056e19bf54f62b6d04cb228b9022505d02d37ee124d5c5b"
+    },
+    "tables": {
+      "ticket": "152f43c753daf910a611924d7b9a5b70b8a0e16dec22673e1ec07c14b68458dd",
+      "credit": "f4b61228dd5fd1b7f898ed996020bc300490e949917eddac4203e0242a7a592f",
+      "byte_losses": "745e10e28285062d6b5c492c21eabd7263c27389c91ba5d2d24f08c3c48362c8",
+      "obligation": "d73b83e245cfb2f2369c51834866a06d0615782663882cd9e75324724f8354e7",
+      "medium": "16bb7d2409a3f6b8614259773ca837ddd255d15203d4b226f699d994bd3d0725",
+      "evidence": "86bfe490f3093a4b436d7e0982330283f01b431e1506c2ce26780300148e3071",
+      "organization": "a16b01eeb1e18b0054763fc33ca6d3c9bef12229bc9c65f6140c19f5b6fb52e5"
+    },
+    "decisions": [
+      [
+        "use:9",
+        "done",
+        null
+      ],
+      [
+        "use:10",
+        "done",
+        "244"
+      ]
+    ],
+    "consumers": {
+      "paid": 30,
+      "observed": 30,
+      "receipts": [
+        111,
+        116,
+        121,
+        126,
+        131,
+        136,
+        141,
+        146,
+        151,
+        156,
+        161,
+        166,
+        171,
+        176,
+        181,
+        186,
+        191,
+        196,
+        201,
+        206,
+        211,
+        216,
+        220,
+        225,
+        229,
+        234,
+        238,
+        243,
+        247,
+        252
+      ],
+      "offline_work": 285
+    },
+    "evidence": {
+      "seq": 52,
+      "reader": "body:53",
+      "edit": 47,
+      "edit_applied": 0,
+      "cut": 52,
+      "obs_index": 2,
+      "route": "archive",
+      "status": "observed",
+      "gain": 0.09791094968187952,
+      "shapley_gain": 0.09791094968187952,
+      "joint_partner": null,
+      "joint_gamma": null,
+      "value": 1.0,
+      "edit_source": "history",
+      "edit_prev_cls": "utf8",
+      "edit_dir": "d0_pos",
+      "reader_source": "contract",
+      "reader_prev_cls": "utf8",
+      "belief_permille": 500,
+      "detail": "{\"applied\":0,\"born_org\":false,\"cut\":52,\"duty_mode\":\"duty_direct_pull\",\"fee\":544,\"invalidated\":\"invalidated_prefix_or_digest\",\"joint\":{},\"proof\":80,\"start\":20,\"tail\":1934}"
+    },
+    "receipts": [
+      {
+        "seq": 250,
+        "fee": 113,
+        "aborted": false,
+        "by_op": {
+          "post_scan_hdr": 9,
+          "post_scan_row": 104
+        },
+        "cut": 52,
+        "duty_need": 1934,
+        "makes_rights": 0,
+        "quota": 113,
+        "reader": "body:53",
+        "rent": 8,
+        "spent_units": 113,
+        "step": "post_scan"
+      },
+      {
+        "seq": 251,
+        "fee": 80,
+        "aborted": false,
+        "applied": 0,
+        "by_op": {
+          "proof_init": 32,
+          "proof_variant_hdr": 32,
+          "proof_variant_row": 16
+        },
+        "cut": 52,
+        "edit": 47,
+        "makes_rights": 0,
+        "quota": 80,
+        "reader": "body:53",
+        "spent_units": 80,
+        "step": "post_proof",
+        "variants": 2
+      },
+      {
+        "seq": 252,
+        "fee": 544,
+        "aborted": false,
+        "admission_guard": 544,
+        "applied": 0,
+        "by_op": {
+          "rel_pkt_byte": 512,
+          "rel_pkt_hdr": 32
+        },
+        "carrier": "factored",
+        "cut": 52,
+        "edit": 47,
+        "inert": 48,
+        "joint": false,
+        "makes_rights": 0,
+        "parent_product": {
+          "digest": "ebd57d23cc335782a1910d6486713e29a3a76b8faf1d784fe274a41c9c280b6a",
+          "front": 20,
+          "origin": "regen:20",
+          "prefix_work": 340,
+          "receipt_seq": 84
+        },
+        "quota": 544,
+        "quoted_work": 544,
+        "reader": "body:53",
+        "route": "archive",
+        "shared_quote": null,
+        "single_work": 544,
+        "spent_units": 544,
+        "start": 20,
+        "step": "post_build"
+      },
+      {
+        "seq": 253,
+        "fee": 3,
+        "aborted": false,
+        "by_op": {
+          "discover_reuse_verify": 3,
+          "ev_cell_agg": 4,
+          "guard_cell_intersect_check": 1,
+          "plan_anchor_bellman": 2,
+          "plan_anchor_eval": 1,
+          "plan_bellman": 4,
+          "plan_menu_eval": 2
+        },
+        "cut": 52,
+        "ev_ver": "ev:52:48",
+        "makes_rights": 2,
+        "quota": 64,
+        "spent_units": 17,
+        "step": "compile_edit_policy",
+        "ticket": "body:53"
+      }
+    ],
+    "changed_tables": [
+      "ticket",
+      "credit",
+      "byte_losses",
+      "obligation",
+      "medium",
+      "evidence",
+      "organization"
+    ],
+    "policies_changed": [
+      "body:13",
+      "body:24",
+      "body:26",
+      "body:25",
+      "body:28",
+      "body:27",
+      "body:30",
+      "body:29",
+      "body:31",
+      "body:40",
+      "body:39",
+      "body:42",
+      "body:41",
+      "body:44",
+      "body:43",
+      "body:46",
+      "body:45",
+      "body:48",
+      "body:47",
+      "body:50",
+      "body:49",
+      "body:52",
+      "body:51",
+      "body:54",
+      "body:53",
+      "body:56",
+      "body:58",
+      "body:60",
+      "body:62",
+      "body:64",
+      "body:66",
+      "body:65",
+      "body:68",
+      "body:67",
+      "body:70",
+      "body:69",
+      "body:72",
+      "body:71"
+    ],
+    "admitted_changed": [
+      "body:26",
+      "body:40",
+      "body:42",
+      "body:44",
+      "body:46",
+      "body:48",
+      "body:50",
+      "body:52",
+      "body:54",
+      "body:60",
+      "body:62",
+      "body:64",
+      "body:66",
+      "body:68",
+      "body:70",
+      "body:72"
+    ]
+  }
+}

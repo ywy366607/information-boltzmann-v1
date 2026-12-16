@@ -48,6 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common
 from .future_use import (
+    NativeAction, NativeCut, empirical_postuse_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -833,7 +834,7 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
-def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_leases=False):
+def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_leases=False, native_renewal=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
     from . import checkpoint_material as checkpoint
     PaidProgram, U, A = base_body_type(root)
@@ -917,6 +918,105 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # Experimental reuse of still-paid earlier domains, not a new store.
         _overlap_checkpoint_leases = initial_overlap_checkpoint_leases
         share_joint_words = shared_replay
+        renewal = native_renewal
+
+        def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None):
+            """Buy one public comparison, reserving the same duty tail on every path."""
+            wallet = int(self.state()[0]['wallet'])
+            rights = self.active_rights(cut)
+            detail = dict(role=role, ticket=ticket, cut=cut)
+            def choose(meter):
+                menu = propose(meter, detail)
+                if not menu:
+                    detail['unsupported'] = True
+                    return fallback
+                stock = Stock(rights, max(tail.cash, wallet - escrow))
+                answer = solve_renewal_cut(NativeCut(menu, stock, tail), meter=meter)
+                detail.update(action=answer['action'], values={k: str(v) for k, v in answer['values'].items()})
+                return answer['action']
+            ok, result, _, _ = self.material.produce_metered_irreversible(
+                'native_renewal', 'post-proof', 0, 0, rights, wallet, tail, escrow,
+                WORK_UNITS_PER_CASH, self.charge, choose, detail=detail)
+            return result if ok else None
+
+        def _choose_joint(self, ticket, cut, tail, cell, single, joint):
+            if not self.renewal:
+                return True
+            def propose(meter, detail):
+                # Only previous, settled, paired observations in the same cell.
+                # A correction is useful here only if it changes an edit decision.
+                meter.spend(1, 'native_support')
+                rows = self.c.execute(
+                    'SELECT edit,gain,shapley_gain FROM evidence WHERE status=\'observed\' '
+                    'AND joint_partner IS NOT NULL AND edit_source=? AND edit_prev_cls=? '
+                    'AND edit_dir=? AND reader_source=? ORDER BY seq DESC LIMIT ?',
+                    (*cell, MAX_EMPIRICAL_SAMPLES)).fetchall()
+                meter.spend(len(rows), 'native_paired')
+                samples = [dict(proposal=cell[:2], direction=cell[2], source=cell[3], origin=v,
+                                scores=(str(g), str(j)), span=1) for v, g, j in rows]
+                dist, count = empirical_postuse_distribution(samples, cell[:2], *cell[2:])
+                detail.update(support=count, single=single.phase.debit, joint=joint.phase.debit)
+                if not count:
+                    return ()  # preserve the original first probe without a fabricated return
+                # Same empirical outcomes on both sides; only the visible mark differs.
+                def replies(index):
+                    groups = {}
+                    for mass, scores, _ in dist:
+                        key = scores[index] > 0
+                        w, g = groups.get(key, (0, 0))
+                        groups[key] = w + mass, g + mass * scores[1]
+                    return tuple((w, (NativeAction('skip'), NativeAction('apply',
+                                  (Step('edit', 0, Phase(P.EDIT, P.EDIT), 0, None),),
+                                  g / w / Fraction('1/256')))) for w, g in groups.values())
+                return (NativeAction('single', (single,), replies=replies(0)),
+                        NativeAction('joint', (joint,), replies=replies(1)))
+            choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback='joint')
+            return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
+
+        def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0):
+            if not self.renewal:
+                return True
+            def propose(meter, detail):
+                detail.update(edit=v, applied=applied, observation=obs)
+                if resident is not None:
+                    detail['product'] = digest(resident.content())
+                # Same suffix on either route. The alternate saves at least the
+                # domain proof if the next verification actually occurs.
+                def pay(n):
+                    return Step('replay', 0, Phase(n, n), 0, None)
+                if resident is not None:
+                    return (NativeAction('reuse', (pay(ALT_MAINT_FEE + suffix),)),
+                            NativeAction('rebuild', (pay(proof + suffix),)))
+                meter.spend(1, 'alt_support')
+                rows = self.c.execute(
+                    "SELECT edit,MAX(obs_index) FROM evidence WHERE status='observed' AND edit_applied=? "
+                    "AND cut<=? GROUP BY edit HAVING MIN(cut)<=? ORDER BY edit DESC LIMIT ?",
+                    (applied, cut, cut - U.LEASE, MAX_EMPIRICAL_SAMPLES)).fetchall()
+                meter.spend(len(rows), 'alt_samples')
+                closed = [n for _, n in rows if n >= obs]
+                hits = sum(n > obs for n in closed)
+                detail.update(support=len(closed), hits=hits)
+                if not closed:
+                    return ()
+                def continuation(n):
+                    return tuple((w, (NativeAction('visit', (pay(f),)),)) for w, f in
+                                 ((hits, n), (len(closed) - hits, 0)) if w)
+                return (NativeAction('release', replies=continuation(proof)),
+                        NativeAction('publish', (pay(ALT_BIRTH_FEE),), replies=continuation(ALT_MAINT_FEE)))
+            action = self._renew('alt_state', t, cut, tail, propose, fallback='publish')
+            return action in ('reuse', 'publish')
+
+        def _policy_gain(self, ticket, gain, shapley_gain):
+            return shapley_gain
+
+        def _method_sample(self, cell, src):
+            return self.c.execute(
+                'SELECT e.seq,e.reader,e.edit,c.ticket,c.reason,e.shapley_gain FROM evidence e '
+                'JOIN credit c ON c.settle_version=e.edit WHERE e.status=\'observed\' '
+                'AND e.edit_source=? AND e.edit_prev_cls=? AND e.edit_dir=? AND e.reader_source=? '
+                'AND (e.edit_applied=1 OR c.reason=\'postgate\') ORDER BY e.seq DESC LIMIT 1',
+                (*cell, src)).fetchone()
+
         @property
         def overlap_checkpoint_leases(self):
             return self._overlap_checkpoint_leases
@@ -1312,9 +1412,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return checkpoint.archive_info(self, U)
 
         def fulfill(self, uid, keep=0, crash=None, cut=False, *, first_use=None):
+            if self.renewal and first_use is None and not cut and self.policy() == 'checkpoint' and self.medium()[3].shape[1] == 1:
+                first_use = 'settled'
             return checkpoint.fulfill(self, uid, keep, crash, cut, U, first_use=first_use)
 
         def regenerate_checkpoint(self, keep=0, cut=False, *, first_use=None):
+            if self.renewal and first_use is None and not cut:
+                first_use = 'settled'
             return checkpoint.regenerate(self, keep, cut, U, first_use=first_use)
 
         def _recover_alpha_from(self, start, front, seed):
@@ -3240,6 +3344,30 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # Old counterexamples are data for a fresh proof, never live policy rights.
             uses_rights = 0
 
+            compile_detail = dict(ticket=t, cut=cut, ev_ver=ev_ver)
+
+            def renew_cell(meter, s, pc, ed):
+                # Last independent reader per supported source, linked to the
+                # exact committed version, including genuine postgate shadows.
+                utility, evidence = Fraction(0), []
+                for src, weight in zip(src_pair, (belief_b, BELIEF_SCALE - belief_b)):
+                    if not weight:
+                        continue
+                    meter.spend(1, 'method_use')
+                    row = self._method_sample((s, pc, ed), src)
+                    if row is None:
+                        return False
+                    evidence.append(list(row))
+                    utility += Fraction(weight, BELIEF_SCALE) * Fraction(str(row[-1]))
+                edit = Step('apply', 0, Phase(P.EDIT, P.EDIT), 0, None)
+                menu = (NativeAction('withdraw', (edit,), utility / Fraction('1/256')), NativeAction('retain'))
+                stock = Stock(0, max(0, wallet_now - 8))
+                result = solve_renewal_cut(NativeCut(menu, stock, Stock(0, tail.cash)), meter=meter)
+                compile_detail.setdefault('renewal', []).append(dict(
+                    cell=[s, pc, ed], evidence=evidence, action=result['action'],
+                    values={k: str(v) for k, v in result['values'].items()}))
+                return result['action'] == 'retain'
+
             def _emit_compile(meter: ComputeMeter):
                 rows = self.c.execute(
                     "SELECT edit_source, edit_prev_cls, edit_dir, reader_source, "
@@ -3317,7 +3445,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 )
                                 proof_products[proof_key] = (m_fn, cert)
                             credible = cert is not None and ((belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi']))
-                            if credible and cert['action'] == 'skip':
+                            if (credible and cert['action'] == 'skip'
+                                    and (not self.renewal or renew_cell(meter, s, pc, ed))):
                                 refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=m0, m1=m1)
                                 fresh_cells[cid] = (cert, m_fn, P.SAFE, str(ev_ver))
                             else:
@@ -3329,10 +3458,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 )
 
                 old_policies = {o.key: o for o in self.continuations('edit_policy')}
-                for ok_key in list(old_policies):
-                    self.material.release('continuation', ok_key)
-
-                published = 0
+                products = []
                 for guard, rep_cid in guards:
                     # LC14 multi-cell guard common-interval intersection!
                     ok_common, common_cert, _reason, covered = intersect_guard_certificates(
@@ -3381,16 +3507,22 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             ),
                             t, cut,
                         )
-                        self.material.publish(org)
-                        published += 1
-                return published
+                        products.append(org)
+                if self.renewal:
+                    compile_detail.update(retired=[digest(o.content()) for o in old_policies.values()],
+                                          published=[digest(o.content()) for o in products])
+                for key in old_policies:
+                    self.material.release('continuation', key)
+                for org in products:
+                    self.material.publish(org)
+                return len(products)
 
             self.material.produce_metered_irreversible(
                 'compile_edit_policy', 'cond-compile', uses_rights, RIGHT_POLICY_SCOPE,
                 self.active_rights(cut), wallet_now, tail,
                 8, WORK_UNITS_PER_CASH,
                 lambda k, f, d: self.charge(k, f, d), _emit_compile,
-                detail=dict(ticket=t, cut=cut, ev_ver=ev_ver),
+                detail=compile_detail,
             )
 
         def _candidate_edits(self, cut: int):
@@ -3635,7 +3767,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             if candidates:
                 verdict_org = first_common(support, lambda u, w, _op: u - w, candidates)
-                if verdict_org.accepted:
+                if verdict_org.accepted and self._alt_choice(t, cut, tail, proof, v, is_applied,
+                                                            obs_index, org_obj, inc_work):
                     _, front, o = verdict_org.program
                     inc_work = sum(work[front:])
                     wallet_now = int(self.state()[0]['wallet'])
@@ -3824,6 +3957,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 common_work = sum(work[n:n+common])
                 shared_quote = len(ids) + common_work + len(set(ids.values()))*(single_work-common_work)
             build_quote, admission_guard = checkpoint.build_cash(single_work, do_joint, shared_quote)
+            if do_joint and not self._choose_joint(
+                    t, cut, tail, (edit_src, edit_pcls, edit_dir, reader_src),
+                    Step('post-build', use_arch_right, Phase(single_work, single_work), 0, None),
+                    Step('post-build', use_arch_right, Phase(req_j.cash, build_quote), 0, None)):
+                do_joint = False
+                shared_quote = None
+                build_fee = build_quote = admission_guard = single_work
             shared_build = build_quote < build_fee
 
             def _emit_build(meter: ComputeMeter):
@@ -3918,11 +4058,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     gamma=jf['gamma'], g_hat1=jf['g_hat1'], g_hat2=jf['g_hat2'],
                 )
 
+            shapley_g = self._policy_gain(t, gain, shapley_g)
             value = float(np.clip(shapley_g / max(float(np.linalg.norm(signed_vec)), 0.001), -1, 1))
 
             born_org = False
             if (arm == 'unified_full' and proof > ALT_BIRTH_FEE and obs_index < 3
-                    and self._verification_can_continue(is_applied, obs_index)):
+                    and self._verification_can_continue(is_applied, obs_index)
+                    and self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index)):
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
                     s_hex = P.array(s_10).hex()
