@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/lifecore-historical-oracle-acceptance.yml'
       - 'lean/纯粹数学模型/解压/V21.9/**'
+      - 'lean/纯粹数学模型/解压/V21.32/**'
 permissions:
   contents: read
 jobs:
@@ -37,6 +38,13 @@ jobs:
           echo '092495a5d33622084504f8a32ebfcdc85b57e1933e4ebffae1999b20a2b80ad8  /tmp/v219-contract.py' | sha256sum -c -
           if test -e "$p"; then cmp /tmp/v219-contract.py "$p"; else cp /tmp/v219-contract.py "$p"; fi
           git rev-parse HEAD
+      - name: Restore exact original V21.32 witness
+        run: |
+          p='lean/纯粹数学模型/解压/V21.32/MengLi-V21.32-paid-future-continuation-delta/research/v2132_paid_continuation/sequential.json'
+          mkdir -p "$(dirname "$p")"
+          git show "$GITHUB_SHA:$p" > /tmp/v2132-sequential.json
+          echo 'dfb5b575eae71994191304c6f02daea75656364da9ec50f497f97d6cbf08c7bc  /tmp/v2132-sequential.json' | sha256sum -c -
+          if test -e "$p"; then cmp /tmp/v2132-sequential.json "$p"; else cp /tmp/v2132-sequential.json "$p"; fi
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -47,8 +55,22 @@ jobs:
       - name: Run original unchanged cross-oracle regression
         run: |
           python -m pytest -q tests/test_lifecore_future_use.py::test_renewal_folding_matches_v219_clock_by_clock_dp --junitxml=/tmp/historical-v219.xml
+      - name: Execute existing release-versus-regeneration oracle
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from scripts.witness.lifecore_kernel.verify_oracles import verify_oracle_4_release_vs_regeneration
+          result = verify_oracle_4_release_vs_regeneration()
+          with open('/tmp/historical-v2132.json', 'w') as out:
+              json.dump(result, out, indent=2)
+          print(json.dumps(result))
+          assert result['passed']
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: historical-v219
-          path: /tmp/historical-v219.xml
+          path: |
+            /tmp/historical-v219.xml
+            /tmp/historical-v2132.json
