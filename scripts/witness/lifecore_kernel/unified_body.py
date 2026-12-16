@@ -93,6 +93,8 @@ from .metered_material import (
     relational_factors,
     revalidate_region_under_new_value,
     rebind_terminal_edit_certificate,
+    terminal_edit_proof_key,
+    terminal_edit_parent,
     transport_interface_belief,
 )
 from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data, certified_quotient_replay
@@ -3527,17 +3529,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 proof_refs = {}
                 old_policies = {o.key: o for o in self.continuations('edit_policy')}
                 prior_cells = {}
+                proof_donors = {}
                 if self.renewal:
                     for o in old_policies.values():
                         meter.spend(1, 'policy_proof_candidate')
                         guard = o.payload.get('guard', ())
                         cert = o.payload.get('cert', {})
-                        if (o.model != UNIFIED_BODY_MODEL or len(guard) != 3
-                                or sorted(i for i, _ in guard) != [0, 1, 2]):
-                            continue
-                        cell = tuple(v for _, v in sorted(guard))
-                        covered = cert.get('covered_cells', [list(cell)])
-                        if covered != [list(cell)]:
+                        if (o.model != UNIFIED_BODY_MODEL or cert.get('action') != 'skip'
+                                or 'value_vector' not in cert):
                             continue
                         # Only actual successfully paid compiler products.
                         meter.spend(1, 'policy_proof_receipt')
@@ -3550,7 +3549,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             "WHERE value=?) ORDER BY l.seq DESC LIMIT 1",
                             (o.origin, digest(o.content()))).fetchone()
                         if paid is not None:
-                            prior_cells[cell] = (o, paid[0])
+                            donor = (o, paid[0])
+                            proof_donors.setdefault(pack(cert['value_vector']), []).append(donor)
+                            if len(guard) == 3 and sorted(i for i, _ in guard) == [0, 1, 2]:
+                                cell = tuple(v for _, v in sorted(guard))
+                                if cert.get('covered_cells', [list(cell)]) == [list(cell)]:
+                                    prior_cells.setdefault(cell, donor)
                 need_s0, need_s1 = (belief_b > 0), (belief_b < BELIEF_SCALE)
 
                 def _menu_factory(r0_val: Fraction, r1_val: Fraction):
@@ -3603,17 +3607,31 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 else:
                                     m_fn = _menu_factory(r_0, r_1)
                                     cert = None
-                                    if cid in prior_cells:
-                                        old_o, receipt = prior_cells[cid]
-                                        cert = rebind_terminal_edit_certificate(
-                                            old_o.payload['cert'], m_fn, belief_b, P.SAFE,
-                                            ev_ver, ctx_tag, meter, extra_anchor=extra_anchor)
-                                        if cert is not None:
-                                            ref = dict(role='edit_policy', key=old_o.key,
-                                                       digest=digest(old_o.content()))
-                                            proof_refs[cid] = ref
-                                            compile_detail.setdefault('proof_reuse', []).append(
-                                                dict(cell=list(cid), receipt=receipt, **ref))
+                                    if proof_donors:
+                                        meter.spend(1, 'policy_law_lookup')
+                                        donors = proof_donors.get(terminal_edit_proof_key(m_fn(belief_b)), ())
+                                        # Prefer a local donor if its law and endpoints match.
+                                        local = prior_cells.get(cid)
+                                        candidates = tuple(d for d in donors if d == local) + tuple(d for d in donors if d != local)
+                                        # Pay for each examined donor, including failed endpoint checks.
+                                        donor = None
+                                        for candidate in candidates:
+                                            meter.spend(1, 'policy_donor_check')
+                                            donor = terminal_edit_parent((candidate,), belief_b, extra_anchor=extra_anchor)
+                                            if donor is not None:
+                                                break
+                                        if donor is not None:
+                                            old_o, receipt = donor
+                                            cert = rebind_terminal_edit_certificate(
+                                                old_o.payload['cert'], m_fn, belief_b, P.SAFE,
+                                                ev_ver, ctx_tag, meter, extra_anchor=extra_anchor)
+                                            if cert is not None:
+                                                ref = dict(role='edit_policy', key=old_o.key,
+                                                           digest=digest(old_o.content()))
+                                                proof_refs[cid] = ref
+                                                compile_detail.setdefault('proof_reuse', []).append(
+                                                    dict(cell=list(cid), receipt=receipt,
+                                                         transferred=donor != local, **ref))
                                     if cert is None:
                                         cert = certify_public_tree_metered(
                                             m_fn, ('apply', 'skip'), belief_b, P.SAFE,
