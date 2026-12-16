@@ -3047,8 +3047,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             f['wide'] = wide
             unit = WORK_UNITS_PER_CASH
             dim = self.medium()[3].shape[1]
-            self.material.release('continuation', 'future:formation')
-            self.material.release('continuation', 'future:coverage')
+            # These old-mode certificates have no calling right in this
+            # renewal contract. Carry their lapse in the actual successor,
+            # rather than changing Material before evaluating candidates.
+            fixed_retiring=['future:formation','future:coverage']
 
             def generate(meter):
                 meter.spend(len(rows) * (1 + sum(max(n for a, n, _ in rows if a == src) // N_BLOCK
@@ -3091,18 +3093,27 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if o.model == UNIFIED_BODY_MODEL and o.admits(Stock(0, floor)):
                     cases.append(o)
                 else:
-                    self.material.release('continuation', o.key)
+                    # Admission is a predicate on a use at this cut. The
+                    # old renewal lease will lapse if not renewed; that
+                    # lapse belongs to the emitted successor, not to search.
+                    fixed_retiring.append(o.key)
                     f['released'].append(o.origin)
 
-            def _evict_unpinned_or_starved(case_list, mandatory_reserve):
+            def settle_fallback_population(case_list, mandatory_reserve):
                 pinned_c = [o for o in case_list if o.key in pinned_keys]
                 w_cur = int(self.state()[0]['wallet'])
                 keep_c = pinned_c if (pinned_c and w_cur - len(pinned_c) >= mandatory_reserve) else []
                 keep_keys = {o.key for o in keep_c}
+                retiring=list(fixed_retiring)+['future:renewal_method']
                 for o in case_list:
                     if o.key not in keep_keys:
-                        self.material.release('continuation', o.key)
+                        retiring.append(o.key)
                         f['released'].append(o.origin)
+                # Existing mandatory funded fallback, expressed by the
+                # SAME material word as the successful solver successor.
+                word=self.material.word('continuation',retiring)
+                if not self.material.apply_word('continuation',word):
+                    raise ValueError('fallback population word rejected')
                 if keep_c:
                     self.charge('future-rent', len(keep_c), dict(ticket=f['seed'], cases=len(keep_c), formation='skip', pinned_only=True))
                 return keep_c
@@ -3113,12 +3124,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             active_method_org = next((o for o in self.continuations('renewal_method')
                                       if o.key == 'future:renewal_method'), None)
             if active_method_org is not None and (not use_method or not active_method_org.admits(Stock(0, floor))):
-                self.material.release('continuation', 'future:renewal_method')
+                fixed_retiring.append('future:renewal_method')
                 active_method_org = None
 
             if not ok:
-                kept_pin = _evict_unpinned_or_starved(cases, floor)
-                self.material.release('continuation', 'future:renewal_method')
+                kept_pin = settle_fallback_population(cases, floor)
                 f['keep'] = False
                 f['reserve'] = floor
                 f['formation'] = dict(
@@ -3143,8 +3153,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             free_room = wallet_now - p0_reserve - comparison
 
             if free_room <= 0:
-                kept_pin = _evict_unpinned_or_starved(cases, p0_reserve + comparison)
-                self.material.release('continuation', 'future:renewal_method')
+                kept_pin = settle_fallback_population(cases, p0_reserve + comparison)
                 pay('contract', lambda m: m.spend(len(menu), 'contract_score_vectors'),
                     min(p.need for p in menu), comparison, {})
                 w_fb = int(self.state()[0]['wallet'])
@@ -3188,7 +3197,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             completion_credit = 0
             capacity_edges=[]
             if self.renewal and self.common_material_admission:
-                managed = [o.key for o in cases]
+                managed = list(dict.fromkeys(fixed_retiring+[o.key for o in cases]))
                 if active_method_org is not None:
                     managed.append(active_method_org.key)
                 if self.completion_slot_contraction:
@@ -3225,8 +3234,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
-                kept_pin = _evict_unpinned_or_starved(cases, p0_reserve)
-                self.material.release('continuation', 'future:renewal_method')
+                kept_pin = settle_fallback_population(cases, p0_reserve)
                 best = p0
                 w_after = int(self.state()[0]['wallet'])
                 f['keep'] = False
@@ -3261,8 +3269,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             w_post = int(self.state()[0]['wallet'])
             if int(plan['plan_need']) > w_post:
-                kept_pin = _evict_unpinned_or_starved(cases, p0_reserve)
-                self.material.release('continuation', 'future:renewal_method')
+                kept_pin = settle_fallback_population(cases, p0_reserve)
                 best = p0
                 f['keep'] = False
                 f['reserve'] = floor
@@ -3299,7 +3306,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             # Emit the selected population effect, not a sequence of
             # independent retirement and method-birth decisions.
-            retiring, products = [], []
+            retiring, products = list(fixed_retiring), []
             if material_slots is not None:
                 method=plan['method']
                 method_slot=int(method['keep_org'] is not None or bool(method['birth'] and method['new_payload'] is not None))
