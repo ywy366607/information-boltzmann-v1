@@ -235,6 +235,7 @@ class UnifiedArtifactMaterial(MeteredMaterial):
         super().__init__(c)
         self.burn_journal = burn_journal
         self._pending_reconcile_ids: list[str] = []
+        self._emitting = False
 
     def consume_artifacts(
         self,
@@ -286,6 +287,10 @@ class UnifiedArtifactMaterial(MeteredMaterial):
         if not has_rights or escrow <= 0:
             return False, None, ComputeMeter(0, reserve_fallback=0), 0
 
+        if not self.c.in_transaction:
+            raise RuntimeError('paid generation must share a settlement transaction')
+        if self._emitting:
+            raise RuntimeError('compose paid words at settlement cuts, not nested escrows')
         sid = step_id or f'{step_name}:{uuid4().hex[:12]}'
         if step_id is not None and self.burn_journal.c.execute(
             'SELECT 1 FROM compute_burn WHERE step_id=?', (sid,)
@@ -304,6 +309,12 @@ class UnifiedArtifactMaterial(MeteredMaterial):
         aborted = False
         unexpected = False
         result = None
+        # One common transaction boundary for every generation word.
+        # A failed word can burn resources but cannot publish an effect.
+        # Explicit partial products are successful smaller words: their
+        # emitter returns normally after constructing their certificates.
+        self.c.execute('SAVEPOINT paid_generation')
+        self._emitting = True
         try:
             result = emit_fn(meter)
         except BudgetExhausted:
@@ -312,6 +323,10 @@ class UnifiedArtifactMaterial(MeteredMaterial):
             unexpected = True
             raise
         finally:
+            self._emitting = False
+            if aborted or unexpected:
+                self.c.execute('ROLLBACK TO paid_generation')
+            self.c.execute('RELEASE paid_generation')
             fee = math.ceil(meter.spent / work_units_per_cash) if meter.spent > 0 else 0
             assert fee <= escrow, (fee, escrow, meter.spent)
             meta_burn = dict(detail or {})
@@ -321,6 +336,7 @@ class UnifiedArtifactMaterial(MeteredMaterial):
                 quota=meter.quota,
                 escrow=int(escrow),
                 aborted=bool(aborted or unexpected),
+                effects_committed=not (aborted or unexpected),
                 by_op=dict(meter.by_op),
                 makes_rights=int(makes_rights),
             )
@@ -337,6 +353,7 @@ class UnifiedArtifactMaterial(MeteredMaterial):
                 spent_units=meter.spent,
                 quota=meter.quota,
                 aborted=aborted,
+                effects_committed=not aborted,
                 by_op=dict(meter.by_op),
                 makes_rights=int(makes_rights),
             )
