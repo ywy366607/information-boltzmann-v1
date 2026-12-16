@@ -17,6 +17,8 @@ exec(compile(old,path,'exec'),previous.__dict__)
 out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=False)
 schedule=sys.argv[2];steps=int(sys.argv[3]);grant=int(sys.argv[4])
 root,_=unpack(out/'archive')
+# Register the original archive module paths before importing its exam.
+native.unified_body_type(root,share_joint_words=True,overlap_checkpoint_leases=True)
 import witness_use as W
 original_demands=dict(W.DEMANDS)
 sources=[original_demands[k] for k in sorted(original_demands)[-2:]]
