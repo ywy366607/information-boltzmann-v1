@@ -886,3 +886,32 @@ def test_common_successor_geometry_whole_family():
     assert contact_outcome('en',24,7,'en',16)==(None,0)
     with pytest.raises(ValueError,match='outside'):
         contact_outcome('en',8,9,'en',16)
+
+
+def test_common_observation_formation_joint_resource_and_information():
+    from scripts.witness.lifecore_kernel.future_use import observation_formation_words
+    from scripts.witness.v_gob.production import Step
+    from scripts.witness.v_gob.requirements import Phase
+    def cost(name,n):
+        return Step(name,0,Phase(n,n),0,None)
+    routes=(('single',cost('single',2),0),('joint',cost('joint',5),1))
+    samples=[(1,-1,10,1),(2,-1,-10,0),(1,100,100,0)]
+    words=observation_formation_words(routes,samples,edit_fee=2,birth_fee=4,
+        proof_fee=12,maintenance_fee=1,price=F(1))
+    assert len(words)==4
+    for wallet in range(10,41):
+        cut=NativeCut(words,Stock(0,wallet),Stock(0,10))
+        actual=solve_renewal_cut(cut,meter=ComputeMeter(1024))
+        assert actual['values']==native_menu_oracle(cut)
+        assert actual['action']==max(actual['values'],key=actual['values'].get,default=None)
+    poor=solve_renewal_cut(NativeCut(words,Stock(0,20),Stock(0,10)),meter=ComputeMeter(1024))
+    rich=solve_renewal_cut(NativeCut(words,Stock(0,40),Stock(0,10)),meter=ComputeMeter(1024))
+    assert poor['action']=='single:publish'
+    assert rich['action']=='joint:publish'
+    assert rich['values']=={'single:release':F(-8),'single:publish':F(-13,2),
+                            'joint:release':F(-7),'joint:publish':F(-11,2)}
+    assert observation_formation_words(routes,[],edit_fee=2,birth_fee=4,
+        proof_fee=12,maintenance_fee=1)==()
+    with pytest.raises(ValueError,match='unclosed'):
+        observation_formation_words(routes,[(3,1,1,None)],edit_fee=2,birth_fee=4,
+            proof_fee=12,maintenance_fee=1)
