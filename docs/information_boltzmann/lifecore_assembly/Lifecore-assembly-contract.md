@@ -67,6 +67,15 @@ CI49788571063专项全绿（204+8+5=217项），83拍六臂与上次费用/接�
 
 下一根审计而非局部规则：目前仍有一整族独立价值决定（ordinary postuse与active _select_renewal分支；postuse_credit中future后直接return，真实主动回执没有进入普通反事实信用路径；_renew以角色专属菜单供给，共同NativeCut只统一求值不统一完整后继）。下一步应从现役真实生成轨迹取出同一公开条件/真实后继，令资源反求、证据和价值是同一生成词的读数；在原G/I/R与V21/GOB joint_public_oracle基础上比较完整后继集合，不继续局部机会成本近似。当前消去的是状态变化/失败语义的一整族，不是所有未来值/认识/自催化问题。正式LC等级不提前晋级，历史缺失与开放世界仍阻塞。
 
+### 2026-12-16 共同经历的认识语义：从生成词读出不同证据
+前轮CI49797762872 directed/life全绿：210+8+38=256项（含32跨角色状态/支付故障、1296集合效果枚举、A4进程强杀），8条48拍混合及6条83拍普通生活均完成。容量4结构费用28012、744B、13/24、NLL5.51395622995，容量24 23537、752B、14/24、5.53460748628，原生命观测/成本相同；原83拍费用接触预测相同，最终resident payload序列化长度少量变动，不能宣称字节级所有状态相同。状态/失败合同专项通过；历史累计等级仍有原阻塞，不伪造全量验收。
+
+根审计：postuse_credit在future分支提前返回，普通反事实与主动_use_replay各自产生不同统计，过去active已付费真实轨迹未供普通实际信用使用。不能用截断累计prefix_scores冒充单字节gain，更不能把一个edit的多个reader当作独立edit，或者主动计划意图当成实际credit。普通已有单/联合估计量，active有跨包连续曲线；保留其区别，不增新证据表。
+0631cd08/41057d14/fc53d379：两条普通成功路径（热续用及冷/四掩码构造）均调用同一_record_edit_observation；原生active verify_use及form_now有偿_use_replay直接从已实际算出的未截断逐字节对照中投影首字节，调用同一入口及既有evidence/credit，非第二次回放。先实际credit c.ticket/settle_version/reason/theta_before/theta_after/grad绑定已实行edit或实际postgate，scope/direction与真实origin一致；逐包验证冻结theta、连续issue与settlement切口，全部通过才投影；未经历任何介入状态转移的首字节、空包、缺支撑、错误来源均不生成普通观测。原来的active span曲线仍由同一已付费轨迹生成，不把单字节投影当作完整主动收益；无联合干预则joint_partner空，不制造Shapley证据。一个edit+reader+applied只出版一次，原方法绑定按独立edit取样，最新适用真实读者按因果cut选而非迟到插入seq；迟到投影使用历史串行切口source belief。读取真实origin/冻结schedule绑定显式meter计费，限在原已预付回放最后收费单位余量中，不挤占承诺或重复扣费，余量不足不出版。上一轮共同生成失败合同保护同事务证据及费用。开关common_receipt_evidence用于同体消融，原native renewal启用；新结果待验，不宣称所有active路线或历史shadow counterfactual等价。
+05b32924/bcdb03a5：实际继承commit产生的applied edit与postgate两分支、两次串行真实接触、真实有偿_use_replay，测试专门关闭普通额外观察购买以隔离同一轨迹投影。独立普通冷生成word验证gain数值，首包无暴露不可算0证据、重复付费回放不得重复记经历、假origin不得新增。48拍容量4/24各新增separate_evidence臂，十条生活对照统计shared_edit_origins/paid_use_observations、NLL、实际用途、费用等。6d619427固定bcdb03a5跑新定向与既有256项及原83拍六臂。未得到CI不晋级。
+
+剩余整族：真实主动控制仍由_select_renewal签名，普通admit_edit独立决定（future admission为已选计划的执行，不是另一份证据）；普通每次接触只选一个历史反事实，active完整跨度有额外付费生成要求；同一I证据已可共享首字节读数但不同估计量的充分支撑不能互换。下一步用已有GOB/V21共同可达轨迹/条件/价值合同消除角色专属候选比较，不通过直接同时调用两套学习程序或将分立收益相加。自然共享证据数量及多代催化优势仍待验；原LC正式等级不提前改变。
+
 ## 3. 跨载体的共同合同（候选）
 对候选载体 P，令 X_P 为其可达实现状态，q_P:X_P→D 为到共同语义状态的解释映射。D 此处表示已声明语义对象，不假定一般递归域的计算实现已经完成。K^P_a 为载体实现的有标记作用，K_a 为共同语义；Q_P 为 q_P 的概率推前。对受保护的合法作用（含自身编辑）要求：
 
