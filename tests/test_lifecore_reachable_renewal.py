@@ -1091,3 +1091,33 @@ def test_matched_optional_words_common_quality_and_cash_cut():
     assert not matched_successor_words(quotes,observations[:-2],price=F(1))[0]
     assert not matched_successor_words(quotes,[(*x[:2],dict(x[2],workload=x[0]),x[3])
                                                for x in observations],price=F(1))[0]
+
+
+def test_complete_receipt_words_common_history_and_physical_tail():
+    from scripts.witness.lifecore_kernel.future_use import ReceiptSettlement,complete_receipt_words
+    quotes={'none':0,'policy':8,'relation':16,'policy:relation':24}
+    observations=[]
+    for e in ('skip','apply'):
+        for b in ('release','publish'):
+            for o,quote in quotes.items():
+                name=f'{e}:{b}|{o}'
+                for k in range(2):
+                    observations.append((name,len(observations),dict(workload='same',loss='0',
+                        cost=0 if name=='apply:publish|policy:relation' else 100),quote//2))
+    menu,meta=complete_receipt_words(ReceiptSettlement(2,4,True),quotes,observations,
+                                    birth_fee=3,price=F(1))
+    assert len(menu)==16 and meta['per_arm']==2
+    for wallet in range(20,60):
+        cut=NativeCut(menu,Stock(0,wallet),Stock(0,20))
+        assert solve_renewal_cut(cut,meter=ComputeMeter(1024))['values']==native_menu_oracle(cut)
+    full='apply:publish|policy:relation'
+    cut=NativeCut(menu,Stock(0,49),Stock(0,20))
+    assert native_menu_oracle(cut)[full]==-19 # edit 4 + birth 3 + actual optional 12
+    assert solve_renewal_cut(cut,meter=ComputeMeter(1024))['action']==full
+    assert full not in native_menu_oracle(NativeCut(menu,Stock(0,48),Stock(0,20)))
+    assert not complete_receipt_words(ReceiptSettlement(2,4,True),quotes,observations[:-2],
+                                     birth_fee=3,price=F(1))[0]
+    # Marginally supported choices from distinct tasks are not a whole word.
+    changed=[(n,i,dict(outcome,workload=n),fee) for n,i,outcome,fee in observations]
+    assert not complete_receipt_words(ReceiptSettlement(2,4,True),quotes,changed,
+                                     birth_fee=3,price=F(1))[0]
