@@ -1969,6 +1969,39 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                      size=sum(x[1] for x in tickets)), f['seed'], f['cut'],
             )
 
+        def _credit_intervention(self, row):
+            """Decode one settled credit into its actual two schedules.
+
+            The same physical identity is consumed by historical mask
+            construction and by paid serial span projection. A proposed
+            edit is not an applied edit. The signed displacement always
+            deletes the actual choice; the direction labels the proposal.
+            """
+            v, reason, raw_before, raw_after, raw_grad, raw_request = row
+            request = json.loads(raw_request)
+            before = np.asarray(json.loads(raw_before))
+            after = np.asarray(json.loads(raw_after))
+            if reason == 'edit':
+                candidate = after
+                applied = 1
+            elif reason == 'postgate' and raw_grad is not None:
+                if not np.array_equal(before, after):
+                    return None
+                candidate = np.clip(before-P.RATE*np.clip(
+                    np.asarray(json.loads(raw_grad)),-1,1),-P.BOUND,P.BOUND)
+                applied = 0
+            else:
+                return None
+            if not np.all(np.isfinite(candidate)) or not np.all(np.isfinite(before)):
+                return None
+            proposed = candidate-before
+            if not np.any(proposed):
+                return None
+            edit = (int(v), proposed if applied else -proposed,
+                    request['source'], prev_class(request['prev']),
+                    edit_dir_label(proposed), applied)
+            return edit, before, candidate, after
+
         def _record_edit_observation(self, reader, cut, edit, reader_src, reader_prev,
                                      belief, route, gain, attributed, detail,
                                      *, joint_partner=None, joint_gamma=None):
@@ -2010,29 +2043,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 (case.origin,)).fetchone()
             if row is None:
                 return
-            v,reason,before,after,grad,request=row
-            before=np.array(json.loads(before))
-            after=np.array(json.loads(after))
-            request=json.loads(request)
-            applied=int(p['edit'])
-            expected=np.array(p['theta'][applied])
-            if not np.array_equal(before,np.array(p['theta'][0])) or not np.array_equal(after,expected):
+            bound=self._credit_intervention(row)
+            if bound is None:
                 return
-            if applied:
-                if reason!='edit':
-                    return
-                delta=after-before
-            else:
-                if reason!='postgate' or grad is None:
-                    return
-                cand=np.clip(before-P.RATE*np.clip(np.array(json.loads(grad)),-1,1),-P.BOUND,P.BOUND)
-                if not np.array_equal(cand,np.array(p['theta'][1])):
-                    return
-                delta=before-cand
-            if not np.any(delta):
+            edit,before,candidate,after=bound
+            v,_,source,_,edir,applied=edit
+            if (applied!=int(p['edit'])
+                    or not np.array_equal(before,np.asarray(p['theta'][0]))
+                    or not np.array_equal(candidate,np.asarray(p['theta'][1]))):
                 return
-            edir=edit_dir_label(delta if applied else -delta)
-            if case.domain.get('proposal',{}).get('eq')!=request['source'] or case.domain.get('direction',{}).get('eq')!=edir:
+            expected=after
+            if case.domain.get('proposal',{}).get('eq')!=source or case.domain.get('direction',{}).get('eq')!=edir:
                 return
             # Every packet, including an empty contact, belongs to this
             # exact constant-schedule continuation. Never bridge a hole,
@@ -2043,20 +2064,27 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if (frozen is None or int(q['version'])!=v+i or settled!=v+i+1
                         or not np.array_equal(np.array(json.loads(frozen[0])),expected)):
                     return
-            edit=(v,delta,request['source'],prev_class(request['prev']),edir,applied)
             exposed=False
+            published=[]
             for tid,q,_,gain in marks:
                 # The first byte before any intervened transition is not
                 # evidence of a parameter revision's effect on state. This
                 # is the same causal exposure test as ordinary observation.
                 if gain is not None and exposed:
-                    self._record_edit_observation(tid,int(q['version']),edit,q['source'],q['prev'],
+                    if self._record_edit_observation(tid,int(q['version']),edit,q['source'],q['prev'],
                         self.causal_source_belief(q['source'],cut=int(q['version'])),'paid_use',gain,gain,
                         dict(origin_ticket=case.origin,material_digest=digest(case.content()),
-                             applied=applied,projection='first_byte',paired=False))
+                             applied=applied,projection='first_byte',paired=False)):
+                        published.append(tid)
                 exposed=exposed or gain is not None
+            # A reference to the actual paid word, not a new observation
+            # or a separate independent sample for each prefix.
+            return dict(origin=case.origin, edit=v, applied=applied,
+                        source=p['source'], offset=int(p['offset']), span=int(p['span']),
+                        readers=[m[0] for m in marks], first_byte_published=published,
+                        projection='serial_span', paired=False)
 
-        def _use_replay(self, case, meter, current=None, *, return_terminal=False, publish_observations=False):
+        def _use_replay(self, case, meter, current=None, *, return_terminal=False, publish_observations=False, projection_detail=None):
             """Recompute only the changed path. The factual prefix was scored in refine.
 
             A caller that has paid for this exact path may also read its generated
@@ -2107,7 +2135,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # The same paid address/schedule binding is used for the
                 # first-byte readout. Historical fixed replay fee stays
                 # intact: only unused work in its prepaid final unit is used.
-                self._bind_paid_replay_observations(case,marks,meter)
+                bound=self._bind_paid_replay_observations(case,marks,meter)
+                if bound is not None and projection_detail is not None:
+                    projection_detail['intervention']=bound
             return (curve, s) if return_terminal else curve
 
         def _formation(self, f, menu, best, feasible, known, comparison, pay, affordable_cutoff):
@@ -2813,8 +2843,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if int(self.state()[0]['wallet']) - fee < need_tail:
                     verify_skipped += 1
                     continue
-                ok_v, curve, _, debit = pay('verify_use', lambda m, obj=o: self._use_replay(obj, m, publish_observations=True),
-                                            need_tail, fee, dict(origin=o.origin))
+                projection={}
+                ok_v, curve, _, debit = pay('verify_use', lambda m, obj=o: self._use_replay(obj, m,
+                                            publish_observations=True,projection_detail=projection),
+                                            need_tail, fee, dict(origin=o.origin,projection=projection))
                 if not ok_v or debit != fee:
                     verify_skipped += 1
                     continue
@@ -2829,6 +2861,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     settled_samples.append(dict(
                         origin=o.origin, proposal=f['proposal'], direction=f['direction'],
                         source=src_v, span=int(o.payload['span']), scores=scores_list, prob='1',
+                        **projection,
                     ))
                 censor_streaks[pack([f['proposal'], f['direction'], src_v])] = 0
 
@@ -3333,10 +3366,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     fee = replay_fee(o.payload, WORK_UNITS_PER_CASH)
                     if fee > f['formation']['work_reserve']:
                         raise ValueError('suffix outside reserved work')
+                    projection={}
                     ok, curve, _, debit = self.material.produce_metered_irreversible(
                         'form_now', 'future-use', 0, 0, 0, self.state()[0]['wallet'],
                         Stock(0, f['reserve']), fee, WORK_UNITS_PER_CASH, self.charge,
-                        lambda m: self._use_replay(o, m, current, publish_observations=True), detail=dict(ticket=f['seed']))
+                        lambda m: self._use_replay(o, m, current, publish_observations=True,
+                                                  projection_detail=projection),
+                        detail=dict(ticket=f['seed'],projection=projection))
                     if not ok or debit != fee:
                         raise AssertionError('missing prepaid suffix')
                     o.payload = dict(role='use_case', source=src, span=n, scores=prefix_scores(curve))
@@ -3349,6 +3385,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             settled.append(dict(
                                 origin=f['seed'], proposal=f['proposal'], direction=f['direction'],
                                 source=src, span=int(n), scores=o.payload['scores'], prob=sel_prob,
+                                **projection,
                             ))
                             if exp_info and src in exp_info.get('sources', ()):
                                 f['explore_spent'] = int(f.get('explore_spent', 0)) + 1 + debit
@@ -4272,20 +4309,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 "WHERE c.reason IN ('edit', 'postgate') AND c.settle_version<=? ORDER BY c.settle_version",
                 (cut,),
             ):
-                eq = json.loads(x['req_json'])
-                esrc = eq['source']
-                epcls = prev_class(eq['prev'])
-                v = int(x['settle_version'])
-                if x['reason'] == 'edit':
-                    delta = np.array(json.loads(x['theta_after'])) - np.array(json.loads(x['theta_before']))
-                    applied_edits.append((v, delta, esrc, epcls, edit_dir_label(delta), 1))
-                elif x['reason'] == 'postgate' and x['grad'] is not None:
-                    th_before = np.array(json.loads(x['theta_before']))
-                    grad = np.array(json.loads(x['grad']))
-                    cand = np.clip(th_before - P.RATE * np.clip(grad, -1, 1), -P.BOUND, P.BOUND)
-                    delta_prop = cand - th_before
-                    if not np.array_equal(cand, th_before):
-                        shadow_probes.append((v, -delta_prop, esrc, epcls, edit_dir_label(delta_prop), 0))
+                bound=self._credit_intervention((x['settle_version'],x['reason'],
+                    x['theta_before'],x['theta_after'],x['grad'],x['req_json']))
+                if bound is not None:
+                    edit=bound[0]
+                    (applied_edits if edit[-1] else shadow_probes).append(edit)
             return applied_edits, shadow_probes
 
         def _select_verification_target(self, arm: str, applied_edits: list, shadow_probes: list,
