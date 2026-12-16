@@ -4843,42 +4843,50 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         ledger=[int(lo),int(hi)],horizon=horizon,
                         readouts=len(consumers['readouts']),futures=len(consumers['futures']))
 
-        def _paid_closed_outcome_parent(self,origin,horizon,closed,meter):
-            """Reuse an exact immutable outcome, not its policy conclusion.
-
-            A previously paid complete match binds the same historical
-            receipt interval. The current decision still recomputes its
-            arm support, matching and value on its own cut. No new cache
-            or persistent value state is introduced.
+        def _paid_closed_outcome_parents(self,origins,horizon,closed,meter,*,reserve_units=0):
+            """Address a set of exact immutable prior outcome proofs once.
+            Charge one logical address and each actual endpoint binding;
+            never charge a separate miss for every unrelated origin.
             """
-            if origin+horizon>closed:
-                return None
+            origins=sorted({int(i) for i in origins if i+horizon<=closed})
+            if not origins or meter.remaining_active<=reserve_units:
+                return {}
             meter.spend(1,'whole_outcome_parent_address')
-            row=self.c.execute("""SELECT l.seq,j.value FROM lease l,
+            marks=','.join('?' for _ in origins)
+            rows=self.c.execute("""SELECT l.seq,j.value FROM lease l,
                     json_each(l.detail,'$.whole_receipt_outcome.receipts') j
                 WHERE l.kind='post-proof' AND l.fee>0
                   AND json_extract(l.detail,'$.step')='native_renewal'
                   AND json_extract(l.detail,'$.whole_receipt_outcome.projector')='closed_consumers_v2'
                   AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
-                  AND json_extract(j.value,'$.origin')=?
+                  AND json_extract(j.value,'$.origin') IN ("""+marks+""")
                   AND json_extract(j.value,'$.horizon')=?
                   AND json_extract(l.detail,'$.cut')<=?
-                ORDER BY l.seq DESC LIMIT 1""",(origin,horizon,closed)).fetchone()
-            if row is None:
-                return None
-            meter.spend(1,'whole_outcome_parent_bind')
-            o=json.loads(row[1])
-            lo,hi=o['ledger']
-            # Bind both endpoints to the same immutable settled tickets;
-            # a forecast or a later unrelated record cannot supply this.
-            endpoints=self.c.execute("""SELECT c.settle_version,MAX(l.seq)
-                FROM credit c JOIN ledger l ON l.ticket=c.ticket
-                WHERE c.settle_version IN (?,?) AND l.kind IN ('refund','edit')
-                GROUP BY c.settle_version ORDER BY c.settle_version""",
-                (origin,origin+horizon)).fetchall()
-            if [tuple(x) for x in endpoints]!=[(origin,lo),(origin+horizon,hi)]:
-                return None
-            return {k:o[k] for k in ('workload','cost','loss','ledger','horizon','readouts','futures')},int(row[0])
+                ORDER BY l.seq DESC""",(*origins,horizon,closed))
+            found={}
+            seen=set()
+            for seq,raw in rows:
+                o=json.loads(raw)
+                origin=int(o['origin'])
+                if origin in seen:
+                    continue
+                seen.add(origin)
+                if meter.remaining_active<=reserve_units:
+                    break
+                meter.spend(1,'whole_outcome_parent_bind')
+                lo,hi=o['ledger']
+                endpoints=self.c.execute("""SELECT c.settle_version,MAX(l.seq)
+                    FROM credit c JOIN ledger l ON l.ticket=c.ticket
+                    WHERE c.settle_version IN (?,?) AND l.kind IN ('refund','edit')
+                    GROUP BY c.settle_version ORDER BY c.settle_version""",
+                    (origin,origin+horizon)).fetchall()
+                if [tuple(x) for x in endpoints]!=[(origin,lo),(origin+horizon,hi)]:
+                    continue
+                found[origin]=({k:o[k] for k in ('workload','cost','loss','ledger','horizon','readouts','futures')},int(seq))
+            return found
+
+        def _paid_closed_outcome_parent(self,origin,horizon,closed,meter):
+            return self._paid_closed_outcome_parents((origin,),horizon,closed,meter).get(origin)
 
         def _whole_receipt_support(self,samples,cut,meter,*,with_route=False):
             # First establish support for the same real arms. Do not buy
@@ -4896,7 +4904,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # prefix per arm, never select records by realized gain.
             allowance=40 if with_route else 24
             per_arm=min(len(v) for v in groups.values())
-            per_arm=min(per_arm,max(0,meter.remaining_active-allowance)//((horizon+6)*len(groups)))
+            per_arm=min(per_arm,max(0,meter.remaining_active-allowance)//((horizon+4)*len(groups)))
             if per_arm<2:
                 return [],None
             selected=[]
@@ -4913,14 +4921,19 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 selected.append(row)
             outcomes={}
             parents={}
-            for row in selected:
-                origin=row[1] if with_route else row[0]
-                if meter.remaining_active<horizon+6+allowance:
-                    return [],None
-                parent=self._paid_closed_outcome_parent(origin,horizon,cut-1,meter)
+            origins=[row[1] if with_route else row[0] for row in selected]
+            # Cold support gets its original work allowance first. Only
+            # purchase a parent address from the extra units; a complete
+            # miss cannot shrink the balanced causal sample.
+            reserve=allowance+(horizon+4)*len(origins)
+            bound=self._paid_closed_outcome_parents(origins,horizon,cut-1,meter,reserve_units=reserve)
+            for origin in origins:
+                parent=bound.get(origin)
                 if parent is not None:
                     outcome,parents[origin]=parent
                 else:
+                    if meter.remaining_active<horizon+4+allowance:
+                        return [],None
                     outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,include_consumers=True,
                                                          solver_reserve=allowance)
                 if outcome is not None:
