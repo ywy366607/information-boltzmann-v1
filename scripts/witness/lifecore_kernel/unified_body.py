@@ -659,7 +659,12 @@ def discover_metered_with_clash_hotstart_v6(
         return [(tuple((i, c[i]) for i in range(3)), c) for c in sorted(refuted_cells)], []
 
     bad_regions = [{0: {c[0]}, 1: {c[1]}, 2: {c[2]}} for c in sorted(protected)]
-    known_clashes = [tuple(c) for c in (prior_clashes or ())]
+    # A rejected clash is a condition on the current cell, not independent
+    # evidence from each policy that carries it. The producer already
+    # publishes the set of clashes. Consume their common identity once per
+    # current cell, revalidating every distinct witness against the current
+    # protected support. Preserve first occurrence and all other rights.
+    known_clashes = list(dict.fromkeys(tuple(c) for c in (prior_clashes or ())))
     out = []
     seen_guards = set()
     all_clashes = set(known_clashes)
