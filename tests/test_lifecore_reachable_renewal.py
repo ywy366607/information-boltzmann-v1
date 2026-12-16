@@ -840,3 +840,49 @@ def test_common_public_projection_keeps_zero_mass_resource_guard_and_earlier_tie
     menu = {k:[['x',F(1),F(0),g,d,None]] for k,g,d in [('apply',8,4),('skip',0,0)]}
     tree,value,need = solve_projected_public_menu(menu,('apply','skip'),20)
     assert tree[0] == 'apply' and (value,need) == (0,24)
+
+
+def test_common_successor_geometry_whole_family():
+    from scripts.witness.lifecore_kernel.future_use import (
+        contact_outcome, contact_successor_geometry, public_programs, _post_reveal_step,
+    )
+    class Tariff:
+        BASE,TRACE,EVAL,BYTE,WORK,EDIT=3,2,1,1,1,4
+        @staticmethod
+        def reserve(n):
+            return 2*n+1
+    rows=[(src,n,w) for src,w in [('en',2),('zh',3)] for n in (8,16,24)]
+    count=0
+    for wide in (F(0),F(1,3),F(1,2),F(1)):
+        for p in public_programs(Tariff,rows,wide,2,True,F(1,256),4,20):
+            marks={}
+            for cap,weight in ((1,1-wide),(3,wide)):
+                if weight:
+                    got=min(p.width,8*cap)
+                    marks[got]=marks.get(got,F(0))+weight
+            assert p.geometry==contact_successor_geometry(rows,p.source,p.width,wide)
+            assert [(got,mass) for got,mass,_ in p.geometry]==list(marks.items())
+            suffixes=[]
+            for got,mass,branches in p.geometry:
+                for idx,late,work in branches:
+                    src,n,w=rows[idx]
+                    missing=max(0,n-(got if src==p.source else 0))
+                    assert late==(missing if missing<=8 else None)
+                    expected_work=2*(got+missing)+int(bool(p.width))+int(bool(missing)) if missing<=8 else 0
+                    assert work==expected_work
+                    if late is not None:
+                        suffixes.append((idx,mass*F(w,sum(x[2] for x in rows)),expected_work))
+                    cap=1 if got==min(p.width,8) else 3
+                    post,completed,formed=_post_reveal_step((),p,src,n,cap,
+                        revoke_after_use=False,form_mode='later',birth_dist=((F(1),(F(0),),1),),unit=8)
+                    assert completed==formed==(late is not None)
+                    if formed:
+                        assert post[0][1][0][-1]==(expected_work+7)//8
+                    count+=1
+            assert p.suffixes==tuple(suffixes)
+    assert count>500
+    # Actual censored/EOF replies need not belong to the forecast.
+    assert contact_outcome('en',24,0,'en',8)==(8,18)
+    assert contact_outcome('en',24,7,'en',16)==(None,0)
+    with pytest.raises(ValueError,match='outside'):
+        contact_outcome('en',8,9,'en',16)
