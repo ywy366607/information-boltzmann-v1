@@ -4575,3 +4575,48 @@ def test_common_material_sealed_receipt_fallback_once(runtime,tmp_path,admission
     finally:
         b.close()
         port.c.close()
+
+
+def test_common_material_whole_receipt_outcome_matches_actual_closed_ledger(runtime,tmp_path):
+    Body,Port,U,_=runtime
+    P=U.P
+    class Exam(Body):
+        renewal=True
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='retain')
+        path=tmp_path/'repeat.bin'
+        path.write_bytes(b'abcdefgh'*500)
+        port.register(SOURCES[0],path)
+        snapshots={}
+        for i in range(8):
+            b.grant(P.CAP)
+            t=b.issue(SOURCES[0],8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            version=int(b.state()[0]['version'])
+            snapshots[version]=reconcile_v6(b,P)['cost']
+        m=ComputeMeter(1000)
+        result=b._closed_receipt_outcome(2,3,8,m)
+        assert result is not None
+        assert result['cost']==snapshots[5]-snapshots[2]
+        losses=b.c.execute("""SELECT l.loss FROM byte_losses l JOIN credit c ON c.ticket=l.ticket
+                              WHERE c.settle_version>2 AND c.settle_version<=5""").fetchall()
+        assert F(result['loss'])==sum((F(str(x[0])) for x in losses),F(0))
+        assert b._closed_receipt_outcome(3,3,8,ComputeMeter(1000))['workload']==result['workload']
+        assert b._closed_receipt_outcome(7,3,8,ComputeMeter(1000)) is None
+        assert m.spent>0
+        # An actual readout changes the required quality contract. Its
+        # cost must not be folded into a byte-only comparison.
+        b.grant(P.CAP)
+        assert b.submit('external-use',SOURCES[0])=='pending'
+        assert b.fulfill('external-use')[0]=='done'
+        b.grant(P.CAP)
+        t=b.issue(SOURCES[0],8)
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        assert b._closed_receipt_outcome(7,2,9,ComputeMeter(1000)) is None
+        reconcile_v6(b,P)
+    finally:
+        b.close()
+        port.c.close()
