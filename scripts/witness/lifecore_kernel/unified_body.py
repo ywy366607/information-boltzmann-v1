@@ -309,57 +309,45 @@ class UnifiedArtifactMaterial(MeteredMaterial):
         aborted = False
         unexpected = False
         result = None
-        # One common transaction boundary for every generation word.
-        # A failed word can burn resources but cannot publish an effect.
-        # Explicit partial products are successful smaller words: their
-        # emitter returns normally after constructing their certificates.
+        # GOB's generation cut: irreversible work, conditional state effect.
+        # Explicit certified partial products return normally as smaller words.
         self.c.execute('SAVEPOINT paid_generation')
         self._emitting = True
         try:
-            result = emit_fn(meter)
-        except BudgetExhausted:
-            aborted = True
+            try:
+                result = emit_fn(meter)
+            except BudgetExhausted:
+                aborted = True
+            except BaseException:
+                unexpected = True
+                raise
+            finally:
+                if aborted or unexpected:
+                    self.c.execute('ROLLBACK TO paid_generation')
+                fee = math.ceil(meter.spent / work_units_per_cash) if meter.spent > 0 else 0
+                assert fee <= escrow, (fee, escrow, meter.spent)
+                meta = dict(detail or {})
+                meta.update(step=step_name, spent_units=meter.spent, quota=meter.quota,
+                            escrow=int(escrow), aborted=bool(aborted or unexpected),
+                            effects_retained=not (aborted or unexpected),
+                            by_op=dict(meter.by_op), makes_rights=int(makes_rights))
+                self.burn_journal.finalize_burn(
+                    sid, step_name, ledger_kind, meter.spent, fee,
+                    bool(aborted or unexpected), fee == 0, int(escrow), meta,
+                )
+            # The ledger debit and successful state effect belong to the
+            # same cut. If settlement itself fails neither can escape.
+            if fee > 0:
+                charge_fn(ledger_kind, int(fee), dict(meta,step_id=sid))
+            self.c.execute('RELEASE paid_generation')
         except BaseException:
-            unexpected = True
+            self.c.execute('ROLLBACK TO paid_generation')
+            self.c.execute('RELEASE paid_generation')
             raise
         finally:
             self._emitting = False
-            if aborted or unexpected:
-                self.c.execute('ROLLBACK TO paid_generation')
-            self.c.execute('RELEASE paid_generation')
-            fee = math.ceil(meter.spent / work_units_per_cash) if meter.spent > 0 else 0
-            assert fee <= escrow, (fee, escrow, meter.spent)
-            meta_burn = dict(detail or {})
-            meta_burn.update(
-                step=step_name,
-                spent_units=meter.spent,
-                quota=meter.quota,
-                escrow=int(escrow),
-                aborted=bool(aborted or unexpected),
-                effects_retained=not (aborted or unexpected),
-                by_op=dict(meter.by_op),
-                makes_rights=int(makes_rights),
-            )
-            self.burn_journal.finalize_burn(
-                sid, step_name, ledger_kind, meter.spent, fee,
-                bool(aborted or unexpected), fee == 0, int(escrow), meta_burn,
-            )
-
         if fee > 0:
-            meta = dict(detail or {})
-            meta.update(
-                step=step_name,
-                step_id=sid,
-                spent_units=meter.spent,
-                quota=meter.quota,
-                aborted=aborted,
-                effects_retained=not aborted,
-                by_op=dict(meter.by_op),
-                makes_rights=int(makes_rights),
-            )
-            charge_fn(ledger_kind, int(fee), meta)
             self._pending_reconcile_ids.append(sid)
-
         if aborted:
             return False, None, meter, int(fee)
         return True, result, meter, int(fee)
