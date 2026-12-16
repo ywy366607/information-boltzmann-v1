@@ -4556,7 +4556,11 @@ def test_common_material_whole_method_rival_paid_solver(runtime,monkeypatch):
         explore_spent=64,censor_streaks={},public_seed_tag='rival',
         horizon=4,max_visits=2,meter=meter,native_public_menu=True,
         material_slot_limit=1,joint_method_choice=True,allow_economic_stop=False)
-    plan=solve_renewal_cut(**opts)
+    offers=[]
+    plan=solve_renewal_cut(**opts,offer_sink=offers)
+    assert len(offers)==2
+    assert offers[0]['method']['keep_org'] is not None
+    assert offers[1]['method']['keep_org'] is None
     audit=plan['method_competition']
     assert audit['evaluated']==2 and audit['selected']=='direct'
     assert plan['method']['keep_org'] is None
@@ -4789,7 +4793,7 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
                 return super()._maybe_certify_relation(*args,**kwargs)
         def _complete_receipt_quotes(self,t,cut):
             return super()._complete_receipt_quotes(t,cut) if self.enabled else None
-        def _complete_receipt_support(self,t,cut,samples,quotes,meter):
+        def _complete_receipt_support(self,t,cut,samples,quotes,meter,**scope):
             meter.spend(32,'controlled_complete_word_support')
             return [(name,i*2+k,dict(workload='same',loss='0',
                          cost=0 if name==winner else 10000),quote)
@@ -4843,6 +4847,54 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
             if witnessed:
                 break
         assert witnessed
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
+
+
+@pytest.mark.parametrize('winner',['none','relation'])
+def test_common_material_active_complete_word_executes(runtime,tmp_path,winner):
+    """Controlled closed outcome estimates, original paid active solver,
+    actual signed goal and actual optional producer execution.
+    """
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        def _active_complete_support(self,context,names,cut,meter):
+            meter.spend(4,'controlled_active_whole_word')
+            return [(name,2*i+k,dict(workload='same',loss='0',
+                         cost=0 if name.endswith('|'+winner) else 10000),0)
+                    for i,name in enumerate(names) for k in range(2)]
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'repeat.bin'
+        path.write_bytes(b'abcdefgh'*500)
+        port.register(SOURCES[0],path)
+        b.grant(U.P.CAP)
+        t=b.issue(SOURCES[0],8)
+        b.open_future(t,[[SOURCES[0],8,1]],reuse='renewal')
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        f=b.future()
+        audit=f['formation']['active_complete']
+        assert audit['status']=='selected'
+        assert audit['selected']==audit['actual_word']
+        assert audit['actual_word'].endswith('|'+winner)
+        assert audit['expected_action']==f['program']['action']
+        assert (audit['actual_fee']>0)==(winner=='relation')
+        assert f['program']['funded']
+        if f['stage']=='early':
+            t2=b.issue(*f['request'])
+            b.dispatch(port,t2)
+            assert b.commit(port,t2)
+        if b.reveal_future(t,SOURCES[0],8)=='late':
+            t2=b.issue(*b.future()['request'])
+            b.dispatch(port,t2)
+            assert b.commit(port,t2)
+        finished=json.loads(b.c.execute("SELECT detail FROM future_receipt WHERE seed=?",(t,)).fetchone()[0])
+        assert finished['complete'] and finished['formation']['active_complete']['actual_word']==audit['actual_word']
         reconcile_v6(b,U.P)
     finally:
         b.close()
