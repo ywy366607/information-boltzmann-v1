@@ -45,8 +45,10 @@ from .generative_closure import (
     eval_tree,
     instantiate_shape,
     pull_tree,
+    project_public_word,
     shapley_four_mask,
     solve_public_menu,
+    solve_projected_public_menu,
     tree_nodes,
     tree_shape,
 )
@@ -198,7 +200,7 @@ def certify_public_tree_metered(
     menu_sig, value_vector = _canonical_menu_signature(menu_b, action_order, evidence_version)
     if meter is not None:
         meter.spend(max(1, len(menu_b)), 'plan_bellman')
-    t_b, val_b = solve_public_menu(menu_b, action_order)
+    t_b, val_b, need_b = solve_projected_public_menu(menu_b, action_order, safe_floor)
     # A consumer needing only a particular optimal action can project the
     # already paid point solve. A nonmatching action has no certificate
     # consumer here; do not produce its unused anchor or continuation proof.
@@ -206,7 +208,6 @@ def certify_public_tree_metered(
     if required_action is not None and t_b[0] != required_action:
         return None
     sh_b = tree_shape(t_b)
-    need_b = pull_tree(t_b, safe_floor)
     anchors = [dict(b=int(b), value=str(val_b))]
     lo = hi = int(b)
 
@@ -220,11 +221,11 @@ def certify_public_tree_metered(
             if menu_sig_a == menu_sig and set(menu_a) == set(menu_b):
                 if meter is not None:
                     meter.spend(max(1, len(menu_a)), 'plan_anchor_bellman')
-                t_a, val_a = solve_public_menu(menu_a, action_order)
+                t_a, val_a, _ = solve_projected_public_menu(menu_a, action_order, safe_floor)
                 inst_a = instantiate_shape(sh_b, menu_a)
                 if inst_a is not None:
-                    need_inst = pull_tree(inst_a, safe_floor)
-                    if eval_tree(inst_a) == val_a and tree_shape(t_a) == sh_b and need_inst == need_b:
+                    inst_value, need_inst = project_public_word(inst_a, safe_floor)
+                    if inst_value == val_a and tree_shape(t_a) == sh_b and need_inst == need_b:
                         lo, hi = sorted((int(b), int(a)))
                         anchors = [
                             dict(b=lo, value=str(val_b if lo == b else val_a)),
@@ -414,9 +415,8 @@ def revalidate_region_under_new_value(
         new_sigs.add(sig_pt)
         if meter is not None:
             meter.spend(max(1, len(m_pt)), 'revalidate_bellman')
-        t_pt, _ = solve_public_menu(m_pt, action_order)
+        t_pt, _, need_pt = solve_projected_public_menu(m_pt, action_order, safe_floor)
         sh_pt = tree_shape(t_pt)
-        need_pt = pull_tree(t_pt, safe_floor)
         endpoint_actions[pt] = sh_pt[0]
         if sh_pt != old_cert['shape'] or need_pt != old_cert['need']:
             refuted_points.append(pt)
