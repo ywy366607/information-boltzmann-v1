@@ -4530,3 +4530,48 @@ def test_common_material_whole_method_rival_paid_solver(runtime,monkeypatch):
     assert plan['work_by_op']==dict(meter.by_op)
     assert plan['plan_need']<=opts['wallet']
     assert F(audit['direct_lower'])>=F(audit['method_lower'])
+
+
+@pytest.mark.parametrize('admission',[False,True])
+def test_common_material_sealed_receipt_fallback_once(runtime,tmp_path,admission):
+    """No historical joint support is necessary to share actual authority.
+    The inherited commit still settles its own edit/refund and credit reason.
+    """
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        decisions=[]
+        seals=[]
+        def _policy_admission(self,t,eligible):
+            self.decisions.append(t)
+            return admission
+        def _seal_receipt_edit(self,t):
+            super()._seal_receipt_edit(t)
+            chosen=getattr(self,'_settlement_choice',None)
+            if chosen is not None:
+                self.seals.append(dict(chosen))
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'text.bin'
+        path.write_bytes(b'A repeated actual receipt is settled once. '*500)
+        port.register(SOURCES[0],path)
+        for i in range(12):
+            b.grant(U.P.CAP)
+            t=b.issue(SOURCES[0],8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+        assert b.seals
+        for seal in b.seals:
+            assert seal['action']=='policy_fallback'
+            t=seal['ticket']
+            assert b.decisions.count(t)==1
+            credit=b.c.execute('SELECT reason,settle_version FROM credit WHERE ticket=?',(t,)).fetchone()
+            assert credit['settle_version']==seal['cut']+1
+            assert credit['reason']==('edit' if seal['edit'] else 'budget' if seal['admission'] else 'postgate')
+            refund=b.c.execute("SELECT delta FROM ledger WHERE kind='refund' AND ticket=?",(t,)).fetchone()[0]
+            assert refund==seal['refund']
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
