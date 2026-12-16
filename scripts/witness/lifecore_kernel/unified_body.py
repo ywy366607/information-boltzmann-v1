@@ -1218,6 +1218,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
         def _choose_observation_route(self, ticket, cut, tail, cell, routes, fallback, *, formation=None):
             """One actual stock menu over bound single and paired routes."""
+            quotes=(self._complete_receipt_quotes(ticket,cut)
+                    if formation is not None and formation.get('receipt_eligible') else None)
+            escrow=96 if quotes is not None else 8
             def propose(meter, detail):
                 # The current route and optional organization birth are
                 # actual coexisting candidates. The future gain/use model
@@ -1225,7 +1228,21 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if formation is not None:
                     receipt=getattr(self,'_receipt_settlement',None)
                     if (formation.get('receipt_eligible') and receipt is not None and receipt[0]==ticket):
-                        _,src,pcls,direction,_,_=self._current_commit_ctx
+                        _,src,pcls,direction,belief,_=self._current_commit_ctx
+                        if quotes is not None:
+                            generators=dict(complete_receipt_generators(receipt[1],quotes,
+                                birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE,routes=routes))
+                            funded,unfunded=funded_native_generators(generators,comparison_stock,tail)
+                            support=self._complete_receipt_support(ticket,cut,(),quotes,meter,
+                                eligible_names=tuple(funded),cell=cell,applied=formation['applied'],
+                                obs=formation['obs'],with_route=True)
+                            words,meta=matched_native_words(funded,support)
+                            if words:
+                                meta['unfunded']=unfunded
+                                detail.update(complete_receipt_word=meta,refund=receipt[1].refund,
+                                    complete_receipt_context=pack(dict(source=src,prev=pcls,direction=direction,
+                                        belief=belief,active=False,candidates=sorted(quotes))))
+                                return words
                         samples=self._matched_receipt_formation(ticket,cut,cell,formation['applied'],
                             formation['obs'],(src,pcls,direction),meter,with_route=True)
                         whole,whole_meta=self._whole_receipt_support(samples,cut,meter,with_route=True)
@@ -1277,12 +1294,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             singles = tuple((name, step) for name,step,index in routes if index == 0)
             funded = common_route_fallback(stock, tail, singles)
             comparison_tail = funded[3].pull(tail) if funded is not None and self.common_refinement else tail
+            comparison_stock=Stock(stock.tools,stock.cash-min(escrow,max(0,stock.cash-comparison_tail.cash)))
             choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback=fallback,
-                                 comparison_tail=comparison_tail)
+                                 comparison_tail=comparison_tail,escrow=escrow)
             if choice is None and funded is not None and self.common_refinement:
                 return funded[2]
             if formation is not None and isinstance(choice,str) and ':' in choice:
-                parts=choice.split(':')
+                main,sep,optional=choice.partition('|')
+                if sep and (quotes is None or optional not in quotes):
+                    raise ValueError('unknown complete observation suffix')
+                parts=main.split(':')
                 if len(parts)==3:
                     route,edit,birth=parts
                     receipt=getattr(self,'_receipt_settlement',None)
@@ -1295,6 +1316,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     edit=None
                     need=tail
                 step=next(step for name,step,_ in routes if name==route)
+                if sep:
+                    quote=quotes[optional]
+                    need=Step('optional_word',0,Phase(quote,quote),0,None).pull(need)
                 if birth=='publish':
                     need=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
                               RIGHT_PREFIX_STATE,None).pull(need)
@@ -1306,6 +1330,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             birth=birth=='publish',refund=receipt[1].refund,material=None,
                             conditional_birth=True,protected_cash=tail.cash,protected_tools=tail.tools,
                             action=choice,retiring=[],route=route)
+                        if sep:
+                            formation['receipt_selected'].update(complete_optional=optional,optional_quote=quote)
                     return route
                 return funded[2] if funded is not None else fallback
             return choice
@@ -1333,7 +1359,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return {'none':0,'policy':8,'relation':MAX_STEP_ESCROW,
                     'policy:relation':8+MAX_STEP_ESCROW}
 
-        def _complete_receipt_support(self,t,cut,samples,quotes,meter,*,eligible_names,cell,applied,obs):
+        def _complete_receipt_support(self,t,cut,samples,quotes,meter,*,eligible_names,cell,applied,obs,with_route=False):
             """Directly bind actual complete words, not a later local credit.
 
             GOB sufficient condition: the current actual gate, birth and
@@ -1354,14 +1380,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if meter.remaining_active<2*len(required)*(horizon+4)+80:
                 return []
             meter.spend(1,'complete_word_history')
-            rows=self.c.execute("""SELECT c.settle_version,c.reason,c.ticket,e.edit,e.detail,l.detail
+            rows=self.c.execute("""SELECT c.settle_version,c.reason,c.ticket,e.edit,e.detail,l.detail,e.joint_partner
                      FROM evidence e JOIN credit c ON c.ticket=e.reader
                      JOIN lease l ON json_extract(l.detail,'$.ticket')=c.ticket
                      WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
                        AND e.edit_dir=? AND e.reader_source=? AND e.edit_applied=? AND e.obs_index=?
                        AND c.settle_version=e.cut+1 AND c.settle_version+?<=?
                        AND c.reason IN ('edit','postgate') AND l.fee>0
-                       AND json_extract(l.detail,'$.role') IN ('optional_word','alt_state')
+                       AND json_extract(l.detail,'$.role') IN ('optional_word','alt_state','checkpoint')
                        AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
                        AND (json_extract(l.detail,'$.optional_context') IS NOT NULL
                          OR json_extract(l.detail,'$.complete_receipt_context') IS NOT NULL)
@@ -1378,7 +1404,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                       MAX_EMPIRICAL_SAMPLES*len(required))).fetchall()
             groups={}
             seen=set()
-            for origin,reason,reader,old,raw_e,raw in rows:
+            for origin,reason,reader,old,raw_e,raw,partner in rows:
                 if origin in seen:
                     continue
                 seen.add(origin)
@@ -1397,11 +1423,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 name=d.get('action') or d.get('fallback')
                 if not isinstance(name,str):
                     continue
+                route='joint' if partner is not None else 'single'
                 if '|' in name:
                     prior_main,name=name.split('|',1)
-                    if prior_main!=main:
+                    if prior_main not in (main,route+':'+main):
                         continue
-                word=main+'|'+name
+                word=(route+':' if with_route else '')+main+'|'+name
                 if word not in required:
                     continue
                 meter.spend(1,'complete_word_attempt')
@@ -5903,6 +5930,19 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 shared_quote = None
                 build_fee = build_quote = admission_guard = single_work
             shared_build = build_quote < build_fee
+            # Carry the entire signed suffix across the actual observation,
+            # rather than letting later production rediscover its budget.
+            build_tail=tail
+            signed_route=(formation_cut or {}).get('receipt_selected')
+            if signed_route is not None and 'optional_quote' in signed_route:
+                receipt=self._receipt_settlement[1]
+                debit=receipt.cash_debit(signed_route['edit'])
+                build_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(build_tail)
+                quote=signed_route['optional_quote']
+                build_tail=Step('optional_word',0,Phase(quote,quote),0,None).pull(build_tail)
+                if signed_route['birth']:
+                    build_tail=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
+                                    RIGHT_PREFIX_STATE,None).pull(build_tail)
 
             def _emit_build(meter: ComputeMeter):
                 init_s = np.zeros(U.SHAPE) if not n else P.read(starts[label,n], U.SHAPE)
@@ -5958,7 +5998,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 build_detail['admission_guard'] = admission_guard
             ok_build, built_states, _, actual_build_fee = self.material.produce_metered_irreversible(
                 'post_build', 'post-build', use_arch_right, 0, rights_now,
-                int(self.state()[0]['wallet']), tail, priced_build.phase.debit, 1,
+                int(self.state()[0]['wallet']), build_tail, priced_build.phase.debit, 1,
                 lambda k, f, d: self.charge(k, f, d), priced_build.emit,
                 detail=build_detail,
             )
@@ -6000,6 +6040,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     receipt=getattr(self,'_receipt_settlement',None)
                     debit=receipt[1].cash_debit(formation_cut['receipt_selected']['edit'])
                     span_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(span_tail)
+                    selected=formation_cut['receipt_selected']
+                    if 'optional_quote' in selected:
+                        quote=selected['optional_quote']
+                        span_tail=Step('optional_word',0,Phase(quote,quote),0,None).pull(span_tail)
                 if formation_cut is not None and formation_cut.get('selected')=='publish':
                     span_tail=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
                                    RIGHT_PREFIX_STATE,None).pull(span_tail)
