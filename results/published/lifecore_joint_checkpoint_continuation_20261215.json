@@ -1,0 +1,256 @@
+{
+  "scope": "Native paid acceptance of explicitly declared common successors. Existing history-policy replays run separately.",
+  "tests": {
+    "joint-final": 11,
+    "inherited": 18
+  },
+  "joint_quotes": [
+    {
+      "fee": 3,
+      "detail": {
+        "aborted": false,
+        "by_op": {
+          "checkpoint_joint_bind": 12,
+          "checkpoint_joint_branch": 2,
+          "checkpoint_joint_pull": 6
+        },
+        "cold_quote_used": false,
+        "front": 1,
+        "id": "first",
+        "joint_continuation": {
+          "contract": "06ab633c77972ff7d2b059306d1e49bd6958c6309ed7ff7a76d71600c4c13a71",
+          "gross_joint_value": "9",
+          "keep_need": 108,
+          "parent_receipt": null,
+          "proved_effects": 6,
+          "public_mass": 3,
+          "publish_need": 99
+        },
+        "makes_rights": 0,
+        "phase": "first_use_quote",
+        "quota": 32,
+        "recovery_paid": true,
+        "spent_units": 20,
+        "step": "checkpoint_first_use",
+        "step_id": "checkpoint_first_use:00ddf17d5428"
+      }
+    },
+    {
+      "fee": 3,
+      "detail": {
+        "aborted": false,
+        "by_op": {
+          "checkpoint_joint_bind": 12,
+          "checkpoint_joint_branch": 2,
+          "checkpoint_joint_pull": 6
+        },
+        "cold_quote_used": false,
+        "front": 2,
+        "joint_continuation": {
+          "contract": "98af1aa904848636c59be3d75de110ff8e040c8d408ae193044da280e80d88dd",
+          "gross_joint_value": "101",
+          "keep_need": 234,
+          "parent_receipt": 4,
+          "proved_effects": 6,
+          "public_mass": 3,
+          "publish_need": 4165
+        },
+        "makes_rights": 0,
+        "phase": "first_use_quote",
+        "quota": 32,
+        "spent_units": 20,
+        "step": "checkpoint_first_use",
+        "step_id": "checkpoint_first_use:75aeed303b52"
+      }
+    },
+    {
+      "fee": 3,
+      "detail": {
+        "aborted": false,
+        "by_op": {
+          "checkpoint_joint_bind": 12,
+          "checkpoint_joint_branch": 2,
+          "checkpoint_joint_pull": 3
+        },
+        "cold_quote_used": false,
+        "front": 2,
+        "joint_continuation": {
+          "contract": "8ca438bc0e26e786a623a63088cdee6db565ccd0db3fa97936a2bee8bfceb17e",
+          "gross_joint_value": "-50",
+          "keep_need": 108,
+          "parent_receipt": 4,
+          "proved_effects": 3,
+          "public_mass": 3,
+          "publish_need": 158
+        },
+        "makes_rights": 0,
+        "phase": "first_use_quote",
+        "quota": 32,
+        "spent_units": 17,
+        "step": "checkpoint_first_use",
+        "step_id": "checkpoint_first_use:004f67347f52"
+      }
+    },
+    {
+      "fee": 3,
+      "detail": {
+        "aborted": false,
+        "by_op": {
+          "checkpoint_joint_bind": 12,
+          "checkpoint_joint_branch": 2,
+          "checkpoint_joint_pull": 6
+        },
+        "cold_quote_used": false,
+        "front": 2,
+        "joint_continuation": {
+          "contract": "f5f4ccac9f07bff1f446d904f71f471a9ec63d72acb22176fcb4f0611ad32bf5",
+          "gross_joint_value": "101",
+          "keep_need": 234,
+          "parent_receipt": 4,
+          "proved_effects": 6,
+          "public_mass": 3,
+          "publish_need": 133
+        },
+        "makes_rights": 0,
+        "phase": "first_use_quote",
+        "quota": 32,
+        "spent_units": 20,
+        "step": "checkpoint_first_use",
+        "step_id": "checkpoint_first_use:da69a117e5bd"
+      }
+    },
+    {
+      "fee": 3,
+      "detail": {
+        "aborted": false,
+        "by_op": {
+          "checkpoint_joint_bind": 12,
+          "checkpoint_joint_branch": 2,
+          "checkpoint_joint_pull": 5
+        },
+        "cold_quote_used": false,
+        "front": 3,
+        "joint_continuation": {
+          "contract": "5733d2710345620b81f9d6a16930b07ef9c07dfe6301621e4e30054aa93a9f02",
+          "gross_joint_value": "-50",
+          "keep_need": 4123,
+          "parent_receipt": 9,
+          "proved_effects": 5,
+          "public_mass": 3,
+          "publish_need": 158
+        },
+        "makes_rights": 0,
+        "phase": "first_use_quote",
+        "quota": 32,
+        "spent_units": 19,
+        "step": "checkpoint_first_use",
+        "step_id": "checkpoint_first_use:e83fac512cb9"
+      }
+    }
+  ],
+  "publication_receipts": [
+    {
+      "birth": 8,
+      "bytes": 2048,
+      "front": 1,
+      "generation": "use",
+      "generation_seq": 2,
+      "id": "first",
+      "lease": 32,
+      "parent": null,
+      "parent_product": null,
+      "prefix_work": 17,
+      "product_digest": "0c48edad0cd19056be5db17546c4398f0b55fef928ce69dde6e53ad1f59f9fb9",
+      "rent": 8,
+      "start": 0,
+      "work": 17
+    },
+    {
+      "birth": 8,
+      "bytes": 2048,
+      "front": 2,
+      "generation": "regen",
+      "generation_seq": 8,
+      "id": "regen:2",
+      "lease": 32,
+      "parent": "first",
+      "parent_product": {
+        "digest": "0c48edad0cd19056be5db17546c4398f0b55fef928ce69dde6e53ad1f59f9fb9",
+        "front": 1,
+        "origin": "first",
+        "prefix_work": 17,
+        "receipt_seq": 4
+      },
+      "prefix_work": 34,
+      "product_digest": "afc582431574fb17f6b4967b91853a383676b79484100fa828fe1624c02ef7ed",
+      "rent": 8,
+      "start": 1,
+      "work": 17
+    },
+    {
+      "birth": 8,
+      "bytes": 2048,
+      "front": 3,
+      "generation": "regen",
+      "generation_seq": 12,
+      "id": "regen:3",
+      "lease": 32,
+      "parent": "regen:2",
+      "parent_product": {
+        "digest": "afc582431574fb17f6b4967b91853a383676b79484100fa828fe1624c02ef7ed",
+        "front": 2,
+        "origin": "regen:2",
+        "prefix_work": 34,
+        "receipt_seq": 9
+      },
+      "prefix_work": 51,
+      "product_digest": "d9622950ef46fac6300ab258bc44473c1f418d5d0ff6dc1678fdb6b20289519d",
+      "rent": 8,
+      "start": 2,
+      "work": 17
+    }
+  ],
+  "sqlite_integrity": "ok",
+  "history_regression": [
+    {
+      "case": "sequential-83-4096",
+      "initial_common_cost": 203171,
+      "revised_history_cost": 203242,
+      "paid_units_saved": -71,
+      "obligations": "14/14",
+      "nll": 5.468448,
+      "legacy_history_path": true,
+      "matches_previous_single_publication_replay": true
+    },
+    {
+      "case": "reverse-68-2048",
+      "initial_common_cost": 98456,
+      "revised_history_cost": 97315,
+      "paid_units_saved": 1141,
+      "obligations": "11/11",
+      "nll": 5.545786,
+      "legacy_history_path": true,
+      "matches_previous_single_publication_replay": true
+    },
+    {
+      "case": "batch-forward-83-4096",
+      "initial_common_cost": 177801,
+      "revised_history_cost": 176950,
+      "paid_units_saved": 851,
+      "obligations": "14/14",
+      "nll": 5.467741,
+      "legacy_history_path": true,
+      "matches_previous_single_publication_replay": true
+    },
+    {
+      "case": "reverse-83-4096",
+      "initial_common_cost": 174464,
+      "revised_history_cost": 173323,
+      "paid_units_saved": 1141,
+      "obligations": "14/14",
+      "nll": 5.527892,
+      "legacy_history_path": true,
+      "matches_previous_single_publication_replay": true
+    }
+  ]
+}

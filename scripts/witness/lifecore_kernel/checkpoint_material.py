@@ -4,13 +4,99 @@ The historical pinned class remains unchanged. Only the canonical candidate
 uses this transaction; the certified seed lives in this call, never a cache.
 """
 import json
+from dataclasses import dataclass
 from fractions import Fraction as F
 import numpy as np
-from .unified_material import Organization, Step, Phase, Stock
+from .unified_material import Organization, Step, Phase, Stock, digest, pack
 
 KIND = 'alpha_checkpoint'
 KEY = 'sealed'
 MODEL = 'V21.33:sealed:alpha:v1'
+NO_EMIT = lambda: None
+
+
+@dataclass(frozen=True)
+class CheckpointContinuation:
+    """Public paired words at one sealed frontier, with the same promised effects.
+
+    Branches are (public mass, keep-current word, publish-new word). A word
+    consists of (public target, Step) pairs. The caller declares the same
+    outcomes for both words under the same public mark and frozen costs.
+    """
+
+    front: int
+    parent_receipt: int | None
+    branches: tuple
+
+
+def checkpoint_effect(name, work, U, *, guard=None, emit=NO_EMIT):
+    """Cash effect of the same steps used by the three native consumers."""
+    if name == 'use':
+        debit = 2 * work + U.READOUT
+    elif name == 'regen':
+        debit = 2 * work + U.ARCHIVE
+    elif name == 'post-build':
+        debit = work
+    else:
+        raise ValueError('unknown checkpoint consumer')
+    return Step(name, 0, Phase(debit if guard is None else guard, debit), 0, emit)
+
+
+def joint_continuation_projection(continuation, tail, publication, meter, max_steps):
+    """Paid GOB whole-tail pull, shared on identical cash-effect suffixes."""
+    memo = {}
+    signature = []
+    total, mass = 0, 0
+    keep_need = publish_need = tail
+    for weight, current, produced in continuation.branches:
+        meter.spend(1, 'checkpoint_joint_branch')
+        if type(weight) is not int or weight <= 0:
+            raise ValueError('joint continuation needs positive integer mass')
+        if len(current) != len(produced) or len(current) > max_steps:
+            raise ValueError('joint alternatives must serve the same bounded public effects')
+        results = []
+        terms = []
+        for word in (current, produced):
+            need, debit = tail, 0
+            word_terms = []
+            for target, step in reversed(word):
+                meter.spend(1, 'checkpoint_joint_bind')
+                phase = step.phase
+                if (not isinstance(target, str) or not target
+                        or step.name not in ('use', 'post-build', 'regen')
+                        or step.uses or step.makes
+                        or type(phase.guard) is not int or type(phase.debit) is not int
+                        or min(phase.guard, phase.debit) < 0):
+                    raise ValueError('expected bound checkpoint cash effects')
+                word_terms.append((target, step.name, phase.guard, phase.debit))
+                # This proof is only for cash. Reuse it on precisely the same
+                # guard, debit and downstream requirement, never on a label.
+                key = phase, need
+                if key not in memo:
+                    meter.spend(1, 'checkpoint_joint_pull')
+                    memo[key] = step.pull(need)
+                need = memo[key]
+                debit += phase.debit
+            results.append((need, debit))
+            terms.append(word_terms)
+        if [t[:2] for t in terms[0]] != [t[:2] for t in terms[1]]:
+            raise ValueError('joint alternatives must serve the same public targets')
+        if len({t[0] for t in terms[0]}) != len(current):
+            raise ValueError('each public target must occur once per word')
+        signature.append((weight, terms))
+        (keep, keep_cost), (publish, publish_cost) = results
+        keep_need = keep_need.both_tests(keep)
+        publish_need = publish_need.both_tests(publish)
+        total += weight * (keep_cost - publish_cost)
+        mass += weight
+    if not mass:
+        raise ValueError('empty joint continuation')
+    publish_need = publication.pull(publish_need)
+    value = F(total, mass) - publication.phase.debit
+    return value, dict(keep_need=keep_need.cash, publish_need=publish_need.cash,
+                       public_mass=mass, proved_effects=len(memo), gross_joint_value=str(value),
+                       contract=digest(pack((continuation.front, continuation.parent_receipt,
+                                             tail.cash, publication.phase.debit, signature))))
 
 
 def init_use_schema(body, path, U):
@@ -377,7 +463,7 @@ def observed_first_use(front, recent_fronts, lease, meter):
                       completed_gaps=len(recent_fronts)-1, elapsed=elapsed)
 
 
-def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, info, *, recovery_paid=False, uid=None):
+def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, info, *, recovery_paid=False, uid=None, tail=None):
     """One existing paid first-use comparison shared by explicit regeneration
     and a real fulfilled readout. The caller owns settlement and recovery.
     An unavailable forecast is not a fabricated zero-value observation.
@@ -386,20 +472,33 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
     wallet=int(body.state()[0]['wallet'])
     fee=2*work
     from .strict_budget_partition import WORK_UNITS_PER_CASH
+    from .future_use import MAX_EMPIRICAL_SAMPLES
     # Pay for the cold quote (at most front historical row positions)
     # and the two existing conditional-tree passes. These are logical
     # tariff units, not physical SQL or matrix-work measurements.
     unit = WORK_UNITS_PER_CASH
     age = front-start if seed is not None and start > 0 else None
     cold_units = 1 if prefix is not None else front
-    if from_history and age is None and not recovery_paid:
+    joint = isinstance(first_use, CheckpointContinuation)
+    if joint:
+        receipt = seed['receipt_seq'] if seed is not None else None
+        if (first_use.front, first_use.parent_receipt) != (front, receipt):
+            raise ValueError('stale public checkpoint continuation')
+        if not 0 < len(first_use.branches) <= MAX_EMPIRICAL_SAMPLES:
+            raise ValueError('public checkpoint continuation exceeds branch cap')
+        # Only quote the offered words. Each effect can require one binding
+        # and one new pull; repeated effects need only the binding.
+        sizes = [(len(current), len(produced)) for _, current, produced in first_use.branches]
+        if any(max(pair) > U.LEASE for pair in sizes):
+            raise ValueError('public checkpoint continuation exceeds word cap')
+        units = sum(1 + 2 * (current + produced) for current, produced in sizes)
+    elif from_history and age is None and not recovery_paid:
         # The known cold binding makes every possible first-use
         # law nonprofitable. Do not buy a demand estimate.
         units = 1
     elif from_history:
         # Reuse the existing empirical sample cap; gaps require one
         # more endpoint. A bounded logical scan is not a SQL FLOP bound.
-        from .future_use import MAX_EMPIRICAL_SAMPLES
         sample_cap = MAX_EMPIRICAL_SAMPLES
         units = cold_units + (sample_cap+1) + 3*sample_cap
     else:
@@ -415,6 +514,12 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
     if recovery_paid:
         quote_detail.update(recovery_paid=True,id=uid)
     def compare_first_use(meter):
+        if joint:
+            debit = U.ARCHIVE if recovery_paid else fee + U.ARCHIVE
+            publication = Step('publish_checkpoint', 0, Phase(debit, debit), 0, NO_EMIT)
+            value, meta = joint_continuation_projection(first_use, tail, publication, meter, U.LEASE)
+            quote_detail['joint_continuation'] = dict(meta, parent_receipt=first_use.parent_receipt)
+            return value, meta
         rows = first_use
         meta = {}
         if from_history and age is None and not recovery_paid:
@@ -466,9 +571,26 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
                 paid_now=quote_fee)
     if from_history:
         info['first_use_evidence'] = forecast
-    if value is None or value <= quote_fee:
-        if value is None:
-            info['reason'] = forecast.get('reason', 'no_completed_gap_support')
+    if joint:
+        available = wallet - quote_fee
+        keep_funded = available >= forecast['keep_need']
+        publish_funded = available >= forecast['publish_need']
+        info['joint_continuation'] = dict(
+            forecast, keep_funded=keep_funded, publish_funded=publish_funded
+        )
+        if not publish_funded:
+            info['reason'] = 'joint_tail_unfunded'
+            return 'skip', info
+        if not keep_funded:
+            info['reason'] = 'joint_tail_requires_publication'
+            return 'done', info
+    if value is None:
+        reason = forecast.get('reason', 'no_completed_gap_support')
+        info['reason'] = reason
+        if reason == 'no_completed_gap_support':
+            return 'unsupported', info
+        return 'skip',info
+    if value <= quote_fee:
         return 'skip',info
 
     return 'done', info
@@ -490,7 +612,7 @@ def regenerate(body, keep, cut, U, *, first_use=None):
     if type(keep) is not int or keep < 0:
         raise ValueError('invalid retained cash')
     from_history = first_use == 'history'
-    if first_use is not None and not from_history and (
+    if first_use is not None and not from_history and not isinstance(first_use, CheckpointContinuation) and (
             not isinstance(first_use, (list, tuple)) or not first_use):
         raise ValueError('expected a nonempty public first-use law or history')
     body.reconcile_unsettled_burns()
@@ -517,7 +639,7 @@ def regenerate(body, keep, cut, U, *, first_use=None):
             raise ValueError('regeneration identity collides with external obligation')
         tail=Stock(0,P.SAFE+keep)
         publication=Step('archive',0,Phase(U.ARCHIVE,U.ARCHIVE),0,lambda:None)
-        entry=Step('regen',0,Phase(fee,fee),0,lambda:None).pull(publication.pull(tail))
+        entry=checkpoint_effect('regen',work,U).pull(tail)
         wallet=int(body.state()[0]['wallet'])
         edge = parent_product(seed)
         prefix = recovered_prefix_work(work, seed, True)
@@ -527,14 +649,14 @@ def regenerate(body, keep, cut, U, *, first_use=None):
             body.c.rollback()
             return 'budget',info
         if first_use is not None:
-            decision,info=paid_first_use(body,front,work,start,seed,prefix,first_use,entry,U,info)
+            decision,info=paid_first_use(body,front,work,start,seed,prefix,first_use,entry,U,info,tail=tail)
             if decision=='budget':
                 body.c.rollback()
                 return decision,info
-            if decision=='skip':
+            if decision in ('skip', 'unsupported'):
                 body.c.commit()
                 body.material.mark_committed_burns()
-                return decision,info
+                return 'skip',info
             wallet=int(body.state()[0]['wallet'])
             assert Stock(0,wallet).covers(entry)
         # The fixed inherited recovery tariff is preauthorized. Conservatively
@@ -574,7 +696,8 @@ def fulfill(body, uid, keep, crash, cut, U, *, first_use=None):
     """
     P = U.P
     if first_use is not None:
-        if first_use != 'history' and (not isinstance(first_use,(list,tuple)) or not first_use):
+        if (first_use != 'history' and not isinstance(first_use, CheckpointContinuation)
+                and (not isinstance(first_use,(list,tuple)) or not first_use)):
             raise ValueError('expected a nonempty public first-use law or history')
         body.reconcile_unsettled_burns()
         body.material.clear_pending_burns()
@@ -589,6 +712,10 @@ def fulfill(body, uid, keep, crash, cut, U, *, first_use=None):
         r, S = body.state()
         m, theta, J, Q = body.medium()
         assert body.sealed() and r['version'] == req['version'] and body.c.execute('SELECT front FROM chain').fetchone()[0] == req['front']
+        policy = body.policy()
+        if isinstance(first_use, CheckpointContinuation) and (
+                policy != 'checkpoint' or cut or Q.shape[1] != 1):
+            raise ValueError('joint continuation requires compressed checkpoint policy')
         work, start, origin, seed = body._bind_use(req, cut)
         fee = 2*work + U.READOUT
         tail = Stock(0, U.SAFE+keep)
@@ -601,13 +728,13 @@ def fulfill(body, uid, keep, crash, cut, U, *, first_use=None):
             p = P.predict(S, req['source'], req['prev'])
             d = P.dlogit(full, req['source'], req['prev'])
             return dict(id=uid, source=req['source'], prev=req['prev'], version=req['version'], prob=p.tolist(), dlogit=d.tolist()), alpha, generation_seq
-        ok, product = body.material.produce(Step('readout', 0, Phase(fee,fee), 0, generate), Stock(0, r['wallet']), tail)
+        read = checkpoint_effect('use', work, U, emit=generate)
+        ok, product = body.material.produce(read, Stock(0, r['wallet']), tail)
         if not ok:
             body.c.rollback()
             return 'budget', None
         reply, alpha, generation_seq = product
         body.c.execute("UPDATE obligation SET status='done',reply=? WHERE id=?", (U.pack(reply), uid))
-        policy = body.policy()
         prev = body.c.execute("SELECT MAX(front) FROM obligation WHERE status='done' AND id!=?", (uid,)).fetchone()[0]
         eligible = policy in ('checkpoint','cut') or (policy=='adaptive' and prev is not None and 0<req['front']-prev<=U.LEASE and 2*work>U.ARCHIVE)
         if eligible and first_use is not None and policy=='checkpoint' and not cut and Q.shape[1]==1:
@@ -619,8 +746,11 @@ def fulfill(body, uid, keep, crash, cut, U, *, first_use=None):
                 entry=publication.pull(tail)
                 info=dict(front=req['front'],work=work,start=start,origin=origin)
                 decision,info=paid_first_use(body,req['front'],work,start,seed,prefix,
-                    first_use,entry,U,info,recovery_paid=True,uid=uid)
-                eligible=decision=='done'
+                    first_use,entry,U,info,recovery_paid=True,uid=uid,tail=tail)
+                # The readout has already generated a valid checkpoint seed.
+                # An unsupported projection cannot retire that existing option.
+                # Condense still authorizes publication against the original tail.
+                eligible=decision in ('done', 'unsupported')
         if eligible:
             condense(body, req['front'], S, alpha, uid, work, start, origin, 'use', tail, U,
                      generation_seq=generation_seq, parent_edge=edge, prefix_work=prefix)

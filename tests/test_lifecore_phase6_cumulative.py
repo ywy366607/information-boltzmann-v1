@@ -1055,6 +1055,8 @@ def test_overlapping_paid_checkpoint_preserves_old_inert_domain(runtime,tmp_path
 
 
 def test_paid_first_use_shared_with_real_fulfillment(runtime,tmp_path):
+    import json
+
     from scripts.witness.lifecore_kernel import checkpoint_material as cm
     root, Body, Port, U, _A = runtime
     P=U.P
@@ -1070,9 +1072,19 @@ def test_paid_first_use_shared_with_real_fulfillment(runtime,tmp_path):
             b.grant(P.CAP)
         contact()
         assert b.submit('parent','contract')=='pending'
-        assert b.fulfill('parent')[0]=='done'
+        status,reply=b.fulfill('parent',first_use='history')
+        assert status=='done'
         parent=cm.raw(b,U)
         assert parent is not None
+        assert parent['origin']=='parent'
+        quote=b.c.execute(
+            "SELECT detail FROM lease WHERE kind='regen' ORDER BY seq DESC LIMIT 1"
+        ).fetchone()[0]
+        assert json.loads(quote)['first_use_evidence']['completed_gaps']==0
+        before=int(b.state()[0]['wallet'])
+        assert b.fulfill('parent',first_use='history')==('done',reply)
+        assert int(b.state()[0]['wallet'])==before
+        assert cm.raw(b,U)['receipt_seq']==parent['receipt_seq']
         contact()
         assert b.submit('skip','contract')=='pending'
         before=int(b.state()[0]['wallet'])
@@ -1081,7 +1093,6 @@ def test_paid_first_use_shared_with_real_fulfillment(runtime,tmp_path):
         assert status=='done'
         assert cm.raw(b,U)['receipt_seq']==parent['receipt_seq']
         fee,d=b.c.execute("SELECT fee,detail FROM lease WHERE kind='regen' ORDER BY seq DESC LIMIT 1").fetchone()
-        import json
         assert json.loads(d)['recovery_paid'] is True
         assert int(b.state()[0]['wallet'])==before-2*work-U.READOUT-fee
         before=int(b.state()[0]['wallet'])
@@ -1101,4 +1112,98 @@ def test_paid_first_use_shared_with_real_fulfillment(runtime,tmp_path):
         assert not b.burn_journal.unreconciled_rows()
     finally:
         b.close()
+        port.c.close()
+
+
+def test_joint_checkpoint_continuation_settles_both_native_entries(runtime, tmp_path):
+    import json
+
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+
+    root, Body, Port, U, _ = runtime
+    body, port = Body(tmp_path / 'body'), Port(tmp_path / 'port')
+    body.init('unified_full', 'factored', wallet=U.P.CAP, policy='checkpoint')
+    port.register('contract', root / 'research/v219_closure/FINAL_CONTRACT.zh.md')
+
+    def contact():
+        body.grant(U.P.CAP)
+        ticket = body.issue('contract', 8)
+        body.dispatch(port, ticket)
+        assert body.commit(port, ticket)
+        body.grant(U.P.CAP)
+
+    def word(works, guards=(None, None, None)):
+        return tuple(
+            (target, cm.checkpoint_effect(route, work, U, guard=guard))
+            for target, route, work, guard in zip(
+                ('derivative', 'counterfactual', 'next-recovery'),
+                ('use', 'post-build', 'regen'), works, guards, strict=True
+            )
+        )
+
+    def offer(current, produced):
+        front = body.state()[0]['version']
+        seed = body.archive_row(front)
+        return cm.CheckpointContinuation(
+            front, seed['receipt_seq'] if seed else None, ((1, current, produced), (2, current, produced))
+        )
+
+    def paid_quote():
+        fee, packed = body.c.execute(
+            "SELECT fee,detail FROM lease WHERE kind='regen' "
+            "AND json_extract(detail,'$.phase')='first_use_quote' ORDER BY seq DESC LIMIT 1"
+        ).fetchone()
+        return fee, json.loads(packed)
+
+    try:
+        contact()
+        assert body.submit('first', 'contract') == 'pending'
+        # None of the three effects alone repays publication and proof.
+        current, produced = word((12, 14, 18)), word((8, 7, 13))
+        assert body.fulfill('first', first_use=offer(current, produced))[0] == 'done'
+        seed = cm.raw(body, U)
+        assert seed['origin'] == 'first'
+        fee, quote = paid_quote()
+        terms = quote['joint_continuation']
+        assert terms['gross_joint_value'] == str(25 - U.ARCHIVE)
+        assert terms['publish_need'] == U.SAFE + U.ARCHIVE + sum(s.phase.debit for _, s in produced)
+        assert terms['keep_need'] == U.SAFE + sum(s.phase.debit for _, s in current)
+        assert 0 < fee < int(terms['gross_joint_value'])
+        assert quote['by_op']['checkpoint_joint_bind'] == 12
+        assert 0 < terms['proved_effects'] < 12
+
+        contact()
+        cold_work = body.plan_use(dict(front=body.state()[0]['version']))[0]
+        # A lower expected debit cannot license an unaffordable complete tail.
+        unaffordable = word((8, 7, 13), (None, U.P.CAP + 1, None))
+        expensive = word((40, 40, 40))
+        status, info = body.regenerate_checkpoint(first_use=offer(expensive, unaffordable))
+        assert status == 'skip' and info['reason'] == 'joint_tail_unfunded'
+        assert not info['joint_continuation']['publish_funded']
+        assert info['joint_continuation']['keep_funded']
+        assert int(info['joint_continuation']['gross_joint_value']) > 0
+        assert cm.raw(body, U)['receipt_seq'] == seed['receipt_seq']
+
+        # Negative joint value remains negative, even with an affordable path.
+        status, info = body.regenerate_checkpoint(first_use=offer(current, current))
+        assert status == 'skip'
+        assert info['joint_continuation']['gross_joint_value'] == str(-2 * cold_work - U.ARCHIVE)
+        assert cm.raw(body, U)['receipt_seq'] == seed['receipt_seq']
+
+        status, info = body.regenerate_checkpoint(first_use=offer(expensive, produced))
+        assert status == 'done'
+        child = cm.raw(body, U)
+        assert child['origin'] == f"regen:{child['front']}"
+        assert info['parent_product'] == cm.parent_product(seed)
+        assert child['receipt_seq'] != seed['receipt_seq']
+
+        contact()
+        blocked = word((12, 14, 18), (None, U.P.CAP + 1, None))
+        status, info = body.regenerate_checkpoint(first_use=offer(blocked, current))
+        assert status == 'done' and info['reason'] == 'joint_tail_requires_publication'
+        assert not info['joint_continuation']['keep_funded']
+        assert info['joint_continuation']['publish_funded']
+        assert not body.burn_journal.unreconciled_rows()
+    finally:
+        body.close()
         port.c.close()

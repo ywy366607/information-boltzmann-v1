@@ -1,0 +1,495 @@
+{
+  "body_reference": "8b6c7528b2b3312113304c949ebf3a576e615a07",
+  "reference_workflow": 49716954951,
+  "runtime_sha256": "11cb06987f0bc51ce16dfbfaf9617f90c9e53f95f99961d6161fcffd3109c394",
+  "original_manifest": "Inherited Phase 4 file world and readout schedule with original reinvestment extension",
+  "intervention": "One publication decision after the original use:3 recovery and paid quote; both arms use history policy",
+  "native_candidate": "Unsupported history preserves the existing already-recovered publication option",
+  "scope": "Logical fees, paired histories; no full-portfolio or physical-speed claim",
+  "tests": {
+    "candidate-tests": 10,
+    "inherited-tests": 18,
+    "crash-tests": 4
+  },
+  "cases": [
+    {
+      "case": "reverse-68-2048",
+      "original_default_cost": 97295,
+      "common_without_first_publication": 98456,
+      "candidate_cost": 97315,
+      "paid_units_saved": 1141,
+      "matched_prefix": "9076e674b4f0ba15a971ec16c7614100ba09b1569447daf3b6cf6cdae2eb7193",
+      "first_quote": {
+        "front": 6,
+        "work": 102,
+        "start": 0,
+        "origin": null,
+        "need": 37,
+        "planning_fee": 2,
+        "first_use_net": null,
+        "total_fee_if_produced": 18,
+        "paid_now": 2,
+        "first_use_evidence": {
+          "support": 0,
+          "completed_gaps": 0,
+          "elapsed": 0,
+          "rows": []
+        },
+        "reason": "no_completed_gap_support"
+      },
+      "readout_consumer": {
+        "seq": 65,
+        "fee": 410,
+        "parent": {
+          "digest": "3151ac8b83822e4df3a16ded3281312b9cc2716c7020a7f5abac60c101d3fb84",
+          "front": 6,
+          "origin": "use:3",
+          "prefix_work": 102,
+          "receipt_seq": 8
+        }
+      },
+      "counterfactual_consumers_from_same_published_front": [
+        {
+          "lease_seq": 34,
+          "fee": 204,
+          "reader": "body:11"
+        },
+        {
+          "lease_seq": 43,
+          "fee": 102,
+          "reader": "body:13"
+        },
+        {
+          "lease_seq": 47,
+          "fee": 275,
+          "reader": "body:16"
+        },
+        {
+          "lease_seq": 52,
+          "fee": 136,
+          "reader": "body:15"
+        },
+        {
+          "lease_seq": 57,
+          "fee": 309,
+          "reader": "body:18"
+        },
+        {
+          "lease_seq": 62,
+          "fee": 170,
+          "reader": "body:17"
+        },
+        {
+          "lease_seq": 71,
+          "fee": 343,
+          "reader": "body:20"
+        },
+        {
+          "lease_seq": 77,
+          "fee": 204,
+          "reader": "body:19"
+        },
+        {
+          "lease_seq": 86,
+          "fee": 377,
+          "reader": "body:22"
+        },
+        {
+          "lease_seq": 92,
+          "fee": 238,
+          "reader": "body:21"
+        }
+      ],
+      "fee_deltas": {
+        "archive": -16,
+        "cond-birth": 0,
+        "cond-compile": 0,
+        "cond-maint": 0,
+        "iface-plan": 0,
+        "post-build": 1023,
+        "post-proof": -70,
+        "post-scan": 0,
+        "regen": 0,
+        "rel-cert": 0,
+        "use": 204
+      },
+      "paired_outputs_equal": {
+        "contacts": true,
+        "losses": true,
+        "credits": true,
+        "duties": false,
+        "evidence": false
+      },
+      "nll": [
+        5.545786,
+        5.545786
+      ],
+      "duties": [
+        "11/11",
+        "11/11"
+      ],
+      "wait_grants": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "reverse-83-4096",
+      "original_default_cost": 173285,
+      "common_without_first_publication": 174464,
+      "candidate_cost": 173323,
+      "paid_units_saved": 1141,
+      "matched_prefix": "9076e674b4f0ba15a971ec16c7614100ba09b1569447daf3b6cf6cdae2eb7193",
+      "first_quote": {
+        "front": 6,
+        "work": 102,
+        "start": 0,
+        "origin": null,
+        "need": 37,
+        "planning_fee": 2,
+        "first_use_net": null,
+        "total_fee_if_produced": 18,
+        "paid_now": 2,
+        "first_use_evidence": {
+          "support": 0,
+          "completed_gaps": 0,
+          "elapsed": 0,
+          "rows": []
+        },
+        "reason": "no_completed_gap_support"
+      },
+      "readout_consumer": {
+        "seq": 65,
+        "fee": 410,
+        "parent": {
+          "digest": "3151ac8b83822e4df3a16ded3281312b9cc2716c7020a7f5abac60c101d3fb84",
+          "front": 6,
+          "origin": "use:3",
+          "prefix_work": 102,
+          "receipt_seq": 8
+        }
+      },
+      "counterfactual_consumers_from_same_published_front": [
+        {
+          "lease_seq": 34,
+          "fee": 204,
+          "reader": "body:11"
+        },
+        {
+          "lease_seq": 43,
+          "fee": 102,
+          "reader": "body:13"
+        },
+        {
+          "lease_seq": 47,
+          "fee": 275,
+          "reader": "body:16"
+        },
+        {
+          "lease_seq": 52,
+          "fee": 136,
+          "reader": "body:15"
+        },
+        {
+          "lease_seq": 57,
+          "fee": 309,
+          "reader": "body:18"
+        },
+        {
+          "lease_seq": 62,
+          "fee": 170,
+          "reader": "body:17"
+        },
+        {
+          "lease_seq": 71,
+          "fee": 343,
+          "reader": "body:20"
+        },
+        {
+          "lease_seq": 77,
+          "fee": 204,
+          "reader": "body:19"
+        },
+        {
+          "lease_seq": 86,
+          "fee": 377,
+          "reader": "body:22"
+        },
+        {
+          "lease_seq": 92,
+          "fee": 238,
+          "reader": "body:21"
+        }
+      ],
+      "fee_deltas": {
+        "archive": -16,
+        "cond-birth": 0,
+        "cond-compile": 0,
+        "cond-maint": 0,
+        "iface-plan": 0,
+        "post-build": 1023,
+        "post-proof": -70,
+        "post-scan": 0,
+        "regen": 0,
+        "rel-cert": 0,
+        "use": 204
+      },
+      "paired_outputs_equal": {
+        "contacts": true,
+        "losses": true,
+        "credits": true,
+        "duties": false,
+        "evidence": false
+      },
+      "nll": [
+        5.527892,
+        5.527892
+      ],
+      "duties": [
+        "14/14",
+        "14/14"
+      ],
+      "wait_grants": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "batch-forward-83-4096",
+      "original_default_cost": 176917,
+      "common_without_first_publication": 177801,
+      "candidate_cost": 176950,
+      "paid_units_saved": 851,
+      "matched_prefix": "515e5229a23d99d8ffc774ee72fed087da48515d536772fb55d2c475d5db49cf",
+      "first_quote": {
+        "front": 6,
+        "work": 102,
+        "start": 0,
+        "origin": null,
+        "need": 37,
+        "planning_fee": 2,
+        "first_use_net": null,
+        "total_fee_if_produced": 18,
+        "paid_now": 2,
+        "first_use_evidence": {
+          "support": 0,
+          "completed_gaps": 0,
+          "elapsed": 0,
+          "rows": []
+        },
+        "reason": "no_completed_gap_support"
+      },
+      "readout_consumer": {
+        "seq": 64,
+        "fee": 410,
+        "parent": {
+          "digest": "5a6f2ed33dc66ec85412b02e07087e8a6c00e7f8f531ca12513a09105e6cae18",
+          "front": 6,
+          "origin": "use:3",
+          "prefix_work": 102,
+          "receipt_seq": 8
+        }
+      },
+      "counterfactual_consumers_from_same_published_front": [
+        {
+          "lease_seq": 34,
+          "fee": 204,
+          "reader": "body:12"
+        },
+        {
+          "lease_seq": 43,
+          "fee": 241,
+          "reader": "body:14"
+        },
+        {
+          "lease_seq": 52,
+          "fee": 275,
+          "reader": "body:16"
+        },
+        {
+          "lease_seq": 61,
+          "fee": 309,
+          "reader": "body:18"
+        },
+        {
+          "lease_seq": 74,
+          "fee": 343,
+          "reader": "body:20"
+        },
+        {
+          "lease_seq": 87,
+          "fee": 377,
+          "reader": "body:22"
+        },
+        {
+          "lease_seq": 97,
+          "fee": 272,
+          "reader": "body:24"
+        }
+      ],
+      "fee_deltas": {
+        "archive": -16,
+        "cond-birth": 0,
+        "cond-compile": 0,
+        "cond-maint": 0,
+        "iface-plan": 0,
+        "post-build": 717,
+        "post-proof": -54,
+        "post-scan": 0,
+        "regen": 0,
+        "rel-cert": 0,
+        "use": 204
+      },
+      "paired_outputs_equal": {
+        "contacts": true,
+        "losses": true,
+        "credits": true,
+        "duties": false,
+        "evidence": true
+      },
+      "nll": [
+        5.467741,
+        5.467741
+      ],
+      "duties": [
+        "14/14",
+        "14/14"
+      ],
+      "wait_grants": [
+        0,
+        0
+      ]
+    },
+    {
+      "case": "sequential-83-4096",
+      "original_default_cost": 203205,
+      "common_without_first_publication": 203171,
+      "candidate_cost": 203242,
+      "paid_units_saved": -71,
+      "matched_prefix": "0a3e49e4a59ae7aff1fbfedd18cd20c8344807fa9f9b98dc93de60157d6dd81d",
+      "first_quote": {
+        "front": 6,
+        "work": 102,
+        "start": 0,
+        "origin": null,
+        "need": 37,
+        "planning_fee": 2,
+        "first_use_net": null,
+        "total_fee_if_produced": 18,
+        "paid_now": 2,
+        "first_use_evidence": {
+          "support": 0,
+          "completed_gaps": 0,
+          "elapsed": 0,
+          "rows": []
+        },
+        "reason": "no_completed_gap_support"
+      },
+      "readout_consumer": {
+        "seq": 72,
+        "fee": 410,
+        "parent": {
+          "digest": "1081bc80a3d600c722cdd32f96df694514f9765c417431864c4e5d69163a6f97",
+          "front": 6,
+          "origin": "use:3",
+          "prefix_work": 102,
+          "receipt_seq": 18
+        }
+      },
+      "counterfactual_consumers_from_same_published_front": [
+        {
+          "lease_seq": 56,
+          "fee": 408,
+          "reader": "body:15"
+        },
+        {
+          "lease_seq": 65,
+          "fee": 479,
+          "reader": "body:17"
+        },
+        {
+          "lease_seq": 78,
+          "fee": 547,
+          "reader": "body:19"
+        },
+        {
+          "lease_seq": 95,
+          "fee": 666,
+          "reader": "body:22"
+        },
+        {
+          "lease_seq": 105,
+          "fee": 734,
+          "reader": "body:24"
+        },
+        {
+          "lease_seq": 115,
+          "fee": 802,
+          "reader": "body:26"
+        },
+        {
+          "lease_seq": 125,
+          "fee": 870,
+          "reader": "body:28"
+        },
+        {
+          "lease_seq": 135,
+          "fee": 391,
+          "reader": "body:30"
+        },
+        {
+          "lease_seq": 145,
+          "fee": 1006,
+          "reader": "body:32"
+        },
+        {
+          "lease_seq": 155,
+          "fee": 1074,
+          "reader": "body:34"
+        },
+        {
+          "lease_seq": 165,
+          "fee": 1142,
+          "reader": "body:36"
+        },
+        {
+          "lease_seq": 175,
+          "fee": 1210,
+          "reader": "body:38"
+        }
+      ],
+      "fee_deltas": {
+        "archive": -16,
+        "cond-birth": 0,
+        "cond-compile": 0,
+        "cond-maint": 0,
+        "iface-plan": 0,
+        "post-build": -105,
+        "post-proof": -154,
+        "post-scan": 0,
+        "regen": 0,
+        "rel-cert": 0,
+        "use": 204
+      },
+      "paired_outputs_equal": {
+        "contacts": true,
+        "losses": true,
+        "credits": true,
+        "duties": false,
+        "evidence": false
+      },
+      "nll": [
+        5.468448,
+        5.468448
+      ],
+      "duties": [
+        "14/14",
+        "14/14"
+      ],
+      "wait_grants": [
+        0,
+        0
+      ]
+    }
+  ]
+}

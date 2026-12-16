@@ -3797,7 +3797,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             ).fetchone()[0])
             do_joint = False
             if can_4mask and already_joint == 0:
-                req_j = Step('check_joint', 0, Phase(2 * joint_fee, joint_fee), 0, lambda: None).pull(tail)
+                req_j = checkpoint.checkpoint_effect(
+                    'post-build', joint_fee, U, guard=2 * joint_fee
+                ).pull(tail)
                 do_joint = Stock(rights_now, int(self.state()[0]['wallet'])).covers(req_j)
 
             build_fee = joint_fee if do_joint else single_work
@@ -3865,10 +3867,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 s_11 = _run_mask((1, 1))
                 return s_10, s_01, s_11
 
+            priced_build = checkpoint.checkpoint_effect('post-build', build_quote, U, emit=_emit_build)
             ok_build, built_states, _, actual_build_fee = self.material.produce_metered_irreversible(
                 'post_build', 'post-build', use_arch_right, 0, rights_now,
-                int(self.state()[0]['wallet']), tail, build_quote, 1,
-                lambda k, f, d: self.charge(k, f, d), _emit_build,
+                int(self.state()[0]['wallet']), tail, priced_build.phase.debit, 1,
+                lambda k, f, d: self.charge(k, f, d), priced_build.emit,
                 detail=dict(reader=t, edit=v, start=n, route=label, joint=do_joint, applied=is_applied),
             )
             if not ok_build or built_states is None:
