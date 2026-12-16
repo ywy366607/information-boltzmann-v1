@@ -92,6 +92,9 @@ class Program:
     # Not a new resident artifact or semantic identity. This is the
     # already generated public reply geometry of this candidate word.
     geometry: tuple = field(default=(), compare=False, repr=False)
+    # None for future/legacy quotes: full tariff. A real current receipt
+    # may already have a known refund, but never a speculative grant.
+    receipt_debit: int | None = None
 
     def action(self):
         return (self.source, self.width, self.edit)
@@ -110,13 +113,16 @@ def contact_fees(P, dimension, requested, seen, *, shadow=True):
     return hold, debit
 
 
-def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *, word_sink=None):
+def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *, word_sink=None, receipt_debit=None):
     """Compute b(Lv) once per early request. Later actions depend only on public marks.
 
     Width 0 waits. The late slot completes a reachable goal if possible.
     A full slot is profitable even at the bottom of the signed loss box.
     Fees assume one serial ticket, a trace-bearing medium and no other writer.
     """
+    if receipt_debit is not None and not 0 <= receipt_debit <= P.EDIT:
+        raise ValueError('invalid receipt edit debit')
+    debit_edit=P.EDIT if receipt_debit is None else int(receipt_debit)
     total = sum(w for _, _, w in rows)
     def fees(requested, seen):
         return contact_fees(P, dimension, requested, seen)
@@ -161,7 +167,7 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
             if edit:
                 from ..v_gob.production import Step
                 from ..v_gob.requirements import Phase, Stock
-                edge = ['settle', F(1), -price*P.EDIT, floor+P.EDIT, P.EDIT, tree]
+                edge = ['settle', F(1), -price*P.EDIT, floor+debit_edit, debit_edit, tree]
                 step = Step('edit', 0, Phase(edge[3], edge[4]), 0, None)
                 word = ['edit', [edge]]
                 word_need = step.pull(Stock(0, need)).cash
@@ -170,7 +176,8 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
                 word, word_need, word_value = tree, need, base
             programs.append(Program(src, width, bool(edit), word_need,
                                     word_value, tuple(p*edit for p in coverage),
-                                    tuple(suffixes), raw_mask if edit else (0,)*len(rows), geometry))
+                                    tuple(suffixes), raw_mask if edit else (0,)*len(rows), geometry,
+                                    receipt_debit if edit else None))
             if word_sink is not None:
                 word_sink.append(word)
     return programs
@@ -2912,7 +2919,9 @@ def _solve_joint_renewal_exact(
 
         prop_s, dir_s, ed_s, c_rows_t, c_wide = cur_spec
         c_rows = list(c_rows_t)
-        c_menu = _menu_for(c_rows, c_wide, ed_s)
+        # The actual first receipt may have a known settlement refund.
+        # Later hypothetical clocks use their own full-tariff menu.
+        c_menu = tuple(menu) if h_rem==horizon else _menu_for(c_rows,c_wide,ed_s)
         min_n = min(p.need for p in c_menu)
         total_w = sum(r[2] for r in c_rows)
         w_frac = F(int(c_wide), 1000)
@@ -2997,7 +3006,7 @@ def _solve_joint_renewal_exact(
                             if p.need + w_res > room_f:
                                 continue
                             src_req, w_req, ed_req = p.action()
-                            ed_cash = P.EDIT * int(ed_req)
+                            ed_cash = (P.EDIT if p.receipt_debit is None else p.receipt_debit)*int(ed_req)
                             imm_val = p.value(cal_br) / price - F(f_rent)
                             fut_val = F(0)
                             by_k_br = {o[0]: o for o in st_br}
