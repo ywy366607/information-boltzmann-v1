@@ -1177,14 +1177,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             reserved = min(escrow, max(0, wallet-protected.cash))
             detail = dict(role=role, ticket=ticket, cut=cut, comparison_tail=protected.cash)
             def choose(meter):
-                menu = propose(meter, detail)
-                if not menu:
-                    detail['unsupported'] = True
-                    return fallback
-                stock = Stock(rights, wallet - reserved)
-                answer = solve_renewal_cut(NativeCut(menu, stock, tail), meter=meter)
-                detail.update(action=answer['action'], values={k: str(v) for k, v in answer['values'].items()})
-                return answer['action']
+                with self.material.projecting():
+                    menu = propose(meter, detail)
+                    if not menu:
+                        detail['unsupported'] = True
+                        return fallback
+                    stock = Stock(rights, wallet - reserved)
+                    answer = solve_renewal_cut(NativeCut(menu, stock, tail), meter=meter)
+                    detail.update(action=answer['action'], values={k: str(v) for k, v in answer['values'].items()})
+                    return answer['action']
             ok, result, _, _ = self.material.produce_metered_irreversible(
                 'native_renewal', 'post-proof', 0, 0, rights, wallet, protected, escrow,
                 WORK_UNITS_PER_CASH, self.charge, choose, detail=detail)
@@ -3215,28 +3216,29 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     completion_credit=final_slots-material_slots
 
             def _run_solver(meter):
-                offers=[]
-                if material_slots is not None:
-                    # At most one new method and one formed use; retirement
-                    # candidates are optional, not yet removed from Material.
-                    missing=max(0,len(cases)+2-completion_credit-material_slots)
-                    capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
-                plan=solve_renewal_cut(
-                    P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
-                    f['proposal'], f['direction'], editable, rows, wide,
-                    f.get('prior_model'), f.get('goals'), f['cut'],
-                    cases, active_method_org, active_surv_certs,
-                    prior_hist, settled_samples, explore_spent, censor_streaks, f['seed'],
-                    use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
-                    recent_grant_headroom=recent_headroom, meter=meter,
-                    pinned_case_keys=pinned_keys, native_public_menu=True,
-                    joint_method_choice=self.common_method_competition,
-                    material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
-                    material_completion_credit=completion_credit,
-                    offer_sink=offers,
-                )
-                return self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
-                                                    material_slots,completion_credit,menu=menu)
+                with self.material.projecting():
+                    offers=[]
+                    if material_slots is not None:
+                        # At most one new method and one formed use; retirement
+                        # candidates are optional, not yet removed from Material.
+                        missing=max(0,len(cases)+2-completion_credit-material_slots)
+                        capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
+                    plan=solve_renewal_cut(
+                        P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
+                        f['proposal'], f['direction'], editable, rows, wide,
+                        f.get('prior_model'), f.get('goals'), f['cut'],
+                        cases, active_method_org, active_surv_certs,
+                        prior_hist, settled_samples, explore_spent, censor_streaks, f['seed'],
+                        use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
+                        recent_grant_headroom=recent_headroom, meter=meter,
+                        pinned_case_keys=pinned_keys, native_public_menu=True,
+                        joint_method_choice=self.common_method_competition,
+                        material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
+                        material_completion_credit=completion_credit,
+                        offer_sink=offers,
+                    )
+                    return self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
+                                                        material_slots,completion_credit,menu=menu)
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
