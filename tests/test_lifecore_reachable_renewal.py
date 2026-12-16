@@ -545,3 +545,43 @@ def test_first_use_material_rent_is_paid_in_every_empirical_branch(scans,sizes,e
     assert solved['values']['publish']==-12-(F(scans)+F(1,2))*payload_rent(sizes[1])
     poor=NativeCut(menu,Stock(0,20),Stock(0,20))
     assert solve_renewal_cut(poor,meter=ComputeMeter(512))['values']==native_menu_oracle(poor)
+
+
+@pytest.mark.parametrize('cash', [20,31,42,80,200])
+def test_mandatory_terminal_contraction_keeps_full_support_and_mixed_branches(cash):
+    # A terminal word can have a nontrivial guard, a produced right and
+    # negative utility. Mixed nonterminal successors retain their decisions.
+    terminal=Action('terminal',(cost(5,guard=11,uses=1,makes=2),cost(6,uses=2)),utility=F(-2))
+    other=Action('alternative',(cost(2,uses=1),),utility=F(5))
+    recursive=Action('refine',(cost(2,uses=1),),replies=((1,(terminal,other)),))
+    actions=(Action('direct',(cost(12,uses=1),)),
+             Action('produce',(cost(3,makes=1),),replies=((F(1,3),(terminal,)),(F(2,3),(recursive,other)))))
+    for tools in (0,1,3):
+        cut=NativeCut(actions,Stock(tools,cash),Stock(0,20))
+        old,new=ComputeMeter(1000),ComputeMeter(1000)
+        expected=native_menu_oracle(cut)
+        assert solve_renewal_cut(cut,meter=old,contract_terminal=False)['values']==expected
+        assert solve_renewal_cut(cut,meter=new)['values']==expected
+        assert new.spent<=old.spent
+
+
+def test_first_use_quotients_only_equal_terminal_effects():
+    from scripts.witness.lifecore_kernel.unified_body import first_use_material_menu
+    # Twelve empirical origins, but only two identical terminal effects.
+    dist=tuple((F(1,12),(F(i%2),F(3)),1) for i in range(12))
+    menu=first_use_material_menu(dist,40,4,10,4096,4097)
+    assert all(len(a.replies)==2 for a in menu)
+    assert all(sum(m for m,_ in a.replies)==1 for a in menu)
+    cut=NativeCut(menu,Stock(0,200),Stock(0,20))
+    assert solve_renewal_cut(cut,meter=ComputeMeter(32))['values']==native_menu_oracle(cut)
+
+
+def test_regeneration_compaction_cannot_remove_unique_common_witness():
+    from scripts.witness.lifecore_kernel.unified_body import compact_stale_policy_parents
+    from scripts.witness.lifecore_kernel.unified_material import Organization
+    def make(k,clashes):
+        return Organization('continuation',k,'body',{},0,0,dict(rejected_clashes=clashes),'t',1)
+    material={'a':(make('a',[[0]]),1),'b':(make('b',[[1]]),2),'c':(make('c',[[0]]),3)}
+    kept,released=compact_stale_policy_parents(material,dict.fromkeys(material,'same-law'))
+    assert set(kept)=={'a','b'} and len(released)==1
+    assert released[0]['receipt']==3 and released[0]['parent_receipt']==1
