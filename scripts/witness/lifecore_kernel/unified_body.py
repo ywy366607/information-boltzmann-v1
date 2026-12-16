@@ -835,6 +835,15 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
+def net_edit_policy_gain(attributed_gain, edit_fee):
+    """The existing native edit exchange rate, expressed in certificate units.
+
+    The public tree stores reward net of debit; Step.pull still proves the
+    full physical debit and guard. Do not deduct it a second time in eval_tree.
+    """
+    return Fraction(attributed_gain) - Fraction(edit_fee, 256)
+
+
 def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, proof_lower, escrow=8):
     """Reserve the certified observation while purchasing an unresolved domain.
 
@@ -3413,35 +3422,21 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             compile_detail = dict(ticket=t, cut=cut, ev_ver=ev_ver)
 
-            def renew_cell(meter, s, pc, ed):
-                # Same bounded unique-origin empirical law as joint evidence.
-                # No support is not a refutation of the already certified skip.
-                utility, evidence, supports = Fraction(0), [], {}
-                for src, weight in zip(src_pair, (belief_b, BELIEF_SCALE - belief_b)):
-                    if not weight:
-                        continue
+            def bind_policy_cell(meter, s, pc, ed):
+                # The same settled-credit origin law used by observation
+                # selection, now also the actual certificate's value vector.
+                evidence, supports, means, origins = [], {}, {}, set()
+                for src in src_pair:
                     meter.spend(1, 'method_use')
                     rows = self._method_samples((s, pc, ed), src)
                     meter.spend(len(rows), 'method_bind')
                     dist, count = self._method_distribution(rows, (s, pc, ed), src)
                     evidence.extend(list(r) for r in rows)
+                    origins.update(r[2] for r in rows)
                     supports[src] = count
-                    if not count:
-                        compile_detail.setdefault('renewal', []).append(dict(
-                            cell=[s, pc, ed], evidence=evidence, support=supports,
-                            action='retain', values={}, unsupported=True))
-                        return True
-                    utility += Fraction(weight, BELIEF_SCALE) * sum(
-                        (mass * scores[1] for mass, scores, _ in dist), Fraction(0))
-                edit = Step('apply', 0, Phase(P.EDIT, P.EDIT), 0, None)
-                menu = (NativeAction('withdraw', (edit,), utility / Fraction('1/256')), NativeAction('retain'))
-                stock = Stock(0, max(0, wallet_now - 8))
-                result = solve_renewal_cut(NativeCut(menu, stock, Stock(0, tail.cash)), meter=meter)
-                compile_detail.setdefault('renewal', []).append(dict(
-                    cell=[s, pc, ed], evidence=evidence, support=supports, action=result['action'],
-                    values={k: str(v) for k, v in result['values'].items()}))
-                # No funded comparison is not new contrary evidence.
-                return result['action'] in ('retain', None)
+                    means[src] = sum((mass * scores[1] for mass, scores, _ in dist), Fraction(0))
+                detail = dict(cell=[s, pc, ed], evidence=evidence, support=supports)
+                return means, supports, len(origins), detail
 
             def _emit_compile(meter: ComputeMeter):
                 rows = self.c.execute(
@@ -3524,8 +3519,22 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             if (need_s0 and c0 == 0) or (need_s1 and c1 == 0) or n_ed < 2 or (c0 + c1 < 3):
                                 unknown_ids.add(cid)
                                 continue
-                            r_0 = Fraction(int(round(m0 * QUANT_SCALE)), QUANT_SCALE)
-                            r_1 = Fraction(int(round(m1 * QUANT_SCALE)), QUANT_SCALE)
+                            policy_detail = None
+                            if self.renewal:
+                                means, counts, n_ed, policy_detail = bind_policy_cell(meter, s, pc, ed)
+                                c0, c1 = (counts[src] for src in src_pair)
+                                if ((need_s0 and not c0) or (need_s1 and not c1)
+                                        or n_ed < 2 or c0 + c1 < 3):
+                                    unknown_ids.add(cid)
+                                    policy_detail.update(action='unknown', values={}, unsupported=True)
+                                    compile_detail.setdefault('renewal', []).append(policy_detail)
+                                    continue
+                                m0, m1 = (means[src] for src in src_pair)
+                                r_0 = net_edit_policy_gain(m0, P.EDIT)
+                                r_1 = net_edit_policy_gain(m1, P.EDIT)
+                            else:
+                                r_0 = Fraction(int(round(m0 * QUANT_SCALE)), QUANT_SCALE)
+                                r_1 = Fraction(int(round(m1 * QUANT_SCALE)), QUANT_SCALE)
                             ctx_tag = f'edit_pol:{s}:{pc}:{ed}'
                             extra_anchor = (c0 >= 1 and c1 >= 1)
                             # Source alphabet, belief, safe floor, edit fee,
@@ -3560,9 +3569,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                     )
                                 proof_products[proof_key] = (m_fn, cert)
                             credible = cert is not None and ((belief_b in (0, BELIEF_SCALE)) or (cert['lo'] < cert['hi']))
-                            if (credible and cert['action'] == 'skip'
-                                    and (not self.renewal or renew_cell(meter, s, pc, ed))):
-                                refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=m0, m1=m1)
+                            if policy_detail is not None:
+                                # One value law, one certificate. No second
+                                # independent withdraw/retain menu or wallet
+                                # snapshot for a mutually exclusive future cell.
+                                net = Fraction(belief_b, BELIEF_SCALE)*r_0 + Fraction(BELIEF_SCALE-belief_b, BELIEF_SCALE)*r_1
+                                policy_detail.update(action='retain' if credible and cert['action']=='skip' else 'withdraw',
+                                                     values={'withdraw': str(256*net), 'retain': '0'},
+                                                     net_certificate=True)
+                                compile_detail.setdefault('renewal', []).append(policy_detail)
+                            if credible and cert['action'] == 'skip':
+                                refuted_certs[cid] = dict(cert=cert, menu_fn=m_fn, cnt=c0 + c1, c0=c0, c1=c1, m0=float(m0), m1=float(m1))
                                 fresh_cells[cid] = (cert, m_fn, P.SAFE, str(ev_ver))
                             else:
                                 admitted_ids.add(cid)
