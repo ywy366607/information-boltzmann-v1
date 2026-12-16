@@ -3658,7 +3658,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','separate_evidence','separate_formation','separate_receipt','forecast','separate_slot','independent'):
+    for arm in ('structure','separate_evidence','separate_formation','separate_receipt','eager_optional','forecast','separate_slot','independent'):
         class Exam(Body):
             renewal=True
             common_material_admission=arm!='independent'
@@ -3667,6 +3667,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
             common_receipt_evidence=arm not in ('separate_evidence','independent')
             common_observation_formation=arm not in ('separate_formation','independent')
             common_receipt_choice=arm not in ('separate_receipt','independent')
+            common_receipt_optional_tail=arm!='eager_optional'
         b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
         try:
             b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
@@ -4371,6 +4372,103 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path):
             cost=final['cost'],observations=b.c.execute("SELECT COUNT(*) FROM evidence WHERE status='observed'").fetchone()[0],
             actions=[r['action'] for r in selected])))
         assert active_count==6
+    finally:
+        b.close()
+        port.c.close()
+
+
+@pytest.mark.parametrize('route,edit,birth',[('single',False,False),('joint',True,True)])
+def test_common_material_receipt_observation_joint_executes_whole_word(runtime,tmp_path,route,edit,birth):
+    """The selected route, real parameter gate and actual material effect are one word."""
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        def _matched_receipt_formation(self,t,cut,old_cell,applied,obs,new_cell,meter,*,with_route=False):
+            if not with_route:
+                return []
+            meter.spend(8,'controlled_eight_arm_support')
+            out=[]
+            for rt in ('single','joint'):
+                for e in (False,True):
+                    for b in (False,True):
+                        for k in (0,1):
+                            out.append((rt,len(out),e,b,'1' if edit else '-1',
+                                        0 if (rt,e,b)==(route,edit,birth) else 300))
+            return out
+        def _alt_choice(self,*args,**kwargs):
+            # No independent optional birth before the whole joint word
+            # becomes legal. The joint route bypasses this old gate.
+            return False
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        en,zh=tmp_path/'en.bin',tmp_path/'zh.bin'
+        en.write_bytes(b'A common conditional receipt and its generated successor. '*500)
+        zh.write_bytes(('共同生成及实际回执。'*500).encode())
+        for src,path in zip(SOURCES,(en,zh)):
+            port.register(src,path)
+        seen=None
+        for i in range(64):
+            b.grant(U.P.CAP)
+            t=b.issue(SOURCES[i%2],8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            for e in b.c.execute("SELECT * FROM evidence WHERE reader=? AND status='observed'",(t,)):
+                d=json.loads(e['detail'])
+                choice=d.get('receipt_choice')
+                if choice is None or not choice.get('conditional_birth'):
+                    continue
+                assert (choice['route'],choice['edit'],choice['birth'])==(route,edit,birth)
+                assert (e['joint_partner'] is not None)==(route=='joint')
+                credit=b.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]
+                assert credit==('edit' if edit else 'postgate')
+                assert bool(d['born_org'])==birth
+                assert (choice['material'] is not None)==birth
+                assert b.c.execute(
+                    "SELECT 1 FROM lease WHERE json_extract(detail,'$.receipt_observation_joint')=1 "
+                    "AND json_extract(detail,'$.ticket')=?",(t,)).fetchone()
+                seen=choice
+                break
+            if seen is not None:
+                break
+        assert seen is not None
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
+
+
+@pytest.mark.parametrize('capacity',[1,24])
+def test_common_material_optional_relation_cannot_preempt_signed_active_word(runtime,tmp_path,monkeypatch,capacity):
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        calls=[]
+        def _maybe_certify_relation(self,t,q,data,theta,cut,tail):
+            f=self.future()
+            assert f is not None and 'program' in f
+            signed=f['program']
+            assert tail.cash>=signed['need']+signed['work_reserve']
+            self.calls.append((tail.cash,signed['need']))
+            return super()._maybe_certify_relation(t,q,data,theta,cut,tail)
+    monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'text.bin'
+        path.write_bytes(b'A common funded successor survives optional publication. '*500)
+        port.register(SOURCES[0],path)
+        t=b.issue(SOURCES[0],8)
+        b.open_future(t,[[SOURCES[0],8,1]],reuse='renewal')
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        f=b.future()
+        assert f['program']['funded']
+        assert bool(b.calls)==(capacity==24)
+        if capacity==1:
+            assert b.c.execute("SELECT COUNT(*) FROM lease WHERE kind='rel-cert'").fetchone()[0]==0
+        assert len(b.material.rows('continuation'))<=capacity
+        reconcile_v6(b,U.P)
     finally:
         b.close()
         port.c.close()
