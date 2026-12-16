@@ -127,101 +127,116 @@ class Material:
             return False, None
         return True, step.emit()
 
-    def publish(self, o):
+    @staticmethod
+    def word(kind, retiring=(), products=()):
+        """Canonical finite material effect: absence or a versioned product.
+        Last write wins, so simultaneous same-key replacement is one effect.
+        All physical projections and the actual SQL emitter read this word.
+        """
+        effect = dict.fromkeys(retiring)
+        for o in products:
+            if o.kind != kind:
+                raise ValueError('mixed material kind in replacement')
+            effect[o.key] = o
+        return effect
+
+    @staticmethod
+    def successor(live, word):
+        return (set(live) - word.keys()) | {k for k,v in word.items() if v is not None}
+
+    def population(self, kind):
+        return {r[0] for r in self.c.execute(
+            'SELECT key FROM organization WHERE kind=?', (kind,))}
+
+    def apply_word(self, kind, word, capacity=None):
+        """Emit exactly the effect whose successor was admitted.
+        No side effect of a rejected or partially failed word survives.
+        A paid producer encloses this in its larger settlement cut.
+        """
         if not self.c.in_transaction:
             raise RuntimeError('publication must share settlement transaction')
-        s = o.content()
-        self.c.execute(
-            'INSERT INTO organization VALUES(?,?,?,?,?) '
-            'ON CONFLICT(kind,key) DO UPDATE SET last=excluded.last,body=excluded.body,digest=excluded.digest',
-            (o.kind, o.key, o.last, s, digest(s)),
-        )
+        if capacity is not None:
+            if capacity < 0:
+                raise ValueError('negative material capacity')
+            live = self.population(kind)
+            if len(self.successor(live,word)) > max(capacity,len(live)):
+                return False
+        # Validate/serialize the entire effect before any write.
+        writes = []
+        for key,o in word.items():
+            if o is None:
+                writes.append((key,None))
+            else:
+                if (o.kind,o.key)!=(kind,key):
+                    raise ValueError('material word identity mismatch')
+                s=o.content()
+                writes.append((key,(kind,key,o.last,s,digest(s))))
+        self.c.execute('SAVEPOINT material_word')
+        try:
+            for key,row in writes:
+                if row is None:
+                    self.c.execute('DELETE FROM organization WHERE kind=? AND key=?',(kind,key))
+                else:
+                    self.c.execute(
+                        'INSERT INTO organization VALUES(?,?,?,?,?) '
+                        'ON CONFLICT(kind,key) DO UPDATE SET last=excluded.last,body=excluded.body,digest=excluded.digest',row)
+        except BaseException:
+            self.c.execute('ROLLBACK TO material_word')
+            raise
+        finally:
+            self.c.execute('RELEASE material_word')
+        return True
+
+    def publish(self, o):
+        self.apply_word(o.kind,self.word(o.kind,products=(o,)))
 
     def release(self, kind, key):
-        if not self.c.in_transaction:
-            raise RuntimeError('release must share transaction')
-        self.c.execute('DELETE FROM organization WHERE kind=? AND key=?', (kind, key))
+        self.apply_word(kind,self.word(kind,retiring=(key,)))
 
     def trim(self, kind, slots):
-        for o in self.rows(kind)[slots:]:
-            self.release(kind, o.key)
+        self.apply_word(kind,self.word(kind,retiring=(o.key for o in self.rows(kind)[slots:])))
 
     def payload_bytes(self, kind):
         return sum(len(pack(o.payload).encode('utf-8')) for o in self.rows(kind))
 
-    def replacement_room(self, kind, managed, capacity):
-        """Available slots for a producer's whole replaceable population."""
+    @classmethod
+    def room_at_cut(cls, live, managed, capacity):
         if capacity < 0:
             raise ValueError('negative material capacity')
-        live = {r[0] for r in self.c.execute(
-            'SELECT key FROM organization WHERE kind=?', (kind,))}
-        return max(capacity, len(live)) - len(live - set(managed))
+        return max(capacity,len(live))-len(cls.successor(live,dict.fromkeys(managed)))
+
+    def replacement_room(self, kind, managed, capacity):
+        return self.room_at_cut(self.population(kind),managed,capacity)
 
     def successor_room(self, kind, managed, completing, capacity):
-        """Coexisting and terminal capacity for the same production.
-
-        A mandatory in-flight object is not a second durable product.
-        Its slot becomes available only at its actual completion, not
-        during the method's execution. Do not grandfather a temporary
-        obligation's overflow into permanent population growth.
-        """
-        live = {r[0] for r in self.c.execute(
-            'SELECT key FROM organization WHERE kind=?', (kind,))}
+        live = self.population(kind)
         managed, completing = set(managed), set(completing)
-        if capacity < 0 or managed & completing or not completing <= live:
+        if managed & completing or not completing <= live:
             raise ValueError('invalid material successor cut')
-        after = live - completing
-        current_room = max(capacity, len(live)) - len(live - managed)
-        final_room = max(capacity, len(after)) - len(after - managed)
-        return current_room, final_room
+        after=self.successor(live,dict.fromkeys(completing))
+        return (self.room_at_cut(live,managed,capacity),
+                self.room_at_cut(after,managed,capacity))
 
     def replacement_fits(self, kind, retiring, products, capacity):
-        """One physical slot contract for all optional producers.
-
-        The existing population may be over capacity after a historical
-        restore. Permit non-growing replacement, not arbitrary eviction of
-        a product with an unknown future value. Retiring keys must already
-        be selected by the producer's semantic replacement contract.
-        """
         if capacity < 0:
             raise ValueError('negative material capacity')
-        live = {r[0] for r in self.c.execute(
-            'SELECT key FROM organization WHERE kind=?', (kind,))}
-        outgoing = set(retiring)
-        incoming = {o.key for o in products}
-        if any(o.kind != kind for o in products):
-            raise ValueError('mixed material kind in replacement')
-        after = (live - outgoing) | incoming
-        return len(after) <= max(capacity, len(live))
+        live=self.population(kind)
+        return len(self.successor(live,self.word(kind,retiring,products)))<=max(capacity,len(live))
 
     def replace_group(self, kind, retiring, products, capacity):
-        """Atomic optional publication; rejected admission changes no material."""
-        if not self.c.in_transaction:
-            raise RuntimeError('replacement must share settlement transaction')
-        retiring, products = tuple(retiring), tuple(products)
-        if not self.replacement_fits(kind, retiring, products, capacity):
-            return False
-        for key in retiring:
-            self.release(kind, key)
-        for o in products:
-            self.publish(o)
-        return True
+        return self.apply_word(kind,self.word(kind,retiring,products),capacity)
 
     def replacement_payload_bytes(self, kind, retiring, products, meter=None):
-        """Exact physical payload before/after, using the same rent basis."""
-        live = {}
+        live={}
         for o in self.rows(kind):
             if meter is not None:
-                meter.spend(1, 'material_payload_bind')
-            live[o.key] = len(pack(o.payload).encode('utf-8'))
-        before = sum(live.values())
-        for key in retiring:
-            live.pop(key, None)
-        for o in products:
-            if o.kind != kind:
-                raise ValueError('mixed material kind in replacement')
-            live[o.key] = len(pack(o.payload).encode('utf-8'))
-        return before, sum(live.values())
+                meter.spend(1,'material_payload_bind')
+            live[o.key]=len(pack(o.payload).encode('utf-8'))
+        word=self.word(kind,retiring,products)
+        after=self.successor(live,word)
+        return sum(live.values()),sum(
+            len(pack(word[k].payload).encode('utf-8')) if k in word else live[k]
+            for k in after)
 
 
 def body_type(root):
