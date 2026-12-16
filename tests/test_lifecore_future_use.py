@@ -4748,3 +4748,76 @@ def test_common_material_optional_word_executes_actual_producers(runtime,tmp_pat
     finally:
         b.close()
         port.c.close()
+
+
+@pytest.mark.parametrize('winner',['skip:release|none','skip:publish|relation',
+                                   'apply:release|policy','apply:publish|policy:relation'])
+def test_common_material_complete_receipt_word_executes(runtime,tmp_path,winner):
+    """Controlled common outcome support, actual original production and edit."""
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        common_observation_formation=False
+        enabled=False
+        def _maybe_certify_relation(self,*args,**kwargs):
+            if self.enabled:
+                return super()._maybe_certify_relation(*args,**kwargs)
+        def _complete_receipt_quotes(self,t,cut):
+            return super()._complete_receipt_quotes(t,cut) if self.enabled else None
+        def _complete_receipt_support(self,t,cut,samples,quotes,meter):
+            meter.spend(32,'controlled_complete_word_support')
+            return [(name,i*2+k,dict(workload='same',loss='0',
+                         cost=0 if name==winner else 10000),quote)
+                    for i,(name,quote) in enumerate(
+                        (f'{e}:{b}|{o}',q) for e in ('skip','apply')
+                         for b in ('release','publish') for o,q in quotes.items())
+                    for k in range(2)]
+        def _matched_receipt_formation(self,*args,**kwargs):
+            return [] if self.enabled else super()._matched_receipt_formation(*args,**kwargs)
+        def _choose_optional_word(self,*args,**kwargs):
+            # Defer actual relation production until the complete cut.
+            return 'policy'
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'text.bin'
+        path.write_bytes(b'A complete receipt chooses one actual successor. '*500)
+        for src in SOURCES:
+            port.register(src,path)
+        witnessed=None
+        for i in range(64):
+            b.grant(U.P.CAP)
+            b.enabled=i>=6
+            t=b.issue(SOURCES[i%2],8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            for e in b.c.execute("SELECT detail FROM evidence WHERE reader=? AND status='observed'",(t,)):
+                d=json.loads(e[0])
+                choice=d.get('receipt_choice') or {}
+                if 'complete_optional' not in choice:
+                    continue
+                main,optional=winner.split('|')
+                edit,birth=main.split(':')
+                assert choice['action']==winner
+                assert b.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]==(
+                    'edit' if edit=='apply' else 'postgate')
+                assert bool(d['born_org'])==(birth=='publish')
+                actual={r[0] for r in b.c.execute(
+                    """SELECT kind FROM lease WHERE kind IN ('cond-compile','rel-cert')
+                       AND json_extract(detail,'$.ticket')=? AND fee>0""",(t,))}
+                assert actual==({'cond-compile'} if 'policy' in optional else set()) | (
+                    {'rel-cert'} if 'relation' in optional else set())
+                assert b.c.execute("""SELECT 1 FROM lease WHERE json_extract(detail,'$.ticket')=?
+                    AND json_extract(detail,'$.action')=? AND json_extract(detail,'$.complete_receipt_word') IS NOT NULL""",
+                    (t,winner)).fetchone()
+                assert not b.c.execute("""SELECT 1 FROM lease WHERE json_extract(detail,'$.ticket')=?
+                    AND json_extract(detail,'$.role')='optional_word'""",(t,)).fetchone()
+                witnessed=choice
+                break
+            if witnessed:
+                break
+        assert witnessed
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
