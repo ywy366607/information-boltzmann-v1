@@ -423,3 +423,34 @@ def test_shared_clash_binding_preserves_order_and_distinct_provenance():
     assert witnesses==[[1],[0],[2]]
     assert parents[(1,)]['digest']==parents[(0,)]['digest']==digest(a.content())
     assert parents[(2,)]['digest']==digest(b.content())
+
+
+def test_regeneration_equivalence_releases_only_redundant_stale_material():
+    from scripts.witness.lifecore_kernel.metered_material import (
+        certify_public_tree_metered, rebind_terminal_edit_certificate, terminal_edit_regeneration_key,
+    )
+    from scripts.witness.lifecore_kernel.unified_body import edit_policy_menu, compact_stale_policy_parents
+    from scripts.witness.lifecore_kernel.unified_material import Organization, digest
+    menu=lambda b: edit_policy_menu(('en','zh'),(F(-1,8),F(-1,4)),b,20,4)
+    a=certify_public_tree_metered(menu,('apply','skip'),500,20,'ev:1:1','a',ComputeMeter(100))
+    b=certify_public_tree_metered(menu,('apply','skip'),500,20,'ev:2:2','b',ComputeMeter(100))
+    b['covered_cells']=[[1,0,0]]
+    c=certify_public_tree_metered(menu,('apply','skip'),500,20,'ev:3:3','c',ComputeMeter(100),extra_anchor=False)
+    invalid=dict(b,menu_sig='invalid')
+    assert terminal_edit_regeneration_key(a)==terminal_edit_regeneration_key(b)
+    assert terminal_edit_regeneration_key(a)!=terminal_edit_regeneration_key(c)
+    assert terminal_edit_regeneration_key(invalid) is None
+    def org(k,cert):
+        return Organization('continuation',k,'body',{},0,20,dict(cert=cert),'t',1)
+    material={k:(org(k,cert),i) for i,(k,cert) in enumerate(zip('abcd',(a,b,c,invalid)),1)}
+    keys={k:terminal_edit_regeneration_key(o.payload['cert']) for k,(o,_) in material.items()}
+    kept,released=compact_stale_policy_parents(material,keys)
+    assert set(kept)=={'a','c','d'}
+    assert released==[dict(released=digest(material['b'][0].content()),receipt=2,
+                           regenerable_from=digest(material['a'][0].content()),parent_receipt=1)]
+    for pt in [0,250,500,750,1000]:
+        for anchor in [False,True]:
+            x,y=ComputeMeter(100),ComputeMeter(100)
+            ra=rebind_terminal_edit_certificate(a,menu,pt,20,'ev:4:4','receiver',x,extra_anchor=anchor)
+            rb=rebind_terminal_edit_certificate(b,menu,pt,20,'ev:4:4','receiver',y,extra_anchor=anchor)
+            assert ra==rb and x.spent==y.spent
