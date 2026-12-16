@@ -3651,13 +3651,14 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','separate_evidence','forecast','separate_slot','independent'):
+    for arm in ('structure','separate_evidence','separate_formation','forecast','separate_slot','independent'):
         class Exam(Body):
             renewal=True
             common_material_admission=arm!='independent'
             rent_aware_formation=arm=='forecast'
             completion_slot_contraction=arm!='separate_slot'
             common_receipt_evidence=arm not in ('separate_evidence','independent')
+            common_observation_formation=arm not in ('separate_formation','independent')
         b,port=Exam(tmp_path/(arm+'_body')),Port(tmp_path/(arm+'_port'))
         try:
             b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
@@ -3721,6 +3722,10 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                 regeneration_releases=len(releases),
                 paid_use_observations=b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use' AND status='observed'").fetchone()[0],
                 shared_edit_origins=b.c.execute("SELECT COUNT(DISTINCT edit) FROM evidence WHERE route='paid_use' AND status='observed'").fetchone()[0],
+                matched_joint_menus=sum(bool(d.get('joint_formation')) for _,d in leases if not d.get('aborted')),
+                joint_birth_choices=sum('joint_formation' in json.loads(r[0]) for r in b.c.execute(
+                    "SELECT detail FROM evidence WHERE status='observed'")),
+                serial_span_bindings=sum(bool(d.get('projection',{}).get('intervention')) for _,d in leases if not d.get('aborted')),
                 resident_roles=sorted(o.payload.get('role','') for o in b.material.rows('continuation')))))
         finally:
             b.close()
@@ -3848,16 +3853,32 @@ def test_common_receipt_paid_word_projects_exact_ordinary_observations(runtime,t
         o=b._use_case(f,SOURCES[0],16,list(zip(readers,sizes)))
         fee=replay_fee(o.payload,ub.WORK_UNITS_PER_CASH)
         def replay(obj):
+            detail={}
             b.c.execute('BEGIN IMMEDIATE')
             ok,curve,_,paid=b.material.produce_metered_irreversible(
                 'verify_use','future-use',0,0,0,int(b.state()[0]['wallet']),Stock(0,P.SAFE),
                 fee,ub.WORK_UNITS_PER_CASH,b.charge,
-                lambda m:b._use_replay(obj,m,publish_observations=True),detail=dict(origin=origin))
+                lambda m:b._use_replay(obj,m,publish_observations=True,projection_detail=detail),
+                detail=dict(origin=origin,projection=detail))
             assert ok and paid==fee
             b.c.commit()
             b.material.mark_committed_burns()
-            return curve
-        curve=replay(o)
+            return curve,detail
+        curve,detail=replay(o)
+        assert detail['intervention']['edit']==v
+        assert detail['intervention']['applied']==int(applied)
+        assert detail['intervention']['span']==16
+        assert detail['intervention']['readers']==readers
+        assert detail['intervention']['first_byte_published']==[readers[1]]
+        assert not detail['intervention']['paired']
+        assert len(curve)==16
+        assert len(prefix_scores(curve))==2
+        # The ordinary mask candidate and the whole-span receipt share
+        # the actual intervention identity, not interchangeable scores.
+        candidates=b._candidate_edits(v)
+        bound=next(e for e in candidates[0 if applied else 1] if e[0]==v)
+        assert bound[4:]==(f['direction'],int(applied))
+        assert np.array_equal(bound[1],(candidate-before) if applied else (before-candidate))
         observed=b.c.execute("SELECT * FROM evidence WHERE route='paid_use' ORDER BY cut").fetchall()
         # The first packet's first byte has not yet seen any intervened
         # state transition; it is not a zero-valued observation of the edit.
@@ -3878,14 +3899,20 @@ def test_common_receipt_paid_word_projects_exact_ordinary_observations(runtime,t
             assert abs(r['gain']-curve[8*i])<3e-10
             assert r['edit']==v and r['edit_applied']==int(applied)
             assert r['joint_partner'] is None and r['gain']==r['shapley_gain']
-        assert len(b._method_samples((SOURCES[0],ub.prev_class(json.loads(b.c.execute(
-            'SELECT request FROM ticket WHERE id=?',(origin,)).fetchone()[0])['prev']),f['direction']),SOURCES[0]))==1
+        cell=(SOURCES[0],ub.prev_class(json.loads(b.c.execute(
+            'SELECT request FROM ticket WHERE id=?',(origin,)).fetchone()[0])['prev']),f['direction'])
+        assert len(b._method_samples(cell,SOURCES[0]))==1
+        assert b._method_samples(cell,SOURCES[0],cut=v)==[]
+        assert len(b._method_samples(cell,SOURCES[0],cut=v+1))==1
+        assert b._settled_edit_samples(cell,SOURCES[0],paired=True,cut=v+1)==[]
         # Replay is a new real cost, not a new independent experience.
-        replay(o)
+        _,again=replay(o)
+        assert again['intervention']['first_byte_published']==[]
         assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==1
         # Mismatched origin/schedule cannot grant another observation.
         bad=Organization(o.kind,o.key,o.model,o.domain,o.rights,o.cash,o.payload,'no-such-credit',o.last)
-        replay(bad)
+        _,rejected=replay(bad)
+        assert rejected=={}
         assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==1
         reconcile_v6(b,P)
     finally:
@@ -3925,3 +3952,38 @@ def test_common_material_signed_successor_fault_cannot_edit(runtime,tmp_path,cor
     finally:
         b.close()
         port.c.close()
+
+
+def test_common_material_joint_observation_formation_paid_cut(runtime,tmp_path):
+    """Real paid cut, controlled joint forecast. No claim of natural support."""
+    from scripts.witness.v_gob.production import Step
+    from scripts.witness.v_gob.requirements import Phase
+    Body,_,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        def _matched_observation_formation(self,ticket,cut,cell,applied,obs,meter):
+            meter.spend(3,'controlled_joint_support')
+            return [(1,-0.1,0.5,1),(2,-0.2,-0.5,1)]
+    b=Exam(tmp_path/'body')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        b.c.execute('BEGIN IMMEDIATE')
+        before=int(b.state()[0]['wallet'])
+        routes=(('single',Step('single',0,Phase(2,2),0,None),0),
+                ('joint',Step('joint',0,Phase(5,5),0,None),1))
+        formation=dict(applied=1,obs=1,proof=40)
+        result=b._choose_observation_route('controlled',0,Stock(0,U.P.SAFE),
+                   ('contract','init','d0_pos','history'),routes,'single',formation=formation)
+        assert result=='joint'
+        assert formation['selected']=='publish' and formation['route']=='joint'
+        d=json.loads(b.c.execute(
+            "SELECT detail FROM lease WHERE json_extract(detail,'$.step')='native_renewal' ORDER BY seq DESC LIMIT 1"
+            ).fetchone()[0])
+        assert d['joint_formation'] and d['matched_origins']==[1,2] and not d['aborted']
+        assert d['action']=='joint:publish'
+        assert int(b.state()[0]['wallet'])<before
+        b.c.commit()
+        b.material.mark_committed_burns()
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
