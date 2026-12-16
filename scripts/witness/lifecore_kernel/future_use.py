@@ -1718,12 +1718,19 @@ def observation_formation_words(routes, samples, *, edit_fee, birth_fee, proof_f
                 gain=sum((g for g,_ in marks),F(0))/n
                 hit_count=sum(hit for _,hit in marks)
                 use_fee=maintenance_fee if publish else proof_fee
-                later=tuple((F(count,n),(NativeAction('visit',(pay('next-observation',fee),)),))
-                            for count,fee in ((hit_count,use_fee),(n-hit_count,0)) if count)
+                # Contract deterministic terminal tails into the same
+                # word; keep uncertainty only where the public use can differ.
+                if hit_count in (0,n):
+                    tail_steps=(pay('next-observation',use_fee),) if hit_count else ()
+                    later=()
+                else:
+                    tail_steps=()
+                    later=tuple((F(count,n),(NativeAction('visit',(pay('next-observation',fee),)),))
+                                for count,fee in ((hit_count,use_fee),(n-hit_count,0)) if count)
                 # The future edit observes the historical sign mark, not
                 # the later use. Both choices share the same supported tail.
-                choices=(NativeAction('skip',replies=later),
-                         NativeAction('apply',(pay('edit',edit_fee),),gain/price,later))
+                choices=(NativeAction('skip',tail_steps,replies=later),
+                         NativeAction('apply',(pay('edit',edit_fee),)+tail_steps,gain/price,later))
                 replies.append((F(n,total),choices))
             steps=(step,pay('birth_alt_state',birth_fee,birth_right)) if publish else (step,)
             out.append(NativeAction(route+(':publish' if publish else ':release'),steps,
