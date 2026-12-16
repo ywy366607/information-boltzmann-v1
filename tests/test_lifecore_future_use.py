@@ -3839,8 +3839,11 @@ def test_common_receipt_paid_word_projects_exact_ordinary_observations(runtime,t
             return curve
         curve=replay(o)
         observed=b.c.execute("SELECT * FROM evidence WHERE route='paid_use' ORDER BY cut").fetchall()
-        assert len(observed)==2 and {r['reader'] for r in observed}==set(readers)
-        for i,r in enumerate(observed):
+        # The first packet's first byte has not yet seen any intervened
+        # state transition; it is not a zero-valued observation of the edit.
+        assert len(observed)==1 and observed[0]['reader']==readers[1]
+        for r in observed:
+            i=readers.index(r['reader'])
             cut=int(r['cut'])
             history=[row_data(x) for x in b.c.execute(ROWS+'ticket.settled_version<=? ORDER BY ticket.rowid',(cut,))]
             theta=[np.array(json.loads(x['frozen']['theta'])) if T.issued(x)<v
@@ -3859,11 +3862,11 @@ def test_common_receipt_paid_word_projects_exact_ordinary_observations(runtime,t
             'SELECT request FROM ticket WHERE id=?',(origin,)).fetchone()[0])['prev']),f['direction']),SOURCES[0]))==1
         # Replay is a new real cost, not a new independent experience.
         replay(o)
-        assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==2
+        assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==1
         # Mismatched origin/schedule cannot grant another observation.
         bad=Organization(o.kind,o.key,o.model,o.domain,o.rights,o.cash,o.payload,'no-such-credit',o.last)
         replay(bad)
-        assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==2
+        assert b.c.execute("SELECT COUNT(*) FROM evidence WHERE route='paid_use'").fetchone()[0]==1
         reconcile_v6(b,P)
     finally:
         b.close()
