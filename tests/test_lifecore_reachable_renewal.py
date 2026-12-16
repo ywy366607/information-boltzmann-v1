@@ -147,7 +147,7 @@ def test_resident_refinement_reserves_real_fallback(paired, fee, available, expe
     reuse = cost(fee, uses=1, makes=1)
     proof = cost(40)
     stock = Stock(1, available)
-    protected = resident_refinement_tail(stock, tail, proof, reuse, paired_possible=paired)
+    protected = resident_refinement_tail(stock, tail, proof, reuse, paired_possible=paired, proof_lower=40)
     if expected is None:
         assert protected is None
     else:
@@ -155,7 +155,7 @@ def test_resident_refinement_reserves_real_fallback(paired, fee, available, expe
         assert stock.covers(proof.pull(protected))
         assert Stock(1, available-40-8).covers(reuse.pull(tail))
         assert resident_refinement_tail(Stock(0, available), tail, proof, reuse,
-                                        paired_possible=paired) is None
+                                        paired_possible=paired, proof_lower=40) is None
 
 
 def test_bound_resident_and_single_and_joint_compete_with_actual_resources():
@@ -169,3 +169,15 @@ def test_bound_resident_and_single_and_joint_compete_with_actual_resources():
         result = solve_renewal_cut(cut, meter=ComputeMeter(512))
         assert result['values'] == native_menu_oracle(cut)
         assert result['action'] == winner
+
+
+def test_resident_dominance_does_not_confuse_escrow_with_physical_lower_bound():
+    from scripts.witness.lifecore_kernel.unified_body import resident_refinement_tail
+    proof, reuse, tail = cost(80), cost(60, uses=1, makes=1), Stock(0, 10)
+    assert resident_refinement_tail(Stock(1, 200), tail, proof, reuse,
+                                    paired_possible=False, proof_lower=40) == Stock(1, 78)
+    assert resident_refinement_tail(Stock(1, 200), tail, proof, reuse,
+                                    paired_possible=False, proof_lower=60) is None
+    with pytest.raises(ValueError):
+        resident_refinement_tail(Stock(1, 200), tail, proof, reuse,
+                                 paired_possible=False, proof_lower=81)
