@@ -2185,6 +2185,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 return None
             work=1+6*len(data)
             fee=(work+WORK_UNITS_PER_CASH-1)//WORK_UNITS_PER_CASH
+            if not Stock(self.active_rights(int(q['version'])),int(self.state()[0]['wallet'])).covers(
+                    Step('joint_packet_projection',0,Phase(fee,fee),0,None).pull(tail)):
+                return None
             detail=dict(reader=t,edit=v,partner=vp,cut=int(q['version']),
                         source=q['source'],offset=int(q['offset']),span=len(data),
                         projection='joint_packet_prefix',paired=True)
@@ -5039,8 +5042,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     d1=jf['d1'], d2=jf['d2'], d12=jf['d12'],
                     gamma=jf['gamma'], g_hat1=jf['g_hat1'], g_hat2=jf['g_hat2'],
                 )
+                span_tail=tail
+                if formation_cut is not None and formation_cut.get('selected')=='publish':
+                    span_tail=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
+                                   RIGHT_PREFIX_STATE,None).pull(tail)
                 span_projection=self._paid_joint_packet_projection(
-                    t,q,data,theta_frozen,(s_10,s_01,s_11),active,joint_exposed_partner,tail)
+                    t,q,data,theta_frozen,(s_10,s_01,s_11),active,joint_exposed_partner,span_tail)
                 if span_projection is not None:
                     first=span_projection['prefixes'][0]
                     if any(not math.isclose(first[k],jf[k],rel_tol=1e-8,abs_tol=3e-10)
