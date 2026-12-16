@@ -248,6 +248,31 @@ def certify_public_tree_metered(
     )
 
 
+def terminal_edit_proof_key(menu):
+    """Exact value/guard/debit identity of a public terminal edit menu.
+
+    This key proposes an old proof, never confers a right. The actual
+    rebinder still validates all endpoints, probabilities and the floor.
+    """
+    return pack(_canonical_menu_signature(menu, ('apply', 'skip'), '')[1])
+
+
+def terminal_edit_parent(candidates, b, *, extra_anchor):
+    """Select a compatible paid endpoint witness without a failed rebind."""
+    points = {int(b)}
+    if extra_anchor and 0 < b < BELIEF_SCALE:
+        a = dyadic_anchor(b)
+        if a != b and 0 < a < BELIEF_SCALE:
+            points.add(a)
+    for candidate in candidates:
+        cert = candidate[0].payload.get('cert', {})
+        anchors = {int(a['b']) for a in cert.get('anchors', ())}
+        if (cert.get('action') == 'skip' and points <= anchors
+                and all(cert['lo'] <= pt <= cert['hi'] for pt in points)):
+            return candidate
+    return None
+
+
 def rebind_terminal_edit_certificate(old, menu_fn, b, safe_floor, evidence_version,
                                      context_tag, meter, *, extra_anchor):
     """Exact reuse of an already paid singleton edit-cell endpoint proof.
@@ -296,10 +321,14 @@ def rebind_terminal_edit_certificate(old, menu_fn, b, safe_floor, evidence_versi
         trees[pt], vector = tree, vec
     sig = digest(pack(dict(ev=str(evidence_version), menu=vector)))
     tree = trees[int(b)]
-    return dict(old, context_tag=str(context_tag), evidence_version=str(evidence_version),
-                menu_sig=sig, value_vector=vector, tree=tree,
-                lo=min(points), hi=max(points), value=str(eval_tree(tree)),
-                anchors=[dict(b=pt, value=anchors[pt]) for pt in sorted(points)])
+    # The endpoint proof transfers the law, not the donor's cell scope.
+    # A receiver may belong to a different context or a smaller guard.
+    out = dict(old, context_tag=str(context_tag), evidence_version=str(evidence_version),
+               menu_sig=sig, value_vector=vector, tree=tree,
+               lo=min(points), hi=max(points), value=str(eval_tree(tree)),
+               anchors=[dict(b=pt, value=anchors[pt]) for pt in sorted(points)])
+    out.pop('covered_cells', None)
+    return out
 
 
 def merge_value_safe_region(cert_new: dict, cert_old: dict) -> tuple[dict, bool]:
