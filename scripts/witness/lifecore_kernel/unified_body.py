@@ -1198,22 +1198,30 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
         def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0,
-                        candidate_factory=None, resident_suffix=None):
+                        candidate_factory=None, resident_suffix=None, retirement_box=None):
             if not self.renewal:
                 return True
-            priced = self.common_material_admission and self.rent_aware_formation and candidate_factory is not None and resident is None
+            capacity_enabled=self.common_material_admission and candidate_factory is not None and resident is None
+            priced = capacity_enabled and self.rent_aware_formation
             prior = None
+            missing=0
+            edges=[]
+            if capacity_enabled:
+                key=f'alt:{v}:{applied}'
+                missing=max(0,1-self.material.replacement_room('continuation',(key,),PHYS_MAX_CONTINUATIONS))
             if priced:
-                key = f'alt:{v}:{applied}'
                 prior = next(iter(self.material.rows('continuation',key=key)),None)
-                if self.material.replacement_room('continuation',(key,),PHYS_MAX_CONTINUATIONS) < 1:
-                    return False
                 # Do not replace an existing product by assuming a cold
                 # baseline when its own admissible route is unresolved.
                 if prior is not None and resident_suffix is None:
                     return False
             def propose(meter, detail):
                 detail.update(edit=v, applied=applied, observation=obs)
+                if missing:
+                    edges.extend(self._regenerable_capacity((key,),meter,missing))
+                    detail['capacity_candidates']=list(edges)
+                    if len(edges)<missing:
+                        return (NativeAction('capacity_denied'),)
                 if resident is not None:
                     detail['product'] = digest(resident.content())
                 # Same suffix on either route. The alternate saves at least the
@@ -1278,7 +1286,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     meter.spend(1,'material_candidate_bind')
                     candidate = candidate_factory()
                     before, after = self.material.replacement_payload_bytes(
-                        'continuation',(),(candidate,),meter=meter)
+                        'continuation',tuple(e['key'] for e in edges),(candidate,),meter=meter)
                     old_fee = proof if prior is None else ALT_MAINT_FEE+resident_suffix
                     detail.update(material_rent=dict(before_bytes=before,after_bytes=after,
                                   samples=[list(x) for x in samples],old_fee=old_fee,
@@ -1297,7 +1305,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # indefinitely beyond the historical initial exploration.
             fallback = ('keep' if prior is not None else 'release' if obs >= 3 else 'publish') if priced else 'publish'
             action = self._renew('alt_state', t, cut, tail, propose, fallback=fallback)
-            return action in ('reuse', 'publish')
+            if action in ('reuse','publish') and len(edges)>=missing:
+                if retirement_box is not None:
+                    retirement_box.extend(edges)
+                return not edges or retirement_box is not None
+            return False
 
         def _policy_gain(self, ticket, gain, shapley_gain):
             return shapley_gain
@@ -2474,6 +2486,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             active_surv_certs = dict(f.get('surv_certs', {}))
 
             material_slots = None
+            capacity_edges=[]
             if self.renewal and self.common_material_admission:
                 managed = [o.key for o in cases]
                 if active_method_org is not None:
@@ -2482,6 +2495,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     'continuation', managed, PHYS_MAX_CONTINUATIONS)
 
             def _run_solver(meter):
+                if material_slots is not None:
+                    # At most one new method and one formed use; retirement
+                    # candidates are optional, not yet removed from Material.
+                    missing=max(0,len(cases)+2-material_slots)
+                    capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
                 return solve_renewal_cut(
                     P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
                     f['proposal'], f['direction'], editable, rows, wide,
@@ -2491,7 +2509,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     use_method=use_method, revoke_after_use=revoke_after_use, allow_fold=allow_fold,
                     recent_grant_headroom=recent_headroom, meter=meter,
                     pinned_case_keys=pinned_keys, native_public_menu=True,
-                    material_slot_limit=material_slots,
+                    material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
                 )
 
             ok_plan, plan, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
@@ -2568,6 +2586,18 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self._sign_program(f, best, origin='P0', refine=dict(status='p1_rejected_after_fee', fee=int(plan_cost)))
                 return
 
+            # Commit only the capacity contraction actually needed by the
+            # selected plan, not every proposed equivalent material.
+            if material_slots is not None:
+                method=plan['method']
+                method_slot=int(method['keep_org'] is not None or bool(method['birth'] and method['new_payload'] is not None))
+                needed=len(plan['kept_orgs'])+method_slot+int(plan['form_choice']!='skip')
+                use_edges=capacity_edges[:max(0,needed-material_slots)]
+                if needed>material_slots+len(use_edges):
+                    raise ValueError('active plan exceeded paid material slots')
+                for edge in use_edges:
+                    self.material.release('continuation',edge['key'])
+                f['capacity_regeneration_releases']=use_edges
             # Retire only the existing solver's selected products before
             # settling the new population, in the same transaction.
             kept_orgs = list(plan['kept_orgs'])
@@ -3360,6 +3390,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     )
                     consumes_rel = rel_art['consumes']
 
+                iface_detail=dict(source=source,belief=b_iface,rule=has_rule)
                 def _emit_iface(meter: ComputeMeter):
                     cert = certify_public_tree_metered(
                         iface_menu, act_order, b_iface, P.SAFE, ev_ver, f'iface:{int(has_rule)}',
@@ -3390,7 +3421,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         )
                         # The paid current read decision remains usable even
                         # if the optional durable copy cannot be admitted.
-                        self._replace_optional(retiring, (org,))
+                        self._replace_optional(retiring, (org,),meter=meter,detail=iface_detail)
                     return int(cert['action'].split(':')[1])
 
                 ok, chosen_blk, _meter, _fee = self.material.produce_metered_irreversible(
@@ -3398,7 +3429,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     self.active_rights(int(self.state()[0]['version'])),
                     wallet_now, Stock(0, max(tail_cash, P.SAFE+reserve(1))), 4, WORK_UNITS_PER_CASH,
                     lambda k, f, d: self.charge(k, f, d), _emit_iface,
-                    detail=dict(source=source, belief=b_iface, rule=has_rule),
+                    detail=iface_detail,
                 )
                 if owns_txn:
                     self.c.commit()
@@ -3715,6 +3746,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 return
             wallet_now = int(self.state()[0]['wallet'])
 
+            rel_detail=dict(ticket=t,cut=cut)
             def _emit_rel(meter: ComputeMeter):
                 rules, b1_rules, cert_info = certify_gate_relation_v6(
                     q['source'], q['prev'], data, theta_frozen, P, meter=meter,
@@ -3726,14 +3758,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     dict(role='relation_rule', makes=RIGHT_REL_RULE, rules=rules, b1_rules=b1_rules, certificate=cert_info),
                     t, cut,
                 )
-                return rules if self._replace_optional((), (org,)) else None
+                return rules if self._replace_optional((), (org,),meter=meter,detail=rel_detail) else None
 
             self.material.produce_metered_irreversible(
                 'certify_relation', 'rel-cert', 0, RIGHT_REL_RULE,
                 self.active_rights(cut), wallet_now, tail,
                 MAX_STEP_ESCROW, WORK_UNITS_PER_CASH,
                 lambda k, f, d: self.charge(k, f, d), _emit_rel,
-                detail=dict(ticket=t, cut=cut),
+                detail=rel_detail,
             )
 
         def _update_edit_policies_metered(self, t: str, cut: int, belief_b: int, tail: Stock):
@@ -4697,6 +4729,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             born_org = False
             candidate_box = []
+            retirement_box=[]
             def make_candidate():
                 if candidate_box:
                     return candidate_box[0]
@@ -4725,17 +4758,22 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     and (obs_index < 3 or (self.renewal and self.common_material_admission))
                     and self._verification_can_continue(is_applied, obs_index)
                     and self._alt_choice(t, cut, tail, proof, v, is_applied, obs_index,
-                                         candidate_factory=make_candidate, resident_suffix=resident_suffix)):
+                                         candidate_factory=make_candidate, resident_suffix=resident_suffix,
+                                         retirement_box=retirement_box)):
+                birth_detail=dict(reader=t,edit=v,front=cut,applied=is_applied)
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
-                    return self._replace_optional((), (make_candidate(),))
+                    ok=self._replace_optional(tuple(e['key'] for e in retirement_box),(make_candidate(),))
+                    if ok and retirement_box:
+                        birth_detail['capacity_regeneration_releases']=list(retirement_box)
+                    return ok
 
                 ok_birth, birth_result, _, _ = self.material.produce_metered_irreversible(
                     'birth_alt_state', 'cond-birth', 0, RIGHT_PREFIX_STATE,
                     self.active_rights(cut), int(self.state()[0]['wallet']), tail,
                     ALT_BIRTH_FEE, 1,
                     lambda k, f, d: self.charge(k, f, d), _emit_alt_birth,
-                    detail=dict(reader=t, edit=v, front=cut, applied=is_applied),
+                    detail=birth_detail,
                 )
                 born_org = bool(ok_birth and birth_result)
 
