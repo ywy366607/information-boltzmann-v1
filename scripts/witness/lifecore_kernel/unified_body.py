@@ -850,6 +850,34 @@ def condition_interface_belief_v6(
 # Single Canonical Runtime Factory: `UnifiedLifecoreBody` + `ActionCompatibleAdaptivePort`
 # ---------------------------------------------------------------------------
 
+def bind_shared_policy_clashes(organizations):
+    """One already-read carrier per distinct common counterexample witness.
+
+    These witnesses are proposals for discover, never current edit rights.
+    Preserve the historical first-occurrence order, but do not manufacture
+    multiple production parents from repeated copies of one witness.
+    """
+    witnesses, parents = {}, {}
+    for o in organizations:
+        ref = dict(role='edit_policy', key=o.key, digest=digest(o.content()))
+        for clash in o.payload.get('rejected_clashes', ()):
+            key = tuple(clash)
+            if key not in witnesses:
+                witnesses[key] = list(clash)
+                parents[key] = ref
+    return list(witnesses.values()), parents
+
+
+def shared_policy_clash_payload(clashes, index):
+    """One existing product carries the common regeneration material.
+
+    All products are replaced in the same compiler transaction. If the
+    carrier is later absent, discover can regenerate its witnesses from
+    current protected support. Never transfer another product's authority.
+    """
+    return clashes if index == 0 else []
+
+
 def complete_policy_units(refuted, admitted, unknown, belief, floor, ev_ver, meter,
                           prior_clashes, fresh, *, partial=False, allow_partial=False):
     """Retain already paid exact cells if wider guard production exhausts.
@@ -3466,15 +3494,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             id_to_dir = {0: 'd0_pos', 1: 'd0_neg'}
 
             prior_clashes = []
-            for o in self.continuations('edit_policy'):
-                prior_clashes.extend(o.payload.get('rejected_clashes', []))
-            # The compiler reads observed evidence and old policy proofs, not
-            # every resident alternate state. Historical evidence is bound by
-            # ev_ver; do not assert a direct artifact consumption from residency.
             consumes_refs = []
-            if prior_clashes:
+            # Legacy compiler preserves the old replicated material.
+            if not self.renewal:
                 for o in self.continuations('edit_policy'):
-                    if not self.renewal or o.payload.get('rejected_clashes'):
+                    prior_clashes.extend(o.payload.get('rejected_clashes', []))
+                if prior_clashes:
+                    for o in self.continuations('edit_policy'):
                         consumes_refs.append(dict(role='edit_policy', key=o.key, digest=digest(o.content())))
             # Old counterexamples are data for a fresh proof, never live policy rights.
             uses_rights = 0
@@ -3498,6 +3524,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 return means, supports, len(origins), detail
 
             def _emit_compile(meter: ComputeMeter):
+                nonlocal prior_clashes, consumes_refs
                 rows = self.c.execute(
                     "SELECT edit_source, edit_prev_cls, edit_dir, reader_source, "
                     "COUNT(*) AS cnt, COALESCE(AVG(shapley_gain), 0.0) AS gmean "
@@ -3531,8 +3558,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 prior_cells = {}
                 proof_donors = {}
                 if self.renewal:
+                    # This is the same paid resident candidate read used
+                    # by the proof donor index, not a second population scan.
+                    clash_carriers = []
                     for o in old_policies.values():
                         meter.spend(1, 'policy_proof_candidate')
+                        if o.payload.get('rejected_clashes'):
+                            clash_carriers.append(o)
                         guard = o.payload.get('guard', ())
                         cert = o.payload.get('cert', {})
                         if (o.model != UNIFIED_BODY_MODEL or cert.get('action') != 'skip'
@@ -3555,6 +3587,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 cell = tuple(v for _, v in sorted(guard))
                                 if cert.get('covered_cells', [list(cell)]) == [list(cell)]:
                                     prior_cells.setdefault(cell, donor)
+                    prior_clashes, clash_parents = bind_shared_policy_clashes(clash_carriers)
+                    # Candidate read is already paid above; the actual
+                    # per-cell witness revalidation is still metered by discover.
+                    for ref in clash_parents.values():
+                        if ref not in consumes_refs:
+                            consumes_refs.append(ref)
                 need_s0, need_s1 = (belief_b > 0), (belief_b < BELIEF_SCALE)
 
                 def _menu_factory(r0_val: Fraction, r1_val: Fraction):
@@ -3709,7 +3747,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         dict(
                             role='edit_policy', makes=RIGHT_POLICY_SCOPE,
                             action=cert_for_merge['action'], guard=g_list,
-                            cert=cert_for_merge, rejected_clashes=clashes_used,
+                            cert=cert_for_merge,
+                            rejected_clashes=(shared_policy_clash_payload(clashes_used, len(products))
+                                              if self.renewal else clashes_used),
                             cut=cut, consumes=dependencies,
                         ),
                         t, cut,
@@ -3732,7 +3772,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         if (src_to_id[s0], pcls_to_id[pc0], dir_to_id[ed0]) in unknown_ids:
                             item.update(action='unknown', unfinished=True)
                 if self.renewal:
+                    # Count actual serialized payloads, not a tariff rebate.
+                    actual_bytes = sum(len(pack(o.payload).encode('utf-8')) for o in products)
+                    repeated_bytes = sum(len(pack(dict(o.payload, rejected_clashes=clashes_used)).encode('utf-8'))
+                                         for o in products)
                     compile_detail.update(
+                        clash_material=dict(witnesses=len(clashes_used),
+                                            carriers=sum(bool(o.payload.get('rejected_clashes')) for o in products),
+                                            bytes=actual_bytes, replicated_bytes=repeated_bytes),
                         retired=[digest(o.content()) for o in old_policies.values() if o.key not in retained],
                         published=[digest(o.content()) for o in products],
                         retained_stale=[dict(key=o.key, digest=digest(o.content()), receipt=receipt)
