@@ -1786,7 +1786,7 @@ class ReceiptSettlement:
 
 
 def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
-                            birth_right=0, minimum=2):
+                            birth_right=0, minimum=2, whole_outcomes=False):
     """Actual current revision x actual optional publication, in one cut.
 
     A sample is (origin, actual_edit, actual_birth, later_edit_gain,
@@ -1822,7 +1822,8 @@ def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
             steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
         # EDIT is charged exactly once in utility, even when the confirmed
         # refund covers some/all of its physical post-settlement debit.
-        gain=sum((g for g,_ in rows.values()),F(0))/len(rows) if edit else F(0)
+        gain=(sum((g for g,_ in rows.values()),F(0))/len(rows)
+              if edit or whole_outcomes else F(0))
         utility=gain/price-(settlement.edit_fee if edit else 0)+debit
         counts={}
         for _,fee in rows.values():
@@ -1842,7 +1843,7 @@ def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
 
 
 def receipt_observation_words(settlement,routes,samples,*,birth_fee,price=F(1,256),
-                              birth_right=0,minimum=2):
+                              birth_right=0,minimum=2,whole_outcomes=False):
     """Current observation x current revision x actual material successor.
 
     Each route must have matched closed support for all four receipt
@@ -1856,12 +1857,56 @@ def receipt_observation_words(settlement,routes,samples,*,birth_fee,price=F(1,25
     words=[]
     for name,step,_ in routes:
         sub=receipt_formation_words(settlement,groups[name],birth_fee=birth_fee,
-                   price=price,birth_right=birth_right,minimum=minimum)
+                   price=price,birth_right=birth_right,minimum=minimum,whole_outcomes=whole_outcomes)
         if not sub:
             return ()
         words.extend(NativeAction(name+':'+word.name,(step,)+word.steps,
                                   word.utility,word.replies) for word in sub)
     return tuple(words)
+
+
+def matched_whole_receipt_samples(samples, outcomes, *, with_route=False, minimum=2):
+    """Project a common exact historical workload, never pool unlike tasks.
+
+    Outcomes contain the complete closed ledger cost and factual loss of
+    the SAME historical origin. All legal arms need independent origins
+    for one identical workload; choose the first supported workload in
+    causal-newest input order, not the one maximizing an arm's benefit.
+    The common loss reference cancels in comparisons, including skip.
+    This is a historical conditional forecast, not a randomized treatment
+    effect or a prediction that the next workload must be identical.
+    """
+    required={(route,e,b) for route in (('single','joint') if with_route else (None,))
+              for e in (False,True) for b in (False,True)}
+    groups={}
+    seen=set()
+    for row in samples:
+        route=row[0] if with_route else None
+        origin,edit,birth,_,_=row[1:] if with_route else row
+        if origin in seen:
+            continue
+        seen.add(origin)
+        outcome=outcomes.get(origin)
+        if outcome is None:
+            continue
+        arm=(route,bool(edit),bool(birth))
+        if arm not in required:
+            raise ValueError('unknown whole receipt arm')
+        groups.setdefault(outcome['workload'],{}).setdefault(arm,[]).append((origin,outcome))
+    for workload,arms in groups.items():
+        if set(arms)!=required or any(len(v)<minimum for v in arms.values()):
+            continue
+        reference=max(F(o['loss']) for rows in arms.values() for _,o in rows)
+        result=[]
+        # Balance sample counts across arms, without selecting by outcome.
+        count=min(len(rows) for rows in arms.values())
+        for (route,e,b),rows in arms.items():
+            for origin,o in rows[:count]:
+                record=(origin,e,b,reference-F(o['loss']),int(o['cost']))
+                result.append((route,)+record if with_route else record)
+        return result,dict(workload=workload,loss_reference=str(reference),per_arm=count,
+                           origins=[row[1] if with_route else row[0] for row in result])
+    return [],None
 
 
 @dataclass(frozen=True)
