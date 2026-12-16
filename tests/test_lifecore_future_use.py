@@ -4286,8 +4286,8 @@ def test_common_material_actual_receipt_quote_matches_refund_and_gate(runtime,tm
         port.c.close()
 
 
-@pytest.mark.parametrize('whole',[False,True])
-def test_common_material_receipt_joint_history_life(runtime,tmp_path,whole):
+@pytest.mark.parametrize('whole,whole_enabled',[(False,True),(True,True),(True,False)])
+def test_common_material_receipt_joint_history_life(runtime,tmp_path,whole,whole_enabled):
     """Collect ACTUAL matched outcomes in one continuing body.
     A balanced controlled exploration policy chooses the historical actions,
     not their gains, state transitions or later costs. After exploration,
@@ -4302,6 +4302,10 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path,whole):
         explore=True
         probe_edit=False
         probe_birth=False
+        def _whole_receipt_support(self,*args,**kwargs):
+            if not whole_enabled:
+                return [],None
+            return super()._whole_receipt_support(*args,**kwargs)
         def _renew(self,role,ticket,cut,tail,propose,*,escrow=8,fallback=None,comparison_tail=None):
             # Explicitly metered larger evidence budget for the repeated
             # workload arm, not a new default or a free oracle.
@@ -4389,7 +4393,11 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path,whole):
                 selected.append(choice)
         final=reconcile_v6(b,U.P)
         print('receipt_joint_history_life',json.dumps(dict(
-            whole_experiment=whole,whole_matched=len(whole_matched),
+            whole_experiment=whole,whole_enabled=whole_enabled,whole_matched=len(whole_matched),
+            whole_executed=sum(c['ticket'] in {d['ticket'] for d in matched if 'whole_receipt_outcome' in d}
+                               for c in selected),
+            completed_goals=sum(bool(json.loads(r[0])['complete']) for r in b.c.execute("SELECT detail FROM future_receipt")),
+            byte_quality=list(b.c.execute("SELECT COUNT(*),AVG(loss) FROM byte_losses").fetchone()),
             matched_menus=len(matched),executed=len(selected),active=active_count,
             cost=final['cost'],observations=b.c.execute("SELECT COUNT(*) FROM evidence WHERE status='observed'").fetchone()[0],
             actions=[r['action'] for r in selected])))
