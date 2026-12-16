@@ -257,14 +257,17 @@ def terminal_edit_proof_key(menu):
     return pack(_canonical_menu_signature(menu, ('apply', 'skip'), '')[1])
 
 
-def terminal_edit_parent(candidates, b, *, extra_anchor):
-    """Select a compatible paid endpoint witness without a failed rebind."""
+def terminal_edit_parent(candidates, b, *, extra_anchor, local=None, meter=None):
+    """Select one compatible paid witness; preserve a local donor tie-break."""
     points = {int(b)}
     if extra_anchor and 0 < b < BELIEF_SCALE:
         a = dyadic_anchor(b)
         if a != b and 0 < a < BELIEF_SCALE:
             points.add(a)
-    for candidate in candidates:
+    ordered = tuple(c for c in candidates if c == local) + tuple(c for c in candidates if c != local)
+    for candidate in ordered:
+        if meter is not None:
+            meter.spend(1, 'policy_donor_check')
         cert = candidate[0].payload.get('cert', {})
         anchors = {int(a['b']) for a in cert.get('anchors', ())}
         if (cert.get('action') == 'skip' and points <= anchors
