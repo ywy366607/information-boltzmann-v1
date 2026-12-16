@@ -2925,6 +2925,7 @@ def _solve_proposal_cut(
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
     allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
     native_public_menu=False, material_slot_limit=None, material_completion_credit=0,
+    material_release_offer=None,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -3090,6 +3091,9 @@ def _solve_proposal_cut(
 
     pinned_keys_set = set(pinned_case_keys or ())
     pinned_orgs_all = [o for o in active_cases if getattr(o, 'key', None) in pinned_keys_set]
+    if material_release_offer is not None:
+        if material_slot_limit is None or F(material_release_offer['opportunity_cost']) < 0:
+            raise ValueError('invalid external material release offer')
     if material_completion_credit not in (0,1) or (material_slot_limit is None and material_completion_credit):
         raise ValueError('invalid material completion credit')
     if material_slot_limit is not None:
@@ -4015,6 +4019,7 @@ def _solve_proposal_cut(
                 explore=explore_used,
                 pruned_forms=pruned_forms,
                 reason=form_mode,
+                material_release=release_by_order.get(order),
             )
         else:
             prune_counts['upper_bound'] += 1
@@ -4049,6 +4054,7 @@ def _solve_proposal_cut(
         return coupled_other_val + br_u_sum
 
     proposals = []
+    release_by_order = {}
     depth_limit = 1 if revoke_after_use else max(1, max_visits)
     completed_depth = 0
     first_offer = None
@@ -4156,9 +4162,17 @@ def _solve_proposal_cut(
                         form_rent = int(form_mode != 'skip')
                         # Reserve one physical slot before choosing formation;
                         # a later same-key replacement may use less, never more.
+                        release_offer = None
                         if case_slot_limit is not None and other_rent + cur_rent + max(0,form_rent-material_completion_credit) > case_slot_limit:
-                            prune_counts['infeasible'] += 1
-                            continue
+                            shortage = other_rent + cur_rent + max(0,form_rent-material_completion_credit) - case_slot_limit
+                            if shortage != 1 or not form_rent or material_release_offer is None:
+                                prune_counts['infeasible'] += 1
+                                continue
+                            # One real external replacement option, valued in
+                            # the same cash-equivalent continuation objective.
+                            # No independent role score or additive set of
+                            # unverified ordinary-organizational marginals.
+                            release_offer = material_release_offer
                         coupled_h_cur = max(
                             0,
                             min(
@@ -4203,9 +4217,14 @@ def _solve_proposal_cut(
                         )
                         plan_need = int(spent_pre_action + form_rent + max_action_plus_work)
 
+                        adjusted_other = coupled_other_val
+                        if release_offer is not None:
+                            meter.spend(1,'material_opportunity_compare')
+                            adjusted_other -= F(release_offer['opportunity_cost'])
+                            release_by_order[len(proposals)] = release_offer
                         candidate = (
                             kept_others, dropped_others, other_rent, sub_cur, cur_rent, ver_fee,
-                            ver_tuple, ver_branches, coupled_other_val, form_mode, form_rent,
+                            ver_tuple, ver_branches, adjusted_other, form_mode, form_rent,
                             coupled_h_cur, room_final, avail_p, avail_idx, work_by_idx, plan_need,
                         )
                         offer(len(proposals), 1, *candidate)
