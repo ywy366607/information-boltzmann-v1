@@ -3987,3 +3987,58 @@ def test_common_material_joint_observation_formation_paid_cut(runtime,tmp_path):
         reconcile_v6(b,U.P)
     finally:
         b.close()
+
+
+@pytest.mark.parametrize('hit',[0,1])
+def test_common_material_joint_observation_formation_executes_winner(runtime,tmp_path,hit):
+    """Controlled support, but real history, replay, settlement and publication.
+    Disable earlier independent optional births so the first joint-capable
+    route exposes the intended common cut. The control does not supply
+    counterfactual states, edit credit, or a fake birth receipt.
+    """
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        def _matched_observation_formation(self,ticket,cut,cell,applied,obs,meter):
+            meter.spend(3,'controlled_joint_support')
+            return [(1,0,0,hit),(2,0,0,hit)]
+        def _alt_choice(self,*args,**kwargs):
+            return False
+        def admit_edit(self,t,eligible):
+            return True
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        en,zh=tmp_path/'en.bin',tmp_path/'zh.bin'
+        en.write_bytes(b'An observed world must preserve a common generation path. '*500)
+        zh.write_bytes(('共同关系与真实干预。'*500).encode())
+        for src,path in zip(SOURCES,(en,zh)):
+            port.register(src,path)
+        expected='publish' if hit else 'release'
+        witnessed=None
+        for i in range(60):
+            b.grant(U.P.CAP)
+            t=b.issue(SOURCES[i%2],8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            for row in b.c.execute("SELECT reader,edit,edit_applied,detail FROM evidence WHERE reader=? AND status='observed'",(t,)):
+                d=json.loads(row[3])
+                selected=d.get('joint_formation')
+                if selected is not None and selected['selected']==expected:
+                    assert bool(d['born_org'])==bool(hit)
+                    births=b.c.execute(
+                        "SELECT COUNT(*) FROM lease WHERE kind='cond-birth' AND json_extract(detail,'$.reader')=? AND fee>0",
+                        (t,)).fetchone()[0]
+                    assert bool(births)==bool(hit)
+                    if hit:
+                        assert any(o.origin==t and o.payload['edit']==row[1]
+                                   for o in b.continuations('alt_state'))
+                    witnessed=t
+                    break
+            if witnessed:
+                break
+        assert witnessed is not None
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
