@@ -299,7 +299,7 @@ def coverage_signature(tariff, dim, shadow, editable, wide, rows, menu):
     existing need_slack/ceiling_slack guards check the actual relative budget.
     Callers keep the absolute floor for admission, not this proof identity.
     """
-    return [
+    signature = [
         list(tariff),
         int(dim),
         int(bool(shadow)),
@@ -308,6 +308,13 @@ def coverage_signature(tariff, dim, shadow, editable, wide, rows, menu):
         [[s, n] for s, n, _ in rows],
         [[p.source, p.width, int(p.edit)] for p in menu],
     ]
+    # A confirmed refund changes relative edit/hold cash needs, unlike
+    # a shared floor translation. Old full-tariff proof keys remain valid
+    # only for that same effective debit.
+    debit=tuple(p.receipt_debit for p in menu if p.edit)
+    if any(d is not None and d!=tariff[5] for d in debit):
+        signature.append(['receipt_debit',list(debit)])
+    return signature
 
 
 def compile_coverage_witness(menu, feasible, rows, floor, sig, meter):
