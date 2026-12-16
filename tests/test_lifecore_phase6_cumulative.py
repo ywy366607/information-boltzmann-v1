@@ -1273,3 +1273,108 @@ def test_settled_checkpoint_word_requires_the_generation_to_publish(runtime, tmp
     finally:
         body.close()
         port.c.close()
+
+
+def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_path):
+    """Full accounting for a repeated real workload; cut ONLY parent consumption.
+
+    Fixed production and edit opportunities are a controlled intervention.
+    The automatic arm separately tests the existing paid settled-word
+    choice; neither its decision nor economic advantage is imposed.
+    """
+    import json
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root,Body,Port,U,_=runtime
+    P=U.P
+    results={}
+    for arm in ('chain','cut_parent','automatic'):
+        class Exam(Body):
+            renewal=True
+            common_receipt_choice=False
+            common_observation_formation=False
+            block_parent=False
+            def _bind_use(self,req,cut):
+                return super()._bind_use(req,cut or self.block_parent)
+            def admit_edit(self,t,eligible):
+                # Identical edit opportunity in the paired material lesion.
+                return True
+        folder=tmp_path/arm
+        folder.mkdir()
+        b,port=Exam(folder/'body'),Port(folder/'port')
+        try:
+            b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+            path=folder/'bytes.bin'
+            path.write_bytes(b'A repeated real obligation has a reusable generation path. '*100)
+            port.register('contract',path)
+            replies,products,edges,decisions=[],[],[],[]
+            def contact():
+                b.grant(P.CAP)
+                t=b.issue('contract',8)
+                b.dispatch(port,t)
+                assert b.commit(port,t)
+                b.grant(P.CAP)
+            def obligation(uid,first_use=None):
+                assert b.submit(uid,'contract')=='pending'
+                status,reply=cm.fulfill(b,uid,0,None,False,U,first_use=first_use)
+                assert status=='done'
+                replies.append(reply)
+                b.grant(P.CAP)
+            contact()
+            obligation('root')
+            first=cm.raw(b,U)
+            assert first is not None and cm.authentic(b,first,U)
+            products.append(first['receipt_seq'])
+            b.block_parent=arm=='cut_parent'
+            for i in range(1,7):
+                contact()
+                old=cm.raw(b,U)
+                # Real external readout, with optional publication declined.
+                obligation('use:'+str(i),[(None,1)])
+                assert cm.raw(b,U)['receipt_seq']==old['receipt_seq']
+                # Explicit bootstrap of one actual producer/consumer
+                # interval, then the existing native paid choice.
+                forecast='settled' if arm=='automatic' and i>1 else None
+                status,info=cm.regenerate(b,0,False,U,first_use=forecast)
+                assert status in ('done','skip')
+                decisions.append(dict(status=status,info=info))
+                if status=='done':
+                    child=cm.raw(b,U)
+                    assert cm.authentic(b,child,U)
+                    products.append(child['receipt_seq'])
+                    pub=json.loads(b.c.execute('SELECT detail FROM lease WHERE seq=?',
+                                               (child['receipt_seq'],)).fetchone()[0])
+                    if arm=='cut_parent':
+                        assert pub['parent_product'] is None
+                    else:
+                        assert pub['parent_product']==cm.parent_product(old)
+                        word=cm.settled_checkpoint_successors(b,old['receipt_seq'],
+                            child['receipt_seq'],U,ComputeMeter(4096),limit=512)
+                        assert word['complete'] and any(x['kind']=='regen' for x in word['word'])
+                        assert any(x['kind']=='use' for x in word['word'])
+                        edges.append((old['receipt_seq'],child['receipt_seq']))
+            final=reconcile_v6(b,P)
+            factual=[tuple(r) for r in b.c.execute(
+                'SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY source,byte_offset')]
+            results[arm]=dict(cost=final['cost'],costs=final['costs'],replies=replies,
+                factual=factual,products=products,edges=edges,decisions=decisions,
+                fulfilled=b.c.execute("SELECT COUNT(*) FROM obligation WHERE status='done'").fetchone()[0])
+        finally:
+            b.close()
+            port.c.close()
+    chain,cut,auto=(results[k] for k in ('chain','cut_parent','automatic'))
+    assert len(chain['edges'])==6 and len(cut['edges'])==0
+    assert len(chain['products'])==len(cut['products'])==7
+    assert chain['fulfilled']==cut['fulfilled']==auto['fulfilled']==7
+    for a in (cut,auto):
+        assert [x[:3] for x in a['factual']]==[x[:3] for x in chain['factual']]
+        assert np.allclose([x[3] for x in a['factual']],[x[3] for x in chain['factual']],atol=1e-10,rtol=1e-10)
+        for x,y in zip(a['replies'],chain['replies'],strict=True):
+            assert (x['source'],x['prev'],x['version'])==(y['source'],y['prev'],y['version'])
+            assert np.allclose(x['prob'],y['prob'],atol=1e-12,rtol=1e-12)
+            assert np.allclose(x['dlogit'],y['dlogit'],atol=1e-12,rtol=1e-12)
+    assert chain['cost']<cut['cost']
+    print('multigeneration_checkpoint_economy',json.dumps({
+        k:dict(cost=v['cost'],costs=v['costs'],fulfilled=v['fulfilled'],
+               bytes=len(v['factual']),generations=len(v['products']),edges=len(v['edges']),
+               decisions=[d['status'] for d in v['decisions']])
+        for k,v in results.items()},sort_keys=True))
