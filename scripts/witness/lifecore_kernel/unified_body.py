@@ -4673,7 +4673,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return None
                 word.append((q['source'],int(q['n']),data.hex()))
                 loss+=sum((Fraction(str(x[1])) for x in facts),Fraction(0))
-            return dict(workload=digest(word),cost=int(cost),loss=str(loss),
+            return dict(workload=digest(pack(word)),cost=int(cost),loss=str(loss),
                         ledger=[int(lo),int(hi)],horizon=horizon)
 
         def _whole_receipt_support(self,samples,cut,meter,*,with_route=False):
