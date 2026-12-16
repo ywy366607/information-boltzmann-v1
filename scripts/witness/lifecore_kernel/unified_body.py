@@ -2642,8 +2642,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     old=next(iter(self.material.rows('continuation',key=external['key'])),None)
                     if old is None or digest(old.content())!=external['digest']:
                         raise ValueError('material retirement version changed')
-                    self.material.release('continuation',old.key)
-                    f['material_retirement']=external
+                    # This is a terminal capacity alternative, not a
+                    # concurrent method allocation. Keep the old material
+                    # if the active use fails to form a real successor.
+                    f['material_retirement_reserved']=external
                 for edge in use_edges:
                     self.material.release('continuation',edge['key'])
                 f['capacity_regeneration_releases']=use_edges
@@ -3258,8 +3260,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if self.renewal and self.common_material_admission and f.get('reuse') in RENEWAL_MODES:
                     # The fulfilled in-flight continuation gives up its own
                     # slot to the generated product, not a second allocation.
-                    if not self._replace_optional(('future:active',), (o,)):
+                    retire=['future:active']
+                    external=f.get('material_retirement_reserved')
+                    if external is not None:
+                        old=next(iter(self.material.rows('continuation',key=external['key'])),None)
+                        if old is not None and digest(old.content())==external['digest']:
+                            retire.append(old.key)
+                    if not self._replace_optional(tuple(retire),(o,)):
                         raise ValueError('completed future product outside reserved material population')
+                    if external is not None and external['key'] in retire:
+                        f['material_retirement']=external
                 else:
                     self.material.publish(o)
             elif f['complete'] and f.get('formation'):
