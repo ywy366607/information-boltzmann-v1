@@ -1087,22 +1087,24 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         share_joint_words = shared_replay
         renewal = native_renewal
 
-        def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None):
-            """Buy one public comparison, reserving the same duty tail on every path."""
+        def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
+            """Buy one public comparison; do not consume the known fallback to compare it."""
             wallet = int(self.state()[0]['wallet'])
             rights = self.active_rights(cut)
-            detail = dict(role=role, ticket=ticket, cut=cut)
+            protected = tail if comparison_tail is None else comparison_tail
+            reserved = min(escrow, max(0, wallet-protected.cash))
+            detail = dict(role=role, ticket=ticket, cut=cut, comparison_tail=protected.cash)
             def choose(meter):
                 menu = propose(meter, detail)
                 if not menu:
                     detail['unsupported'] = True
                     return fallback
-                stock = Stock(rights, max(tail.cash, wallet - escrow))
+                stock = Stock(rights, wallet - reserved)
                 answer = solve_renewal_cut(NativeCut(menu, stock, tail), meter=meter)
                 detail.update(action=answer['action'], values={k: str(v) for k, v in answer['values'].items()})
                 return answer['action']
             ok, result, _, _ = self.material.produce_metered_irreversible(
-                'native_renewal', 'post-proof', 0, 0, rights, wallet, tail, escrow,
+                'native_renewal', 'post-proof', 0, 0, rights, wallet, protected, escrow,
                 WORK_UNITS_PER_CASH, self.charge, choose, detail=detail)
             return result if ok else None
 
@@ -1135,7 +1137,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                   g / w / Fraction('1/256')))) for w, g in groups.values())
                 return tuple(NativeAction(name, (step,), replies=replies(idx))
                              for name, step, idx in routes)
-            choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback=fallback)
+            stock = Stock(self.active_rights(cut), int(self.state()[0]['wallet']))
+            singles = tuple((name, step) for name,step,index in routes if index == 0)
+            funded = common_route_fallback(stock, tail, singles)
+            comparison_tail = funded[3].pull(tail) if funded is not None else tail
+            choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback=fallback,
+                                 comparison_tail=comparison_tail)
+            if choice is None and funded is not None:
+                return funded[2]
             return choice
 
         def _choose_joint(self, ticket, cut, tail, cell, single, joint):
@@ -4321,8 +4330,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         compare_escrow=8 if resident_candidate is not None else 0)
                     # The original resident reserve remains inviolable.
                     if overlap_tail is not None and resident_candidate is not None:
-                        overlap_tail = Stock(overlap_tail.tools | proof_tail.tools,
-                                             max(overlap_tail.cash,proof_tail.cash))
+                        overlap_tail = overlap_tail.both_tests(proof_tail)
                         if not stock.covers(Step('post_overlap_bind',0,Phase(inert+1,inert+1),0,None).pull(overlap_tail)):
                             overlap_tail = None
                 if overlap_tail is not None:
