@@ -54,6 +54,19 @@ CI49788571063专项全绿（204+8+5=217项），83拍六臂与上次费用/接�
 17fd83db/88532af2/ded01ca7：继承已存在的首用闭合区间、settled_edit_distribution和原active Bellman frontier。只在紧容量下考虑一个普通alt_state的可选退休，以其实际出生/续用来源确定obs_index与applied组；沿历史同组已结清区间及独立edit origin，至少2样本且至少一次实际后继单掩码冷/归档构造；每个有后继的样本必须同时存在真实非中止post-proof与post-build付费收据，warm或joint/缺账本的样本不冒充冷证据。未观测后继仅在历史已闭合窗口作为0，非未来永不使用的证明。报价为历史经验首次冷构造完整账单期望，不扣臆造的热费用，不声称因果边际节省/上界/完整寿命值，未知材料保留，禁止有其他pending ticket或pending obligation时启用。仅一个报价候选以限制非加性问题；生产候选真正差一槽且需要形成时，原有offer/upper bound统一减该机会代价，非扣现金，不改同时驻留method约束，不另造评分器。只有完成真实active successor出版才原子退休报价中同digest旧组织，未完成保留旧组织，不提前假定出生。实验开关cross_role_first_use默认False，不宣称一般联合最优、长期质量或经济优势；未来冷路径可达及全生命价值仍需实测。
 80fbb2c9：原生求解器定向零/高机会成本对照，以及容量4/24各增加cross_role臂（十条48拍混合生活），记录实际报价、采用及最终退休与收据；35e20704固定该源码，待CI。原六83拍普通生活仍作为回归。若自然报价/释放仍零，保留零结果，优先恢复历史原件和真实世界后继需求而非虚构更多评分参数。
 
+### 2026-12-16 生成语义审计：消去一整族独立状态变化
+前轮CI49789407870专项定向204+8+5=217及十条48拍混合流全部通过；容量4 cross_role报价/保留/实际退休全0、费用27258、720B、11/24完成，相比默认28012/744B/13/24并非等质量节省。容量24完全无效。移除该标量机会代价实验入口及独立solver项（ecf49c2c/8440bf8d），完整历史由80fbb2c9及CI保留。停止为角色发明独立存亡分数。
+
+根审计（基线87a61948）：unified_body现役普通与主动直接或间接调用publish/release/replace_group；其中active solver先释放等价父、释放case、再独立准入method，实际组变化分立；Material自身对publish/release/replacement_fits/replace_group/replacement_payload_bytes/successor_room各有独立集合语义。更深处UnifiedArtifactMaterial.produce_metered_irreversible在BudgetExhausted时仍可能保留已执行的SQLite写入并返回失败。此前abort_org测试只耗费未实际写入，因此不能排除此族幽灵状态。
+
+共同合同（继承GOB Step.pull、V21.35 Material及现有不可逆burn journal，不造新body/manager）：
+- d9d2a871：既有Material的有限生成词key->absence|Organization，真实后继pop=(live\dom(word))∪support(word)，容量、跨时room、字节投影及SQL实际写入均由该语义导出。birth/overwrite/retire/group/trim共享唯一write入口；同key消去重复变化；整词先序列化，再原子发射，拒绝或SQL失败不留下半个替换。仍保留合法必需在途记录与历史不受容量限制入口，不宣称所有可选生产的语义选择统一。
+- 00b00083/346bf5eb：既有有偿生成入口统一约束所有角色，先独立真实burn授权，再在原结算事务内savepoint执行emit；预算中止或异常撤销该词全部SQLite状态效果（不只organization），既有计量仍按真实已耗工作最终结算；成功状态与支付收据处于同一切口，结算自身异常也回滚该切口且未清偿burn可由原重开机制追缴。显式经过认证并正常返回的部分生成是合法短词，不把任意失败当部分产品。禁止在emit内独立嵌套escrow，序列通过原真实切口组合。不涵盖任意Python/外部不可逆I/O，未来外部效果须明确回执合同。
+- a827e99e：现役主动方案选定的旧材料退休、case存留、method出生一次发射同一Material.word，不再method另行选退休或准入。实际后继完成依旧消费原在途槽位。
+- 618d79c6/6bfeafb2：32个角色×预算中止/普通异常/支付异常/正常完成注入，真实Material更新、其他SQLite状态、burn对账及幂等；6组容量×216种初始/生成组合（1296）同时对照字节/容量/实际集合，真实SQL第二写入失败不得留下第一写入。并继承原A4强杀恢复及8混合/6普通生活。b0425931固定6bfeafb2运行，尚未验收。
+
+下一根审计而非局部规则：目前仍有一整族独立价值决定（ordinary postuse与active _select_renewal分支；postuse_credit中future后直接return，真实主动回执没有进入普通反事实信用路径；_renew以角色专属菜单供给，共同NativeCut只统一求值不统一完整后继）。下一步应从现役真实生成轨迹取出同一公开条件/真实后继，令资源反求、证据和价值是同一生成词的读数；在原G/I/R与V21/GOB joint_public_oracle基础上比较完整后继集合，不继续局部机会成本近似。当前消去的是状态变化/失败语义的一整族，不是所有未来值/认识/自催化问题。正式LC等级不提前晋级，历史缺失与开放世界仍阻塞。
+
 ## 3. 跨载体的共同合同（候选）
 对候选载体 P，令 X_P 为其可达实现状态，q_P:X_P→D 为到共同语义状态的解释映射。D 此处表示已声明语义对象，不假定一般递归域的计算实现已经完成。K^P_a 为载体实现的有标记作用，K_a 为共同语义；Q_P 为 q_P 的概率推前。对受保护的合法作用（含自身编辑）要求：
 
