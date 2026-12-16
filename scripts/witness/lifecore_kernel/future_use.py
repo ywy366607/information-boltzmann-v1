@@ -5,7 +5,7 @@ answer. One early contact, then a public reveal and one last 8-byte slot.
 Credits are paired, clipped *after* summing over the entire declared use.
 The box certificate protects the empirical decision, not its generalisation.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from fractions import Fraction as F
 from hashlib import sha256
 from itertools import combinations, product as cart_product
@@ -38,6 +38,43 @@ def remaining(goal, early, delivered):
     return missing if missing <= N_BLOCK else None
 
 
+def contact_outcome(source, width, delivered, goal_source, goal_length):
+    """One physical public successor geometry, independent of its reader.
+
+    This is also used for an actual delivery outside the forecast support.
+    No hidden byte, score, or birth valuation enters the result.
+    """
+    if not 0 <= delivered <= width:
+        raise ValueError('delivery outside requested width')
+    late = remaining((goal_source, goal_length), source, delivered)
+    work = (2*(delivered+late)+int(bool(width))+int(bool(late))
+            if late is not None else 0)
+    return late, work
+
+
+def public_delivery_marks(width, wide):
+    """Quotient equal public replies before constructing any successor."""
+    marks = {}
+    for cap, mass in ((1, 1-wide), (3, wide)):
+        if mass:
+            got = min(width, N_BLOCK*cap)
+            marks[got] = marks.get(got, F(0)) + mass
+    return tuple(marks.items())
+
+
+def contact_successor_geometry(rows, source, width, wide):
+    """Ephemeral projection of a public word: (reply, mass, goal branches).
+
+    Each goal branch carries the original goal index, late width (None
+    if unreachable), and actual replay work. The same geometry is
+    consumed by the candidate generator and its execution signature.
+    """
+    return tuple((got, mass, tuple(
+        (i, *contact_outcome(source, width, got, s, n))
+        for i,(s,n,_) in enumerate(rows)))
+        for got,mass in public_delivery_marks(width,wide))
+
+
 @dataclass(frozen=True)
 class Program:
     source: str
@@ -52,6 +89,9 @@ class Program:
     # Per-goal elementary mark bitmask over active delivery caps. Nonzero
     # only for editable actions (a hold option has zero edit leverage).
     mask: tuple = ()
+    # Not a new resident artifact or semantic identity. This is the
+    # already generated public reply geometry of this candidate word.
+    geometry: tuple = field(default=(), compare=False, repr=False)
 
     def action(self):
         return (self.source, self.width, self.edit)
@@ -91,29 +131,25 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
     programs = []
     for src, width in options:
         # Equal observations have one continuation, including the censored 1-block request.
-        marks = {}
-        for cap, p in ((1, 1-wide), (3, wide)):
-            got = min(width, N_BLOCK*cap)
-            if p:
-                marks[got] = marks.get(got, F(0)) + p
+        geometry = contact_successor_geometry(rows, src, width, wide)
         edges, suffixes = [], []
         coverage = [F(0)] * len(rows)
-        for got, prob in marks.items():
+        for got, prob, branches in geometry:
             guard, debit = fees(width, got)
             reveals = []
-            for i, (s, n, w) in enumerate(rows):
-                late = remaining((s, n), src, got)
+            for i, late, work in branches:
+                w = rows[i][2]
                 success = late is not None
                 if success:
                     mass = prob * F(w, total)
                     coverage[i] += mass
-                    suffixes.append((i, mass, 2*(got+late)+int(bool(width))+int(bool(late))))
+                    suffixes.append((i, mass, work))
                 g, d = fees(late or 0, late or 0)
                 reveals.append([i, F(w, total), reward*success - price*d, floor+g, d, None])
             edges.append([got, prob, -price*debit, floor+guard, debit, ['reveal', reveals]])
         raw_mask = tuple(
             sum((1 << k) for k, cap in enumerate(active_caps)
-                if remaining((s, n), src, min(width, N_BLOCK*cap)) is not None)
+                if contact_outcome(src, width, min(width, N_BLOCK*cap), s, n)[0] is not None)
             for s, n, _ in rows
         )
         tree = ['prepare', edges]
@@ -134,7 +170,7 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
                 word, word_need, word_value = tree, need, base
             programs.append(Program(src, width, bool(edit), word_need,
                                     word_value, tuple(p*edit for p in coverage),
-                                    tuple(suffixes), raw_mask if edit else (0,)*len(rows)))
+                                    tuple(suffixes), raw_mask if edit else (0,)*len(rows), geometry))
             if word_sink is not None:
                 word_sink.append(word)
     return programs
@@ -741,7 +777,7 @@ def _post_reveal_step(
     """
     src_req, width, _edit = act_prog.action()
     got = min(width, N_BLOCK * cap)
-    late = remaining((s_rev, n_rev), src_req, got)
+    late, work = contact_outcome(src_req, width, got, s_rev, n_rev)
     comp_here = late is not None
     by_src = {e[0]: e for e in m_cur}
     if revoke_after_use:
@@ -756,7 +792,7 @@ def _post_reveal_step(
         surv_st = tuple(kept_map[s] for s in sorted(kept_map))
         return [(F(1), surv_st, 0)], comp_here, False
 
-    rfee = (2 * (got + int(late)) + int(bool(got)) + int(bool(late)) + unit - 1) // unit
+    rfee = (work + unit - 1) // unit
     if form_mode == 'later':
         k2 = dict(kept_map)
         k2[s_rev] = (s_rev, 'recipe', int(n_rev), (), (), int(rfee))
@@ -2030,7 +2066,7 @@ def _eval_scope_lattice(
             fk1 = (prog.width, got)
             if fk1 not in fee_cache:
                 fee_cache[fk1] = contact_fees(P, dim, prog.width, got, shadow=shadow)[1]
-            late = remaining((s_r, n_r), prog.source, got)
+            late, _ = contact_outcome(prog.source, prog.width, got, s_r, n_r)
             succ = late is not None
             l_len = late or 0
             fk2 = (l_len, l_len)
@@ -2819,10 +2855,10 @@ def _solve_joint_renewal_exact(
                                 _, e_deb = contact_fees(P, dim, w_req, got, shadow=shadow)
                                 for s_rev, n_rev, w_rev in c_rows:
                                     b_mass = p_cap * F(w_rev, total_w)
-                                    late = remaining((s_rev, n_rev), src_req, got)
+                                    late, replay_work = contact_outcome(src_req, w_req, got, s_rev, n_rev)
                                     comp_here = late is not None
                                     _, l_deb = contact_fees(P, dim, late or 0, late or 0, shadow=shadow)
-                                    rfee = (2 * (got + int(late or 0)) + int(bool(got)) + int(bool(late or 0)) + unit - 1) // unit
+                                    rfee = (replay_work + unit - 1) // unit
                                     now_cash = rfee if (comp_here and fmode == 'now') else 0
                                     spent = rent_use + ver_cash + f_rent + e_deb + l_deb + ed_cash + now_cash
                                     w_next = min(int(cap_limit), int(w_cur) - int(spent) + int(grant_next))
