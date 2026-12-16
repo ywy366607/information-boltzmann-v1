@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5996923a5d96a0cd3519472c60def7fe4396bdcd
+          ref: e4c399466ad3f79d40bf6cf347a2bb143a3c715a
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -38,7 +38,7 @@ jobs:
         run: |
           python -m pytest -q -s tests/test_lifecore_reachable_renewal.py
           python -m pytest -q tests/test_lifecore_phase6_cumulative.py -k 'first_use or settled or paid_first_use or joint_checkpoint'
-          python -m pytest -q -s tests/test_lifecore_future_use.py -k 'common_material_capacity_enters or common_material_native_ordinary or common_material_paid_regeneration or common_material_mixed_archive_life or common_generation_cut_effect_or_burn or stageA_a4_burn_preauth_partial_and_failed_org or common_receipt_paid_word_projects_exact_ordinary_observations or common_material_signed_successor_fault_cannot_edit or common_material_joint_observation_formation or common_material_joint_span_paid_masks or common_material_receipt_joint_choice or common_material_actual_receipt_quote'
+          python -m pytest -q -s tests/test_lifecore_future_use.py -k 'common_material_capacity_enters or common_material_native_ordinary or common_material_paid_regeneration or common_material_mixed_archive_life or common_generation_cut_effect_or_burn or stageA_a4_burn_preauth_partial_and_failed_org or common_receipt_paid_word_projects_exact_ordinary_observations or common_material_signed_successor_fault_cannot_edit or common_material_joint_observation_formation or common_material_joint_span_paid_masks or common_material_receipt_joint_choice or common_material_actual_receipt_quote or common_material_receipt_joint_history_life or common_material_receipt_observation_joint or common_material_optional_relation_cannot_preempt'
   life:
     runs-on: ubuntu-latest
     timeout-minutes: 65
@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5996923a5d96a0cd3519472c60def7fe4396bdcd
+          ref: e4c399466ad3f79d40bf6cf347a2bb143a3c715a
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
