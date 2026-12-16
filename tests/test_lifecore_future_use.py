@@ -4778,14 +4778,15 @@ def test_common_material_optional_word_executes_actual_producers(runtime,tmp_pat
 
 
 @pytest.mark.parametrize('winner',['skip:release|none','skip:publish|relation',
-                                   'apply:release|policy','apply:publish|policy:relation'])
+                                   'apply:release|policy','apply:publish|policy:relation',
+                                   'single:skip:release|none','joint:apply:publish|policy:relation'])
 def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeypatch,winner):
     """Controlled common outcome support, actual original production and edit."""
     Body,Port,U,_=runtime
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',128)
     class Exam(Body):
         renewal=True
-        common_observation_formation=False
+        common_observation_formation=winner.startswith(('single:','joint:'))
         enabled=False
         def _maybe_certify_relation(self,*args,**kwargs):
             selected=getattr(self,'_settlement_choice',None)
@@ -4794,13 +4795,14 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
         def _complete_receipt_quotes(self,t,cut):
             return super()._complete_receipt_quotes(t,cut) if self.enabled else None
         def _complete_receipt_support(self,t,cut,samples,quotes,meter,**scope):
-            meter.spend(32,'controlled_complete_word_support')
+            is_route=scope.get('with_route',False)
+            if is_route!=self.common_observation_formation:
+                return []
+            names=scope['eligible_names']
+            meter.spend(len(names),'controlled_complete_word_support')
             return [(name,i*2+k,dict(workload='same',loss='0',
-                         cost=0 if name==winner else 10000),quote)
-                    for i,(name,quote) in enumerate(
-                        (f'{e}:{b}|{o}',q) for e in ('skip','apply')
-                         for b in ('release','publish') for o,q in quotes.items())
-                    for k in range(2)]
+                         cost=0 if name==winner else 10000),quotes[name.split('|')[1]])
+                    for i,name in enumerate(names) for k in range(2)]
         def _matched_receipt_formation(self,*args,**kwargs):
             return [] if self.enabled else super()._matched_receipt_formation(*args,**kwargs)
         def _choose_optional_word(self,*args,**kwargs):
@@ -4827,8 +4829,10 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
                 if 'complete_optional' not in choice:
                     continue
                 main,optional=winner.split('|')
-                edit,birth=main.split(':')
+                edit,birth=main.split(':')[-2:]
                 assert choice['action']==winner
+                if main.count(':')==2:
+                    assert choice['route']==main.split(':')[0]
                 assert b.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]==(
                     'edit' if edit=='apply' else 'postgate')
                 assert bool(d['born_org'])==(birth=='publish')
