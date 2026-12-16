@@ -4604,7 +4604,57 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                       and not np.array_equal(theta,candidate))
             return ReceiptSettlement(int(refund),int(P.EDIT),bool(eligible))
 
-        def _closed_receipt_outcome(self,origin,horizon,closed,meter):
+        def _closed_receipt_consumers(self,origin,end,rows,meter):
+            """Exact equality contract for additional external consumers.
+
+            A byte-only score cannot compensate for an unmatched readout or
+            a failed goal. Compare like tasks and like realized obligations;
+            for readouts require exact public prob/dlogit, not a rounded
+            proxy or an invented conversion to byte loss. Conservative:
+            an active word touching either boundary is not a closed suffix.
+            """
+            by_ticket={r[1]:int(r[0]) for r in rows}
+            readouts=[]
+            for uid,src,prev,front,status,reply in self.c.execute(
+                    """SELECT id,source,prev,front,status,reply FROM obligation
+                       WHERE version>=? AND version<? ORDER BY version,rowid""",(origin,end)):
+                if meter.remaining_active<1:
+                    return None
+                meter.spend(1,'whole_readout_bind')
+                if status!='done' or reply is None:
+                    return None
+                out=json.loads(reply)
+                if (out.get('id')!=uid or out.get('source')!=src or out.get('prev')!=prev
+                        or out.get('version')!=front or 'prob' not in out or 'dlogit' not in out):
+                    return None
+                readouts.append((int(front)-origin,src,prev,digest(pack([out['prob'],out['dlogit']]))))
+            futures=[]
+            for seed,detail in self.c.execute("""SELECT f.seed,f.detail FROM future_receipt f
+                    JOIN ticket t ON t.id=f.seed
+                    WHERE t.settled_version BETWEEN ? AND ?
+                      OR EXISTS(SELECT 1 FROM json_each(f.detail,'$.tickets') x
+                          JOIN ticket u ON u.id=json_extract(x.value,'$[0]')
+                          WHERE u.settled_version BETWEEN ? AND ?)
+                    ORDER BY t.settled_version""",(origin,end,origin,end)):
+                if meter.remaining_active<1:
+                    return None
+                meter.spend(1,'whole_future_bind')
+                f=json.loads(detail)
+                ids=[seed]+[x[0] for x in f.get('tickets',())]
+                if (f.get('stage')!='done' or f.get('goal') is None
+                        or any(t not in by_ticket or not origin<by_ticket[t]<end for t in ids)):
+                    return None
+                if not f.get('complete') or int(f.get('covered',-1))!=int(f['goal'][1]):
+                    return None
+                futures.append((by_ticket[seed]-origin,tuple(f['goal']),int(f['covered'])))
+            live=self.future()
+            if live is not None:
+                seeds={live['seed']}|{x[0] for x in live.get('tickets',())}
+                if any(r[1] in seeds for r in rows):
+                    return None
+            return dict(readouts=readouts,futures=futures)
+
+        def _closed_receipt_outcome(self,origin,horizon,closed,meter,*,include_consumers=False):
             """Factual whole ordinary suffix between two settled receipt cuts.
 
             Charge logical receipt/packet bindings, not an invented FLOP
@@ -4639,27 +4689,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return None
             # The whole ordinary word must not silently omit the quality of
             # a readout or the still open future of an active proposal.
-            if self.c.execute("SELECT 1 FROM obligation WHERE version>=? AND version<=? LIMIT 1",
-                              (origin,end)).fetchone():
+            consumers=self._closed_receipt_consumers(origin,end,rows,meter)
+            if consumers is None:
                 return None
-            if self.c.execute("""SELECT 1 FROM future_receipt f JOIN ticket t ON t.id=f.seed
-                     WHERE t.settled_version BETWEEN ? AND ?
-                       OR EXISTS(SELECT 1 FROM json_each(f.detail,'$.tickets') x
-                           JOIN ticket u ON u.id=json_extract(x.value,'$[0]')
-                           WHERE u.settled_version BETWEEN ? AND ?) LIMIT 1""",
-                              (origin,end,origin,end)).fetchone():
+            if not include_consumers and (consumers['readouts'] or consumers['futures']):
                 return None
-            live=self.future()
-            if live is not None:
-                seeds={live['seed']}|{x[0] for x in live.get('tickets',())}
-                if any(r[1] in seeds for r in rows):
-                    return None
             meter.spend(1,'whole_receipt_ledger')
             cost,reserves,refunds,uses=self.c.execute(
                 """SELECT COALESCE(-SUM(CASE WHEN kind='grant' THEN 0 ELSE delta END),0),
                           SUM(kind='reserve'),SUM(kind='refund'),SUM(kind='use')
                    FROM ledger WHERE seq>? AND seq<=?""",(lo,hi)).fetchone()
-            if cost<0 or reserves!=horizon or refunds!=horizon or uses:
+            if cost<0 or reserves!=horizon or refunds!=horizon or int(uses or 0)!=len(consumers['readouts']):
                 return None
             word=[]
             loss=Fraction(0)
@@ -4673,8 +4713,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return None
                 word.append((q['source'],int(q['prev']),int(q['n']),data.hex()))
                 loss+=sum((Fraction(str(x[1])) for x in facts),Fraction(0))
-            return dict(workload=digest(pack(word)),cost=int(cost),loss=str(loss),
-                        ledger=[int(lo),int(hi)],horizon=horizon)
+            return dict(workload=digest(pack([word,consumers])),cost=int(cost),loss=str(loss),
+                        ledger=[int(lo),int(hi)],horizon=horizon,
+                        readouts=len(consumers['readouts']),futures=len(consumers['futures']))
 
         def _whole_receipt_support(self,samples,cut,meter,*,with_route=False):
             # First establish support for the same real arms. Do not buy
@@ -4710,7 +4751,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             outcomes={}
             for row in selected:
                 origin=row[1] if with_route else row[0]
-                outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter)
+                if meter.remaining_active<horizon+4+allowance:
+                    return [],None
+                outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,include_consumers=True)
                 if outcome is not None:
                     outcomes[origin]=outcome
             result,meta=matched_whole_receipt_samples(selected,outcomes,with_route=with_route)
