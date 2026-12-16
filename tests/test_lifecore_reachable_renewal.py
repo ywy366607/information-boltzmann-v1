@@ -181,3 +181,43 @@ def test_resident_dominance_does_not_confuse_escrow_with_physical_lower_bound():
     with pytest.raises(ValueError):
         resident_refinement_tail(Stock(1, 200), tail, proof, reuse,
                                  paired_possible=False, proof_lower=81)
+
+
+@pytest.mark.parametrize("belief", [0, 250, 500, 750, 1000])
+@pytest.mark.parametrize("gains", [(F(0), F(0)), (F(1,16), F(1,8)),
+                                  (F(1,16), F(-1,16)), (F(1,32), F(1,32))])
+def test_conditional_policy_certificate_is_native_net_value_projection(belief, gains):
+    from scripts.witness.lifecore_kernel.unified_body import net_edit_policy_gain, edit_policy_menu
+    from scripts.witness.lifecore_kernel.generative_closure import solve_public_menu, pull_tree
+    from scripts.witness.lifecore_kernel.metered_material import certify_public_tree_metered
+    fee, floor = 8, 20
+    net = tuple(net_edit_policy_gain(x, fee) for x in gains)
+    menu = lambda b: edit_policy_menu(('en', 'zh'), net, b, floor, fee)
+    weight = F(belief, 1000)
+    gross = weight*gains[0] + (1-weight)*gains[1]
+    actions = (Action('apply', (cost(fee, guard=floor+fee),), 256*gross), Action('skip'))
+    cut = NativeCut(actions, Stock(0, floor+fee), Stock(0, floor))
+    native = solve_renewal_cut(cut, meter=ComputeMeter(512))
+    tree, value = solve_public_menu(menu(belief), ('apply','skip'))
+    cert = certify_public_tree_metered(menu, ('apply','skip'), belief, floor,
+                                       'ev:1:1', 'net', ComputeMeter(100))
+    assert native['values'] == native_menu_oracle(cut)
+    assert native['values']['apply'] == 256*(gross-F(fee,256))
+    assert native['action'] == tree[0] == cert['action']
+    assert native['values'][native['action']] == 256*value
+    assert cert['need'] == pull_tree(tree, floor)
+    assert cert['need'] == floor + (fee if tree[0]=='apply' else 0)
+    # A future conditional proof cannot spend the present wallet. The
+    # common reachability check still excludes an unfunded actual edit.
+    poor = NativeCut(actions, Stock(0, floor+fee-1), Stock(0, floor))
+    actual = solve_renewal_cut(poor, meter=ComputeMeter(512))
+    assert actual['action'] == 'skip' and 'apply' not in actual['values']
+
+
+def test_expected_contraction_preserves_mandatory_negative_successors():
+    from scripts.witness.lifecore_kernel.continuation import contract_expected
+    from scripts.witness.lifecore_kernel.generative_closure import eval_tree
+    child = ['forced', [['loss','1','-12',0,0,None]]]
+    tree = ['parent', [['loss','1/3','2',0,0,child], ['win','2/3','5',0,0,None]]]
+    assert eval_tree(tree) == F(0)
+    assert contract_expected(F(2), ((F(1,3),-12),(F(2,3),3)), lambda x:x) == F(0)
