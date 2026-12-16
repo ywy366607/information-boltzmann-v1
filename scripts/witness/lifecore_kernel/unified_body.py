@@ -1086,6 +1086,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         _overlap_checkpoint_leases = initial_overlap_checkpoint_leases
         share_joint_words = shared_replay
         renewal = native_renewal
+        common_refinement = True  # historical comparison arm may disable only this reserve
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -1140,10 +1141,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             stock = Stock(self.active_rights(cut), int(self.state()[0]['wallet']))
             singles = tuple((name, step) for name,step,index in routes if index == 0)
             funded = common_route_fallback(stock, tail, singles)
-            comparison_tail = funded[3].pull(tail) if funded is not None else tail
+            comparison_tail = funded[3].pull(tail) if funded is not None and self.common_refinement else tail
             choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback=fallback,
                                  comparison_tail=comparison_tail)
-            if choice is None and funded is not None:
+            if choice is None and funded is not None and self.common_refinement:
                 return funded[2]
             return choice
 
@@ -4313,7 +4314,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 count = self.c.execute("SELECT COUNT(*) FROM organization WHERE kind=?", (checkpoint.KIND,)).fetchone()[0]
                 quote = inert + int(count)
                 overlap_tail = tail
-                if self.renewal:
+                if self.renewal and self.common_refinement:
                     current_work = sum(work[n:])
                     current_right = RIGHT_PREFIX_STATE if label == 'archive' else 0
                     single = Step('post-build', current_right, Phase(current_work,current_work),0,None)
@@ -4386,13 +4387,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     t, cut, tail, cell, tuple(routes), 'single')
                 remaining = Stock(self.active_rights(cut), int(self.state()[0]['wallet']))
                 joint_selected = chosen_route == 'joint' and joint_step is not None and remaining.covers(joint_step.pull(tail))
+                if not self.common_refinement and chosen_route in ('reuse', None) and remaining.covers(reuse_step.pull(tail)):
+                    if consume_resident(rfront, resident):
+                        return
                 if not joint_selected:
                     # Exact single effects are equal in the common menu.
                     # If refinement was exhausted, use the real funded
                     # fallback rather than losing an already paid route.
                     fallback = common_route_fallback(remaining, tail,
                                                     (('single',single_step),('reuse',reuse_step)))
-                    if fallback is not None and fallback[2]=='reuse':
+                    if self.common_refinement and fallback is not None and fallback[2]=='reuse':
                         if consume_resident(rfront, resident):
                             return
                     do_joint = False
