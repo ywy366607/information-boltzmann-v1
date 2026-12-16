@@ -1918,24 +1918,43 @@ def matched_whole_receipt_samples(samples, outcomes, *, with_route=False, minimu
     return [],None
 
 
-def matched_successor_words(candidates, observations, *, price=F(1,256), minimum=2):
-    """Common closed-word comparison for ANY coexisting optional producers.
+def matched_native_words(generators, observations, *, price=F(1,256), minimum=2,
+                         stock=None, tail=None, incumbent=None):
+    """GOB whole-tail pullback and V-GOB residual on actual supported words.
 
-    candidates: name -> exact conservative current cash quote.
-    observations: (name, origin, identical-workload outcome, actual current fee).
-    Equal workload and independent origins are required for every candidate.
-    A quote is a resource bound, not a forecast of realized fee. The
-    historical fee replaces it in modeled utility, without lending the
-    difference to another pre-settlement producer.
+    generators: name -> (NativeAction physical word, max additional actual
+    current fee). The generator's utility is a NET known economic term
+    not included in the closed outcome. Restore physical debits only for
+    NativeAction's accounting. Historical cost is never a present guard.
+
+    No Cartesian expansion of historical observations. Unfunded words
+    are excluded by Step.pull, not presumed bad. With an explicit
+    incumbent we may refine a supported sub-menu containing it: record
+    unknown competitors, never certify their dominance or global optimum.
     """
-    from ..v_gob.production import Step
-    from ..v_gob.requirements import Phase
-    if not candidates or price<=0:
+    if price<=0 or not generators:
+        return (),None
+    legal={}
+    excluded=[]
+    for name,(word,quote) in generators.items():
+        if word.name!=name or word.replies or quote<0:
+            raise ValueError('invalid fixed whole-word projection')
+        if stock is not None:
+            if tail is None:
+                raise ValueError('stock projection requires actual tail')
+            need=tail
+            for step in reversed(word.steps):
+                need=step.pull(need)
+            if not stock.covers(need):
+                excluded.append(name)
+                continue
+        legal[name]=(word,quote)
+    if not legal or (incumbent is not None and incumbent not in legal):
         return (),None
     groups={}
     seen={}
     for name,origin,o,fee in observations:
-        if name not in candidates or not 0<=fee<=candidates[name] or int(o['cost'])<0:
+        if name not in legal or not 0<=fee<=legal[name][1] or int(o['cost'])<0:
             continue
         key=(name,o['workload'],str(o['loss']),int(o['cost']),int(fee))
         if origin in seen:
@@ -1945,59 +1964,68 @@ def matched_successor_words(candidates, observations, *, price=F(1,256), minimum
         seen[origin]=key
         groups.setdefault(o['workload'],{}).setdefault(name,[]).append((origin,o,fee))
     for workload,arms in groups.items():
-        if set(arms)!=set(candidates) or any(len(v)<minimum for v in arms.values()):
+        supported={name:rows for name,rows in arms.items() if len(rows)>=minimum}
+        if incumbent is None:
+            if set(supported)!=set(legal):
+                continue
+        elif incumbent not in supported or len(supported)<2:
             continue
-        count=min(map(len,arms.values()))
-        reference=max(F(o['loss']) for rows in arms.values() for _,o,_ in rows[:count])
+        count=min(map(len,supported.values()))
+        reference=max(F(o['loss']) for rows in supported.values() for _,o,_ in rows[:count])
         words=[]
-        for name,quote in candidates.items():
-            rows=arms[name][:count]
-            value=sum(((reference-F(o['loss']))/price-fee for _,o,fee in rows),F(0))/count
-            steps=(Step('optional_word',0,Phase(quote,quote),0,None),) if quote else ()
-            # Economic continuation cost is not a currently signed
-            # duty. Physical affordability covers only this quote and
-            # the real existing mandatory tail.
-            value-=sum((F(o['cost']) for _,o,_ in rows),F(0))/count
-            words.append(NativeAction(name,steps,value+quote))
+        for name,(word,_) in legal.items():
+            if name not in supported:
+                continue
+            rows=supported[name][:count]
+            value=sum(((reference-F(o['loss']))/price-fee-F(o['cost'])
+                       for _,o,fee in rows),F(0))/count
+            debit=sum(step.phase.debit for step in word.steps)
+            words.append(NativeAction(name,word.steps,value+F(word.utility)+debit))
+        unknown=[name for name in legal if name not in supported]
         return tuple(words),dict(workload=workload,per_arm=count,
-            origins={name:[origin for origin,_,_ in rows[:count]] for name,rows in arms.items()})
+            origins={name:[origin for origin,_,_ in rows[:count]] for name,rows in supported.items()},
+            unfunded=excluded,unknown=unknown,
+            scope='supported_residual' if unknown else 'all_funded_words',incumbent=incumbent)
     return (),None
 
 
-def complete_receipt_words(settlement,optional_quotes,observations,*,birth_fee,
-                           birth_right=0,price=F(1,256),minimum=2):
-    """One closed-history menu of actual edit, birth and producer attempts.
+def matched_successor_words(candidates, observations, *, price=F(1,256), minimum=2):
+    """Existing optional producers are a special case of the same word law."""
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+    generators={name:(NativeAction(name,(Step('optional_word',0,Phase(quote,quote),0,None),)
+                                     if quote else ()),quote)
+                for name,quote in candidates.items()}
+    return matched_native_words(generators,observations,price=price,minimum=minimum)
 
-    Observations: (complete word name, origin, closed outcome, optional
-    actual fee). The outcome is after the origin settlement. No sum of
-    independently estimated main and optional future returns is allowed.
-    Current physical quotes protect production before refund; economic
-    utility pays the entire edit tariff exactly once.
-    """
+
+def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_right=0):
+    """Compose the same GOB steps, preserving the actual pre-refund order."""
     from ..v_gob.production import Step
     from ..v_gob.requirements import Phase
     if not settlement.editable:
-        return (),None
-    quotes={f'{edit}:{birth}|{name}':quote
-            for edit in ('skip','apply') for birth in ('release','publish')
-            for name,quote in optional_quotes.items()}
-    base,meta=matched_successor_words(quotes,observations,price=price,minimum=minimum)
-    if not base:
-        return (),None
-    words=[]
-    for word in base:
-        main,_=word.name.split('|')
-        edit,birth=main.split(':')
-        steps=[]
-        if birth=='publish':
-            steps.append(Step('birth_alt_state',0,Phase(birth_fee,birth_fee),birth_right,None))
-        steps.extend(word.steps)
+        return
+    for edit in ('skip','apply'):
         debit=settlement.cash_debit(edit=='apply')
-        if debit:
-            steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
-        utility=word.utility+debit-(settlement.edit_fee if edit=='apply' else 0)
-        words.append(NativeAction(word.name,tuple(steps),utility))
-    return tuple(words),meta
+        for birth in ('release','publish'):
+            for optional,quote in optional_quotes.items():
+                name=f'{edit}:{birth}|{optional}'
+                steps=[]
+                if birth=='publish':
+                    steps.append(Step('birth_alt_state',0,Phase(birth_fee,birth_fee),birth_right,None))
+                if quote:
+                    steps.append(Step('optional_word',0,Phase(quote,quote),0,None))
+                if debit:
+                    steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
+                economic=-(settlement.edit_fee if edit=='apply' else 0)-(birth_fee if birth=='publish' else 0)
+                yield name,(NativeAction(name,tuple(steps),F(economic)),quote)
+
+
+def complete_receipt_words(settlement,optional_quotes,observations,*,birth_fee,
+                           birth_right=0,price=F(1,256),minimum=2,stock=None,tail=None):
+    return matched_native_words(dict(complete_receipt_generators(settlement,optional_quotes,
+            birth_fee=birth_fee,birth_right=birth_right)),observations,
+            price=price,minimum=minimum,stock=stock,tail=tail)
 
 
 @dataclass(frozen=True)
