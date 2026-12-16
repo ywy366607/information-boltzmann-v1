@@ -3549,4 +3549,4 @@ def test_common_material_native_ordinary_and_active_same_life(runtime,tmp_path,m
         assert b.c.execute('SELECT COUNT(*) FROM evidence').fetchone()[0]>0
     finally:
         b.close()
-        port.close()
+        port.c.close()
