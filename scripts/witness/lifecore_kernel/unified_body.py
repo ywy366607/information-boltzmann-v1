@@ -947,13 +947,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # Only previous, settled, paired observations in the same cell.
                 # A correction is useful here only if it changes an edit decision.
                 meter.spend(1, 'native_support')
-                rows = self.c.execute(
-                    'SELECT edit,gain,shapley_gain FROM evidence WHERE status=\'observed\' '
-                    'AND joint_partner IS NOT NULL AND edit_source=? AND edit_prev_cls=? '
-                    'AND edit_dir=? AND reader_source=? ORDER BY seq DESC LIMIT ?',
-                    (*cell, MAX_EMPIRICAL_SAMPLES)).fetchall()
+                rows = self._settled_edit_samples(cell[:3], cell[3], paired=True)
                 meter.spend(len(rows), 'native_paired')
-                dist, count = settled_edit_distribution(rows, cell[:3], cell[3])
+                dist, count = settled_edit_distribution(
+                    [(r[2], r[-2], r[-1]) for r in rows], cell[:3], cell[3])
                 detail.update(support=count, single=single.phase.debit, joint=joint.phase.debit)
                 if not count:
                     return ()  # preserve the original first probe without a fabricated return
@@ -987,19 +984,37 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     return (NativeAction('reuse', (pay(ALT_MAINT_FEE + suffix),)),
                             NativeAction('rebuild', (pay(proof + suffix),)))
                 meter.spend(1, 'alt_support')
+                # A known next observation after expiry is not a use of
+                # this lease. Pending earlier frontiers censor the interval.
+                pending = self.c.execute(
+                    "SELECT MIN(CAST(json_extract(request,'$.version') AS INTEGER)) "
+                    "FROM ticket WHERE status='pending' AND id<>?", (t,)).fetchone()[0]
+                closed_before = min(cut - 1, int(pending) - 1) if pending is not None else cut - 1
                 rows = self.c.execute(
-                    "SELECT edit,MAX(obs_index) FROM evidence WHERE status='observed' AND edit_applied=? "
-                    "AND cut<=? GROUP BY edit HAVING MIN(cut)<=? ORDER BY edit DESC LIMIT ?",
-                    (applied, cut, cut - U.LEASE, MAX_EMPIRICAL_SAMPLES)).fetchall()
+                    """SELECT e.edit, e.cut,
+                              EXISTS(SELECT 1 FROM evidence x WHERE x.status='observed'
+                                  AND x.edit=e.edit AND x.edit_applied=e.edit_applied
+                                  AND x.seq>e.seq AND x.obs_index>e.obs_index
+                                  AND x.cut>e.cut AND x.cut<=e.cut+?)
+                       FROM evidence e JOIN credit c ON c.settle_version=e.edit
+                       WHERE e.status='observed' AND e.edit_applied=? AND e.obs_index=?
+                       AND (e.edit_applied=1 OR c.reason='postgate')
+                       AND e.cut+?<=?
+                       ORDER BY e.seq DESC LIMIT ?""",
+                    (U.LEASE, applied, obs, U.LEASE, closed_before, MAX_EMPIRICAL_SAMPLES)).fetchall()
                 meter.spend(len(rows), 'alt_samples')
-                closed = [n for _, n in rows if n >= obs]
-                hits = sum(n > obs for n in closed)
-                detail.update(support=len(closed), hits=hits)
-                if not closed:
+                dist, count = settled_edit_distribution(
+                    [(origin, int(hit), int(hit)) for origin, _, hit in rows],
+                    ('alt_state', str(applied), str(obs)), 'closed_lease')
+                detail.update(support=count, closed_before=closed_before,
+                              settled_intervals=[list(r) for r in rows])
+                if not count:
                     return ()
+                hit_mass = sum((m*scores[1] for m,scores,_ in dist), Fraction(0))
+                detail['hit_mass'] = str(hit_mass)
                 def continuation(n):
                     return tuple((w, (NativeAction('visit', (pay(f),)),)) for w, f in
-                                 ((hits, n), (len(closed) - hits, 0)) if w)
+                                 ((hit_mass, n), (1 - hit_mass, 0)) if w)
                 return (NativeAction('release', replies=continuation(proof)),
                         NativeAction('publish', (pay(ALT_BIRTH_FEE),), replies=continuation(ALT_MAINT_FEE)))
             action = self._renew('alt_state', t, cut, tail, propose, fallback='publish')
@@ -1016,22 +1031,29 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 'AND (e.edit_applied=1 OR c.reason=\'postgate\') ORDER BY e.seq DESC LIMIT 1',
                 (*cell, src)).fetchone()
 
-        def _method_samples(self, cell, src):
-            # Same settled-credit domain as the old latest-observation query,
-            # but select a bounded window of distinct committed edits.
+        def _settled_edit_samples(self, cell, src, *, paired=False):
+            # Both consumers bind the same actual committed edit and its
+            # newest applicable observation, not the number of readers.
             return self.c.execute(
-                """SELECT e.seq,e.reader,e.edit,c.ticket,c.reason,e.shapley_gain
+                """SELECT e.seq,e.reader,e.edit,c.ticket,c.reason,e.gain,e.shapley_gain
                    FROM evidence e JOIN credit c ON c.settle_version=e.edit
                    WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
                    AND e.edit_dir=? AND e.reader_source=?
                    AND (e.edit_applied=1 OR c.reason='postgate')
+                   AND (NOT ? OR e.joint_partner IS NOT NULL)
                    AND e.seq=(SELECT MAX(x.seq) FROM evidence x
                               WHERE x.edit=e.edit AND x.status='observed'
                               AND x.edit_source=e.edit_source AND x.edit_prev_cls=e.edit_prev_cls
                               AND x.edit_dir=e.edit_dir AND x.reader_source=e.reader_source
-                              AND (x.edit_applied=1 OR c.reason='postgate'))
+                              AND (x.edit_applied=1 OR c.reason='postgate')
+                              AND (NOT ? OR x.joint_partner IS NOT NULL))
                    ORDER BY e.seq DESC LIMIT ?""",
-                (*cell, src, MAX_EMPIRICAL_SAMPLES)).fetchall()
+                (*cell, src, int(paired), int(paired), MAX_EMPIRICAL_SAMPLES)).fetchall()
+
+        def _method_samples(self, cell, src):
+            # Keep the existing method receipt layout; common binder above
+            # also exposes the paired single gain to the other consumer.
+            return [tuple(r[:5]) + (r[-1],) for r in self._settled_edit_samples(cell, src)]
 
         def _method_distribution(self, rows, cell, src):
             return settled_edit_distribution(
