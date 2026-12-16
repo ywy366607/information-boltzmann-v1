@@ -50,7 +50,7 @@ from .continuation import first_common, contract_expected
 from .future_use import (
     NativeAction, NativeCut, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
-    compile_coverage_witness, contact_fees, coverage_signature, distribution,
+    compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
     formation_region, formation_terms, meta_check_worthwhile, meta_should_condense,
     omission_bound, prefix_scores, public_programs, region_accepts, remaining,
@@ -2346,16 +2346,18 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             funded = bool(p is not None and int(p.need) + work_reserve <= wallet_at_sign)
             branches = []
             if p is not None:
-                marks = {}
-                for cap, p_cap in ((1, 1 - wide_frac), (3, wide_frac)):
-                    if p_cap:
-                        got = min(p.width, N_BLOCK * cap)
-                        marks[got] = marks.get(got, Fraction(0)) + p_cap
-                for got, prob in sorted(marks.items()):
+                # Use the selected paid candidate's own public reply geometry.
+                # Legacy manually constructed Programs have no geometry; they
+                # use the very same generator, never a second branch law.
+                geometry = p.geometry or contact_successor_geometry(
+                    f['rows'], p.source, p.width, wide_frac)
+                for got, prob, goals in geometry:
                     rows_out = []
-                    for row_i, (s, n, _w) in enumerate(f['rows']):
-                        late = remaining((s, n), p.source, got)
+                    for row_i, late, _work in goals:
                         if late is not None:
+                            # Live medium may have fewer rights/charges than
+                            # the conservative candidate quote. Sign the
+                            # actual leaf guard, not an invented new outcome.
                             lg, _ = contact_fees(P, dim, late, late, shadow=shadow)
                             rows_out.append([row_i, int(late), floor + int(lg)])
                         else:
@@ -3402,7 +3404,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     if f['stage'] != 'reveal' or [source, length] not in [r[:2] for r in f['rows']]:
                         raise ValueError('use not yet public or outside announced support')
                     f['goal'] = [source, length]
-                    late = remaining(f['goal'], f['early'], f['early_bytes'])
+                    late, _ = contact_outcome(f['early'], int(f['width']), int(f['early_bytes']), source, length)
                     prog = f.get('program')
                     if prog is None:
                         allow_late = bool(late and f['reason'] != 'budget')
@@ -3468,7 +3470,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     tail = Stock(0, P.SAFE + U.READOUT + U.ARCHIVE + 2*promised)
                 self._maybe_certify_relation(t, q, data, theta, q['version'], tail)
                 self._select_future(f, q, self._use_state, theta, cand, max(P.SAFE, tail.cash))
-                self._future_admission = (t, f['edit'])
+                signed = f['program']
+                # Admission is execution of the already selected public
+                # word, not another role-specific decision. Reject a
+                # mismatch before the inherited commit can edit theta.
+                if (signed['action'] != [f['early'], f['width'], f['edit']]
+                        or signed['cut'] != f['cut']):
+                    raise ValueError('future edit differs from signed successor')
+                self._future_admission = (t, bool(signed['action'][2]))
             else:
                 if (f['stage'] not in ('early', 'late') or
                         [q['source'], q['n']] != f['request']):
