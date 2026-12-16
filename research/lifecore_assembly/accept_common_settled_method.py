@@ -3,6 +3,8 @@ from collections import Counter
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from scripts.witness.lifecore_kernel import unified_body as ub
 
 from scripts.witness.lifecore_kernel.reachable_renewal_study import signature, run_phase4_exam, unpack, unified_body_type
 from scripts.witness.lifecore_kernel.unified_material import digest
@@ -11,8 +13,15 @@ from scripts.witness.lifecore_kernel.unified_material import digest
 def life(runtime, folder, arm, schedule='reverse', steps=83):
     Body, Port, U, A = runtime
     prefix, decisions, revision_prefix = {}, {}, {}
+    rebind = ub.rebind_terminal_edit_certificate
+    denied = []
+    def cold(*args, **kwargs):
+        result = rebind(*args, **kwargs)
+        if result is not None:
+            denied.append(dict(context=result['context_tag'], version=result['evidence_version']))
+        return None
     class Exam(Body):
-        renewal = arm in ('joint', 'latest')
+        renewal = arm in ('joint', 'latest', 'cold')
 
         def _method_distribution(self, rows, cell, src):
             # Both arms buy the same bounded binding; only the historical
@@ -31,8 +40,9 @@ def life(runtime, folder, arm, schedule='reverse', steps=83):
             return True if arm == 'cut' and t == 'body:110' else chosen
 
     folder.mkdir(parents=True)
-    result = run_phase4_exam((Exam,Port,U,A),folder,schedule,4096,'unified_full','factored',steps,
-                             reinvest_from=53,offers=2)
+    with patch.object(ub, 'rebind_terminal_edit_certificate', cold if arm == 'cold' else rebind):
+        result = run_phase4_exam((Exam,Port,U,A),folder,schedule,4096,'unified_full','factored',steps,
+                                 reinvest_from=53,offers=2)
     body = Exam(folder/'body')
     try:
         assert not result['wait_grants'] and result['uses'].split('/')[0] == result['uses'].split('/')[1]
@@ -74,7 +84,7 @@ def life(runtime, folder, arm, schedule='reverse', steps=83):
             "WHERE e.status='observed' AND l.kind='cond-birth' AND e.edit IN (49,51)")]
         return dict(**result, choices=choices, revisions=changes, adopted=actual, root=root, prefix=prefix,
                     revision_prefix=revision_prefix, revision_credit=revision, next_births=next_uses,
-                    proof_reuse=proof_reuse,
+                    proof_reuse=proof_reuse, denied_proof=denied,
                     tables=signature(body,('ticket','credit','byte_losses','obligation','medium')))
     finally:
         body.close()
@@ -88,7 +98,7 @@ def study(path):
     sources = [W.DEMANDS[k] for k in sorted(W.DEMANDS)[-2:]]
     W.DEMANDS.update({i:sources[j%2] for j,i in enumerate(range(40,84,5))})
     results = {}
-    for arm, schedule in [('joint','reverse'),('latest','reverse'),('original','reverse'),('joint','sequential'),('latest','sequential'),('original','sequential')]:
+    for arm, schedule in [('joint','reverse'),('latest','reverse'),('cold','reverse'),('original','reverse'),('joint','sequential'),('latest','sequential'),('cold','sequential'),('original','sequential')]:
         key = schedule + '_' + arm
         results[key] = life(runtime,path/key,arm,schedule)
         (path/(key+'.json')).write_text(json.dumps(results[key],indent=2), encoding='utf8')
@@ -97,6 +107,18 @@ def study(path):
         for key,r in results.items():
             if key.startswith(schedule):
                 assert r['cost']-baseline['cost']==r['accepted_grants']-baseline['accepted_grants']+baseline['final_wallet']-r['final_wallet']
+    contrasts = {}
+    for schedule in ('reverse', 'sequential'):
+        full = results[schedule+'_joint']
+        for arm in ('latest','cold','original'):
+            control = results[schedule+'_'+arm]
+            contrasts[schedule+'_'+arm] = dict(saved=control['cost']-full['cost'],
+                exact={k:full['tables'][k]==control['tables'][k] for k in full['tables']},
+                nll=[full['full_byte_nll'],control['full_byte_nll']],
+                proof_reuse=[len(full['proof_reuse']),len(control['proof_reuse'])],
+                denied=len(control['denied_proof']),
+                bytes=[full['total_read_bytes'],control['total_read_bytes']])
+    results['contrasts'] = contrasts
     return results
 
 
