@@ -59,3 +59,45 @@ def test_wallet_competition_and_mandatory_replies():
             Action('unsupported', replies=((1,visit),(1,(Action('impossible',(cost(1,uses=4),)),)))))
     assert solve(menu)['values'] == {'single':1456,'joint':-509}
     assert solve((Action('mixed', replies=((F(1,3),visit),(F(2,3),(Action('cost',(cost(5),)),)))),))['values']['mixed'] == F(1990,3)
+
+
+def test_common_settled_edit_evidence_uses_unique_origins_and_latest_binding():
+    from scripts.witness.lifecore_kernel.future_use import settled_edit_distribution
+    cell = ('history', 'utf8', 'd0_pos')
+    rows = [(41, F(1,10), F(2,10)), (41, F(-9), F(-9)),
+            (37, F(-3,10), F(-4,10))]
+    dist, count = settled_edit_distribution(rows, cell, 'contract')
+    assert count == 2
+    assert dist == ((F(1,2), (F(-3,10), F(-4,10)), 1),
+                    (F(1,2), (F(1,10), F(2,10)), 1))
+    assert sum(m * scores[1] for m,scores,_ in dist) == F(-1,10)
+    assert settled_edit_distribution([], cell, 'contract') == ((), 0)
+
+
+def test_paid_terminal_endpoint_binding_matches_cold_and_rejects_changed_contract():
+    from scripts.witness.lifecore_kernel.metered_material import (
+        certify_public_tree_metered, rebind_terminal_edit_certificate,
+    )
+    def menu(r0, r1, floor=20, fee=4):
+        def at(b):
+            rows = [('en', F(b,1000), r0), ('zh', F(1000-b,1000), r1)]
+            return {'apply': [[s,p,r,floor+fee,fee,None] for s,p,r in rows if p],
+                    'skip': [[s,p,F(0),floor,0,None] for s,p,r in rows if p]}
+        return at
+    m = menu(F(-1,10), F(-2,10))
+    old = certify_public_tree_metered(m, ('apply','skip'), 500,20,'ev:4:4',
+                                       'old', ComputeMeter(100), extra_anchor=True)
+    assert old['action'] == 'skip'
+    cold_meter, reuse_meter = ComputeMeter(100), ComputeMeter(100)
+    cold = certify_public_tree_metered(m, ('apply','skip'), 500,20,'ev:5:5',
+                                        'new', cold_meter, extra_anchor=True)
+    reused = rebind_terminal_edit_certificate(old,m,500,20,'ev:5:5','new',
+                                               reuse_meter,extra_anchor=True)
+    assert reused == cold and reused['evidence_version'] != old['evidence_version']
+    assert 0 < reuse_meter.spent < cold_meter.spent
+    for changed,b,floor in ((menu(F(1),F(-2,10)),500,20),
+                            (menu(F(-1,10),F(-2,10),fee=5),500,20),
+                            (menu(F(-1,10),F(-2,10),floor=19),500,19),
+                            (m,750,20), (m,0,20)):
+        assert rebind_terminal_edit_certificate(old,changed,b,floor,'ev:5:5','new',
+                                                ComputeMeter(100),extra_anchor=True) is None
