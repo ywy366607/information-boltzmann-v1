@@ -9,6 +9,9 @@ assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == 
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=False)
 target, steps = sys.argv[2], int(sys.argv[3])
 pulse_extra=int(sys.argv[4])
+world_phase=sys.argv[5] if len(sys.argv)>5 else 'after'
+assert world_phase in ('after','before','split')
+assert world_phase=='after' or pulse_extra==0
 pulse_clock={'107':53,'114':55,'128':60,'135':62}[target]
 assert pulse_extra in (0,2,4,6)
 # Preregistered from CI 49550904285, job 152564612448.
@@ -87,6 +90,32 @@ old='for slot in range(offers):'
 new=f'for slot in range(offers+({pulse_extra} if i=={pulse_clock} else 0)):'
 assert source.count(old)==1
 source=source.replace(old,new)
+# Change only the external opportunity clock, after the preregistered
+# historical root/consumer clock. Same number of slots, same source
+# rule, fixed grant schedule and native admission. At a pre-grant offer
+# the current round's mandatory reads have not happened: reserve their
+# public source span too. No new reserve or internal policy is installed.
+if world_phase!='after':
+    before_count='offers' if world_phase=='before' else 'min(1,offers)'
+    old_loop="        for i in range(1, steps + 1):\n            b.grant(grant)"
+    new_loop=("        for i in range(1, steps + 1):\n"
+              +f"            if offers and i >= reinvest_from and i > {pulse_clock}:\n"
+              +f"                for slot in range({before_count}):\n"
+              +"                    reinvestment.append(optional_contact(i,slot,before_grant=True))\n"
+              +"            b.grant(grant)")
+    assert source.count(old_loop)==1
+    source=source.replace(old_loop,new_loop)
+    assert source.count(new)==1
+    source=source.replace(new, f'for slot in range(({before_count} if i>{pulse_clock} else 0),offers):')
+    old_sig='def optional_contact(clock, slot):'
+    assert source.count(old_sig)==1
+    source=source.replace(old_sig,'def optional_contact(clock, slot, *, before_grant=False):')
+    old_span='available = len(raw[src])-offsets[src]-8*(steps-clock)'
+    assert source.count(old_span)==1
+    source=source.replace(old_span,'available = len(raw[src])-offsets[src]-8*(steps-clock+int(before_grant))')
+    old_entry='offset=offsets[src],min_reserve=hold(N_BLOCK))'
+    assert source.count(old_entry)==1
+    source=source.replace(old_entry,"offset=offsets[src],min_reserve=hold(N_BLOCK),offer_phase='before' if before_grant else 'after')")
 marker="        if b.c.execute(\"SELECT 1 FROM obligation WHERE status='pending'\").fetchone():"
 instrumentation=(
     "        entry['factual_core'] = dict(state=sha256(b.state()[1].tobytes()).hexdigest(),"
@@ -113,7 +142,7 @@ def save(r):
     (out/'result.json').write_text(json.dumps(r,indent=2,default=str))
 
 result = dict(pin=PIN, target=target, steps=steps, reference_run=49550904285,
-              reference_receipt=reference_receipt,reference_digest=reference_digest,pulse_clock=pulse_clock,pulse_extra=pulse_extra,arms={})
+              reference_receipt=reference_receipt,reference_digest=reference_digest,pulse_clock=pulse_clock,pulse_extra=pulse_extra,world_phase=world_phase,arms={})
 for name in ('intact','lesion','method_only'):
     cut = name=='lesion'
     method_only = name=='method_only'
@@ -449,6 +478,32 @@ for k in sorted(offers_a.keys() & offers_b.keys()):
     later=[z for z in a['summary']['optional_descendant_uses'] if z['root'] in born]
     resource_gates.append(dict(clock=k[0],slot=k[1],need=required,wallets=[x['before'],y['before']],
         bytes=[x.get('bytes'),y.get('bytes')],births=born,actual_later_uses=later))
+# Verify the public opportunity contract for every completed life, even
+# when the native admission says no. No selection on profitable runs.
+world_audit={}
+for label,arm in result['arms'].items():
+    sm=arm['summary'];offers_list=sm['reinvestment']
+    if pulse_extra==0:
+        expected={(i,j) for i in range(53,steps+1) for j in range(2)}
+        assert len(offers_list)==len(expected)
+        assert {(z['clock'],z['slot']) for z in offers_list}==expected
+    assert sm['offered_grants']==steps*4096
+    if world_phase!='after':
+        for z in offers_list:
+            before=(z['clock']>pulse_clock and (world_phase=='before' or z['slot']==0))
+            assert z['offer_phase']==('before' if before else 'after')
+    statuses={}
+    for z in offers_list:
+        k=z['status'];statuses[k]=statuses.get(k,0)+1
+    world_audit[label]=dict(offered_grants=sm['offered_grants'],
+        accepted_grants=sm['accepted_grants'],final_wallet=sm['final_wallet'],
+        offers=len(offers_list),status_counts=statuses,
+        before_grant_offers=sum(z.get('offer_phase')=='before' for z in offers_list),
+        duties=sm['uses'],wait_grants=sm['wait_grants'])
+compare['world_contract']=dict(phase=world_phase,changed_after_clock=pulse_clock,
+    opportunity_count_verified=True,offered_grant_total_verified=True,arms=world_audit,
+    same_world_within_pair=True,
+    scope='Timing-only public-world intervention; exploratory historical roots, not held-out. Native stock, fees, mandatory obligations, and opportunity selection remain unchanged.')
 compare['joint_native_chain']=dict(knowledge_prefix_equal=identity_ok,knowledge_local_same_evidence=local_quality,
     knowledge_local_saving=local_saving,method_target=target_record,
     method_intervention=intervention,method_prefix_equal=matched_method,
@@ -458,10 +513,11 @@ compare['joint_native_chain']=dict(knowledge_prefix_equal=identity_ok,knowledge_
     descendant_policy_birth_count=len(aa['policy_births']),
     knowledge_economy=ek,method_economy=em,
     resource_birth_and_use_candidate=compare['resource_birth_and_use_candidate'],
+    strict_original_offer_birth_and_use_candidate=bool(identity_ok and local_quality and local_saving is not None and local_saving>0 and any(g['births'] and g['actual_later_uses'] for g in resource_gates)),
     boundary='Two single-edge interventions from one intact reference. Declared ancestry is not proof of each intermediate marginal effect. Different outcomes are not matched economics. No autonomous sustainability claim.')
 result['comparison']=compare
 save(result)
-print(json.dumps(dict(target=target,steps=steps,identity_and_prefix_equal=identity_ok,
+print(json.dumps(dict(target=target,steps=steps,world_phase=world_phase,world_contract=compare['world_contract'],identity_and_prefix_equal=identity_ok,
     exact_successor=exact_successor,knowledge_local_saving=local_saving,
     local_evidence_equal=local_quality,matched_whole_positive=compare['matched_whole_positive'],
     chain=compare['joint_native_chain']),sort_keys=True),flush=True)
