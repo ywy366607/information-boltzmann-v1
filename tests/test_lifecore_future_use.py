@@ -4379,6 +4379,13 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path,whole,whole
             assert len(d['receipts'])==len(d['origins'])==4*d['per_arm']
             assert d['per_arm']>=2
             assert len({r['workload'] for r in d['receipts']})==1
+            for parent in d.get('paid_parents',()):
+                prior=b.c.execute("SELECT fee,detail FROM lease WHERE seq=?",(parent['receipt'],)).fetchone()
+                assert prior[0]>0
+                old=json.loads(prior[1])['whole_receipt_outcome']
+                assert old['projector']==d['projector']
+                assert next(x for x in old['receipts'] if x['origin']==parent['origin'])==next(
+                    x for x in d['receipts'] if x['origin']==parent['origin'])
             for receipt in d['receipts']:
                 lo,hi=receipt['ledger']
                 assert receipt['cost']==b.c.execute(
@@ -4394,6 +4401,7 @@ def test_common_material_receipt_joint_history_life(runtime,tmp_path,whole,whole
         final=reconcile_v6(b,U.P)
         print('receipt_joint_history_life',json.dumps(dict(
             whole_experiment=whole,whole_enabled=whole_enabled,whole_matched=len(whole_matched),
+            whole_parent_reuses=sum(len(d.get('paid_parents',())) for d in whole_matched),
             whole_executed=sum(c['ticket'] in {d['ticket'] for d in matched if 'whole_receipt_outcome' in d}
                                for c in selected),
             completed_goals=sum(bool(json.loads(r[0])['complete']) for r in b.c.execute("SELECT detail FROM future_receipt")),
