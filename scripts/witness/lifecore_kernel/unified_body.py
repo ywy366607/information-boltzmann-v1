@@ -998,7 +998,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                   AND x.cut>e.cut AND x.cut<=e.cut+?)
                        FROM evidence e JOIN credit c ON c.settle_version=e.edit
                        WHERE e.status='observed' AND e.edit_applied=? AND e.obs_index=?
-                       AND (e.edit_applied=1 OR c.reason='postgate')
+                       AND ((e.edit_applied=1 AND c.reason='edit') OR (e.edit_applied=0 AND c.reason='postgate'))
                        AND e.cut+?<=?
                        ORDER BY e.seq DESC LIMIT ?""",
                     (U.LEASE, applied, obs, U.LEASE, closed_before, MAX_EMPIRICAL_SAMPLES)).fetchall()
@@ -1024,12 +1024,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return shapley_gain
 
         def _method_sample(self, cell, src):
-            return self.c.execute(
-                'SELECT e.seq,e.reader,e.edit,c.ticket,c.reason,e.shapley_gain FROM evidence e '
-                'JOIN credit c ON c.settle_version=e.edit WHERE e.status=\'observed\' '
-                'AND e.edit_source=? AND e.edit_prev_cls=? AND e.edit_dir=? AND e.reader_source=? '
-                'AND (e.edit_applied=1 OR c.reason=\'postgate\') ORDER BY e.seq DESC LIMIT 1',
-                (*cell, src)).fetchone()
+            # Historical single-sample diagnostic only. Both paths now bind
+            # the same settled-credit source rather than duplicate queries.
+            return next(iter(self._method_samples(cell, src)), None)
 
         def _settled_edit_samples(self, cell, src, *, paired=False):
             # Both consumers bind the same actual committed edit and its
@@ -1039,13 +1036,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                    FROM evidence e JOIN credit c ON c.settle_version=e.edit
                    WHERE e.status='observed' AND e.edit_source=? AND e.edit_prev_cls=?
                    AND e.edit_dir=? AND e.reader_source=?
-                   AND (e.edit_applied=1 OR c.reason='postgate')
+                   AND ((e.edit_applied=1 AND c.reason='edit') OR (e.edit_applied=0 AND c.reason='postgate'))
                    AND (NOT ? OR e.joint_partner IS NOT NULL)
                    AND e.seq=(SELECT MAX(x.seq) FROM evidence x
                               WHERE x.edit=e.edit AND x.status='observed'
                               AND x.edit_source=e.edit_source AND x.edit_prev_cls=e.edit_prev_cls
                               AND x.edit_dir=e.edit_dir AND x.reader_source=e.reader_source
-                              AND (x.edit_applied=1 OR c.reason='postgate')
+                              AND ((x.edit_applied=1 AND c.reason='edit') OR (x.edit_applied=0 AND c.reason='postgate'))
                               AND (NOT ? OR x.joint_partner IS NOT NULL))
                    ORDER BY e.seq DESC LIMIT ?""",
                 (*cell, src, int(paired), int(paired), MAX_EMPIRICAL_SAMPLES)).fetchall()
