@@ -4899,7 +4899,19 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if meta is not None:
                     detail['whole_optional_word']=meta
                 return menu
-            action=self._renew('optional_word',t,cut,tail,propose,escrow=8,fallback=fallback)
+            # A complete comparison of four arms needs more than the
+            # old eight-cash local proof escrow. Only enlarge the shared
+            # budget when ALL arms have enough previous decision receipts;
+            # the paid binder still verifies the actual closed outcomes.
+            counts=dict(self.c.execute("""SELECT COALESCE(json_extract(detail,'$.action'),
+                json_extract(detail,'$.fallback')),COUNT(*) FROM lease
+                WHERE json_extract(detail,'$.role')='optional_word'
+                  AND json_extract(detail,'$.optional_context')=?
+                  AND json_extract(detail,'$.cut')+? < ?
+                  AND COALESCE(json_extract(detail,'$.aborted'),0)=0
+                GROUP BY 1""",(context,int(U.LEASE)+1,cut)))
+            escrow=48 if all(counts.get(name,0)>=2 for name in candidates) else 8
+            action=self._renew('optional_word',t,cut,tail,propose,escrow=escrow,fallback=fallback)
             return action if action in candidates else fallback
 
         def _finish_receipt_optional(self,t):
@@ -4946,7 +4958,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     candidates.update(relation=MAX_STEP_ESCROW,
                                       **{'policy:relation':8+MAX_STEP_ESCROW})
                 context=pack(dict(source=q['source'],prev=prev_class(q['prev']),
-                    direction=self._current_commit_ctx[3],active=bool(chosen and chosen.get('active')),
+                    direction=self._current_commit_ctx[3] if self._current_commit_ctx else None,
+                    active=bool(chosen and chosen.get('active')),
                     main=None if chosen is None else chosen.get('action'),
                     candidates=sorted(candidates),belief=pb))
                 action=self._choose_optional_word(t,cut,protected,context,candidates)
