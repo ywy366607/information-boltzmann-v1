@@ -3442,11 +3442,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         # Only actual successfully paid compiler products.
                         meter.spend(1, 'policy_proof_receipt')
                         paid = self.c.execute(
-                            "SELECT seq FROM lease WHERE kind='cond-compile' "
-                            "AND fee>0 AND json_extract(detail,'$.ticket')=? "
-                            "AND COALESCE(json_extract(detail,'$.aborted'),0)=0 "
-                            "AND COALESCE(json_extract(detail,'$.burn_reconciled'),0)=0 "
-                            "ORDER BY seq DESC LIMIT 1", (o.origin,)).fetchone()
+                            "SELECT l.seq FROM lease l WHERE l.kind='cond-compile' "
+                            "AND l.fee>0 AND json_extract(l.detail,'$.ticket')=? "
+                            "AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0 "
+                            "AND COALESCE(json_extract(l.detail,'$.burn_reconciled'),0)=0 "
+                            "AND EXISTS(SELECT 1 FROM json_each(l.detail,'$.published') "
+                            "WHERE value=?) ORDER BY l.seq DESC LIMIT 1",
+                            (o.origin, digest(o.content()))).fetchone()
                         if paid is not None:
                             prior_cells[cell] = (o, paid[0])
                 need_s0, need_s1 = (belief_b > 0), (belief_b < BELIEF_SCALE)
