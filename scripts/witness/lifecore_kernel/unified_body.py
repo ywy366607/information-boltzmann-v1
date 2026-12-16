@@ -3032,8 +3032,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
         def _select_renewal(self, f, q, s_after, theta, candidate, floor):
             """Unified residual continuation solver for RENEWAL_MODES."""
-            if self.renewal and self.common_material_admission:
-                self._prune_uneconomical_continuations(int(f['cut']))
+            terminal=(self._terminal_continuation_word(int(f['cut']))
+                      if self.renewal and self.common_material_admission else {})
             rows = f['rows']
             price, reward = Fraction(f['price']), Fraction(f['reward'])
             editable = not np.array_equal(candidate, theta)
@@ -3050,7 +3050,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # These old-mode certificates have no calling right in this
             # renewal contract. Carry their lapse in the actual successor,
             # rather than changing Material before evaluating candidates.
-            fixed_retiring=['future:formation','future:coverage']
+            fixed_retiring=list(terminal)+['future:formation','future:coverage']
 
             def generate(meter):
                 meter.spend(len(rows) * (1 + sum(max(n for a, n, _ in rows if a == src) // N_BLOCK
@@ -3435,14 +3435,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             # In `renewal_once`, perform the full first use above, then immediately revoke ongoing calling rights!
             if revoke_after_use and read_origins:
-                kept_after_revoke = []
-                for o in kept_orgs:
-                    if o.origin in read_origins:
-                        self.material.release('continuation', o.key)
-                        f['revoked_after_use'].append(o.origin)
-                    else:
-                        kept_after_revoke.append(o)
-                kept_orgs = kept_after_revoke
+                # A public outcome of the chosen once-use word, not an
+                # independent second lifetime decision.
+                used=[o for o in kept_orgs if o.origin in read_origins]
+                lapse=self.material.word('continuation',(o.key for o in used))
+                if not self.material.apply_word('continuation',lapse):
+                    raise ValueError('selected once-use lapse rejected')
+                f['revoked_after_use'].extend(o.origin for o in used)
+                kept_orgs=[o for o in kept_orgs if o.origin not in read_origins]
 
             # Execute solved joint public branch policy (`branch_policy`) via Stage 3 V21.9/GOB `partition_cells`
             # with METERED `verify_partition_guard` lookup and paid local recertification on boundary misses.
