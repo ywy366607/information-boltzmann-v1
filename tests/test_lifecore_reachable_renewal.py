@@ -314,3 +314,52 @@ def test_recovered_partial_product_can_catalyze_next_certificate_without_reusing
     changed=lambda b: edit_policy_menu(('en','zh'),(F(1,8),F(1,8)),b,20,4)
     assert rebind_terminal_edit_certificate(parent,changed,500,20,'ev:6:6','new',
                                             ComputeMeter(100),extra_anchor=True) is None
+
+
+@pytest.mark.parametrize('belief', [0,250,500,750,1000])
+def test_paid_terminal_law_transfers_without_donor_guard(belief):
+    from scripts.witness.lifecore_kernel.metered_material import (
+        certify_public_tree_metered, rebind_terminal_edit_certificate,
+        terminal_edit_proof_key, terminal_edit_parent,
+    )
+    from scripts.witness.lifecore_kernel.unified_body import edit_policy_menu
+    from scripts.witness.lifecore_kernel.unified_material import Organization, pack
+    menu=lambda b: edit_policy_menu(('en','zh'),(F(-1,8),F(-1,4)),b,20,4)
+    cold=ComputeMeter(100)
+    cert=certify_public_tree_metered(menu,('apply','skip'),belief,20,'ev:1:1','donor',cold)
+    assert terminal_edit_proof_key(menu(belief))==pack(cert['value_vector'])
+    old=dict(cert,covered_cells=[[0,1,0],[0,1,1]])
+    donor=Organization('continuation','donor','body',{},0,20,dict(cert=old),'old',5)
+    candidate=(donor,9)
+    assert terminal_edit_parent((candidate,),belief,extra_anchor=True)==candidate
+    met=ComputeMeter(100)
+    received=rebind_terminal_edit_certificate(old,menu,belief,20,'ev:2:2','receiver',met,extra_anchor=True)
+    expected=certify_public_tree_metered(menu,('apply','skip'),belief,20,'ev:2:2','receiver',ComputeMeter(100))
+    assert received==expected and 'covered_cells' not in received
+    assert met.spent<cold.spent
+    wrong=lambda b: edit_policy_menu(('other','zh'),(F(-1,8),F(-1,4)),b,20,4)
+    if belief!=0:
+        assert terminal_edit_proof_key(wrong(belief))!=terminal_edit_proof_key(menu(belief))
+        assert rebind_terminal_edit_certificate(old,wrong,belief,20,'ev:2:2','receiver',
+                                                ComputeMeter(100),extra_anchor=True) is None
+
+
+def test_terminal_parent_selection_rejects_missing_endpoint_and_changed_law():
+    from scripts.witness.lifecore_kernel.metered_material import (
+        certify_public_tree_metered, terminal_edit_parent, terminal_edit_proof_key,
+    )
+    from scripts.witness.lifecore_kernel.unified_body import edit_policy_menu
+    from scripts.witness.lifecore_kernel.unified_material import Organization
+    menu=lambda b: edit_policy_menu(('en','zh'),(F(-1,8),F(-1,4)),b,20,4)
+    narrow=certify_public_tree_metered(menu,('apply','skip'),500,20,'ev:1:1','narrow',ComputeMeter(100),extra_anchor=False)
+    wide=certify_public_tree_metered(menu,('apply','skip'),500,20,'ev:1:1','wide',ComputeMeter(100))
+    def org(k,c):
+        return Organization('continuation',k,'body',{},0,20,dict(cert=c),'t',1)
+    a,b=(org('a',narrow),1),(org('b',wide),2)
+    assert terminal_edit_parent((a,),500,extra_anchor=True) is None
+    assert terminal_edit_parent((a,b),500,extra_anchor=True)==b
+    assert terminal_edit_parent((a,b),500,extra_anchor=False)==a
+    for src,values,floor,fee in [(('en','zh'),(F(-1,8),F(-1,4)),21,4),
+                                 (('en','zh'),(F(-1,8),F(-1,4)),20,5),
+                                 (('en','zh'),(F(-1,8),F(-1,3)),20,4)]:
+        assert terminal_edit_proof_key(edit_policy_menu(src,values,500,floor,fee))!=terminal_edit_proof_key(menu(500))
