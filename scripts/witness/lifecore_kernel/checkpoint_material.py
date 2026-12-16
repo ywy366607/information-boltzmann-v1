@@ -326,6 +326,11 @@ def settled_continuation(body, seed, front, work, U, meter, *, alternatives=None
             or word[-1]['seq'] != publication['generation_seq']):
         return None, dict(meta, reason='incomplete_interval')
 
+    # Regeneration alone is endogenous work, not independent demand.
+    # A closed generation cycle does not prove that it should recur.
+    if not any(t['kind'] in ('use','post-build') for t in word):
+        return None, dict(meta,reason='no_independent_consumer')
+
     current, produced = [], []
     for term in word:
         meter.spend(1, 'checkpoint_rebind')
@@ -356,6 +361,68 @@ def settled_continuation(body, seed, front, work, U, meter, *, alternatives=None
         produced.append((target, new))
     meta['consumers'] = [t['kind'] for t in word]
     return CheckpointContinuation(front, end, ((1, tuple(current), tuple(produced)),)), meta
+
+
+def settled_external_continuation(body,seed,front,work,U,meter):
+    """Two actual closed parent intervals, projected without future regeneration.
+
+    Only independently fulfilled external readouts are mandatory in this
+    alternative. They must recur in both observed intervals, with the same
+    positive frontier gap and a single readout at the later frontier.
+    No production is forecast merely because it occurred in the past.
+    Use the two observed incremental recovery costs in chronological order;
+    both counterfactual words serve identical projected demand. This is
+    conditional on recurrence, not a claim of future obligations.
+    """
+    if seed is None or not seed.get('receipt_seq') or not seed.get('prefix_work'):
+        return None,None
+    end=seed['receipt_seq']
+    increments=[]
+    receipts=[]
+    for _ in range(2):
+        meter.spend(1,'external_interval_bind')
+        row=body.c.execute("SELECT detail FROM lease WHERE seq=? AND kind='archive'",(end,)).fetchone()
+        if row is None:
+            return None,None
+        publication=json.loads(row[0])
+        parent=publication.get('parent_product')
+        if not parent or not parent.get('receipt_seq') or parent.get('prefix_work') is None:
+            return None,None
+        start=parent['receipt_seq']
+        bound=min(end-start,4*U.LEASE)
+        # The original escrow is shared with the native solve. Never
+        # consume the last work units trying to add an optional forecast.
+        if bound<1 or meter.remaining_active<2*bound+16:
+            return None,None
+        sample=settled_checkpoint_successors(body,start,end,U,meter,limit=bound,effects=True)
+        gap=publication['front']-parent['front']
+        delta=publication.get('prefix_work',-1)-parent['prefix_work']
+        uses=[t for t in sample['word'] if t['kind']=='use']
+        if (not sample['complete'] or sample['origin']!=parent
+                or gap<=0 or delta<=0 or len(uses)!=1
+                or uses[0]['version']!=publication['front']
+                or uses[0]['effect']['work']!=delta):
+            return None,None
+        increments.append((gap,delta))
+        receipts.append((start,end,uses[0]['seq']))
+        end=start
+    increments.reverse()
+    receipts.reverse()
+    if increments[0][0]!=increments[1][0] or front-seed['front']!=increments[0][0]:
+        return None,None
+    if front+sum(g for g,_ in increments)>seed['front']+U.LEASE:
+        return None,None
+    old,new=[],[]
+    total=0
+    for idx,(_,delta) in enumerate(increments):
+        meter.spend(1,'external_successor_rebind')
+        total+=delta
+        target='external_readout:'+str(idx)
+        old.append((target,checkpoint_effect('use',work+total,U)))
+        new.append((target,checkpoint_effect('use',total,U)))
+    return CheckpointContinuation(front,seed['receipt_seq'],((1,tuple(old),tuple(new)),)),dict(
+        receipts=[list(r) for r in receipts],increments=[list(x) for x in increments],
+        independent_readouts=2,forecast_regenerations=0,conditional=True)
 
 
 def reachable_projection(plan, alternatives, publication, stock, tail, meter):
@@ -726,8 +793,18 @@ def paid_first_use(body, front, work, start, seed, prefix, first_use, entry, U, 
             debit = U.ARCHIVE if recovery_paid else fee + U.ARCHIVE
             publication = Step('publish_checkpoint', 0, Phase(debit, debit), 0, NO_EMIT)
             if native:
+                # Prefer independent observed demand to an extrapolated
+                # generation cycle where there is enough repeated evidence.
+                # The existing one-interval word remains a conditional
+                # workload forecast, not a global economic certificate.
+                external,independent=settled_external_continuation(body,seed,front,work,U,meter)
+                if external is not None:
+                    plan,alternatives=external,{}
+                    quote_detail['independent_word']=independent
                 value, meta = reachable_projection(plan, alternatives, publication,
                                                    Stock(0, wallet - escrow), tail, meter)
+                if independent is not None:
+                    meta['independent_word']=independent
                 quote_detail['native_menu'] = meta
                 return value, meta
             value, meta = joint_continuation_projection(plan, tail, publication, meter, U.LEASE)
