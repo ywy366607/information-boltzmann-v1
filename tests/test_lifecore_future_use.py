@@ -3550,3 +3550,65 @@ def test_common_material_native_ordinary_and_active_same_life(runtime,tmp_path,m
     finally:
         b.close()
         port.c.close()
+
+
+def test_common_material_paid_regeneration_funds_other_role(runtime,tmp_path,monkeypatch):
+    from scripts.witness.lifecore_kernel.metered_material import certify_public_tree_metered
+    from scripts.witness.lifecore_kernel.unified_material import digest
+    Body,_,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        common_material_admission=True
+    monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',2)
+    b=Exam(tmp_path/'body')
+    try:
+        b.init('unified_full','factored',wallet=4096,policy='retain')
+        b.c.execute('BEGIN IMMEDIATE')
+        products=[]
+        menu=lambda v:ub.edit_policy_menu(('en','zh'),(F(-1,8),F(-1,4)),v,U.P.SAFE,U.P.EDIT)
+        for i in range(2):
+            t=f'controlled:{i}'
+            detail=dict(ticket=t)
+            def emit(m):
+                cert=certify_public_tree_metered(menu,('apply','skip'),500,U.P.SAFE,
+                                                f'ev:{i+1}:1',t,m)
+                o=Organization('continuation',f'policy:{i}',ub.UNIFIED_BODY_MODEL,
+                               {'role':{'eq':'edit_policy'}},0,cert['need'],
+                               dict(role='edit_policy',cert=cert,guard=[[0,i],[1,0],[2,0]],
+                                    rejected_clashes=[[0]]),t,i)
+                b.material.publish(o)
+                detail['published']=[digest(o.content())]
+                return o
+            ok,o,_,fee=b.material.produce_metered_irreversible(
+                'compile_edit_policy','cond-compile',0,0,0,int(b.state()[0]['wallet']),
+                Stock(0,U.P.SAFE),16,8,b.charge,emit,detail=detail)
+            assert ok and fee>0
+            products.append(o)
+        assert b._current_policies()==[]
+        assert b.material.replacement_room('continuation',(),2)==0
+        assert b._regenerable_capacity((),ComputeMeter(1),1)==()
+        # Both real paid proofs must not be removed together.
+        assert not b._regenerable_capacity((products[0].key,),ComputeMeter(32),1)
+        detail=dict(ticket='controlled:child')
+        child=Organization('continuation','rel:child',ub.REL_MODEL,
+                           {'role':{'eq':'relation_rule'}},0,0,dict(role='relation_rule'),'controlled:child',3)
+        def publish(m):
+            m.spend(1,'controlled_relation_birth')
+            return b._replace_optional((),(child,),meter=m,detail=detail)
+        ok,created,_,fee=b.material.produce_metered_irreversible(
+            'controlled_relation_birth','rel-cert',0,0,0,int(b.state()[0]['wallet']),
+            Stock(0,U.P.SAFE),8,8,b.charge,publish,detail=detail)
+        assert ok and created and fee>0
+        edge,=detail['capacity_regeneration_releases']
+        assert edge['released']==digest(products[0].content())
+        assert edge['regenerable_from']==digest(products[1].content())
+        assert {x.key for x in b.material.rows('continuation')}=={products[1].key,child.key}
+        assert b._current_policies()==[]
+        # Both paid receipts survive the retirement, and the new role has
+        # a real receipt of its own rather than an invented rent refund.
+        for seq in (edge['receipt'],edge['parent_receipt']):
+            assert b.c.execute('SELECT fee FROM lease WHERE seq=?',(seq,)).fetchone()[0]>0
+        b.c.commit()
+        b.material.mark_committed_burns()
+    finally:
+        b.close()
