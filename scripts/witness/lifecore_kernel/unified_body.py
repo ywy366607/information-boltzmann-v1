@@ -46,7 +46,7 @@ import numpy as np
 from ..v_gob.condition_discovery import discover, least
 from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
-from .continuation import first_common
+from .continuation import first_common, contract_expected
 from .future_use import (
     NativeAction, NativeCut, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
@@ -964,7 +964,7 @@ def payload_rent(size):
 
 
 def first_use_material_menu(dist, old_fee, new_fee, birth_fee, before_bytes, after_bytes,
-                            *, existing=False):
+                            *, existing=False, tail=None):
     """One paid first-use comparison with observed scan exposure.
 
     The background payload is held fixed in the public scenario. Historical
@@ -983,10 +983,28 @@ def first_use_material_menu(dist, old_fee, new_fee, birth_fee, before_bytes, aft
                 masses[fee] = masses.get(fee,Fraction(0))+mass
         return tuple((mass,(NativeAction('visit',(pay(fee),)),))
                      for fee,mass in masses.items())
-    return (NativeAction('keep' if existing else 'release',
-                         replies=replies(old_fee,payload_rent(before_bytes))),
-            NativeAction('publish',(pay(birth_fee),),
-                         replies=replies(new_fee,payload_rent(after_bytes))))
+    old=replies(old_fee,payload_rent(before_bytes))
+    new=replies(new_fee,payload_rent(after_bytes))
+    old_name='keep' if existing else 'release'
+    if tail is None:
+        return (NativeAction(old_name,replies=old),
+                NativeAction('publish',(pay(birth_fee),),replies=new))
+    # Both outcomes are mandatory cash-only terminal words. Their complete
+    # residual requirement is the intersection of positive-mass preimages;
+    # their value is the exact expected debit. This is a quote, not an
+    # executable or charged synthetic production step.
+    def project(name, immediate, branches):
+        requirement=tail
+        mass=sum(w for w,_ in branches)
+        if mass<=0:
+            raise ValueError('empty paid first-use support')
+        for _,(leaf,) in branches:
+            requirement=requirement.both_tests(leaf.steps[0].pull(tail))
+        expected=contract_expected(Fraction(0),
+            ((w/mass,leaf.steps[0].phase.debit) for w,(leaf,) in branches),lambda n:-n)
+        guard=Step('terminal_quote',0,Phase(requirement.cash,0),0,None)
+        return NativeAction(name,immediate+(guard,),utility=expected)
+    return (project(old_name,(),old),project('publish',(pay(birth_fee),),new))
 
 
 def common_route_fallback(stock, tail, routes):
@@ -1127,7 +1145,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         renewal = native_renewal
         common_refinement = True  # historical comparison arm may disable only this reserve
         common_material_admission = True
-        rent_aware_formation = True
+        # Keep the verified structural convergence; the historical rent
+        # predictor remains an explicit experimental arm until whole-life
+        # matched-quality economy supports adoption.
+        rent_aware_formation = False
 
         def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
@@ -1292,7 +1313,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                   samples=[list(x) for x in samples],old_fee=old_fee,
                                   new_fee=ALT_MAINT_FEE,existing=prior is not None))
                     return first_use_material_menu(dist,old_fee,ALT_MAINT_FEE,ALT_BIRTH_FEE,
-                                                   before,after,existing=prior is not None)
+                                                   before,after,existing=prior is not None,tail=tail)
                 hit_mass = sum((m*scores[0] for m,scores,_ in dist), Fraction(0))
                 detail['hit_mass'] = str(hit_mass)
                 def continuation(n):
