@@ -4687,18 +4687,33 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if len(groups)!=(8 if with_route else 4) or any(len(g)<2 for g in groups.values()):
                 return [],None
             horizon=int(U.LEASE)
-            origins=list(dict.fromkeys(row[1] if with_route else row[0] for row in samples))
             # Leave a conservative allowance for the existing menu solve.
-            # Unknown full-word evidence must never consume its last units.
+            # If a full scan is too expensive, buy the same bounded newest
+            # prefix per arm, never select records by realized gain.
             allowance=40 if with_route else 24
-            if meter.remaining_active < len(origins)*(horizon+4)+allowance:
+            per_arm=min(len(v) for v in groups.values())
+            per_arm=min(per_arm,max(0,meter.remaining_active-allowance)//((horizon+4)*len(groups)))
+            if per_arm<2:
                 return [],None
+            selected=[]
+            counted={}
+            seen=set()
+            for row in samples:
+                route=row[0] if with_route else None
+                origin,e,b,*_=row[1:] if with_route else row
+                arm=(route,bool(e),bool(b))
+                if origin in seen or counted.get(arm,0)>=per_arm:
+                    continue
+                seen.add(origin)
+                counted[arm]=counted.get(arm,0)+1
+                selected.append(row)
             outcomes={}
-            for origin in origins:
+            for row in selected:
+                origin=row[1] if with_route else row[0]
                 outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter)
                 if outcome is not None:
                     outcomes[origin]=outcome
-            result,meta=matched_whole_receipt_samples(samples,outcomes,with_route=with_route)
+            result,meta=matched_whole_receipt_samples(selected,outcomes,with_route=with_route)
             if meta is not None:
                 meta['receipts']=[dict(origin=i,**outcomes[i]) for i in meta['origins']]
             return result,meta
