@@ -221,3 +221,24 @@ def test_expected_contraction_preserves_mandatory_negative_successors():
     tree = ['parent', [['loss','1/3','2',0,0,child], ['win','2/3','5',0,0,None]]]
     assert eval_tree(tree) == F(0)
     assert contract_expected(F(2), ((F(1,3),-12),(F(2,3),3)), lambda x:x) == F(0)
+
+
+def test_domain_proof_quote_is_exact_mask_binding_cost():
+    from itertools import product
+    from scripts.witness.lifecore_kernel.unified_body import domain_proof_quote
+    for edits in ((), (2,), (2, 5), (5, 2, 7), (2, 2)):
+        for issues in ((), (0,), (1, 2, 3, 5, 6, 7, 9), (9, 0, 2, 2)):
+            masks = list(product((0,1), repeat=len(edits)))
+            seen = set()
+            shared = cold = 32
+            for mask in masks:
+                shared += 16
+                cold += 16
+                for j, issued in enumerate(issues):
+                    key = (j, tuple(bit if issued >= v else 0 for bit,v in zip(mask,edits)))
+                    shared += 1 if key in seen else 2
+                    cold += 2
+                    seen.add(key)
+            assert domain_proof_quote(iter(issues), iter(edits), share_rows=True) == shared
+            assert domain_proof_quote(iter(issues), iter(edits), share_rows=False) == cold
+            assert shared <= cold
