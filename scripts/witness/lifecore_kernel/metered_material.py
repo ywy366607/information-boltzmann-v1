@@ -257,6 +257,30 @@ def terminal_edit_proof_key(menu):
     return pack(_canonical_menu_signature(menu, ('apply', 'skip'), '')[1])
 
 
+def terminal_edit_regeneration_key(cert):
+    """Identity of a terminal proof as regeneration material, not authority.
+
+    Exactly the fields overwritten or removed by a successful rebind are
+    quotiented. The old signature must itself bind the original vector;
+    a malformed witness is not eligible for contraction.
+    """
+    vector = cert.get('value_vector')
+    if (cert.get('action') != 'skip' or not vector
+            or cert.get('menu_sig') != digest(pack(dict(
+                ev=str(cert.get('evidence_version')), menu=vector)))):
+        return None
+    if any(edge[-1] is not None for _, edges in vector for edge in edges):
+        return None
+    overwritten = {'context_tag', 'evidence_version', 'menu_sig', 'tree',
+                   'lo', 'hi', 'value', 'anchors', 'covered_cells'}
+    material = {k:v for k,v in cert.items() if k not in overwritten}
+    # Requested endpoints and anchor values are part of the production
+    # capability: do not equate a narrow witness with a wider witness.
+    material.update(lo=cert['lo'], hi=cert['hi'],
+                    anchors=sorted(cert['anchors'], key=lambda a:int(a['b'])))
+    return pack(material)
+
+
 def terminal_edit_parent(candidates, b, *, extra_anchor, local=None, meter=None):
     """Select one compatible paid witness; preserve a local donor tie-break."""
     points = {int(b)}
