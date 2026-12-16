@@ -1382,8 +1382,61 @@ def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_
             assert np.allclose(x['prob'],y['prob'],atol=1e-12,rtol=1e-12)
             assert np.allclose(x['dlogit'],y['dlogit'],atol=1e-12,rtol=1e-12)
     assert chain['cost']<cut['cost']
+    assert auto['cost']<retain['cost']
+    independent=[d['info']['native_menu']['independent_word'] for d in auto['decisions']
+                 if d['info'].get('native_menu',{}).get('independent_word')]
+    assert independent
+    assert all(x['independent_readouts']==2 and x['forecast_regenerations']==0 for x in independent)
     print('multigeneration_checkpoint_economy',json.dumps({
         k:dict(cost=v['cost'],costs=v['costs'],fulfilled=v['fulfilled'],
                bytes=len(v['factual']),generations=len(v['products']),edges=len(v['edges']),
-               decisions=[d['status'] for d in v['decisions']])
+               decisions=[d['status'] for d in v['decisions']],
+               independent_quotes=sum(bool(d['info'].get('native_menu',{}).get('independent_word')) for d in v['decisions']))
         for k,v in results.items()},sort_keys=True))
+
+
+def test_multigeneration_checkpoint_without_independent_demand_stops(runtime,tmp_path):
+    """A world that only changes bytes, without a further readout/verification.
+
+    Controlled explicit first two publications provide the temptation of
+    a real self-only cycle. The automatic choice must not infer demand from it.
+    """
+    from scripts.witness.lifecore_kernel import checkpoint_material as cm
+    root,Body,Port,U,_=runtime
+    P=U.P
+    class Exam(Body):
+        renewal=True
+        def _select_verification_target(self,*args,**kwargs):
+            return None,{}
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='checkpoint')
+        path=tmp_path/'bytes.bin'
+        path.write_bytes(b'abcdefgh'*500)
+        port.register('contract',path)
+        def contact():
+            b.grant(P.CAP)
+            t=b.issue('contract',8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+            b.grant(P.CAP)
+        contact()
+        assert b.submit('root','contract')=='pending'
+        assert cm.fulfill(b,'root',0,None,False,U)[0]=='done'
+        for _ in range(2):
+            contact()
+            assert cm.regenerate(b,0,False,U)[0]=='done'
+        old=cm.raw(b,U)
+        contact()
+        before=reconcile_v6(b,P)
+        status,quote=b.regenerate_checkpoint()
+        assert status=='skip' and quote['reason']=='no_independent_consumer'
+        assert cm.raw(b,U)['receipt_seq']==old['receipt_seq']
+        after=reconcile_v6(b,P)
+        assert after['cost']-before['cost']==quote['planning_fee']>0
+        assert b.c.execute("SELECT COUNT(*) FROM obligation WHERE status='done'").fetchone()[0]==1
+        print('self_only_regeneration_world',dict(decision=status,reason=quote['reason'],
+              paid_comparison=quote['planning_fee'],cost=after['cost']))
+    finally:
+        b.close()
+        port.c.close()
