@@ -4,6 +4,7 @@ Unified `Material` organization substrate, genuine `first_common` selection over
 reserve (eliminating `560`/`24`/`3`), and context-conditioned credit controlling
 real learning revisions on real successors.
 """
+from contextlib import contextmanager
 from hashlib import sha256
 import json
 import math
@@ -148,11 +149,28 @@ class Material:
         return {r[0] for r in self.c.execute(
             'SELECT key FROM organization WHERE kind=?', (kind,))}
 
+    @contextmanager
+    def projecting(self):
+        """A candidate derivation can read Material, never emit it.
+
+        This is a transaction-local execution invariant, not another
+        organization or value store. Nested projections remain read-only.
+        Paid proof work and the irreversible burn ledger are unaffected.
+        """
+        depth=getattr(self,'_projection_depth',0)
+        self._projection_depth=depth+1
+        try:
+            yield
+        finally:
+            self._projection_depth=depth
+
     def apply_word(self, kind, word, capacity=None):
         """Emit exactly the effect whose successor was admitted.
         No side effect of a rejected or partially failed word survives.
         A paid producer encloses this in its larger settlement cut.
         """
+        if getattr(self,'_projection_depth',0):
+            raise RuntimeError('candidate projection cannot emit material')
         if not self.c.in_transaction:
             raise RuntimeError('publication must share settlement transaction')
         if capacity is not None:
