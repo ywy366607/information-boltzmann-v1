@@ -61,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c04a8c7682779b82d2027014414032d66894be98
+          ref: 7f00a4008efae72ae4016c3b5d7f48fb0c221693
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -79,7 +79,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Common proof/value and existing guard oracles
         run: |
-          test "$(git rev-parse HEAD)" = "c04a8c7682779b82d2027014414032d66894be98"
+          test "$(git rev-parse HEAD)" = "7f00a4008efae72ae4016c3b5d7f48fb0c221693"
           python -m pytest -q tests/test_lifecore_future_use.py -k 'native_single_birth_upper_against_full_terminal_oracle or native_direct_exposure_dominance or once_terminal_root or coverage_witness or incomparable_candidates or birth_proof_material or exact_and_envelope or paid_birth_zero' --junitxml=/tmp/proof-value.xml
       - name: Common checkpoint, receipt, empirical use and burn
         if: always()
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c04a8c7682779b82d2027014414032d66894be98
+          ref: 7f00a4008efae72ae4016c3b5d7f48fb0c221693
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -129,7 +129,7 @@ jobs:
           from hashlib import sha256
           from pathlib import Path
           import os, subprocess
-          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == 'c04a8c7682779b82d2027014414032d66894be98'
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip() == '7f00a4008efae72ae4016c3b5d7f48fb0c221693'
           root=Path('lean/纯粹数学模型/解压')
           assets={
               root/'V21.9/MengLi-V21.9-theory-closure-delta/research/v219_closure/contract.py':'092495a5d33622084504f8a32ebfcdc85b57e1933e4ebffae1999b20a2b80ad8',
@@ -147,7 +147,7 @@ jobs:
           PY
       - name: Entire inherited suite, without directed-test selection
         run: |
-          test "$(git rev-parse HEAD)" = "c04a8c7682779b82d2027014414032d66894be98"
+          test "$(git rev-parse HEAD)" = "7f00a4008efae72ae4016c3b5d7f48fb0c221693"
           python -m pytest -q tests/test_lifecore_${{ matrix.suite }}.py --junitxml=/tmp/inherited.xml
       - uses: actions/upload-artifact@v4
         if: always()
