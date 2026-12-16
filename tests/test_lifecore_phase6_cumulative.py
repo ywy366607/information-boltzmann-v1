@@ -1243,10 +1243,16 @@ def test_settled_checkpoint_word_requires_the_generation_to_publish(runtime, tmp
         )
         assert before_publication['complete']
         assert [term['kind'] for term in before_publication['word']] == ['use']
+        addressed=ComputeMeter(256)
         after_publication = cm.settled_checkpoint_successors(
-            body, parent, child, U, ComputeMeter(256), limit=64
+            body, parent, child, U, addressed, limit=64
         )
         assert [term['kind'] for term in after_publication['word']] == ['use', 'regen']
+        # Exact parent-addressed projection, not a paid full-interval
+        # rescan. All relevant candidates, including the child archive,
+        # were still checked before claiming completeness.
+        assert after_publication['complete']
+        assert addressed.by_op['checkpoint_consumer_receipts']<65
         assert after_publication['first_use'] == before_publication['first_use']
         assert after_publication['origin']['receipt_seq'] == parent
 
