@@ -1121,3 +1121,25 @@ def test_complete_receipt_words_common_history_and_physical_tail():
     changed=[(n,i,dict(outcome,workload=n),fee) for n,i,outcome,fee in observations]
     assert not complete_receipt_words(ReceiptSettlement(2,4,True),quotes,changed,
                                      birth_fee=3,price=F(1))[0]
+
+
+def test_native_whole_word_residual_does_not_assume_unknown_or_unfunded_value():
+    from scripts.witness.lifecore_kernel.future_use import NativeAction,matched_native_words
+    def step(name,n):
+        return Step(name,0,Phase(n,n),0,None)
+    generators={'incumbent':(NativeAction('incumbent',(step('a',3),)),3),
+                'rival':(NativeAction('rival',(step('b',5),)),5),
+                'unknown':(NativeAction('unknown'),0),
+                'unfunded':(NativeAction('unfunded',(step('c',30),)),30)}
+    samples=[(n,i*2+k,dict(workload='same',loss='0',cost=c),fee)
+             for i,(n,c,fee) in enumerate([('incumbent',10,3),('rival',1,4),('unfunded',0,0)])
+             for k in range(2)]
+    stock,tail=Stock(0,30),Stock(0,20)
+    assert not matched_native_words(generators,samples,stock=stock,tail=tail)[0]
+    words,meta=matched_native_words(generators,samples,stock=stock,tail=tail,incumbent='incumbent')
+    assert meta['unknown']==['unknown'] and meta['unfunded']==['unfunded']
+    assert meta['scope']=='supported_residual'
+    cut=NativeCut(words,stock,tail)
+    assert native_menu_oracle(cut)=={'incumbent':F(-13),'rival':F(-5)}
+    assert solve_renewal_cut(cut,meter=ComputeMeter(512))['action']=='rival'
+    assert not matched_native_words(generators,samples[2:],stock=stock,tail=tail,incumbent='incumbent')[0]
