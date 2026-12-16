@@ -585,3 +585,28 @@ def test_regeneration_compaction_cannot_remove_unique_common_witness():
     kept,released=compact_stale_policy_parents(material,dict.fromkeys(material,'same-law'))
     assert set(kept)=={'a','b'} and len(released)==1
     assert released[0]['receipt']==3 and released[0]['parent_receipt']==1
+
+
+@pytest.mark.parametrize('sizes',[(0,1),(4096,4097),(4097,4096),(4097,8192)])
+@pytest.mark.parametrize('existing',[False,True])
+def test_paid_first_use_terminal_quote_is_exact_across_all_cash_boundaries(sizes,existing):
+    from scripts.witness.lifecore_kernel.unified_body import first_use_material_menu
+    dist=((F(1,7),(F(1),F(2)),1),(F(2,7),(F(0),F(0)),1),
+          (F(4,7),(F(1),F(12)),1))
+    strict=0
+    for rights in (0,1):
+        tail=Stock(1,17)
+        old=first_use_material_menu(dist,40,4,10,*sizes,existing=existing)
+        new=first_use_material_menu(dist,40,4,10,*sizes,existing=existing,tail=tail)
+        for cash in range(0,110):
+            stock=Stock(rights,cash)
+            a,b=ComputeMeter(1000),ComputeMeter(1000)
+            oracle=native_menu_oracle(NativeCut(old,stock,tail))
+            x=solve_renewal_cut(NativeCut(old,stock,tail),meter=a)
+            y=solve_renewal_cut(NativeCut(new,stock,tail),meter=b)
+            assert x['values']==y['values']==oracle
+            assert x['action']==y['action']
+            if rights and cash>=100:
+                assert b.spent<a.spent
+                strict+=1
+    assert strict>0
