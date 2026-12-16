@@ -522,6 +522,25 @@ def empirical_postuse_distribution(settled_samples, proposal, direction, source)
     return dist, len(recent)
 
 
+def settled_edit_distribution(rows, cell, source):
+    """Project paid edit observations onto the existing empirical contract.
+
+    Input (edit origin, single gain, joint/ordinary attributed gain) is in
+    descending settlement order, already restricted to the applicable cell.
+    Bind the newest settled observation per actual edit origin, rather than
+    treating repeated readers of one edit as independent edits. Selection
+    probabilities are not observed here: unit empirical weights describe the
+    sampled historical policy, not an unbiased intervention distribution.
+    """
+    latest = {}
+    for origin, gain, attributed in rows:
+        latest.setdefault(origin, (gain, attributed))
+    samples = [dict(proposal=cell[:2], direction=cell[2], source=source,
+                    origin=origin, scores=(str(gain), str(attributed)), span=1)
+               for origin, (gain, attributed) in reversed(tuple(latest.items()))]
+    return empirical_postuse_distribution(samples, cell[:2], cell[2], source)
+
+
 def _score_from_tuple(scores_tup, length):
     idx = min(len(scores_tup) - 1, max(0, length // N_BLOCK - 1))
     return scores_tup[idx]
