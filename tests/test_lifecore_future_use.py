@@ -4995,6 +4995,12 @@ def test_common_material_renewal_search_does_not_emit_population_prefix(runtime,
             if args and args[0] is P:
                 calls.append(b.material.population('continuation'))
                 assert keys<=calls[-1]
+                # A losing or speculative candidate must not be able to
+                # mutate the very population the remaining words depend on.
+                for key in sorted(keys):
+                    with pytest.raises(RuntimeError,match='candidate projection cannot emit material'):
+                        b.material.release('continuation',key)
+                assert keys<=b.material.population('continuation')
             return original(*args,**kwargs)
         monkeypatch.setattr(ub,'solve_renewal_cut',solve)
         b.grant(P.CAP)
@@ -5006,6 +5012,25 @@ def test_common_material_renewal_search_does_not_emit_population_prefix(runtime,
         assert not keys & b.material.population('continuation')
         f=b.future()
         assert f['program']['funded']
+        b.grant(P.CAP)
+        b.c.execute('BEGIN IMMEDIATE')
+        retained=b.material.population('continuation')
+        def proposal(meter,detail):
+            from scripts.witness.lifecore_kernel.future_use import NativeAction
+            meter.spend(1,'test_projected_candidate')
+            with b.material.projecting():
+                with pytest.raises(RuntimeError,match='candidate projection cannot emit material'):
+                    b.material.release('continuation','future:active')
+            # Nested scope exit must not unprotect the outer solver.
+            with pytest.raises(RuntimeError,match='candidate projection cannot emit material'):
+                b.material.release('continuation','future:active')
+            assert b.material.population('continuation')==retained
+            return (NativeAction('keep'),)
+        assert b._renew('projection_test',t,int(b.state()[0]['version']),Stock(0,P.SAFE),
+                        proposal,escrow=8)=='keep'
+        b.c.commit()
+        b.material.mark_committed_burns()
+        assert b.material.population('continuation')==retained
         reconcile_v6(b,P)
     finally:
         b.close()
