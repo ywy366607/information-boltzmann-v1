@@ -4903,3 +4903,59 @@ def test_common_material_active_complete_word_executes(runtime,tmp_path,winner):
     finally:
         b.close()
         port.c.close()
+
+
+def test_common_material_active_complete_conditional_contract(runtime,tmp_path):
+    """Use the actual V21.9 solver's verified-branch offer, not a
+    fabricated representative action. Every legal branch stays available.
+    """
+    Body,Port,U,_=runtime
+    P=U.P
+    rows=distribution([['en_reader',24,3],['en_reader',8,1],
+                       ['zh_prose',24,2],['zh_prose',8,1]])
+    price,reward=F(1,256),F(4)
+    menu=public_programs(P,rows,F(1,2),2,True,price,reward,P.SAFE)
+    rec=Organization('continuation','use:reg_a',ub.UNIFIED_BODY_MODEL,
+        {'proposal':{'eq':'en_reader'},'direction':{'eq':'d0_pos'}},0,P.SAFE,
+        dict(source='en_reader',span=24,size=24,tickets=[[1,8],[2,16]]),'reg_a',0)
+    settled=[dict(origin='s1',proposal='en_reader',direction='d0_pos',source='en_reader',
+                  span=24,scores=['-1']*3,prob='1'),
+             dict(origin='s2',proposal='en_reader',direction='d0_pos',source='en_reader',
+                  span=24,scores=['3']*3,prob='1')]
+    plan=solve_renewal_cut(P=P,dim=2,shadow=True,tariff={},menu=menu,wallet=500,
+        floor=P.SAFE,comparison=P.EDIT,price=price,reward=reward,unit=ub.WORK_UNITS_PER_CASH,
+        current_proposal='en_reader',current_direction='d0_pos',editable=True,rows=rows,
+        wide_permille=500,prior_model=None,goals=('en_reader','zh_prose'),cut=10,
+        active_cases=[rec],active_method_org=None,active_surv_certs={},
+        scope_counts={'["en_reader","d0_pos"]':8},settled_samples=settled,explore_spent=64,
+        censor_streaks={},public_seed_tag='reg_a',use_method=False,revoke_after_use=True,
+        allow_fold=True,horizon=12,max_visits=3,recent_grant_headroom=100,meter=ComputeMeter(100000))
+    assert plan['branch_policy']['mode']=='verified_branches'
+    class Exam(Body):
+        renewal=True
+        def _active_complete_support(self,context,names,cut,meter):
+            meter.spend(4,'controlled_conditional_history')
+            return [(name,2*i+k,dict(workload='same',loss='0',
+                        cost=0 if name.endswith('|relation') else 10000),0)
+                    for i,name in enumerate(names) for k in range(2)]
+    b=Exam(tmp_path/'body')
+    try:
+        b.init('unified_full','factored',wallet=P.CAP,policy='retain')
+        f=dict(seed='t',direction='d0_pos',rows=rows,wide=500,
+               price=str(price),reward=str(reward),reuse='renewal_once')
+        q=dict(source='en_reader',prev=0,n=8,version=10)
+        b._receipt_optional=('t',q,b'abcdefgh',None,10,Stock(0,P.SAFE))
+        got=b._active_complete_choice(f,q,plan,[plan],ComputeMeter(4096),4096,24,0,menu=menu)
+        audit=got['active_complete']
+        assert audit['conditional'] and audit['status']=='selected'
+        assert audit['selected'].endswith('|relation')
+        policy=dict(avail_idx=list(plan['avail_idx']),branch_policy=plan['branch_policy'])
+        for idx in plan['avail_idx']:
+            assert b._active_execution_matches(audit,dict(action=list(menu[idx].action()),
+                                                          verify_policy=policy))
+        assert not b._active_execution_matches(audit,dict(action=['not-a-branch',0,False],
+                                                           verify_policy=policy))
+        assert not b._active_execution_matches(audit,dict(action=audit['expected_action'],
+            verify_policy=dict(policy,branch_policy=dict(plan['branch_policy'],fallback='forged'))))
+    finally:
+        b.close()
