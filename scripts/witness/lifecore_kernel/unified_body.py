@@ -1345,7 +1345,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                     'joint', formation=formation)
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
-        def _complete_receipt_quotes(self,t,cut):
+        def _complete_receipt_quotes(self,t,cut,*,minimum_origins=32):
             # Only compare complete producer schedules whose opportunities
             # coexist now. With two free slots, an alt birth and a relation
             # birth can coexist; policy compilation retains its original
@@ -1354,7 +1354,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if not (self.common_complete_receipt_words and self.common_optional_words
                     and self.common_receipt_optional_tail and optional is not None
                     and optional[0]==t and optional[4]==cut
-                    and cut>=32+int(U.LEASE)
+                    and cut>=minimum_origins+int(U.LEASE)
                     and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=2):
                 return None
             return {'none':0,'policy':8,'relation':MAX_STEP_ESCROW,
@@ -6080,9 +6080,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     receipt=getattr(self,'_receipt_settlement',None)
                     debit=receipt[1].cash_debit(formation_cut['receipt_selected']['edit'])
                     span_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(span_tail)
-                    selected=formation_cut['receipt_selected']
-                    if 'optional_quote' in selected:
-                        quote=selected['optional_quote']
+                    signed_suffix=formation_cut['receipt_selected']
+                    if 'optional_quote' in signed_suffix:
+                        quote=signed_suffix['optional_quote']
                         span_tail=Step('optional_word',0,Phase(quote,quote),0,None).pull(span_tail)
                 if formation_cut is not None and formation_cut.get('selected')=='publish':
                     span_tail=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
