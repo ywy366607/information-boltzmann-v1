@@ -1160,6 +1160,11 @@ def test_observation_prefix_complete_word_backward_resource_and_value():
     for wallet in range(20,61):
         stock,tail=Stock(0,wallet),Stock(0,20)
         words,meta=matched_native_words(generators,samples,stock=stock,tail=tail)
+        # With 20 or 21 units, even the cheapest observation needs
+        # two more than the protected tail. No legal word exists.
+        if wallet<22:
+            assert not words and meta is None
+            continue
         assert words
         cut=NativeCut(words,stock,tail)
         values=native_menu_oracle(cut)
