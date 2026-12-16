@@ -2911,7 +2911,7 @@ def _solve_proposal_cut(
     oracle_emp_dists=None, oracle_support_counts=None, oracle_next_proposals=None,
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
     allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
-    native_public_menu=False,
+    native_public_menu=False, material_slot_limit=None,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -2981,6 +2981,8 @@ def _solve_proposal_cut(
         or (exact_joint is None and int(horizon) <= 3 and len(active_cases) <= 3 and not use_method)
     )
     if use_exact_short:
+        if material_slot_limit is not None:
+            raise ValueError('physical material cap is supported by the native online cut, not this offline oracle')
         emp_all = dict(oracle_emp_dists or {})
         sup_all = dict(oracle_support_counts or {})
         for org in active_cases:
@@ -3075,6 +3077,12 @@ def _solve_proposal_cut(
 
     pinned_keys_set = set(pinned_case_keys or ())
     pinned_orgs_all = [o for o in active_cases if getattr(o, 'key', None) in pinned_keys_set]
+    if material_slot_limit is not None:
+        if material_slot_limit < len(active_cases):
+            raise ValueError('slot budget must admit the existing candidate population')
+        # Do not buy a new method at the expense of an in-flight pinned
+        # case. It may still compete with unpinned cases in the same cut.
+        use_coverage_method = use_coverage_method and material_slot_limit > len(pinned_orgs_all)
 
     # Group active `use_case` organizations by (proposal, direction) -> {source: org}.
     by_scope = {}
@@ -3377,6 +3385,8 @@ def _solve_proposal_cut(
         use_method=use_coverage_method, allow_fold=allow_fold, editable=editable,
     )
     method_cash = method_res['cash_outlay']
+    method_slot = int(method_res['keep_org'] is not None or bool(method_res['birth'] and method_res['new_payload'] is not None))
+    case_slot_limit = None if material_slot_limit is None else material_slot_limit - method_slot
     avail_after_method = wallet - comparison - method_cash
 
     # Pre-initialize certified P0 baseline plan BEFORE searching enhancements so B5
@@ -4054,6 +4064,9 @@ def _solve_proposal_cut(
             for sub_cur in cur_subsets:
                 explored_combos += 1
                 cur_rent = len(sub_cur)
+                if case_slot_limit is not None and other_rent + cur_rent > case_slot_limit:
+                    prune_counts['infeasible'] += 1
+                    continue
                 room_cur = room_after_others - cur_rent
                 if room_cur < min_need:
                     prune_counts['infeasible'] += 1
@@ -4126,6 +4139,11 @@ def _solve_proposal_cut(
                         if form_mode != 'skip' and not editable:
                             continue
                         form_rent = int(form_mode != 'skip')
+                        # Reserve one physical slot before choosing formation;
+                        # a later same-key replacement may use less, never more.
+                        if case_slot_limit is not None and other_rent + cur_rent + form_rent > case_slot_limit:
+                            prune_counts['infeasible'] += 1
+                            continue
                         coupled_h_cur = max(
                             0,
                             min(
