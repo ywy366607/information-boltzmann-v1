@@ -950,7 +950,7 @@ def test_receipt_joint_edit_birth_resource_cut(refund):
 
 
 def test_current_active_word_same_edit_value_and_receipt_debit():
-    from scripts.witness.lifecore_kernel.future_use import public_programs,native_public_word
+    from scripts.witness.lifecore_kernel.future_use import public_programs,native_public_word,coverage_signature
     class Tariff:
         BASE,TRACE,EVAL,BYTE,WORK,EDIT=3,2,1,1,1,4
         @staticmethod
@@ -963,6 +963,10 @@ def test_current_active_word_same_edit_value_and_receipt_debit():
         words=[]
         current=public_programs(Tariff,rows,F(1,2),2,True,price,F(4),20,
                                receipt_debit=debit,word_sink=words)
+        tariff=(3,2,1,1,1,4)
+        a_sig=coverage_signature(tariff,2,True,True,F(1,2),rows,old)
+        b_sig=coverage_signature(tariff,2,True,True,F(1,2),rows,current)
+        assert (a_sig==b_sig)==(debit==4)
         for a,b,tree in zip(old,current,words,strict=True):
             assert a.action()==b.action()
             assert a.value({})==b.value({})
@@ -971,3 +975,25 @@ def test_current_active_word_same_edit_value_and_receipt_debit():
             cut=NativeCut((action,),Stock(0,b.need),Stock(0,20))
             assert native_menu_oracle(cut)=={'current':b.value({})/price}
             assert solve_renewal_cut(cut,meter=ComputeMeter(512))['values']==native_menu_oracle(cut)
+
+
+def test_receipt_observation_edit_birth_whole_joint_menu():
+    from scripts.witness.lifecore_kernel.future_use import ReceiptSettlement,receipt_observation_words
+    receipt=ReceiptSettlement(2,4,True)
+    routes=(('single',cost(2),0),('joint',cost(5),1))
+    samples=[]
+    for route in ('single','joint'):
+        for edit in (False,True):
+            for birth in (False,True):
+                for k in (0,1):
+                    # Each arm's joint outcome includes actual later cost;
+                    # independent cheap-route or high-gain choices lose.
+                    later=(0 if (route,edit,birth)==('joint',True,True) else 20)
+                    samples.append((route,len(samples),edit,birth,10 if edit else 0,later+k))
+    menu=receipt_observation_words(receipt,routes,samples,birth_fee=3,price=F(1))
+    assert len(menu)==8
+    for wallet in range(20,61):
+        cut=NativeCut(menu,Stock(0,wallet),Stock(0,20))
+        assert solve_renewal_cut(cut,meter=ComputeMeter(1024))['values']==native_menu_oracle(cut)
+    assert solve(menu,wallet=60,reserve=20)['action']=='joint:apply:publish'
+    assert not receipt_observation_words(receipt,routes,samples[:-2],birth_fee=3)
