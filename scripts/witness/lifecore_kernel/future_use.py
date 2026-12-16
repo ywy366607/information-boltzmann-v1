@@ -1964,6 +1964,42 @@ def matched_successor_words(candidates, observations, *, price=F(1,256), minimum
     return (),None
 
 
+def complete_receipt_words(settlement,optional_quotes,observations,*,birth_fee,
+                           birth_right=0,price=F(1,256),minimum=2):
+    """One closed-history menu of actual edit, birth and producer attempts.
+
+    Observations: (complete word name, origin, closed outcome, optional
+    actual fee). The outcome is after the origin settlement. No sum of
+    independently estimated main and optional future returns is allowed.
+    Current physical quotes protect production before refund; economic
+    utility pays the entire edit tariff exactly once.
+    """
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+    if not settlement.editable:
+        return (),None
+    quotes={f'{edit}:{birth}|{name}':quote
+            for edit in ('skip','apply') for birth in ('release','publish')
+            for name,quote in optional_quotes.items()}
+    base,meta=matched_successor_words(quotes,observations,price=price,minimum=minimum)
+    if not base:
+        return (),None
+    words=[]
+    for word in base:
+        main,_=word.name.split('|')
+        edit,birth=main.split(':')
+        steps=[]
+        if birth=='publish':
+            steps.append(Step('birth_alt_state',0,Phase(birth_fee,birth_fee),birth_right,None))
+        steps.extend(word.steps)
+        debit=settlement.cash_debit(edit=='apply')
+        if debit:
+            steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
+        utility=word.utility+debit-(settlement.edit_fee if edit=='apply' else 0)
+        words.append(NativeAction(word.name,tuple(steps),utility))
+    return tuple(words),meta
+
+
 @dataclass(frozen=True)
 class NativeCut:
     menu: tuple
