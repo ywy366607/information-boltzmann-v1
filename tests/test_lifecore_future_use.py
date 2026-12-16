@@ -4793,12 +4793,24 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
             if self.enabled and selected is not None and 'complete_optional' in selected:
                 return super()._maybe_certify_relation(*args,**kwargs)
         def _complete_receipt_quotes(self,t,cut):
-            return super()._complete_receipt_quotes(t,cut) if self.enabled else None
+            if not self.enabled:
+                return None
+            # This witness supplies controlled complete historical support.
+            # The real physical opportunity must exist, but don't require
+            # 32 natural origins before testing a supplied history.
+            return super()._complete_receipt_quotes(t,cut,
+                minimum_origins=None if self.common_observation_formation else 32)
+        def _alt_choice(self,*args,**kwargs):
+            if self.common_observation_formation:
+                return False
+            return super()._alt_choice(*args,**kwargs)
         def _complete_receipt_support(self,t,cut,samples,quotes,meter,**scope):
             is_route=scope.get('with_route',False)
             if is_route!=self.common_observation_formation:
                 return []
             names=scope['eligible_names']
+            if winner not in names:
+                return []
             meter.spend(len(names),'controlled_complete_word_support')
             return [(name,i*2+k,dict(workload='same',loss='0',
                          cost=0 if name==winner else 10000),quotes[name.split('|')[1]])
@@ -4813,14 +4825,23 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
         b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
         path=tmp_path/'text.bin'
         path.write_bytes(b'A complete receipt chooses one actual successor. '*500)
-        for src in SOURCES:
-            port.register(src,path)
+        if b.common_observation_formation:
+            # Same real paired-observation world as the eight-arm witness.
+            path.write_bytes(b'A common conditional receipt and its generated successor. '*500)
+            zh=tmp_path/'zh.bin'
+            zh.write_bytes(('共同生成及实际回执。'*500).encode())
+            for src,source_path in zip(SOURCES,(path,zh)):
+                port.register(src,source_path)
+        else:
+            for src in SOURCES:
+                port.register(src,path)
         witnessed=None
         for i in range(32+int(U.LEASE)+64):
             b.grant(U.P.CAP)
-            b.enabled=i>=32+int(U.LEASE)
+            b.enabled=b.common_observation_formation or i>=32+int(U.LEASE)
             t=b.issue(SOURCES[i%2],8)
-            port.world_cap(1 if i%3==0 else 3)
+            if not b.common_observation_formation:
+                port.world_cap(1 if i%3==0 else 3)
             b.dispatch(port,t)
             assert b.commit(port,t)
             for e in b.c.execute("SELECT detail FROM evidence WHERE reader=? AND status='observed'",(t,)):
@@ -5035,3 +5056,33 @@ def test_common_material_renewal_search_does_not_emit_population_prefix(runtime,
     finally:
         b.close()
         port.c.close()
+
+
+def test_common_material_sealed_word_cannot_acquire_unselected_retirement(runtime,tmp_path,monkeypatch):
+    """An already selected producer may fail capacity, but not purchase a
+    new unrelated retirement after its complete successor was selected."""
+    Body,Port,U,_=runtime
+    monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',1)
+    class Exam(Body):
+        renewal=True
+        def _regenerable_capacity(self,*args,**kwargs):
+            raise AssertionError('sealed word must not request extra retirement')
+    b=Exam(tmp_path/'body')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        b.c.execute('BEGIN IMMEDIATE')
+        old=Organization('continuation','old','test',{'role':{'eq':'edit_policy'}},
+                         0,0,dict(role='edit_policy'),'old',0)
+        new=Organization('continuation','new','test',{'role':{'eq':'relation_rule'}},
+                         0,0,dict(role='relation_rule'),'new',0)
+        b.material.publish(old)
+        for choice in (dict(complete_optional='relation'),dict(active=True)):
+            b._settlement_choice=choice
+            assert not b._replace_optional((),(new,),meter=ComputeMeter(100),detail={})
+            assert b.material.population('continuation')=={'old'}
+        # A retirement already present in the chosen word is still legal.
+        assert b._replace_optional(('old',),(new,),meter=ComputeMeter(100),detail={})
+        assert b.material.population('continuation')=={'new'}
+        b.c.rollback()
+    finally:
+        b.close()
