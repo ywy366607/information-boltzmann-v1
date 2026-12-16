@@ -1158,6 +1158,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         common_receipt_evidence = True
         common_observation_formation = True
         common_receipt_choice = True
+        # Unknown-value optional production may use spare resources but
+        # must not silently preempt an already reachable receipt word.
+        common_receipt_optional_tail = True
         # A paid joint-span request is a controlled exploration arm until
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
@@ -1937,6 +1940,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             self._future_admission = None
             self._settlement_choice = None
             self._receipt_settlement = None
+            self._receipt_optional = None
             live_reply = port.receipt(t)
             self._reply = json.loads(live_reply['reply']) if live_reply is not None else {}
             try:
@@ -1947,7 +1951,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 raise
             finally:
                 self._use_state = self._reply = self._future_admission = None
-                self._settlement_choice = self._receipt_settlement = None
+                self._settlement_choice = self._receipt_settlement = self._receipt_optional = None
             if ok:
                 self.material.mark_committed_burns()
             return ok
@@ -3672,7 +3676,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     work, _, _ = self.plan_use(dict(front=front), cut=expires)
                     promised = work + sum(2*n+1 for n in (len(data), max(r[1] for r in f['rows']), N_BLOCK))
                     tail = Stock(0, P.SAFE + U.READOUT + U.ARCHIVE + 2*promised)
-                self._maybe_certify_relation(t, q, data, theta, q['version'], tail)
+                self._receipt_relation_candidate(t,q,data,theta,q['version'],tail)
                 self._select_future(f, q, self._use_state, theta, cand, max(P.SAFE, tail.cash))
                 signed = f['program']
                 # Admission is execution of the already selected public
@@ -4620,7 +4624,54 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 out.append((int(origin),reason=='edit',born,str(gain),int(costs)))
             return out
 
-        def postuse_credit(self, t, q, data, p):
+        def _receipt_relation_candidate(self,t,q,data,theta,cut,tail):
+            if not (self.renewal and self.common_receipt_choice and self.common_receipt_optional_tail):
+                return self._maybe_certify_relation(t,q,data,theta,cut,tail)
+            # The physical packet is already known; its optional
+            # certificate has no identified common-horizon value yet.
+            # Do not spend its cash or population before choosing the
+            # actual ordinary/active generation word.
+            if data and not self.certified_rules()[0]:
+                self._receipt_optional=(t,q,data,theta.copy(),cut,tail)
+
+        def _finish_receipt_optional(self,t):
+            optional=getattr(self,'_receipt_optional',None)
+            self._receipt_optional=None
+            if optional is None:
+                return
+            ot,q,data,theta,cut,tail=optional
+            if ot!=t:
+                raise ValueError('optional work belongs to another receipt')
+            chosen=getattr(self,'_settlement_choice',None)
+            receipt=getattr(self,'_receipt_settlement',None)
+            if chosen is not None and chosen.get('active'):
+                f=self.future()
+                if f is None or f['seed']!=t or not f['program']['funded']:
+                    return
+                # Includes ALL public branches, optional formation work
+                # and the current edit, not just the immediate contact.
+                signed=f['program']
+                protected=Stock(tail.tools,max(tail.cash,int(signed['need'])+int(signed['work_reserve'])))
+            else:
+                edit=bool(chosen['edit']) if chosen is not None else bool(
+                    receipt is not None and receipt[0]==t and receipt[1].editable)
+                debit=receipt[1].cash_debit(edit) if receipt is not None and receipt[0]==t else 0
+                protected=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail)
+            # This unknown-valued exploration may not evict even an
+            # exact regenerable parent that the chosen word did not release.
+            # The in-flight future already occupies its completion slot.
+            if self.material.replacement_room('continuation',('rel:native',),PHYS_MAX_CONTINUATIONS)<1:
+                return
+            self._maybe_certify_relation(t,q,data,theta,cut,protected)
+
+        def postuse_credit(self,t,q,data,p):
+            # A successful common choice binds the actual post-use suffix.
+            # If an earlier paid word fails, the inherited commit rolls back
+            # and no deferred side effect is allowed to escape it.
+            self._postuse_credit_word(t,q,data,p)
+            self._finish_receipt_optional(t)
+
+        def _postuse_credit_word(self, t, q, data, p):
             arm, carrier = self.config()
             cut = int(q['version'])
             # Read receipt status & `eof_truncated` cleanly without parity hacking!
@@ -4668,7 +4719,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             self._prune_uneconomical_continuations(cut)
             tail, duty_info = self.resolve_duty_tail_stock_metered(t, cut, belief_b, allow_charge=True)
             if data:
-                self._maybe_certify_relation(t, q, data, theta_frozen, cut, tail)
+                self._receipt_relation_candidate(t,q,data,theta_frozen,cut,tail)
 
             if cut < 2 or not data:
                 return
