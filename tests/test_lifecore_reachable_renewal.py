@@ -1173,3 +1173,33 @@ def test_observation_prefix_complete_word_backward_resource_and_value():
         if target in values:
             assert values[target]==-20 # route 5 + birth 3 + edit 4 + actual relation 8
             assert solve_renewal_cut(cut,meter=ComputeMeter(1024))['action']==target
+
+
+@pytest.mark.parametrize('refund',[0,2,4,20])
+def test_receipt_resource_word_same_physical_suffix_at_every_cut(refund):
+    from scripts.witness.lifecore_kernel.future_use import (
+        ReceiptSettlement,complete_receipt_generators,receipt_formation_words,
+        receipt_resource_signature,receipt_resource_tail,
+    )
+    settlement=ReceiptSettlement(refund,4,True)
+    quotes={'none':0,'policy':8,'relation':16,'policy:relation':24}
+    tail=Stock(7,20)
+    generators=dict(complete_receipt_generators(settlement,quotes,birth_fee=3,birth_right=2))
+    for name,(word,quote) in generators.items():
+        main,_=name.split('|')
+        edit,birth=main.split(':')
+        e=max(0,4-refund) if edit=='apply' else 0
+        b=3 if birth=='publish' else 0
+        sig=receipt_resource_signature(word.steps)
+        assert receipt_resource_tail(sig,tail)==Stock(5 if b else 7,20+e+b+quote)
+        assert receipt_resource_tail(sig,tail,after=('birth_alt_state',))==Stock(7,20+e+quote)
+        assert receipt_resource_tail(sig,tail,after=('birth_alt_state','optional_word'))==Stock(7,20+e)
+        assert receipt_resource_tail(sig,tail,after=('birth_alt_state','optional_word','receipt_edit'))==tail
+    samples=[(i*2+k,edit,birth,'0',0) for i,(edit,birth) in enumerate(
+             (e,b) for e in (False,True) for b in (False,True)) for k in range(2)]
+    old=receipt_formation_words(settlement,samples,birth_fee=3,birth_right=2)
+    for word in old:
+        assert receipt_resource_signature(word.steps)==receipt_resource_signature(
+            generators[word.name+'|none'][0].steps)
+    with pytest.raises(ValueError,match='invalid receipt resource word'):
+        receipt_resource_tail([['receipt_edit',0,1,1,0],['birth_alt_state',0,3,3,2]],tail)
