@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, native_producer_quotes, native_producer_terms, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, native_producer_quotes, native_producer_terms, native_edit_terms, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1287,9 +1287,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         key = scores[index] > 0
                         w, g = groups.get(key, (0, 0))
                         groups[key] = w + mass, g + mass * scores[1]
-                    return tuple((w, (NativeAction('skip'), NativeAction('apply',
-                                  (Step('edit', 0, Phase(P.EDIT, P.EDIT), 0, None),),
-                                  g / w / Fraction('1/256')))) for w, g in groups.values())
+                    # This later edit is a modeled consumer: quote the
+                    # full fee, never a refund not yet settled. The common
+                    # local term supplies the physical operator.
+                    terms=native_edit_terms(ReceiptSettlement(0,P.EDIT,True))
+                    return tuple((w,tuple(NativeAction(term.name,term.steps,
+                        g/w/Fraction('1/256') if term.name=='apply' else term.utility)
+                        for term in terms)) for w,g in groups.values())
                 return tuple(NativeAction(name, (step,), replies=replies(idx))
                              for name, step, idx in routes)
             stock = Stock(self.active_rights(cut), int(self.state()[0]['wallet']))
@@ -4097,7 +4101,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     self._settlement_choice=dict(ticket=t,cut=int(q['version']),
                         edit=bool(signed['action'][2]),refund=receipt[1].refund,
                         protected_cash=int(f['reserve']),action=list(signed['action']),
-                        program_need=int(signed['need']),active=True)
+                        program_need=int(signed['need']),active=True,
+                        resource_word=receipt_resource_signature(next(term.steps for term in
+                            native_edit_terms(receipt[1]) if term.name==('apply' if signed['action'][2] else 'skip'))))
                     signed['receipt_settlement']=dict(refund=receipt[1].refund,
                         editable=receipt[1].editable,edit=bool(signed['action'][2]),
                         physical_edit_debit=receipt[1].cash_debit(bool(signed['action'][2])),
@@ -5535,10 +5541,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 eligible=int(self.medium()[0]['eligible'])+1
                 admission=bool(self._policy_admission(t,eligible))
             edit=bool(admission and settlement.admits(Stock(0,wallet),Stock(0,P.SAFE),True))
+            # The certificate policy is an incumbent witness, not an
+            # independent physical generator. Select its legal local term
+            # and carry that exact term to the inherited settlement.
+            term=next(term for term in native_edit_terms(settlement)
+                      if term.name==('apply' if edit else 'skip'))
             self._settlement_choice=dict(ticket=t,cut=cut,refund=settlement.refund,
                 edit=edit,admission=admission,cash_at_sign=wallet,
                 active=active,protected_cash=P.SAFE,
-                resource_word=receipt_resource_signature(receipt_resource_steps(settlement,edit)),
+                resource_word=receipt_resource_signature(term.steps),
                 action='active_suffix' if active else 'policy_fallback')
 
         def _postuse_credit_word(self, t, q, data, p):
