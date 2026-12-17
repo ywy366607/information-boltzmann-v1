@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, native_producer_quotes, native_producer_terms, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1232,7 +1232,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         _,src,pcls,direction,belief,_=self._current_commit_ctx
                         if quotes is not None:
                             generators=dict(complete_receipt_generators(receipt[1],quotes,
-                                birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE,routes=routes))
+                                birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE,routes=routes,
+                                room=self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)))
                             funded,unfunded=funded_native_generators(generators,comparison_stock,tail)
                             support=self._complete_receipt_support(ticket,cut,(),quotes,meter,
                                 eligible_names=tuple(funded),cell=cell,applied=formation['applied'],
@@ -1349,19 +1350,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return choice == 'joint' and Stock(self.active_rights(cut), int(self.state()[0]['wallet'])).covers(joint.pull(tail))
 
         def _complete_receipt_quotes(self,t,cut,*,minimum_origins=32):
-            # Only compare complete producer schedules whose opportunities
-            # coexist now. With two free slots, an alt birth and a relation
-            # birth can coexist; policy compilation retains its original
-            # bounded, possibly partial, production contract.
+            # The local producer vocabulary comes from the same generator
+            # as active plans and residual receipt execution. Population
+            # compatibility is decided for EACH actual prefix, not here.
             optional=getattr(self,'_receipt_optional',None)
             if not (self.common_complete_receipt_words and self.common_optional_words
                     and self.common_receipt_optional_tail and optional is not None
                     and optional[0]==t and optional[4]==cut
                     and (minimum_origins is None or cut>=minimum_origins+int(U.LEASE))
-                    and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=2):
+                    and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=1):
                 return None
-            return {'none':0,'policy':8,'relation':MAX_STEP_ESCROW,
-                    'policy:relation':8+MAX_STEP_ESCROW}
+            return native_producer_quotes(policy_fee=8,relation_fee=MAX_STEP_ESCROW)
 
         def _complete_receipt_support(self,t,cut,samples,quotes,meter,*,eligible_names,cell,applied,obs,with_route=False):
             """Directly bind actual complete words, not a later local credit.
@@ -1516,7 +1515,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     _,src,pcls,direction,_,_=self._current_commit_ctx
                     if complete_quotes is not None:
                         generators=dict(complete_receipt_generators(settlement,complete_quotes,
-                                    birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE))
+                                    birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE,
+                                    room=self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)))
                         funded,unfunded=funded_native_generators(generators,comparison_stock,tail)
                         complete_samples=self._complete_receipt_support(t,cut,(),complete_quotes,meter,
                             eligible_names=tuple(funded),cell=receipt_offer['cell'],applied=applied,obs=obs)
@@ -2982,31 +2982,31 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 floor=int(optional[5].cash)))
             generators={}
             owners={}
+            plans={}
+            room={}
+            terms=[]
             stock=Stock(0,int(wallet))
             for candidate in [plan]+list(offers):
                 key=self._active_word_shape(candidate)
-                if key is None or key+'|none' in owners:
+                if key is None or key in plans:
                     continue
                 m=candidate['method']
                 count=len(candidate['kept_orgs'])+int(m['keep_org'] is not None or
                          bool(m['birth'] and m['new_payload'] is not None))
                 count+=max(0,int(candidate['form_choice']!='skip')-completion_credit)
-                # The plan is an existing paid term with a certified
-                # conditional resource requirement. The same local producer
-                # terms used by ordinary receipts can precede that guard.
-                # No optional relation may displace a promised completion.
-                quotes={'none':0}
-                if count+1<=slots:
-                    quotes['relation']=MAX_STEP_ESCROW
-                plan_term=NativeAction(key,(Step('active_plan_guard',0,
-                                   Phase(int(candidate['plan_need']),0),0,None),))
-                optional_terms=tuple(word for word,_ in optional_native_generators(quotes).values())
-                for word in native_word_space(((plan_term,),optional_terms),
-                        label=lambda names:'|'.join(names),order=(1,0),stock=stock,tail=Stock()):
-                    # The actual active interval already contains its
-                    # current fees. Do not subtract optional fee again.
-                    generators[word.name]=(word,0)
-                    owners[word.name]=candidate
+                plans[key]=candidate
+                room[key]=slots-count
+                terms.append(NativeAction(key,(Step('active_plan_guard',0,
+                                       Phase(int(candidate['plan_need']),0),0,None),)))
+            quotes=native_producer_quotes(relation_fee=MAX_STEP_ESCROW)
+            # The very same dependent producer factor as ordinary birth.
+            # Different prefixes can leave different physical slot rights.
+            def producer(prefix):
+                return native_producer_terms(quotes,room[prefix[0].name])
+            for word in native_word_space((terms,producer),
+                    label=lambda names:'|'.join(names),order=(1,0),stock=stock,tail=Stock()):
+                generators[word.name]=(word,0)
+                owners[word.name]=plans[word.name.split('|',1)[0]]
             baseline=shape+'|relation' if shape+'|relation' in owners else shape+'|none'
             def execution_contract(p):
                 return dict(expected_action=list(p['chosen_program'].action()),
@@ -5440,10 +5440,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # The optional suffix has one protected resource cut.
                 # Quotes are conservative whole producer escrows; actual
                 # compilation may produce zero or multiple organizations.
-                candidates={'none':0,'policy':8}
-                if relation_room:
-                    candidates.update(relation=MAX_STEP_ESCROW,
-                                      **{'policy:relation':8+MAX_STEP_ESCROW})
+                candidates=native_producer_quotes(policy_fee=8,
+                    relation_fee=MAX_STEP_ESCROW if relation_room else None)
                 context=pack(dict(source=q['source'],prev=prev_class(q['prev']),
                     direction=self._current_commit_ctx[3] if self._current_commit_ctx else None,
                     active=bool(chosen and chosen.get('active')),
