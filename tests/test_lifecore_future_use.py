@@ -4716,8 +4716,8 @@ def test_common_material_whole_receipt_outcome_matches_actual_closed_ledger(runt
         port.c.close()
 
 
-@pytest.mark.parametrize('winner',['none','policy','relation','policy:relation'])
-def test_common_material_optional_word_executes_actual_producers(runtime,tmp_path,winner):
+@pytest.mark.parametrize('winner,partial',[('none',False),('policy',False),('relation',False),('policy:relation',False),('none',True)])
+def test_common_material_optional_word_executes_actual_producers(runtime,tmp_path,winner,partial):
     """Controlled matched forecasts; real receipt and real producer calls.
     Defer the first relation opportunity until a policy compile coexists.
     Never inject a relation certificate, policy product or debit.
@@ -4736,7 +4736,8 @@ def test_common_material_optional_word_executes_actual_producers(runtime,tmp_pat
             meter.spend(8,'controlled_optional_word_support')
             return [(name,i*2+k,dict(workload='same',loss='0',
                         cost=1000 if name==winner else 2000),quote)
-                    for i,(name,quote) in enumerate(candidates.items()) for k in range(2)]
+                    for i,(name,quote) in enumerate(candidates.items())
+                    if not partial or name in (winner,'policy:relation') for k in range(2)]
         def _choose_optional_word(self,t,cut,tail,context,candidates):
             if not self.enabled:
                 return 'policy'
@@ -4769,6 +4770,15 @@ def test_common_material_optional_word_executes_actual_producers(runtime,tmp_pat
                 assert b.c.execute("""SELECT 1 FROM lease WHERE json_extract(detail,'$.role')='optional_word'
                     AND json_extract(detail,'$.ticket')=? AND json_extract(detail,'$.action')=?
                     AND json_extract(detail,'$.whole_optional_word') IS NOT NULL""",(t,winner)).fetchone()
+                if partial:
+                    row=b.c.execute("""SELECT detail FROM lease WHERE
+                        json_extract(detail,'$.role')='optional_word'
+                        AND json_extract(detail,'$.ticket')=?
+                        AND json_extract(detail,'$.whole_optional_word') IS NOT NULL""",(t,)).fetchone()
+                    meta=json.loads(row[0])['whole_optional_word']
+                    assert meta['incumbent']=='policy:relation'
+                    assert set(meta['unknown'])=={'policy','relation'}
+                    assert meta['scope']=='supported_residual'
                 break
         assert b.selected
         reconcile_v6(b,U.P)
@@ -5118,6 +5128,32 @@ def test_common_material_sealed_word_cannot_acquire_unselected_retirement(runtim
         # A retirement already present in the chosen word is still legal.
         assert b._replace_optional(('old',),(new,),meter=ComputeMeter(100),detail={})
         assert b.material.population('continuation')=={'new'}
+        b.c.rollback()
+    finally:
+        b.close()
+
+
+def test_common_material_optional_residual_protects_funded_incumbent(runtime,tmp_path):
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        def _optional_word_support(self,t,cut,context,candidates,meter):
+            raise AssertionError('no comparison budget outside the protected incumbent')
+    b=Exam(tmp_path/'body')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        wallet=int(b.state()[0]['wallet'])
+        b.c.execute('BEGIN IMMEDIATE')
+        candidates={'none':0,'policy':8,'relation':ub.MAX_STEP_ESCROW,
+                    'policy:relation':8+ub.MAX_STEP_ESCROW}
+        # A full combined incumbent is not affordable; the policy word
+        # exactly fits. No comparison may spend those eight units.
+        tail=Stock(0,wallet-8)
+        before=int(b.state()[0]['wallet'])
+        assert b._choose_optional_word('test',0,tail,'test',candidates)=='policy'
+        assert int(b.state()[0]['wallet'])==before
+        assert b._choose_optional_word('test',0,Stock(0,wallet),'test',candidates)=='none'
+        assert int(b.state()[0]['wallet'])==before
         b.c.rollback()
     finally:
         b.close()
