@@ -1321,3 +1321,21 @@ def test_common_generation_space_dependent_producer_room():
         assert observed==['keep_all','release_one']
         assert names==[p.name+'|'+q for p in plans for q in quotes
                        if 'relation' not in q or room_after[p.name]>=1]
+
+
+def test_common_generation_closed_addresses_are_balanced_before_outcomes():
+    from scripts.witness.lifecore_kernel.future_use import balanced_word_addresses
+    groups={'hold':[(9,'x'),(8,'y'),(9,'x'),(7,'z')],
+            'produce':[(6,'a'),(5,'b'),(4,'c')],
+            'unknown':[(3,'u')]}
+    names=tuple(groups)
+    assert not balanced_word_addresses(groups,names,100,5)
+    assert not balanced_word_addresses(groups,names,100,5,incumbent='unknown')
+    assert not balanced_word_addresses(groups,names,19,5,incumbent='hold')
+    selected=balanced_word_addresses(groups,names,20,5,incumbent='hold')
+    assert selected=={'hold':[(9,'x'),(8,'y')],'produce':[(6,'a'),(5,'b')]}
+    assert balanced_word_addresses(groups,('hold','produce'),30,5)=={
+        'hold':[(9,'x'),(8,'y'),(7,'z')],'produce':[(6,'a'),(5,'b'),(4,'c')]}
+    with pytest.raises(ValueError,match='one closed origin'):
+        balanced_word_addresses({'hold':[(1,0),(2,0)],'produce':[(1,0),(3,0)]},
+                                ('hold','produce'),100,5,incumbent='hold')
