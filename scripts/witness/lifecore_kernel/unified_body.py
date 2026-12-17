@@ -1357,6 +1357,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if not (self.common_complete_receipt_words and self.common_optional_words
                     and self.common_receipt_optional_tail and optional is not None
                     and optional[0]==t and optional[4]==cut
+                    and self._policy_producer_eligible()
+                    and self._relation_producer_eligible(optional[2])
                     and (minimum_origins is None or cut>=minimum_origins+int(U.LEASE))
                     and self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)>=1):
                 return None
@@ -4546,11 +4548,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     valid_masks.add(m)
             return frozenset(valid_masks)
 
+        def _relation_producer_eligible(self,data):
+            arm,_=self.config()
+            return (arm in ('unified_full','fixed_belief_950') and bool(data)
+                    and not self.certified_rules()[0])
+
+        def _policy_producer_eligible(self):
+            arm,_=self.config()
+            return arm in ('unified_full','unified_cut')
+
         def _maybe_certify_relation(self, t: str, q: dict, data: bytes, theta_frozen: np.ndarray, cut: int, tail: Stock):
-            arm, _ = self.config()
-            if arm not in ('unified_full', 'fixed_belief_950') or not data:
-                return
-            if self.certified_rules()[0]:
+            if not self._relation_producer_eligible(data):
                 return
             wallet_now = int(self.state()[0]['wallet'])
 
@@ -4577,8 +4585,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             )
 
         def _update_edit_policies_metered(self, t: str, cut: int, belief_b: int, tail: Stock, *, reserved_slots=0):
-            arm, _ = self.config()
-            if arm not in ('unified_full', 'unified_cut'):
+            if not self._policy_producer_eligible():
                 return
 
             ev_ver = self._evidence_version_digest()
@@ -5276,7 +5283,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # certificate has no identified common-horizon value yet.
             # Do not spend its cash or population before choosing the
             # actual ordinary/active generation word.
-            if data and not self.certified_rules()[0]:
+            if self._relation_producer_eligible(data):
                 self._receipt_optional=(t,q,data,theta.copy(),cut,tail)
 
         def _optional_word_support(self,t,cut,context,candidates,meter):
@@ -6248,6 +6255,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                       receipt_resource_signature(receipt_resource_steps(receipt[1],edit)))
                 tail=tail.both_tests(receipt_resource_tail(word,base,after=('birth_alt_state','optional_word')))
             if (self.common_optional_words and self.renewal and self.common_receipt_optional_tail
+                    and self._policy_producer_eligible()
                     and receipt is not None and receipt[0]==t and getattr(self,'_receipt_optional',None) is not None):
                 self._receipt_policy=(t,cut,belief_b,tail)
                 return
