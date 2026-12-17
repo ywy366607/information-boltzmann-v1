@@ -1746,7 +1746,8 @@ def observation_formation_words(routes, samples, *, edit_fee, birth_fee, proof_f
                 choices=(NativeAction('skip',tail_steps,replies=later),
                          NativeAction('apply',(pay('edit',edit_fee),)+tail_steps,gain/price,later))
                 replies.append((F(n,total),choices))
-            steps=(step,pay('birth_alt_state',birth_fee,birth_right)) if publish else (step,)
+            steps=(step,)+receipt_resource_steps(None,False,
+                birth_fee=birth_fee if publish else 0,birth_right=birth_right)
             out.append(NativeAction(route+(':publish' if publish else ':release'),steps,
                                     replies=tuple(replies)))
     return tuple(out)
@@ -1814,12 +1815,9 @@ def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
         return ()
     words=[]
     for (edit,birth),rows in arms.items():
-        steps=[]
-        if birth:
-            steps.append(Step('birth_alt_state',0,Phase(birth_fee,birth_fee),birth_right,None))
+        steps=list(receipt_resource_steps(settlement,edit,
+                   birth_fee=birth_fee if birth else 0,birth_right=birth_right))
         debit=settlement.cash_debit(edit)
-        if debit:
-            steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
         # EDIT is charged exactly once in utility, even when the confirmed
         # refund covers some/all of its physical post-settlement debit.
         gain=(sum((g for g,_ in rows.values()),F(0))/len(rows)
