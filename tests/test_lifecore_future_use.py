@@ -4712,6 +4712,56 @@ def test_common_material_whole_receipt_outcome_matches_actual_closed_ledger(runt
         assert probe.by_op['whole_outcome_parent_bind']==1
         assert parents[2][0]==b._closed_receipt_outcome(2,3,end,ComputeMeter(1000),include_consumers=True)
         assert not b._paid_closed_outcome_parents((2,),3,4,ComputeMeter(100))
+        # An absent incumbent must stop BEFORE a whole factual binding.
+        groups={'hold':[(2,0),(3,0)],'produce':[(4,0),(5,0)]}
+        missing=ComputeMeter(1000)
+        assert not b._closed_word_evidence(groups,('hold','produce','unknown'),3,end,
+                         missing,allowance=20,incumbent='unknown')
+        assert missing.spent==0
+        # Publish the same closed facts through a different actual paid
+        # entrance. No policy or utility is copied from the older proof.
+        b.grant(P.CAP)
+        b.c.execute('BEGIN IMMEDIATE')
+        audit={}
+        def publish_residual(meter,detail):
+            rows=b._closed_word_evidence(groups,('hold','produce','unknown'),3,end,
+                meter,allowance=20,incumbent='hold',audit=audit)
+            assert {row[0] for row in rows}=={'hold','produce'}
+            assert set(row[1] for row in rows)=={2,3,4,5}
+            assert audit['paid_parents'] and audit['paid_parents'][0]['origin']==2
+            detail['closed_word_evidence']=audit
+            return (NativeAction('keep'),)
+        assert b._renew('optional_word',t2,end,Stock(0,P.SAFE),
+                        publish_residual,escrow=16)=='keep'
+        b.c.commit()
+        b.material.mark_committed_burns()
+        proof=b._paid_closed_outcome_parents((2,3,4,5),3,end,ComputeMeter(100))
+        assert set(proof)=={2,3,4,5}
+        assert len({seq for _,seq in proof.values()})==1
+        assert all(proof[i][0]==b._closed_receipt_outcome(i,3,end,
+                       ComputeMeter(1000),include_consumers=True) for i in proof)
+        # The active solver's paid lease uses the identical proof schema.
+        # Here the controlled producer only binds real closed intervals.
+        b.grant(P.CAP)
+        b.c.execute('BEGIN IMMEDIATE')
+        detail=dict(ticket=t2,cut=end)
+        def publish_active(meter):
+            evidence={}
+            rows=b._closed_word_evidence(groups,groups,3,end,meter,
+                           allowance=20,incumbent='hold',audit=evidence)
+            assert len(rows)==4 and len(evidence['paid_parents'])==4
+            detail['closed_word_evidence']=evidence
+            return True
+        ok,_,_,_=b.material.produce_metered_irreversible('renew_solve','future-use',
+            0,0,b.active_rights(end),int(b.state()[0]['wallet']),Stock(0,P.SAFE),
+            16,ub.WORK_UNITS_PER_CASH,b.charge,publish_active,detail=detail)
+        assert ok
+        b.c.commit()
+        b.material.mark_committed_burns()
+        active_proof=b._paid_closed_outcome_parents((2,3,4,5),3,end,ComputeMeter(100))
+        assert set(active_proof)==set(proof)
+        assert all(active_proof[i][0]==proof[i][0] and active_proof[i][1]>proof[i][1]
+                   for i in proof)
         reconcile_v6(b,P)
     finally:
         b.close()
@@ -4732,7 +4782,7 @@ def test_common_material_optional_word_executes_actual_producers(runtime,tmp_pat
         def _maybe_certify_relation(self,*args,**kwargs):
             if self.enabled:
                 return super()._maybe_certify_relation(*args,**kwargs)
-        def _optional_word_support(self,t,cut,context,candidates,meter):
+        def _optional_word_support(self,t,cut,context,candidates,meter,**scope):
             if not self.enabled:
                 return []
             meter.spend(8,'controlled_optional_word_support')
@@ -4945,7 +4995,7 @@ def test_common_material_active_complete_word_executes(runtime,tmp_path,winner):
             self.bound_effect=population_projection(chosen)
             assert self.material.population('continuation')==live
             return chosen
-        def _active_complete_support(self,context,names,cut,meter):
+        def _active_complete_support(self,context,names,cut,meter,**scope):
             meter.spend(4,'controlled_active_whole_word')
             return [(name,2*i+k,dict(workload='same',loss='0',
                          cost=0 if name.endswith('|'+winner) else 10000),0)
@@ -5015,7 +5065,7 @@ def test_common_material_active_complete_conditional_contract(runtime,tmp_path):
     assert plan['branch_policy']['mode']=='verified_branches'
     class Exam(Body):
         renewal=True
-        def _active_complete_support(self,context,names,cut,meter):
+        def _active_complete_support(self,context,names,cut,meter,**scope):
             meter.spend(4,'controlled_conditional_history')
             return [(name,2*i+k,dict(workload='same',loss='0',
                         cost=0 if name.endswith('|relation') else 10000),0)
@@ -5153,7 +5203,7 @@ def test_common_material_optional_residual_protects_funded_incumbent(runtime,tmp
     Body,Port,U,_=runtime
     class Exam(Body):
         renewal=True
-        def _optional_word_support(self,t,cut,context,candidates,meter):
+        def _optional_word_support(self,t,cut,context,candidates,meter,**scope):
             raise AssertionError('no comparison budget outside the protected incumbent')
     b=Exam(tmp_path/'body')
     try:
