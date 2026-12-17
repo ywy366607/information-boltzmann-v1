@@ -383,6 +383,7 @@ def relational_local_q(
     rules: dict[int, tuple[int, int, int]],
     P,
     block1_rules: dict[int, tuple[int, int, int]] | None = None,
+    *, binding=None,
 ):
     """Build single-byte affine Jet operator matching `P.local_jet` for `active_dirs`."""
     k, v, av, bv = relational_factors(source, prev, byte_val, theta, P)
@@ -399,7 +400,12 @@ def relational_local_q(
     dB = []
     for d in active_dirs:
         if d in rules:
-            dA.append(float(rel_coeff(rules[d], av, bv)))
+            if binding is not None and d == 0:
+                if not binding:
+                    binding.append(float(rel_coeff(rules[d], av, bv)))
+                dA.append(binding[0])
+            else:
+                dA.append(float(rel_coeff(rules[d], av, bv)))
         else:
             dA.append(da[d] * Q - av * db[d] * kk)
         if d in b1r:
@@ -526,7 +532,7 @@ def relational_compile_packet_for_q(
     per_row_units: int = 0,
     per_byte_units: int = 2,
     *,
-    observe_local=None,
+    observe_local=None, method=None,
 ):
     """Compile one packet natively; optionally read the same local operator.
 
@@ -539,10 +545,17 @@ def relational_compile_packet_for_q(
     op = relational_ident_q(active_dirs, rules, P.H, P.D)
     products = 0
     cur_prev = int(prev)
+    binding = None
+    if method is not None:
+        if (0 not in rules or list(rules[0]) != method.payload['lowered']
+                or method.payload['n'] not in (None, len(data))):
+            raise ValueError('incompatible packet binding')
+        rules = {**rules, 0: tuple(method.payload['lowered'])}
+        binding = []
     for byte_val in data:
         if meter is not None and per_byte_units > 0:
             meter.spend(per_byte_units, 'rel_pkt_byte')
-        loc = relational_local_q(source, cur_prev, byte_val, theta, active_dirs, rules, P, block1_rules)
+        loc = relational_local_q(source, cur_prev, byte_val, theta, active_dirs, rules, P, block1_rules, binding=binding)
         if observe_local is not None:
             observe_local(cur_prev, byte_val, loc)
         op, comp_prod = relational_compose_q(op, loc)
@@ -1955,6 +1968,63 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 rights |= RIGHT_IFACE_PLAN
             return rights
 
+        def change_use(self, ticket, directions=None, *, block=0, mode='learn', budget=64):
+            """Paid, optional public use of an already settled word. No new evidence.
+
+            block 0 = packet A product, block 1 = one local B factor.
+            The same gate parameters are frozen through this ticket only.
+            """
+            from .change_program import derive
+            word = [] if directions is None else list(directions)
+            if ((directions is not None and not word) or len(word) > 32 or any(type(d) is not int or d not in (0, 1) for d in word)
+                    or type(block) is not int or block not in (0, 1) or mode not in ('learn', 'cut', 'cut_builder', 'cold', 'fixed')
+                    or type(budget) is not int or not 0 <= budget <= 128):
+                raise ValueError('invalid change demand')
+            if self.c.in_transaction:
+                raise RuntimeError('settled boundary required')
+            self.material.clear_pending_burns()
+            self.reconcile_unsettled_burns()
+            detail = dict(ticket=ticket, directions=word, block=block, mode=mode)
+            with self.c:
+                self.c.execute('BEGIN IMMEDIATE')
+                cut = int(self.state()[0]['version'])
+                if self.future() or self.c.execute('SELECT 1 FROM ticket WHERE settled_version IS NULL').fetchone():
+                    return None
+                tail, _ = self.resolve_duty_tail_stock_metered(None, cut, 0, allow_charge=False)
+
+                def execute(meter):
+                    meter.spend(2, 'lookup')
+                    row = self.c.execute(ROWS + 'ticket.id=? AND ticket.settled_version=?',
+                                         (ticket, cut)).fetchone()
+                    roots = self.continuations('relation_rule')
+                    if row is None or len(roots) != 1 or not any(self.certified_rules()):
+                        detail['reject'] = 'missing live proof or stale ticket'
+                        return None
+                    root, = roots
+                    size = len(T.data(row_data(row)))
+                    if not size:
+                        detail['reject'] = 'empty'
+                        return None
+                    if directions is None:
+                        meter.spend(1, 'read_actual_direction')
+                        actual = self.c.execute(
+                            "SELECT q_dirs FROM native_compute_log WHERE ticket=? AND stage='refine'",
+                            (ticket,)).fetchone()
+                        if not actual or block not in json.loads(actual[0]):
+                            detail['reject'] = 'no live use'
+                            return None
+                        word.append(block)
+                    detail.update(seed=digest(root.content()), version=cut)
+                    return derive(self, root, ticket, cut, block, word, size if block == 0 else 1,
+                                  meter, detail, mode, PHYS_MAX_CONTINUATIONS)
+
+                funded, value, _, _ = self.material.produce_metered_irreversible(
+                    'change_use', 'change-use', 0, 0, self.active_rights(cut),
+                    int(self.state()[0]['wallet']), tail, budget, WORK_UNITS_PER_CASH,
+                    self.charge, execute, detail=detail)
+            self.material.mark_committed_burns()
+            return value if funded else None
+
         def certified_rules(self) -> tuple[dict[int, tuple[int, int, int]], dict[int, tuple[int, int, int]]]:
             arm, _ = self.config()
             if arm in ('base', 'old_feedback', 'fixed_8b', 'unified_cut'):
@@ -2070,10 +2140,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             active_dirs = (0, 1) if Q.shape[1] == 2 else (1,)
             rules, b1_rules = self.certified_rules()
+            from .change_program import packet_binding
+            method = packet_binding(self, len(data), rules) if 0 in active_dirs else None
             op, comp_prods, enc_len = relational_compile_packet_for_q(
                 q['source'], q['prev'], data, theta, active_dirs, rules, P, b1_rules,
-                observe_local=score_local,
+                observe_local=score_local, method=method,
             )
+            if method is not None and data:
+                self.c.execute(
+                    'INSERT INTO native_compute_log(ticket, stage, q_dirs, rule_active, compose_products, apply_products, total_products, slot_bytes) '
+                    'VALUES(?,?,?,?,?,?,?,?)',
+                    (t, 'method:'+digest(method.content()), pack([0]), 1, 0, 0, 0, 0))
             legacy_work = 2 * len(data)
             app_prods = 0
 
@@ -5240,6 +5317,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 ).fetchone()[0]
                 if pending is not None:
                     expiry_cut = min(cut,int(pending))
+            # Generated operators share the lifetime of their proof. Already
+            # compiled ticket slots are immutable and do not read this link.
+            seeds = {digest(o.content()) for o in self.continuations('relation_rule')}
+            for o in self.continuations('change_method'):
+                if o.domain.get('seed', {}).get('eq') not in seeds:
+                    retiring.append(o.key)
             # Old duty certificates are no longer executable dependencies.
             # Retire them in the existing normal-settlement transaction, not
             # by deleting historical leases, receipts or in-flight future work.

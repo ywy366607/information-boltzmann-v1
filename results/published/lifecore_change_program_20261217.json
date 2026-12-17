@@ -1,0 +1,3638 @@
+{
+  "learn": {
+    "events": [
+      {
+        "fee": 4,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "emit_method": 3,
+            "instantiate": 3,
+            "lookup": 2,
+            "lower": 3,
+            "recover_builder": 3,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "publish": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 25,
+          "step": "change_use",
+          "ticket": "body:1",
+          "version": 1
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 6,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "builder_from": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "emit_method": 4,
+            "instantiate": 6,
+            "invoke_builder": 1,
+            "lookup": 2,
+            "lower": 6,
+            "read_method": 3,
+            "recover_builder": 6,
+            "substitute": 11
+          },
+          "consume": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "58d09b5c4b3480fab9fc71f4533574b039eacb3774640434f1696a953a1d17e5",
+          "prefix": 1,
+          "publish": "a3ce8d86263f8639b64f2d125881d8585fb11fd63c64949cc0251a22742ad921",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 47,
+          "step": "change_use",
+          "ticket": "body:2",
+          "version": 2
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            64
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -136
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            72
+          ]
+        ]
+      },
+      {
+        "fee": 16,
+        "detail": {
+          "aborted": false,
+          "bids": {
+            "abstract": "6",
+            "ground": "23/2"
+          },
+          "binding": "abstract",
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "compare": 1,
+            "derive_terms": 12,
+            "emit_method": 4,
+            "instantiate": 8,
+            "lookup": 2,
+            "lower": 6,
+            "native_action_pull": 2,
+            "old_domain": 8,
+            "read_method": 4,
+            "recover_builder": 8,
+            "substitute": 61,
+            "visit_native_fold": 2
+          },
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "8328e5fa9828c90cbb8bb88d1356e130aa4820f138c089ef806c6f769386927e",
+          "prefix": 2,
+          "publish": "660bdaf9b066625f3c489315452c0062d4ced203849fe651965a72060b0334a6",
+          "quota": 512,
+          "refuted_binding": 8,
+          "revision_of": "a3ce8d86263f8639b64f2d125881d8585fb11fd63c64949cc0251a22742ad921",
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 122,
+          "step": "change_use",
+          "ticket": "body:3",
+          "transported": 2,
+          "version": 3
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            256
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -528
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            272
+          ]
+        ]
+      },
+      {
+        "fee": 13,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "builder_from": "660bdaf9b066625f3c489315452c0062d4ced203849fe651965a72060b0334a6",
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 9,
+            "emit_method": 4,
+            "instantiate": 18,
+            "invoke_builder": 1,
+            "lookup": 2,
+            "lower": 10,
+            "read_method": 4,
+            "recover_builder": 18,
+            "substitute": 30
+          },
+          "consume": "660bdaf9b066625f3c489315452c0062d4ced203849fe651965a72060b0334a6",
+          "directions": [
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "429f1a3e9908981d567ce00d79218ac40c3ceda07831c4ef67adbc6c7bb4d4d9",
+          "prefix": 2,
+          "publish": "2a68e331cb55997aa67bc3c7112143622eed7da157902bc52a6bc0fbca1f2bd8",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 100,
+          "step": "change_use",
+          "ticket": "body:4",
+          "version": 4
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            13824
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43224
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            45000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15600
+          ]
+        ]
+      },
+      {
+        "fee": 24,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "builder_from": "2a68e331cb55997aa67bc3c7112143622eed7da157902bc52a6bc0fbca1f2bd8",
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 19,
+            "emit_method": 5,
+            "instantiate": 35,
+            "invoke_builder": 1,
+            "lookup": 2,
+            "lower": 15,
+            "read_method": 4,
+            "recover_builder": 35,
+            "substitute": 66
+          },
+          "consume": "2a68e331cb55997aa67bc3c7112143622eed7da157902bc52a6bc0fbca1f2bd8",
+          "directions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "7fdf22e6fbe7f7007aba55f0787ccf06463c80e8bb29950dd3704a0099e6a1fb",
+          "prefix": 3,
+          "publish": "28bba1baff134c186fba834fc8276ed5da7c861fab17ad937c689b97b4a080f8",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 186,
+          "step": "change_use",
+          "ticket": "body:5",
+          "version": 5
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4096
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -19720
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            35064
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -27360
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            7920
+          ]
+        ]
+      },
+      {
+        "fee": 41,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "builder_from": "28bba1baff134c186fba834fc8276ed5da7c861fab17ad937c689b97b4a080f8",
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 36,
+            "emit_method": 7,
+            "instantiate": 61,
+            "invoke_builder": 1,
+            "lookup": 2,
+            "lower": 21,
+            "read_method": 5,
+            "recover_builder": 61,
+            "substitute": 125
+          },
+          "consume": "28bba1baff134c186fba834fc8276ed5da7c861fab17ad937c689b97b4a080f8",
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "84d84de6e2bd5737ef215ff9d038adbc1f8d36752a6ca7156c91007d14726e63",
+          "prefix": 4,
+          "publish": "a1313c4778c4ed6119f9d307874fa1dda68850f8b4cba00eaa12da92d51250f9",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 323,
+          "step": "change_use",
+          "ticket": "body:6",
+          "version": 6
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1048576
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -5940496
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            13386480
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15006240
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            8372160
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -1860480
+          ]
+        ]
+      },
+      {
+        "fee": 10,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "instantiate": 61,
+            "lookup": 2,
+            "read_method": 7
+          },
+          "consume": "a1313c4778c4ed6119f9d307874fa1dda68850f8b4cba00eaa12da92d51250f9",
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "b06093aa5acaccadd5c0cff3a9348617390ca103c37ef05e7ca8930ea232cd93",
+          "prefix": 5,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 74,
+          "step": "change_use",
+          "ticket": "body:7",
+          "version": 7
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            7962624
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43272024
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            93825000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -101478000
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            54756000
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -11793600
+          ]
+        ]
+      }
+    ],
+    "economy": {
+      "cost": 1833,
+      "costs": {
+        "interaction": 894,
+        "rel-cert": 6,
+        "change-use": 114,
+        "edit": 6,
+        "post-scan": 51,
+        "post-proof": 216,
+        "post-build": 514,
+        "cond-birth": 20,
+        "cond-compile": 4,
+        "cond-maint": 8
+      },
+      "wallet": 3630,
+      "minimum": 3380,
+      "grants": 1367,
+      "burn": {
+        "burn_records": 27,
+        "spent_units": 1733,
+        "total_fee": 933,
+        "aborted_burns": 0,
+        "unreconciled_fee": 0
+      }
+    },
+    "native_uses": [
+      "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+      "660bdaf9b066625f3c489315452c0062d4ced203849fe651965a72060b0334a6",
+      "2a68e331cb55997aa67bc3c7112143622eed7da157902bc52a6bc0fbca1f2bd8",
+      "28bba1baff134c186fba834fc8276ed5da7c861fab17ad937c689b97b4a080f8",
+      "a1313c4778c4ed6119f9d307874fa1dda68850f8b4cba00eaa12da92d51250f9"
+    ],
+    "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b"
+  },
+  "fixed": {
+    "events": [
+      {
+        "fee": 4,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "emit_method": 3,
+            "instantiate": 3,
+            "lookup": 2,
+            "lower": 3,
+            "recover_builder": 3,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "fixed",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "publish": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 25,
+          "step": "change_use",
+          "ticket": "body:1",
+          "version": 1
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 6,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "builder_from": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "emit_method": 4,
+            "instantiate": 6,
+            "invoke_builder": 1,
+            "lookup": 2,
+            "lower": 6,
+            "read_method": 3,
+            "recover_builder": 6,
+            "substitute": 11
+          },
+          "consume": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "fixed",
+          "output": "58d09b5c4b3480fab9fc71f4533574b039eacb3774640434f1696a953a1d17e5",
+          "prefix": 1,
+          "publish": "a3ce8d86263f8639b64f2d125881d8585fb11fd63c64949cc0251a22742ad921",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 47,
+          "step": "change_use",
+          "ticket": "body:2",
+          "version": 2
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            64
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -136
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            72
+          ]
+        ]
+      },
+      {
+        "fee": 7,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 2,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 10,
+            "emit_method": 3,
+            "instantiate": 6,
+            "lookup": 2,
+            "lower": 6,
+            "read_method": 4,
+            "recover_builder": 6,
+            "substitute": 14
+          },
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "fixed",
+          "output": "8328e5fa9828c90cbb8bb88d1356e130aa4820f138c089ef806c6f769386927e",
+          "prefix": 0,
+          "publish": "aa8d279c99c8649a157afb454982ab9837165da69174b57bca5255c8f4577175",
+          "quota": 512,
+          "refuted_binding": 8,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 55,
+          "step": "change_use",
+          "ticket": "body:3",
+          "version": 3
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            256
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -528
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            272
+          ]
+        ]
+      },
+      {
+        "fee": 13,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 3,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 19,
+            "emit_method": 4,
+            "instantiate": 10,
+            "lookup": 2,
+            "lower": 10,
+            "read_method": 3,
+            "recover_builder": 10,
+            "substitute": 35
+          },
+          "directions": [
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "fixed",
+          "output": "429f1a3e9908981d567ce00d79218ac40c3ceda07831c4ef67adbc6c7bb4d4d9",
+          "prefix": 0,
+          "publish": "6a8745ccca2aefcb340f54e91d294240e59c94fd0d6472ecd8506cff692244f0",
+          "quota": 512,
+          "refuted_binding": 16,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 97,
+          "step": "change_use",
+          "ticket": "body:4",
+          "version": 4
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            13824
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43224
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            45000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15600
+          ]
+        ]
+      },
+      {
+        "fee": 20,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 4,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 32,
+            "emit_method": 4,
+            "instantiate": 15,
+            "lookup": 2,
+            "lower": 15,
+            "read_method": 4,
+            "recover_builder": 15,
+            "substitute": 69
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "fixed",
+          "output": "7fdf22e6fbe7f7007aba55f0787ccf06463c80e8bb29950dd3704a0099e6a1fb",
+          "prefix": 0,
+          "publish": "d22feac7351e2d0de5db9ab9dd33cbfc2a7a7c39967c3c620cfcf5dafd8901f9",
+          "quota": 512,
+          "refuted_binding": 24,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 160,
+          "step": "change_use",
+          "ticket": "body:5",
+          "version": 5
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4096
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -19720
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            35064
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -27360
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            7920
+          ]
+        ]
+      },
+      {
+        "fee": 31,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 5,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 50,
+            "emit_method": 5,
+            "instantiate": 21,
+            "lookup": 2,
+            "lower": 21,
+            "read_method": 4,
+            "recover_builder": 21,
+            "substitute": 119
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "fixed",
+          "output": "84d84de6e2bd5737ef215ff9d038adbc1f8d36752a6ca7156c91007d14726e63",
+          "prefix": 0,
+          "publish": "4a8889b321ae544f1f19a7d47b2f166408a7a8c0a0da8dea2f5ac02f3c138170",
+          "quota": 512,
+          "refuted_binding": 8,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 247,
+          "step": "change_use",
+          "ticket": "body:6",
+          "version": 6
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1048576
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -5940496
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            13386480
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15006240
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            8372160
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -1860480
+          ]
+        ]
+      },
+      {
+        "fee": 31,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 5,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 50,
+            "emit_method": 5,
+            "instantiate": 21,
+            "lookup": 2,
+            "lower": 21,
+            "read_method": 5,
+            "recover_builder": 21,
+            "substitute": 119
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "fixed",
+          "output": "b06093aa5acaccadd5c0cff3a9348617390ca103c37ef05e7ca8930ea232cd93",
+          "prefix": 0,
+          "publish": "9ab8e50498a4b22af49946dab23592bbb07bf69d72cfb6b04f1d7e8d062316ad",
+          "quota": 512,
+          "refuted_binding": 16,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 248,
+          "step": "change_use",
+          "ticket": "body:7",
+          "version": 7
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            7962624
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43272024
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            93825000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -101478000
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            54756000
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -11793600
+          ]
+        ]
+      }
+    ],
+    "economy": {
+      "cost": 1831,
+      "costs": {
+        "interaction": 894,
+        "rel-cert": 6,
+        "change-use": 112,
+        "edit": 6,
+        "post-scan": 51,
+        "post-proof": 216,
+        "post-build": 514,
+        "cond-birth": 20,
+        "cond-compile": 4,
+        "cond-maint": 8
+      },
+      "wallet": 3619,
+      "minimum": 3380,
+      "grants": 1354,
+      "burn": {
+        "burn_records": 27,
+        "spent_units": 1735,
+        "total_fee": 931,
+        "aborted_burns": 0,
+        "unreconciled_fee": 0
+      }
+    },
+    "native_uses": [
+      "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773"
+    ],
+    "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b"
+  },
+  "cold": {
+    "events": [
+      {
+        "fee": 2,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 16,
+          "step": "change_use",
+          "ticket": "body:1",
+          "version": 1
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 5,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 2,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 10,
+            "instantiate": 6,
+            "lookup": 2,
+            "substitute": 14
+          },
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "58d09b5c4b3480fab9fc71f4533574b039eacb3774640434f1696a953a1d17e5",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 36,
+          "step": "change_use",
+          "ticket": "body:2",
+          "version": 2
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            64
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -136
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            72
+          ]
+        ]
+      },
+      {
+        "fee": 5,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 2,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 10,
+            "instantiate": 6,
+            "lookup": 2,
+            "substitute": 14
+          },
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "8328e5fa9828c90cbb8bb88d1356e130aa4820f138c089ef806c6f769386927e",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 36,
+          "step": "change_use",
+          "ticket": "body:3",
+          "version": 3
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            256
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -528
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            272
+          ]
+        ]
+      },
+      {
+        "fee": 9,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 3,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 19,
+            "instantiate": 10,
+            "lookup": 2,
+            "substitute": 35
+          },
+          "directions": [
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "429f1a3e9908981d567ce00d79218ac40c3ceda07831c4ef67adbc6c7bb4d4d9",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 70,
+          "step": "change_use",
+          "ticket": "body:4",
+          "version": 4
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            13824
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43224
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            45000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15600
+          ]
+        ]
+      },
+      {
+        "fee": 16,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 4,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 32,
+            "instantiate": 15,
+            "lookup": 2,
+            "substitute": 69
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "7fdf22e6fbe7f7007aba55f0787ccf06463c80e8bb29950dd3704a0099e6a1fb",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 122,
+          "step": "change_use",
+          "ticket": "body:5",
+          "version": 5
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4096
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -19720
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            35064
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -27360
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            7920
+          ]
+        ]
+      },
+      {
+        "fee": 25,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 5,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 50,
+            "instantiate": 21,
+            "lookup": 2,
+            "substitute": 119
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "84d84de6e2bd5737ef215ff9d038adbc1f8d36752a6ca7156c91007d14726e63",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 196,
+          "step": "change_use",
+          "ticket": "body:6",
+          "version": 6
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1048576
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -5940496
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            13386480
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15006240
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            8372160
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -1860480
+          ]
+        ]
+      },
+      {
+        "fee": 25,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 5,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 50,
+            "instantiate": 21,
+            "lookup": 2,
+            "substitute": 119
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "b06093aa5acaccadd5c0cff3a9348617390ca103c37ef05e7ca8930ea232cd93",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 196,
+          "step": "change_use",
+          "ticket": "body:7",
+          "version": 7
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            7962624
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43272024
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            93825000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -101478000
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            54756000
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -11793600
+          ]
+        ]
+      }
+    ],
+    "economy": {
+      "cost": 1806,
+      "costs": {
+        "interaction": 894,
+        "rel-cert": 6,
+        "change-use": 87,
+        "edit": 6,
+        "post-scan": 51,
+        "post-proof": 216,
+        "post-build": 514,
+        "cond-birth": 20,
+        "cond-compile": 4,
+        "cond-maint": 8
+      },
+      "wallet": 3631,
+      "minimum": 3380,
+      "grants": 1341,
+      "burn": {
+        "burn_records": 27,
+        "spent_units": 1528,
+        "total_fee": 906,
+        "aborted_burns": 0,
+        "unreconciled_fee": 0
+      }
+    },
+    "native_uses": [],
+    "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b"
+  },
+  "cut": {
+    "events": [
+      {
+        "fee": 4,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "emit_method": 3,
+            "instantiate": 3,
+            "lookup": 2,
+            "lower": 3,
+            "recover_builder": 3,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cut",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "publish": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 25,
+          "step": "change_use",
+          "ticket": "body:1",
+          "version": 1
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 7,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 2,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 10,
+            "emit_method": 3,
+            "instantiate": 6,
+            "lookup": 2,
+            "lower": 6,
+            "read_method": 3,
+            "recover_builder": 6,
+            "substitute": 14
+          },
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cut",
+          "output": "58d09b5c4b3480fab9fc71f4533574b039eacb3774640434f1696a953a1d17e5",
+          "prefix": 0,
+          "publish": "0825c2fa8c8afec3373e162c151f6126043c0203bd9b4f612dc59d4d6f47ebb3",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 54,
+          "step": "change_use",
+          "ticket": "body:2",
+          "version": 2
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            64
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -136
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            72
+          ]
+        ]
+      },
+      {
+        "fee": 8,
+        "detail": {
+          "aborted": false,
+          "bids": {
+            "abstract": "6",
+            "ground": "12"
+          },
+          "binding": "abstract",
+          "block": 0,
+          "built": 2,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "compare": 1,
+            "derive_terms": 10,
+            "emit_method": 4,
+            "instantiate": 8,
+            "lookup": 2,
+            "lower": 6,
+            "native_action_pull": 2,
+            "read_method": 3,
+            "recover_builder": 8,
+            "substitute": 14,
+            "visit_native_fold": 2
+          },
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut",
+          "output": "8328e5fa9828c90cbb8bb88d1356e130aa4820f138c089ef806c6f769386927e",
+          "prefix": 0,
+          "publish": "5e0a51fdde37f99f682af18575da4f0c01803897bf14da849325c1d3efb5dc11",
+          "quota": 512,
+          "refuted_binding": 8,
+          "revision_of": "0825c2fa8c8afec3373e162c151f6126043c0203bd9b4f612dc59d4d6f47ebb3",
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 64,
+          "step": "change_use",
+          "ticket": "body:3",
+          "version": 3
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            256
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -528
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            272
+          ]
+        ]
+      },
+      {
+        "fee": 16,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 3,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 21,
+            "emit_method": 4,
+            "instantiate": 18,
+            "lookup": 2,
+            "lower": 10,
+            "read_method": 4,
+            "recover_builder": 18,
+            "substitute": 44
+          },
+          "directions": [
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut",
+          "output": "429f1a3e9908981d567ce00d79218ac40c3ceda07831c4ef67adbc6c7bb4d4d9",
+          "prefix": 0,
+          "publish": "75b01d88faa00acc1891dd7d773a9aee1cf1070ecdd573a4e9d770ee3e7a72d9",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 125,
+          "step": "change_use",
+          "ticket": "body:4",
+          "version": 4
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            13824
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43224
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            45000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15600
+          ]
+        ]
+      },
+      {
+        "fee": 32,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 4,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 42,
+            "emit_method": 5,
+            "instantiate": 35,
+            "lookup": 2,
+            "lower": 15,
+            "read_method": 4,
+            "recover_builder": 35,
+            "substitute": 110
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut",
+          "output": "7fdf22e6fbe7f7007aba55f0787ccf06463c80e8bb29950dd3704a0099e6a1fb",
+          "prefix": 0,
+          "publish": "65b41b47210693fd32187e9f4c1a92bf10ebeb933b4136707fd1b1bcb112733c",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 252,
+          "step": "change_use",
+          "ticket": "body:5",
+          "version": 5
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4096
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -19720
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            35064
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -27360
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            7920
+          ]
+        ]
+      },
+      {
+        "fee": 60,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 5,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 80,
+            "emit_method": 7,
+            "instantiate": 61,
+            "lookup": 2,
+            "lower": 21,
+            "read_method": 5,
+            "recover_builder": 61,
+            "substitute": 235
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut",
+          "output": "84d84de6e2bd5737ef215ff9d038adbc1f8d36752a6ca7156c91007d14726e63",
+          "prefix": 0,
+          "publish": "36ae0ec76c4c2a2a564be6d17d7b6075e4577de93b28a2a6fed0a22514054cf3",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 476,
+          "step": "change_use",
+          "ticket": "body:6",
+          "version": 6
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1048576
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -5940496
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            13386480
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15006240
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            8372160
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -1860480
+          ]
+        ]
+      },
+      {
+        "fee": 60,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 5,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 80,
+            "emit_method": 7,
+            "instantiate": 61,
+            "lookup": 2,
+            "lower": 21,
+            "read_method": 7,
+            "recover_builder": 61,
+            "substitute": 235
+          },
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut",
+          "output": "b06093aa5acaccadd5c0cff3a9348617390ca103c37ef05e7ca8930ea232cd93",
+          "prefix": 0,
+          "publish": "b46d27237ea43b4aa29981a0153544230f5bf439b5692ff3188d4dd1501f684a",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 478,
+          "step": "change_use",
+          "ticket": "body:7",
+          "version": 7
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            7962624
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43272024
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            93825000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -101478000
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            54756000
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -11793600
+          ]
+        ]
+      }
+    ],
+    "economy": {
+      "cost": 1906,
+      "costs": {
+        "interaction": 894,
+        "rel-cert": 6,
+        "change-use": 187,
+        "edit": 6,
+        "post-scan": 51,
+        "post-proof": 216,
+        "post-build": 514,
+        "cond-birth": 20,
+        "cond-compile": 4,
+        "cond-maint": 8
+      },
+      "wallet": 3561,
+      "minimum": 3364,
+      "grants": 1371,
+      "burn": {
+        "burn_records": 27,
+        "spent_units": 2330,
+        "total_fee": 1006,
+        "aborted_burns": 0,
+        "unreconciled_fee": 0
+      }
+    },
+    "native_uses": [
+      "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+      "5e0a51fdde37f99f682af18575da4f0c01803897bf14da849325c1d3efb5dc11",
+      "75b01d88faa00acc1891dd7d773a9aee1cf1070ecdd573a4e9d770ee3e7a72d9",
+      "65b41b47210693fd32187e9f4c1a92bf10ebeb933b4136707fd1b1bcb112733c",
+      "36ae0ec76c4c2a2a564be6d17d7b6075e4577de93b28a2a6fed0a22514054cf3"
+    ],
+    "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b"
+  },
+  "cut_builder": {
+    "events": [
+      {
+        "fee": 4,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "emit_method": 3,
+            "instantiate": 3,
+            "lookup": 2,
+            "lower": 3,
+            "recover_builder": 3,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cut_builder",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "publish": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 25,
+          "step": "change_use",
+          "ticket": "body:1",
+          "version": 1
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 6,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 6,
+            "emit_method": 4,
+            "instantiate": 6,
+            "lookup": 2,
+            "lower": 6,
+            "read_method": 3,
+            "recover_builder": 6,
+            "substitute": 11
+          },
+          "consume": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cut_builder",
+          "output": "58d09b5c4b3480fab9fc71f4533574b039eacb3774640434f1696a953a1d17e5",
+          "prefix": 1,
+          "publish": "1a0629221ddb636e275d817db73633778fa8b100bb5b1678f30d7ba735b41a55",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 48,
+          "step": "change_use",
+          "ticket": "body:2",
+          "version": 2
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            64
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -136
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            72
+          ]
+        ]
+      },
+      {
+        "fee": 16,
+        "detail": {
+          "aborted": false,
+          "bids": {
+            "abstract": "6",
+            "ground": "12"
+          },
+          "binding": "abstract",
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "compare": 1,
+            "derive_terms": 12,
+            "emit_method": 4,
+            "instantiate": 8,
+            "lookup": 2,
+            "lower": 6,
+            "native_action_pull": 2,
+            "old_domain": 8,
+            "read_method": 4,
+            "recover_builder": 8,
+            "substitute": 61,
+            "visit_native_fold": 2
+          },
+          "directions": [
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut_builder",
+          "output": "8328e5fa9828c90cbb8bb88d1356e130aa4820f138c089ef806c6f769386927e",
+          "prefix": 2,
+          "publish": "03469ff17a7ac9c54e3ef232f4a847e06162a3f8e26474745c883ca175c04520",
+          "quota": 512,
+          "refuted_binding": 8,
+          "revision_of": "1a0629221ddb636e275d817db73633778fa8b100bb5b1678f30d7ba735b41a55",
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 122,
+          "step": "change_use",
+          "ticket": "body:3",
+          "transported": 2,
+          "version": 3
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            256
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -528
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            272
+          ]
+        ]
+      },
+      {
+        "fee": 13,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 11,
+            "emit_method": 4,
+            "instantiate": 18,
+            "lookup": 2,
+            "lower": 10,
+            "read_method": 4,
+            "recover_builder": 18,
+            "substitute": 30
+          },
+          "consume": "03469ff17a7ac9c54e3ef232f4a847e06162a3f8e26474745c883ca175c04520",
+          "directions": [
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut_builder",
+          "output": "429f1a3e9908981d567ce00d79218ac40c3ceda07831c4ef67adbc6c7bb4d4d9",
+          "prefix": 2,
+          "publish": "625a471a2c9b04ba49e115ec379c915ef246f7641a4d78a5d69549bcfa397220",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 101,
+          "step": "change_use",
+          "ticket": "body:4",
+          "version": 4
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            13824
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43224
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            45000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15600
+          ]
+        ]
+      },
+      {
+        "fee": 24,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 21,
+            "emit_method": 5,
+            "instantiate": 35,
+            "lookup": 2,
+            "lower": 15,
+            "read_method": 4,
+            "recover_builder": 35,
+            "substitute": 66
+          },
+          "consume": "625a471a2c9b04ba49e115ec379c915ef246f7641a4d78a5d69549bcfa397220",
+          "directions": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut_builder",
+          "output": "7fdf22e6fbe7f7007aba55f0787ccf06463c80e8bb29950dd3704a0099e6a1fb",
+          "prefix": 3,
+          "publish": "43a8ce23e939779780e95d6d5b9fa732b4834407560debdfa971059bc3794f41",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 187,
+          "step": "change_use",
+          "ticket": "body:5",
+          "version": 5
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4096
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -19720
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            35064
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -27360
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            7920
+          ]
+        ]
+      },
+      {
+        "fee": 41,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 38,
+            "emit_method": 7,
+            "instantiate": 61,
+            "lookup": 2,
+            "lower": 21,
+            "read_method": 5,
+            "recover_builder": 61,
+            "substitute": 125
+          },
+          "consume": "43a8ce23e939779780e95d6d5b9fa732b4834407560debdfa971059bc3794f41",
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut_builder",
+          "output": "84d84de6e2bd5737ef215ff9d038adbc1f8d36752a6ca7156c91007d14726e63",
+          "prefix": 4,
+          "publish": "5fb2871c5fe005ed4d2b93ba2d4f17954e5f24b54609ec590a7e978676324f64",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 324,
+          "step": "change_use",
+          "ticket": "body:6",
+          "version": 6
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1048576
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -5940496
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            13386480
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -15006240
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            8372160
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -1860480
+          ]
+        ]
+      },
+      {
+        "fee": 10,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "instantiate": 61,
+            "lookup": 2,
+            "read_method": 7
+          },
+          "consume": "5fb2871c5fe005ed4d2b93ba2d4f17954e5f24b54609ec590a7e978676324f64",
+          "directions": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "cut_builder",
+          "output": "b06093aa5acaccadd5c0cff3a9348617390ca103c37ef05e7ca8930ea232cd93",
+          "prefix": 5,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 74,
+          "step": "change_use",
+          "ticket": "body:7",
+          "version": 7
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            7962624
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -43272024
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            93825000
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0,
+            -101478000
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0,
+            54756000
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0,
+            -11793600
+          ]
+        ]
+      }
+    ],
+    "economy": {
+      "cost": 1833,
+      "costs": {
+        "interaction": 894,
+        "rel-cert": 6,
+        "change-use": 114,
+        "edit": 6,
+        "post-scan": 51,
+        "post-proof": 216,
+        "post-build": 514,
+        "cond-birth": 20,
+        "cond-compile": 4,
+        "cond-maint": 8
+      },
+      "wallet": 3630,
+      "minimum": 3380,
+      "grants": 1367,
+      "burn": {
+        "burn_records": 27,
+        "spent_units": 1737,
+        "total_fee": 933,
+        "aborted_burns": 0,
+        "unreconciled_fee": 0
+      }
+    },
+    "native_uses": [
+      "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+      "03469ff17a7ac9c54e3ef232f4a847e06162a3f8e26474745c883ca175c04520",
+      "625a471a2c9b04ba49e115ec379c915ef246f7641a4d78a5d69549bcfa397220",
+      "43a8ce23e939779780e95d6d5b9fa732b4834407560debdfa971059bc3794f41",
+      "5fb2871c5fe005ed4d2b93ba2d4f17954e5f24b54609ec590a7e978676324f64"
+    ],
+    "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b"
+  },
+  "ordinary_learn": {
+    "events": [
+      {
+        "fee": 4,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "emit_method": 3,
+            "instantiate": 3,
+            "lookup": 2,
+            "lower": 3,
+            "read_actual_direction": 1,
+            "recover_builder": 3,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "publish": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 26,
+          "step": "change_use",
+          "ticket": "body:1",
+          "version": 1
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 2,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "read_method": 3
+          },
+          "consume": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 1,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 13,
+          "step": "change_use",
+          "ticket": "body:2",
+          "version": 2
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 6,
+        "detail": {
+          "aborted": false,
+          "bids": {
+            "abstract": "3",
+            "ground": "7/2"
+          },
+          "binding": "abstract",
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "compare": 1,
+            "derive_terms": 6,
+            "emit_method": 3,
+            "instantiate": 3,
+            "lookup": 2,
+            "lower": 3,
+            "native_action_pull": 2,
+            "old_domain": 3,
+            "read_actual_direction": 1,
+            "read_method": 3,
+            "recover_builder": 3,
+            "substitute": 12,
+            "visit_native_fold": 2
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "2b8410fc21c378fdc347ca739b473e4f9caa469988b6932c5e42c8c137ad3bfa",
+          "prefix": 1,
+          "publish": "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+          "quota": 512,
+          "refuted_binding": 8,
+          "revision_of": "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 48,
+          "step": "change_use",
+          "ticket": "body:3",
+          "transported": 1,
+          "version": 3
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -16
+          ]
+        ]
+      },
+      {
+        "fee": 2,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "read_method": 3
+          },
+          "consume": "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "8e2f071fe66ebfdacdc30a58b6538297294da7b4545c13a0ba11241fe10e1026",
+          "prefix": 1,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 13,
+          "step": "change_use",
+          "ticket": "body:4",
+          "version": 4
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -24
+          ]
+        ]
+      },
+      {
+        "fee": 2,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "read_method": 3
+          },
+          "consume": "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 1,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 13,
+          "step": "change_use",
+          "ticket": "body:5",
+          "version": 5
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 2,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "read_method": 3
+          },
+          "consume": "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "2b8410fc21c378fdc347ca739b473e4f9caa469988b6932c5e42c8c137ad3bfa",
+          "prefix": 1,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 13,
+          "step": "change_use",
+          "ticket": "body:6",
+          "version": 6
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -16
+          ]
+        ]
+      },
+      {
+        "fee": 2,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 0,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "read_method": 3
+          },
+          "consume": "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": true,
+          "makes_rights": 0,
+          "mode": "learn",
+          "output": "8e2f071fe66ebfdacdc30a58b6538297294da7b4545c13a0ba11241fe10e1026",
+          "prefix": 1,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 13,
+          "step": "change_use",
+          "ticket": "body:7",
+          "version": 7
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -24
+          ]
+        ]
+      }
+    ],
+    "economy": {
+      "cost": 1739,
+      "costs": {
+        "interaction": 894,
+        "rel-cert": 6,
+        "change-use": 20,
+        "edit": 6,
+        "post-scan": 51,
+        "post-proof": 216,
+        "post-build": 514,
+        "cond-birth": 20,
+        "cond-compile": 4,
+        "cond-maint": 8
+      },
+      "wallet": 3677,
+      "minimum": 3380,
+      "grants": 1320,
+      "burn": {
+        "burn_records": 27,
+        "spent_units": 995,
+        "total_fee": 839,
+        "aborted_burns": 0,
+        "unreconciled_fee": 0
+      }
+    },
+    "native_uses": [
+      "f35b2970bce291e4081d36c9b0605b32e0fc601d7731ec6ef3a3f4da802a6773",
+      "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+      "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+      "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8",
+      "f94197d031f346d8cee3d18097534bac238dcaab6c6afd4c3cc34fc8f7d1a1c8"
+    ],
+    "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b"
+  },
+  "ordinary_cold": {
+    "events": [
+      {
+        "fee": 3,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 17,
+          "step": "change_use",
+          "ticket": "body:1",
+          "version": 1
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 3,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 17,
+          "step": "change_use",
+          "ticket": "body:2",
+          "version": 2
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 3,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "2b8410fc21c378fdc347ca739b473e4f9caa469988b6932c5e42c8c137ad3bfa",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 17,
+          "step": "change_use",
+          "ticket": "body:3",
+          "version": 3
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -16
+          ]
+        ]
+      },
+      {
+        "fee": 3,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "8e2f071fe66ebfdacdc30a58b6538297294da7b4545c13a0ba11241fe10e1026",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 17,
+          "step": "change_use",
+          "ticket": "body:4",
+          "version": 4
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -24
+          ]
+        ]
+      },
+      {
+        "fee": 3,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "e501e16e8c01343cae8f8b75298db3f879dcddbcdd8ef52d9621984aadf81e6c",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 8,
+          "spent_units": 17,
+          "step": "change_use",
+          "ticket": "body:5",
+          "version": 5
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            8
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -8
+          ]
+        ]
+      },
+      {
+        "fee": 3,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "2b8410fc21c378fdc347ca739b473e4f9caa469988b6932c5e42c8c137ad3bfa",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 16,
+          "spent_units": 17,
+          "step": "change_use",
+          "ticket": "body:6",
+          "version": 6
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -16
+          ]
+        ]
+      },
+      {
+        "fee": 3,
+        "detail": {
+          "aborted": false,
+          "block": 0,
+          "built": 1,
+          "by_op": {
+            "bind": 2,
+            "certify": 2,
+            "derive_terms": 4,
+            "instantiate": 3,
+            "lookup": 2,
+            "read_actual_direction": 1,
+            "substitute": 3
+          },
+          "directions": [
+            0
+          ],
+          "effects_retained": true,
+          "escrow": 64,
+          "free": false,
+          "makes_rights": 0,
+          "mode": "cold",
+          "output": "8e2f071fe66ebfdacdc30a58b6538297294da7b4545c13a0ba11241fe10e1026",
+          "prefix": 0,
+          "quota": 512,
+          "seed": "668f1ad913595b7894d40f03c897baf228c2c962814c3c9a405bd889ed19c520",
+          "span": 24,
+          "spent_units": 17,
+          "step": "change_use",
+          "ticket": "body:7",
+          "version": 7
+        },
+        "value": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            24
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0,
+            -24
+          ]
+        ]
+      }
+    ],
+    "economy": {
+      "cost": 1740,
+      "costs": {
+        "interaction": 894,
+        "rel-cert": 6,
+        "change-use": 21,
+        "edit": 6,
+        "post-scan": 51,
+        "post-proof": 216,
+        "post-build": 514,
+        "cond-birth": 20,
+        "cond-compile": 4,
+        "cond-maint": 8
+      },
+      "wallet": 3675,
+      "minimum": 3380,
+      "grants": 1319,
+      "burn": {
+        "burn_records": 27,
+        "spent_units": 975,
+        "total_fee": 840,
+        "aborted_burns": 0,
+        "unreconciled_fee": 0
+      }
+    },
+    "native_uses": [],
+    "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b"
+  }
+}
