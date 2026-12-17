@@ -1993,14 +1993,17 @@ def matched_native_words(generators, observations, *, price=F(1,256), minimum=2,
     return (),None
 
 
-def matched_successor_words(candidates, observations, *, price=F(1,256), minimum=2):
+def optional_native_generators(candidates):
+    """The optional producers are ordinary suffixes of the same receipt."""
+    return {name:(NativeAction(name,receipt_resource_steps(None,False,optional_quote=quote)),quote)
+            for name,quote in candidates.items()}
+
+
+def matched_successor_words(candidates, observations, *, price=F(1,256), minimum=2,
+                            stock=None,tail=None,incumbent=None):
     """Existing optional producers are a special case of the same word law."""
-    from ..v_gob.production import Step
-    from ..v_gob.requirements import Phase
-    generators={name:(NativeAction(name,(Step('optional_word',0,Phase(quote,quote),0,None),)
-                                     if quote else ()),quote)
-                for name,quote in candidates.items()}
-    return matched_native_words(generators,observations,price=price,minimum=minimum)
+    return matched_native_words(optional_native_generators(candidates),observations,
+                                price=price,minimum=minimum,stock=stock,tail=tail,incumbent=incumbent)
 
 
 def receipt_resource_steps(settlement,edit,*,birth_fee=0,birth_right=0,optional_quote=0):
