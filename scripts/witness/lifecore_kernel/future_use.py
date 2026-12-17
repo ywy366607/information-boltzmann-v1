@@ -1862,10 +1862,9 @@ class ReceiptSettlement:
     def admits(self, stock, tail, edit):
         if edit and not self.editable:
             return False
-        from ..v_gob.production import Step
-        from ..v_gob.requirements import Phase
-        debit=self.cash_debit(edit)
-        return stock.covers(Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail))
+        for step in reversed(receipt_resource_steps(self,edit)):
+            tail=step.pull(tail)
+        return stock.covers(tail)
 
 
 def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
