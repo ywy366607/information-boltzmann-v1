@@ -2098,6 +2098,22 @@ def native_producer_quotes(*,policy_fee=None,relation_fee=None):
             for word in native_word_space((relation,policy),label=label,order=(1,0))}
 
 
+def native_active_population(plan,completion_credit):
+    """Local population demand of an already generated active word.
+
+    A promised formation is not a free slot. Only a certified completion
+    contraction may offset that demand. Selection and actual material
+    projection consume this same declaration.
+    """
+    m=plan['method']
+    method=int(m['keep_org'] is not None or bool(m['birth'] and m['new_payload'] is not None))
+    kept=len(plan['kept_orgs'])
+    formed=int(plan['form_choice']!='skip')
+    pending=max(0,formed-completion_credit)
+    return dict(method=method,kept=kept,formed=formed,pending=pending,
+                needed=method+kept+pending)
+
+
 def native_producer_terms(candidates,room=None):
     """The same producer term is available after any admitted prefix.
     Policy work is an attempted, bounded compilation, not a guaranteed
