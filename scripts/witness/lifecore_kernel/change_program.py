@@ -294,7 +294,7 @@ def derive(body, root, ticket, version, block, word, size, meter, detail, mode, 
     return dict(op=actual, value=value)
 
 
-ECONOMIC = ('joint','frozen','discard','always','open_only','lock_support')
+ECONOMIC = ('joint','frozen','discard','always','open_only','lock_support','successor','cut_successor')
 
 
 # Factor the same lift in z=1-a. D z=z²-z, so (D+n*z) z^k
@@ -412,6 +412,36 @@ def validate_forecast(old, hit, meter, detail):
     return errors[0] < errors[1]
 
 
+def revise_use_rule(old, effects, meter, detail, *, cut=False):
+    """Right residual of the history under the current product's use.
+
+    Extend an empirical suffix only while its receipts have the same
+    effect on reuse. Store the forecast before seeing any new outcome.
+    A held-out win can license the same predicate after a restart. Its
+    original fitted observations are not reused as the test sample.
+    """
+    hit = effects[0][0]
+    accepted = False
+    if old.get('suffix') is not None:
+        accepted = validate_forecast(old, hit, meter, detail)
+        detail['tested'] = old['ticket']
+    support = []
+    for effect in effects:
+        meter.spend(1, 'extend_residual')
+        if effect[0] != hit:
+            break
+        support.append(effect)
+    if len(support) == len(effects):
+        return (), effects
+    detail.update(suffix=len(support), forecast=[int(hit),1],
+                  prior=[sum(int(e[0]) for e in effects),len(effects)])
+    if accepted and old['forecast'][0] == hit and not cut:
+        # The guard restricts only empirical applicability. The certificate
+        # for the operator is required afresh, regardless of this score.
+        return (('same_span',int(hit)),), support
+    return (), effects
+
+
 def formation(body, detail, meter, size, order, held, mode, capacity):
     """One public successor under the empirical conditional distribution, with no future reads."""
     import json
@@ -473,7 +503,15 @@ def formation(body, detail, meter, size, order, held, mode, capacity):
     # The newest transition may refute a forecast, never train its own
     # guard. Compare inherited public forecasts on this disjoint use.
     guard, matches = (), effects
-    if len({s for s,r in effects}) > 1:
+    if len({s for s,r in effects}) == 1:
+        # All the observed effects agree on applicability. No proper
+        # same-effect suffix exists. The last forecast still settles.
+        if mode in ('successor','cut_successor') and old.get('suffix'):
+            validate_forecast(old, effects[0][0], meter, detail)
+            detail['tested'] = old['ticket']
+    elif mode in ('successor','cut_successor'):
+        guard, matches = revise_use_rule(old, effects, meter, detail, cut=mode=='cut_successor')
+    else:
         proposal, fit = learned_support(trace,past,meter)
         if proposal and fit:
             detail['proposal'] = [[i,trace[i]] for i in proposal]
@@ -484,7 +522,8 @@ def formation(body, detail, meter, size, order, held, mode, capacity):
             # Validate the transported rule on the same coordinates.
             if old['proposal'] == [[i,trace[i]] for i in proposal]:
                 guard, matches = proposal,fit
-    detail['guard'] = [[i,trace[i]] for i in guard]
+    detail['guard'] = ([list(g) for g in guard] if mode in ('successor','cut_successor')
+                       else [[i,trace[i]] for i in guard])
     detail['revised'] = old.get('guard',[]) != detail['guard']
     samples = matches or effects
     # A bound triangle supplies lower orders at exactly its own span.
@@ -516,8 +555,15 @@ def formation(body, detail, meter, size, order, held, mode, capacity):
     # A retained method can carry the earlier maximizing action forward.
     # Validate its dominance against every current rival before reusing
     # that proof. All other cases (including replacement) use the full cut.
-    if (held and old.get('choice') == payload.get('form') and
-            old.get('guard') == detail['guard'] and 'choice' in old):
+    # The previous action is a proposal, never a license. A different
+    # statistical guard need not invalidate an implementation freshly
+    # certified on this seed. Reprice all feasible rivals even when the
+    # old guard matches. Keep the historical control's original charges.
+    current_proposal = (held and held.model == ABI and
+                        held.domain == {'role': {'eq': ROLE}, 'seed': {'eq': detail['seed']}} and
+                        old.get('choice') == payload.get('form') and 'choice' in old)
+    if (current_proposal and (old.get('guard') == detail['guard'] or
+                              mode in ('successor','cut_successor'))):
         meter.spend(len(choices), 'verify_decision')
         winner = next((a for a in choices if a.name==old['choice'] and not a.steps),None)
         if winner and all(winner.utility > a.utility-sum(s.phase.debit for s in a.steps)

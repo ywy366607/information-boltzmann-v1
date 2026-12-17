@@ -77,4 +77,34 @@ theorem ambiguousEnd (pay : Bool) (fee saved : Nat)
     (if pay then fee else saved) > fee := by
   cases pay <;> simp [cost, gain]
 
+/-- Costs for two histories and two implementations, in common units
+    (probability weights may already be included). Both rows are for the
+    same required public result. A carrier that cannot tell the histories
+    apart must pick a single column. -/
+theorem split_surplus (a b c d fee : Int) (left : a ≤ b) (right : d ≤ c) :
+    min (a+c) (b+d) - (min a b + min c d + fee) =
+      min (b-a) (c-d) - fee := by
+  omega
+
+theorem profitable_split_iff (a b c d fee : Int) (left : a ≤ b) (right : d ≤ c) :
+    min a b + min c d + fee < min (a+c) (b+d) ↔
+      fee < b-a ∧ fee < c-d := by
+  omega
+
+theorem common_winner (a b c d fee : Int) (left : a ≤ b) (right : c ≤ d)
+    (cost : 0 ≤ fee) :
+    min (a+c) (b+d) ≤ min a b + min c d + fee := by
+  omega
+
+/-- Strict positive surplus entails a separation in every deterministic
+    representation that realizes it. No vector dimension is assumed. -/
+theorem carrier_separates {H R : Type} (encode : H → R) (choose : R → Bool)
+    (x y : H) (a b c d fee : Int) (cost : 0 ≤ fee)
+    (better : (if choose (encode x) then a else b) +
+              (if choose (encode y) then c else d) + fee < min (a+c) (b+d)) :
+    encode x ≠ encode y := by
+  intro eq
+  rw [eq] at better
+  cases h : choose (encode y) <;> simp [h] at better <;> omega
+
 end MengLi.MethodTransport

@@ -127,6 +127,42 @@ def test_bound_composition_contains_every_lower_and_extends():
                 assert work_pair(r)[1]-(m.spent-start)==b-g-1
 
 
+@pytest.mark.parametrize("hit",[True,False])
+def test_effect_suffix_requires_later_evidence_and_reopens(hit):
+    from scripts.witness.lifecore_kernel.change_program import revise_use_rule
+    m = ComputeMeter(100)
+    first = dict(ticket='a')
+    history = [(hit,5),(not hit,7),(not hit,3)]
+    assert revise_use_rule({},history,m,first)==((),history)
+    later = [(hit,8)]+history
+    approved = dict(ticket='b')
+    g,support = revise_use_rule(first,later,m,approved)
+    assert approved['tested']=='a' and g and support==later[:2]
+    ablated = dict(ticket='b')
+    assert revise_use_rule(first,later,m,ablated,cut=True)==((),later)
+    assert approved==ablated
+    contrary = [(not hit,4)]+later[:3]
+    reopened = dict(ticket='c')
+    assert revise_use_rule(approved,contrary,m,reopened)==((),contrary)
+    assert reopened['tested']=='b' and reopened['forecast'][0]!=approved['forecast'][0]
+
+
+def test_native_revised_support_survives_restart_and_changes_next_cost(runtime,tmp_path):
+    from scripts.witness.lifecore_kernel.change_economy_study import run, SCHEDULE
+    arms = [run(runtime[1:],tmp_path/m,m,SCHEDULE,False)
+            for m in ('successor','cut_successor')]
+    live, cut = [a['events'] for a in arms]
+    assert arms[0]['state_loss']==arms[1]['state_loss']
+    assert [e['output'] for e in live]==[e['output'] for e in cut]
+    assert [e['choice'] for e in live[:3]]==[e['choice'] for e in cut[:3]]
+    assert live[3]['tested']==live[2]['ticket']
+    assert live[3]['forecast_loss']==cut[3]['forecast_loss']
+    assert live[3]['choice']=='recipe' and cut[3]['choice']=='bound'
+    assert live[4]['consume']==live[3]['publish']
+    assert live[4]['fee'] < cut[4]['fee']
+    assert sum(arms[0]['economy']['costs'].values()) < sum(arms[1]['economy']['costs'].values())
+
+
 def test_only_later_uses_can_validate_a_conditional_forecast():
     from scripts.witness.lifecore_kernel.change_program import validate_forecast
     meter = ComputeMeter(100)
