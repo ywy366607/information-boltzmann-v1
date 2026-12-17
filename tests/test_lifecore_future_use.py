@@ -4933,6 +4933,18 @@ def test_common_material_active_complete_word_executes(runtime,tmp_path,winner):
     Body,Port,U,_=runtime
     class Exam(Body):
         renewal=True
+        def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit,
+                                    *,menu,population_projection=None):
+            assert population_projection is not None
+            live=self.material.population('continuation')
+            effect=population_projection(plan)
+            assert effect is population_projection(plan)
+            assert self.material.population('continuation')==live
+            chosen=super()._active_complete_choice(f,q,plan,offers,meter,wallet,slots,
+                       completion_credit,menu=menu,population_projection=population_projection)
+            self.bound_effect=population_projection(chosen)
+            assert self.material.population('continuation')==live
+            return chosen
         def _active_complete_support(self,context,names,cut,meter):
             meter.spend(4,'controlled_active_whole_word')
             return [(name,2*i+k,dict(workload='same',loss='0',
@@ -4957,6 +4969,8 @@ def test_common_material_active_complete_word_executes(runtime,tmp_path,winner):
         assert audit['expected_action']==f['program']['action']
         assert (audit['actual_fee']>0)==(winner=='relation')
         assert f['program']['funded']
+        assert f['capacity_cut']==b.bound_effect[3]
+        assert f['capacity_cut']['producer_room']>=1 if winner=='relation' else True
         if f['stage']=='early':
             t2=b.issue(*f['request'])
             b.dispatch(port,t2)
