@@ -161,6 +161,10 @@ def test_native_revised_support_survives_restart_and_changes_next_cost(runtime,t
     assert live[4]['consume']==live[3]['publish']
     assert live[4]['fee'] < cut[4]['fee']
     assert sum(arms[0]['economy']['costs'].values()) < sum(arms[1]['economy']['costs'].values())
+    ordinary = run(runtime[1:],tmp_path/'ordinary',None,SCHEDULE,False)
+    assert ordinary['state_loss']==arms[0]['state_loss']
+    assert all(e['credit'] for e in ordinary['events'])
+    assert 'change-use' not in ordinary['economy']['costs']
 
 
 def test_only_later_uses_can_validate_a_conditional_forecast():

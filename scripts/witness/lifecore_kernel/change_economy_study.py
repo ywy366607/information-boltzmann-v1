@@ -29,6 +29,17 @@ def run(runtime, path, mode, spans, public, source='v219_closure/FINAL_CONTRACT.
             t = b.issue('contract', n)
             b.dispatch(port,t)
             assert b.commit(port,t)
+            if mode is None:
+                assert not public
+                assert not b.c.execute("SELECT 1 FROM lease WHERE kind='change-use'").fetchone()
+                assert not b.continuations('change_method')
+                credit = b.c.execute("SELECT theta_before,theta_after,grad FROM credit WHERE ticket=?",
+                                     (t,)).fetchone()
+                events.append(dict(ticket=t,span=n,credit=list(credit) if credit else None))
+                if i in (1,2,4):
+                    b.close()
+                    b = Body(path/'body')
+                continue
             if public:
                 out = b.change_use(t,[0]*ORDERS[i],mode=mode,budget=128)
             row = b.c.execute("SELECT fee,detail FROM lease WHERE kind='change-use' ORDER BY seq DESC LIMIT 1").fetchone()
@@ -54,7 +65,7 @@ def run(runtime, path, mode, spans, public, source='v219_closure/FINAL_CONTRACT.
                 b.close()
                 b = Body(path/'body')
         econ = reconcile_v6(b,U.P)
-        assert sum(e['fee'] for e in events) == econ['costs']['change-use']
+        assert sum(e.get('fee',0) for e in events) == econ['costs'].get('change-use',0)
         assert econ['burn']['unreconciled_fee']==0
         h = sha256()
         for row in b.c.execute("SELECT source,byte_offset,byte_val,loss FROM byte_losses ORDER BY rowid"):
@@ -101,6 +112,12 @@ def main():
             print(json.dumps(file_streams(runtime,tmp),indent=2))
             return
         for name,spans in [('historical',SCHEDULE),('native',SCHEDULE),('repeat',(16,)*10+SCHEDULE),('independent',(8,16,24)*6),('transfer',(8,16,24)*4+(24,)*12)]:
+            if '--no-demand' in sys.argv:
+                if name != 'historical':
+                    reports[name] = run(runtime,Path(tmp)/name,None,spans,False,
+                        {'independent':'v201_credit/COMMON_INVARIANTS.zh.md',
+                         'transfer':'v206_postuse/README.zh.md'}.get(name,'v219_closure/FINAL_CONTRACT.zh.md'))
+                continue
             arms = reports[name] = {}
             modes = (('successor','cut_successor') if successor else
                      ('joint','discard','always','frozen','open_only','lock_support'))

@@ -107,4 +107,13 @@ theorem carrier_separates {H R : Type} (encode : H → R) (choose : R → Bool)
   rw [eq] at better
   cases h : choose (encode y) <;> simp [h] at better <;> omega
 
+/-- If the observed dynamics factor through a projection, no continuation
+    in this action family can distinguish its fibres. Wallet and other
+    observations must be included if the claimed scope mentions them. -/
+theorem invisible_residual (g : A → X → X) (h : A → Y → Y)
+    (read : X → Y) (comm : ∀ a x, read (g a x) = h a (read x))
+    (p : List A) (x y : X) (same : read x = read y) :
+    read (run g p x) = read (run g p y) := by
+  rw [transport g h read comm, transport g h read comm, same]
+
 end MengLi.MethodTransport

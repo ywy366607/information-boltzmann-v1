@@ -137,3 +137,21 @@ f 是区分两种历史所需的额外费用。严格获益要求双方换错实
 - python -B -m scripts.witness.lifecore_kernel.change_economy_study --successor
 - python -B -m scripts.witness.lifecore_kernel.change_economy_study --files
 - python -B -m pytest -q tests/test_lifecore_change_program.py
+
+## 撤掉整个用途的对照
+
+普通生活保留文件、补给、默认原生工厂、参数更新、票据与三次重开，只撤掉对完整高阶响应的调用。剔除外给阶数的原七笔，避免重复计算相同普通生活。复验命令为 python -B -m scripts.witness.lifecore_kernel.change_economy_study --no-demand，收据在同一报告 no_demand 下。
+
+| 日程 | 要求高阶响应 | 无外给要求 | 减少 |
+|---|---:|---:|---:|
+| 信用定阶 |1892|1719|173|
+| 先重复再变化 |9801|9238|563|
+| 交替跨度 |11152|10434|718|
+| 先变化再稳定 |20537|19836|701|
+| 合计 |43382|41227|2155|
+
+四组共 66 笔已结算信用，其中 48 笔 theta_before 与 theta_after 不同。默认路径没有 change-use 收费或 change_method 存量。每组末态 S/J 与逐字节损失联合摘要相同。两边不再交付同一高阶产品，所以费用差只衡量在这些日程中附加该要求对普通生活的影响。其他组织费用也发生过变化，不能据此断言全身状态等价。
+
+普通 relational_compile_packet_for_q 对高阶产物只消费 lowered，并检验它等于已知的一阶关系。invisible_residual 说明当读出与每个合法后继交换时，同一投影下的不同内部实现对这类读出始终不可分辨。这里没有证明该前提对全身成立，尤其钱包和组织出生会区分两条路径。实际结论限于四条流。
+
+第七项保留原验收范围。下一次必须从已有的真实选择和未决责任反求需要的区别，找到同一现有读出下会改变最优后继的情形。若直接精确重算已能更便宜地完成责任，应选择直接计算。禁止用外加高阶义务或额外奖励证明内生需求。
