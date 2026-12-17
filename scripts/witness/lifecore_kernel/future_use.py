@@ -1689,6 +1689,8 @@ def native_word_space(factors, *, label, order=None, stock=None, tail=None):
         raise ValueError('invalid native factor order')
     if stock is not None and tail is None:
         raise ValueError('stock projection requires actual tail')
+    monotone=all(not w.replies and all(p.phase.debit>=0 for p in w.steps)
+                 for factor in factors for w in factor)
     def expand(prefix):
         if len(prefix)==len(factors):
             word=compose_native_word(label(tuple(w.name for w in prefix)),
@@ -1707,7 +1709,7 @@ def native_word_space(factors, *, label, order=None, stock=None, tail=None):
             # cash demand of the already selected subsequence. Do NOT
             # prune missing rights here: a still unknown prefix may make
             # them. Conditional terms stay with the public branch solver.
-            if stock is not None and all(not w.replies for w in chosen):
+            if stock is not None and monotone:
                 need=tail
                 for i in reversed(order):
                     if i<len(chosen):
