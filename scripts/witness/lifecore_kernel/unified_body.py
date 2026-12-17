@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -2991,22 +2991,22 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 count=len(candidate['kept_orgs'])+int(m['keep_org'] is not None or
                          bool(m['birth'] and m['new_payload'] is not None))
                 count+=max(0,int(candidate['form_choice']!='skip')-completion_credit)
-                for optional_name,quote in (('none',0),('relation',MAX_STEP_ESCROW)):
-                    # Do not grant extra retirement authority. No optional
-                    # relation can displace a promised completion slot.
-                    if quote and count+1>slots:
-                        continue
-                    name=key+'|'+optional_name
-                    steps=(Step('active_plan_guard',0,Phase(int(candidate['plan_need']),0),0,None),)
-                    if quote:
-                        steps=(Step('relation',0,Phase(quote,quote),0,None),)+steps
-                    demand=Stock()
-                    for step in reversed(steps):
-                        demand=step.pull(demand)
-                    if not stock.covers(demand):
-                        continue
-                    generators[name]=(NativeAction(name,steps),0)
-                    owners[name]=candidate
+                # The plan is an existing paid term with a certified
+                # conditional resource requirement. The same local producer
+                # terms used by ordinary receipts can precede that guard.
+                # No optional relation may displace a promised completion.
+                quotes={'none':0}
+                if count+1<=slots:
+                    quotes['relation']=MAX_STEP_ESCROW
+                plan_term=NativeAction(key,(Step('active_plan_guard',0,
+                                   Phase(int(candidate['plan_need']),0),0,None),))
+                optional_terms=tuple(word for word,_ in optional_native_generators(quotes).values())
+                for word in native_word_space(((plan_term,),optional_terms),
+                        label=lambda names:'|'.join(names),order=(1,0),stock=stock,tail=Stock()):
+                    # The actual active interval already contains its
+                    # current fees. Do not subtract optional fee again.
+                    generators[word.name]=(word,0)
+                    owners[word.name]=candidate
             baseline=shape+'|relation' if shape+'|relation' in owners else shape+'|none'
             def execution_contract(p):
                 return dict(expected_action=list(p['chosen_program'].action()),
