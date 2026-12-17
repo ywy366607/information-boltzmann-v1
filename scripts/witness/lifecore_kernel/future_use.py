@@ -1690,14 +1690,18 @@ def native_word_space(factors, *, label, order=None, stock=None, tail=None):
     excluded by the exact whole-tail pull, never by unknown value.
     Conditional words retain every branch for the native solver.
     """
-    factors=tuple(tuple(factor) for factor in factors)
+    # A dependent factor receives the already generated local prefix.
+    # It is evaluated only for a reachable prefix; it is not an eagerly
+    # enumerated cross-role menu. Its result must be a pure local offer.
+    factors=tuple(factor if callable(factor) else tuple(factor) for factor in factors)
     order=tuple(range(len(factors))) if order is None else tuple(order)
     if sorted(order)!=list(range(len(factors))):
         raise ValueError('invalid native factor order')
     if stock is not None and tail is None:
         raise ValueError('stock projection requires actual tail')
-    monotone=all(not w.replies and all(p.phase.debit>=0 for p in w.steps)
-                 for factor in factors for w in factor)
+    monotone=all(not callable(factor) for factor in factors) and all(
+        not w.replies and all(p.phase.debit>=0 for p in w.steps)
+        for factor in factors for w in factor)
     def expand(prefix):
         if len(prefix)==len(factors):
             word=compose_native_word(label(tuple(w.name for w in prefix)),
@@ -1710,7 +1714,9 @@ def native_word_space(factors, *, label, order=None, stock=None, tail=None):
                     return
             yield word
             return
-        for term in factors[len(prefix)]:
+        factor=factors[len(prefix)]
+        local=factor(prefix) if callable(factor) else factor
+        for term in local:
             chosen=prefix+(term,)
             # Inserting nonnegative-debit fixed steps cannot lower the
             # cash demand of the already selected subsequence. Do NOT
@@ -2074,6 +2080,34 @@ def matched_native_words(generators, observations, *, price=F(1,256), minimum=2,
     return (),None
 
 
+def native_producer_quotes(*,policy_fee=None,relation_fee=None):
+    """Local producer opportunities generate their schedules, not a list
+    of special cases. Identity precedes production in each factor.
+    The public ordering is stable: none, policy, relation, both.
+    """
+    policy=(NativeAction('none'),)
+    relation=(NativeAction('none'),)
+    if policy_fee is not None:
+        policy+=(NativeAction('policy',receipt_resource_steps(None,False,
+                                  optional_quote=policy_fee)),)
+    if relation_fee is not None:
+        relation+=(NativeAction('relation',receipt_resource_steps(None,False,
+                                  optional_quote=relation_fee)),)
+    def label(names):
+        return ':'.join(n for n in reversed(names) if n!='none') or 'none'
+    return {word.name:sum(p.phase.debit for p in word.steps)
+            for word in native_word_space((relation,policy),label=label,order=(1,0))}
+
+
+def native_producer_terms(candidates,room=None):
+    """The same producer term is available after any admitted prefix.
+    Policy work is an attempted, bounded compilation, not a guaranteed
+    birth. Relation needs one protected population slot.
+    """
+    return tuple(word for name,(word,_) in optional_native_generators(candidates).items()
+                 if room is None or 'relation' not in name.split(':') or room>=1)
+
+
 def optional_native_generators(candidates):
     """The optional producers are ordinary suffixes of the same receipt."""
     return {name:(NativeAction(name,receipt_resource_steps(None,False,optional_quote=quote)),quote)
@@ -2159,7 +2193,7 @@ def native_edit_terms(settlement):
 
 
 def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_right=0,
-                                routes=None,stock=None,tail=None):
+                                routes=None,stock=None,tail=None,room=None):
     """A receipt is the ordinary closure of its available local terms."""
     if not settlement.editable:
         return
@@ -2168,7 +2202,14 @@ def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_rig
                              birth_fee=birth_fee if publish else 0,birth_right=birth_right),
                              -birth_fee if publish else F(0))
                 for name,publish in (('release',False),('publish',True)))
-    optional=tuple(word for word,_ in optional_native_generators(optional_quotes).values())
+    if room is not None and room<1:
+        birth=birth[:1]
+    # The relation slot is a local condition on the actual preceding
+    # birth effect, not a global requirement that BOTH births fit before
+    # any complete word can even be generated.
+    optional=(native_producer_terms(optional_quotes) if room is None else
+              lambda prefix:native_producer_terms(optional_quotes,
+                         room-int(prefix[1].name=='publish')))
     factors=(edit,birth,optional)
     order=(1,2,0)
     def label(names):
