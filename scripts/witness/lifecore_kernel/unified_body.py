@@ -1974,10 +1974,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             block 0 = packet A product, block 1 = one local B factor.
             The same gate parameters are frozen through this ticket only.
             """
-            from .change_program import derive
+            from .change_program import derive, ECONOMIC, edit_radius
             word = [] if directions is None else list(directions)
             if ((directions is not None and not word) or len(word) > 32 or any(type(d) is not int or d not in (0, 1) for d in word)
-                    or type(block) is not int or block not in (0, 1) or mode not in ('learn', 'cut', 'cut_builder', 'cold', 'fixed')
+                    or type(block) is not int or block not in (0, 1) or mode not in ('learn', 'cut', 'cut_builder', 'cold', 'fixed') + ECONOMIC
                     or type(budget) is not int or not 0 <= budget <= 128):
                 raise ValueError('invalid change demand')
             if self.c.in_transaction:
@@ -2013,7 +2013,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         if not actual or block not in json.loads(actual[0]):
                             detail['reject'] = 'no live use'
                             return None
-                        word.append(block)
+                        order = edit_radius(self,ticket,meter,detail,P.RATE) if mode in ECONOMIC else 1
+                        if not order:
+                            detail['reject'] = 'no supported radius'
+                            return None
+                        if 'theta' in detail:
+                            detail['logit'] = float(P.BASE_RAW[0]+4+detail['theta'])
+                        word.extend([block]*order)
                     detail.update(seed=digest(root.content()), version=cut)
                     return derive(self, root, ticket, cut, block, word, size if block == 0 else 1,
                                   meter, detail, mode, PHYS_MAX_CONTINUATIONS)
@@ -2293,7 +2299,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 self._receipt_pair = None
             if ok:
                 self.material.mark_committed_burns()
+                if self.change_policy is not None:
+                    self.change_use(t, mode=self.change_policy, budget=128)
             return ok
+
+        # Only callers requesting the local edit-response contract pay for it.
+        change_policy = None
 
         # A receipt can close a decision over an announced set of future uses.
         # Pending work and solved evidence use the existing Material transaction.

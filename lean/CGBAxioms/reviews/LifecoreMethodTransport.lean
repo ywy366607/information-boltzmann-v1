@@ -49,4 +49,32 @@ theorem recover (c : Int) (s : Nat → Int) (start : s 0 = 0)
   rw [subleading c s start step, Int.mul_comm]
   exact Int.mul_ediv_cancel _ (by omega)
 
+/-- Factoring out a rising factorial transports the signed recurrence.
+    Here r is the old weight, u and v adjacent normalized coefficients. -/
+theorem factorRow (r n k u v : Int) :
+    r * (n+k) * (u - (k+1)*v) =
+      (n+k)*(r*u) - (k+1)*(r*(n+k)*v) := by
+  simp only [Int.mul_sub, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+
+/-- No paid judgment can pay for itself if even the pointwise upper
+    envelope on its public support is below formation plus governance. -/
+theorem screen (xs : List Nat) (upper rent emit judge : Nat)
+    (c : ∀ x ∈ xs, x ≤ upper) (h : upper ≤ rent + emit + judge) :
+    xs.sum ≤ xs.length * (rent + emit + judge) := by
+  induction xs with
+  | nil => simp
+  | cons y ys ih =>
+    have hh := Nat.le_trans (c y (by simp)) h
+    have ht := ih (by intro x hx; exact c x (by simp [hx]))
+    simp only [List.sum_cons, List.length_cons, Nat.succ_mul]
+    omega
+
+/-- A single prefix may end here or repeat. A strictly positive
+    publication fee prevents uniform ex-post dominance on both worlds. -/
+theorem ambiguousEnd (pay : Bool) (fee saved : Nat)
+    (cost : 0 < fee) (gain : fee < saved) :
+    (if pay then fee else 0) > 0 ∨
+    (if pay then fee else saved) > fee := by
+  cases pay <;> simp [cost, gain]
+
 end MengLi.MethodTransport

@@ -98,3 +98,80 @@ def test_native_reopen_rejection_and_burn(runtime, tmp_path):
     finally:
         b.close()
         port.c.close()
+
+
+def test_generated_rows_and_work_certificate():
+    from scripts.witness.lifecore_kernel.change_program import factored_rows, expand_rows, work_pair
+    for n in (1,8,24):
+        for order in range(1,13):
+            m = ComputeMeter(10**6)
+            rows = factored_rows(order,[],m)
+            actual = expand_rows(rows,n,m)
+            assert m.spent == sum(work_pair(order))
+            assert actual == compile_word([0]*order,{0:(1,-1,0)},n,m)
+            assert factored_rows(order,rows[:2],m)==rows
+
+
+def test_bound_composition_contains_every_lower_and_extends():
+    from scripts.witness.lifecore_kernel.change_program import factored_rows, expand_rows, work_pair
+    m = ComputeMeter(10**6)
+    rows = factored_rows(12,[],m)
+    for n in (1,8,24):
+        for old in range(1,13):
+            parent = dict(word=[0]*old,op=encode(expand_rows(rows[:old+1],n,m)))
+            for r in range(1,13):
+                full = expand_rows(rows[:r+1],n,m)
+                start = m.spent
+                assert expand_rows(rows[:r+1],n,m,parent)==full
+                g,b = work_pair(min(old,r))
+                assert work_pair(r)[1]-(m.spent-start)==b-g-1
+
+
+def test_only_later_uses_can_validate_a_conditional_forecast():
+    from scripts.witness.lifecore_kernel.change_program import validate_forecast
+    meter = ComputeMeter(100)
+    old = dict(forecast=[1,1], prior=[1,3])
+    assert not validate_forecast({},True,meter,{})
+    assert validate_forecast(old,True,meter,{})
+    assert not validate_forecast(old,False,meter,{})
+    assert meter.spent == 4
+
+
+def test_condition_discovery_keeps_conflicting_successors():
+    from scripts.witness.lifecore_kernel.change_program import learned_support
+    m = ComputeMeter(100)
+    x,y,z = (8,3),(16,4),(16,3)
+    guard, uses = learned_support(x,[x,x,y,x,z],m)
+    assert guard == (0,)
+    assert uses == [(True,3),(False,4)]
+    assert m.spent == 4
+
+
+@pytest.mark.parametrize('form',['always','open_only','discard'])
+def test_paid_forms_reopen_and_feed_general_program(runtime,tmp_path,form):
+    import witness_use as W
+    _,Body,Port,U,_ = runtime
+    b,port = Body(tmp_path/'body'),Port(tmp_path/'port')
+    b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+    port.register('contract',W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md')
+    def read():
+        b.grant(512)
+        t = b.issue('contract',8)
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        return t
+    try:
+        t = read()
+        assert b.change_use(t,[0]*3,mode=form)
+        assert b.change_use(t,[0]*3,mode=form) is None
+        b.close()
+        b = Body(tmp_path/'body')
+        assert bool(b.continuations('change_method')) == (form!='discard')
+        out = b.change_use(read(),[0]*4,mode='learn')
+        check(out['op'],8,[0]*4)
+        assert b.change_use(read(),[0]*2,mode='discard')
+        assert not b.continuations('change_method')
+        assert b.material.burn_journal.totals()['unreconciled_fee']==0
+    finally:
+        b.close()
+        port.c.close()
