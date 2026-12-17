@@ -123,6 +123,10 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
     if receipt_debit is not None and not 0 <= receipt_debit <= P.EDIT:
         raise ValueError('invalid receipt edit debit')
     debit_edit=P.EDIT if receipt_debit is None else int(receipt_debit)
+    # The same local edit terms as a complete ordinary receipt. Future
+    # quotes use zero refund; current quotes use only the confirmed one.
+    edit_terms=native_edit_terms(ReceiptSettlement(P.EDIT-debit_edit,P.EDIT,bool(editable)))
+    from ..v_gob.requirements import Stock
     total = sum(w for _, _, w in rows)
     def fees(requested, seen):
         return contact_fees(P, dimension, requested, seen)
@@ -160,20 +164,23 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
         )
         tree = ['prepare', edges]
         base, need = project_public_word(tree, floor)
-        for edit in range(1 + int(editable)):
-            # The edit is an actual prefix of the same public successor word,
-            # not a second independent need/value rule. Contract the already
-            # evaluated suffix rather than walking the contact tree again.
+        for term in edit_terms:
+            # Contract the shared edit generator against the already
+            # evaluated public contact word. Its full conditional tree is
+            # retained for word_sink; no repeated traversal is required.
+            edit=int(term.name=='apply')
+            demand=Stock(0,need)
+            for step in reversed(term.steps):
+                demand=step.pull(demand)
+            word_need=demand.cash
+            word_value=base+price*term.utility
             if edit:
-                from ..v_gob.production import Step
-                from ..v_gob.requirements import Phase, Stock
-                edge = ['settle', F(1), -price*P.EDIT, floor+debit_edit, debit_edit, tree]
-                step = Step('edit', 0, Phase(edge[3], edge[4]), 0, None)
-                word = ['edit', [edge]]
-                word_need = step.pull(Stock(0, need)).cash
-                word_value = base + edge[2]
+                # The guard includes the common floor already present
+                # in the contact demand. The physical prefix is shared.
+                edge=['settle',F(1),price*term.utility,floor+debit_edit,debit_edit,tree]
+                word=['edit',[edge]]
             else:
-                word, word_need, word_value = tree, need, base
+                word=tree
             programs.append(Program(src, width, bool(edit), word_need,
                                     word_value, tuple(p*edit for p in coverage),
                                     tuple(suffixes), raw_mask if edit else (0,)*len(rows), geometry,
@@ -2137,14 +2144,26 @@ def receipt_resource_tail(signature,tail,*,after=()):
     return tail
 
 
+def native_edit_terms(settlement):
+    """Local edit generator shared by actual and quoted future receipts.
+
+    The term carries known NET economic cost for history projection.
+    Only confirmed physical debit enters its steps; a zero refund
+    future quote and an actual refund use the same law.
+    """
+    terms=(NativeAction('skip'),)
+    if settlement.editable:
+        terms+=(NativeAction('apply',receipt_resource_steps(settlement,True),
+                             -settlement.edit_fee),)
+    return terms
+
+
 def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_right=0,
                                 routes=None,stock=None,tail=None):
     """A receipt is the ordinary closure of its available local terms."""
     if not settlement.editable:
         return
-    edit=tuple(NativeAction(name,receipt_resource_steps(settlement,apply),
-                            -settlement.edit_fee if apply else F(0))
-               for name,apply in (('skip',False),('apply',True)))
+    edit=native_edit_terms(settlement)
     birth=tuple(NativeAction(name,receipt_resource_steps(None,False,
                              birth_fee=birth_fee if publish else 0,birth_right=birth_right),
                              -birth_fee if publish else F(0))
