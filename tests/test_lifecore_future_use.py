@@ -5037,6 +5037,240 @@ def test_common_material_active_complete_word_executes(runtime,tmp_path,winner):
         port.c.close()
 
 
+@pytest.mark.parametrize('producer', ['none','policy','relation','policy:relation'])
+def test_common_material_active_complete_unranked_receipt(runtime,tmp_path,producer):
+    """Control the historical scores and availability of a relation. Bind a real nonwinning
+    edit/contact to the same selection, paid suffix, signature and goal.
+    """
+    Body,Port,U,_=runtime
+    source=SOURCES[0]
+
+    class Exam(Body):
+        renewal=True
+
+        def _active_complete_choice(self,f,q,plan,offers,meter,*args,**kwargs):
+            direct=[p for p in offers if p['reason']=='direct_receipt'
+                    and 'receipt_origin' not in p]
+            actions={p['chosen_program'].action() for p in direct}
+            assert actions=={p.action() for p in kwargs['menu']}
+            local=plan['chosen_program']
+            self.target=next(p for p in direct
+                if p['chosen_program'].edit!=local.edit and p['chosen_program'].width!=local.width)
+            self.name=self._active_word_shape(self.target)+'|'+producer
+            return super()._active_complete_choice(f,q,plan,offers,meter,*args,**kwargs)
+
+        def _active_complete_support(self,context,names,cut,meter,*,incumbent,audit):
+            assert self.name in names and incumbent!=self.name
+            meter.spend(4,'controlled_matched_tasks')
+            return [(name,2*i+k,dict(workload='same',loss='0',cost=100*(1-i)),0)
+                    for i,name in enumerate((incumbent,self.name)) for k in range(2)]
+
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        import witness_use as W
+        port.register(source,W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md')
+        for _ in range(6):
+            b.grant(U.P.CAP)
+            t=b.issue(source,8)
+            b.dispatch(port,t)
+            assert b.commit(port,t)
+        assert b.c.execute("SELECT 1 FROM evidence WHERE status='observed'").fetchone()
+        if 'relation' in producer:
+            b.c.execute('BEGIN IMMEDIATE')
+            b.material.release('continuation','rel:native')
+            b.c.commit()
+        assert b._relation_producer_eligible(b'x')==('relation' in producer)
+        b.grant(U.P.CAP)
+        t=b.issue(source,8)
+        b.open_future(t,[[source,8,1]],reuse='renewal')
+        b.dispatch(port,t)
+        assert b.commit(port,t)
+        f=b.future()
+        observed=f['formation']['active_complete']
+        assert observed['selected']==observed['actual_word']==b.name
+        assert f['program']['action']==list(b.target['chosen_program'].action())
+        assert f['formation']['value_bounds'] is None
+        assert b._actual_producers(t)==(producer,observed['actual_fee'])
+        reason=b.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]
+        assert reason==('edit' if f['edit'] else 'postgate')
+        b.close()
+        b=Exam(tmp_path/'body')
+        if f['stage']=='early':
+            tk=b.issue(*f['request'])
+            b.dispatch(port,tk)
+            assert b.commit(port,tk)
+        if b.reveal_future(t,source,8)=='late':
+            tk=b.issue(*b.future()['request'])
+            b.dispatch(port,tk)
+            assert b.commit(port,tk)
+        finished=json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?',(t,)).fetchone()[0])
+        assert finished['complete'] and finished['formation']['active_complete']==observed
+        reconcile_v6(b,U.P)
+    finally:
+        b.close()
+        port.c.close()
+
+
+def test_common_material_active_complete_closed_frontier(runtime,tmp_path):
+    import witness_use as W
+    _paired_receipt_frontier(runtime,tmp_path,W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md')
+
+
+def test_english_paired_receipt_frontier(runtime,tmp_path):
+    # The original local corpus is also required by the historical suite.
+    _paired_receipt_frontier(runtime,tmp_path,EN_CORPUS)
+
+
+def _paired_receipt_frontier(runtime,tmp_path,archive):
+    """Control the trial schedule and a public incumbent only. All
+    comparison facts, decisions and subsequent settlements are native.
+    """
+    from unittest.mock import patch
+    Body,Port,U,_=runtime
+    source=SOURCES[0]
+
+    class Exam(Body):
+        renewal=True
+        episode=0
+
+        def _active_complete_choice(self,f,q,plan,offers,meter,*args,**kwargs):
+            # Same contact (wait for reveal). Vary only the edit. Keep
+            # the local conditional optimum in the competing set.
+            edit=bool(self.episode%2) if self.episode<6 else False
+            direct=[p for p in offers if p['reason']=='direct_receipt'
+                    and 'receipt_origin' not in p and not p['chosen_program'].width]
+            assert {p['chosen_program'].edit for p in direct}=={False,True}
+            incumbent=next(p for p in direct if p['chosen_program'].edit==edit)
+            incumbent.update({k:plan[k] for k in ('horizon','max_visits','budget_clocks',
+                'truncated_by_budget','scope_prob','edit_prob','emp_support','emp_means')})
+            return super()._active_complete_choice(f,q,incumbent,[plan]+offers,meter,*args,**kwargs)
+
+    b,port=Exam(tmp_path/'body'),Port(tmp_path/'port')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        path=tmp_path/'archive.bin'
+        period=8*U.LEASE
+        with archive.open('rb') as stream:
+            page=stream.read(period)
+        assert len(page)==period
+        path.write_bytes(page*13)
+        port.register(source,path)
+
+        def settle(ticket):
+            b.dispatch(port,ticket)
+            assert b.commit(port,ticket)
+
+        verified=[]
+        for i in range(12*(U.LEASE-1)):
+            b.grant(U.P.CAP)
+            t=b.issue(source,8)
+            if i%(U.LEASE-1)!=4:
+                settle(t)
+                continue
+            b.open_future(t,[[source,8,1]],reuse='renewal')
+            if len(verified)==1:
+                # Same pending request, settlement, wallet and irreversible
+                # charges. Fork BEFORE either arm sees the next receipt.
+                for db,tag in ((b.c,'other'),(b.burn_journal.c,'other.burn.sqlite'),
+                               (port.c,'other_port')):
+                    copy=sqlite3.connect(tmp_path/tag)
+                    try:
+                        db.backup(copy)
+                    finally:
+                        copy.close()
+            settle(t)
+            f=b.future()
+            audit=f['formation']['active_complete']
+            assert f['stage']=='reveal'
+            if audit['status']=='selected':
+                cut=int(f['cut'])-1
+                assert audit['direct_prefixes'] and audit['historical_prefixes']
+                lease=json.loads(b.c.execute("""SELECT detail FROM lease
+                    WHERE json_extract(detail,'$.step')='renew_solve'
+                    AND json_extract(detail,'$.ticket')=?""",(t,)).fetchone()[0])
+                assert lease['spent_units']<=lease['quota'] and lease['frontier_reserve']>0
+                origins=audit['evidence']['origins']
+                assert len(origins)==2 and audit['baseline'] in origins
+                scores={}
+                for name,starts in origins.items():
+                    assert len(set(starts))>=2
+                    values=[]
+                    for start in starts:
+                        assert start+U.LEASE<cut
+                        cold=b._closed_receipt_outcome(start,U.LEASE,cut-1,ComputeMeter(1000),
+                                                       include_consumers=True)
+                        assert cold['workload']==audit['evidence']['workload']
+                        values.append(-F(cold['loss'])/F(f['price'])-cold['cost'])
+                    scores[name]=sum(values)/len(values)
+                winner=audit['actual_word']
+                assert scores[winner]==max(scores.values()) and winner==audit['selected']
+                margin=scores[winner]-scores[audit['baseline']]
+                assert margin==F(audit['values'][winner])-F(audit['values'][audit['baseline']])
+                verified.append(dict(cut=cut,edit=f['edit'],margin=float(margin),
+                    origins=list(origins.values()),units=lease['spent_units'],
+                    parents=len(lease['closed_word_evidence']['paid_parents'])))
+            assert b.reveal_future(t,source,8)=='late'
+            settle(b.issue(*b.future()['request']))
+            b.episode+=1
+            if len(verified)>=2:
+                break
+        print('closed_frontier',json.dumps(verified))
+        assert len(verified)>=2 and verified[-1]['parents']>0
+
+        other,peer=Exam(tmp_path/'other'),Port(tmp_path/'other_port')
+        try:
+            other.episode=b.episode-1
+            original=ub.solve_renewal_cut
+            changed=[]
+
+            def intervene(*args,**kwargs):
+                answer=original(*args,**kwargs)
+                if (args and isinstance(args[0],ub.NativeCut)
+                        and set(answer['values'])==set(scores)):
+                    assert answer['action']==winner and not changed
+                    changed.append(next(k for k in scores if k!=winner))
+                    return dict(answer,action=changed[0])
+                return answer
+
+            with patch.object(ub,'solve_renewal_cut',intervene):
+                other.dispatch(peer,t)
+                assert other.commit(peer,t)
+            alt=other.future()
+            other_audit=alt['formation']['active_complete']
+            assert other_audit['actual_word']==changed[0] and alt['edit']!=f['edit']
+            assert other_audit['values']==audit['values']
+            assert f['program']['action'][:-1]==alt['program']['action'][:-1]
+            assert winner.split('|')[1]==changed[0].split('|')[1]=='none'
+            for body,decision in ((b,f),(other,alt)):
+                reason=body.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]
+                assert reason==('edit' if decision['edit'] else 'postgate')
+            assert other.reveal_future(t,source,8)=='late'
+            goal=other.issue(*other.future()['request'])
+            other.dispatch(peer,goal)
+            assert other.commit(peer,goal)
+            outcomes=[]
+            for body,p in ((b,port),(other,peer)):
+                for _ in range(U.LEASE-2):
+                    body.grant(U.P.CAP)
+                    ticket=body.issue(source,8)
+                    body.dispatch(p,ticket)
+                    assert body.commit(p,ticket)
+                outcomes.append(body._closed_receipt_outcome(
+                    cut,U.LEASE,cut+U.LEASE,ComputeMeter(1000),include_consumers=True))
+                reconcile_v6(body,U.P)
+            assert outcomes[0]['workload']==outcomes[1]['workload']
+            actual=[-F(z['loss'])/F(f['price'])-z['cost'] for z in outcomes]
+            print('matched_suffix',[(z['cost'],float(F(z['loss']))) for z in outcomes],
+                  'paired_delta',float(actual[0]-actual[1]))
+        finally:
+            other.close()
+            peer.c.close()
+    finally:
+        b.close()
+        port.c.close()
+
+
 def test_common_material_active_complete_conditional_contract(runtime,tmp_path):
     """Use the actual V21.9 solver's verified-branch offer, not a
     fabricated representative action. Every legal branch stays available.

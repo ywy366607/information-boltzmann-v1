@@ -2137,6 +2137,53 @@ def native_producer_quotes(*,policy_fee=None,relation_fee=None):
             for word in native_word_space((relation,policy),label=label,order=(1,0))}
 
 
+def receipt_program_at(plan, menu, index):
+    """Bind one deterministic public program to an already funded prefix.
+
+    A verification policy is indivisible. A local optimum certificate
+    does not certify another edit, even with identical reserved cash.
+    """
+    if (plan['branch_policy']['mode']!='deterministic' or plan['verify_sources']
+            or index not in plan['avail_idx']):
+        raise ValueError('not a free deterministic receipt choice')
+    program=menu[index]
+    work=plan['work_by_idx'][str(index)]
+    return dict(plan, chosen_program=program, predicted_program=program,
+                branch_policy=dict(mode='deterministic', chosen_idx=index, work_reserve=work),
+                branch_actions=[['1', list(program.action()), index]], work_reserve=work,
+                reason='direct_receipt', stop_kind='closed_word',
+                stop_detail=dict(certificate_scope='supported_history'),
+                total_value=None, current_value=None, other_surplus=None, irrev_cash=None,
+                value_bounds=None, method_competition=None, first_offer=None, explore=None)
+
+
+def direct_receipt_plans(menu, cases, pinned, wallet, *, meter):
+    """The public menu before maximization, on the ordinary no-birth suffix.
+
+    Every Program already includes the receipt edit and the complete
+    contact tree. Pay for retained dependencies and leave all other
+    use cases to lapse, as in the funded direct fallback. No estimates
+    or verification policies are inherited from a different program.
+    """
+    retained = [o for o in cases if o.key in pinned]
+    released = [o for o in cases if o.key not in pinned]
+    rent = len(retained)
+    for index, program in enumerate(menu):
+        meter.spend(1, 'direct_receipt_bind')
+        if rent + program.need > wallet:
+            continue
+        prefix=dict(
+            method=dict(action='direct', keep_org=None, new_payload=None,
+                        verified=None, rent=0, birth=0, cash_outlay=0),
+            kept_orgs=retained, released_orgs=released, other_decisions=[],
+            verify_sources=[], form_choice='skip', new_surv_certs={},
+            branch_policy=dict(mode='deterministic'),
+            avail_idx=[index], work_by_idx={str(index): 0}, plan_need=rent+program.need,
+            pruned_forms=0, surv_cert_hits=0, dormant_cert_hits=0,
+        )
+        yield receipt_program_at(prefix, menu, index)
+
+
 def native_active_population(plan,completion_credit):
     """Local population demand of an already generated active word.
 

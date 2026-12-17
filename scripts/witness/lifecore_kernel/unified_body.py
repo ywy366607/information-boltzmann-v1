@@ -54,7 +54,7 @@ from .future_use import (
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
     formation_region, formation_terms, meta_check_worthwhile, meta_should_condense,
     observation_formation_words, omission_bound, prefix_scores, public_programs, region_accepts, remaining,
-    replay_fee, score_curve, signed_score, solve_renewal_cut,
+    direct_receipt_plans, receipt_program_at, replay_fee, score_curve, signed_score, solve_renewal_cut,
     verify_coverage_witness, verify_partition_cells,
 )
 from .generative_closure import (
@@ -1165,6 +1165,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         common_optional_words = True
         common_complete_receipt_words = True
         common_active_complete_words = True
+        common_receipt_frontier = True
         # A paid joint-span request is a controlled exploration arm until
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
@@ -1449,13 +1450,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                            AND json_extract(detail,'$.edit')=?""",(reader,old)).fetchone()[0]
                 if int(birth_paid)!=(ALT_BIRTH_FEE if birth else 0):
                     continue
-                fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
-                     WHERE kind IN ('cond-compile','rel-cert') AND fee>0
-                     AND json_extract(detail,'$.ticket')=? GROUP BY kind""",(reader,)))
-                expected=({'cond-compile'} if 'policy' in name else set()) | (
-                          {'rel-cert'} if 'relation' in name else set())
-                fee=sum(map(int,fees.values()))
-                if set(fees)!=expected or fee>quotes[name]:
+                actual,fee=self._actual_producers(reader)
+                if actual!=name or fee>quotes[name]:
                     continue
                 groups.setdefault(word,[]).append((int(origin),fee))
             return self._closed_word_evidence(groups,required,horizon,closed,meter,
@@ -2917,6 +2913,77 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 verify=plan['verify_sources'],avail=plan['avail_idx'],branches=plan['branch_actions'],
                 survival=plan['new_surv_certs'])))
 
+        def _receipt_prefixes(self, f, q, offers, menu, meter, wallet):
+            """Lift ordinary evidence into complete, already funded contact trees.
+
+            A historical edit can propose a term, never supply the value
+            of an active task. Keep verification branches intact.
+            """
+            cut=int(q['version'])
+            cell=(q['source'],prev_class(q['prev']),f['direction'])
+            meter.spend(1,'receipt_policy_address')
+            belief=self.causal_source_belief(q['source'],cut=cut)
+            settlement=self._receipt_settlement[1]
+            stock=Stock(self.active_rights(cut),settlement.post_refund_cash(wallet))
+            policies=self._policy_artifacts(cell,belief,stock)
+            terms={}
+            for org,_ in policies['valid']:
+                meter.spend(1,'receipt_policy_bind')
+                edit=org.payload.get('action','skip')!='skip'
+                terms.setdefault(edit,dict(policy=digest(org.content())))
+            for src in sorted({s for s,_,_ in f['rows']}):
+                if len(terms)==2:
+                    break
+                meter.spend(1,'receipt_history_address')
+                for row in self._settled_edit_samples(cell,src,cut=cut):
+                    meter.spend(1,'receipt_history_bind')
+                    terms.setdefault(row[4]=='edit',dict(origin=int(row[2]),reader=row[1]))
+                    if len(terms)==2:
+                        break
+            if not terms:
+                return
+            for plan in offers:
+                if plan['branch_policy']['mode']!='deterministic' or plan['verify_sources']:
+                    continue
+                for index in plan['avail_idx']:
+                    meter.spend(1,'receipt_prefix_bind')
+                    p=menu[index]
+                    if p.edit in terms and p!=plan['chosen_program']:
+                        candidate=receipt_program_at(plan,menu,index)
+                        candidate['receipt_origin']=terms[p.edit]
+                        yield candidate
+
+        def _active_context(self,f,q):
+            optional=self._receipt_optional
+            return pack(dict(source=q['source'],prev=q['prev'],n=q['n'],
+                packet=optional[2].hex(),direction=f['direction'],rows=f['rows'],
+                wide=f['wide'],price=f['price'],reward=f['reward'],reuse=f['reuse'],
+                floor=int(optional[5].cash)))
+
+        def _active_comparison_work(self,f,q,meter):
+            """Price a cold comparison only when two distinct actual words recur.
+
+            This is a necessary address test. The incumbent, legality,
+            consumer alignment and closed outcomes still need actual binding.
+            """
+            cut=int(q['version'])
+            if (not self.common_receipt_frontier or not self.common_active_complete_words
+                    or not self.common_optional_words or not self.common_material_admission
+                    or self._receipt_optional is None or cut<=U.LEASE+4
+                    or not meter.remaining_active):
+                return 0
+            meter.spend(1,'active_support_address')
+            pairs=self.c.execute("""SELECT json_extract(f.detail,'$.formation.active_complete.actual_word') word
+                FROM future_receipt f JOIN credit c ON c.ticket=f.seed
+                WHERE json_extract(f.detail,'$.formation.active_complete.context')=?
+                  AND json_extract(f.detail,'$.complete')=1
+                  AND c.settle_version-1+? < ?
+                GROUP BY word HAVING word IS NOT NULL AND COUNT(DISTINCT c.settle_version)>=2
+                LIMIT 2""",(self._active_context(f,q),int(U.LEASE),cut)).fetchall()
+            # History address, four receipt/producer binds, one active
+            # consumer per interval, and two terminal pulls + visits.
+            return 1+4*(U.LEASE+7)+8 if len(pairs)==2 else 0
+
         def _active_complete_support(self,context,names,cut,meter,*,incumbent=None,audit=None):
             """Actual closed active intervals, beginning BEFORE seed costs.
 
@@ -2925,7 +2992,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             marginal method forecast, no duplicate current fee.
             """
             horizon=int(U.LEASE)
-            if meter.remaining_active<4*(horizon+5)+20:
+            # Two independent origins per side. Each terminal word has
+            # one guard and at most one producer step, one pull and one
+            # folded visit. Reserve the solver before reading any loss.
+            if meter.remaining_active<1+4*(horizon+6)+8:
                 return []
             meter.spend(1,'active_word_history')
             rows=self.c.execute("""SELECT c.settle_version-1,f.detail FROM future_receipt f
@@ -2937,15 +3007,28 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     (context,horizon,cut,MAX_EMPIRICAL_SAMPLES*len(names))).fetchall()
             groups={}
             for origin,raw in rows:
-                if meter.remaining_active<=20:
+                if meter.remaining_active<2:
                     return []
                 meter.spend(1,'active_word_bind')
                 f=json.loads(raw)
-                name=f['formation']['active_complete']['actual_word']
-                if f.get('complete') and name in names:
+                record=f['formation']['active_complete']
+                name=record['actual_word']
+                if not f.get('complete') or name not in names:
+                    continue
+                signed=f['program']
+                if (not signed['funded'] or not self._active_execution_matches(record,signed)
+                        or record['actual_action']!=signed['action']
+                        or name.split('|')[0]!=record['shape']):
+                    continue
+                meter.spend(1,'active_producer_bind')
+                producer,fee=self._actual_producers(f['seed'])
+                if name==record['shape']+'|'+producer and fee==record['actual_fee']:
+                    # This interval starts BEFORE the seed. The producer's
+                    # actual fee is already in the ledger difference.
                     groups.setdefault(name,[]).append((int(origin),0))
+            supported=sum(len({i for i,_ in rows})>=2 for rows in groups.values())
             return self._closed_word_evidence(groups,names,horizon,cut-1,meter,
-                                               allowance=20,incumbent=incumbent,audit=audit)
+                                               allowance=4*supported,incumbent=incumbent,audit=audit)
 
         def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit,*,menu,population_projection=None):
             optional=getattr(self,'_receipt_optional',None)
@@ -2957,10 +3040,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if shape is None:
                 return plan
             # A shared public contract, not the identity of the old ticket.
-            context=pack(dict(source=q['source'],prev=q['prev'],n=q['n'],
-                packet=optional[2].hex(),direction=f['direction'],rows=f['rows'],
-                wide=f['wide'],price=f['price'],reward=f['reward'],reuse=f['reuse'],
-                floor=int(optional[5].cash)))
+            context=self._active_context(f,q)
             generators={}
             owners={}
             plans={}
@@ -2981,7 +3061,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     room[key]=effect[3]['producer_room']
                 terms.append(NativeAction(key,(Step('active_plan_guard',0,
                                        Phase(int(candidate['plan_need']),0),0,None),)))
-            quotes=native_producer_quotes(relation_fee=MAX_STEP_ESCROW)
+            relation = self._relation_producer_eligible(optional[2])
+            policy=False
+            if self.common_receipt_frontier and self._policy_producer_eligible() and meter.remaining_active:
+                meter.spend(1,'receipt_policy_support')
+                policy=self.c.execute(
+                    "SELECT 1 FROM evidence WHERE status='observed' AND cut<=? LIMIT 1",
+                    (int(q['version']),)).fetchone() is not None
+            quotes=native_producer_quotes(policy_fee=8 if policy else None,
+                                         relation_fee=MAX_STEP_ESCROW if relation else None)
             # The very same dependent producer factor as ordinary birth.
             # Different prefixes can leave different physical slot rights.
             def producer(prefix):
@@ -2998,6 +3086,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             expected_policy=digest(pack(p['branch_policy'])),
                             expected_avail=list(p['avail_idx']))
             record=dict(context=context,shape=shape,baseline=baseline,
+                        funded_words=len(owners), prefixes=len(plans),
+                        direct_prefixes=sum(p['reason']=='direct_receipt' for p in plans.values()),
+                        historical_prefixes=sum('receipt_origin' in p for p in plans.values()),
                         status='unresolved',**execution_contract(plan))
             if baseline in owners and len(owners)>1:
                 try:
@@ -3006,13 +3097,23 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                          incumbent=baseline,audit=audit)
                     if audit:
                         record['closed_word_evidence']=audit
-                    words,meta=matched_native_words(generators,samples,stock=stock,tail=Stock(),
+                    words,meta=matched_native_words(generators,samples,price=Fraction(f['price']),
+                                                    stock=stock,tail=Stock(),
                                                     incumbent=baseline)
-                    if words and meter.remaining_active>=4*len(words)+8:
+                    if words and meter.remaining_active>=sum(2+len(w.steps) for w in words):
                         result=solve_renewal_cut(NativeCut(words,stock,Stock()),meter=meter)
                         name=result['action']
                         if name in owners:
-                            plan=owners[name]
+                            selected=owners[name]
+                            if selected['reason']=='direct_receipt':
+                                # These describe the common search, never
+                                # transfer another plan's value or proof.
+                                selected.update({field:plan[field] for field in (
+                                    'horizon','max_visits','budget_clocks','truncated_by_budget',
+                                    'scope_prob','edit_prob','emp_support','emp_means')})
+                            if 'receipt_origin' in selected:
+                                record['receipt_origin']=selected['receipt_origin']
+                            plan=selected
                             record.update(shape=name.split('|')[0],selected=name,status='selected',
                                           evidence=meta,values={k:str(v) for k,v in result['values'].items()},
                                           **execution_contract(plan))
@@ -3045,9 +3146,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # rather than changing Material before evaluating candidates.
             fixed_retiring=list(terminal)+['future:formation','future:coverage']
 
+            comparison_work=0
             def generate(meter):
+                nonlocal comparison_work
                 meter.spend(len(rows) * (1 + sum(max(n for a, n, _ in rows if a == src) // N_BLOCK
                                                 for src in f['starts'])) * 2, 'public_effect')
+                comparison_work=self._active_comparison_work(f,q,meter)
                 receipt=getattr(self,'_receipt_settlement',None)
                 debit=(receipt[1].cash_debit(True) if editable and receipt is not None
                        and receipt[0]==f['seed'] else None)
@@ -3179,7 +3283,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 "SELECT delta FROM ledger WHERE kind='grant' ORDER BY seq DESC LIMIT 4"
             ).fetchall()]
             recent_headroom = (sum(grant_rows) // len(grant_rows) - max(p.need for p in menu)) if grant_rows else None
-            escrow = min(free_room, 24)
+            # P0 is already protected. Use only the remaining wallet and
+            # the same burn journal for both searches. A reserve is not a
+            # grant: it reduces the stock available to every candidate.
+            frontier_work = comparison_work + len(menu) if comparison_work else 0
+            escrow = min(free_room, 24 + (frontier_work+unit-1)//unit)
+            if escrow*unit < 24*unit+frontier_work:
+                escrow=min(free_room,24)
+                frontier_work=0
             wallet_post_bound = wallet_now - escrow
             settled_samples = list(f.get('settled_postuse', []))
             explore_spent = int(f.get('explore_spent', 0))
@@ -3252,16 +3363,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                 actual_room-demand['pending'])
                 return word,m_rent,m_birth,cap_cut,use_edges
 
-            solver_detail=dict(cut=int(q['version']))
-            def _run_solver(meter):
-                with self.material.projecting():
-                    offers=[]
-                    if material_slots is not None:
-                        # At most one new method and one formed use; retirement
-                        # candidates are optional, not yet removed from Material.
-                        missing=max(0,len(cases)+2-completion_credit-material_slots)
-                        capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
-                    plan=solve_renewal_cut(
+            solver_detail=dict(cut=int(q['version']),frontier_reserve=frontier_work)
+            def solve_plans(meter,offers):
+                meter.reserve_fallback+=frontier_work
+                try:
+                    return solve_renewal_cut(
                         P, dim, shadow, tariff, menu, wallet_post_bound, floor, comparison, price, reward, unit,
                         f['proposal'], f['direction'], editable, rows, wide,
                         f.get('prior_model'), f.get('goals'), f['cut'],
@@ -3272,9 +3378,39 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         pinned_case_keys=pinned_keys, native_public_menu=True,
                         joint_method_choice=self.common_method_competition,
                         material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
-                        material_completion_credit=completion_credit,
-                        offer_sink=offers,
-                    )
+                        material_completion_credit=completion_credit,offer_sink=offers)
+                finally:
+                    meter.reserve_fallback-=frontier_work
+
+            def _run_solver(meter):
+                with self.material.projecting():
+                    offers=[]
+                    if material_slots is not None:
+                        # At most one new method and one formed use; retirement
+                        # candidates are optional, not yet removed from Material.
+                        missing=max(0,len(cases)+2-completion_credit-material_slots)
+                        capacity_edges.extend(self._regenerable_capacity(managed,meter,missing))
+                    # Keep the unranked public menu across the proposal
+                    # reduction. Only bind the direct terms after paying
+                    # for the protected incumbent and its conditional plan.
+                    direct = direct_receipt_plans(menu, cases, pinned_keys,
+                        wallet_post_bound - comparison, meter=meter)
+                    plan=solve_plans(meter,offers)
+                    if (self.common_receipt_frontier and self.common_active_complete_words
+                            and material_slots is not None and self._receipt_optional is not None
+                            and len(pinned_keys) <= material_slots+len(capacity_edges)
+                            and meter.remaining_active >= len(menu)+1+4*(U.LEASE+6)+8):
+                        base_offers=tuple(offers)
+                        offers.extend(direct)
+                        if self._receipt_settlement is not None and q['version']>=2:
+                            meter.reserve_fallback+=comparison_work if frontier_work else 0
+                            try:
+                                offers.extend(self._receipt_prefixes(f,q,base_offers,menu,
+                                                                   meter,wallet_post_bound))
+                            except BudgetExhausted:
+                                solver_detail['receipt_search']='budget_unresolved'
+                            finally:
+                                meter.reserve_fallback-=comparison_work if frontier_work else 0
                     effects={}
                     def project_population(candidate):
                         key=self._active_word_shape(candidate)
@@ -3391,8 +3527,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # Retain the chosen producer's escrow through paid verification
             # and any branch recertification. The live public fallback
             # may choose only an action in the same funded conditional word.
-            if complete.get('status')=='selected' and complete['selected'].endswith('|relation'):
-                max_exec_need += MAX_STEP_ESCROW
+            if complete.get('status')=='selected':
+                producer = complete['selected'].split('|')[1]
+                max_exec_need += native_producer_quotes(policy_fee=8,relation_fee=MAX_STEP_ESCROW)[producer]
 
             form_rent = int(form_choice != 'skip')
             total_rent = len(kept_orgs) + form_rent
@@ -5335,8 +5472,19 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # certificate has no identified common-horizon value yet.
             # Do not spend its cash or population before choosing the
             # actual ordinary/active generation word.
-            if self._relation_producer_eligible(data):
+            if self._relation_producer_eligible(data) or (
+                    self.common_receipt_frontier and self.common_active_complete_words
+                    and self._future_admission == (t, False) and data):
                 self._receipt_optional=(t,q,data,theta.copy(),cut,tail)
+
+        def _actual_producers(self,ticket):
+            fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
+                WHERE kind IN ('cond-compile','rel-cert') AND fee>0
+                  AND COALESCE(json_extract(detail,'$.burn_reconciled'),0)=0
+                  AND json_extract(detail,'$.ticket')=? GROUP BY kind""",(ticket,)))
+            names=[name for kind,name in (('cond-compile','policy'),('rel-cert','relation'))
+                   if kind in fees]
+            return ':'.join(names) or 'none',sum(map(int,fees.values()))
 
         def _optional_word_support(self,t,cut,context,candidates,meter,*,incumbent=None,audit=None):
             """Read only closed, actually authorized optional schedules.
@@ -5369,13 +5517,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 groups.setdefault(name,[]).append((origin,reader))
             def actual_fee(name,reader,meter):
                 meter.spend(1,'optional_word_actual_fee')
-                fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
-                  WHERE kind IN ('cond-compile','rel-cert')
-                    AND json_extract(detail,'$.ticket')=? AND fee>0 GROUP BY kind""",(reader,)))
-                expected=({'cond-compile'} if 'policy' in name else set()) | (
-                          {'rel-cert'} if 'relation' in name else set())
-                # An intent is not an actual paid producer attempt.
-                return sum(map(int,fees.values())) if set(fees)==expected else None
+                actual,fee=self._actual_producers(reader)
+                return fee if actual==name else None
             return self._closed_word_evidence(groups,candidates,horizon,cut-1,meter,
                 allowance=32,incumbent=incumbent,fee_for=actual_fee,audit=audit)
 
@@ -5448,6 +5591,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 raise ValueError('optional work belongs to another receipt')
             chosen=getattr(self,'_settlement_choice',None)
             receipt=getattr(self,'_receipt_settlement',None)
+            active_producer=None
+            reserved_slots=0
             if chosen is not None and chosen.get('active'):
                 f=self.future()
                 if f is None or f['seed']!=t or not f['program']['funded']:
@@ -5459,8 +5604,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if complete and complete.get('status')=='selected':
                     if not self._active_execution_matches(complete,signed):
                         raise ValueError('active complete word changed after selection')
-                    if complete['selected'].endswith('|none'):
+                    active_producer=complete['selected'].split('|')[1]
+                    if active_producer=='none':
                         return
+                    if 'policy' in active_producer:
+                        policy=(t,cut,self.causal_source_belief(q['source'],cut=cut),tail)
+                        capacity=f['capacity_cut']
+                        reserved_slots=max(0,capacity['formed']-
+                            (capacity['terminal']-capacity['coexisting']))
                 protected=Stock(tail.tools,max(tail.cash,int(signed['need'])+int(signed['work_reserve'])))
             else:
                 edit=bool(chosen['edit']) if chosen is not None else bool(
@@ -5490,7 +5641,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     active=bool(chosen and chosen.get('active')),
                     main=None if chosen is None else chosen.get('action'),
                     candidates=sorted(candidates),belief=pb))
-                if chosen is not None and 'complete_optional' in chosen:
+                if active_producer is not None:
+                    if active_producer not in candidates:
+                        raise ValueError('active producer lost its funded population')
+                    action=active_producer
+                elif chosen is not None and 'complete_optional' in chosen:
                     action=chosen['complete_optional']
                     if action not in candidates or candidates[action]!=chosen['optional_quote']:
                         raise ValueError('complete receipt producer word no longer legal')
@@ -5511,7 +5666,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             Step('both',0,Phase(8+MAX_STEP_ESCROW,8+MAX_STEP_ESCROW),0,None).pull(protected)):
                         next_tail=Step('relation',0,Phase(MAX_STEP_ESCROW,MAX_STEP_ESCROW),0,None).pull(protected)
                     self._update_edit_policies_metered(t,cut,pb,next_tail,
-                                                       reserved_slots=int('relation' in action))
+                        reserved_slots=reserved_slots+int('relation' in action))
                 if 'relation' not in action:
                     return
                 relation_room=self.material.replacement_room('continuation',('rel:native',),PHYS_MAX_CONTINUATIONS)>=1
@@ -5529,10 +5684,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if f is not None and f['seed']==t:
                 record=f.get('formation',{}).get('active_complete')
                 if record:
-                    fee=int(self.c.execute("""SELECT COALESCE(SUM(fee),0) FROM lease
-                         WHERE kind='rel-cert' AND json_extract(detail,'$.ticket')=?""",(t,)).fetchone()[0])
+                    producer,fee=self._actual_producers(t)
                     if self._active_execution_matches(record,f['program']) and f['program']['funded']:
-                        actual=record['shape']+('|relation' if fee else '|none')
+                        actual=record['shape']+'|'+producer
                         if record['status']=='selected' and actual!=record['selected']:
                             raise ValueError('active complete word lost its actual producer attempt')
                         record['actual_word']=actual
@@ -6339,6 +6493,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 return self._future_admission[1]
             return self._policy_admission(t,eligible)
 
+        def _policy_artifacts(self,cell,belief,stock):
+            source,pcls,direction=cell
+            ctx=dict(role='edit_policy',source=source,prev_cls=pcls,
+                     edit_dir=direction,belief=int(belief))
+            return self.material.consume_artifacts(
+                'edit_policy',UNIFIED_BODY_MODEL,ctx,stock,
+                expected_evidence_version=self._evidence_version_digest())
+
         def _policy_admission(self,t,eligible):
             """Existing certificate/unknown-policy projection; no new spend."""
             arm, _ = self.config()
@@ -6363,18 +6525,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 belief_b = self.causal_source_belief(esrc)
                 cut = int(q['version'])
 
-            ctx = {'role': 'edit_policy', 'source': esrc, 'prev_cls': epcls, 'edit_dir': edir, 'belief': int(belief_b)}
             wallet_now = int(self.state()[0]['wallet'])
             receipt=getattr(self,'_receipt_settlement',None)
             post_cash=(receipt[1].post_refund_cash(wallet_now) if receipt is not None and receipt[0]==t
                        else wallet_now+P.EDIT)
-            cur_ev = self._evidence_version_digest()
-            art = self.material.consume_artifacts(
-                'edit_policy', UNIFIED_BODY_MODEL, ctx,
-                Stock(self.active_rights(cut), post_cash),
-                expected_evidence_version=cur_ev,
-            )
+            art=self._policy_artifacts((esrc,epcls,edir),belief_b,Stock(self.active_rights(cut),post_cash))
             if art['stale']:
+                cur_ev=self._evidence_version_digest()
                 for st_o in art['stale']:
                     old_ev = str(st_o.payload.get('cert', {}).get('evidence_version', ''))
                     self.c.execute(
