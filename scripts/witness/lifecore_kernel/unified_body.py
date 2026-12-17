@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, native_producer_quotes, native_producer_terms, native_edit_terms, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, native_producer_quotes, native_producer_terms, native_edit_terms, native_active_population, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -2972,7 +2972,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         out.append((name,origin,outcome,0))
             return out
 
-        def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit,*,menu):
+        def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit,*,menu,population_projection=None):
             optional=getattr(self,'_receipt_optional',None)
             if not (self.common_active_complete_words and self.common_optional_words
                     and self.common_receipt_optional_tail and optional is not None
@@ -2996,12 +2996,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 key=self._active_word_shape(candidate)
                 if key is None or key in plans:
                     continue
-                m=candidate['method']
-                count=len(candidate['kept_orgs'])+int(m['keep_org'] is not None or
-                         bool(m['birth'] and m['new_payload'] is not None))
-                count+=max(0,int(candidate['form_choice']!='skip')-completion_credit)
+                demand=native_active_population(candidate,completion_credit)
                 plans[key]=candidate
-                room[key]=slots-count
+                room[key]=slots-demand['needed']
+                if population_projection is not None:
+                    # Use the same actual Material.word which a winner
+                    # will emit. No optimistic capacity from a role count.
+                    effect=population_projection(candidate)
+                    room[key]=effect[3]['producer_room']
                 terms.append(NativeAction(key,(Step('active_plan_guard',0,
                                        Phase(int(candidate['plan_need']),0),0,None),)))
             quotes=native_producer_quotes(relation_fee=MAX_STEP_ESCROW)
@@ -3233,12 +3235,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 cap_cut=None
                 use_edges=[]
                 if material_slots is not None:
-                    method=plan['method']
-                    method_slot=int(method['keep_org'] is not None or bool(method['birth'] and method['new_payload'] is not None))
-                    formed=int(plan['form_choice']!='skip')
-                    needed=len(plan['kept_orgs'])+method_slot+max(0,formed-completion_credit)
+                    demand=native_active_population(plan,completion_credit)
+                    needed=demand['needed']
                     cap_cut=dict(coexisting=material_slots,terminal=material_slots+completion_credit,
-                        method=method_slot,kept=len(plan['kept_orgs']),formed=formed)
+                        method=demand['method'],kept=demand['kept'],formed=demand['formed'])
                     use_edges=capacity_edges[:max(0,needed-material_slots)]
                     if needed>material_slots+len(use_edges):
                         raise ValueError('active plan exceeded paid material slots')
@@ -3262,6 +3262,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 elif m_res['keep_org'] is None:
                     retiring.append('future:renewal_method')
                 word=self.material.word('continuation',retiring,products)
+                if cap_cut is not None:
+                    after=self.material.successor(projected,word)
+                    # Existing capacity contraction rules apply to the
+                    # real projected successor, including any certified
+                    # released products. Do not borrow the pending
+                    # completion's slot before its actual contraction.
+                    actual_room=self.material.room_at_cut(after,(),PHYS_MAX_CONTINUATIONS)
+                    cap_cut['producer_room']=min(material_slots-needed,
+                                                actual_room-demand['pending'])
                 return word,m_rent,m_birth,cap_cut,use_edges
 
             def _run_solver(meter):
@@ -3286,9 +3295,18 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         material_completion_credit=completion_credit,
                         offer_sink=offers,
                     )
+                    effects={}
+                    def project_population(candidate):
+                        key=self._active_word_shape(candidate)
+                        if key is None:
+                            return selected_population(candidate)
+                        if key not in effects:
+                            effects[key]=selected_population(candidate)
+                        return effects[key]
                     chosen=self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
-                                                        material_slots,completion_credit,menu=menu)
-                    return chosen,selected_population(chosen)
+                                                        material_slots,completion_credit,menu=menu,
+                                                        population_projection=project_population)
+                    return chosen,project_population(chosen)
 
             ok_plan, solved, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
             if not ok_plan:
