@@ -1683,7 +1683,6 @@ def native_word_space(factors, *, label, order=None, stock=None, tail=None):
     excluded by the exact whole-tail pull, never by unknown value.
     Conditional words retain every branch for the native solver.
     """
-    from ..v_gob.requirements import Stock
     factors=tuple(tuple(factor) for factor in factors)
     order=tuple(range(len(factors))) if order is None else tuple(order)
     if sorted(order)!=list(range(len(factors))):
@@ -1703,7 +1702,20 @@ def native_word_space(factors, *, label, order=None, stock=None, tail=None):
             yield word
             return
         for term in factors[len(prefix)]:
-            yield from expand(prefix+(term,))
+            chosen=prefix+(term,)
+            # Inserting nonnegative-debit fixed steps cannot lower the
+            # cash demand of the already selected subsequence. Do NOT
+            # prune missing rights here: a still unknown prefix may make
+            # them. Conditional terms stay with the public branch solver.
+            if stock is not None and all(not w.replies for w in chosen):
+                need=tail
+                for i in reversed(order):
+                    if i<len(chosen):
+                        for step in reversed(chosen[i].steps):
+                            need=step.pull(need)
+                if need.cash>stock.cash:
+                    continue
+            yield from expand(chosen)
     yield from expand(())
 
 
@@ -1869,9 +1881,15 @@ def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
     if any(len(rows)<minimum for rows in arms.values()):
         return ()
     words=[]
-    for (edit,birth),rows in arms.items():
-        steps=list(receipt_resource_steps(settlement,edit,
-                   birth_fee=birth_fee if birth else 0,birth_right=birth_right))
+    # The original four effects are the complete receipt space with
+    # its optional factor restricted to the identity. Only the empirical
+    # valuation changes; the physical generator is not reimplemented.
+    for name,(term,_) in complete_receipt_generators(settlement,{'none':0},
+                                      birth_fee=birth_fee,birth_right=birth_right):
+        main=name.split('|',1)[0]
+        edit,birth=(main.startswith('apply:'),main.endswith(':publish'))
+        rows=arms[(edit,birth)]
+        steps=list(term.steps)
         debit=settlement.cash_debit(edit)
         # EDIT is charged exactly once in utility, even when the confirmed
         # refund covers some/all of its physical post-settlement debit.
@@ -1899,8 +1917,7 @@ def receipt_formation_words(settlement, samples, *, birth_fee, price=F(1,256),
                 if fee:
                     steps.append(Step('later_observed_work',0,Phase(fee,fee),0,None))
                 replies=()
-        words.append(NativeAction(('apply' if edit else 'skip')+(':publish' if birth else ':release'),
-                                  tuple(steps),utility,replies))
+        words.append(NativeAction(main,tuple(steps),utility,replies))
     return tuple(words)
 
 
