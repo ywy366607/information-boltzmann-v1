@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a82f83220e1204f4af7ac601e446bc76d686a738
+          ref: c53a89218b9a3eb9b377aa247bc19f660630ff4c
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
@@ -38,7 +38,7 @@ jobs:
         run: |
           python -m pytest -q -s tests/test_lifecore_reachable_renewal.py
           python -m pytest -q -s tests/test_lifecore_phase6_cumulative.py -k 'first_use or settled or paid_first_use or joint_checkpoint or multigeneration_checkpoint_economy or multigeneration_checkpoint_without_independent_demand'
-          python -m pytest -q -s tests/test_lifecore_future_use.py -k 'common_material_capacity_enters or common_material_native_ordinary or common_material_paid_regeneration or common_material_mixed_archive_life or common_generation_cut_effect_or_burn or stageA_a4_burn_preauth_partial_and_failed_org or common_receipt_paid_word_projects_exact_ordinary_observations or common_material_signed_successor_fault_cannot_edit or common_material_joint_observation_formation or common_material_joint_span_paid_masks or common_material_receipt_joint_choice or common_material_actual_receipt_quote or common_material_receipt_joint_history_life or common_material_receipt_observation_joint or common_material_optional_relation_cannot_preempt or common_material_whole_method_rival or common_material_sealed_receipt_fallback_once or common_material_whole_receipt_outcome or common_material_optional_word_executes or common_material_complete_receipt_word_executes or common_material_active_complete_word_executes or common_material_active_complete_conditional_contract or stage3_regime_a or stage3_regime_b or common_material_renewal_search_does_not_emit_population_prefix or common_material_sealed_word_cannot_acquire_unselected_retirement'
+          python -m pytest -q -s tests/test_lifecore_future_use.py -k 'common_material_capacity_enters or common_material_native_ordinary or common_material_paid_regeneration or common_material_mixed_archive_life or common_generation_cut_effect_or_burn or stageA_a4_burn_preauth_partial_and_failed_org or common_receipt_paid_word_projects_exact_ordinary_observations or common_material_signed_successor_fault_cannot_edit or common_material_joint_observation_formation or common_material_joint_span_paid_masks or common_material_receipt_joint_choice or common_material_actual_receipt_quote or common_material_receipt_joint_history_life or common_material_receipt_observation_joint or common_material_optional_relation_cannot_preempt or common_material_whole_method_rival or common_material_sealed_receipt_fallback_once or common_material_whole_receipt_outcome or common_material_optional_word_executes or common_material_complete_receipt_word_executes or common_material_active_complete_word_executes or common_material_active_complete_conditional_contract or stage3_regime_a or stage3_regime_b or common_material_renewal_search_does_not_emit_population_prefix or common_material_sealed_word_cannot_acquire_unselected_retirement or common_material_optional_residual_protects_funded_incumbent'
   life:
     runs-on: ubuntu-latest
     timeout-minutes: 65
@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a82f83220e1204f4af7ac601e446bc76d686a738
+          ref: c53a89218b9a3eb9b377aa247bc19f660630ff4c
           fetch-depth: 0
           filter: blob:none
           sparse-checkout: |
