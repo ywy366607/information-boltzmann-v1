@@ -2022,6 +2022,45 @@ def funded_native_generators(generators,stock,tail):
     return legal,excluded
 
 
+def balanced_word_addresses(groups,required,available,per_origin,*,incumbent=None,minimum=2):
+    """Select equally sized independent factual prefixes BEFORE outcomes.
+
+    All-arm claims require all generated names. Residual claims require
+    a real incumbent and at least one rival. Neither outcome values nor
+    a role label may influence selection of addresses.
+    Each row is (origin, caller-specific binding data).
+    """
+    if per_origin<=0 or minimum<1:
+        raise ValueError('invalid closed evidence budget')
+    required=set(required)
+    supported={}
+    seen={}
+    for name,rows in groups.items():
+        if name not in required:
+            continue
+        unique={}
+        for origin,data in rows:
+            if origin in seen and seen[origin]!=name:
+                raise ValueError('one closed origin assigned to different words')
+            seen[origin]=name
+            if origin not in unique:
+                unique[origin]=data
+        if len(unique)>=minimum:
+            supported[name]=list(unique.items())
+    if incumbent is None:
+        if set(supported)!=required:
+            return {}
+    elif incumbent not in supported:
+        return {}
+    if len(supported)<2:
+        return {}
+    per=min(min(map(len,supported.values())),
+            max(0,available)//(per_origin*len(supported)))
+    if per<minimum:
+        return {}
+    return {name:rows[:per] for name,rows in supported.items()}
+
+
 def matched_native_words(generators, observations, *, price=F(1,256), minimum=2,
                          stock=None, tail=None, incumbent=None):
     """GOB whole-tail pullback and V-GOB residual on actual supported words.
