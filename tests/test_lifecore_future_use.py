@@ -3642,6 +3642,38 @@ def test_common_material_paid_regeneration_funds_other_role(runtime,tmp_path,mon
             assert b.c.execute('SELECT fee FROM lease WHERE seq=?',(seq,)).fetchone()[0]>0
         b.c.commit()
         b.material.mark_committed_burns()
+
+        # A third transaction needs the old terminal law. Only the survivor
+        # can pay that debt. Compare with a cold paid solve and a changed
+        # effect without installing hypothetical policy rights.
+        b.c.execute('BEGIN IMMEDIATE')
+        def recover(m):
+            donor,=b.continuations('edit_policy')
+            m.spend(1,'policy_proof_candidate')
+            proof=b._paid_terminal_policy_receipt(donor,m)
+            assert proof==edge['parent_receipt']
+            selected=ub.terminal_edit_parent(((donor,proof),),500,extra_anchor=True,meter=m)
+            assert selected is not None and digest(donor.content())==edge['regenerable_from']
+            return ub.rebind_terminal_edit_certificate(selected[0].payload['cert'],menu,500,
+                U.P.SAFE,'ev:3:1','again',m,extra_anchor=True)
+        def cold(m):
+            return certify_public_tree_metered(menu,('apply','skip'),500,U.P.SAFE,'ev:3:1','again',m)
+        def purchase(name,compute):
+            ok,result,work,fee=b.material.produce_metered_irreversible(
+                name,'cond-compile',0,0,0,int(b.state()[0]['wallet']),Stock(0,U.P.SAFE),
+                16,8,b.charge,compute,detail=dict(ticket='controlled:'+name))
+            assert ok and fee>0
+            return result,fee,work.spent
+        reused=purchase('rebind',recover)
+        direct=purchase('cold',cold)
+        assert reused[0]==direct[0] and reused[0]['action']=='skip'
+        menu=lambda v:ub.edit_policy_menu(('en','zh'),(F(-1,8),F(-1,3)),v,U.P.SAFE,U.P.EDIT)
+        rejected=purchase('mismatch',recover)
+        assert rejected[0] is None and not b._current_policies()
+        assert {o.key for o in b.material.rows('continuation')}=={products[1].key,child.key}
+        print('recovered_policy',reused[1:],direct[1:],rejected[1:])
+        b.c.commit()
+        b.material.mark_committed_burns()
     finally:
         b.close()
 
@@ -3777,6 +3809,153 @@ def test_shared_reader_reverse_arrival(runtime,tmp_path,monkeypatch):
         print('reader_reverse',enabled,result['cost'],result['full_byte_nll'])
 
 
+def _audit_reader_choice(folder):
+    """No evaluation state feeds back into the three independently continued lives."""
+    from scripts.witness.lifecore_kernel.future_use import signed_score
+    arms={}
+    for arm in ('coupled','cut','reader'):
+        c=sqlite3.connect((folder/(arm+'_body')).as_uri()+'?mode=ro',uri=True)
+        try:
+            tasks=[json.loads(raw) for raw, in c.execute('SELECT detail FROM future_receipt ORDER BY rowid')]
+            assert len(tasks)==24
+            ledger=c.execute("SELECT -sum(delta) FROM ledger WHERE kind!='grant'").fetchone()[0]
+            stream={(s,i):(v,l) for s,i,v,l in c.execute(
+                'SELECT source,byte_offset,byte_val,loss FROM byte_losses')}
+            checks={}
+            counts=dict(priced=0,withdrawn=0,reopened=0,confirmed=0,refuted=0)
+            for f in tasks:
+                a=f['formation']['active_complete']
+                assert f['program']['funded'] and a.get('actual_word')
+                assert f['program']['continuation_word']==a['actual_word']==a.get('selected',a['baseline'])
+                assert a['status']=='unresolved' and not a.get('selected')
+                for term in a.get('reader_terms',[]):
+                    ver,src,origin,edit=c.execute("""SELECT t.settled_version,t.source,c.ticket,e.edit
+                        FROM evidence e JOIN credit c ON c.settle_version=e.edit
+                        JOIN ticket t ON t.id=e.reader WHERE e.seq=? AND e.reader=?
+                        AND e.status='observed'""",(term['evidence'],term['reader'])).fetchone()
+                    assert (src,origin,edit)==(term['source'],term['origin'],term['edit'])
+                    assert edit<ver<f['program']['cut']
+                    if term['status'] in ('withdrawn','reopen'):
+                        old=checks[term['prior']]
+                        assert old['check']=='refuted' and old['key']==term['key']
+                        same=old['reader_origin']==term['reader']
+                        assert same==(term['status']=='withdrawn')==('score' not in term)
+                        counts['withdrawn' if same else 'reopened']+=1
+                    counts['priced']+=int('score' in term)
+                if 'contact' in a:
+                    p=checks[f['seed']]=a['contact']
+                    assert p['reader']==f['tickets'][0][0] and p['check_fee']>0
+                    assert p['reader']!=p['reader_origin']
+                    assert (p['check']=='confirmed')==(F(p['actual'])!=0 and (F(p['actual'])>0)==p['prediction'])
+                    counts[p['check']]+=1
+            prefix=list(c.execute("""SELECT id,request,reply,pred FROM ticket
+                WHERE settled_version<=14 ORDER BY settled_version"""))
+            schedule=c.execute("SELECT reason,theta_before,theta_after FROM credit WHERE ticket='body:14'").fetchone()
+            losses=list(c.execute("""SELECT byte_val,loss FROM byte_losses
+                WHERE ticket='body:15' ORDER BY pos_in_packet LIMIT 8"""))
+            arms[arm]=dict(cost=ledger,tasks=tasks,stream=stream,prefix=prefix,schedule=schedule,
+                           losses=losses,checks=checks,counts=counts)
+        finally:
+            c.close()
+    live,cut,base=arms.values()
+    assert live['prefix']==cut['prefix'] and len(live['prefix'])==14
+    assert live['tasks'][:4]==cut['tasks'][:4]
+    assert [t['goal'] for t in live['tasks']]==[t['goal'] for t in cut['tasks']]==[t['goal'] for t in base['tasks']]
+    assert live['schedule'][1]==cut['schedule'][1]
+    assert live['schedule'][2]!=cut['schedule'][2]
+    assert [a['schedule'][0] for a in (live,cut)]==['edit','postgate']
+    x,y=(arm['tasks'][4] for arm in (live,cut))
+    assert x['seed']==y['seed']=='body:14'
+    assert x['formation']['fee']==y['formation']['fee']
+    assert x['formation']['work_by_op']==y['formation']['work_by_op']
+    assert x['program']['wallet_at_sign']==y['program']['wallet_at_sign']
+    assert x['program']['action'][:2]==y['program']['action'][:2]
+    assert x['edit'] and not y['edit']
+    assert [v for v,l in live['losses']]==[v for v,l in cut['losses']] and len(live['losses'])==8
+    actual=signed_score(math.fsum(l for _,l in cut['losses'])-math.fsum(l for _,l in live['losses']))
+    for arm in (live,cut):
+        probe=arm['checks']['body:14']
+        assert actual/F(x['price'])-probe['fee']==F(probe['actual'])<0
+        assert arm['counts']['withdrawn'] and arm['counts']['reopened']
+    assert not base['checks']
+    common=set.intersection(*(set(a['stream']) for a in arms.values()))
+    assert all(len({a['stream'][k][0] for a in arms.values()})==1 for k in common)
+    return {arm:dict(**a['counts'],cost=a['cost'],completed=sum(t['complete'] for t in a['tasks']),
+                bytes=len(a['stream']),matched=len(common),matched_bits=math.fsum(
+                a['stream'][k][1] for k in common)/len(common)/math.log(2)) for arm,a in arms.items()}
+
+
+def test_verified_score_supersedes_projection_without_changing_protected_price():
+    from scripts.witness.lifecore_kernel.future_use import Program
+    p=Program('x',8,True,9,F(-1), (F(1,3),F(1,2)), exposure_prior=((0,F(3,4)),))
+    assert p.value({})==-1 and p.current_value({})==F(-3,4)
+    assert p.current_value({0:0})==-1
+    assert p.current_value({0:-1,1:1})==p.value({0:-1,1:1})
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_reader_choice_life(runtime,tmp_path,monkeypatch,capacity):
+    _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,('coupled','cut','reader'))
+    print('reader_choice',capacity,json.dumps(_audit_reader_choice(tmp_path)))
+
+
+def _audit_native_reader(folder):
+    # Measure one complete public obligation before any new grant.
+    # No comparison at a common byte offset after the worlds diverge.
+    arms={}
+    for name in ('effect','withhold'):
+        c=sqlite3.connect((folder/(name+'_body')).as_uri()+'?mode=ro',uri=True)
+        try:
+            fs=[json.loads(r[0]) for r in c.execute('SELECT detail FROM future_receipt ORDER BY rowid')]
+            assert len(fs)==24
+            decision=fs[5]
+            assert decision['seed']=='body:17' and decision['complete']
+            candidate=next(s for s in decision['settled_postuse'] if s['origin']=='body:11')
+            assert candidate['intervention']['edit']==11
+            assert candidate['intervention']['readers']==['body:12']
+            assert decision['formation']['emp_support']=={'contract':1,'history':0}
+            assert decision['program']['continuation_word']==decision['formation']['active_complete']['actual_word']
+            assert decision['tickets']==[['body:18',16],['body:19',8]]
+            prefix=list(c.execute('SELECT * FROM ticket WHERE settled_version<=17 ORDER BY settled_version'))
+            raw=list(c.execute('SELECT source,byte_offset,byte_val,loss FROM byte_losses '
+                               'WHERE ticket IN ("body:18","body:19") ORDER BY byte_offset'))
+            assert len(raw)==24
+            start,=c.execute("SELECT seq FROM ledger WHERE ticket='body:17' AND kind='reserve'").fetchone()
+            end,=c.execute("SELECT min(seq) FROM ledger WHERE kind='grant' AND seq>?",(start,)).fetchone()
+            fees=dict(c.execute("SELECT kind,-sum(delta) FROM ledger WHERE seq>=? AND seq<? GROUP BY kind",
+                                (start,end)))
+            credit=c.execute("SELECT reason,theta_before,theta_after FROM credit WHERE ticket='body:17'").fetchone()
+            total=c.execute("SELECT -sum(delta) FROM ledger WHERE kind!='grant'").fetchone()[0]
+            arms[name]=dict(prefix=prefix,tasks=fs,choice=decision,fact=candidate,credit=credit,
+                            raw=raw,fees=fees,total=total)
+        finally:
+            c.close()
+    a,b=arms.values()
+    assert len(a['prefix'])==17 and a['prefix']==b['prefix']
+    assert a['tasks'][:5]==b['tasks'][:5] and a['fact']==b['fact']
+    assert [f['goal'] for f in a['tasks']]==[f['goal'] for f in b['tasks']]
+    assert [t[:3] for t in a['raw']]==[t[:3] for t in b['raw']]
+    x,y=a['choice'],b['choice']
+    assert x['formation']['fee']==y['formation']['fee']
+    assert x['program']['action'][:-1]==y['program']['action'][:-1]
+    assert x['hits']==[[0,'body:11']] and 'body:11' in y['released']
+    assert a['credit'][0]=='edit' and b['credit'][0]=='postgate'
+    assert a['credit'][1]==b['credit'][1] and a['credit'][2]!=b['credit'][2]
+    assert 'body:11' in a['tasks'][7]['use_events']['read']
+    assert a['tasks'][7]['edit']!=b['tasks'][7]['edit']
+    return {name:dict(cost=d['total'],goals=sum(f['complete'] for f in d['tasks']),
+                      action=d['choice']['program']['action'],retired=d['choice']['released'],
+                      window_fee=sum(d['fees'].values()),fees=d['fees'],
+                      nats=math.fsum(r[3] for r in d['raw']))
+            for name,d in arms.items()}
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_native_reader_earns_next_edit(runtime,tmp_path,monkeypatch,capacity):
+    _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,('effect','withhold'))
+    print('earned_reader',capacity,json.dumps(_audit_native_reader(tmp_path)))
+
+
 def _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,arms):
     """Same body, same two existing Phase4 byte streams, ordinary/active alternation.
     Capacity and public cap changes are controlled stressors, not natural language
@@ -3793,12 +3972,40 @@ def _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,arms):
         class Exam(Body):
             renewal=True
             common_paired_arm_transport=arm=='arm_transport'
-            shared_reader_demand=arm=='reader'
+            shared_reader_demand=arm in ('reader','coupled','cut')
+
+            def _reader_menu(self,f,q,menu,meter,detail):
+                old=menu[:]
+                terms=super()._reader_menu(f,q,menu,meter,detail)
+                if arm=='cut':
+                    menu[:]=old
+                return terms
             open_birth_support=arm=='open' or shared_reader_demand
             joint_displacement=arm=='joint' or open_birth_support
             price_effect_prefix=arm=='repriced' or joint_displacement
-            common_effect_continuation=arm=='effect' or price_effect_prefix
-            common_contact_forecast=arm in ('contact','priced')
+            common_effect_continuation=arm in ('effect','withhold') or price_effect_prefix
+
+            def _select_renewal(self,f,q,*args):
+                if arm!='withhold' or f['seed']!='body:17':
+                    return super()._select_renewal(f,q,*args)
+                # Only the current payoff of the one actual reader at this cut.
+                # Preserve all future beliefs, costs and the live use_case.
+                from scripts.witness.lifecore_kernel.future_use import Program
+                original=Program.current_value
+                seen=set()
+                def without(p,scores):
+                    if 0 not in scores:
+                        return original(p,scores)
+                    seen.add(str(scores[0]))
+                    return original(p,{i:v for i,v in scores.items() if i!=0})
+                with monkeypatch.context() as one:
+                    one.setattr(Program,'current_value',without)
+                    result=super()._select_renewal(f,q,*args)
+                print('withheld_reader',capacity,seen)
+                source,=[s for s in f['settled_postuse'] if s['origin']=='body:11']
+                assert seen=={source['scores'][0]}
+                return result
+            common_contact_forecast=arm in ('contact','priced','coupled','cut')
             price_contact_forecast=arm=='priced'
             common_material_admission=arm!='independent'
             rent_aware_formation=arm=='forecast'
@@ -3896,7 +4103,8 @@ def _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,arms):
                                reopened=sum(p.get('status')=='reopen' for p in probes),
                                tested=sum('actual' in p for p in probes),
                                confirmed=sum(p.get('check')=='confirmed' for p in probes),
-                               switched=sum(p.get('status')=='admitted' and p['incumbent']!=p['prediction'] for p in probes))
+                               switched=sum(p.get('incumbent')!=r['edit'] for p,r in zip(probes,records)
+                                            if 'incumbent' in p))
                 print('contacts',[(r['seed'],p.get('status'),p.get('prediction'),p.get('check'))
                                   for r,p in zip(records,probes)])
             summaries.append(summary)
@@ -5651,6 +5859,13 @@ def test_common_material_active_complete_conditional_contract(runtime,tmp_path):
         assert audit['conditional'] and audit['status']=='selected'
         assert audit['selected'].endswith('|relation')
         policy=dict(avail_idx=list(plan['avail_idx']),branch_policy=plan['branch_policy'])
+        signed=dict(action=audit['expected_action'],verify_policy=policy,continuation_word=audit['selected'])
+        assert b._active_execution_matches(audit,signed)
+        assert not b._active_execution_matches(audit,dict(signed,continuation_word=audit['shape']+'|none'))
+        fallback=dict(audit,status='unresolved')
+        fallback.pop('selected')
+        assert b._active_execution_matches(fallback,dict(signed,continuation_word=fallback['baseline']))
+        assert not b._active_execution_matches(fallback,dict(signed,continuation_word='different|relation'))
         for idx in plan['avail_idx']:
             assert b._active_execution_matches(audit,dict(action=list(menu[idx].action()),
                                                           verify_policy=policy))

@@ -1281,7 +1281,8 @@ def test_settled_checkpoint_word_requires_the_generation_to_publish(runtime, tmp
         port.c.close()
 
 
-def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_path):
+@pytest.mark.parametrize('native',[False,True],ids=['original','with-receipt-choice'])
+def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_path,native):
     """Full accounting for a repeated real workload; cut ONLY parent consumption.
 
     Fixed production and edit opportunities are a controlled intervention.
@@ -1296,8 +1297,8 @@ def test_multigeneration_checkpoint_economy_same_body_parent_lesion(runtime,tmp_
     for arm in ('chain','cut_parent','automatic','retain_root'):
         class Exam(Body):
             renewal=True
-            common_receipt_choice=False
-            common_observation_formation=False
+            common_receipt_choice=native
+            common_observation_formation=native
             block_parent=False
             def _bind_use(self,req,cut):
                 return super()._bind_use(req,cut or self.block_parent)

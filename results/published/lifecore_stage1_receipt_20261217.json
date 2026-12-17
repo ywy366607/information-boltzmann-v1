@@ -1,0 +1,702 @@
+{
+  "runtime": "9e11243b",
+  "inherited": "102786df",
+  "unit": "declared wallet units, not time",
+  "source_hash": {
+    "unified_body.py": "7aa19e60893234d1e53f5c75262bea6b467384fc40efed8d170d80a0ebb570be",
+    "future_use.py": "80faac934f34e9b0d95441795fbbcdf53341a328b3bfaf1fac91c4a45914204b"
+  },
+  "discovery": {
+    "4_open_body": {
+      "cost": 29401,
+      "completed": 14,
+      "historical": 5,
+      "plural": 8,
+      "selected": 0,
+      "read_history": 0
+    },
+    "4_reader_body": {
+      "cost": 23461,
+      "completed": 15,
+      "historical": 3,
+      "plural": 6,
+      "selected": 0,
+      "read_history": 0
+    },
+    "24_open_body": {
+      "cost": 23708,
+      "completed": 14,
+      "historical": 5,
+      "plural": 7,
+      "selected": 0,
+      "read_history": 0
+    },
+    "24_reader_body": {
+      "cost": 23708,
+      "completed": 14,
+      "historical": 5,
+      "plural": 7,
+      "selected": 0,
+      "read_history": 0
+    }
+  },
+  "mixed": [
+    {
+      "capacity": 4,
+      "arm": "structure",
+      "bytes": 744,
+      "cost": 28038,
+      "nll": 5.5139562299509235,
+      "complete": 13,
+      "minimum": 2034,
+      "peak": 4,
+      "peak_inflight": 5
+    },
+    {
+      "capacity": 4,
+      "arm": "effect",
+      "bytes": 744,
+      "cost": 28034,
+      "nll": 5.5139562299509235,
+      "complete": 13,
+      "minimum": 2034,
+      "peak": 4,
+      "peak_inflight": 5
+    },
+    {
+      "capacity": 4,
+      "arm": "repriced",
+      "bytes": 720,
+      "cost": 26604,
+      "nll": 5.496719995421868,
+      "complete": 10,
+      "minimum": 2077,
+      "peak": 4,
+      "peak_inflight": 5
+    },
+    {
+      "capacity": 24,
+      "arm": "structure",
+      "bytes": 752,
+      "cost": 23557,
+      "nll": 5.534607486280818,
+      "complete": 14,
+      "minimum": 1998,
+      "peak": 6,
+      "peak_inflight": 7
+    },
+    {
+      "capacity": 24,
+      "arm": "effect",
+      "bytes": 752,
+      "cost": 23553,
+      "nll": 5.534607486280818,
+      "complete": 14,
+      "minimum": 1998,
+      "peak": 6,
+      "peak_inflight": 7
+    },
+    {
+      "capacity": 24,
+      "arm": "repriced",
+      "bytes": 744,
+      "cost": 23445,
+      "nll": 5.541272566249719,
+      "complete": 14,
+      "minimum": 1995,
+      "peak": 7,
+      "peak_inflight": 8
+    },
+    {
+      "capacity": 4,
+      "arm": "coupled",
+      "bytes": 752,
+      "cost": 23816,
+      "nll": 5.4986017958843565,
+      "complete": 13,
+      "minimum": 1974,
+      "peak": 4,
+      "peak_inflight": 5
+    },
+    {
+      "capacity": 4,
+      "arm": "cut",
+      "bytes": 744,
+      "cost": 23604,
+      "nll": 5.529318670295307,
+      "complete": 15,
+      "minimum": 2032,
+      "peak": 4,
+      "peak_inflight": 5
+    },
+    {
+      "capacity": 4,
+      "arm": "reader",
+      "bytes": 744,
+      "cost": 23461,
+      "nll": 5.529318670295307,
+      "complete": 15,
+      "minimum": 2032,
+      "peak": 4,
+      "peak_inflight": 5
+    },
+    {
+      "capacity": 24,
+      "arm": "coupled",
+      "bytes": 776,
+      "cost": 24284,
+      "nll": 5.509822662087803,
+      "complete": 15,
+      "minimum": 1927,
+      "peak": 7,
+      "peak_inflight": 8
+    },
+    {
+      "capacity": 24,
+      "arm": "cut",
+      "bytes": 752,
+      "cost": 23852,
+      "nll": 5.537163177070923,
+      "complete": 14,
+      "minimum": 1973,
+      "peak": 7,
+      "peak_inflight": 8
+    },
+    {
+      "capacity": 24,
+      "arm": "reader",
+      "bytes": 752,
+      "cost": 23708,
+      "nll": 5.537163177070923,
+      "complete": 14,
+      "minimum": 1973,
+      "peak": 7,
+      "peak_inflight": 8
+    }
+  ],
+  "checkpoint": [
+    {
+      "automatic": {
+        "edges": 6,
+        "cost": 1922,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 7,
+        "independent_quotes": 4
+      },
+      "chain": {
+        "edges": 6,
+        "cost": 1898,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 7,
+        "independent_quotes": 0
+      },
+      "cut_parent": {
+        "edges": 0,
+        "cost": 3326,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 7,
+        "independent_quotes": 0
+      },
+      "retain_root": {
+        "edges": 0,
+        "cost": 2040,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 1,
+        "independent_quotes": 0
+      }
+    },
+    {
+      "automatic": {
+        "edges": 6,
+        "cost": 1923,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 7,
+        "independent_quotes": 4
+      },
+      "chain": {
+        "edges": 6,
+        "cost": 1899,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 7,
+        "independent_quotes": 0
+      },
+      "cut_parent": {
+        "edges": 0,
+        "cost": 3327,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 7,
+        "independent_quotes": 0
+      },
+      "retain_root": {
+        "edges": 0,
+        "cost": 2041,
+        "bytes": 56,
+        "fulfilled": 7,
+        "generations": 1,
+        "independent_quotes": 0
+      }
+    }
+  ],
+  "reader": {
+    "4": {
+      "coupled": {
+        "priced": 21,
+        "withdrawn": 4,
+        "reopened": 8,
+        "confirmed": 3,
+        "refuted": 5,
+        "cost": 23816,
+        "completed": 13,
+        "bytes": 752,
+        "matched": 744,
+        "matched_bits": 7.938134286175288
+      },
+      "cut": {
+        "priced": 21,
+        "withdrawn": 2,
+        "reopened": 5,
+        "confirmed": 3,
+        "refuted": 5,
+        "cost": 23604,
+        "completed": 15,
+        "bytes": 744,
+        "matched": 744,
+        "matched_bits": 7.977120625129797
+      },
+      "reader": {
+        "priced": 0,
+        "withdrawn": 0,
+        "reopened": 0,
+        "confirmed": 0,
+        "refuted": 0,
+        "cost": 23461,
+        "completed": 15,
+        "bytes": 744,
+        "matched": 744,
+        "matched_bits": 7.977120625129797
+      }
+    },
+    "24": {
+      "coupled": {
+        "priced": 22,
+        "withdrawn": 3,
+        "reopened": 6,
+        "confirmed": 5,
+        "refuted": 5,
+        "cost": 24284,
+        "completed": 15,
+        "bytes": 776,
+        "matched": 712,
+        "matched_bits": 7.943666310863443
+      },
+      "cut": {
+        "priced": 21,
+        "withdrawn": 3,
+        "reopened": 6,
+        "confirmed": 0,
+        "refuted": 9,
+        "cost": 23852,
+        "completed": 14,
+        "bytes": 752,
+        "matched": 712,
+        "matched_bits": 7.982021932035803
+      },
+      "reader": {
+        "priced": 0,
+        "withdrawn": 0,
+        "reopened": 0,
+        "confirmed": 0,
+        "refuted": 0,
+        "cost": 23708,
+        "completed": 14,
+        "bytes": 752,
+        "matched": 712,
+        "matched_bits": 7.982021932035803
+      }
+    }
+  },
+  "origin": {
+    "4": {
+      "effect": {
+        "cost": 28034,
+        "goals": 13,
+        "action": [
+          "history",
+          16,
+          true
+        ],
+        "retired": [],
+        "window_fee": 322,
+        "fees": {
+          "edit": 1,
+          "future-filter": 1,
+          "future-rent": 2,
+          "future-use": 35,
+          "refund": -135,
+          "reserve": 418
+        },
+        "nats": 133.72143804977358
+      },
+      "withhold": {
+        "cost": 26584,
+        "goals": 11,
+        "action": [
+          "history",
+          16,
+          false
+        ],
+        "retired": [
+          "body:11"
+        ],
+        "window_fee": 320,
+        "fees": {
+          "future-filter": 1,
+          "future-rent": 1,
+          "future-use": 35,
+          "refund": -135,
+          "reserve": 418
+        },
+        "nats": 133.81196425833372
+      }
+    },
+    "24": {
+      "effect": {
+        "cost": 23553,
+        "goals": 14,
+        "action": [
+          "history",
+          16,
+          true
+        ],
+        "retired": [],
+        "window_fee": 322,
+        "fees": {
+          "edit": 1,
+          "future-filter": 1,
+          "future-rent": 2,
+          "future-use": 35,
+          "refund": -135,
+          "reserve": 418
+        },
+        "nats": 133.72143804977358
+      },
+      "withhold": {
+        "cost": 24236,
+        "goals": 17,
+        "action": [
+          "history",
+          16,
+          false
+        ],
+        "retired": [
+          "body:11"
+        ],
+        "window_fee": 320,
+        "fees": {
+          "future-filter": 1,
+          "future-rent": 1,
+          "future-use": 35,
+          "refund": -135,
+          "reserve": 418
+        },
+        "nats": 133.81196425833372
+      }
+    }
+  },
+  "83_steps": {
+    "reverse_joint": {
+      "uses": "14/14",
+      "cost": 176884,
+      "wait_grants": 0,
+      "full_byte_nll": 5.569971,
+      "total_read_bytes": 1896
+    },
+    "reverse_structure": {
+      "uses": "14/14",
+      "cost": 176398,
+      "wait_grants": 0,
+      "full_byte_nll": 5.568384,
+      "total_read_bytes": 1912
+    },
+    "reverse_independent": {
+      "uses": "14/14",
+      "cost": 176332,
+      "wait_grants": 0,
+      "full_byte_nll": 5.568384,
+      "total_read_bytes": 1912
+    },
+    "sequential_joint": {
+      "uses": "14/14",
+      "cost": 200402,
+      "wait_grants": 0,
+      "full_byte_nll": 5.469359,
+      "total_read_bytes": 1936
+    },
+    "sequential_structure": {
+      "uses": "14/14",
+      "cost": 200355,
+      "wait_grants": 0,
+      "full_byte_nll": 5.469359,
+      "total_read_bytes": 1936
+    },
+    "sequential_independent": {
+      "uses": "14/14",
+      "cost": 200234,
+      "wait_grants": 0,
+      "full_byte_nll": 5.469359,
+      "total_read_bytes": 1936
+    }
+  },
+  "matched": [
+    [
+      {
+        "cut": 164,
+        "edit": false,
+        "margin": 15541.388090542147,
+        "origins": [
+          [
+            100,
+            36
+          ],
+          [
+            68,
+            4
+          ]
+        ],
+        "units": 194,
+        "parents": 0
+      },
+      {
+        "cut": 196,
+        "edit": true,
+        "margin": 17720.96136722044,
+        "origins": [
+          [
+            100,
+            36
+          ],
+          [
+            132,
+            68
+          ]
+        ],
+        "units": 94,
+        "parents": 3,
+        "paired_edit_net": 124.66267682896537,
+        "wallet": 3977,
+        "live": [
+          [
+            "continuation",
+            "body:197"
+          ],
+          [
+            "continuation",
+            "body:196"
+          ],
+          [
+            "continuation",
+            "body:196"
+          ],
+          [
+            "continuation",
+            "body:1"
+          ]
+        ]
+      }
+    ],
+    [
+      {
+        "cut": 164,
+        "edit": false,
+        "margin": 141.91497304226164,
+        "origins": [
+          [
+            100,
+            36
+          ],
+          [
+            68,
+            4
+          ]
+        ],
+        "units": 1218,
+        "parents": 0,
+        "paired_edit_net": -184.98053261019743,
+        "wallet": 3977,
+        "live": [
+          [
+            "continuation",
+            "body:165"
+          ],
+          [
+            "continuation",
+            "body:164"
+          ],
+          [
+            "continuation",
+            "body:164"
+          ],
+          [
+            "continuation",
+            "body:1"
+          ]
+        ],
+        "frozen_edit_net": -141.91497304226164,
+        "transport": null,
+        "arm_work": 0,
+        "replay_work": 993
+      },
+      {
+        "cut": 196,
+        "edit": true,
+        "margin": 90.97576502277661,
+        "origins": [
+          [
+            100,
+            36
+          ],
+          [
+            132,
+            68
+          ]
+        ],
+        "units": 1105,
+        "parents": 3,
+        "paired_edit_net": 124.66267682896537,
+        "wallet": 3977,
+        "live": [
+          [
+            "continuation",
+            "body:197"
+          ],
+          [
+            "continuation",
+            "body:196"
+          ],
+          [
+            "continuation",
+            "body:196"
+          ],
+          [
+            "continuation",
+            "body:1"
+          ]
+        ],
+        "frozen_edit_net": 90.97576502277661,
+        "transport": null,
+        "arm_work": 0,
+        "replay_work": 993
+      }
+    ],
+    [
+      {
+        "cut": 196,
+        "edit": true,
+        "margin": 567.6193833999523,
+        "origins": [
+          [
+            100,
+            36
+          ],
+          [
+            132,
+            68
+          ]
+        ],
+        "units": 1217,
+        "parents": 0,
+        "paired_edit_net": 567.6193833999337,
+        "wallet": 3977,
+        "live": [
+          [
+            "continuation",
+            "body:197"
+          ],
+          [
+            "continuation",
+            "body:196"
+          ],
+          [
+            "continuation",
+            "body:1"
+          ]
+        ],
+        "frozen_edit_net": 567.6193833999523,
+        "transport": null,
+        "arm_work": 0,
+        "replay_work": 993
+      },
+      {
+        "cut": 228,
+        "edit": true,
+        "margin": 468.4427083354958,
+        "origins": [
+          [
+            164,
+            100
+          ],
+          [
+            132,
+            68
+          ]
+        ],
+        "units": 1110,
+        "parents": 3,
+        "paired_edit_net": 468.4427083355167,
+        "wallet": 3977,
+        "live": [
+          [
+            "continuation",
+            "body:229"
+          ],
+          [
+            "continuation",
+            "body:196"
+          ],
+          [
+            "continuation",
+            "body:1"
+          ]
+        ],
+        "frozen_edit_net": 468.4427083354958,
+        "transport": null,
+        "arm_work": 0,
+        "replay_work": 993
+      }
+    ]
+  ],
+  "batches": {
+    "ml-final-verified": "10 passed, 203 deselected in 209.71s (0:03:29)",
+    "ml-close-1": "36 passed, 175 deselected in 319.18s (0:05:19)",
+    "ml-final-pair": "3 passed, 172 deselected in 395.59s (0:06:35)",
+    "ml-control-17": "4 passed, 171 deselected in 199.43s (0:03:19)",
+    "ml-rights-1": "10 passed, 459 deselected in 23.04s",
+    "ml-inherit-17": "71 passed, 138 deselected in 965.06s (0:16:05)"
+  },
+  "batch_note": "Overlapping runs. ml-inherit-17 preceded the producer signature change. Final paired forks and both capacity audits are separate.",
+  "rebind": {
+    "controlled": true,
+    "units": [
+      5,
+      6,
+      4
+    ],
+    "cash": [
+      1,
+      1,
+      1
+    ],
+    "order": [
+      "reuse",
+      "cold",
+      "rejected"
+    ]
+  }
+}
