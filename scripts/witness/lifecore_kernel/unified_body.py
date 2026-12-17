@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, native_producer_quotes, native_producer_terms, native_edit_terms, native_active_population, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, native_word_space, native_producer_quotes, native_producer_terms, native_edit_terms, native_active_population, balanced_word_addresses, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1235,9 +1235,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE,routes=routes,
                                 room=self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)))
                             funded,unfunded=funded_native_generators(generators,comparison_stock,tail)
+                            audit={}
                             support=self._complete_receipt_support(ticket,cut,(),quotes,meter,
                                 eligible_names=tuple(funded),cell=cell,applied=formation['applied'],
-                                obs=formation['obs'],with_route=True)
+                                obs=formation['obs'],with_route=True,audit=audit)
+                            if audit:
+                                detail['closed_word_evidence']=audit
                             words,meta=matched_native_words(funded,support)
                             if words:
                                 meta['unfunded']=unfunded
@@ -1368,7 +1371,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 return None
             return native_producer_quotes(policy_fee=8,relation_fee=MAX_STEP_ESCROW)
 
-        def _complete_receipt_support(self,t,cut,samples,quotes,meter,*,eligible_names,cell,applied,obs,with_route=False):
+        def _complete_receipt_support(self,t,cut,samples,quotes,meter,*,eligible_names,cell,applied,obs,with_route=False,audit=None):
             """Directly bind actual complete words, not a later local credit.
 
             GOB sufficient condition: the current actual gate, birth and
@@ -1455,26 +1458,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if set(fees)!=expected or fee>quotes[name]:
                     continue
                 groups.setdefault(word,[]).append((int(origin),fee))
-            if set(groups)!=required or any(len(v)<2 for v in groups.values()):
-                return []
-            per=min(min(map(len,groups.values())),
-                    max(0,meter.remaining_active-80)//((horizon+4)*len(required)))
-            if per<2:
-                return []
-            origins=[origin for rows in groups.values() for origin,_ in rows[:per]]
-            parents=self._paid_closed_outcome_parents(origins,horizon,closed,meter,
-                              reserve_units=80+(horizon+4)*len(origins))
-            out=[]
-            for name,rows in groups.items():
-                for origin,fee in rows[:per]:
-                    parent=parents.get(origin)
-                    if parent is None and meter.remaining_active<horizon+4+80:
-                        return []
-                    outcome=parent[0] if parent is not None else self._closed_receipt_outcome(
-                        origin,horizon,closed,meter,include_consumers=True,solver_reserve=80)
-                    if outcome is not None:
-                        out.append((name,origin,outcome,fee))
-            return out
+            return self._closed_word_evidence(groups,required,horizon,closed,meter,
+                                               allowance=80,audit=audit)
 
         def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0,
                         candidate_factory=None, resident_suffix=None, retirement_box=None, receipt_offer=None):
@@ -1524,8 +1509,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                     birth_fee=ALT_BIRTH_FEE,birth_right=RIGHT_PREFIX_STATE,
                                     room=self.material.replacement_room('continuation',(),PHYS_MAX_CONTINUATIONS)))
                         funded,unfunded=funded_native_generators(generators,comparison_stock,tail)
+                        audit={}
                         complete_samples=self._complete_receipt_support(t,cut,(),complete_quotes,meter,
-                            eligible_names=tuple(funded),cell=receipt_offer['cell'],applied=applied,obs=obs)
+                            eligible_names=tuple(funded),cell=receipt_offer['cell'],applied=applied,obs=obs,
+                            audit=audit)
+                        if audit:
+                            detail['closed_word_evidence']=audit
                         complete,meta=matched_native_words(funded,complete_samples)
                         if complete:
                             meter.spend(1,'complete_word_material_bind')
@@ -2928,7 +2917,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 verify=plan['verify_sources'],avail=plan['avail_idx'],branches=plan['branch_actions'],
                 survival=plan['new_surv_certs'])))
 
-        def _active_complete_support(self,context,names,cut,meter):
+        def _active_complete_support(self,context,names,cut,meter,*,incumbent=None,audit=None):
             """Actual closed active intervals, beginning BEFORE seed costs.
 
             The same closed-task projector checks completed goals and
@@ -2954,23 +2943,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 f=json.loads(raw)
                 name=f['formation']['active_complete']['actual_word']
                 if f.get('complete') and name in names:
-                    groups.setdefault(name,[]).append(int(origin))
-            groups={name:list(dict.fromkeys(v)) for name,v in groups.items() if len(set(v))>=2}
-            if len(groups)<2:
-                return []
-            per=min(min(map(len,groups.values())),max(0,meter.remaining_active-20)//((horizon+4)*len(groups)))
-            if per<2:
-                return []
-            out=[]
-            for name,origins in groups.items():
-                for origin in origins[:per]:
-                    if meter.remaining_active<horizon+4+20:
-                        return []
-                    outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,
-                                                         include_consumers=True,solver_reserve=20)
-                    if outcome is not None:
-                        out.append((name,origin,outcome,0))
-            return out
+                    groups.setdefault(name,[]).append((int(origin),0))
+            return self._closed_word_evidence(groups,names,horizon,cut-1,meter,
+                                               allowance=20,incumbent=incumbent,audit=audit)
 
         def _active_complete_choice(self,f,q,plan,offers,meter,wallet,slots,completion_credit,*,menu,population_projection=None):
             optional=getattr(self,'_receipt_optional',None)
@@ -3026,7 +3001,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         status='unresolved',**execution_contract(plan))
             if baseline in owners and len(owners)>1:
                 try:
-                    samples=self._active_complete_support(context,tuple(owners),int(q['version']),meter)
+                    audit={}
+                    samples=self._active_complete_support(context,tuple(owners),int(q['version']),meter,
+                                                         incumbent=baseline,audit=audit)
+                    if audit:
+                        record['closed_word_evidence']=audit
                     words,meta=matched_native_words(generators,samples,stock=stock,tail=Stock(),
                                                     incumbent=baseline)
                     if words and meter.remaining_active>=4*len(words)+8:
@@ -5185,6 +5164,60 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         def _paid_closed_outcome_parent(self,origin,horizon,closed,meter):
             return self._paid_closed_outcome_parents((origin,),horizon,closed,meter).get(origin)
 
+        def _bind_closed_word_origins(self,origins,horizon,closed,meter,*,allowance,
+                                      extra=0,audit=None):
+            """One paid factual projection for all generated words.
+
+            Existing paid outcome facts can serve any word whose actual
+            endpoint/task contract matches. Cold bindings get priority:
+            parent lookup is funded only outside that reserved work.
+            """
+            origins=list(dict.fromkeys(origins))
+            reserve=allowance+extra
+            bound=self._paid_closed_outcome_parents(origins,horizon,closed,meter,
+                reserve_units=reserve+(horizon+4)*len(origins))
+            outcomes={}
+            parents={}
+            for origin in origins:
+                parent=bound.get(origin)
+                if parent is not None:
+                    outcome,parents[origin]=parent
+                else:
+                    if meter.remaining_active<horizon+4+reserve:
+                        return None,{}
+                    outcome=self._closed_receipt_outcome(origin,horizon,closed,meter,
+                        include_consumers=True,solver_reserve=reserve)
+                if outcome is not None:
+                    outcomes[origin]=outcome
+            if audit is not None and outcomes:
+                audit.update(projector='closed_consumers_v2',
+                    receipts=[dict(origin=i,**outcomes[i]) for i in outcomes],
+                    paid_parents=[dict(origin=i,receipt=parents[i]) for i in parents])
+            return outcomes,parents
+
+        def _closed_word_evidence(self,groups,required,horizon,closed,meter,*,
+                                  allowance,incumbent=None,fee_for=None,audit=None):
+            # Select factual addresses before any loss or cost is read.
+            extra=int(fee_for is not None)
+            selected=balanced_word_addresses(groups,required,meter.remaining_active-allowance,
+                                             horizon+4+extra,incumbent=incumbent)
+            if not selected:
+                return []
+            origins=[i for rows in selected.values() for i,_ in rows]
+            outcomes,_=self._bind_closed_word_origins(origins,horizon,closed,meter,
+                allowance=allowance,extra=extra*len(origins),audit=audit)
+            if outcomes is None:
+                return []
+            out=[]
+            for name,rows in selected.items():
+                for origin,data in rows:
+                    if origin not in outcomes:
+                        continue
+                    fee=data if fee_for is None else fee_for(name,data,meter)
+                    if fee is not None:
+                        out.append((name,origin,outcomes[origin],fee))
+            return out
+
         def _whole_receipt_support(self,samples,cut,meter,*,with_route=False):
             # First establish support for the same real arms. Do not buy
             # a more expensive projection if it cannot possibly compete.
@@ -5216,25 +5249,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 seen.add(origin)
                 counted[arm]=counted.get(arm,0)+1
                 selected.append(row)
-            outcomes={}
-            parents={}
             origins=[row[1] if with_route else row[0] for row in selected]
-            # Cold support gets its original work allowance first. Only
-            # purchase a parent address from the extra units; a complete
-            # miss cannot shrink the balanced causal sample.
-            reserve=allowance+(horizon+4)*len(origins)
-            bound=self._paid_closed_outcome_parents(origins,horizon,cut-1,meter,reserve_units=reserve)
-            for origin in origins:
-                parent=bound.get(origin)
-                if parent is not None:
-                    outcome,parents[origin]=parent
-                else:
-                    if meter.remaining_active<horizon+4+allowance:
-                        return [],None
-                    outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,include_consumers=True,
-                                                         solver_reserve=allowance)
-                if outcome is not None:
-                    outcomes[origin]=outcome
+            outcomes,parents=self._bind_closed_word_origins(origins,horizon,cut-1,meter,
+                                                            allowance=allowance)
+            if outcomes is None:
+                return [],None
             result,meta=matched_whole_receipt_samples(selected,outcomes,with_route=with_route)
             if meta is not None:
                 meta['projector']='closed_consumers_v2'
@@ -5310,7 +5329,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             if self._relation_producer_eligible(data):
                 self._receipt_optional=(t,q,data,theta.copy(),cut,tail)
 
-        def _optional_word_support(self,t,cut,context,candidates,meter):
+        def _optional_word_support(self,t,cut,context,candidates,meter,*,incumbent=None,audit=None):
             """Read only closed, actually authorized optional schedules.
 
             The current schedule's paid producer attempts are part of its
@@ -5339,37 +5358,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     continue
                 seen.add(origin)
                 groups.setdefault(name,[]).append((origin,reader))
-            # Unknown candidates need not block a residual comparison.
-            # The common projector will require the actual incumbent and
-            # at least one rival on the same closed task.
-            groups={name:rs for name,rs in groups.items() if len(rs)>=2}
-            if len(groups)<2:
-                return []
-            per=min(min(map(len,groups.values())),
-                    max(0,meter.remaining_active-32)//((horizon+5)*len(groups)))
-            if per<2:
-                return []
-            out=[]
-            for name,rs in groups.items():
-                for origin,reader in rs[:per]:
-                    if meter.remaining_active<horizon+5+32:
-                        return []
-                    outcome=self._closed_receipt_outcome(origin,horizon,cut-1,meter,
-                                    include_consumers=True,solver_reserve=33)
-                    if outcome is None:
-                        continue
-                    meter.spend(1,'optional_word_actual_fee')
-                    fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
-                      WHERE kind IN ('cond-compile','rel-cert')
-                        AND json_extract(detail,'$.ticket')=? AND fee>0 GROUP BY kind""",(reader,)))
-                    expected=({'cond-compile'} if 'policy' in name else set()) | (
-                              {'rel-cert'} if 'relation' in name else set())
-                    # A fallback intent whose producer could not even
-                    # execute is not a sample of that complete schedule.
-                    if set(fees)!=expected:
-                        continue
-                    out.append((name,int(origin),outcome,sum(map(int,fees.values()))))
-            return out
+            def actual_fee(name,reader,meter):
+                meter.spend(1,'optional_word_actual_fee')
+                fees=dict(self.c.execute("""SELECT kind,SUM(fee) FROM lease
+                  WHERE kind IN ('cond-compile','rel-cert')
+                    AND json_extract(detail,'$.ticket')=? AND fee>0 GROUP BY kind""",(reader,)))
+                expected=({'cond-compile'} if 'policy' in name else set()) | (
+                          {'rel-cert'} if 'relation' in name else set())
+                # An intent is not an actual paid producer attempt.
+                return sum(map(int,fees.values())) if set(fees)==expected else None
+            return self._closed_word_evidence(groups,candidates,horizon,cut-1,meter,
+                allowance=32,incumbent=incumbent,fee_for=actual_fee,audit=audit)
 
         def _choose_optional_word(self,t,cut,tail,context,candidates):
             # The old attempt sequence supplies a feasible incumbent, not
@@ -5399,7 +5398,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if len(funded)<2:
                     return ()
                 quotes={name:quote for name,(_,quote) in funded.items()}
-                samples=self._optional_word_support(t,cut,context,quotes,meter)
+                audit={}
+                samples=self._optional_word_support(t,cut,context,quotes,meter,
+                                                    incumbent=fallback,audit=audit)
+                if audit:
+                    detail['closed_word_evidence']=audit
                 menu,meta=matched_native_words(funded,samples,incumbent=fallback)
                 if meta is not None:
                     meta['unfunded']=list(dict.fromkeys(unfunded+excluded))
