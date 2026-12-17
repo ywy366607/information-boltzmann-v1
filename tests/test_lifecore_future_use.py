@@ -4610,6 +4610,8 @@ def test_common_material_sealed_receipt_fallback_once(runtime,tmp_path,admission
             assert credit['reason']==('edit' if seal['edit'] else 'budget' if seal['admission'] else 'postgate')
             refund=b.c.execute("SELECT delta FROM ledger WHERE kind='refund' AND ticket=?",(t,)).fetchone()[0]
             assert refund==seal['refund']
+            debit=max(0,U.P.EDIT-refund) if seal['edit'] else 0
+            assert seal['resource_word']==([['receipt_edit',0,debit,debit,0]] if debit else [])
         reconcile_v6(b,U.P)
     finally:
         b.close()
