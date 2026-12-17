@@ -1652,6 +1652,61 @@ class NativeAction:
     replies: tuple = ()
 
 
+def compose_native_word(name, *words):
+    """Sequential composition in the existing NativeAction carrier.
+
+    A suffix follows every public branch, not just the representative
+    branch. Utilities and debits occur exactly where the operands put
+    them. Empty composition is the identity. No new semantic or
+    persistent object is introduced.
+    """
+    def then(left,right,label):
+        if not left.replies:
+            return NativeAction(label,left.steps+right.steps,
+                                left.utility+right.utility,right.replies)
+        return NativeAction(label,left.steps,left.utility,tuple(
+            (mass,tuple(then(child,right,child.name) for child in choices))
+            for mass,choices in left.replies))
+    result=NativeAction(name)
+    for word in words:
+        result=then(result,word,name)
+    return result
+
+
+def native_word_space(factors, *, label, order=None, stock=None, tail=None):
+    """Lazily generate the closure of finite local choices.
+
+    Factors are existing NativeAction alternatives, not role-specific
+    menus. Each factor is expanded only when a consumer requests a word.
+    Physical ordering can differ from the legacy public label order;
+    preserve the latter for tie-breaking. A deterministic word may be
+    excluded by the exact whole-tail pull, never by unknown value.
+    Conditional words retain every branch for the native solver.
+    """
+    from ..v_gob.requirements import Stock
+    factors=tuple(tuple(factor) for factor in factors)
+    order=tuple(range(len(factors))) if order is None else tuple(order)
+    if sorted(order)!=list(range(len(factors))):
+        raise ValueError('invalid native factor order')
+    if stock is not None and tail is None:
+        raise ValueError('stock projection requires actual tail')
+    def expand(prefix):
+        if len(prefix)==len(factors):
+            word=compose_native_word(label(tuple(w.name for w in prefix)),
+                                     *(prefix[i] for i in order))
+            if stock is not None and not word.replies:
+                need=tail
+                for step in reversed(word.steps):
+                    need=step.pull(need)
+                if not stock.covers(need):
+                    return
+            yield word
+            return
+        for term in factors[len(prefix)]:
+            yield from expand(prefix+(term,))
+    yield from expand(())
+
+
 def native_public_word(name, tree, value_per_cash, *, successors=()):
     """Embed an existing fixed public word in the same paid NativeCut.
 
@@ -1748,8 +1803,8 @@ def observation_formation_words(routes, samples, *, edit_fee, birth_fee, proof_f
                 replies.append((F(n,total),choices))
             steps=(step,)+receipt_resource_steps(None,False,
                 birth_fee=birth_fee if publish else 0,birth_right=birth_right)
-            out.append(NativeAction(route+(':publish' if publish else ':release'),steps,
-                                    replies=tuple(replies)))
+            out.append(compose_native_word(route+(':publish' if publish else ':release'),
+                        NativeAction(route,steps),NativeAction('public-mark',replies=tuple(replies))))
     return tuple(out)
 
 
@@ -1867,8 +1922,8 @@ def receipt_observation_words(settlement,routes,samples,*,birth_fee,price=F(1,25
                    price=price,birth_right=birth_right,minimum=minimum,whole_outcomes=whole_outcomes)
         if not sub:
             return ()
-        words.extend(NativeAction(name+':'+word.name,(step,)+word.steps,
-                                  word.utility,word.replies) for word in sub)
+        prefix=NativeAction(name,(step,))
+        words.extend(compose_native_word(name+':'+word.name,prefix,word) for word in sub)
     return tuple(words)
 
 
@@ -2064,25 +2119,30 @@ def receipt_resource_tail(signature,tail,*,after=()):
 
 
 def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_right=0,
-                                routes=None):
-    """Compose the same GOB steps, preserving the actual pre-refund order."""
+                                routes=None,stock=None,tail=None):
+    """A receipt is the ordinary closure of its available local terms."""
     if not settlement.editable:
         return
-    for edit in ('skip','apply'):
-        for birth in ('release','publish'):
-            for optional,quote in optional_quotes.items():
-                name=f'{edit}:{birth}|{optional}'
-                steps=receipt_resource_steps(settlement,edit=='apply',
-                    birth_fee=birth_fee if birth=='publish' else 0,
-                    birth_right=birth_right,optional_quote=quote)
-                economic=-(settlement.edit_fee if edit=='apply' else 0)-(birth_fee if birth=='publish' else 0)
-                if routes is None:
-                    yield name,(NativeAction(name,steps,F(economic)),quote)
-                else:
-                    for route,step,_ in routes:
-                        full=route+':'+name
-                        yield full,(NativeAction(full,(step,)+steps,
-                                      F(economic)-step.phase.debit),quote)
+    edit=tuple(NativeAction(name,receipt_resource_steps(settlement,apply),
+                            -settlement.edit_fee if apply else F(0))
+               for name,apply in (('skip',False),('apply',True)))
+    birth=tuple(NativeAction(name,receipt_resource_steps(None,False,
+                             birth_fee=birth_fee if publish else 0,birth_right=birth_right),
+                             -birth_fee if publish else F(0))
+                for name,publish in (('release',False),('publish',True)))
+    optional=tuple(word for word,_ in optional_native_generators(optional_quotes).values())
+    factors=(edit,birth,optional)
+    order=(1,2,0)
+    def label(names):
+        return names[0]+':'+names[1]+'|'+names[2]
+    if routes is not None:
+        factors+=(tuple(NativeAction(name,(step,),-step.phase.debit)
+                        for name,step,_ in routes),)
+        order=(3,1,2,0)
+        def label(names):
+            return names[3]+':'+names[0]+':'+names[1]+'|'+names[2]
+    for word in native_word_space(factors,label=label,order=order,stock=stock,tail=tail):
+        yield word.name,(word,optional_quotes[word.name.split('|',1)[1]])
 
 def complete_receipt_words(settlement,optional_quotes,observations,*,birth_fee,
                            birth_right=0,price=F(1,256),minimum=2,stock=None,tail=None):
