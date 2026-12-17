@@ -5357,6 +5357,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             for step in reversed(incumbent_word.steps):
                 protected=step.pull(protected)
             reserved=min(48,max(0,wallet-protected.cash))
+            if not reserved:
+                return fallback
             compare_stock=Stock(stock.tools,wallet-reserved)
             funded,excluded=funded_native_generators(generators,compare_stock,tail)
             def propose(meter,detail):
@@ -5531,6 +5533,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             self._settlement_choice=dict(ticket=t,cut=cut,refund=settlement.refund,
                 edit=edit,admission=admission,cash_at_sign=wallet,
                 active=active,protected_cash=P.SAFE,
+                resource_word=receipt_resource_signature(receipt_resource_steps(settlement,edit)),
                 action='active_suffix' if active else 'policy_fallback')
 
         def _postuse_credit_word(self, t, q, data, p):
