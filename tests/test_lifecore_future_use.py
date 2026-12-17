@@ -4875,6 +4875,17 @@ def test_common_material_complete_receipt_word_executes(runtime,tmp_path,monkeyp
                 main,optional=winner.split('|')
                 edit,birth=main.split(':')[-2:]
                 assert choice['action']==winner
+                expected=[]
+                if birth=='publish':
+                    expected.append(['birth_alt_state',0,ub.ALT_BIRTH_FEE,ub.ALT_BIRTH_FEE,
+                                     ub.RIGHT_PREFIX_STATE])
+                quote=choice['optional_quote']
+                if quote:
+                    expected.append(['optional_word',0,quote,quote,0])
+                debit=max(0,U.P.EDIT-choice['refund']) if edit=='apply' else 0
+                if debit:
+                    expected.append(['receipt_edit',0,debit,debit,0])
+                assert choice['resource_word']==expected
                 if main.count(':')==2:
                     assert choice['route']==main.split(':')[0]
                 assert b.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]==(
