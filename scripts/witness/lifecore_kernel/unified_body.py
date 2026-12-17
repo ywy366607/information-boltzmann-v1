@@ -99,7 +99,7 @@ from .metered_material import (
     terminal_edit_parent,
     transport_interface_belief,
 )
-from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data, certified_quotient_replay
+from .paid_program import ROWS, body_type as base_body_type, common_prefix, contract, quotient, row_data, certified_quotient_replay, prefix_surplus
 from .strict_budget_partition import BudgetExhausted, ComputeMeter
 from .unified_material import Organization, digest, pack, prefix_digest, prev_class
 
@@ -1161,6 +1161,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # Experimental reuse of still-paid earlier domains, not a new store.
         _overlap_checkpoint_leases = initial_overlap_checkpoint_leases
         share_joint_words = shared_replay
+        refine_word_prefixes = True  # lesion only the intermediate quotient
         renewal = native_renewal
         common_refinement = True  # historical comparison arm may disable only this reserve
         common_material_admission = True
@@ -6605,6 +6606,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             alt_mask = (1,) + (0,) * (len(chosen) - 1)
             base_mask = (0,) * len(chosen)
             support = frozenset({base_mask, alt_mask})
+            # Bind the quote inside the existing irreversible domain proof,
+            # including unsuccessful bids. One visibility binding per mask/row.
+            split_masks = (alt_mask, (0, 1), (1, 1))
+            already_joint = int(self.c.execute(
+                "SELECT COUNT(*) FROM evidence WHERE status='observed' AND edit=? AND joint_partner IS NOT NULL", (v,),
+            ).fetchone()[0])
+            price_split = (already_joint == 0 and self.share_joint_words and self.refine_word_prefixes
+                           and carrier == 'factored' and joint_exposed_partner is not None
+                           and inert < cut and T.issued(rows[inert]) < max(x[0] for x in chosen))
+            split_work = len(split_masks) if price_split else 0
+            proof += split_work
 
             # 1. Phase 4 `alt_state` continuation reuse via `first_common` + step-by-step metered suffix replay!
             candidates = []
@@ -6762,8 +6774,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # 2. Metered cold/archive domain proof + step-by-step replay (`{(1,0)}` or 4-mask Shapley)
             wallet_now = int(self.state()[0]['wallet'])
 
+            split_bound = 0
+
             def _emit_proof(meter: ComputeMeter):
+                nonlocal split_bound
                 before = meter.spent
+                if split_work:
+                    meter.spend(split_work, 'prefix_visibility')
+                    split_bound = prefix_surplus(work[inert], T.issued(rows[inert]),
+                                                 split_masks, tuple(v0 for v0, _ in chosen))
                 result = metered_domain_and_quotient(A, rows[inert:], chosen, meter,
                                                       share_rows=share_joint_words)
                 if self.renewal and meter.spent-before != proof:
@@ -6829,9 +6848,6 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             )
             best = common_prefix(rows, recipes, selected, starts, inert)
             label, n = best.program
-            already_joint = int(self.c.execute(
-                "SELECT COUNT(*) FROM evidence WHERE status='observed' AND edit=? AND joint_partner IS NOT NULL", (v,),
-            ).fetchone()[0])
             # The latest product may be invalid for an earlier edit. An
             # older seed competes in the SAME continuation as the resident
             # alternate state, not through an independent spend authority.
@@ -6895,10 +6911,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             ids = {}
             common = max(0, inert-n)
             shared_quote = None
+            surplus = 0
             if self.share_joint_words and do_joint and carrier == 'factored':
-                ids = {m: selected[m] for m in (alt_mask, (0,1), (1,1))}
+                ids = {m: selected[m] for m in split_masks}
                 common_work = sum(work[n:n+common])
                 shared_quote = len(ids) + common_work + len(set(ids.values()))*(single_work-common_work)
+                if n <= inert and len(set(ids.values())) == len(ids):
+                    surplus = split_bound
+                    shared_quote -= surplus
             build_quote, admission_guard = checkpoint.build_cash(single_work, do_joint, shared_quote)
             single_step = Step('post-build', use_arch_right, Phase(single_work, single_work), 0, None)
             joint_step = (Step('post-build', use_arch_right, Phase(req_j.cash, build_quote), 0, None)
@@ -6975,8 +6995,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         th = (th_pre[j] if j < common else
                               recipes[ids[mask]][1][n+j-inert])
                         return _advance_packet(state, rows[n+j], th, m)
+                    # Buy exact refinements only within proven savings.
+                    suffixes = ({mask: recipes[pid][0] for mask, pid in ids.items()}
+                                if surplus else None)
                     out = certified_quotient_replay(ids, cut-n, common,
-                                                    init_s, advance, meter)
+                                                    init_s, advance, meter,
+                                                    suffix_words=suffixes)
                     return tuple(out[m] for m in ids)
 
                 def _run_mask(m_key):

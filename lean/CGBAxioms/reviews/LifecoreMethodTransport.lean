@@ -116,4 +116,25 @@ theorem invisible_residual (g : A → X → X) (h : A → Y → Y)
     read (run g p x) = read (run g p y) := by
   rw [transport g h read comm, transport g h read comm, same]
 
+/-- Same prefix, different future demands. Splitting at the first
+    different atom retains each full counterfactual, including its suffix. -/
+theorem paid_fork (g : A → X → X) (x : X) (pre left right : List A) :
+    (run g (pre ++ left) x, run g (pre ++ right) x) =
+    (run g left (run g pre x), run g right (run g pre x)) := by
+  rw [splice, splice]
+  rfl
+
+/-- Each successful comparison replaces a packet costing at least
+    one unit. Failed comparisons separate distinct unordered pairs.
+    Given that injection and the first-row duplicates, the entire suffix
+    needs only a single pair reserve, independent of its length. -/
+theorem fork_escrow (pairs misses firstFee duplicates laterHits laterSaved : Nat)
+    (separated : misses ≤ pairs) (headers : laterHits ≤ laterSaved)
+    (positive : 1 ≤ firstFee) (funded : pairs ≤ duplicates * (firstFee - 1)) :
+    duplicates * (firstFee - 1) - pairs + misses + duplicates + laterHits ≤
+      duplicates * firstFee + laterSaved := by
+  have h : duplicates * firstFee = duplicates * (firstFee - 1) + duplicates := by
+    rw [← Nat.mul_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel positive]
+  omega
+
 end MengLi.MethodTransport

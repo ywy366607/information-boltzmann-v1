@@ -81,3 +81,32 @@ def test_certified_quotient_replay_reuses_proof_without_extra_word_search():
         certified_quotient_replay(ids,3,1,1,advance,ComputeMeter(27))
     # No false merge of different programs with a shared last packet.
     assert out[0]!=out[1] and out[0]==out[2]
+
+
+def test_paid_intermediate_splits_cover_reordered_exposures_and_reconvergence():
+    from scripts.witness.lifecore_kernel.paid_program import (
+        prefix_surplus, certified_quotient_replay)
+    masks = ((1,0),(0,1),(1,1))
+    ids = dict(zip(masks,range(3)))
+    hits = 0
+    for issued in product(range(3), repeat=4):
+        for work in ((1,1,1,1),(9,1,3,5),(17,17,17,17)):
+            saving = prefix_surplus(work[0], issued[0], masks, (1,2))
+            if not saving:
+                continue
+            hits += 1
+            for collapse in (False,True):
+                words = {m: tuple((0 if collapse and i==1 else
+                                    2*m[0]*(v>=1)+m[1]*(v>=2))
+                                   for i,v in enumerate(issued)) for m in masks}
+                meter = ComputeMeter(3+5+3*sum(work)-saving)
+
+                def advance(state, mask, j, meter):
+                    meter.spend(work[j-1] if j else 5,'packet')
+                    return state+((words[mask][j-1] if j else -1),)
+
+                out = certified_quotient_replay(ids,5,1,(),advance,meter,
+                                                suffix_words=words)
+                assert out == {m: (-1,)+words[m] for m in masks}
+                assert meter.spent <= meter.quota
+    assert hits > 0

@@ -47,6 +47,20 @@ def common_prefix(rows, recipes, paths, candidates, inert=0):
     return first_common(support, lambda u, v, op: u - v, options())
 
 
+def prefix_surplus(first_fee, issued, masks, versions):
+    """Lower bound vs distinct whole words, using only the first exposure.
+
+    A successful comparison avoids at least one packet header. A failed
+    comparison separates that pair forever, so reserve each pair once
+    across the entire trie. Only count the extra byte work saved on the
+    first row. Later equal atoms can improve this bound, never weaken it.
+    """
+    visible = {tuple(bit for bit, v in zip(m, versions, strict=True) if v <= issued)
+               for m in masks}
+    pairs = len(masks)*(len(masks)-1)//2
+    return max(0, (len(masks)-len(visible))*(first_fee-1)-pairs)
+
+
 def shared_word_replay(words, initial, advance, meter):
     """Evaluate existing certified Program.words from one legal common seed.
 
@@ -96,14 +110,16 @@ def shared_word_replay(words, initial, advance, meter):
     return result
 
 
-def certified_quotient_replay(ids, length, common, initial, advance, meter):
+def certified_quotient_replay(ids, length, common, initial, advance, meter, *,
+                              suffix_words=None):
     """Consume the already-produced domain quotient and proven inert prefix.
 
     Equal program IDs are exact word identities, not equal readouts. All
     programs share the first common packets by the caller's inert-prefix
     proof. Different IDs are never merged after divergence. The old
     packet tariff is paid once per actual generation, plus one binding
-    unit per mask. No persistent cache or second word comparison pass.
+    unit per mask. Optional exact suffixes buy finer splits at the existing
+    comparison tariff inside the same escrow.
     """
     if not ids or not 0 <= common <= length:
         raise ValueError('invalid certified word domain')
@@ -112,6 +128,12 @@ def certified_quotient_replay(ids, length, common, initial, advance, meter):
     state = initial
     for j in range(common):
         state = advance(state, first, j, meter)
+    if suffix_words is not None:
+        if (suffix_words.keys() != ids.keys() or
+                any(len(w) != length-common for w in suffix_words.values())):
+            raise ValueError('suffix outside certified word domain')
+        return shared_word_replay(suffix_words, state,
+                                  lambda x, k, j, m: advance(x, k, common+j, m), meter)
     terminals, out = {}, {}
     for mask, pid in ids.items():
         if pid not in terminals:

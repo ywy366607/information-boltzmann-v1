@@ -1,0 +1,1488 @@
+{
+  "native": {
+    "source": "v219_closure/FINAL_CONTRACT.zh.md",
+    "spans": [
+      8,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24
+    ],
+    "arms": {
+      "whole": {
+        "cost": 1698,
+        "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b",
+        "visibility": 0,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ]
+        ],
+        "decisions": "b92afb7854522cd3afad732b3d756f75cfed16e9f82187325d9aebb46ad36e15",
+        "edits": "faa7a048ff24af43f9bc4fce911b5c802c58359c88f4c3ea5f564031ba7c0c4e",
+        "evidence": "f93d0f156536041c2edf6a5bf5ee49b51162b87ad088a359eae6c4004dd3ad74",
+        "costs": {
+          "interaction": 894,
+          "rel-cert": 6,
+          "edit": 6,
+          "post-scan": 51,
+          "post-proof": 326,
+          "post-build": 383,
+          "cond-birth": 20,
+          "cond-compile": 4,
+          "cond-maint": 8
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 268,
+            "escrow": 268,
+            "comparisons": 0,
+            "packets": 9
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.053418205523739104,
+            -0.053406580862982445,
+            4,
+            2.324932151420711e-05
+          ]
+        ],
+        "unsettled": 0
+      },
+      "refine": {
+        "cost": 1664,
+        "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b",
+        "visibility": 12,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ]
+        ],
+        "decisions": "b92afb7854522cd3afad732b3d756f75cfed16e9f82187325d9aebb46ad36e15",
+        "edits": "faa7a048ff24af43f9bc4fce911b5c802c58359c88f4c3ea5f564031ba7c0c4e",
+        "evidence": "f93d0f156536041c2edf6a5bf5ee49b51162b87ad088a359eae6c4004dd3ad74",
+        "costs": {
+          "interaction": 894,
+          "rel-cert": 6,
+          "edit": 6,
+          "post-scan": 51,
+          "post-proof": 338,
+          "post-build": 337,
+          "cond-birth": 20,
+          "cond-compile": 4,
+          "cond-maint": 8
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 222,
+            "escrow": 225,
+            "comparisons": 3,
+            "packets": 8
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.053418205523739104,
+            -0.053406580862982445,
+            4,
+            2.324932151420711e-05
+          ]
+        ],
+        "unsettled": 0
+      },
+      "single_credit": {
+        "cost": 1664,
+        "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b",
+        "visibility": 12,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ]
+        ],
+        "decisions": "b92afb7854522cd3afad732b3d756f75cfed16e9f82187325d9aebb46ad36e15",
+        "edits": "faa7a048ff24af43f9bc4fce911b5c802c58359c88f4c3ea5f564031ba7c0c4e",
+        "evidence": "1c936bcee5d0f3ff0f88c70cb6cf57c458e83a0df8fc9fe7bfbd2c314e4a211a",
+        "costs": {
+          "interaction": 894,
+          "rel-cert": 6,
+          "edit": 6,
+          "post-scan": 51,
+          "post-proof": 338,
+          "post-build": 337,
+          "cond-birth": 20,
+          "cond-compile": 4,
+          "cond-maint": 8
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 222,
+            "escrow": 225,
+            "comparisons": 3,
+            "packets": 8
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.053418205523739104,
+            -0.053418205523739104,
+            4,
+            2.324932151420711e-05
+          ]
+        ],
+        "unsettled": 0
+      }
+    }
+  },
+  "repeat": {
+    "source": "v219_closure/FINAL_CONTRACT.zh.md",
+    "spans": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      8,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24
+    ],
+    "arms": {
+      "whole": {
+        "cost": 7950,
+        "state_loss": "4b1d3bcfd297a91ff2999113b5fa7648587584967c66a4f9233d174dd180d48d",
+        "visibility": 0,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:7",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:8",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:10",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:11",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:16",
+            "single",
+            null,
+            1
+          ]
+        ],
+        "decisions": "ad83cc34b11bf61f59b3d11a46601c63f230f5a9af0298ee5b752031716d49e2",
+        "edits": "5f922006eef8d78765951ad21ab29f49f3e7b6699c6dd7d016d076f0a23cd57b",
+        "evidence": "e8df25f1ed5aa9f7ec3aa02b95d73570507bac334cce722574a9ab3ab6d4602e",
+        "costs": {
+          "interaction": 2264,
+          "rel-cert": 7,
+          "edit": 10,
+          "post-scan": 338,
+          "post-proof": 1325,
+          "post-build": 3843,
+          "cond-birth": 110,
+          "cond-compile": 41,
+          "cond-maint": 12
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 300,
+            "escrow": 300,
+            "comparisons": 0,
+            "packets": 9
+          },
+          {
+            "reader": "body:8",
+            "edit": 5,
+            "fee": 366,
+            "escrow": 366,
+            "comparisons": 0,
+            "packets": 11
+          },
+          {
+            "reader": "body:14",
+            "edit": 10,
+            "fee": 534,
+            "escrow": 534,
+            "comparisons": 0,
+            "packets": 19
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.0014499666589919968,
+            -0.0015424419728575778,
+            4,
+            -0.00018495062773160598
+          ],
+          [
+            "body:8",
+            5,
+            7,
+            "observed",
+            -0.00457935207289939,
+            -0.005552489459852872,
+            6,
+            -0.0019462747739074082
+          ],
+          [
+            "body:14",
+            10,
+            13,
+            "observed",
+            -0.003824176758731035,
+            -0.003923299987490303,
+            11,
+            -0.0001982464575185361
+          ]
+        ],
+        "unsettled": 0
+      },
+      "refine": {
+        "cost": 7942,
+        "state_loss": "4b1d3bcfd297a91ff2999113b5fa7648587584967c66a4f9233d174dd180d48d",
+        "visibility": 66,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:7",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:8",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:10",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:11",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:16",
+            "single",
+            null,
+            1
+          ]
+        ],
+        "decisions": "ad83cc34b11bf61f59b3d11a46601c63f230f5a9af0298ee5b752031716d49e2",
+        "edits": "5f922006eef8d78765951ad21ab29f49f3e7b6699c6dd7d016d076f0a23cd57b",
+        "evidence": "e8df25f1ed5aa9f7ec3aa02b95d73570507bac334cce722574a9ab3ab6d4602e",
+        "costs": {
+          "interaction": 2264,
+          "rel-cert": 7,
+          "edit": 10,
+          "post-scan": 338,
+          "post-proof": 1391,
+          "post-build": 3769,
+          "cond-birth": 110,
+          "cond-compile": 41,
+          "cond-maint": 12
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 270,
+            "escrow": 273,
+            "comparisons": 3,
+            "packets": 8
+          },
+          {
+            "reader": "body:8",
+            "edit": 5,
+            "fee": 336,
+            "escrow": 339,
+            "comparisons": 3,
+            "packets": 10
+          },
+          {
+            "reader": "body:14",
+            "edit": 10,
+            "fee": 520,
+            "escrow": 523,
+            "comparisons": 3,
+            "packets": 18
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.0014499666589919968,
+            -0.0015424419728575778,
+            4,
+            -0.00018495062773160598
+          ],
+          [
+            "body:8",
+            5,
+            7,
+            "observed",
+            -0.00457935207289939,
+            -0.005552489459852872,
+            6,
+            -0.0019462747739074082
+          ],
+          [
+            "body:14",
+            10,
+            13,
+            "observed",
+            -0.003824176758731035,
+            -0.003923299987490303,
+            11,
+            -0.0001982464575185361
+          ]
+        ],
+        "unsettled": 0
+      },
+      "single_credit": {
+        "cost": 7942,
+        "state_loss": "4b1d3bcfd297a91ff2999113b5fa7648587584967c66a4f9233d174dd180d48d",
+        "visibility": 66,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:7",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:8",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:10",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:11",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:16",
+            "single",
+            null,
+            1
+          ]
+        ],
+        "decisions": "ad83cc34b11bf61f59b3d11a46601c63f230f5a9af0298ee5b752031716d49e2",
+        "edits": "5f922006eef8d78765951ad21ab29f49f3e7b6699c6dd7d016d076f0a23cd57b",
+        "evidence": "ff8a7c72a0f08f191eb1c08e5b0f504d216b4e4f8da77bfe1cd20dae00d1d347",
+        "costs": {
+          "interaction": 2264,
+          "rel-cert": 7,
+          "edit": 10,
+          "post-scan": 338,
+          "post-proof": 1391,
+          "post-build": 3769,
+          "cond-birth": 110,
+          "cond-compile": 41,
+          "cond-maint": 12
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 270,
+            "escrow": 273,
+            "comparisons": 3,
+            "packets": 8
+          },
+          {
+            "reader": "body:8",
+            "edit": 5,
+            "fee": 336,
+            "escrow": 339,
+            "comparisons": 3,
+            "packets": 10
+          },
+          {
+            "reader": "body:14",
+            "edit": 10,
+            "fee": 520,
+            "escrow": 523,
+            "comparisons": 3,
+            "packets": 18
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.0014499666589919968,
+            -0.0014499666589919968,
+            4,
+            -0.00018495062773160598
+          ],
+          [
+            "body:8",
+            5,
+            7,
+            "observed",
+            -0.00457935207289939,
+            -0.00457935207289939,
+            6,
+            -0.0019462747739074082
+          ],
+          [
+            "body:14",
+            10,
+            13,
+            "observed",
+            -0.003824176758731035,
+            -0.003824176758731035,
+            11,
+            -0.0001982464575185361
+          ]
+        ],
+        "unsettled": 0
+      }
+    }
+  },
+  "independent": {
+    "source": "v201_credit/COMMON_INVARIANTS.zh.md",
+    "spans": [
+      8,
+      16,
+      24,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24
+    ],
+    "arms": {
+      "whole": {
+        "cost": 8692,
+        "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+        "visibility": 0,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:7",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:9",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:10",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:12",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:13",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:15",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:18",
+            "reuse",
+            null,
+            0
+          ]
+        ],
+        "decisions": "177c6f442ed0663c2b7847d5b1a59392456e4b80fbfb87998bd4f15e9083cd8d",
+        "edits": "a0ec30f61e77080064afc49976357bbff0c3510aafe1092e536ae2655f332e7b",
+        "evidence": "3a55e185b0b2d976782119df404bf08b70070fb5e14e1620ccf99764b110c678",
+        "costs": {
+          "interaction": 2465,
+          "rel-cert": 6,
+          "edit": 14,
+          "post-scan": 377,
+          "post-proof": 1557,
+          "post-build": 4105,
+          "cond-birth": 110,
+          "cond-compile": 42,
+          "cond-maint": 16
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 252,
+            "escrow": 252,
+            "comparisons": 0,
+            "packets": 9
+          },
+          {
+            "reader": "body:7",
+            "edit": 4,
+            "fee": 365,
+            "escrow": 365,
+            "comparisons": 0,
+            "packets": 10
+          },
+          {
+            "reader": "body:10",
+            "edit": 6,
+            "fee": 498,
+            "escrow": 498,
+            "comparisons": 0,
+            "packets": 15
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.012290408894433114,
+            -0.012218826494477586,
+            4,
+            0.00014316479991016706
+          ],
+          [
+            "body:7",
+            4,
+            6,
+            "observed",
+            -0.0031860483334105183,
+            -0.0032685283706470614,
+            5,
+            -0.00016496007447308614
+          ],
+          [
+            "body:10",
+            6,
+            9,
+            "observed",
+            -0.07467108998940297,
+            -0.07734002248141181,
+            8,
+            -0.005337864984017671
+          ]
+        ],
+        "unsettled": 0
+      },
+      "refine": {
+        "cost": 8725,
+        "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+        "visibility": 123,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:7",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:9",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:10",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:12",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:13",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:15",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:18",
+            "reuse",
+            null,
+            0
+          ]
+        ],
+        "decisions": "177c6f442ed0663c2b7847d5b1a59392456e4b80fbfb87998bd4f15e9083cd8d",
+        "edits": "a0ec30f61e77080064afc49976357bbff0c3510aafe1092e536ae2655f332e7b",
+        "evidence": "3a55e185b0b2d976782119df404bf08b70070fb5e14e1620ccf99764b110c678",
+        "costs": {
+          "interaction": 2465,
+          "rel-cert": 6,
+          "edit": 14,
+          "post-scan": 377,
+          "post-proof": 1680,
+          "post-build": 4015,
+          "cond-birth": 110,
+          "cond-compile": 42,
+          "cond-maint": 16
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 238,
+            "escrow": 241,
+            "comparisons": 3,
+            "packets": 8
+          },
+          {
+            "reader": "body:7",
+            "edit": 4,
+            "fee": 335,
+            "escrow": 338,
+            "comparisons": 3,
+            "packets": 9
+          },
+          {
+            "reader": "body:10",
+            "edit": 6,
+            "fee": 452,
+            "escrow": 457,
+            "comparisons": 4,
+            "packets": 13
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.012290408894433114,
+            -0.012218826494477586,
+            4,
+            0.00014316479991016706
+          ],
+          [
+            "body:7",
+            4,
+            6,
+            "observed",
+            -0.0031860483334105183,
+            -0.0032685283706470614,
+            5,
+            -0.00016496007447308614
+          ],
+          [
+            "body:10",
+            6,
+            9,
+            "observed",
+            -0.07467108998940297,
+            -0.07734002248141181,
+            8,
+            -0.005337864984017671
+          ]
+        ],
+        "unsettled": 0
+      },
+      "single_credit": {
+        "cost": 8725,
+        "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+        "visibility": 123,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:7",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:9",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:10",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:12",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:13",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:15",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:18",
+            "reuse",
+            null,
+            0
+          ]
+        ],
+        "decisions": "177c6f442ed0663c2b7847d5b1a59392456e4b80fbfb87998bd4f15e9083cd8d",
+        "edits": "a0ec30f61e77080064afc49976357bbff0c3510aafe1092e536ae2655f332e7b",
+        "evidence": "13442a5c3705bdcc1657fb3b7fecc8d0e11a4e07270fb581496ff3b8b32f5f61",
+        "costs": {
+          "interaction": 2465,
+          "rel-cert": 6,
+          "edit": 14,
+          "post-scan": 377,
+          "post-proof": 1680,
+          "post-build": 4015,
+          "cond-birth": 110,
+          "cond-compile": 42,
+          "cond-maint": 16
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 238,
+            "escrow": 241,
+            "comparisons": 3,
+            "packets": 8
+          },
+          {
+            "reader": "body:7",
+            "edit": 4,
+            "fee": 335,
+            "escrow": 338,
+            "comparisons": 3,
+            "packets": 9
+          },
+          {
+            "reader": "body:10",
+            "edit": 6,
+            "fee": 452,
+            "escrow": 457,
+            "comparisons": 4,
+            "packets": 13
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.012290408894433114,
+            -0.012290408894433114,
+            4,
+            0.00014316479991016706
+          ],
+          [
+            "body:7",
+            4,
+            6,
+            "observed",
+            -0.0031860483334105183,
+            -0.0031860483334105183,
+            5,
+            -0.00016496007447308614
+          ],
+          [
+            "body:10",
+            6,
+            9,
+            "observed",
+            -0.07467108998940297,
+            -0.07467108998940297,
+            8,
+            -0.005337864984017671
+          ]
+        ],
+        "unsettled": 0
+      }
+    }
+  },
+  "transfer": {
+    "source": "v206_postuse/README.zh.md",
+    "spans": [
+      8,
+      16,
+      24,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24,
+      8,
+      16,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24,
+      24
+    ],
+    "arms": {
+      "whole": {
+        "cost": 16896,
+        "state_loss": "a649dda4f18a275afc31d158313b295128a643766ada0b6e2c3fa4fb099fd8bc",
+        "visibility": 0,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:8",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:9",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:11",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:13",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:15",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:16",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:17",
+            "single",
+            null,
+            1
+          ]
+        ],
+        "decisions": "5ba4ab3484d47854694c3d29ed328eb9f4ed1827f9f43b84d22af7848de642c4",
+        "edits": "5fb204730dc9acbd45eda5b32356b4ce95d1bc95f8fc891b3ebbaae11be5c4c2",
+        "evidence": "25de495f276dce684c27c1ef0080cae6fb741e940fddacd1f3ab4d7101b6ceba",
+        "costs": {
+          "interaction": 4055,
+          "rel-cert": 6,
+          "edit": 23,
+          "post-scan": 675,
+          "post-proof": 2251,
+          "post-build": 9648,
+          "cond-birth": 170,
+          "cond-compile": 52,
+          "cond-maint": 16
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 252,
+            "escrow": 252,
+            "comparisons": 0,
+            "packets": 9
+          },
+          {
+            "reader": "body:9",
+            "edit": 5,
+            "fee": 449,
+            "escrow": 449,
+            "comparisons": 0,
+            "packets": 14
+          },
+          {
+            "reader": "body:11",
+            "edit": 6,
+            "fee": 549,
+            "escrow": 549,
+            "comparisons": 0,
+            "packets": 18
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.004019049383496842,
+            -0.004043931452560656,
+            4,
+            -4.9764138126739965e-05
+          ],
+          [
+            "body:9",
+            5,
+            8,
+            "observed",
+            0.022926233997024426,
+            0.022869226006019705,
+            7,
+            -0.00011401598200944107
+          ],
+          [
+            "body:11",
+            6,
+            10,
+            "observed",
+            0.014230975605920904,
+            0.014189147518093304,
+            9,
+            -8.365617565431194e-05
+          ]
+        ],
+        "unsettled": 0
+      },
+      "refine": {
+        "cost": 16948,
+        "state_loss": "a649dda4f18a275afc31d158313b295128a643766ada0b6e2c3fa4fb099fd8bc",
+        "visibility": 222,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:8",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:9",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:11",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:13",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:15",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:16",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:17",
+            "single",
+            null,
+            1
+          ]
+        ],
+        "decisions": "5ba4ab3484d47854694c3d29ed328eb9f4ed1827f9f43b84d22af7848de642c4",
+        "edits": "5fb204730dc9acbd45eda5b32356b4ce95d1bc95f8fc891b3ebbaae11be5c4c2",
+        "evidence": "25de495f276dce684c27c1ef0080cae6fb741e940fddacd1f3ab4d7101b6ceba",
+        "costs": {
+          "interaction": 4055,
+          "rel-cert": 6,
+          "edit": 23,
+          "post-scan": 675,
+          "post-proof": 2473,
+          "post-build": 9478,
+          "cond-birth": 170,
+          "cond-compile": 52,
+          "cond-maint": 16
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 238,
+            "escrow": 241,
+            "comparisons": 3,
+            "packets": 8
+          },
+          {
+            "reader": "body:9",
+            "edit": 5,
+            "fee": 387,
+            "escrow": 392,
+            "comparisons": 4,
+            "packets": 12
+          },
+          {
+            "reader": "body:11",
+            "edit": 6,
+            "fee": 455,
+            "escrow": 462,
+            "comparisons": 5,
+            "packets": 15
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.004019049383496842,
+            -0.004043931452560656,
+            4,
+            -4.9764138126739965e-05
+          ],
+          [
+            "body:9",
+            5,
+            8,
+            "observed",
+            0.022926233997024426,
+            0.022869226006019705,
+            7,
+            -0.00011401598200944107
+          ],
+          [
+            "body:11",
+            6,
+            10,
+            "observed",
+            0.014230975605920904,
+            0.014189147518093304,
+            9,
+            -8.365617565431194e-05
+          ]
+        ],
+        "unsettled": 0
+      },
+      "single_credit": {
+        "cost": 16948,
+        "state_loss": "a649dda4f18a275afc31d158313b295128a643766ada0b6e2c3fa4fb099fd8bc",
+        "visibility": 222,
+        "choice": [
+          [
+            "body:5",
+            "reuse",
+            null,
+            0
+          ],
+          [
+            "body:6",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:8",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:9",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:11",
+            null,
+            true,
+            0
+          ],
+          [
+            "body:13",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:14",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:15",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:16",
+            "single",
+            null,
+            1
+          ],
+          [
+            "body:17",
+            "single",
+            null,
+            1
+          ]
+        ],
+        "decisions": "5ba4ab3484d47854694c3d29ed328eb9f4ed1827f9f43b84d22af7848de642c4",
+        "edits": "5fb204730dc9acbd45eda5b32356b4ce95d1bc95f8fc891b3ebbaae11be5c4c2",
+        "evidence": "0383126b5453cceb9890eed9f02b099e2847e1d7fec05dbd08c5e8b91eeb62cc",
+        "costs": {
+          "interaction": 4055,
+          "rel-cert": 6,
+          "edit": 23,
+          "post-scan": 675,
+          "post-proof": 2473,
+          "post-build": 9478,
+          "cond-birth": 170,
+          "cond-compile": 52,
+          "cond-maint": 16
+        },
+        "joint": [
+          {
+            "reader": "body:6",
+            "edit": 3,
+            "fee": 238,
+            "escrow": 241,
+            "comparisons": 3,
+            "packets": 8
+          },
+          {
+            "reader": "body:9",
+            "edit": 5,
+            "fee": 387,
+            "escrow": 392,
+            "comparisons": 4,
+            "packets": 12
+          },
+          {
+            "reader": "body:11",
+            "edit": 6,
+            "fee": 455,
+            "escrow": 462,
+            "comparisons": 5,
+            "packets": 15
+          }
+        ],
+        "observed": [
+          [
+            "body:6",
+            3,
+            5,
+            "observed",
+            -0.004019049383496842,
+            -0.004019049383496842,
+            4,
+            -4.9764138126739965e-05
+          ],
+          [
+            "body:9",
+            5,
+            8,
+            "observed",
+            0.022926233997024426,
+            0.022926233997024426,
+            7,
+            -0.00011401598200944107
+          ],
+          [
+            "body:11",
+            6,
+            10,
+            "observed",
+            0.014230975605920904,
+            0.014230975605920904,
+            9,
+            -8.365617565431194e-05
+          ]
+        ],
+        "unsettled": 0
+      }
+    }
+  }
+}
