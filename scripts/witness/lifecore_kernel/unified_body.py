@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1310,27 +1310,26 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     receipt=getattr(self,'_receipt_settlement',None)
                     if receipt is None or receipt[0]!=ticket:
                         raise ValueError('joint route has no actual receipt')
-                    debit=receipt[1].cash_debit(edit=='apply')
-                    need=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail)
+                    settlement=receipt[1]
                 else:
                     route,birth=parts
                     edit=None
-                    need=tail
+                    settlement=None
                 step=next(step for name,step,_ in routes if name==route)
-                if sep:
-                    quote=quotes[optional]
-                    need=Step('optional_word',0,Phase(quote,quote),0,None).pull(need)
-                if birth=='publish':
-                    need=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
-                              RIGHT_PREFIX_STATE,None).pull(need)
+                quote=quotes[optional] if sep else 0
+                resource_word=receipt_resource_signature(receipt_resource_steps(settlement,edit=='apply',
+                    birth_fee=ALT_BIRTH_FEE if birth=='publish' else 0,
+                    birth_right=RIGHT_PREFIX_STATE,optional_quote=quote))
+                need=receipt_resource_tail(resource_word,tail)
                 if Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(step.pull(need)):
                     formation['selected']=birth
                     formation['route']=route
+                    formation['resource_word']=resource_word
                     if edit is not None:
                         formation['receipt_selected']=dict(ticket=ticket,cut=cut,edit=edit=='apply',
                             birth=birth=='publish',refund=receipt[1].refund,material=None,
                             conditional_birth=True,protected_cash=tail.cash,protected_tools=tail.tools,
-                            action=choice,retiring=[],route=route)
+                            action=choice,retiring=[],route=route,resource_word=resource_word)
                         if sep:
                             formation['receipt_selected'].update(complete_optional=optional,optional_quote=quote)
                     return route
@@ -1637,13 +1636,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 settlement=receipt_offer['settlement']
                 # Same current cut, exact physical pre-refund birth debit
                 # plus the uncovered part of the already quoted edit fee.
-                protected=Step('receipt_edit',0,Phase(settlement.cash_debit(edit),
-                    settlement.cash_debit(edit)),0,None).pull(tail)
-                if optional_action is not None:
-                    quote=complete_quotes[optional_action]
-                    protected=Step('optional_word',0,Phase(quote,quote),0,None).pull(protected)
-                need=(Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
-                           RIGHT_PREFIX_STATE,None).pull(protected) if birth else protected)
+                quote=complete_quotes[optional_action] if optional_action is not None else 0
+                resource_word=receipt_resource_signature(receipt_resource_steps(settlement,edit,
+                    birth_fee=ALT_BIRTH_FEE if birth else 0,birth_right=RIGHT_PREFIX_STATE,
+                    optional_quote=quote))
+                need=receipt_resource_tail(resource_word,tail)
                 if Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(need):
                     if birth and edges and retirement_box is None:
                         return False
@@ -1652,7 +1649,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     receipt_offer['selected']=dict(ticket=t,cut=cut,edit=edit,birth=birth,
                         refund=settlement.refund,material=receipt_offer.get('material') if birth else None,
                         protected_cash=tail.cash,protected_tools=tail.tools,action=action,
-                        retiring=[e['key'] for e in edges] if birth else [])
+                        retiring=[e['key'] for e in edges] if birth else [],resource_word=resource_word)
                     if optional_action is not None:
                         receipt_offer['selected'].update(action=full_action,
                             complete_optional=optional_action,optional_quote=complete_quotes[optional_action])
@@ -5392,8 +5389,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             else:
                 edit=bool(chosen['edit']) if chosen is not None else bool(
                     receipt is not None and receipt[0]==t and receipt[1].editable)
-                debit=receipt[1].cash_debit(edit) if receipt is not None and receipt[0]==t else 0
-                protected=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail)
+                if chosen is not None and 'resource_word' in chosen:
+                    protected=receipt_resource_tail(chosen['resource_word'],tail,
+                                                   after=('birth_alt_state','optional_word'))
+                else:
+                    steps=receipt_resource_steps(receipt[1] if receipt is not None and receipt[0]==t else None,edit)
+                    protected=receipt_resource_tail(receipt_resource_signature(steps),tail)
             # This unknown-valued exploration may not evict even an
             # exact regenerable parent that the chosen word did not release.
             # The in-flight future already occupies its completion slot.
@@ -5420,8 +5421,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     if action not in candidates or candidates[action]!=chosen['optional_quote']:
                         raise ValueError('complete receipt producer word no longer legal')
                     quote=candidates[action]
-                    if not Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(
-                            Step('optional_word',0,Phase(quote,quote),0,None).pull(protected)):
+                    # Check precisely the optional step of the previously
+                    # signed resource word against the current protected cut.
+                    required=receipt_resource_tail(chosen['resource_word'],protected,
+                                                   after=('birth_alt_state','receipt_edit'))
+                    if not Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(required):
                         raise ValueError('complete receipt lost protected production funds')
                 else:
                     action=self._choose_optional_word(t,cut,protected,context,candidates)
@@ -5981,16 +5985,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # Carry the entire signed suffix across the actual observation,
             # rather than letting later production rediscover its budget.
             build_tail=tail
-            signed_route=(formation_cut or {}).get('receipt_selected')
-            if signed_route is not None and 'optional_quote' in signed_route:
-                receipt=self._receipt_settlement[1]
-                debit=receipt.cash_debit(signed_route['edit'])
-                build_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(build_tail)
-                quote=signed_route['optional_quote']
-                build_tail=Step('optional_word',0,Phase(quote,quote),0,None).pull(build_tail)
-                if signed_route['birth']:
-                    build_tail=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
-                                    RIGHT_PREFIX_STATE,None).pull(build_tail)
+            if formation_cut is not None and 'resource_word' in formation_cut:
+                build_tail=receipt_resource_tail(formation_cut['resource_word'],tail)
 
             def _emit_build(meter: ComputeMeter):
                 init_s = np.zeros(U.SHAPE) if not n else P.read(starts[label,n], U.SHAPE)
@@ -6083,18 +6079,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     d1=jf['d1'], d2=jf['d2'], d12=jf['d12'],
                     gamma=jf['gamma'], g_hat1=jf['g_hat1'], g_hat2=jf['g_hat2'],
                 )
-                span_tail=tail
-                if formation_cut is not None and 'receipt_selected' in formation_cut:
-                    receipt=getattr(self,'_receipt_settlement',None)
-                    debit=receipt[1].cash_debit(formation_cut['receipt_selected']['edit'])
-                    span_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(span_tail)
-                    signed_suffix=formation_cut['receipt_selected']
-                    if 'optional_quote' in signed_suffix:
-                        quote=signed_suffix['optional_quote']
-                        span_tail=Step('optional_word',0,Phase(quote,quote),0,None).pull(span_tail)
-                if formation_cut is not None and formation_cut.get('selected')=='publish':
-                    span_tail=Step('birth_alt_state',0,Phase(ALT_BIRTH_FEE,ALT_BIRTH_FEE),
-                                   RIGHT_PREFIX_STATE,None).pull(span_tail)
+                # The observation and optional span proof precede the
+                # same selected suffix. Neither may spend its resources.
+                span_tail=build_tail
                 span_projection=self._paid_joint_packet_projection(
                     t,q,data,theta_frozen,(s_10,s_01,s_11),active,joint_exposed_partner,span_tail)
                 if span_projection is not None:
@@ -6159,15 +6146,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     receipt_choice=receipt_offer.get('selected') if receipt_offer is not None else None
             birth_tail=tail
             if receipt_choice is not None:
-                debit=receipt[1].cash_debit(receipt_choice['edit'])
-                birth_tail=Step('receipt_edit',0,Phase(debit,debit),0,None).pull(tail)
+                birth_tail=receipt_resource_tail(receipt_choice['resource_word'],tail,
+                                                 after=('birth_alt_state','optional_word'))
             if want_birth:
-                # An already selected complete word owns the optional
-                # producer reserve until its actual later execution.
-                production_tail=birth_tail
-                if receipt_choice is not None and 'optional_quote' in receipt_choice:
-                    quote=receipt_choice['optional_quote']
-                    production_tail=Step('optional_word',0,Phase(quote,quote),0,None).pull(production_tail)
+                # Birth is now the actual next operator. Only its
+                # remaining suffix is protected, never its own fee twice.
+                production_tail=(receipt_resource_tail(receipt_choice['resource_word'],tail,
+                                    after=('birth_alt_state',)) if receipt_choice is not None else birth_tail)
                 birth_detail=dict(reader=t,edit=v,front=cut,applied=is_applied)
                 def _emit_alt_birth(meter: ComputeMeter):
                     meter.spend(ALT_BIRTH_FEE, 'alt_state_birth')
@@ -6226,9 +6211,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # policy publication. If its edit is not yet selected,
                 # keep the legal funded apply alternative available.
                 edit=chosen['edit'] if chosen is not None else receipt[1].editable
-                debit=receipt[1].cash_debit(edit)
                 base=Stock(chosen.get('protected_tools',0),chosen['protected_cash']) if chosen is not None else tail
-                tail=tail.both_tests(Step('receipt_edit',0,Phase(debit,debit),0,None).pull(base))
+                word=(chosen['resource_word'] if chosen is not None and 'resource_word' in chosen else
+                      receipt_resource_signature(receipt_resource_steps(receipt[1],edit)))
+                tail=tail.both_tests(receipt_resource_tail(word,base,after=('birth_alt_state','optional_word')))
             if (self.common_optional_words and self.renewal and self.common_receipt_optional_tail
                     and receipt is not None and receipt[0]==t and getattr(self,'_receipt_optional',None) is not None):
                 self._receipt_policy=(t,cut,belief_b,tail)
