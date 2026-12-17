@@ -1,0 +1,1068 @@
+{
+  "effects": {
+    "counts": {
+      "original_contacts": 9726,
+      "nonempty": 3853,
+      "operators": 2940,
+      "shared": 325,
+      "recheck_contacts": 1238,
+      "split": 128,
+      "disjoint_classes": 251,
+      "disjoint_pairs": 2405,
+      "disjoint_split": 581,
+      "multi_page_disjoint_classes": 12
+    },
+    "examples": {
+      "still_equal": {
+        "forms": [
+          "12 5",
+          "an 8"
+        ],
+        "before": [
+          "event:1147"
+        ],
+        "later": [
+          [
+            "event:1147"
+          ],
+          [
+            "event:1147"
+          ]
+        ]
+      },
+      "split": {
+        "forms": [
+          "12 5",
+          "that same"
+        ],
+        "before": [
+          "event:1147"
+        ],
+        "later": [
+          [
+            "event:1147"
+          ],
+          [
+            "event:1147",
+            "event:3094"
+          ]
+        ]
+      },
+      "still_equal_multiple": {
+        "forms": [
+          "a bad",
+          "can t do"
+        ],
+        "before": [
+          "event:1573",
+          "event:2053"
+        ],
+        "later": [
+          [
+            "event:1573",
+            "event:2053"
+          ],
+          [
+            "event:1573",
+            "event:2053"
+          ]
+        ]
+      },
+      "split_multiple": {
+        "forms": [
+          "other way",
+          "run into"
+        ],
+        "before": [
+          "event:1941",
+          "event:2737"
+        ],
+        "later": [
+          [
+            "event:1941",
+            "event:2737",
+            "event:3025"
+          ],
+          [
+            "event:1941",
+            "event:2737"
+          ]
+        ]
+      }
+    }
+  },
+  "methods": {
+    "one": {
+      "counts": {
+        "unique_plurality": 122,
+        "checks": 203759,
+        "solve": 122,
+        "cold_calls": 97,
+        "cold_comparison_checks": 253799,
+        "executed": 122,
+        "terms": 245,
+        "open_tests": 194,
+        "stored": 194,
+        "max_level": 1,
+        "stored_bytes": 54024,
+        "method_screen": 11930,
+        "prune_tests": 25,
+        "uses": 25,
+        "descendant_changed": 0,
+        "anchor_survives": 19,
+        "descendant_uses": 0,
+        "different_page": 22,
+        "changed_vs_withhold": 5,
+        "changed_vs_parent": 25
+      },
+      "first_deepest_chain": [
+        {
+          "key": "open:alarm",
+          "event": [
+            "event:3155",
+            5404
+          ],
+          "fixed": [
+            "alarm"
+          ],
+          "level": 1,
+          "parent": null,
+          "recipe": [
+            "alarm",
+            "carbon"
+          ],
+          "target": "event:1887"
+        }
+      ]
+    },
+    "recursive": {
+      "counts": {
+        "unique_plurality": 122,
+        "checks": 196540,
+        "solve": 122,
+        "cold_calls": 94,
+        "cold_comparison_checks": 253799,
+        "executed": 122,
+        "terms": 245,
+        "open_tests": 245,
+        "stored": 224,
+        "max_level": 3,
+        "stored_bytes": 62801,
+        "method_screen": 13906,
+        "prune_tests": 28,
+        "uses": 28,
+        "descendant_changed": 1,
+        "anchor_survives": 22,
+        "descendant_uses": 3,
+        "different_page": 24,
+        "changed_vs_withhold": 6,
+        "changed_vs_parent": 28
+      },
+      "first_deepest_chain": [
+        {
+          "key": "open:garden",
+          "event": [
+            "event:2570",
+            4483
+          ],
+          "fixed": [
+            "garden"
+          ],
+          "level": 1,
+          "parent": null,
+          "recipe": [
+            "garden",
+            "offer"
+          ],
+          "target": "event:2540"
+        },
+        {
+          "key": "open:the soil",
+          "event": [
+            "event:2789",
+            4829
+          ],
+          "fixed": [
+            "the soil"
+          ],
+          "level": 2,
+          "parent": "open:garden",
+          "recipe": [
+            "garden",
+            "the soil"
+          ],
+          "target": "event:2679"
+        },
+        {
+          "key": "open:of soil",
+          "event": [
+            "event:2838",
+            4902
+          ],
+          "fixed": [
+            "of soil"
+          ],
+          "level": 3,
+          "parent": "open:the soil",
+          "recipe": [
+            "the soil",
+            "of soil"
+          ],
+          "target": "event:2721"
+        }
+      ]
+    },
+    "fresh": {
+      "counts": {
+        "unique_plurality": 122,
+        "checks": 1192,
+        "solve": 122,
+        "prune_tests": 122,
+        "cold_comparison_checks": 253799,
+        "executed": 122,
+        "terms": 245
+      },
+      "first_deepest_chain": []
+    }
+  },
+  "paired": {
+    "one_vs_recursive": {
+      "changed": 1,
+      "examples": [
+        {
+          "point": [
+            4655,
+            "event:2677"
+          ],
+          "page": "event:1657",
+          "recursive": [
+            "t you",
+            "what is"
+          ],
+          "method": "open:what is",
+          "other": [
+            "said i",
+            "t you"
+          ],
+          "linked": []
+        }
+      ]
+    },
+    "fresh_vs_recursive": {
+      "changed": 6,
+      "examples": [
+        {
+          "point": [
+            4038,
+            "event:2298"
+          ],
+          "page": "event:2211",
+          "recursive": [
+            "i m not",
+            "what s up"
+          ],
+          "method": "open:i m not",
+          "other": [
+            "much just",
+            "take a"
+          ],
+          "linked": []
+        },
+        {
+          "point": [
+            4287,
+            "event:2442"
+          ],
+          "page": "event:1573",
+          "recursive": [
+            "to let",
+            "trying"
+          ],
+          "method": "open:trying",
+          "other": [
+            "to let",
+            "you just"
+          ],
+          "linked": []
+        },
+        {
+          "point": [
+            4655,
+            "event:2677"
+          ],
+          "page": "event:1657",
+          "recursive": [
+            "t you",
+            "what is"
+          ],
+          "method": "open:what is",
+          "other": [
+            "said i",
+            "t you"
+          ],
+          "linked": []
+        }
+      ]
+    },
+    "direct_vs_both": {
+      "phrases": 0,
+      "responses": 0,
+      "later_responses": 0
+    },
+    "frozen_vs_both": {
+      "phrases": 0,
+      "responses": 0,
+      "later_responses": 0
+    },
+    "first_vs_both": {
+      "phrases": 5090,
+      "responses": 5046,
+      "later_responses": 1840
+    }
+  },
+  "source": "16025 to 16351, final retained first-exposure spans only",
+  "scope": "Offline FTS5 effects. Historical reply links held out. No live calls, training or economic claim.",
+  "turns": 851,
+  "metadata_sha256": "2958b3e84a5a66351a22457303af80a653e38150988e0e3548a024b1deaa8efb",
+  "cut": 4900,
+  "capacity": 1024,
+  "sqlite": "3.45.3",
+  "arms": {
+    "cold": {
+      "work": {
+        "contact": 22463,
+        "sent_bytes": 88127,
+        "returned_ids": 2867562
+      },
+      "material": 0,
+      "last_birth": 0,
+      "max_depth": 0,
+      "joint": {
+        "early": {
+          "spans": 218,
+          "unique_plurality": 127,
+          "checks": 384132,
+          "solve": 127,
+          "compound_contacts": 127,
+          "generated": 127,
+          "terms": 279,
+          "linked_generated": 23,
+          "agreement": 4
+        },
+        "later": {
+          "spans": 60,
+          "unique_plurality": 43,
+          "checks": 256608,
+          "solve": 43,
+          "compound_contacts": 43,
+          "generated": 43,
+          "terms": 94,
+          "linked_generated": 34,
+          "agreement": 3
+        },
+        "revisit": {
+          "recheck": 170,
+          "refuted": 78,
+          "reopened_contacts": 785,
+          "checks": 2334,
+          "unresolved": 12,
+          "solve": 66,
+          "repaired": 66
+        },
+        "first_examples": {
+          "unresolved": {
+            "event": "event:1093",
+            "seq": 1881,
+            "page": "event:1083",
+            "recipe": [
+              "is",
+              "it"
+            ],
+            "revised": null,
+            "linked": []
+          },
+          "repaired": {
+            "event": "event:1100",
+            "seq": 1884,
+            "page": "event:1083",
+            "recipe": [
+              "around",
+              "them"
+            ],
+            "revised": [
+              "around",
+              "them",
+              "whole",
+              "with",
+              "in"
+            ],
+            "linked": []
+          },
+          "other_link": {
+            "event": "event:1980",
+            "seq": 3477,
+            "page": "event:1821",
+            "recipe": [
+              "page",
+              "doesn"
+            ],
+            "revised": [
+              "page",
+              "doesn"
+            ],
+            "linked": [
+              "event:1716"
+            ]
+          },
+          "agrees": {
+            "event": "event:2374",
+            "seq": 4295,
+            "page": "event:1079",
+            "recipe": [
+              "malaria",
+              "seventy"
+            ],
+            "revised": [
+              "malaria",
+              "seventy"
+            ],
+            "linked": [
+              "event:1079"
+            ]
+          }
+        }
+      },
+      "all": {
+        "positions": 22463,
+        "remaining_cold_calls": 28081,
+        "longer": 0,
+        "new_form": 0,
+        "factor_used": 0,
+        "uses_descendant": 0,
+        "no_hit": 1289,
+        "ambiguous": 20247,
+        "unique": 927,
+        "linked_unique": 402,
+        "agrees": 99,
+        "events": 269,
+        "linked_events": 95,
+        "events_with_agreement": 22
+      },
+      "later": {
+        "positions": 7651,
+        "remaining_cold_calls": 9779,
+        "longer": 0,
+        "new_form": 0,
+        "factor_used": 0,
+        "uses_descendant": 0,
+        "no_hit": 343,
+        "ambiguous": 7036,
+        "unique": 272,
+        "linked_unique": 209,
+        "agrees": 30,
+        "events": 60,
+        "linked_events": 49,
+        "events_with_agreement": 8
+      }
+    },
+    "first": {
+      "work": {
+        "guard": 40016,
+        "contact": 22463,
+        "sent_bytes": 177445,
+        "returned_ids": 197697,
+        "bind": 2196,
+        "attempt": 1833,
+        "attempted_bytes": 489540,
+        "stored": 1024,
+        "slot_ticks": 360465,
+        "full": 809
+      },
+      "material": 1024,
+      "last_birth": 4752,
+      "max_depth": 1,
+      "joint": {
+        "early": {
+          "spans": 218,
+          "unique_plurality": 102,
+          "checks": 228778,
+          "solve": 102,
+          "compound_contacts": 102,
+          "generated": 102,
+          "terms": 211,
+          "linked_generated": 27,
+          "agreement": 9
+        },
+        "later": {
+          "spans": 60,
+          "unique_plurality": 36,
+          "checks": 170403,
+          "solve": 36,
+          "compound_contacts": 36,
+          "generated": 36,
+          "terms": 73,
+          "linked_generated": 30,
+          "agreement": 3
+        },
+        "revisit": {
+          "recheck": 138,
+          "refuted": 33,
+          "reopened_contacts": 141,
+          "checks": 330,
+          "unresolved": 14,
+          "solve": 19,
+          "repaired": 19
+        },
+        "first_examples": {
+          "unresolved": {
+            "event": "event:1093",
+            "seq": 1881,
+            "page": "event:1083",
+            "recipe": [
+              "is",
+              "it"
+            ],
+            "revised": null,
+            "linked": []
+          },
+          "repaired": {
+            "event": "event:1138",
+            "seq": 2031,
+            "page": "event:1211",
+            "recipe": [
+              "and it",
+              "love"
+            ],
+            "revised": [
+              "and it",
+              "love",
+              "me",
+              "also"
+            ],
+            "linked": []
+          },
+          "other_link": {
+            "event": "event:1980",
+            "seq": 3477,
+            "page": "event:1205",
+            "recipe": [
+              "it just",
+              "now let"
+            ],
+            "revised": [
+              "it just",
+              "now let"
+            ],
+            "linked": [
+              "event:1716"
+            ]
+          },
+          "agrees": {
+            "event": "event:2374",
+            "seq": 4295,
+            "page": "event:1079",
+            "recipe": [
+              "malaria",
+              "seventy"
+            ],
+            "revised": [
+              "malaria",
+              "seventy"
+            ],
+            "linked": [
+              "event:1079"
+            ]
+          }
+        }
+      },
+      "all": {
+        "positions": 22463,
+        "remaining_cold_calls": 10030,
+        "longer": 18051,
+        "new_form": 9741,
+        "factor_used": 0,
+        "uses_descendant": 0,
+        "no_hit": 10431,
+        "ambiguous": 9043,
+        "unique": 2989,
+        "linked_unique": 1407,
+        "agrees": 162,
+        "longer_agrees": 63,
+        "longer_misses": 942,
+        "descendant_agrees": 0,
+        "events": 269,
+        "linked_events": 95,
+        "events_with_agreement": 23
+      },
+      "later": {
+        "positions": 7651,
+        "remaining_cold_calls": 3467,
+        "longer": 6312,
+        "new_form": 3302,
+        "factor_used": 0,
+        "uses_descendant": 0,
+        "no_hit": 3477,
+        "ambiguous": 3176,
+        "unique": 998,
+        "linked_unique": 796,
+        "agrees": 48,
+        "longer_agrees": 18,
+        "longer_misses": 569,
+        "descendant_agrees": 0,
+        "events": 60,
+        "linked_events": 49,
+        "events_with_agreement": 8
+      }
+    },
+    "direct": {
+      "work": {
+        "guard": 43208,
+        "contact": 22463,
+        "sent_bytes": 194893,
+        "returned_ids": 73774,
+        "bind": 6482,
+        "attempt": 6171,
+        "attempted_bytes": 1683604,
+        "stored": 1024,
+        "slot_ticks": 459173,
+        "full": 5147
+      },
+      "material": 1024,
+      "last_birth": 3814,
+      "max_depth": 5,
+      "joint": {
+        "early": {
+          "spans": 218,
+          "unique_plurality": 87,
+          "checks": 146890,
+          "solve": 87,
+          "compound_contacts": 87,
+          "generated": 87,
+          "terms": 175,
+          "linked_generated": 24,
+          "agreement": 13
+        },
+        "later": {
+          "spans": 60,
+          "unique_plurality": 35,
+          "checks": 106909,
+          "solve": 35,
+          "compound_contacts": 35,
+          "generated": 35,
+          "terms": 70,
+          "linked_generated": 28,
+          "agreement": 4
+        },
+        "revisit": {
+          "recheck": 122,
+          "refuted": 19,
+          "reopened_contacts": 50,
+          "checks": 129,
+          "unresolved": 12,
+          "solve": 7,
+          "repaired": 7
+        },
+        "first_examples": {
+          "unresolved": {
+            "event": "event:1093",
+            "seq": 1881,
+            "page": "event:1083",
+            "recipe": [
+              "is",
+              "it"
+            ],
+            "revised": null,
+            "linked": []
+          },
+          "repaired": {
+            "event": "event:1138",
+            "seq": 2031,
+            "page": "event:1211",
+            "recipe": [
+              "and it",
+              "love"
+            ],
+            "revised": [
+              "and it",
+              "love",
+              "me",
+              "also"
+            ],
+            "linked": []
+          },
+          "other_link": {
+            "event": "event:2133",
+            "seq": 3746,
+            "page": "event:1861",
+            "recipe": [
+              "milk",
+              "white"
+            ],
+            "revised": [
+              "milk",
+              "white"
+            ],
+            "linked": [
+              "event:2132"
+            ]
+          },
+          "agrees": {
+            "event": "event:2244",
+            "seq": 3949,
+            "page": "event:1499",
+            "recipe": [
+              "good time",
+              "weeks"
+            ],
+            "revised": [
+              "good time",
+              "weeks"
+            ],
+            "linked": [
+              "event:1499"
+            ]
+          }
+        }
+      },
+      "all": {
+        "positions": 22463,
+        "remaining_cold_calls": 6793,
+        "longer": 16937,
+        "new_form": 11728,
+        "factor_used": 0,
+        "uses_descendant": 3976,
+        "no_hit": 12719,
+        "ambiguous": 6482,
+        "unique": 3262,
+        "linked_unique": 1526,
+        "agrees": 172,
+        "longer_agrees": 73,
+        "longer_misses": 1051,
+        "descendant_agrees": 18,
+        "events": 269,
+        "linked_events": 95,
+        "events_with_agreement": 25
+      },
+      "later": {
+        "positions": 7651,
+        "remaining_cold_calls": 2808,
+        "longer": 5673,
+        "new_form": 3653,
+        "factor_used": 0,
+        "uses_descendant": 1206,
+        "no_hit": 3910,
+        "ambiguous": 2679,
+        "unique": 1062,
+        "linked_unique": 848,
+        "agrees": 50,
+        "longer_agrees": 20,
+        "longer_misses": 619,
+        "descendant_agrees": 6,
+        "events": 60,
+        "linked_events": 49,
+        "events_with_agreement": 9
+      }
+    },
+    "both": {
+      "work": {
+        "guard": 43208,
+        "contact": 22463,
+        "sent_bytes": 194893,
+        "returned_ids": 73774,
+        "bind": 7251,
+        "attempt": 6171,
+        "attempted_bytes": 1684426,
+        "stored": 1024,
+        "derive_read": 6482,
+        "slot_ticks": 459173,
+        "full": 5147
+      },
+      "material": 1024,
+      "last_birth": 3814,
+      "max_depth": 8,
+      "joint": {
+        "early": {
+          "spans": 218,
+          "unique_plurality": 87,
+          "checks": 146890,
+          "solve": 87,
+          "compound_contacts": 87,
+          "generated": 87,
+          "terms": 175,
+          "linked_generated": 24,
+          "agreement": 13
+        },
+        "later": {
+          "spans": 60,
+          "unique_plurality": 35,
+          "checks": 106909,
+          "solve": 35,
+          "compound_contacts": 35,
+          "generated": 35,
+          "terms": 70,
+          "linked_generated": 28,
+          "agreement": 4
+        },
+        "revisit": {
+          "recheck": 122,
+          "refuted": 19,
+          "reopened_contacts": 50,
+          "checks": 129,
+          "unresolved": 12,
+          "solve": 7,
+          "repaired": 7
+        },
+        "first_examples": {
+          "unresolved": {
+            "event": "event:1093",
+            "seq": 1881,
+            "page": "event:1083",
+            "recipe": [
+              "is",
+              "it"
+            ],
+            "revised": null,
+            "linked": []
+          },
+          "repaired": {
+            "event": "event:1138",
+            "seq": 2031,
+            "page": "event:1211",
+            "recipe": [
+              "and it",
+              "love"
+            ],
+            "revised": [
+              "and it",
+              "love",
+              "me",
+              "also"
+            ],
+            "linked": []
+          },
+          "other_link": {
+            "event": "event:2133",
+            "seq": 3746,
+            "page": "event:1861",
+            "recipe": [
+              "milk",
+              "white"
+            ],
+            "revised": [
+              "milk",
+              "white"
+            ],
+            "linked": [
+              "event:2132"
+            ]
+          },
+          "agrees": {
+            "event": "event:2244",
+            "seq": 3949,
+            "page": "event:1499",
+            "recipe": [
+              "good time",
+              "weeks"
+            ],
+            "revised": [
+              "good time",
+              "weeks"
+            ],
+            "linked": [
+              "event:1499"
+            ]
+          }
+        }
+      },
+      "all": {
+        "positions": 22463,
+        "remaining_cold_calls": 6793,
+        "longer": 16937,
+        "new_form": 11728,
+        "factor_used": 1843,
+        "uses_descendant": 5356,
+        "no_hit": 12719,
+        "ambiguous": 6482,
+        "unique": 3262,
+        "linked_unique": 1526,
+        "agrees": 172,
+        "longer_agrees": 73,
+        "longer_misses": 1051,
+        "descendant_agrees": 24,
+        "events": 269,
+        "linked_events": 95,
+        "events_with_agreement": 25
+      },
+      "later": {
+        "positions": 7651,
+        "remaining_cold_calls": 2808,
+        "longer": 5673,
+        "new_form": 3653,
+        "factor_used": 537,
+        "uses_descendant": 1621,
+        "no_hit": 3910,
+        "ambiguous": 2679,
+        "unique": 1062,
+        "linked_unique": 848,
+        "agrees": 50,
+        "longer_agrees": 20,
+        "longer_misses": 619,
+        "descendant_agrees": 6,
+        "events": 60,
+        "linked_events": 49,
+        "events_with_agreement": 9
+      }
+    },
+    "frozen": {
+      "work": {
+        "guard": 43208,
+        "contact": 22463,
+        "sent_bytes": 194893,
+        "returned_ids": 73774,
+        "bind": 4568,
+        "attempt": 3532,
+        "attempted_bytes": 965074,
+        "stored": 1024,
+        "derive_read": 3803,
+        "slot_ticks": 459173,
+        "full": 2508
+      },
+      "material": 1024,
+      "last_birth": 3814,
+      "max_depth": 8,
+      "joint": {
+        "early": {
+          "spans": 218,
+          "unique_plurality": 87,
+          "checks": 146890,
+          "solve": 87,
+          "compound_contacts": 87,
+          "generated": 87,
+          "terms": 175,
+          "linked_generated": 24,
+          "agreement": 13
+        },
+        "later": {
+          "spans": 60,
+          "unique_plurality": 35,
+          "checks": 106909,
+          "solve": 35,
+          "compound_contacts": 35,
+          "generated": 35,
+          "terms": 70,
+          "linked_generated": 28,
+          "agreement": 4
+        },
+        "revisit": {
+          "recheck": 122,
+          "refuted": 19,
+          "reopened_contacts": 50,
+          "checks": 129,
+          "unresolved": 12,
+          "solve": 7,
+          "repaired": 7
+        },
+        "first_examples": {
+          "unresolved": {
+            "event": "event:1093",
+            "seq": 1881,
+            "page": "event:1083",
+            "recipe": [
+              "is",
+              "it"
+            ],
+            "revised": null,
+            "linked": []
+          },
+          "repaired": {
+            "event": "event:1138",
+            "seq": 2031,
+            "page": "event:1211",
+            "recipe": [
+              "and it",
+              "love"
+            ],
+            "revised": [
+              "and it",
+              "love",
+              "me",
+              "also"
+            ],
+            "linked": []
+          },
+          "other_link": {
+            "event": "event:2133",
+            "seq": 3746,
+            "page": "event:1861",
+            "recipe": [
+              "milk",
+              "white"
+            ],
+            "revised": [
+              "milk",
+              "white"
+            ],
+            "linked": [
+              "event:2132"
+            ]
+          },
+          "agrees": {
+            "event": "event:2244",
+            "seq": 3949,
+            "page": "event:1499",
+            "recipe": [
+              "good time",
+              "weeks"
+            ],
+            "revised": [
+              "good time",
+              "weeks"
+            ],
+            "linked": [
+              "event:1499"
+            ]
+          }
+        }
+      },
+      "all": {
+        "positions": 22463,
+        "remaining_cold_calls": 6793,
+        "longer": 16937,
+        "new_form": 11728,
+        "factor_used": 1843,
+        "uses_descendant": 5356,
+        "no_hit": 12719,
+        "ambiguous": 6482,
+        "unique": 3262,
+        "linked_unique": 1526,
+        "agrees": 172,
+        "longer_agrees": 73,
+        "longer_misses": 1051,
+        "descendant_agrees": 24,
+        "events": 269,
+        "linked_events": 95,
+        "events_with_agreement": 25
+      },
+      "later": {
+        "positions": 7651,
+        "remaining_cold_calls": 2808,
+        "longer": 5673,
+        "new_form": 3653,
+        "factor_used": 537,
+        "uses_descendant": 1621,
+        "no_hit": 3910,
+        "ambiguous": 2679,
+        "unique": 1062,
+        "linked_unique": 848,
+        "agrees": 50,
+        "longer_agrees": 20,
+        "longer_misses": 619,
+        "descendant_agrees": 6,
+        "events": 60,
+        "linked_events": 49,
+        "events_with_agreement": 9
+      }
+    }
+  },
+  "cold_completion_queries": 50544
+}

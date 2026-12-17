@@ -160,4 +160,137 @@ theorem obstruction {issue : X → A} {keep : X → K}
     obtain ⟨h, y, hl, hk, step, bad⟩ := all p
     exact bad (valid h hl hk y step)
 
+/- A replayable, deterministic test is a specialization, not an assumption
+   about dialogue. A context returns the SAME problem on a narrower support.
+   No choice of spelling, tokenizer, cost or history identifier is built in. -/
+namespace Distinction
+
+variable {World Form : Type} (holds : Form → World → Prop)
+
+def after (live : World → Prop) (uses : Form → Prop) (w : World) : Prop :=
+  live w ∧ ∀ f, uses f → holds f w
+
+def singlesOut (live : World → Prop) (uses : Form → Prop) (w : World) : Prop :=
+  after holds live uses w ∧ ∀ v, after holds live uses v → v = w
+
+theorem residual (live : World → Prop) (left right : Form → Prop) :
+    after holds live (fun f => left f ∨ right f) =
+    after holds (after holds live left) right := by
+  funext w
+  apply propext
+  constructor
+  · rintro ⟨ok, both⟩
+    exact ⟨⟨ok, fun f h => both f (.inl h)⟩, fun f h => both f (.inr h)⟩
+  · rintro ⟨⟨ok, l⟩, r⟩
+    exact ⟨ok, fun f h => h.elim (l f) (r f)⟩
+
+/-- In the read-only instrument, the response on the full domain determines
+    the transformation on *every* residual domain. Spelling is not an input
+    to the equality test. This fails for general state-changing contacts. -/
+theorem sameEffect {live : World → Prop} {u v : Form → Prop} :
+    after holds live u = after holds live v ↔
+    ∀ left : Form → Prop,
+      after holds (after holds live left) u = after holds (after holds live left) v := by
+  have swap (a b : Form → Prop) :
+      after holds (after holds live a) b = after holds (after holds live b) a := by
+    rw [← residual, ← residual]
+    simp only [or_comm]
+  constructor
+  · intro eq left
+    rw [swap left u, swap left v, eq]
+  · intro all
+    have empty : after holds live (fun _ => False) = live := by
+      funext w
+      simp [after]
+    simpa only [empty] using all (fun _ => False)
+
+theorem method (live : World → Prop) (left right : Form → Prop) (w : World) :
+    singlesOut holds live (fun f => left f ∨ right f) w ↔
+    singlesOut holds (after holds live left) right w := by
+  unfold singlesOut
+  rw [residual]
+
+/-- An indispensable part leaves an actual rival when removed. Any
+    successful substitute must separate that rival, regardless of form. -/
+theorem missingPart {live : World → Prop} {left right : Form → Prop} {w : World}
+    (ok : singlesOut holds live (fun f => left f ∨ right f) w)
+    (need : ¬ singlesOut holds live left w) :
+    ∃ v, v ≠ w ∧ after holds live left v ∧
+      ∀ alt : Form → Prop, singlesOut holds (after holds live left) alt w →
+        ∃ f, alt f ∧ holds f w ∧ ¬ holds f v := by
+  have kept := ((method holds live left right w).mp ok).1.1
+  have rival : ∃ v, v ≠ w ∧ after holds live left v := by
+    apply Classical.byContradiction
+    intro none
+    exact need ⟨kept, fun v hv =>
+      Classical.byContradiction fun diff => none ⟨v, diff, hv⟩⟩
+  obtain ⟨v, diff, hv⟩ := rival
+  refine ⟨v, diff, hv, ?_⟩
+  intro alt wins
+  apply Classical.byContradiction
+  intro none
+  exact diff (wins.2 v ⟨hv, fun f hf =>
+    Classical.byContradiction fun miss => none ⟨f, hf, wins.1.2 f hf, miss⟩⟩)
+
+/-- Counterexamples can be inherited by weaker tests under domain growth.
+    Uniqueness, in contrast, needs revalidation. -/
+theorem witnessesPersist {old new : World → Prop} {strong weak : Form}
+    (growth : ∀ w, old w → new w)
+    (factor : ∀ w, holds strong w → holds weak w)
+    (two : ∃ u v, u ≠ v ∧ old u ∧ old v ∧ holds strong u ∧ holds strong v) :
+    ∃ u v, u ≠ v ∧ new u ∧ new v ∧ holds weak u ∧ holds weak v := by
+  obtain ⟨u, v, h, a, b, x, y⟩ := two
+  exact ⟨u, v, h, growth u a, growth v b, factor u x, factor v y⟩
+
+end Distinction
+
+/- A latent coordinate is a readout on a public history/belief, not a
+   spelling. Queries may include interventions, costs and revision probes.
+   If the family is closed under prefixing one more public action, every
+   such action acts on the image of the coordinates, with no syntax test.
+   Failed, illegal and pending continuations must have explicit readings. -/
+namespace FutureRead
+
+variable {State Act Test Value : Type}
+variable (read : State → Test → Value) (run : Act → State → State)
+
+def carrier := {z : Test → Value // ∃ s, read s = z}
+
+def encode (s : State) : carrier read := ⟨read s, s, rfl⟩
+
+variable (prefixTest : Act → Test → Test)
+variable (consistent : ∀ a s q, read (run a s) q = read s (prefixTest a q))
+
+include consistent in
+theorem closed (a : Act) (z : carrier read) :
+    ∃ s, read s = fun q => z.val (prefixTest a q) := by
+  obtain ⟨s, h⟩ := z.property
+  exact ⟨run a s, funext fun q => (consistent a s q).trans (congrFun h _)⟩
+
+def act (a : Act) (z : carrier read) : carrier read :=
+  ⟨fun q => z.val (prefixTest a q), closed read run prefixTest consistent a z⟩
+
+theorem descends (a : Act) (s : State) :
+    act read run prefixTest consistent a (encode read s) = encode read (run a s) := by
+  apply Subtype.ext
+  exact funext fun q => (consistent a s q).symm
+
+/-- Two expressions can share the transformation precisely when all their
+    pulled-back readings agree, even if their surface forms differ. -/
+theorem share_iff (a b : Act) :
+    act read run prefixTest consistent a = act read run prefixTest consistent b ↔
+    ∀ s q, read (run a s) q = read (run b s) q := by
+  constructor
+  · intro eq s q
+    have h := congrFun eq (encode read s)
+    rw [descends, descends] at h
+    exact congrFun (congrArg Subtype.val h) q
+  · intro same
+    funext z
+    obtain ⟨s, h⟩ := z.property
+    rw [show z = encode read s from Subtype.ext h.symm, descends, descends]
+    exact Subtype.ext (funext (same s))
+
+end FutureRead
+
 end MengLi.LanguageUse
