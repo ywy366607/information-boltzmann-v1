@@ -99,6 +99,13 @@ class Program:
     # may already have a known refund, but never a speculative grant.
     receipt_debit: int | None = None
     effect_prefix: bool = False
+    # Local predictions have no observation rights. Never carry them into
+    # the next visit, the cold P0 contract, or a proof of empirical support.
+    exposure_prior: tuple = field(default=(),compare=False,repr=False)
+
+    def current_value(self, scores):
+        return self.value(scores) + sum(self.effects[i]*v for i,v in self.exposure_prior
+                                        if i not in scores)
 
     def action(self):
         return (self.source, self.width, self.edit)
@@ -3289,7 +3296,7 @@ def evaluate_verified_branch_point(
     post_sig_by_idx = {}
     for idx_j in avail_idx:
         p_j = menu[idx_j]
-        imm_j = (p_j.value(cal_map_pt) - p0_base_val.value(cal_map_pt)) / price - F(cur_rent + ver_fee + form_rent)
+        imm_j = (p_j.current_value(cal_map_pt) - p0_base_val.current_value(cal_map_pt)) / price - F(cur_rent + ver_fee + form_rent)
         sw_k = (p_j.source, p_j.width)
         if allow_kernel_merge and sw_k in sw_pt_cache:
             fut_j, exp_now_j, psig_j = sw_pt_cache[sw_k]
@@ -3555,7 +3562,7 @@ def _solve_joint_renewal_exact(
                                 continue
                             src_req, w_req, ed_req = p.action()
                             ed_cash = (P.EDIT if p.receipt_debit is None else p.receipt_debit)*int(ed_req)
-                            imm_val = p.value(cal_br) / price - F(f_rent)
+                            imm_val = p.current_value(cal_br) / price - F(f_rent)
                             fut_val = F(0)
                             by_k_br = {o[0]: o for o in st_br}
                             for cap, p_cap in cap_w:
@@ -4089,6 +4096,10 @@ def _solve_proposal_cut(
                 if g_b > imm_ub_cur:
                     imm_ub_cur = g_b
 
+        # A verified reading can replace a projected effect. Sum of the
+        # two positive upper envelopes is safe under every such replacement.
+        imm_ub_cur += max((sum(p.effects[i]*max(F(0),v) for i,v in p.exposure_prior)/price
+                           for p in feasible_base if p.exposure_prior),default=F(0))
         fut_ub_cur = F(0)
         birth_bound_used = False
         if (orgs_cur_d0 or editable) and pred_visit_feas0:
@@ -4797,7 +4808,7 @@ def _solve_proposal_cut(
             bonuses = {}
             sw_cache = {}
             for p_cand in avail_p:
-                imm_c = (p_cand.value(cal_br) - p0_base_val.value(cal_br)) / price - F(
+                imm_c = (p_cand.current_value(cal_br) - p0_base_val.current_value(cal_br)) / price - F(
                     cur_rent + ver_fee + form_rent
                 )
                 sw_key = (p_cand.source, p_cand.width)
@@ -4908,7 +4919,7 @@ def _solve_proposal_cut(
             best_u = None
             sw_u_cache = {}
             for p_cand in avail_p:
-                imm_c = (p_cand.value(cal_br) - p0_base_val.value(cal_br)) / price - F(
+                imm_c = (p_cand.current_value(cal_br) - p0_base_val.current_value(cal_br)) / price - F(
                     cur_rent + ver_fee + form_rent
                 )
                 sw_key = (p_cand.source, p_cand.width)
@@ -5320,7 +5331,7 @@ def _solve_proposal_cut(
                 for p_j in avail_p_b:
                     idx_j = menu.index(p_j)
                     c_imm_by_idx[idx_j] = (
-                        (p_j.value(cal_zero_b) - p0_val_b.value(cal_zero_b)) / price
+                        (p_j.current_value(cal_zero_b) - p0_val_b.current_value(cal_zero_b)) / price
                         - F(cur_rent_b + ver_fee_b + form_rent_b)
                     )
                     w_imm_by_idx[idx_j] = [
