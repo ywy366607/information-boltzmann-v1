@@ -1,0 +1,63 @@
+{
+  "frozen": "483b4c5b",
+  "blob_sha256": {
+    "metered_material": "d2372d779ee5bd1eaea3487ed002a3e49edc0eb2d2ff97419855977629703959",
+    "unified_body": "7aa19e60893234d1e53f5c75262bea6b467384fc40efed8d170d80a0ebb570be",
+    "future_use": "80faac934f34e9b0d95441795fbbcdf53341a328b3bfaf1fac91c4a45914204b",
+    "unified_material": "c0a2c0768e170fdbf403b738c749637b8534c920e416d237ef27be6c7ca116e8"
+  },
+  "candidates": 27,
+  "accepted": {
+    "(0, 0)": [
+      [
+        1,
+        -1,
+        0
+      ]
+    ],
+    "(0, 1)": [],
+    "(1, 0)": [
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "(1, 1)": [
+      [
+        1,
+        0,
+        -1
+      ]
+    ]
+  },
+  "alpha_on_A": [
+    {
+      "order": 1,
+      "multiplier": "1 - a",
+      "matches": [
+        [
+          1,
+          -1,
+          0
+        ]
+      ]
+    },
+    {
+      "order": 2,
+      "multiplier": "2*a**2 - 3*a + 1",
+      "matches": []
+    },
+    {
+      "order": 3,
+      "multiplier": "-6*a**3 + 12*a**2 - 7*a + 1",
+      "matches": []
+    },
+    {
+      "order": 4,
+      "multiplier": "24*a**4 - 60*a**3 + 50*a**2 - 15*a + 1",
+      "matches": []
+    }
+  ],
+  "scope": "Representation by ONE current coefficient, not arbitrary programs. Orders above one are computed by the auditor only."
+}
