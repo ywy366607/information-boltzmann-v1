@@ -6232,6 +6232,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         or (self._future_admission is not None and
                             self._future_admission!=(t,chosen['edit']))):
                     raise ValueError('edit differs from signed receipt cut')
+                if 'resource_word' in chosen:
+                    expected=receipt_resource_signature(receipt_resource_steps(receipt[1],chosen['edit'],
+                        birth_fee=ALT_BIRTH_FEE if chosen.get('birth') else 0,
+                        birth_right=RIGHT_PREFIX_STATE,optional_quote=chosen.get('optional_quote',0)))
+                    if chosen['resource_word']!=expected:
+                        raise ValueError('signed receipt resource word differs from actual settlement')
                 stock=Stock(self.active_rights(chosen['cut']),int(self.state()[0]['wallet']))
                 # A mandatory active budget fallback may have less than
                 # the optional duty tail. It has no edit authority. Any
