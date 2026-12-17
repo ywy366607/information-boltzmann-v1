@@ -2028,6 +2028,24 @@ def receipt_resource_signature(steps):
     return [[p.name,p.uses,p.phase.guard,p.phase.debit,p.makes] for p in steps]
 
 
+def bind_receipt_resource_offers(propose,offers):
+    """Retain the exact physical suffix of each offered action in this solve.
+
+    The observation prefix and modeled later work are not the current
+    receipt suffix. No state or proof is retained outside this call.
+    """
+    def project(meter,detail):
+        words=tuple(propose(meter,detail))
+        for word in words:
+            signature=receipt_resource_signature(p for p in word.steps if p.name in (
+                'birth_alt_state','optional_word','receipt_edit'))
+            if word.name in offers and offers[word.name]!=signature:
+                raise ValueError('ambiguous receipt resource offer')
+            offers[word.name]=signature
+        return words
+    return project
+
+
 def receipt_resource_tail(signature,tail,*,after=()):
     """Pull a remaining suffix of the actual selected word, not a new quote."""
     from ..v_gob.production import Step
