@@ -1270,3 +1270,54 @@ def test_common_generation_space_funded_product_matches_explicit_order():
             assert solve_renewal_cut(NativeCut(actual,stock,tail),meter=ComputeMeter(1024))['values']==expected
     assert any(w.name=='use|make|none' for w in native_word_space(
         (use,make,extra),label=lambda n:'|'.join(n),order=(1,2,0),stock=Stock(0,8),tail=tail))
+
+
+def test_common_generation_space_dependent_producer_room():
+    """Independent enumeration: a birth may use the last population slot,
+    but it does not remove other complete words from the generation space."""
+    from itertools import product
+    from scripts.witness.lifecore_kernel.future_use import (
+        ReceiptSettlement, complete_receipt_generators, native_producer_quotes,
+        native_producer_terms, native_word_space,
+    )
+    quotes=native_producer_quotes(policy_fee=8,relation_fee=16)
+    assert list(quotes.items())==[('none',0),('policy',8),('relation',16),('policy:relation',24)]
+    assert native_producer_quotes()=={'none':0}
+    assert native_producer_quotes(relation_fee=16)=={'none':0,'relation':16}
+    assert native_producer_quotes(policy_fee=8)=={'none':0,'policy':8}
+    tail=Stock(0,20)
+    for room in range(3):
+        explicit=[]
+        for edit,birth,optional in product((False,True),(False,True),quotes):
+            if int(birth)+int('relation' in optional)>room:
+                continue
+            name=('apply' if edit else 'skip')+':'+('publish' if birth else 'release')+'|'+optional
+            steps=(() if not birth else (Step('birth_alt_state',0,Phase(3,3),2,None),))
+            if quotes[optional]:
+                steps+=(Step('optional_word',0,Phase(quotes[optional],quotes[optional]),0,None),)
+            if edit:
+                steps+=(Step('receipt_edit',0,Phase(2,2),0,None),)
+            explicit.append(Action(name,steps,F(-4*edit-3*birth)))
+        for wallet in range(20,53):
+            stock=Stock(0,wallet)
+            actual=dict(complete_receipt_generators(ReceiptSettlement(2,4,True),quotes,
+                birth_fee=3,birth_right=2,room=room,stock=stock,tail=tail))
+            expected=native_menu_oracle(NativeCut(tuple(explicit),stock,tail))
+            assert list(actual)==[word.name for word in explicit if word.name in expected]
+            assert native_menu_oracle(NativeCut(tuple(w for w,_ in actual.values()),stock,tail))==expected
+        # The active plan's existing population changes the very same
+        # local producer factor; there is no second active slot rule.
+        plans=(Action('keep_all'),Action('release_one'))
+        room_after={'keep_all':room-1,'release_one':room}
+        observed=[]
+        def producer(prefix):
+            observed.append(prefix[0].name)
+            return native_producer_terms(quotes,room_after[prefix[0].name])
+        stream=native_word_space((plans,producer),label=lambda names:'|'.join(names))
+        assert not observed
+        first=next(stream)
+        assert first.name=='keep_all|none' and observed==['keep_all']
+        names=[first.name]+[word.name for word in stream]
+        assert observed==['keep_all','release_one']
+        assert names==[p.name+'|'+q for p in plans for q in quotes
+                       if 'relation' not in q or room_after[p.name]>=1]
