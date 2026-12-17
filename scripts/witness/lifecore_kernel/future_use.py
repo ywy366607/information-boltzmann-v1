@@ -38,7 +38,7 @@ def remaining(goal, early, delivered):
     return missing if missing <= N_BLOCK else None
 
 
-def contact_outcome(source, width, delivered, goal_source, goal_length):
+def contact_outcome(source, width, delivered, goal_source, goal_length, *, effect_prefix=False):
     """One physical public successor geometry, independent of its reader.
 
     This is also used for an actual delivery outside the forecast support.
@@ -47,7 +47,10 @@ def contact_outcome(source, width, delivered, goal_source, goal_length):
     if not 0 <= delivered <= width:
         raise ValueError('delivery outside requested width')
     late = remaining((goal_source, goal_length), source, delivered)
-    work = (2*(delivered+late)+int(bool(width))+int(bool(late))
+    # Only the terminal excess is dead. An intervening different source
+    # still changes the state from which the goal is subsequently read.
+    used = min(delivered,goal_length) if effect_prefix and source==goal_source else delivered
+    work = (2*(used+late)+int(bool(width))+int(bool(late))
             if late is not None else 0)
     return late, work
 
@@ -62,7 +65,7 @@ def public_delivery_marks(width, wide):
     return tuple(marks.items())
 
 
-def contact_successor_geometry(rows, source, width, wide):
+def contact_successor_geometry(rows, source, width, wide, *, effect_prefix=False):
     """Ephemeral projection of a public word: (reply, mass, goal branches).
 
     Each goal branch carries the original goal index, late width (None
@@ -70,7 +73,7 @@ def contact_successor_geometry(rows, source, width, wide):
     consumed by the candidate generator and its execution signature.
     """
     return tuple((got, mass, tuple(
-        (i, *contact_outcome(source, width, got, s, n))
+        (i, *contact_outcome(source, width, got, s, n, effect_prefix=effect_prefix))
         for i,(s,n,_) in enumerate(rows)))
         for got,mass in public_delivery_marks(width,wide))
 
@@ -95,6 +98,7 @@ class Program:
     # None for future/legacy quotes: full tariff. A real current receipt
     # may already have a known refund, but never a speculative grant.
     receipt_debit: int | None = None
+    effect_prefix: bool = False
 
     def action(self):
         return (self.source, self.width, self.edit)
@@ -113,7 +117,7 @@ def contact_fees(P, dimension, requested, seen, *, shadow=True):
     return hold, debit
 
 
-def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *, word_sink=None, receipt_debit=None):
+def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *, word_sink=None, receipt_debit=None, effect_prefix=False):
     """Compute b(Lv) once per early request. Later actions depend only on public marks.
 
     Width 0 waits. The late slot completes a reachable goal if possible.
@@ -141,7 +145,7 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
     programs = []
     for src, width in options:
         # Equal observations have one continuation, including the censored 1-block request.
-        geometry = contact_successor_geometry(rows, src, width, wide)
+        geometry = contact_successor_geometry(rows, src, width, wide, effect_prefix=effect_prefix)
         edges, suffixes = [], []
         coverage = [F(0)] * len(rows)
         for got, prob, branches in geometry:
@@ -184,7 +188,7 @@ def public_programs(P, rows, wide, dimension, editable, price, reward, floor, *,
             programs.append(Program(src, width, bool(edit), word_need,
                                     word_value, tuple(p*edit for p in coverage),
                                     tuple(suffixes), raw_mask if edit else (0,)*len(rows), geometry,
-                                    receipt_debit if edit else None))
+                                    receipt_debit if edit else None,effect_prefix))
             if word_sink is not None:
                 word_sink.append(word)
     return programs
@@ -614,6 +618,38 @@ def settled_edit_distribution(rows, cell, source):
     return empirical_postuse_distribution(samples, cell[:2], cell[2], source)
 
 
+def _birth_support(samples, proposal, direction, sources, editable, spent, streaks, seed,
+                   *, open_support=False):
+    """One forecast for pruning, planning and later recertification.
+
+    Keep actual origins separate from the prior for one unseen origin.
+    The prior has no reader, credit, or right to verify an existing recipe.
+    """
+    empirical, support, births, exploration = {}, {}, {}, {}
+    for src in sources:
+        dist,n = empirical_postuse_distribution(samples,proposal,direction,src)
+        empirical[src],support[src] = dist,n
+        if not editable:
+            continue
+        births[src] = dist
+        if EXPLORE_BUDGET_CAP-int(spent)<2:
+            continue
+        if not n:
+            births[src] = COLD_PROBE_DIST
+            exploration[src] = dict(mode='cold_start',prob=F(1))
+        elif open_support:
+            # Posterior predictive with one prior unit. This is a forecast,
+            # not a certificate that the next contact has the observed sign.
+            births[src] = tuple((p*n/(n+1),sc,w) for p,sc,w in dist)+tuple(
+                (p/(n+1),sc,w) for p,sc,w in COLD_PROBE_DIST)
+            exploration[src] = dict(mode='open_support',prob=F(1))
+        elif int(streaks.get(pack([proposal,direction,src]),0))>=BIAS_CENSOR_STREAK:
+            draw = sha256(pack([seed,proposal,direction,src]).encode()).hexdigest()
+            if int(draw[:8],16)%4==0:
+                exploration[src] = dict(mode='bias_probe',prob=BIAS_PROBE_PROB)
+    return empirical,support,births,exploration
+
+
 def _score_from_tuple(scores_tup, length):
     idx = min(len(scores_tup) - 1, max(0, length // N_BLOCK - 1))
     return scores_tup[idx]
@@ -798,7 +834,7 @@ def _post_reveal_step(
     """
     src_req, width, _edit = act_prog.action()
     got = min(width, N_BLOCK * cap)
-    late, work = contact_outcome(src_req, width, got, s_rev, n_rev)
+    late, work = contact_outcome(src_req, width, got, s_rev, n_rev, effect_prefix=act_prog.effect_prefix)
     comp_here = late is not None
     by_src = {e[0]: e for e in m_cur}
     if revoke_after_use:
@@ -2118,6 +2154,37 @@ def matched_native_words(generators, observations, *, price=F(1,256), minimum=2,
     return (),None
 
 
+def paired_native_residual(words, contrasts, price):
+    """Replace only an identified within-family contrast, never add it twice.
+
+    Each disjoint pair differs in one intervention on a common prefix.
+    Balanced sampling gives the two historical arms equal mass. Keep
+    the empirical between-family level (an association, not a causal
+    effect), replace the within-pair slope with the shared replay.
+    Resource pullbacks and exact physical debit are unchanged.
+    """
+    if price <= 0:
+        raise ValueError('invalid paired price')
+    by_name = {w.name: w for w in words}
+    if len(by_name) != len(words):
+        raise ValueError('ambiguous word')
+    updates = {}
+    for hold, change, gain, cost in contrasts:
+        if (hold == change or hold in updates or change in updates or
+                cost < 0 or hold not in by_name or change not in by_name):
+            raise ValueError('invalid intervention pair')
+        a, b = by_name[hold], by_name[change]
+        if a.replies or b.replies:
+            raise ValueError('do not split conditional programs')
+        def debit(w):
+            return sum(s.phase.debit for s in w.steps)
+        center = (F(a.utility) + b.utility - debit(a) - debit(b))/2
+        slope = F(gain)/price - cost
+        for w, sign in ((a,-1),(b,1)):
+            updates[w.name] = NativeAction(w.name, w.steps, center + sign*slope/2 + debit(w))
+    return tuple(updates.get(w.name, w) for w in words)
+
+
 def native_producer_quotes(*,policy_fee=None,relation_fee=None):
     """Local producer opportunities generate their schedules, not a list
     of special cases. Identity precedes production in each factor.
@@ -2685,7 +2752,7 @@ def _eval_scope_lattice(
     wide_min=F(0), wide_max=F(0), rw_min=(), rw_max=(),
     h_min=0, h_max=0, p_min=F(0), p_max=F(0),
     revoke_after_use=False, allow_fold=True, allow_kernel_merge=True,
-    meter=None, return_dp_bundle=False, root_state_idx=0,
+    meter=None, return_dp_bundle=False, root_state_idx=0, rent_frontier=None,
 ):
     """Unified scope-lattice evaluator supporting both `mode='exact'` and `mode='interval'`.
 
@@ -2986,6 +3053,8 @@ def _eval_scope_lattice(
     for root_idx, root_rent, root_srcs in compiled['roots']:
         val = top[int(root_idx)][-1]
         net = -F(int(root_rent)) + val
+        if rent_frontier is not None and net > rent_frontier.get(int(root_rent),(0,()))[0]:
+            rent_frontier[int(root_rent)] = net,tuple(root_srcs)
         if net > best_surplus:
             best_surplus = net
             best_srcs = tuple(root_srcs)
@@ -3144,7 +3213,8 @@ def evaluate_verified_branch_point(
         max(1, len(alphabet)) + total_prior,
     )
     pred_rows, pred_wide = transport_public_step(prior_model, goals, wide_permille, rows)
-    pred_visit_menu = public_programs(P, pred_rows, pred_wide, dim, True, price, reward, floor)
+    pred_visit_menu = public_programs(P, pred_rows, pred_wide, dim, True, price, reward, floor,
+                                      effect_prefix=menu[0].effect_prefix)
     est_visit_wallet = min(int(P.CAP), max(int(wallet), int(wallet) + max(0, int(recent_grant_headroom or 0))))
     m_work = meter if meter is not None else ComputeMeter(10**7)
 
@@ -3160,32 +3230,12 @@ def evaluate_verified_branch_point(
     avail_idx = [int(i) for i in ctx['avail_idx']]
     p0_base_val = menu[int(ctx['p0_base_idx'])]
 
-    emp_cur = {}
-    sup_cur = {}
-    explore_rem = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
-    probe_dist = COLD_PROBE_DIST
-    explore_sources = {}
-    for src in alphabet_sources:
-        dist, sup = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src)
-        emp_cur[src] = dist
-        sup_cur[src] = sup
-        streak_key = pack([current_proposal, current_direction, src])
-        streak = int(censor_streaks.get(streak_key, 0))
-        if sup == 0 and editable and explore_rem >= 2:
-            explore_sources[src] = dict(dist=probe_dist, mode='cold_start', prob=F(1))
-        elif streak >= BIAS_CENSOR_STREAK and editable and explore_rem >= 2:
-            h_draw = int(sha256(pack([public_seed_tag, current_proposal, current_direction, src]).encode()).hexdigest()[:8], 16) % 4
-            if h_draw == 0:
-                explore_sources[src] = dict(dist=probe_dist, mode='bias_probe', prob=BIAS_PROBE_PROB)
+    emp_cur,sup_cur,births,_ = _birth_support(
+        settled_samples,current_proposal,current_direction,alphabet_sources,editable,
+        explore_spent,censor_streaks,public_seed_tag,open_support=ctx.get('open_support',False))
 
     def _birth_dist(s_rev):
-        if not editable or s_rev not in alphabet_sources:
-            return ()
-        if sup_cur.get(s_rev, 0) > 0:
-            return emp_cur[s_rev]
-        if s_rev in explore_sources:
-            return explore_sources[s_rev]['dist']
-        return ()
+        return births.get(s_rev,())
 
     other_entries = []
     for item in ctx.get('sub_cur_other', ()):
@@ -3380,7 +3430,8 @@ def _solve_joint_renewal_exact(
         ck = (tuple(tuple(r) for r in r_rows), int(w_pm), bool(ed_flag))
         if ck not in menu_cache:
             menu_cache[ck] = tuple(
-                public_programs(P, list(r_rows), F(int(w_pm), 1000), dim, bool(ed_flag), price, reward, floor)
+                public_programs(P, list(r_rows), F(int(w_pm), 1000), dim, bool(ed_flag), price, reward, floor,
+                                effect_prefix=menu[0].effect_prefix)
             )
         return menu_cache[ck]
 
@@ -3512,7 +3563,8 @@ def _solve_joint_renewal_exact(
                                 _, e_deb = contact_fees(P, dim, w_req, got, shadow=shadow)
                                 for s_rev, n_rev, w_rev in c_rows:
                                     b_mass = p_cap * F(w_rev, total_w)
-                                    late, replay_work = contact_outcome(src_req, w_req, got, s_rev, n_rev)
+                                    late, replay_work = contact_outcome(src_req, w_req, got, s_rev, n_rev,
+                                                                        effect_prefix=p.effect_prefix)
                                     comp_here = late is not None
                                     _, l_deb = contact_fees(P, dim, late or 0, late or 0, shadow=shadow)
                                     rfee = (replay_work + unit - 1) // unit
@@ -3758,7 +3810,7 @@ def _solve_proposal_cut(
     grant_next=0, cap_limit=None, exact_joint=None, enforce_regret_gate=False,
     allow_kernel_merge=True, allow_economic_stop=True, pinned_case_keys=None,
     native_public_menu=False, material_slot_limit=None, material_completion_credit=0,
-    coverage_method_disabled=False,
+    coverage_method_disabled=False, joint_displacement=False, open_support=False,
 ):
     """Unified finite-horizon residual continuation solver at a proposal cut.
 
@@ -3809,7 +3861,8 @@ def _solve_proposal_cut(
 
     # Forecast next public menu (0.065 hazard on demand & wide capacity) for future visit values.
     pred_rows, pred_wide = transport_public_step(prior_model, goals, wide_permille, rows)
-    pred_visit_menu = public_programs(P, pred_rows, pred_wide, dim, True, price, reward, floor)
+    pred_visit_menu = public_programs(P, pred_rows, pred_wide, dim, True, price, reward, floor,
+                                      effect_prefix=menu[0].effect_prefix)
     min_need = min(p.need for p in menu)
     est_visit_wallet = min(int(P.CAP), max(int(wallet), int(wallet) + max(0, int(recent_grant_headroom or 0))))
     budget_clocks = max(0, min(int(horizon), int(wallet) - int(min_need)))
@@ -3942,7 +3995,10 @@ def _solve_proposal_cut(
         by_scope.setdefault(sc, {})[p['source']] = org
 
     # Transaction-local shared material, not a persistent organization.
-    current_empirical = {}
+    empirical,support,births,explore_sources = _birth_support(
+        settled_samples,current_proposal,current_direction,alphabet_sources,editable,
+        explore_spent,censor_streaks,public_seed_tag,open_support=open_support)
+    current_empirical = {s:(empirical[s],support[s]) for s in alphabet_sources}
     birth_material = {}
 
     # Depth=0 pre-search upper bound over all enhancements over funded P0 (`L(P0) = 0`).
@@ -4039,18 +4095,10 @@ def _solve_proposal_cut(
             u_fut_src = dict(u_imm_src)
             birth_inputs_d0 = {}
             if editable:
-                explore_rem_d0 = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
-                for src_a in alphabet_sources:
-                    d_a, sp_a = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src_a)
-                    current_empirical[src_a] = (d_a, sp_a)
-                    if sp_a > 0 and d_a:
-                        birth_inputs_d0[src_a] = (d_a,sp_a)
-                        cand_sc = max((max(F(0), max(sc_t)) for _, sc_t, _ in d_a), default=F(0))
-                    elif explore_rem_d0 >= 2:
-                        birth_inputs_d0[src_a] = (COLD_PROBE_DIST,0)
-                        cand_sc = COLD_PROBE_SCALE
-                    else:
-                        cand_sc = F(0)
+                for src_a,d_a in births.items():
+                    if d_a:
+                        birth_inputs_d0[src_a] = (d_a,support[src_a])
+                    cand_sc = max((max(F(0), max(sc_t)) for _, sc_t, _ in d_a), default=F(0))
                     u_fut_src[src_a] = max(u_fut_src.get(src_a, F(0)), cand_sc)
             g_fut_cur = F(0)
             for p_m in pred_visit_feas0:
@@ -4336,6 +4384,12 @@ def _solve_proposal_cut(
         if pred_feas0_progs else -1
     )
     dormant_lease_len = 4
+    # V19.11: compare displaced maintenance against a real alternative.
+    # Only pool equal-rent roots when their future wallet horizon is fixed.
+    displacement = (joint_displacement and case_slot_limit is not None and no_wallet_competition
+                    and cross_scope_additive_certified and len(other_scopes_sorted)<=3
+                    and len(active_cases)+max(0,int(editable)-material_completion_credit)>case_slot_limit)
+    rent_options = {}
     for sc in other_scopes_sorted:
         orgs_map = by_scope[sc]
         sources_sc = sorted(orgs_map)
@@ -4374,7 +4428,9 @@ def _solve_proposal_cut(
             struct_digest, pred_rows, str(pred_wide), menu_sig_v,
             str(p_match_sc), int(eff_h_sc), int(max_visits),
         ]))
-        cert = active_surv_certs.get(sc_key) if (use_method and allow_fold) else None
+        frontier={} if displacement and len(orgs_map)>1 and not pinned_srcs_sc else None
+        # A winner-only lease cannot certify a smaller resident set.
+        cert = active_surv_certs.get(sc_key) if (use_method and allow_fold and frontier is None) else None
         wake_reason = None
 
         if cert is not None and cut >= cert.get('valid_until_cut', -1):
@@ -4516,12 +4572,20 @@ def _solve_proposal_cut(
             est_visit_wallet, emp_sc, revoke_after_use=revoke_after_use, meter=meter,
         )
         compiled_cache_by_sc[sc] = (comp_struct, p_match_sc)
-        best_surplus, kept_srcs = _eval_compiled_structure(
+        best_surplus, kept_srcs = _eval_scope_lattice(
             comp_struct, pred_rows, pred_visit_menu, pred_wide, price, comparison,
-            eff_h_sc, max_visits, p_match_sc, meter,
+            eff_h=eff_h_sc, max_visits=max_visits, p_match=p_match_sc, meter=meter,
             revoke_after_use=revoke_after_use, allow_fold=allow_fold,
-            allow_kernel_merge=allow_kernel_merge,
+            allow_kernel_merge=allow_kernel_merge, rent_frontier=frontier,
         )
+        if frontier:
+            for rent,(net,sources) in sorted(frontier.items()):
+                if rent<len(kept_srcs) and meter.remaining_active:
+                    meter.spend(1,'displacement_root')
+                    rent_options.setdefault(sc,[]).append(dict(scope=sc,surplus=net,surplus_upper=net,
+                        kept=tuple(orgs_map[s] for s in sources),
+                        released=[o for s,o in orgs_map.items() if s not in sources],
+                        reason='displacement_root'))
         if pinned_srcs_sc and not pinned_srcs_sc.issubset(set(kept_srcs)):
             kept_srcs = tuple(sorted(set(kept_srcs) | pinned_srcs_sc))
         coupled_other_cache[(sc, eff_h_sc)] = best_surplus
@@ -4560,35 +4624,11 @@ def _solve_proposal_cut(
     m_cur_full, emp_cur, sup_cur = _build_use_state_for_orgs(
         orgs_cur, current_proposal, current_direction, settled_samples, unit,
     )
-    explore_rem = max(0, EXPLORE_BUDGET_CAP - int(explore_spent))
-    probe_dist = COLD_PROBE_DIST
-    explore_sources = {}
-    for src in alphabet_sources:
-        if sup_cur.get(src, 0) == 0:
-            if src in current_empirical:
-                dist, sup = current_empirical[src]
-            else:
-                dist, sup = empirical_postuse_distribution(settled_samples, current_proposal, current_direction, src)
-            emp_cur[src] = dist
-            sup_cur[src] = sup
-        sup_val = sup_cur[src]
-        streak_key = pack([current_proposal, current_direction, src])
-        streak = int(censor_streaks.get(streak_key, 0))
-        if sup_val == 0 and editable and explore_rem >= 2:
-            explore_sources[src] = dict(dist=probe_dist, mode='cold_start', prob=F(1))
-        elif streak >= BIAS_CENSOR_STREAK and editable and explore_rem >= 2:
-            h_draw = int(sha256(pack([public_seed_tag, current_proposal, current_direction, src]).encode()).hexdigest()[:8], 16) % 4
-            if h_draw == 0:
-                explore_sources[src] = dict(dist=probe_dist, mode='bias_probe', prob=BIAS_PROBE_PROB)
+    emp_cur.update(empirical)
+    sup_cur.update(support)
 
     def _birth_dist(s_rev):
-        if not editable or s_rev not in alphabet_sources:
-            return ()
-        if sup_cur.get(s_rev, 0) > 0:
-            return emp_cur[s_rev]
-        if s_rev in explore_sources:
-            return explore_sources[s_rev]['dist']
-        return ()
+        return births.get(s_rev,())
 
     # Current-scope subsets M_keep <= m_cur_full (ALL 2^|m_cur_full| subsets, protecting pinned in-flight keys when affordable).
     pinned_srcs_cur = {s for s, o in orgs_cur.items() if getattr(o, 'key', None) in pinned_keys_set}
@@ -4607,8 +4647,9 @@ def _solve_proposal_cut(
     can_pin_all = avail_after_method >= p0_base.need + len(pinned_orgs_all)
     if 0 < len(positive_others) <= 3:
         other_combos = []
-        for mask in cart_product((True, False), repeat=len(positive_others)):
-            comb = [d for keep_flag, d in zip(mask, positive_others) if keep_flag]
+        choices = [(d,*rent_options.get(d['scope'],()),None) for d in positive_others]
+        for mask in cart_product(*choices):
+            comb = [d for d in mask if d is not None]
             if can_pin_all and not pinned_other_scopes.issubset({d['scope'] for d in comb}):
                 continue
             other_combos.append(comb)
@@ -4800,7 +4841,9 @@ def _solve_proposal_cut(
             explore_used = None
             if form_mode != 'skip' and not ver_tuple:
                 cand_srcs = sorted({s for s, _, _ in rows if s in explore_sources})
-                if cand_srcs and all(sup_cur.get(s, 0) == 0 for s in cand_srcs):
+                if any(explore_sources[s]['mode']=='open_support' for s in cand_srcs):
+                    explore_used = dict(mode='open_support',prob='1',sources=cand_srcs)
+                elif cand_srcs and all(sup_cur.get(s, 0) == 0 for s in cand_srcs):
                     s_exp = cand_srcs[0]
                     explore_used = dict(
                         mode=explore_sources[s_exp]['mode'],
@@ -5470,6 +5513,7 @@ def _solve_proposal_cut(
                     monotonicity_premises_verified=bool(mono_ok),
                     partition_cells=part_cells,
                     recertify_context=dict(
+                        **({'open_support':True} if open_support else {}),
                         src_v=str(src_vb),
                         span_v=int(span_vb),
                         form_mode=str(form_mode_b),
@@ -5511,11 +5555,15 @@ def _solve_proposal_cut(
 
     kept_orgs = []
     released_orgs = []
-    kept_other_scopes = {d['scope'] for d in best_plan['kept_others']}
+    kept_other_scopes = {d['scope']:d for d in best_plan['kept_others']}
     for d in other_decisions:
         if d['scope'] in kept_other_scopes:
-            kept_orgs.extend(d['kept'])
-            released_orgs.extend(d['released'])
+            chosen=kept_other_scopes[d['scope']]
+            kept_orgs.extend(chosen['kept'])
+            released_orgs.extend(chosen['released'])
+            if chosen['reason']=='displacement_root':
+                new_surv_certs.pop(pack(list(d['scope'])),None)
+                d.update(chosen)
         else:
             released_orgs.extend(d['kept'])
             released_orgs.extend(d['released'])

@@ -55,6 +55,7 @@ from .future_use import (
     formation_region, formation_terms, meta_check_worthwhile, meta_should_condense,
     observation_formation_words, omission_bound, prefix_scores, public_programs, region_accepts, remaining,
     direct_receipt_plans, receipt_program_at, replay_fee, score_curve, signed_score, solve_renewal_cut,
+    paired_native_residual,
     verify_coverage_witness, verify_partition_cells,
 )
 from .generative_closure import (
@@ -1166,6 +1167,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         common_complete_receipt_words = True
         common_active_complete_words = True
         common_receipt_frontier = True
+        common_paired_postuse = True
+        common_paired_arm_transport = False
+        common_effect_continuation = False
+        price_effect_prefix = False
+        joint_displacement = False
+        open_birth_support = False
+        shared_reader_demand = False
+        common_contact_forecast = False
+        price_contact_forecast = False
         # A paid joint-span request is a controlled exploration arm until
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
@@ -1242,7 +1252,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                 obs=formation['obs'],with_route=True,audit=audit)
                             if audit:
                                 detail['closed_word_evidence']=audit
-                            words,meta=matched_native_words(funded,support)
+                            words,meta=self._receipt_words(funded,support,meter,audit)
                             if words:
                                 meta['unfunded']=unfunded
                                 detail.update(complete_receipt_word=meta,refund=receipt[1].refund,
@@ -1458,7 +1468,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                allowance=80,audit=audit)
 
         def _alt_choice(self, t, cut, tail, proof, v, applied, obs, resident=None, suffix=0,
-                        candidate_factory=None, resident_suffix=None, retirement_box=None, receipt_offer=None):
+                        candidate_factory=None, resident_suffix=None, retirement_box=None, receipt_offer=None,
+                        demand=None):
             if not self.renewal:
                 return True
             capacity_enabled=self.common_material_admission and candidate_factory is not None and resident is None
@@ -1486,6 +1497,27 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     edges.extend(self._regenerable_capacity((key,),meter,missing))
                     detail['capacity_candidates']=list(edges)
                     if len(edges)<missing:
+                        if (missing==1 and demand and retirement_box is not None
+                                and not self.c.execute("SELECT 1 FROM ticket WHERE status='pending' AND id<>? LIMIT 1",(t,)).fetchone()):
+                            sources,eligible=demand['project'](meter)
+                            readers=eligible.get((v,applied),[])
+                            for old in self.continuations('alt_state') if readers else ():
+                                meter.spend(1,'displaced_reader_bind')
+                                identity=(old.payload['edit'],old.payload['applied'])
+                                if old.key==key or eligible.get(identity)!=[]:
+                                    continue
+                                candidate=candidate_factory()
+                                before,after=self.material.replacement_payload_bytes(
+                                    'continuation',(old.key,),(candidate,),meter=meter)
+                                # Only a one-contact estimate; unseen sources can
+                                # still reopen the old edit through cold replay.
+                                dist=tuple((Fraction(1,len(sources)),(int(s in readers),1),1) for s in sources)
+                                edge=dict(key=old.key,released=digest(old.content()),readers=readers,
+                                          support=sources,replacement=digest(candidate.content()))
+                                detail['reader_exchange']=edge
+                                edges.append(edge)
+                                return first_use_material_menu(dist,proof,ALT_MAINT_FEE,ALT_BIRTH_FEE,
+                                                               before,after,existing=True,tail=tail)
                         return (NativeAction('capacity_denied'),)
                 if resident is not None:
                     detail['product'] = digest(resident.content())
@@ -1511,7 +1543,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             audit=audit)
                         if audit:
                             detail['closed_word_evidence']=audit
-                        complete,meta=matched_native_words(funded,complete_samples)
+                        complete,meta=self._receipt_words(funded,complete_samples,meter,audit)
                         if complete:
                             meter.spend(1,'complete_word_material_bind')
                             candidate=candidate_factory()
@@ -1994,6 +2026,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # not the issue-frozen first-byte prediction for a delayed ticket.
             # The state projection of a Jet atom is the same affine (A, B).
             score_local = None
+            live = self.future()
+            # Borrow this transaction's affine factors only until settlement.
+            factors=[] if (live and live.get('effect_prefix') and live['stage']=='late'
+                           and live['keep'] and live['formation']['choice']=='now') else None
+            if factors is not None:
+                self._effect_packet=(t,theta,factors)
             if data:
                 s_pre = self.state()[1].copy()
                 j_dummy = np.zeros((P.H, 0, P.D, P.D))
@@ -2002,6 +2040,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
                 def score_local(prev_b, b_val, loc_b):
                     nonlocal s_pre, idx_b
+                    if factors is not None:
+                        factors.append(loc_b[:2])
                     pred_b = P.predict(s_pre, q['source'], prev_b)
                     self.c.execute(
                         'INSERT INTO byte_losses(ticket, source, byte_offset, pos_in_packet, byte_val, loss) '
@@ -2018,12 +2058,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                     relational_local_q(q['source'], prev_b, int(b_val), theta, (), {}, P))
                         prev_b = int(b_val)
 
-            live = self.future()
             if live and not data:
                 self._advance_future(live, t, q, data, theta, theta)
             if carrier == 'dense':
                 result = super().refine(t, q, data, theta, Q)
-                if live:
+                if live or self.renewal:
                     self._use_state = result[0]
                 return result
 
@@ -2096,7 +2135,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 'VALUES(?,?,?,?,?,?,?,?)',
                 (t, 'refine', pack(list(active_dirs)), rule_used, comp_prods, app_prods, comp_prods + app_prods, enc_len),
             )
-            if live:
+            if live or self.renewal:
                 self._use_state = S
             return S, J, legacy_work
 
@@ -2171,6 +2210,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             finally:
                 self._use_state = self._reply = self._future_admission = None
                 self._settlement_choice = self._receipt_settlement = self._receipt_optional = self._receipt_policy = None
+                self._effect_packet = None
+                self._receipt_pair = None
             if ok:
                 self.material.mark_committed_burns()
             return ok
@@ -2288,12 +2329,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         def _use_case(self, f, src, span, tickets):
             """A single intervened history with two labelled parameter schedules."""
             key, scope = self._use_key(f, src)
+            size=sum(x[1] for x in tickets)
+            if f.get('effect_prefix') and f['early']==src:
+                size=min(size,span)
             return Organization(
                 'continuation', key, UNIFIED_BODY_MODEL,
                 {k: {'eq': v} for k, v in scope.items()}, 0, P.SAFE,
                 dict(role='use_case', span=span, source=src, offset=f['starts'][src],
                      tickets=tickets, state=f['state'], theta=f['theta'], edit=f['edit'],
-                     size=sum(x[1] for x in tickets)), f['seed'], f['cut'],
+                     size=size), f['seed'], f['cut'],
             )
 
         def _credit_intervention(self, row):
@@ -2422,17 +2466,38 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             meter.spend(2*len(data),'paired_byte')
             if factual is None:
                 factual=self.c.execute(
-                    'SELECT loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet',(tid,)
-                ).fetchall()
+                    'SELECT loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet LIMIT ?',
+                    (tid,len(data))).fetchall()
+            shared=getattr(self,'_effect_packet',None)
+            if shared and shared[0]==tid and data:
+                # A=a(I-bkkᵀ), B=bvkᵀ. Change only the two gates of the
+                # actual transition. No second construction of the byte Jet.
+                _,_,a,b=relational_factors(q['source'],q['prev'],data[0],shared[1],P)
+                _,_,aa,bb=relational_factors(q['source'],q['prev'],data[0],theta,P)
+                scale=bb/b
+                shift=aa*(1-scale)*np.eye(P.D)
+                losses=[]
+                prev=q['prev']
+                for val,(A,B) in zip(data,shared[2],strict=True):
+                    losses.append(float(P.loss(P.predict(s,q['source'],prev),val)))
+                    s=s@((aa/a*scale)*A+shift)+scale*B
+                    prev=val
+            else:
+                losses,s=self._packet_losses(q,data,s,theta)
+            delta=[(alt-loss) if applied else (loss-alt)
+                   for alt,(loss,) in zip(losses,factual,strict=True)]
+            return delta,s,factual
+
+        def _packet_losses(self,q,data,s,theta):
+            """One already metered mask, shared by reactivation and actual replay."""
             dummy=np.zeros((P.H,0,P.D,P.D))
-            delta,prev=[],q['prev']
-            for val,(loss,) in zip(data,factual,strict=True):
-                alt=P.loss(P.predict(s,q['source'],prev),val)
-                delta.append((alt-loss) if applied else (loss-alt))
+            losses,prev=[],q['prev']
+            for val in data:
+                losses.append(float(P.loss(P.predict(s,q['source'],prev),val)))
                 loc=relational_local_q(q['source'],prev,val,theta,(),{},P)
                 s,_,_=relational_apply_q(s,dummy,loc)
                 prev=val
-            return delta,s,factual
+            return losses,s
 
         def _paid_joint_packet_projection(self,t,q,data,theta_frozen,states,active,partner,tail):
             """Buy the other three masks of THIS observed packet.
@@ -2511,8 +2576,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     settled=int(row['settled_version'])
                 if len(data) != size:
                     raise ValueError('changed suffix length')
+                factual=None
+                if not return_terminal and p['size']<size and len(p['tickets'])==1:
+                    if (q['source'],q['offset'],p['size'])!=(p['source'],p['offset'],p['span']):
+                        raise ValueError('invalid terminal exposure')
+                    data=data[:p['span']]
+                if projection_detail is not None and self.common_effect_continuation:
+                    shared=getattr(self,'_effect_packet',None)
+                    projection_detail.setdefault('effects',[]).append(dict(reader=tid,received=size,
+                        used=len(data),live=bool(shared and shared[0]==tid)))
                 delta,s,_=self._replay_mask_packet(
-                    tid,q,data,s,theta,bool(p['edit']),meter)
+                    tid,q,data,s,theta,bool(p['edit']),meter,factual)
                 pieces.append((q['source'], q['offset'], delta))
                 if bridge:
                     marks.append((tid,q,settled,delta[0] if delta else None))
@@ -2953,6 +3027,343 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         candidate['receipt_origin']=terms[p.edit]
                         yield candidate
 
+        def _receipt_arm_parent(self,seed,word,theta,state,meter):
+            meter.spend(1,'paired_arm_address')
+            row=self.c.execute("""SELECT l.seq,
+                json_extract(l.detail,'$.closed_word_evidence.paired_projection.arm.theta'),
+                CASE WHEN json_extract(l.detail,'$.closed_word_evidence.paired_projection.arm.theta')=?
+                     THEN json_extract(l.detail,'$.closed_word_evidence.paired_projection.arm') END AS payload
+                FROM lease l JOIN future_receipt f ON f.seed=json_extract(l.detail,'$.ticket')
+                WHERE l.kind='future-use' AND l.fee>0
+                AND json_extract(l.detail,'$.step')='renew_solve'
+                AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
+                AND COALESCE(json_extract(l.detail,'$.burn_reconciled'),0)=0
+                AND json_extract(f.detail,'$.formation.active_complete.postuse.status')='confirmed'
+                AND json_extract(f.detail,'$.edit')=1
+                AND json_extract(l.detail,'$.closed_word_evidence.paired_projection.arm.word')=?
+                AND f.seed<>? ORDER BY payload IS NULL,l.seq DESC LIMIT 1""",(theta,word,seed)).fetchone()
+            if row is None:
+                return None,None
+            meter.spend(1,'paired_arm_bind')
+            if row[1]!=theta:
+                return None,dict(parent=int(row[0]),reason='changed_schedule')
+            arm=json.loads(row[2])
+            delta=state-np.asarray(arm['state'])
+            center=arm['loss']+float(np.sum(delta*np.asarray(arm['slope'])))
+            width=arm['curvature']*float(np.sum(delta**2))
+            eps=1e-10*(1+abs(center)+width)
+            return (int(row[0]),center-eps,center+width+eps),None
+
+        def _receipt_arm(self,state,theta,packets,meter,*,tape=None):
+            total=[]
+            for q,data in packets:
+                meter.spend(2*len(data),'paired_successor_projection')
+                if tape is None:
+                    losses,state=self._packet_losses(q,data,state,theta)
+                    total.extend(losses)
+                    continue
+                prev=q['prev']
+                for val in data:
+                    pred=P.predict(state,q['source'],prev)
+                    total.append(float(P.loss(pred,val)))
+                    A,B,_,_=relational_local_q(q['source'],prev,val,theta,(),{},P)
+                    tape.append((q['source'],prev,val,pred,A))
+                    state=state@A+B
+                    prev=val
+            return total,state
+
+        def _receipt_words(self,generators,samples,meter,audit,*,owners=None,
+                           price=Fraction(1,256),**kw):
+            """Reprice the same edit under a single already closed workload.
+
+            The conditional level still describes historical spending. Only
+            a pair with identical non-edit commitments gets a new contrast.
+            No historical operating expense is attributed to this edit.
+            """
+            words,meta=matched_native_words(generators,samples,price=price,**kw)
+            if not meta:
+                return words,meta
+            meta['basis']='historical_workload'
+            pair=getattr(self,'_receipt_pair',None)
+            if not (self.common_paired_postuse and pair and self._use_state is not None
+                    and self._receipt_settlement and self._receipt_settlement[0]==pair[0]
+                    and self._receipt_settlement[1].editable
+                    and audit.get('projector')=='closed_consumers_v2'):
+                return words,meta
+            # Quotient by the unchanged obligations, never just by action name.
+            # Branch policies and method formation are not free edit variants.
+            families={}
+            for w in words:
+                if owners is None:
+                    main,sep,producer=w.name.partition('|')
+                    parts=main.split(':')
+                    if not sep or len(parts)<2 or parts[-2] not in ('apply','skip'):
+                        continue
+                    edit=parts[-2]=='apply'
+                    key=(*parts[:-2],parts[-1],producer)
+                else:
+                    p=owners[w.name]
+                    if (p['reason']!='direct_receipt' or p['method']['action']!='direct'
+                            or p['form_choice']!='skip' or p['verify_sources']
+                            or p['branch_policy']['mode']!='deterministic'
+                            or len(p['avail_idx'])!=1):
+                        continue
+                    program=p['chosen_program']
+                    edit=bool(program.edit)
+                    key=(program.source,program.width,w.name.partition('|')[2],
+                         tuple(digest(x.content()) for x in p['kept_orgs']),
+                         tuple(digest(x.content()) for x in p['released_orgs']))
+                families.setdefault(key,{}).setdefault(edit,[]).append(w.name)
+            twins=[(arms[False][0],arms[True][0]) for arms in families.values()
+                   if len(arms.get(False,()))==len(arms.get(True,()))==1]
+            if not twins:
+                return words,meta
+            # Equal workload hashes certify the exact same successor sequence.
+            # One address is enough however many pairs/parents share it.
+            old=max(i for ids in meta['origins'].values() for i in ids)
+            if not any(r['origin']==old and r['workload']==meta['workload']
+                       and r['horizon']>1 for r in audit.get('receipts',())):
+                return words,meta
+            reserve=sum(2+len(w.steps) for w in words)
+            offset=int(owners is not None)
+            horizon=next(r['horizon'] for r in audit['receipts'] if r['origin']==old)
+            count=horizon-offset
+            if meter.remaining_active<reserve+count:
+                meta['paired_unavailable']='address_budget'
+                return words,meta
+            meter.spend(count,'paired_successor_address')
+            rows=self.c.execute("""SELECT settled_version,request,reply FROM ticket
+                WHERE settled_version>? AND settled_version<=? ORDER BY settled_version""",
+                (old+offset,old+horizon)).fetchall()
+            if len(rows)!=count:
+                return words,meta
+            packets=[]
+            for index,(version,raw,reply) in enumerate(rows,old+offset+1):
+                q=json.loads(raw)
+                data=bytes.fromhex(json.loads(reply)['data'])
+                if (version!=index or int(q['version'])!=index-1 or not data
+                        or len(data)>int(q['n'])):
+                    return words,meta
+                packets.append((q,data))
+            q,data=packets[0]
+            n=len(data)
+            if owners is not None:
+                def matches(name):
+                    action=owners[name]['chosen_program']
+                    return not action.width or (action.source,action.width)==(q['source'],q['n'])
+                twins=[(a,b) for a,b in twins if matches(a)]
+                if not twins:
+                    return words,meta
+            fee=int(self._receipt_settlement[1].edit_fee)
+            size=sum(len(d) for _,d in packets)
+            full=4*size+len(twins)
+            if meter.remaining_active<reserve+full:
+                meta['paired_unavailable']='replay_budget'
+                return words,meta
+            start=meter.by_op.get('paired_successor_projection',0)
+            theta=[digest(P.array(x).hex()) for x in pair[1:]]
+            transport=(owners is not None and len(words)==2 and len(twins)==1
+                       and self.common_paired_arm_transport)
+            parent,reopened=None,None
+            word=None
+            if transport and meter.remaining_active>=reserve+full+2:
+                word=digest(pack([(r['source'],r['prev'],r['n'],d.hex()) for r,d in packets]))
+                parent,reopened=self._receipt_arm_parent(pair[0],word,theta[0],self._use_state,meter)
+            # The first receipt is recomputed for both arms, even on reuse.
+            # Its exact loss and scores remain independently confirmable.
+            meter.spend(len(twins),'paired_successor_projection')
+            a,hold_state=self._receipt_arm(self._use_state,pair[1],packets[:1],meter)
+            tape=[] if word and not parent and meter.remaining_active>=reserve+2*(size-n)+2*size+size else None
+            edited,_=self._receipt_arm(self._use_state,pair[2],packets,meter,tape=tape)
+            b=edited[:n]
+            scores=prefix_scores([x-y for x,y in zip(a,b,strict=True)]) if n in (N_BLOCK,2*N_BLOCK,3*N_BLOCK) else []
+            edit_loss=math.fsum(edited)
+            bounds=None
+            if parent:
+                seq,lower,upper=parent
+                lo,hi=(Fraction(str(x-edit_loss))/price-fee for x in (lower,upper))
+                if lo>0 or hi<0:
+                    bounds=dict(parent=seq,net=[str(lo),str(hi)])
+                else:
+                    reopened=dict(parent=seq,reason='interval_overlap')
+            if bounds:
+                # This family has exactly two competitors. Use the end of
+                # the certified interval closest to indifference.
+                gain=(lo+fee)*price if lo>0 else (hi+fee)*price
+            else:
+                tail,_=self._receipt_arm(hold_state,pair[1],packets[1:],meter)
+                gain=Fraction(str(math.fsum(x-y for x,y in zip(a+tail,edited,strict=True))))
+            work=meter.by_op['paired_successor_projection']-start
+            proof=dict(seed=pair[0],origin=old,source=q['source'],span=n,
+                       packet=digest(pack([q['source'],q['prev'],data.hex()])),
+                       start=digest(P.array(self._use_state).hex()),theta=theta,
+                       losses=[math.fsum(a),math.fsum(b)],scores=scores,work=work+count,
+                       horizon=count,workload=meta['workload'],twins=twins,price=str(price),edit_fee=fee)
+            if bounds:
+                proof['transport']=bounds
+            else:
+                if reopened:
+                    proof['reopened']=reopened
+                proof['frozen_gain']=str(gain)
+                if tape is not None and gain/price>fee:
+                    meter.spend(size,'paired_arm_pullback')
+                    slope=np.zeros_like(self._use_state)
+                    for src,prev,val,pred,A in reversed(tape):
+                        local=(2/P.H)*(pred-P.bits(val))[None,:,None]*P.key(src,prev)[:,None,:]
+                        slope=local+slope@np.swapaxes(A,-1,-2)
+                    alpha=1/(1+math.exp(-float(P.BASE_RAW[0]+4+pair[2][0])))
+                    curvature=math.fsum(alpha**(2*j) for j in range(size))/(2*P.H)
+                    proof['arm']=dict(word=word,theta=theta[1],state=self._use_state.tolist(),
+                                      loss=edit_loss,slope=slope.tolist(),curvature=curvature)
+            audit['paired_projection']=proof
+            meta.update(basis='paired_transport_bound' if bounds else 'paired_frozen_suffix',
+                        paired=dict(key=digest(pack(proof)),origin=old,net=str(gain/price-fee),twins=twins))
+            return paired_native_residual(words,[(a,b,gain,fee) for a,b in twins],price),meta
+
+        def _contact_forecast(self,f,q,plan,menu,meter,stock):
+            """Rebind two old early replies to today's funded edit pair.
+
+            Address by the public contact, before reveal. Never filter on goal,
+            completion, historical edit or loss. A prediction is not a closed
+            word: only the next, previously unseen reply can test its sign.
+            """
+            rec=plan.get('active_complete') or {}
+            p=plan['chosen_program']
+            pair=self._receipt_pair
+            if (rec.get('status')!='unresolved' or not p.width or plan['verify_sources']
+                    or rec['conditional'] or not pair or pair[0]!=f['seed']
+                    or not self._receipt_settlement[1].editable):
+                return plan
+            meter.spend(1,'contact_address')
+            key=digest(pack([p.source,p.width,f['rows'],f['price'],f['reward'],f['reuse']]))
+            probe=rec['contact']=dict(key=key,incumbent=bool(p.edit),status='cold')
+            rows=self.c.execute("""SELECT f.seed,t.id,t.settled_version,
+                    json_extract(f.detail,'$.early_bytes'),json_extract(f.detail,'$.formation.active_complete.contact')
+                FROM future_receipt f JOIN credit c ON c.ticket=f.seed
+                JOIN ticket t ON t.id=json_extract(f.detail,'$.tickets[0][0]')
+                WHERE json_extract(f.detail,'$.formation.active_complete.contact.key')=?
+                  AND t.settled_version=c.settle_version+1 AND t.settled_version<=?
+                ORDER BY t.settled_version DESC LIMIT 2""",(key,q['version'])).fetchall()
+            if len(rows)<2:
+                return plan
+            meter.spend(len(plan['avail_idx']),'contact_program_bind')
+            indices={bool(menu[i].edit):i for i in plan['avail_idx']
+                     if menu[i].geometry==p.geometry and (menu[i].source,menu[i].width)==(p.source,p.width)
+                     and plan['work_by_idx'][str(i)]==plan['work_reserve']}
+            if len(indices)!=2:
+                probe['status']='no_twin'
+                return plan
+            if self.price_contact_forecast:
+                # A historical perfect-information opportunity, not a bound
+                # on unseen bytes. Expire it with the two addressed contacts.
+                meter.spend(len(rows),'contact_price')
+                opportunities=[]
+                for seed,_,_,_,raw in rows:
+                    sample=json.loads(raw)
+                    if 'actual' in sample:
+                        delta=Fraction(sample['actual'])*(-1 if sample['incumbent'] else 1)
+                        opportunities.append([seed,str(max(0,delta))])
+                units=1+sum(2+4*r[3] for r in rows)
+                unit=WORK_UNITS_PER_CASH
+                quote=math.ceil((meter.spent+units)/unit)-math.ceil(meter.spent/unit)
+                probe.update(quote=quote,opportunities=opportunities)
+                if opportunities and max(Fraction(v) for _,v in opportunities)<=quote:
+                    probe['status']='declined'
+                    return plan
+            meter.spend(1,'contact_cursor')
+            cursor=self.c.execute('SELECT prev FROM cursor WHERE source=?',(p.source,)).fetchone()
+            current=dict(source=p.source,prev=cursor[0] if cursor else -1)
+            settlement=self._receipt_settlement[1]
+            price=Fraction(f['price'])
+            nets=[]
+            parents=[]
+            for seed,tid,version,span,_ in rows:
+                meter.spend(2,'contact_receipt_bind')
+                raw,request,reply=self.c.execute('''SELECT f.detail,t.request,t.reply
+                    FROM future_receipt f JOIN ticket t ON t.id=? WHERE f.seed=?''',(tid,seed)).fetchone()
+                old=json.loads(raw)
+                signed=old['program']
+                record=old['formation']['active_complete']
+                r=json.loads(request)
+                data=bytes.fromhex(json.loads(reply)['data'])
+                if (not signed['funded'] or not self._active_execution_matches(record,signed)
+                        or signed['action'][:2]!=[p.source,p.width] or not record.get('actual_word')
+                        or [r['source'],r['n']]!=[p.source,p.width] or r['version']!=version-1
+                        or not data or len(data)>p.width or span!=len(data)):
+                    probe['status']='unbound'
+                    return plan
+                if not parents:
+                    prior=record['contact']
+                parents.append([seed,tid,version])
+                losses=[math.fsum(self._receipt_arm(self._use_state,x,[(current,data)],meter)[0])
+                        for x in pair[1:]]
+                nets.append(Fraction(str(losses[0]-losses[1]))/price-settlement.edit_fee)
+            probe.update(parents=parents,net=list(map(str,nets)),status='disagree')
+            if min(nets)<=0<=max(nets):
+                return plan
+            edit=min(nets)>0
+            probe.update(prediction=edit,status='calibrate',prev=current['prev'],
+                         start=digest(P.array(self._use_state).hex()),fee=settlement.edit_fee,
+                         theta=[digest(P.array(x).hex()) for x in pair[1:]])
+            if prior.get('check')=='refuted':
+                probe['status']='reopen'
+            if prior.get('check')!='confirmed' or prior['prediction']!=edit:
+                return plan
+            # Keep every non-edit commitment. Use the conservative empirical
+            # endpoint, with the current physical guard and one economic fee.
+            words=tuple(NativeAction(w.name,(Step('active_plan_guard',0,
+                Phase(int(plan['plan_need']),0),0,None),)+w.steps) for w in native_edit_terms(settlement))
+            gain=(min(nets,key=abs)+settlement.edit_fee)*price
+            words=paired_native_residual(words,[('skip','apply',gain,settlement.edit_fee)],price)
+            result=solve_renewal_cut(NativeCut(words,stock,Stock()),meter=meter)
+            if result['action']!=('apply' if edit else 'skip'):
+                return plan
+            probe.update(status='admitted',validation=parents[0][0])
+            if edit==p.edit:
+                return plan
+            selected=receipt_program_at(plan,menu,indices[edit])
+            selected['stop_detail']=dict(certificate_scope='empirical_early_contact')
+            rec.update(shape=self._active_word_shape(selected),expected_action=list(menu[indices[edit]].action()),
+                       expected_policy=digest(pack(selected['branch_policy'])))
+            return selected
+
+        def _check_contact(self,f,t,q,data,theta):
+            rec=f.get('formation',{}).get('active_complete') or {}
+            probe=rec.get('contact') or {}
+            if 'prediction' not in probe or not data:
+                return
+            def check(meter):
+                meter.spend(3,'contact_schedule')
+                row=self.c.execute('''SELECT c.settle_version,c.reason,c.theta_before,c.theta_after,
+                    c.grad,t.request FROM credit c JOIN ticket t ON t.id=c.ticket WHERE c.ticket=?''',
+                    (f['seed'],)).fetchone()
+                bound=self._credit_intervention(row) if row else None
+                if not bound:
+                    return
+                edit,before,proposal,after=bound
+                state=self.state()[1]
+                if (edit[0]!=q['version'] or edit[-1]!=int(f['edit']) or not np.array_equal(theta,after)
+                        or not rec.get('actual_word') or q['prev']!=probe['prev']
+                        or probe['start']!=digest(P.array(state).hex())
+                        or probe['theta']!=[digest(P.array(x).hex()) for x in (before,proposal)]):
+                    return
+                meter.spend(1,'contact_factual')
+                actual=self.c.execute('SELECT byte_val,loss FROM byte_losses WHERE ticket=? ORDER BY pos_in_packet',
+                                      (t,)).fetchall()
+                if bytes(x[0] for x in actual)!=data:
+                    return
+                rival=before if f['edit'] else proposal
+                other,_=self._receipt_arm(state,rival,[(q,data)],meter)
+                delta=math.fsum(x[1] for x in actual)-math.fsum(other)
+                return Fraction(str(-delta if f['edit'] else delta))/Fraction(f['price'])-probe['fee']
+            ok,net,_,fee=self.material.produce_metered_irreversible(
+                'contact_check','future-use',0,0,0,int(self.state()[0]['wallet']),
+                Stock(0,max(P.SAFE,int(f['reserve']))),math.ceil((4+2*len(data))/WORK_UNITS_PER_CASH),
+                WORK_UNITS_PER_CASH,self.charge,check,detail=dict(ticket=f['seed'],reader=t))
+            probe.update(reader=t,check_fee=fee,check='unresolved')
+            if ok and net is not None:
+                probe.update(actual=str(net),check='confirmed' if net and (net>0)==probe['prediction'] else 'refuted')
+
         def _active_context(self,f,q):
             optional=self._receipt_optional
             return pack(dict(source=q['source'],prev=q['prev'],n=q['n'],
@@ -2982,7 +3393,17 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 LIMIT 2""",(self._active_context(f,q),int(U.LEASE),cut)).fetchall()
             # History address, four receipt/producer binds, one active
             # consumer per interval, and two terminal pulls + visits.
-            return 1+4*(U.LEASE+7)+8 if len(pairs)==2 else 0
+            if len(pairs)!=2:
+                return 0
+            # One shared replay of the already observed public workload.
+            # Protect the incumbent first. A quote does not authorize new
+            # grants. A longer workload must still fit the actual meter.
+            work=1+4*(U.LEASE+7)+8
+            if self.common_paired_postuse:
+                work+=(U.LEASE-1)*(1+4*int(q['n']))+1
+                if self.common_paired_arm_transport:
+                    work+=(U.LEASE-1)*int(q['n'])+2
+            return work
 
         def _active_complete_support(self,context,names,cut,meter,*,incumbent=None,audit=None):
             """Actual closed active intervals, beginning BEFORE seed costs.
@@ -3097,9 +3518,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                          incumbent=baseline,audit=audit)
                     if audit:
                         record['closed_word_evidence']=audit
-                    words,meta=matched_native_words(generators,samples,price=Fraction(f['price']),
-                                                    stock=stock,tail=Stock(),
-                                                    incumbent=baseline)
+                    words,meta=self._receipt_words(generators,samples,meter,audit,owners=owners,
+                                                    price=Fraction(f['price']),stock=stock,
+                                                    tail=Stock(),incumbent=baseline)
                     if words and meter.remaining_active>=sum(2+len(w.steps) for w in words):
                         result=solve_renewal_cut(NativeCut(words,stock,Stock()),meter=meter)
                         name=result['action']
@@ -3156,7 +3577,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 debit=(receipt[1].cash_debit(True) if editable and receipt is not None
                        and receipt[0]==f['seed'] else None)
                 return public_programs(P, rows, Fraction(wide, 1000), dim, editable, price, reward, floor,
-                                       receipt_debit=debit)
+                                       receipt_debit=debit,
+                                       effect_prefix=self.common_effect_continuation and self.price_effect_prefix)
 
             def pay(name, emit, tail, bound, info):
                 info.setdefault('ticket',f['seed'])
@@ -3287,7 +3709,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # the same burn journal for both searches. A reserve is not a
             # grant: it reduces the stock available to every candidate.
             frontier_work = comparison_work + len(menu) if comparison_work else 0
-            escrow = min(free_room, 24 + (frontier_work+unit-1)//unit)
+            contact_work=0
+            if (self.common_contact_forecast and not frontier_work and editable and self._receipt_optional
+                    and self.common_receipt_frontier and self.common_active_complete_words):
+                # Two complete paired scenarios plus address, binds and solver.
+                allowance=8*max(p.width for p in menu)+len(menu)+16
+                if free_room>=24+math.ceil(allowance/unit):
+                    contact_work=allowance
+            escrow = min(free_room, 24 + (frontier_work+contact_work+unit-1)//unit)
             if escrow*unit < 24*unit+frontier_work:
                 escrow=min(free_room,24)
                 frontier_work=0
@@ -3378,11 +3807,23 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         pinned_case_keys=pinned_keys, native_public_menu=True,
                         joint_method_choice=self.common_method_competition,
                         material_slot_limit=None if material_slots is None else material_slots+len(capacity_edges),
-                        material_completion_credit=completion_credit,offer_sink=offers)
+                        material_completion_credit=completion_credit,offer_sink=offers,
+                        joint_displacement=self.joint_displacement,open_support=self.open_birth_support)
                 finally:
                     meter.reserve_fallback-=frontier_work
 
             def _run_solver(meter):
+                meter.reserve_fallback+=contact_work
+                try:
+                    chosen,population=solve_frontier(meter)
+                finally:
+                    meter.reserve_fallback-=contact_work
+                if contact_work:
+                    chosen=self._contact_forecast(f,q,chosen,menu,meter,Stock(0,wallet_post_bound))
+                    chosen['work_by_op']=dict(meter.by_op)
+                return chosen,population
+
+            def solve_frontier(meter):
                 with self.material.projecting():
                     offers=[]
                     if material_slots is not None:
@@ -3399,18 +3840,21 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     if (self.common_receipt_frontier and self.common_active_complete_words
                             and material_slots is not None and self._receipt_optional is not None
                             and len(pinned_keys) <= material_slots+len(capacity_edges)
-                            and meter.remaining_active >= len(menu)+1+4*(U.LEASE+6)+8):
+                            and meter.remaining_active >= len(menu)+2):
+                        # Discovery needs only its binds. The four-interval cold
+                        # floor belongs to _active_complete_support, not here.
                         base_offers=tuple(offers)
                         offers.extend(direct)
-                        if self._receipt_settlement is not None and q['version']>=2:
-                            meter.reserve_fallback+=comparison_work if frontier_work else 0
+                        reserve=comparison_work if frontier_work else 2
+                        if self._receipt_settlement is not None and q['version']>=2 and meter.remaining_active>reserve:
+                            meter.reserve_fallback+=reserve
                             try:
                                 offers.extend(self._receipt_prefixes(f,q,base_offers,menu,
                                                                    meter,wallet_post_bound))
                             except BudgetExhausted:
                                 solver_detail['receipt_search']='budget_unresolved'
                             finally:
-                                meter.reserve_fallback-=comparison_work if frontier_work else 0
+                                meter.reserve_fallback-=reserve
                     effects={}
                     def project_population(candidate):
                         key=self._active_word_shape(candidate)
@@ -3777,6 +4221,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             )
 
             f['keep'] = editable and (form_choice != 'skip')
+            if self.common_effect_continuation:
+                f['effect_prefix']=True
             f['reserve'] = floor
             f['affordable'] = int(self.state()[0]['wallet']) - work_reserve
             f['settled_postuse'] = settled_samples
@@ -4063,6 +4509,83 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             refine_fee = int(f.get('renewal_fee', 0)) + int(f.get('formation', {}).get('fee', 0))
             self._sign_program(f, best, origin='P0', refine=dict(status='complete', fee=refine_fee))
 
+        def _settle_paired_projection(self,f,current):
+            """A previously purchased conditional computation is usable only
+            when that exact successor has arrived. No imaginary visits, no
+            newly minted case and no duplicate of an ordinary paid replay.
+            """
+            rec=f['formation'].get('active_complete') or {}
+            claim=(rec.get('evidence') or {}).get('paired')
+            if (not claim or current is None or not f['complete'] or len(f['tickets'])!=1
+                    or rec.get('selected')!=rec.get('actual_word')
+                    or not any(rec.get('selected') in twins for twins in claim['twins'])):
+                return
+            tid,q,data=current
+            if f['tickets'][0]!=[tid,len(data)] and tuple(f['tickets'][0])!=(tid,len(data)):
+                return
+            if [q['source'],len(data)]!=list(f['goal']):
+                return
+            detail=dict(ticket=f['seed'],reader=tid,proof=claim['key'])
+            def bind(meter):
+                meter.spend(1,'projection_parent')
+                row=self.c.execute("""SELECT seq,json_extract(detail,'$.closed_word_evidence.paired_projection')
+                    FROM lease WHERE kind='future-use' AND fee>0
+                    AND json_extract(detail,'$.step')='renew_solve'
+                    AND json_extract(detail,'$.ticket')=?
+                    AND COALESCE(json_extract(detail,'$.aborted'),0)=0
+                    AND COALESCE(json_extract(detail,'$.burn_reconciled'),0)=0
+                    ORDER BY seq DESC LIMIT 1""",(f['seed'],)).fetchone()
+                if not row or not row[1]:
+                    return
+                proof=json.loads(row[1])
+                if digest(pack(proof))!=claim['key'] or proof['seed']!=f['seed']:
+                    return
+                detail.update(parent=int(row[0]))
+                meter.spend(2,'projection_schedule')
+                identity=self.c.execute("""SELECT c.settle_version,c.reason,c.theta_before,
+                    c.theta_after,c.grad,t.request FROM credit c JOIN ticket t ON t.id=c.ticket
+                    WHERE c.ticket=?""",(f['seed'],)).fetchone()
+                bound=self._credit_intervention(identity) if identity else None
+                if not bound:
+                    return
+                edit,before,proposal,after=bound
+                applied=int(edit[-1])
+                frozen=self.c.execute('SELECT theta FROM frozen WHERE ticket=?',(tid,)).fetchone()
+                if (edit[0]!=q['version'] or int(f['edit'])!=applied
+                        or int(self.state()[0]['version'])!=q['version']
+                        or not frozen or not np.array_equal(json.loads(frozen[0]),after)
+                        or proof['theta']!=[digest(P.array(x).hex()) for x in (before,proposal)]
+                        or proof['start']!=digest(P.array(self.state()[1]).hex())):
+                    return
+                meter.spend(1,'projection_contact')
+                if proof['packet']!=digest(pack([q['source'],q['prev'],data.hex()])):
+                    detail['status']='different_contact'
+                    return
+                meter.spend(1,'projection_factual_loss')
+                actual=self.c.execute("""SELECT byte_val,loss FROM byte_losses
+                    WHERE ticket=? ORDER BY pos_in_packet""",(tid,)).fetchall()
+                if (bytes(x[0] for x in actual)!=data or not math.isclose(
+                        math.fsum(x[1] for x in actual),proof['losses'][applied],
+                        rel_tol=1e-12,abs_tol=1e-12)):
+                    return
+                detail['status']='confirmed'
+                return proof['scores']
+            ok,scores,_,fee=self.material.produce_metered_irreversible(
+                'confirm_projection','future-use',0,0,0,int(self.state()[0]['wallet']),
+                Stock(0,max(P.SAFE,int(f['reserve']))),1,WORK_UNITS_PER_CASH,self.charge,
+                bind,detail=detail)
+            rec['postuse']=dict(status=detail.get('status','unresolved'),fee=fee)
+            if not ok or not scores:
+                return
+            # Same empirical distribution and duplicate key as form_now.
+            settled=f.setdefault('settled_postuse',[])
+            if not any(x['origin']==f['seed'] for x in settled):
+                settled.append(dict(origin=f['seed'],proposal=f['proposal'],direction=f['direction'],
+                    source=q['source'],span=len(data),scores=scores,prob='1',
+                    projection_parent=detail['parent'],reader=tid))
+            sk=pack([f['proposal'],f['direction'],q['source']])
+            f.setdefault('censor_streaks',{})[sk]=0
+
         def _finish_future(self, f, current=None):
             src, n = f['goal']
             got = self.c.execute('SELECT offset FROM cursor WHERE source=?', (src,)).fetchone()
@@ -4132,6 +4655,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     sk = pack([f['proposal'], f['direction'], src])
                     streaks[sk] = int(streaks.get(sk, 0)) + 1
                     f['censor_streaks'] = streaks
+                    self._settle_paired_projection(f,current)
             if f.get('formation') and f.get('reuse') in RENEWAL_MODES:
                 f['formation']['role_costs'] = self.compute_five_role_costs(f['seed'])
             self.material.release('continuation', 'future:active')
@@ -4258,6 +4782,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 if f['stage'] == 'late':
                     self._finish_future(f, current=(t,q,data))
                     return
+                self._check_contact(f,t,q,data,theta)
                 f.update(stage='reveal', early_bytes=len(data))
             self._publish_future(f)
 
@@ -5079,7 +5604,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return applied_edits, shadow_probes
 
         def _select_verification_target(self, arm: str, applied_edits: list, shadow_probes: list,
-                                        exposed: int, reader_src: str):
+                                        exposed: int, reader_src: str, *, demand=None):
             obs_by_edit = {}
             sources_by_edit = {}
             for r in self.c.execute(
@@ -5105,22 +5630,34 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             }
             all_chronological = sorted(applied_edits + shadow_probes, key=lambda e: e[0])
 
-            def needs_more_evidence(e):
+            def needs_more_evidence(e, source=reader_src, observed=None):
                 v, _vec, esrc, epcls, edir, is_app = e
                 if v > exposed:
                     return False
-                cnt = obs_by_edit.get(v, 0)
-                seen_srcs = sources_by_edit.get(v, set())
-                cell_here = cell_branch_cnt.get((esrc, epcls, edir, reader_src), 0)
-                if not self._verification_can_continue(is_app, cnt):
-                    return False
-                if not is_app:
-                    return cnt == 0 or reader_src not in seen_srcs
-                return cnt == 0 or (reader_src not in seen_srcs) or (cell_here < 2 and cnt < 3)
+                added = observed is not None and observed[0]==v
+                cnt = obs_by_edit.get(v, 0)+int(added)
+                seen = source in sources_by_edit.get(v, ()) or (added and source==reader_src)
+                cell_here = cell_branch_cnt.get((esrc, epcls, edir, source), 0)
+                if observed is not None and observed[2:5]==e[2:5] and source==reader_src:
+                    cell_here+=1
+                return self._verification_can_continue(is_app,cnt) and (
+                    not seen or (bool(is_app) and cell_here<2 and cnt<3))
 
             active = next((e for e in all_chronological if (e[0], e[5]) in persisted_edits and needs_more_evidence(e)), None)
             if active is None:
                 active = next((e for e in all_chronological if needs_more_evidence(e)), None)
+            if demand is not None and active is not None:
+                # A forecast over observed readers, never proof of termination.
+                def project(meter):
+                    meter.spend(1,'reader_support')
+                    sources=sorted({reader_src}|{k[3] for k in cell_branch_cnt})
+                    eligible={}
+                    for e in all_chronological:
+                        if e is active or (e[0],e[5]) in persisted_edits:
+                            meter.spend(len(sources),'reader_demand')
+                            eligible[(e[0],e[5])]=[s for s in sources if needs_more_evidence(e,s,active)]
+                    return sources,eligible
+                demand['project']=project
             return active, obs_by_edit
 
         def _quote_receipt_settlement(self,t,q,data,p,m,Q,frozen,theta,candidate):
@@ -5555,7 +6092,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                     incumbent=fallback,audit=audit)
                 if audit:
                     detail['closed_word_evidence']=audit
-                menu,meta=matched_native_words(funded,samples,incumbent=fallback)
+                menu,meta=self._receipt_words(funded,samples,meter,audit,incumbent=fallback)
                 if meta is not None:
                     meta['unfunded']=list(dict.fromkeys(unfunded+excluded))
                     detail['whole_optional_word']=meta
@@ -5771,6 +6308,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 cand_now = theta_now
             if self.renewal and self.common_receipt_choice:
                 self._receipt_settlement = (t, self._quote_receipt_settlement(t,q,data,p,m_now,Q,f_row,theta_now,cand_now))
+                self._receipt_pair = (t,theta_now,cand_now)
             future = self.future()
             if future:
                 legal = self._receipt_settlement is None or self._receipt_settlement[1].editable
@@ -5826,7 +6364,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
             exposed = max((T.issued(x) for x in rows if T.data(x)), default=-1)
             applied_edits, shadow_probes = self._candidate_edits(cut)
-            active, obs_counts = self._select_verification_target(arm, applied_edits, shadow_probes, exposed, reader_src)
+            demand={} if self.shared_reader_demand else None
+            active, obs_counts = self._select_verification_target(arm, applied_edits, shadow_probes, exposed, reader_src,
+                                                                  **({'demand':demand} if demand is not None else {}))
             if active is None:
                 self.c.execute(
                     'INSERT INTO evidence(reader,edit,edit_applied,cut,obs_index,route,status,gain,shapley_gain,'
@@ -6376,6 +6916,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     want_birth=self._alt_choice(t,cut,tail,proof,v,is_applied,obs_index,
                         candidate_factory=make_candidate,resident_suffix=resident_suffix,
                         retirement_box=retirement_box,
+                        **({'demand':demand} if demand else {}),
                         **({'receipt_offer':receipt_offer} if receipt_offer is not None else {}))
                     receipt_choice=receipt_offer.get('selected') if receipt_offer is not None else None
             birth_tail=tail
@@ -6402,7 +6943,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                             raise ValueError('material effect differs from selected receipt word')
                     ok=self._replace_optional(tuple(e['key'] for e in retirement_box),(candidate,))
                     if ok and retirement_box:
-                        birth_detail['capacity_regeneration_releases']=list(retirement_box)
+                        if 'readers' in retirement_box[0]:
+                            birth_detail['reader_exchange']=retirement_box[0]
+                        else:
+                            birth_detail['capacity_regeneration_releases']=list(retirement_box)
                     return ok
 
                 ok_birth, birth_result, _, _ = self.material.produce_metered_irreversible(

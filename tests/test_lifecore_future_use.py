@@ -3648,6 +3648,136 @@ def test_common_material_paid_regeneration_funds_other_role(runtime,tmp_path,mon
 
 @pytest.mark.parametrize('capacity',[4,24])
 def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,
+        ('structure','separate_evidence','separate_formation','separate_receipt','eager_optional',
+         'separate_method','forecast','separate_slot','independent'))
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_paid_arm_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    baseline,candidate=_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,('structure','arm_transport'))
+    if not candidate['reused']:
+        for field in ('bytes','completed','trajectory'):
+            assert baseline[field]==candidate[field]
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_contact_forecast_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    baseline,always,priced=_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,
+                                               ('structure','contact','priced'))
+    assert 0<always['confirmed']<always['tested'] and always['reopened']>0
+    assert 0<priced['tested']<always['tested'] and priced['declined']>0
+    assert priced['cost']<always['cost']
+    for arm in (always,priced):
+        if not arm['switched']:
+            for field in ('bytes','completed','trajectory'):
+                assert arm[field]==baseline[field]
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_effect_continuation_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    old,new,repriced=_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,
+                                        ('structure','effect','repriced'))
+    assert new['live'] and new['saved_bytes'] and new['reuse']
+    assert new['cost']<old['cost']
+    for field in ('bytes','completed','trajectory','scores','choices'):
+        assert old[field]==new[field]
+    # Repricing changes the Bellman problem. Keep the same-quality gate
+    # separate from the experiment documenting its first divergence.
+    assert repriced['choices'][:5]==new['choices'][:5]
+    assert (new['choices'][5],repriced['choices'][5])==('later','now')
+    assert repriced['live'] and repriced['reuse']
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_joint_displacement_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    base,new=_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,('repriced','joint'))
+    if capacity==4:
+        assert new['partial']>0 and new['completed']>base['completed']
+        assert new['cost']<base['cost'] and new['bytes']==base['bytes']
+        with sqlite3.connect(tmp_path/'joint_body') as c:
+            receipts={seed:json.loads(raw) for seed,raw in c.execute('SELECT seed,detail FROM future_receipt')}
+        cut,reader=receipts['body:21'],receipts['body:24']
+        assert cut['released']==['body:11'] and cut['formation']['work_by_op']['displacement_root']>0
+        assert reader['use_events']['changed_choice']==['body:17']
+        assert reader['complete'] and reader['program']['action']==['history',16,True]
+    else:
+        assert new==base
+
+
+def test_open_birth_support_separates_prior_from_paid_origins():
+    from scripts.witness.lifecore_kernel.future_use import _birth_support, EXPLORE_BUDGET_CAP
+    sample=dict(origin='one',source='s',proposal='p',direction='d',scores=['1/8'],span=8)
+    def forecast(spent):
+        return _birth_support([sample,sample],'p','d',['s'],True,spent,{},'seed',open_support=True)
+    empirical,support,births,_=forecast(0)
+    assert support['s']==1 and empirical['s']==((F(1),(F(1,8),),8),)
+    assert sum(p for p,_,_ in births['s'])==1 and any(sc[0]<0 for _,sc,_ in births['s'])
+    assert forecast(EXPLORE_BUDGET_CAP)[2]==empirical
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_open_birth_support_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,('joint','open'))
+    def history(arm):
+        with sqlite3.connect(tmp_path/(arm+'_body')) as c:
+            return [json.loads(raw) for raw, in c.execute('SELECT detail FROM future_receipt ORDER BY rowid')]
+    base,candidate=history('joint'),history('open')
+    def decisions(records):
+        return [(r['program']['action'],r['formation']['choice']) for r in records]
+    assert decisions(base[:5])==decisions(candidate[:5])
+    assert base[5]['formation']['emp_support']==candidate[5]['formation']['emp_support']
+    assert base[5]['formation']['choice']=='now' and candidate[5]['formation']['choice']=='later'
+    assert candidate[5]['formation']['explore']['mode']=='open_support'
+    for i,record in enumerate(candidate):
+        paid=record['settled_postuse']
+        assert len({s['origin'] for s in paid})==len(paid)
+        assert all(s['origin'] in {r['seed'] for r in candidate[:i+1]} for s in paid)
+
+
+@pytest.mark.parametrize('capacity',[4,24])
+def test_shared_reader_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity):
+    old,new=_mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,('open','reader'))
+    # An action can change the text read. Match public byte positions only
+    # for the coding diagnostic; keep all goals in the action comparison.
+    def measures(arm):
+        with sqlite3.connect(tmp_path/(arm+'_body')) as c:
+            losses={(s,i):(v,l) for s,i,v,l in c.execute(
+                'SELECT source,byte_offset,byte_val,loss FROM byte_losses')}
+            tasks=[json.loads(raw) for raw, in c.execute('SELECT detail FROM future_receipt ORDER BY rowid')]
+            return losses,tasks
+    a,x=measures('open')
+    b,y=measures('reader')
+    common=a.keys() & b.keys()
+    assert common and all(a[k][0]==b[k][0] for k in common)
+    assert [r['goal'] for r in x]==[r['goal'] for r in y]
+    print('shared_reader_outcomes',capacity,dict(common_bytes=len(common),
+        bits_per_common_byte=[math.fsum(d[k][1] for k in common)/len(common)/math.log(2) for d in (a,b)],
+        changed_goals=[(2*i+1,l['complete'],r['complete']) for i,(l,r) in enumerate(zip(x,y,strict=True))
+                       if l['complete']!=r['complete']]))
+    if capacity==4:
+        assert new['exchanges'] and new['cost']<old['cost']
+        assert new['completed']>=old['completed']
+    else:
+        assert new==old
+
+
+def test_shared_reader_reverse_arrival(runtime,tmp_path,monkeypatch):
+    from scripts.witness.lifecore_kernel.phase6_cumulative_study import run_phase4_exam
+    Body,Port,U,A=runtime
+    monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',4)
+    for enabled in (False,True):
+        class Exam(Body):
+            renewal=True
+            shared_reader_demand=enabled
+        folder=tmp_path/str(enabled)
+        folder.mkdir()
+        result=run_phase4_exam((Exam,Port,U,A),folder,'reverse',2048,'unified_full','factored')
+        assert result['uses']=='5/5'
+        print('reader_reverse',enabled,result['cost'],result['full_byte_nll'])
+
+
+def _mixed_archive_life(runtime,tmp_path,monkeypatch,capacity,arms):
     """Same body, same two existing Phase4 byte streams, ordinary/active alternation.
     Capacity and public cap changes are controlled stressors, not natural language
     or independent historical corpus reproduction."""
@@ -3658,9 +3788,18 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
     paths=(W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md',
            W.HERE.parent/'v2128_live_economy/README.zh.md')
     monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',capacity)
-    for arm in ('structure','separate_evidence','separate_formation','separate_receipt','eager_optional','separate_method','forecast','separate_slot','independent'):
+    summaries=[]
+    for arm in arms:
         class Exam(Body):
             renewal=True
+            common_paired_arm_transport=arm=='arm_transport'
+            shared_reader_demand=arm=='reader'
+            open_birth_support=arm=='open' or shared_reader_demand
+            joint_displacement=arm=='joint' or open_birth_support
+            price_effect_prefix=arm=='repriced' or joint_displacement
+            common_effect_continuation=arm=='effect' or price_effect_prefix
+            common_contact_forecast=arm in ('contact','priced')
+            price_contact_forecast=arm=='priced'
             common_material_admission=arm!='independent'
             rent_aware_formation=arm=='forecast'
             completion_slot_contraction=arm!='separate_slot'
@@ -3716,6 +3855,53 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
                     assert c['kept']+c['method']+c['formed']<=c['terminal']+released
             n,nll=b.c.execute('SELECT COUNT(*),AVG(loss) FROM byte_losses').fetchone()
             leases=[(int(r[0]),json.loads(r[1])) for r in b.c.execute('SELECT seq,detail FROM lease ORDER BY seq')]
+            paired=[d['closed_word_evidence']['paired_projection'] for _,d in leases
+                    if d.get('closed_word_evidence',{}).get('paired_projection')]
+            summary=dict(bytes=n,completed=sum(bool(r['complete']) for r in records),
+                cost=final['cost'],paired=len(paired),formed=sum('arm' in p for p in paired),
+                reused=sum('transport' in p for p in paired),
+                trajectory={table:digest(json.dumps([list(r) for r in b.c.execute('SELECT * FROM '+table)], default=bytes.hex))
+                            for table in ('ticket','credit','byte_losses','medium')}) if arm in ('structure','arm_transport','contact','priced','effect','repriced','joint','open','reader') else {}
+            if 'reader' in arms:
+                summary['exchanges']=sum(d.get('step')=='birth_alt_state' and 'reader_exchange' in d for _,d in leases)
+            if 'joint' in arms:
+                summary['partial']=sum(d['reason']=='displacement_root' for r in records
+                                       for d in r['formation'].get('other_decisions',[]))
+            if 'effect' in arms:
+                facts=[p for _,d in leases for p in d.get('projection',{}).get('effects',[])]
+                samples=records[-1]['settled_postuse']
+                origins={x['origin'] for x in samples}
+                summary.update(choices=[r['formation']['choice'] for r in records],
+                    live=sum(p['live'] for p in facts),
+                    saved_bytes=sum(p['received']-p['used'] for p in facts),
+                    scores=[(x['origin'],x['scores']) for x in samples],
+                    reuse=sum(origin in origins for r in records for _,origin in r['hits']))
+            if arm in ('contact','priced'):
+                probes=[r['formation']['active_complete'].get('contact',{}) for r in records]
+                seen={}
+                for r,p in zip(records,probes):
+                    ops=r['formation']['work_by_op']
+                    if p.get('status')=='declined':
+                        assert not ops.get('contact_receipt_bind') and not ops.get('paired_successor_projection')
+                        assert all(seed in seen and F(value)<=p['quote'] for seed,value in p['opportunities'])
+                    if 'prediction' in p:
+                        assert ops['contact_receipt_bind']==4
+                        assert all(seed in seen and v<r['program']['cut'] for seed,_,v in p['parents'])
+                        assert p['reader']==r['tickets'][0][0] and p['check_fee']>0
+                        assert (p['check']=='confirmed')==(p['prediction']==(F(p['actual'])>0))
+                        if p['status']=='reopen':
+                            assert seen[p['parents'][0][0]]['check']=='refuted'
+                    seen[r['seed']]=p
+                summary.update(declined=sum(p.get('status')=='declined' for p in probes),
+                               reopened=sum(p.get('status')=='reopen' for p in probes),
+                               tested=sum('actual' in p for p in probes),
+                               confirmed=sum(p.get('check')=='confirmed' for p in probes),
+                               switched=sum(p.get('status')=='admitted' and p['incumbent']!=p['prediction'] for p in probes))
+                print('contacts',[(r['seed'],p.get('status'),p.get('prediction'),p.get('check'))
+                                  for r,p in zip(records,probes)])
+            summaries.append(summary)
+            if summary:
+                print('mixed_paid_arm',capacity,arm,json.dumps(summary))
             publications={p:seq for seq,d in leases if not d.get('aborted') for p in d.get('published',[])}
             releases=[e for _,d in leases if not d.get('aborted') for e in d.get('capacity_regeneration_releases',[])]
             releases.extend(e for d in records for e in d.get('capacity_regeneration_releases',[]))
@@ -3746,6 +3932,7 @@ def test_common_material_mixed_archive_life(runtime,tmp_path,monkeypatch,capacit
         finally:
             b.close()
             port.c.close()
+    return summaries
 
 
 @pytest.mark.parametrize('role',['edit_policy','relation_rule','interface_plan','alt_state','use_case','renewal_method','future','checkpoint'])
@@ -5122,7 +5309,25 @@ def test_english_paired_receipt_frontier(runtime,tmp_path):
     _paired_receipt_frontier(runtime,tmp_path,EN_CORPUS)
 
 
-def _paired_receipt_frontier(runtime,tmp_path,archive):
+@pytest.mark.parametrize('english',[False,True])
+def test_current_cut_paired_postuse(runtime,tmp_path,english):
+    import witness_use as W
+    path=EN_CORPUS if english else W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md'
+    _paired_receipt_frontier(runtime,tmp_path,path,project=True)
+
+
+@pytest.mark.parametrize('english',[False,True])
+def test_paid_receipt_arm_transport(runtime,tmp_path,english):
+    import witness_use as W
+    path=EN_CORPUS if english else W.HERE.parent/'v219_closure/FINAL_CONTRACT.zh.md'
+    _paired_receipt_frontier(runtime,tmp_path,path,project=True,transport=True)
+
+
+def test_paid_receipt_arm_reopens_after_revision(runtime,tmp_path):
+    _paired_receipt_frontier(runtime,tmp_path,EN_CORPUS,project=True,transport=True,reopen=True)
+
+
+def _paired_receipt_frontier(runtime,tmp_path,archive,project=False,transport=False,reopen=False):
     """Control the trial schedule and a public incumbent only. All
     comparison facts, decisions and subsequent settlements are native.
     """
@@ -5133,6 +5338,15 @@ def _paired_receipt_frontier(runtime,tmp_path,archive):
     class Exam(Body):
         renewal=True
         episode=0
+        common_paired_postuse=project
+        common_paired_arm_transport=transport
+
+        def _policy_admission(self,t,eligible):
+            # One ordinary receipt is genuinely revised, with its native
+            # gradient, affordability, settlement, and credit unchanged.
+            if reopen and t=='body:228':
+                return True
+            return super()._policy_admission(t,eligible)
 
         def _active_complete_choice(self,f,q,plan,offers,meter,*args,**kwargs):
             # Same contact (wait for reveal). Vary only the edit. Keep
@@ -5161,7 +5375,102 @@ def _paired_receipt_frontier(runtime,tmp_path,archive):
             b.dispatch(port,ticket)
             assert b.commit(port,ticket)
 
-        verified=[]
+        def snapshot(body, port, tag):
+            for connection, suffix in ((body.c,''),(body.burn_journal.c,'.burn.sqlite'),(port.c,'_port')):
+                copy=sqlite3.connect(tmp_path/(tag+suffix))
+                try:
+                    connection.backup(copy)
+                finally:
+                    copy.close()
+
+        def paired_suffix(tag, decision, audit, cut, ticket, scores, episode):
+            hold=next(k for k in scores if k!=audit['actual_word'])
+            original=ub.solve_renewal_cut
+            changed=[]
+
+            def intervene(*args,**kwargs):
+                answer=original(*args,**kwargs)
+                if (args and isinstance(args[0],ub.NativeCut)
+                        and set(answer['values'])==set(scores)):
+                    assert answer['action']==audit['actual_word'] and not changed
+                    changed.append(hold)
+                    return dict(answer,action=hold)
+                return answer
+
+            outcomes=[]
+            for edit_choice, arm in ((True,tag+'_selected'),(False,tag)):
+                body, peer=Exam(tmp_path/arm),Port(tmp_path/(arm+'_port'))
+                try:
+                    body.episode=episode
+                    if edit_choice:
+                        actual=body.future()
+                    else:
+                        with patch.object(ub,'solve_renewal_cut',intervene):
+                            body.dispatch(peer,ticket)
+                            assert body.commit(peer,ticket)
+                        actual=body.future()
+                        alt=actual['formation']['active_complete']
+                        assert alt['actual_word']==hold and actual['edit']!=decision['edit']
+                        assert alt['values']==audit['values']
+                        assert decision['program']['action'][:-1]==actual['program']['action'][:-1]
+                        assert audit['actual_word'].split('|')[1]==hold.split('|')[1]=='none'
+                    reason=body.c.execute('SELECT reason FROM credit WHERE ticket=?',(ticket,)).fetchone()[0]
+                    assert reason==('edit' if actual['edit'] else 'postgate')
+                    assert body.reveal_future(ticket,source,8)=='late'
+                    next_ticket=body.issue(*body.future()['request'])
+                    body.dispatch(peer,next_ticket)
+                    assert body.commit(peer,next_ticket)
+                    for _ in range(U.LEASE-2):
+                        body.grant(U.P.CAP)
+                        next_ticket=body.issue(source,8)
+                        body.dispatch(peer,next_ticket)
+                        assert body.commit(peer,next_ticket)
+                    outcomes.append(body._closed_receipt_outcome(
+                        cut,U.LEASE,cut+U.LEASE,ComputeMeter(1000),include_consumers=True))
+                    reconcile_v6(body,U.P)
+                finally:
+                    body.close()
+                    peer.c.close()
+            assert outcomes[0]['workload']==outcomes[1]['workload']
+            actual=[-F(z['loss'])/F(decision['price'])-z['cost'] for z in outcomes]
+            advantage=actual[0]-actual[1]
+            print('matched_suffix',cut,[(z['cost'],float(F(z['loss']))) for z in outcomes],
+                  'paired_delta',float(advantage))
+            return advantage if decision['edit'] else -advantage
+
+        def paid_word(proof):
+            origin=proof['origin']+1
+            rows=b.c.execute('SELECT request,reply FROM ticket WHERE settled_version>? '
+                             'AND settled_version<=? ORDER BY settled_version',
+                             (origin,origin+proof['horizon']))
+            return [(q['source'],q['prev'],q['n'],bytes.fromhex(json.loads(reply)['data']))
+                    for raw,reply in rows for q in [json.loads(raw)]]
+
+        def frozen_loss(state, theta, word, *, pullback=False):
+            terms, tape=[], []
+            for source_,prev,_,data in word:
+                for value in data:
+                    pred=U.P.predict(state,source_,prev)
+                    terms.append(U.P.loss(pred,value))
+                    A,B,*_=ub.relational_local_q(source_,prev,value,theta,(),{},U.P)
+                    if pullback:
+                        key=U.P.key(source_,prev)
+                        local=(2/U.P.H)*(pred-U.P.bits(value))[None,:,None]*key[:,None,:]
+                        tape.append((A,local))
+                    state=state@A+B
+                    prev=value
+            if not pullback:
+                return math.fsum(terms)
+            grad=np.zeros_like(state)
+            for A,local in reversed(tape):
+                grad=local+grad@np.swapaxes(A,-1,-2)
+            # For the shared schedule, ||A|| <= alpha and the binary
+            # log-loss Hessian in logits is bounded by 1/4.
+            alpha=1/(1+math.exp(-float(U.P.BASE_RAW[0]+4+theta[0])))
+            radius=math.fsum(alpha**(2*j) for j in range(len(tape)))/(2*U.P.H)
+            return math.fsum(terms),grad,radius
+
+        verified, stages=[], []
         for i in range(12*(U.LEASE-1)):
             b.grant(U.P.CAP)
             t=b.issue(source,8)
@@ -5169,23 +5478,25 @@ def _paired_receipt_frontier(runtime,tmp_path,archive):
                 settle(t)
                 continue
             b.open_future(t,[[source,8,1]],reuse='renewal')
-            if len(verified)==1:
-                # Same pending request, settlement, wallet and irreversible
-                # charges. Fork BEFORE either arm sees the next receipt.
-                for db,tag in ((b.c,'other'),(b.burn_journal.c,'other.burn.sqlite'),
-                               (port.c,'other_port')):
-                    copy=sqlite3.connect(tmp_path/tag)
-                    try:
-                        db.backup(copy)
-                    finally:
-                        copy.close()
+            if project or len(verified)==1:
+                # Fork before the pending receipt. Keep the main lineage
+                # running after the first fork; neither audit feeds it.
+                tag=f'fork_{i}'
+                snapshot(b,port,tag)
+                prefix_wallet=int(b.state()[0]['wallet'])
+                live=[(o.kind,o.origin) for o in b.continuations()]
             settle(t)
             f=b.future()
             audit=f['formation']['active_complete']
             assert f['stage']=='reveal'
             if audit['status']=='selected':
                 cut=int(f['cut'])-1
-                assert audit['direct_prefixes'] and audit['historical_prefixes']
+                assert audit['direct_prefixes']
+                if not project or not verified:
+                    assert audit['historical_prefixes']
+                else:
+                    # A new paid method may have replaced the second proposal.
+                    assert any(x.get('projection_parent') for x in f['settled_postuse'])
                 lease=json.loads(b.c.execute("""SELECT detail FROM lease
                     WHERE json_extract(detail,'$.step')='renew_solve'
                     AND json_extract(detail,'$.ticket')=?""",(t,)).fetchone()[0])
@@ -5204,68 +5515,92 @@ def _paired_receipt_frontier(runtime,tmp_path,archive):
                         values.append(-F(cold['loss'])/F(f['price'])-cold['cost'])
                     scores[name]=sum(values)/len(values)
                 winner=audit['actual_word']
+                if project:
+                    proof=lease['closed_word_evidence']['paired_projection']
+                    assert proof['seed']==t and proof['origin']<cut
+                    assert proof['work']==lease['by_op']['paired_successor_projection']+U.LEASE-1
+                    hold,apply=proof['twins'][0]
+                    if reopen and verified:
+                        assert b.c.execute("SELECT reason FROM credit WHERE ticket='body:228'").fetchone()[0]=='edit'
+                        assert proof['reopened']['reason']=='changed_schedule'
+                        assert 'transport' not in proof
+                    if transport and verified and archive==EN_CORPUS and not reopen:
+                        assert audit['evidence']['basis']=='paired_transport_bound'
+                        lo,hi=map(F,proof['transport']['net'])
+                        assert 0<lo<=hi and lease['by_op']['paired_arm_bind']==1
+                        gain=lo
+                    else:
+                        assert audit['evidence']['basis']=='paired_frozen_suffix', audit['evidence']
+                        gain=F(proof['frozen_gain'])/F(f['price'])-U.P.EDIT
+                    scores={hold:F(0),apply:gain}
+                    row=b.c.execute('SELECT c.settle_version,c.reason,c.theta_before,c.theta_after,'
+                                    'c.grad,t.request FROM credit c JOIN ticket t ON t.id=c.ticket '
+                                    'WHERE c.ticket=?',(t,)).fetchone()
+                    _,before,changed,_=b._credit_intervention(row)
+                    state=b.state()[1]
+                    assert ub.digest(U.P.array(state).hex())==proof['start']
+                    stages.append((state,before,changed,paid_word(proof)))
                 assert scores[winner]==max(scores.values()) and winner==audit['selected']
                 margin=scores[winner]-scores[audit['baseline']]
                 assert margin==F(audit['values'][winner])-F(audit['values'][audit['baseline']])
-                verified.append(dict(cut=cut,edit=f['edit'],margin=float(margin),
-                    origins=list(origins.values()),units=lease['spent_units'],
-                    parents=len(lease['closed_word_evidence']['paid_parents'])))
+                sample=dict(cut=cut,edit=f['edit'],margin=float(margin),
+                            origins=list(origins.values()),units=lease['spent_units'],
+                            parents=len(lease['closed_word_evidence']['paid_parents']))
+                if project or verified:
+                    snapshot(b,port,tag+'_selected')
+                    effect=paired_suffix(tag,f,audit,cut,t,scores,b.episode)
+                    sample.update(paired_edit_net=float(effect),wallet=prefix_wallet,live=live)
+                    if project:
+                        sample.update(frozen_edit_net=float(gain),transport=proof.get('transport'),
+                                      arm_work=lease['by_op'].get('paired_arm_pullback',0),
+                                      replay_work=lease['by_op']['paired_successor_projection'])
+                verified.append(sample)
             assert b.reveal_future(t,source,8)=='late'
             settle(b.issue(*b.future()['request']))
+            if project and audit['status']=='selected':
+                d=json.loads(b.c.execute('SELECT detail FROM future_receipt WHERE seed=?',(t,)).fetchone()[0])
+                print('projection',proof['scores'],d['formation']['active_complete'].get('postuse'))
+                assert d['formation']['active_complete']['postuse']['status']=='confirmed'
+                assert [x['scores'] for x in d['settled_postuse'] if x['origin']==t]==[proof['scores']]
             b.episode+=1
             if len(verified)>=2:
                 break
         print('closed_frontier',json.dumps(verified))
         assert len(verified)>=2 and verified[-1]['parents']>0
+        if project:
+            (s0,hold0,edit0,word0),(s1,hold1,edit1,word1)=stages
+            assert word0==word1
+            price=float(F(f['price']))
+            net=lambda s,a,e: (frozen_loss(s,a,word0)-frozen_loss(s,e,word0))/price-U.P.EDIT
+            switch=(net(s0,hold1,edit1),net(s1,hold0,edit0))
+            print('crossed_state_and_schedule',switch)
+            if reopen:
+                assert not np.array_equal(edit0,hold1)
+                assert verified[1]['arm_work'] or verified[1]['replay_work']==verified[0]['replay_work']
+            elif archive==EN_CORPUS:
+                assert np.array_equal(edit0,hold1) and not np.array_equal(s0,s1)
+                value,grad,curvature=frozen_loss(s0,edit0,word0,pullback=True)
+                delta=s1-s0
+                lower=value+float(np.sum(delta*grad))
+                width=curvature*float(np.sum(delta**2))
+                observed=frozen_loss(s1,hold1,word1)
+                assert lower-1e-9<=observed<=lower+width+1e-9
+                net_lower=(lower-frozen_loss(s1,edit1,word1))/price-U.P.EDIT
+                print('transported_frozen_edit_net',net_lower,net_lower+width/price)
+                exact=net(s1,hold1,edit1)
+                assert 0<net_lower<=exact<=net_lower+width/price
+                if transport:
+                    lo,hi=map(F,verified[1]['transport']['net'])
+                    assert 0<lo<=exact<=hi
+                    assert verified[0]['arm_work']>0
+                    assert verified[1]['replay_work']<verified[0]['replay_work']
+                    assert sum(x['arm_work']+x['replay_work'] for x in verified)<2*verified[0]['replay_work']
+            else:
+                assert switch[0]>0>switch[1]
+                # Neither frozen schedule at the new cut is certified by
+                # one of the old arms, despite the identical public word.
+                assert not any(np.array_equal(a,b) for a in (hold0,edit0) for b in (hold1,edit1))
 
-        other,peer=Exam(tmp_path/'other'),Port(tmp_path/'other_port')
-        try:
-            other.episode=b.episode-1
-            original=ub.solve_renewal_cut
-            changed=[]
-
-            def intervene(*args,**kwargs):
-                answer=original(*args,**kwargs)
-                if (args and isinstance(args[0],ub.NativeCut)
-                        and set(answer['values'])==set(scores)):
-                    assert answer['action']==winner and not changed
-                    changed.append(next(k for k in scores if k!=winner))
-                    return dict(answer,action=changed[0])
-                return answer
-
-            with patch.object(ub,'solve_renewal_cut',intervene):
-                other.dispatch(peer,t)
-                assert other.commit(peer,t)
-            alt=other.future()
-            other_audit=alt['formation']['active_complete']
-            assert other_audit['actual_word']==changed[0] and alt['edit']!=f['edit']
-            assert other_audit['values']==audit['values']
-            assert f['program']['action'][:-1]==alt['program']['action'][:-1]
-            assert winner.split('|')[1]==changed[0].split('|')[1]=='none'
-            for body,decision in ((b,f),(other,alt)):
-                reason=body.c.execute('SELECT reason FROM credit WHERE ticket=?',(t,)).fetchone()[0]
-                assert reason==('edit' if decision['edit'] else 'postgate')
-            assert other.reveal_future(t,source,8)=='late'
-            goal=other.issue(*other.future()['request'])
-            other.dispatch(peer,goal)
-            assert other.commit(peer,goal)
-            outcomes=[]
-            for body,p in ((b,port),(other,peer)):
-                for _ in range(U.LEASE-2):
-                    body.grant(U.P.CAP)
-                    ticket=body.issue(source,8)
-                    body.dispatch(p,ticket)
-                    assert body.commit(p,ticket)
-                outcomes.append(body._closed_receipt_outcome(
-                    cut,U.LEASE,cut+U.LEASE,ComputeMeter(1000),include_consumers=True))
-                reconcile_v6(body,U.P)
-            assert outcomes[0]['workload']==outcomes[1]['workload']
-            actual=[-F(z['loss'])/F(f['price'])-z['cost'] for z in outcomes]
-            print('matched_suffix',[(z['cost'],float(F(z['loss']))) for z in outcomes],
-                  'paired_delta',float(actual[0]-actual[1]))
-        finally:
-            other.close()
-            peer.c.close()
     finally:
         b.close()
         port.c.close()
