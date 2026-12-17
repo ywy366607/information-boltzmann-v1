@@ -3055,10 +3055,10 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                        receipt_debit=debit)
 
             def pay(name, emit, tail, bound, info):
+                info.setdefault('ticket',f['seed'])
                 return self.material.produce_metered_irreversible(
                     name, 'future-use', 0, 0, 0, self.state()[0]['wallet'], Stock(0, tail),
-                    bound, WORK_UNITS_PER_CASH, self.charge, emit,
-                    detail=dict(ticket=f['seed'], **info))
+                    bound, WORK_UNITS_PER_CASH, self.charge, emit,detail=info)
 
             ok, menu, _, _ = pay('public_menu', generate, floor, MAX_STEP_ESCROW, {})
             comparison = math.ceil(len(menu) / unit) if ok else 0
@@ -3252,6 +3252,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                 actual_room-demand['pending'])
                 return word,m_rent,m_birth,cap_cut,use_edges
 
+            solver_detail=dict(cut=int(q['version']))
             def _run_solver(meter):
                 with self.material.projecting():
                     offers=[]
@@ -3285,9 +3286,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     chosen=self._active_complete_choice(f,q,plan,offers,meter,wallet_post_bound,
                                                         material_slots,completion_credit,menu=menu,
                                                         population_projection=project_population)
+                    evidence=(chosen.get('active_complete') or {}).pop('closed_word_evidence',None)
+                    if evidence:
+                        # Same existing paid lease provenance, not a new
+                        # resident proof store or a duplicated future payload.
+                        solver_detail['closed_word_evidence']=evidence
                     return chosen,project_population(chosen)
 
-            ok_plan, solved, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, {})
+            ok_plan, solved, _, plan_cost = pay('renew_solve', _run_solver, p0_reserve + comparison, escrow, solver_detail)
             if not ok_plan:
                 kept_pin = settle_fallback_population(cases, p0_reserve)
                 best = p0
@@ -5130,10 +5136,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             meter.spend(1,'whole_outcome_parent_address')
             marks=','.join('?' for _ in origins)
             rows=self.c.execute("""SELECT l.seq,j.value FROM lease l,
-                    json_each(l.detail,'$.whole_receipt_outcome.receipts') j
-                WHERE l.kind='post-proof' AND l.fee>0
-                  AND json_extract(l.detail,'$.step')='native_renewal'
-                  AND json_extract(l.detail,'$.whole_receipt_outcome.projector')='closed_consumers_v2'
+                    json_each(json_array(json_extract(l.detail,'$.whole_receipt_outcome'),
+                                         json_extract(l.detail,'$.closed_word_evidence'))) p,
+                    json_each(p.value,'$.receipts') j
+                WHERE l.fee>0
+                  AND ((l.kind='post-proof' AND json_extract(l.detail,'$.step')='native_renewal')
+                    OR (l.kind='future-use' AND json_extract(l.detail,'$.step')='renew_solve'))
+                  AND json_extract(p.value,'$.projector')='closed_consumers_v2'
                   AND COALESCE(json_extract(l.detail,'$.aborted'),0)=0
                   AND json_extract(j.value,'$.origin') IN ("""+marks+""")
                   AND json_extract(j.value,'$.horizon')=?
