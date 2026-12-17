@@ -1203,3 +1203,19 @@ def test_receipt_resource_word_same_physical_suffix_at_every_cut(refund):
             generators[word.name+'|none'][0].steps)
     with pytest.raises(ValueError,match='invalid receipt resource word'):
         receipt_resource_tail([['receipt_edit',0,1,1,0],['birth_alt_state',0,3,3,2]],tail)
+
+
+def test_bind_actual_receipt_resource_offer_not_modeled_future():
+    from scripts.witness.lifecore_kernel.future_use import bind_receipt_resource_offers
+    prefix=Step('observation',0,Phase(5,5),0,None)
+    birth=Step('birth_alt_state',0,Phase(3,3),2,None)
+    edit=Step('receipt_edit',0,Phase(1,1),0,None)
+    future=Step('later_observed_work',0,Phase(9,9),0,None)
+    offered={}
+    word=Action('joint:apply:publish',(prefix,birth,edit,future))
+    bound=bind_receipt_resource_offers(lambda m,d:(word,),offered)
+    assert bound(ComputeMeter(20),{})==(word,)
+    assert offered=={word.name:[['birth_alt_state',0,3,3,2],['receipt_edit',0,1,1,0]]}
+    rival=Action(word.name,(prefix,edit))
+    with pytest.raises(ValueError,match='ambiguous receipt resource offer'):
+        bind_receipt_resource_offers(lambda m,d:(rival,),offered)(ComputeMeter(20),{})
