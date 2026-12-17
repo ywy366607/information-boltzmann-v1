@@ -1219,3 +1219,54 @@ def test_bind_actual_receipt_resource_offer_not_modeled_future():
     rival=Action(word.name,(prefix,edit))
     with pytest.raises(ValueError,match='ambiguous receipt resource offer'):
         bind_receipt_resource_offers(lambda m,d:(rival,),offered)(ComputeMeter(20),{})
+
+
+def test_common_generation_space_composes_conditional_word_and_suffix():
+    from scripts.witness.lifecore_kernel.future_use import compose_native_word,native_word_space
+    # The same suffix must follow EACH observed branch, and the branch
+    # choice must be evaluated with its needs, not chosen before the suffix.
+    left=Action('contact',(cost(2),),F(3),(
+        (F(1,2),(Action('cheap',(cost(1),)),Action('build',(cost(4,makes=1),),F(7)))),
+        (F(1,2),(Action('other',(cost(2,makes=1),)),))))
+    suffix=Action('producer',(cost(3,uses=1),),F(9))
+    word=compose_native_word('whole',left,suffix)
+    explicit=Action('whole',left.steps,left.utility,(
+        (F(1,2),(Action('cheap',(cost(1),cost(3,uses=1)),F(9)),
+                 Action('build',(cost(4,makes=1),cost(3,uses=1)),F(16)))),
+        (F(1,2),(Action('other',(cost(2,makes=1),cost(3,uses=1)),F(9)),))))
+    assert word==explicit
+    for wallet in range(5,20):
+        stock,tail=Stock(0,wallet),Stock(0,5)
+        generated=tuple(native_word_space(((left,),(suffix,)),label=lambda _: 'whole',stock=stock,tail=tail))
+        assert generated==(word,) # conditional feasibility remains a tree question
+        assert native_menu_oracle(NativeCut(generated,stock,tail))==native_menu_oracle(
+            NativeCut((explicit,),stock,tail))
+        if wallet>=14:
+            assert solve(generated,wallet=wallet,reserve=5)['values']=={'whole':F(15,2)}
+        else:
+            assert not native_menu_oracle(NativeCut(generated,stock,tail))
+
+
+def test_common_generation_space_funded_product_matches_explicit_order():
+    from itertools import product
+    from scripts.witness.lifecore_kernel.future_use import native_word_space
+    # Semantic labels preserve the old tie order; physical order permits
+    # a later-listed producer to make a right for the first factor.
+    use=(Action('hold'),Action('use',(cost(2,uses=1),),F(6)))
+    make=(Action('keep'),Action('make',(cost(3,makes=1),)))
+    extra=(Action('none'),Action('extra',(cost(4),),F(5)))
+    tail=Stock(0,3)
+    all_words=tuple(Action('|'.join((u.name,m.name,e.name)),m.steps+e.steps+u.steps,
+                           u.utility+m.utility+e.utility)
+                    for u,m,e in product(use,make,extra))
+    for tools in (0,1):
+        for wallet in range(3,17):
+            stock=Stock(tools,wallet)
+            actual=tuple(native_word_space((use,make,extra),label=lambda n:'|'.join(n),
+                                            order=(1,2,0),stock=stock,tail=tail))
+            expected=native_menu_oracle(NativeCut(all_words,stock,tail))
+            assert [w.name for w in actual]==[w.name for w in all_words if w.name in expected]
+            assert native_menu_oracle(NativeCut(actual,stock,tail))==expected
+            assert solve_renewal_cut(NativeCut(actual,stock,tail),meter=ComputeMeter(1024))['values']==expected
+    assert any(w.name=='use|make|none' for w in native_word_space(
+        (use,make,extra),label=lambda n:'|'.join(n),order=(1,2,0),stock=Stock(0,8),tail=tail))
