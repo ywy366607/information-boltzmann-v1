@@ -5159,3 +5159,52 @@ def test_common_material_optional_residual_protects_funded_incumbent(runtime,tmp
         b.c.rollback()
     finally:
         b.close()
+
+
+def test_common_generation_live_producer_opportunities(runtime,tmp_path,monkeypatch):
+    """The native body exposes local producer availability, not an
+    unconditional two-slot menu. Discovery does not change Material."""
+    from scripts.witness.lifecore_kernel.future_use import (
+        ReceiptSettlement,complete_receipt_generators,
+    )
+    Body,Port,U,_=runtime
+    class Exam(Body):
+        renewal=True
+        arm_override=None
+        def config(self):
+            arm,carrier=super().config()
+            return self.arm_override or arm,carrier
+    b=Exam(tmp_path/'body')
+    try:
+        b.init('unified_full','factored',wallet=U.P.CAP,policy='retain')
+        before=b.material.population('continuation')
+        monkeypatch.setattr(ub,'PHYS_MAX_CONTINUATIONS',len(before)+1)
+        q=dict(source=SOURCES[0],prev=0,n=8,version=0)
+        tail=Stock(0,U.P.SAFE)
+        b._receipt_relation_candidate('t',q,b'abcdefgh',np.zeros(1),0,tail)
+        assert b._receipt_optional is not None
+        room=b.material.replacement_room('continuation',(),ub.PHYS_MAX_CONTINUATIONS)
+        assert room==1
+        quotes=b._complete_receipt_quotes('t',0,minimum_origins=None)
+        assert quotes is not None
+        terms=dict(complete_receipt_generators(ReceiptSettlement(0,U.P.EDIT,True),quotes,
+                    birth_fee=ub.ALT_BIRTH_FEE,birth_right=ub.RIGHT_PREFIX_STATE,room=room))
+        assert len(terms)==12
+        assert 'apply:release|relation' in terms and 'apply:publish|none' in terms
+        assert 'apply:publish|relation' not in terms
+        assert b.material.population('continuation')==before
+        # Neither the ordinary generator nor actual producer may
+        # manufacture authority which is disabled for this body arm.
+        for arm,relation,policy in [('unified_full',True,True),
+                ('unified_cut',False,True),('fixed_belief_950',True,False),
+                ('base',False,False)]:
+            b.arm_override=arm
+            b._receipt_optional=None
+            assert b._relation_producer_eligible(b'abcdefgh')==relation
+            assert b._policy_producer_eligible()==policy
+            b._receipt_relation_candidate('t',q,b'abcdefgh',np.zeros(1),0,tail)
+            assert (b._receipt_optional is not None)==relation
+            assert (b._complete_receipt_quotes('t',0,minimum_origins=None) is not None)==(relation and policy)
+        assert b.material.population('continuation')==before
+    finally:
+        b.close()
