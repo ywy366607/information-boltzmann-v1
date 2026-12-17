@@ -2005,38 +2005,65 @@ def matched_successor_words(candidates, observations, *, price=F(1,256), minimum
     return matched_native_words(generators,observations,price=price,minimum=minimum)
 
 
+def receipt_resource_steps(settlement,edit,*,birth_fee=0,birth_right=0,optional_quote=0):
+    """One physical GOB suffix, shared by proposal and every execution cut.
+
+    Chronological order is birth, optional producers, inherited edit.
+    A zero-debit edit has no physical pre-refund resource effect.
+    """
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+    if min(birth_fee,birth_right,optional_quote)<0:
+        raise ValueError('negative receipt resource quote')
+    steps=[]
+    if birth_fee:
+        steps.append(Step('birth_alt_state',0,Phase(birth_fee,birth_fee),birth_right,None))
+    if optional_quote:
+        steps.append(Step('optional_word',0,Phase(optional_quote,optional_quote),0,None))
+    debit=settlement.cash_debit(bool(edit)) if settlement is not None else 0
+    if debit:
+        steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
+    return tuple(steps)
+
+
+def receipt_resource_signature(steps):
+    return [[p.name,p.uses,p.phase.guard,p.phase.debit,p.makes] for p in steps]
+
+
+def receipt_resource_tail(signature,tail,*,after=()):
+    """Pull a remaining suffix of the actual selected word, not a new quote."""
+    from ..v_gob.production import Step
+    from ..v_gob.requirements import Phase
+    order=('birth_alt_state','optional_word','receipt_edit')
+    names=[x[0] for x in signature]
+    if names!=[name for name in order if name in names] or not set(after)<=set(order):
+        raise ValueError('invalid receipt resource word')
+    for name,uses,guard,debit,makes in reversed(signature):
+        if name not in after:
+            tail=Step(name,uses,Phase(guard,debit),makes,None).pull(tail)
+    return tail
+
+
 def complete_receipt_generators(settlement,optional_quotes,*,birth_fee,birth_right=0,
                                 routes=None):
     """Compose the same GOB steps, preserving the actual pre-refund order."""
-    from ..v_gob.production import Step
-    from ..v_gob.requirements import Phase
     if not settlement.editable:
         return
     for edit in ('skip','apply'):
-        debit=settlement.cash_debit(edit=='apply')
         for birth in ('release','publish'):
             for optional,quote in optional_quotes.items():
                 name=f'{edit}:{birth}|{optional}'
-                steps=[]
-                if birth=='publish':
-                    steps.append(Step('birth_alt_state',0,Phase(birth_fee,birth_fee),birth_right,None))
-                if quote:
-                    steps.append(Step('optional_word',0,Phase(quote,quote),0,None))
-                if debit:
-                    steps.append(Step('receipt_edit',0,Phase(debit,debit),0,None))
+                steps=receipt_resource_steps(settlement,edit=='apply',
+                    birth_fee=birth_fee if birth=='publish' else 0,
+                    birth_right=birth_right,optional_quote=quote)
                 economic=-(settlement.edit_fee if edit=='apply' else 0)-(birth_fee if birth=='publish' else 0)
                 if routes is None:
-                    yield name,(NativeAction(name,tuple(steps),F(economic)),quote)
+                    yield name,(NativeAction(name,steps,F(economic)),quote)
                 else:
-                    # Same GOB word with a real observation prefix. Its
-                    # known tariff is paid once, not inferred again from
-                    # a local gain. The closed outcome starts after the
-                    # current receipt, not before this prefix.
                     for route,step,_ in routes:
                         full=route+':'+name
-                        yield full,(NativeAction(full,(step,)+tuple(steps),
+                        yield full,(NativeAction(full,(step,)+steps,
                                       F(economic)-step.phase.debit),quote)
-
 
 def complete_receipt_words(settlement,optional_quotes,observations,*,birth_fee,
                            birth_right=0,price=F(1,256),minimum=2,stock=None,tail=None):
