@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -1296,8 +1296,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             funded = common_route_fallback(stock, tail, singles)
             comparison_tail = funded[3].pull(tail) if funded is not None and self.common_refinement else tail
             comparison_stock=Stock(stock.tools,stock.cash-min(escrow,max(0,stock.cash-comparison_tail.cash)))
-            choice = self._renew('checkpoint', ticket, cut, tail, propose, fallback=fallback,
-                                 comparison_tail=comparison_tail,escrow=escrow)
+            offers={}
+            choice = self._renew('checkpoint', ticket, cut, tail, bind_receipt_resource_offers(propose,offers),
+                                 fallback=fallback,comparison_tail=comparison_tail,escrow=escrow)
             if choice is None and funded is not None and self.common_refinement:
                 return funded[2]
             if formation is not None and isinstance(choice,str) and ':' in choice:
@@ -1317,9 +1318,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     settlement=None
                 step=next(step for name,step,_ in routes if name==route)
                 quote=quotes[optional] if sep else 0
-                resource_word=receipt_resource_signature(receipt_resource_steps(settlement,edit=='apply',
+                resource_word=offers.get(choice)
+                expected=receipt_resource_signature(receipt_resource_steps(settlement,edit=='apply',
                     birth_fee=ALT_BIRTH_FEE if birth=='publish' else 0,
                     birth_right=RIGHT_PREFIX_STATE,optional_quote=quote))
+                if resource_word!=expected:
+                    raise ValueError('selected observation resource word differs from actual offer')
                 need=receipt_resource_tail(resource_word,tail)
                 if Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(step.pull(need)):
                     formation['selected']=birth
@@ -1620,8 +1624,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # prior product; do not repeat unsupported cold formation
             # indefinitely beyond the historical initial exploration.
             fallback = ('keep' if prior is not None else 'release' if obs >= 3 else 'publish') if priced else 'publish'
-            action = self._renew('alt_state', t, cut, tail, propose, fallback=fallback,
-                                 escrow=compare_escrow)
+            offers={}
+            action = self._renew('alt_state', t, cut, tail, bind_receipt_resource_offers(propose,offers),
+                                 fallback=fallback,escrow=compare_escrow)
             optional_action=None
             full_action=action
             if complete_quotes is not None and isinstance(action,str) and '|' in action:
@@ -1637,9 +1642,12 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 # Same current cut, exact physical pre-refund birth debit
                 # plus the uncovered part of the already quoted edit fee.
                 quote=complete_quotes[optional_action] if optional_action is not None else 0
-                resource_word=receipt_resource_signature(receipt_resource_steps(settlement,edit,
+                resource_word=offers.get(full_action)
+                expected=receipt_resource_signature(receipt_resource_steps(settlement,edit,
                     birth_fee=ALT_BIRTH_FEE if birth else 0,birth_right=RIGHT_PREFIX_STATE,
                     optional_quote=quote))
+                if resource_word!=expected:
+                    raise ValueError('selected receipt resource word differs from actual offer')
                 need=receipt_resource_tail(resource_word,tail)
                 if Stock(self.active_rights(cut),int(self.state()[0]['wallet'])).covers(need):
                     if birth and edges and retirement_box is None:
