@@ -48,7 +48,7 @@ from ..v_gob.production import Step
 from ..v_gob.requirements import Phase, Stock
 from .continuation import first_common, contract_expected
 from .future_use import (
-    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
+    NativeAction, NativeCut, ReceiptSettlement, receipt_formation_words, receipt_observation_words, matched_whole_receipt_samples, matched_successor_words, matched_native_words, funded_native_generators, complete_receipt_generators, receipt_resource_steps, receipt_resource_signature, receipt_resource_tail, bind_receipt_resource_offers, optional_native_generators, empirical_postuse_distribution, settled_edit_distribution, MAX_EMPIRICAL_SAMPLES,
     FORMATION, RENEWAL_CLOCK_HORIZON, RENEWAL_MAX_VISITS, case_score,
     compile_coverage_witness, contact_fees, contact_outcome, contact_successor_geometry, coverage_signature, distribution,
     envelope, evaluate_verified_branch_point, exposure_slices, formation_choice,
@@ -5308,7 +5308,11 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     continue
                 seen.add(origin)
                 groups.setdefault(name,[]).append((origin,reader))
-            if set(groups)!=set(candidates) or any(len(v)<2 for v in groups.values()):
+            # Unknown candidates need not block a residual comparison.
+            # The common projector will require the actual incumbent and
+            # at least one rival on the same closed task.
+            groups={name:rs for name,rs in groups.items() if len(rs)>=2}
+            if len(groups)<2:
                 return []
             per=min(min(map(len,groups.values())),
                     max(0,meter.remaining_active-32)//((horizon+5)*len(groups)))
@@ -5337,23 +5341,42 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             return out
 
         def _choose_optional_word(self,t,cut,tail,context,candidates):
-            # Unknown value remains unknown. The old supported attempt
-            # sequence is the fallback, not an asserted optimum.
-            fallback='policy:relation' if 'policy:relation' in candidates else (
-                'policy' if 'policy' in candidates else 'relation' if 'relation' in candidates else 'none')
+            # The old attempt sequence supplies a feasible incumbent, not
+            # a ranking of unknown values. The entire protected suffix is
+            # pulled before buying any comparison or historical support.
+            wallet=int(self.state()[0]['wallet'])
+            stock=Stock(self.active_rights(cut),wallet)
+            generators=optional_native_generators(candidates)
+            legal,unfunded=funded_native_generators(generators,stock,tail)
+            fallback=next((name for name in ('policy:relation','policy','relation','none')
+                           if name in legal),None)
+            if fallback is None:
+                return 'none'
+            incumbent_word=legal[fallback][0]
+            protected=tail
+            for step in reversed(incumbent_word.steps):
+                protected=step.pull(protected)
+            reserved=min(48,max(0,wallet-protected.cash))
+            compare_stock=Stock(stock.tools,wallet-reserved)
+            funded,excluded=funded_native_generators(generators,compare_stock,tail)
             def propose(meter,detail):
                 detail.update(optional_context=context,fallback=fallback,
-                              candidates=dict(candidates))
-                samples=self._optional_word_support(t,cut,context,candidates,meter)
-                menu,meta=matched_successor_words(candidates,samples)
+                              candidates=dict(candidates),unfunded=list(dict.fromkeys(unfunded+excluded)),
+                              residual_incumbent=fallback)
+                if len(funded)<2:
+                    return ()
+                quotes={name:quote for name,(_,quote) in funded.items()}
+                samples=self._optional_word_support(t,cut,context,quotes,meter)
+                menu,meta=matched_native_words(funded,samples,incumbent=fallback)
                 if meta is not None:
+                    meta['unfunded']=list(dict.fromkeys(unfunded+excluded))
                     detail['whole_optional_word']=meta
                 return menu
-            # A single larger *ceiling* permits a complete four-arm
-            # comparison; unsupported samples consume only actual metered
-            # work. Do not run a second uncharged history query.
-            action=self._renew('optional_word',t,cut,tail,propose,escrow=48,fallback=fallback)
-            return action if action in candidates else fallback
+            # Preserve the incumbent's whole resource word even if
+            # the paid comparison has no answer or runs out of budget.
+            action=self._renew('optional_word',t,cut,tail,propose,escrow=48,
+                               fallback=fallback,comparison_tail=protected)
+            return action if action in funded else fallback
 
         def _active_execution_matches(self,record,signed):
             if not record.get('conditional'):
