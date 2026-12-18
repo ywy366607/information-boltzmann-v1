@@ -1078,7 +1078,7 @@ def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, proo
 
 
 def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_leases=False,
-                      native_renewal=False, endogenous_reads=False):
+                      native_renewal=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
     from . import checkpoint_material as checkpoint
     PaidProgram, U, A = base_body_type(root)
@@ -1197,7 +1197,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
         # its effect on actual future decisions earns its additional cost.
         joint_span_exploration = False
 
-        def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None):
+        def _renew(self, role, ticket, cut, tail, propose, *, escrow=8, fallback=None, comparison_tail=None, commit_choice=None):
             """Buy one public comparison; do not consume the known fallback to compare it."""
             wallet = int(self.state()[0]['wallet'])
             rights = self.active_rights(cut)
@@ -1213,6 +1213,8 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     stock = Stock(rights, wallet - reserved)
                     answer = solve_renewal_cut(NativeCut(menu, stock, tail), meter=meter)
                     detail.update(action=answer['action'], values={k: str(v) for k, v in answer['values'].items()})
+                    if commit_choice and answer['action'] is not None:
+                        return commit_choice(answer['action'], meter, detail)
                     return answer['action']
             ok, result, _, _ = self.material.produce_metered_irreversible(
                 'native_renewal', 'post-proof', 0, 0, rights, wallet, protected, escrow,
@@ -6446,15 +6448,50 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
 
         # Research cuts share the ordinary producer and receipt settlement.
         # No state change is authorized by a stored read program.
-        condition_cut = 'live' if endogenous_reads and native_renewal else None
+        @property
+        def condition_cut(self):
+            return self.renewal
+
+        def _read_menu(self, samples, target, prior, incumbent, settlement, meter, detail):
+            from .future_use import read_successors
+            # Project demand over the same lease as the whole-word market.
+            # Count distinct settled uses, including abstentions, never
+            # successful purchases alone. Missing history promises no reuse.
+            meter.spend(1, 'condition_history')
+            count = self.c.execute("""
+                SELECT COUNT(DISTINCT c.ticket)
+                FROM credit c JOIN lease l ON json_extract(l.detail,'$.ticket')=c.ticket
+                WHERE c.settle_version>? AND c.settle_version<=?
+                  AND l.kind='post-proof' AND json_extract(l.detail,'$.read_domain')=?
+                  AND json_extract(l.detail,'$.effects_retained')=1
+                  AND c.settle_version=json_extract(l.detail,'$.cut')+1""",
+                (detail['cut']-int(U.LEASE), detail['cut'], detail['read_domain'])).fetchone()[0]
+            return read_successors(samples, target(), prior, incumbent, settlement, meter, detail,
+                                   repeats=count)
+
+        def _reopen_read(self):
+            return True
 
         def _conditioned_receipt(self, t, cut, settlement, incumbent):
-            from .future_use import refine_read_program, read_label
             proposal = getattr(self, '_condition_offer', None)
             if proposal is None or proposal[:2] != (t,cut):
                 return incumbent
             _,_,domain,rows,protected = proposal
             key = pack(domain)
+            plans = {}
+            def commit_choice(name, meter, detail):
+                if name in ('apply','skip'):
+                    return name
+                if name == 'direct':
+                    return 'apply' if incumbent else 'skip'
+                plan = plans[name]
+                meter.spend(plan['write'], 'condition_publish')
+                detail.update(matched=plan['matched'], label=plan['label'],
+                              conflicts=plan['conflicts'], decision=plan['action'])
+                if plan['write']:
+                    detail['program'] = plan['program']
+                return plan['action']
+
             def propose(meter, detail):
                 meter.spend(1, 'condition_parent')
                 parent = self.c.execute(
@@ -6465,7 +6502,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                        AND json_extract(detail,'$.cut')<? ORDER BY seq DESC LIMIT 1""",
                     (key,cut)).fetchone()
                 prior = {}
-                if parent and self.condition_cut != 'cold':
+                if parent and self._reopen_read():
                     prev = json.loads(parent[1])
                     meter.spend(1+len(prev['program']), 'condition_reopen')
                     prior = prev['program']
@@ -6479,30 +6516,14 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                            for r in rows]
                 detail.update(read_domain=key, origins=[o for o,_,_ in samples],
                               incumbent=incumbent)
-                method, bad = refine_read_program(samples, prior, meter,
-                    freeze=bool(prior and self.condition_cut=='freeze'))
-                detail['conflicts'] = bad
-                if not method:
-                    return ()
-                meter.spend(len(method), 'condition_publish')
-                detail['program'] = method
-                target = read(t)
-                label = read_label(method,target,meter)
-                matches = [(o,u) for o,x,u in samples if read_label(method,x,meter)==label]
-                detail.update(label=label,matched=[o for o,_ in matches])
-                if len(matches)<2 or min(u for _,u in matches)<0<max(u for _,u in matches):
-                    return ()
-                net = sum(u for _,u in matches)/len(matches)
-                if not net:
-                    return ()
-                # Independent origins share the same public mark. The fee
-                # in net is already paid once, including any refund offset.
-                return tuple(NativeAction(term.name,term.steps,
-                    256*net+sum(s.phase.debit for s in term.steps) if term.name=='apply' else 0)
-                    for term in native_edit_terms(settlement))
+                menu, candidates = self._read_menu(
+                    samples, lambda: read(t), prior, incumbent, settlement, meter, detail)
+                plans.update(candidates)
+                return menu
 
             choice = self._renew('edit', t, cut, Stock(0,P.SAFE), propose,
-                                 comparison_tail=protected, escrow=16)
+                                 comparison_tail=protected, escrow=16,
+                                 commit_choice=commit_choice)
             return incumbent if choice is None else choice=='apply'
 
         def _seal_receipt_edit(self,t):

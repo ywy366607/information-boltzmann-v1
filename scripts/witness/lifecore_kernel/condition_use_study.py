@@ -21,15 +21,52 @@ def arm(runtime, directory, schedule, mode):
         return h.hexdigest()
 
     class Trial(base):
-        condition_cut = (None if mode in ('original','reroute') else
-                         base.condition_cut if mode in ('live','read_only') else mode)
+        @property
+        def condition_cut(self):
+            return mode not in ('original','reroute') and super().condition_cut
+
+        def _reopen_read(self):
+            return mode != 'cold'
+
+        def _read_menu(self, samples, target, prior, incumbent, settlement, meter, detail):
+            if mode in ('migrate','cut_parent') and detail['cut'] >= 14:
+                if mode=='cut_parent':
+                    prior = {}
+                return super()._read_menu(samples, target, prior, incumbent, settlement, meter, detail)
+            if mode in ('auto','cut_adopt'):
+                return super()._read_menu(samples, target, prior, incumbent, settlement, meter, detail)
+            from .future_use import refine_read_program, read_label, native_edit_terms, NativeAction
+
+            def historical():
+                method, bad = refine_read_program(samples, prior, meter,
+                    freeze=bool(prior and mode=='freeze'))
+                detail['conflicts'] = bad
+                if not method:
+                    return ()
+                meter.spend(len(method), 'condition_publish')
+                detail['program'] = method
+                label = read_label(method,target(),meter)
+                matches = [(o,u) for o,x,u in samples if read_label(method,x,meter)==label]
+                detail.update(label=label,matched=[o for o,_ in matches])
+                if len(matches)<2 or min(u for _,u in matches)<0<max(u for _,u in matches):
+                    return ()
+                net = sum(u for _,u in matches)/len(matches)
+                if not net:
+                    return ()
+                # Independent origins share the same public mark. The fee
+                # in net is already paid once, including any refund offset.
+                return tuple(NativeAction(term.name,term.steps,
+                    256*net+sum(s.phase.debit for s in term.steps) if term.name=='apply' else 0)
+                    for term in native_edit_terms(settlement))
+
+            return historical(), {}
 
         def _conditioned_receipt(self, t, cut, settlement, incumbent):
             outcome = super()._conditioned_receipt(t, cut, settlement, incumbent)
             if outcome != incumbent:
                 signatures[t] = dict(history=fingerprint(self.c),wallet=int(self.state()[0]['wallet']),
                                      incumbent=incumbent,choice=outcome)
-            return incumbent if mode=='read_only' else outcome
+            return incumbent if mode in ('read_only','cut_adopt') else outcome
 
         def _select_verification_target(self, arm, applied, shadows, exposed, source, **kw):
             active, counts = super()._select_verification_target(
@@ -81,7 +118,7 @@ def arm(runtime, directory, schedule, mode):
             if d.get('role')=='edit':
                 calls.append(dict(seq=seq,fee=fee,**{k:d[k] for k in (
                     'ticket','read_domain','origins','parent','program','matched','conflicts',
-                    'action','incumbent','aborted','values','by_op') if k in d}))
+                    'action','incumbent','aborted','values','by_op','offers','decision','unpriced','search_units','dominated','ceiling','repeats') if k in d}))
         ev=list(db.execute("SELECT reader,edit,cut,status,gain,shapley_gain,joint_partner,joint_gamma "
                            "FROM evidence ORDER BY seq"))
         decisions=list(db.execute("SELECT ticket,reason FROM credit ORDER BY settle_version"))
@@ -142,11 +179,64 @@ def publish(directory, target):
     target.write_bytes((json.dumps(outputs,ensure_ascii=False,indent=1)+'\n').encode())
 
 
+def turnover():
+    """Replay the frozen seven public schedules. No archived label enters the body."""
+    base = Path('results/published/lifecore_condition_use_20261217.json')
+    streams = json.loads(base.read_text(encoding='utf8'))['streams']
+    output = dict(source=base.name, sha256=sha256(base.read_bytes()).hexdigest(), streams={})
+    with TemporaryDirectory() as tmp:
+        p = Path(tmp)
+        root, _ = unpack(p)
+        runtime = unified_body_type(root, share_joint_words=True, native_renewal=True)
+        for name, data in streams.items():
+            schedule = dict(source=data['source'], spans=data['spans'])
+            if name.startswith('v2'):
+                schedule['grant'] = 1024
+            result = arm(runtime, p/name, schedule, 'auto')
+            print(name, result['cost'], result['loss'], flush=True)
+            output['streams'][name] = result
+    base.with_name('lifecore_method_turnover_20261217.json').write_bytes(
+        (json.dumps(output, ensure_ascii=False, indent=1)+'\n').encode())
+
+
+def transfer_study():
+    base = Path('results/published/lifecore_condition_use_20261217.json')
+    streams = json.loads(base.read_text(encoding='utf8'))['streams']
+    output = {}
+    with TemporaryDirectory() as tmp:
+        p = Path(tmp)
+        root, _ = unpack(p)
+        runtime = unified_body_type(root, share_joint_words=True, native_renewal=True)
+        for name in ('transfer','v2133_use_continuation','independent'):
+            data = streams[name]
+            schedule = dict(source=data['source'], spans=data['spans'])
+            modes = ('migrate','cut_parent')
+            prefix = 14
+            if name.startswith('v2'):
+                schedule['grant'] = 1024
+            if name=='independent':
+                schedule['spans'] += [8,16,24]*4
+                modes, prefix = ('auto','original'), 17
+            a,b = [arm(runtime,p/(name+m),schedule,m) for m in modes]
+            assert a['history'][:prefix] == b['history'][:prefix]
+            print(name, a['cost'], b['cost'], flush=True)
+            arms = dict(zip(modes,(a,b)))
+            if name=='independent':
+                cut = arm(runtime,p/'cut_adopt',schedule,'cut_adopt')
+                assert cut['signatures']['body:18'] == a['signatures']['body:18']
+                assert cut['history'][:17] == a['history'][:17]
+                assert cut['credit'][17] != a['credit'][17]
+                arms['cut_adopt'] = cut
+            output[name] = dict(schedule=schedule, arms=arms)
+    base.with_name('lifecore_method_transfer_20261217.json').write_bytes(
+        (json.dumps(output, ensure_ascii=False, indent=1)+'\n').encode())
+
+
 def main():
     with TemporaryDirectory() as tmp:
         p=Path(tmp)
         root,_=unpack(p)
-        runtime=unified_body_type(root,share_joint_words=True,native_renewal=True,endogenous_reads=True)
+        runtime=unified_body_type(root,share_joint_words=True,native_renewal=True)
         schedules=json.loads(Path('results/published/lifecore_prefix_use_20261217.json').read_text())
         import witness_use as W
         for domain in ('v209_metageneration','v2128_live_economy','v2133_use_continuation'):

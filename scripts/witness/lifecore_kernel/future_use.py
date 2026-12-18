@@ -2419,6 +2419,113 @@ def receipt_resource_tail(signature,tail,*,after=()):
     return tail
 
 
+def read_successors(samples, target, prior, incumbent, settlement, meter, detail, *, repeats):
+    """Price the current edit and empirical repeats of this public cut.
+
+    Every method predicts a change relative to the same incumbent. A leaf
+    with insufficient or contradictory evidence leaves that decision alone.
+    The repeat is a forecast, never a grant or a second settlement.
+    """
+    from .strict_budget_partition import WORK_UNITS_PER_CASH as unit
+
+    terms = {t.name: t for t in native_edit_terms(settlement)}
+    original = 'apply' if incumbent else 'skip'
+    menu = [NativeAction('direct', terms[original].steps,
+                         sum(s.phase.debit for s in terms[original].steps))]
+    plans = {}
+    detail['offers'] = {}
+    if not isinstance(repeats,int) or repeats < 0:
+        raise ValueError('invalid use count')
+    detail['repeats'] = repeats
+    seen = []
+    n = len(samples)
+    if len({o for o,_,_ in samples}) != len(samples) or not n:
+        raise ValueError('expected independent origins')
+    # Relax the unknown partition: the target may land in the best
+    # supported pair, and every favourable origin may flip on repeat.
+    # The upper bound is relative to the incumbent on BOTH occasions.
+    meter.spend(n, 'condition_bound')
+    gains = sorted((1-2*int(incumbent))*256*u for _,_,u in samples)
+    positive = [v for v in gains if v >= 0]
+    ceiling = (sum(positive[-2:], F(0))/2 + repeats*sum(positive, F(0))/n
+               if len(positive) >= 2 else F(0))
+    detail['ceiling'] = str(ceiling)
+    best = F(0)
+    # At most one native pull (+ one physical step), one fold per
+    # alternative, and one publication. A failed search cannot consume
+    # the retained comparison or erase an already affordable method.
+    for name, seed in [('inherit', prior), ('revise', prior), ('regenerate', {})]:
+        if not seed and name != 'regenerate':
+            continue
+        # Lower bound for a *distinct usable* offer. Read n+1 labels,
+        # score n origins, pull/fold one more word. A change must also
+        # partition a clash and write at least one instruction. Count
+        # only prospective work, never bill the search a second time.
+        lower = 2*n+3
+        if name == 'regenerate':
+            lower += n*(n-1)//2 + n + 4
+        elif name == 'revise':
+            lower += n+2+4
+        reserve_write = max((p['write'] for p in plans.values()), default=0)
+        hold = 3*len(menu) + reserve_write
+        if ceiling - best <= F(lower,unit):
+            detail.setdefault('dominated', []).append(name)
+            continue
+        reserved = meter.reserve_fallback
+        meter.reserve_fallback += hold
+        start = meter.spent
+        try:
+            if name == 'inherit':
+                program, conflicts = seed, []
+            else:
+                program, conflicts = refine_read_program(samples, seed, meter)
+            if not program or program in seen:
+                continue
+            groups = {}
+            for origin, x, gain in samples:
+                label = read_label(program, x, meter)
+                groups.setdefault(label, []).append((origin, 256*gain))
+            target_label = read_label(program, target, meter)
+            meter.spend(n, 'condition_effect')
+            change = {}
+            for label, group in groups.items():
+                gains = [v for _,v in group]
+                if len(group) >= 2 and not min(gains) < 0 < max(gains):
+                    change[label] = max(F(0), (1-2*int(incumbent))*sum(gains,F(0))/len(group))
+            now = change.get(target_label, F(0))
+            action = ('skip' if incumbent else 'apply') if now else original
+            # The same lawful edit on the next matching use, priced by
+            # observed origin mass. Include traversal even on abstentions.
+            repeat = sum((len(g)*(change.get(l,F(0))-F(len(l),unit))
+                          for l,g in groups.items()), F(0))/n
+            write = 0 if name == 'inherit' else len(program)
+            if meter.remaining_active < 3 + max(0,write-reserve_write):
+                detail.setdefault('unpriced', []).append(name)
+                continue
+            steps = terms[action].steps
+            # Reopen and validate on every projected use. No repeated
+            # credit for learning the same fact, only expected edit effects.
+            repeat -= F(1+len(program)+n+sum(len(l)*len(g) for l,g in groups.items()), unit)
+            # A later use is optional. A bad repeat cannot veto an
+            # immediate edit whose value covers its publication.
+            value = now + repeats*max(F(0),repeat) - F(write,unit)
+            menu.append(NativeAction(name, steps, value+sum(s.phase.debit for s in steps)))
+            if action == original:
+                best = max(best, value)
+            plans[name] = dict(program=program, action=action, write=write,
+                               matched=[o for o,_ in groups.get(target_label,())],
+                               conflicts=conflicts, label=target_label)
+            detail['offers'][name] = dict(now=str(now), repeat=str(repeat),
+                                          write=write, action=action)
+            seen.append(program)
+        except BudgetExhausted:
+            detail.setdefault('unpriced', []).append(name)
+        finally:
+            meter.reserve_fallback = reserved
+            detail.setdefault('search_units', {})[name] = meter.spent-start
+    return tuple(menu), plans
+
+
 def native_edit_terms(settlement):
     """Local edit generator shared by actual and quoted future receipts.
 

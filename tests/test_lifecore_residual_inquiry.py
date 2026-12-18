@@ -62,8 +62,7 @@ def test_program_reopens_changes_a_real_edit_and_reads_its_later_consequence(tmp
 def _native_cut(tmp_path):
     from scripts.witness.lifecore_kernel.condition_use_study import arm, unpack, unified_body_type
     root, _ = unpack(tmp_path)
-    runtime = unified_body_type(root, share_joint_words=True, native_renewal=True,
-                                endogenous_reads=True)
+    runtime = unified_body_type(root, share_joint_words=True, native_renewal=True)
     import witness_use as W
     source = 'v2133_use_continuation/README.zh.md'
     with (W.HERE.parent/source).open('rb') as f:
@@ -84,3 +83,47 @@ def _native_cut(tmp_path):
     assert len(later['program']) > len(terms['body:16']['program'])
     assert terms['body:24']['parent']==later['seq']
     assert live['loss'][0] < cut['loss'][0]
+
+def _market(rows, prior, *, repeats=0, quota=500, cash=100, target=0):
+    from fractions import Fraction
+    from scripts.witness.lifecore_kernel.future_use import (
+        NativeCut, ReceiptSettlement, read_successors, solve_renewal_cut)
+    from scripts.witness.v_gob.requirements import Stock
+    samples = [(i,(x,),Fraction(gain,256)) for i,(x,gain) in enumerate(rows)]
+    meter, detail = ComputeMeter(quota), {}
+    menu, plans = read_successors(samples, (target,), prior, False,
+                                   ReceiptSettlement(0,1,True), meter, detail,
+                                   repeats=repeats)
+    result = solve_renewal_cut(NativeCut(menu, Stock(0,cash), Stock()), meter=meter)
+    name = result['action']
+    if name in plans:
+        meter.spend(plans[name]['write'], 'condition_publish')
+    assert meter.reserve_fallback == 0 and meter.spent <= quota
+    return name, detail, plans
+
+
+def test_same_parent_can_survive_refine_or_be_replaced():
+    prior = {'':[0,0]}
+    stable = [(0,10),(0,10),(1,-1),(1,-1)]
+    assert _market(stable,prior)[0]=='inherit'
+    assert _market(stable,prior,cash=0)[0]=='direct'
+    mixed = [(0,10),(0,10),(2,-1),(2,-1)]
+    name, _, plans = _market(mixed+[(1,-1)]*2,prior)
+    assert name=='revise' and plans[name]['program']['0']==[0,1]
+    name, _, plans = _market(mixed+[(1,10)]*2,prior,repeats=1)
+    assert name=='regenerate' and plans[name]['program']=={'':[0,1]}
+    assert prior=={'':[0,0]}
+
+
+def test_use_can_pay_for_formation_even_when_current_edit_stays_put():
+    rows = [(0,20),(0,20),(1,-1),(1,-1)]
+    assert _market(rows,{},target=1)[0]=='direct'
+    name, _, plans = _market(rows,{},target=1,repeats=1)
+    assert name=='regenerate' and plans[name]['action']=='skip'
+    assert _market([(0,1),(0,1),(1,-1)],{},repeats=0)[1]['dominated']==['regenerate']
+
+
+def test_partial_search_retains_paid_inheritance_and_never_publishes_a_fragment():
+    name, detail, plans = _market([(0,10),(0,10),(1,-1),(1,-1)],{'':[0,0]},quota=20)
+    assert name=='inherit' and 'regenerate' in detail['unpriced']
+    assert list(plans)==['inherit'] and plans[name]['write']==0
