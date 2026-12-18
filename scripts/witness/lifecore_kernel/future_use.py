@@ -606,6 +606,72 @@ def empirical_postuse_distribution(settled_samples, proposal, direction, source)
     return dist, len(recent)
 
 
+def read_label(program, x, meter):
+    """Run a finite read program. Only the visited branch buys a read."""
+    path = ''
+    while path in program:
+        meter.spend(1, 'condition_read')
+        i, bit = program[path]
+        if not (0 <= i < len(x) and 0 <= bit < 63):
+            raise ValueError('invalid inherited projection')
+        path += str((x[i] >> bit) & 1)
+    return path
+
+
+def refine_read_program(samples, prior, meter, *, freeze=False):
+    """A paid read program is also a generator of residual subproblems.
+
+    Apply the old quotient, then cover only opposing pairs still in the
+    same fibre. The result has exactly the input language. A tie is not a
+    counterexample. Never split identical observables by ticket identity.
+    """
+    from ..v_gob.condition_discovery import least
+    if not samples or len({o for o, _, _ in samples}) != len(samples):
+        raise ValueError('expected independent origins')
+    width = len(samples[0][1])
+    if any(len(x) != width or any(v < 0 or v >= 2**63 for v in x)
+           for _, x, _ in samples):
+        raise ValueError('invalid public fields')
+    program = dict(prior)
+    groups = {}
+    for sample in samples:
+        groups.setdefault(read_label(program, sample[1], meter), []).append(sample)
+    witnesses = []
+    for path, group in groups.items():
+        clashes = set()
+        for j, (o,x,u) in enumerate(group):
+            for other,y,v in group[:j]:
+                meter.spend(1, 'condition_pair')
+                if not ((u < 0 < v) or (v < 0 < u)):
+                    continue
+                witnesses.append([o,other])
+                if freeze:
+                    continue
+                delta = tuple(a^b for a,b in zip(x,y,strict=True))
+                meter.spend(sum(z.bit_count() for z in delta), 'condition_expose')
+                clashes.add(tuple((i,b) for i,z in enumerate(delta)
+                                  for b in range(z.bit_length()) if z & (1<<b)))
+        if not clashes or () in clashes:
+            continue
+        # Compile a local transversal to conditional branch instructions.
+        # Stop extending a child as soon as its outcomes agree.
+        frontier = {path: group}
+        for i,bit in least(clashes, meter=meter):
+            children = {}
+            for label, members in frontier.items():
+                if not min(r[2] for r in members) < 0 < max(r[2] for r in members):
+                    continue
+                meter.spend(len(members), 'condition_partition')
+                sides = {}
+                for r in members:
+                    sides.setdefault(str((r[1][i] >> bit) & 1), []).append(r)
+                if len(sides)>1:
+                    program[label] = [i,bit]
+                    children.update({label+k: v for k,v in sides.items()})
+            frontier = children
+    return program, witnesses
+
+
 def settled_edit_distribution(rows, cell, source):
     """Project paid edit observations onto the existing empirical contract.
 

@@ -137,4 +137,25 @@ theorem fork_escrow (pairs misses firstFee duplicates laterHits laterSaved : Nat
     rw [← Nat.mul_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel positive]
   omega
 
+/-- A learned quotient acts on a later conflict relation. A child need
+    separate only the unresolved pairs inside its parent's fibres. -/
+def unresolved (bad : X → X → Prop) (q : X → A) (x y : X) : Prop :=
+  bad x y ∧ q x = q y
+
+theorem refine_residual (bad : X → X → Prop) (q : X → A) (r : A → X → Y) :
+    unresolved bad (fun x => (q x, r (q x) x)) =
+    unresolved (unresolved bad q) (fun x => r (q x) x) := by
+  funext x y
+  apply propext
+  simp only [unresolved, Prod.mk.injEq, and_assoc]
+
+/-- A decision with a shared public read cannot meet two opposed
+    obligations. No claim that past outcomes determine future outcomes. -/
+theorem missed_pair (q : X → A) (ok : X → Y → Prop) (x y : X)
+    (same : q x = q y) (opposed : ∀ a, ok x a → ¬ ok y a) :
+    ¬ ∃ decide : A → Y, ok x (decide (q x)) ∧ ok y (decide (q y)) := by
+  rintro ⟨decide, hx, hy⟩
+  rw [same] at hx
+  exact opposed _ hx hy
+
 end MengLi.MethodTransport

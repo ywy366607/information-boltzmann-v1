@@ -1077,7 +1077,8 @@ def resident_refinement_tail(stock, tail, proof, reuse, *, paired_possible, proo
     return protected if stock.covers(proof.pull(protected)) else None
 
 
-def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_leases=False, native_renewal=False):
+def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_leases=False,
+                      native_renewal=False, endogenous_reads=False):
     """Build ONE canonical body (`UnifiedLifecoreBody`) + `ActionCompatibleAdaptivePort`."""
     from . import checkpoint_material as checkpoint
     PaidProgram, U, A = base_body_type(root)
@@ -1770,6 +1771,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             self._use_state = None
             self.c.executescript("""
                 CREATE INDEX IF NOT EXISTS lease_step ON lease(json_extract(detail, '$.step_id'));
+                CREATE INDEX IF NOT EXISTS lease_read_domain
+                  ON lease(json_extract(detail,'$.read_domain'),seq)
+                  WHERE kind='post-proof' AND json_extract(detail,'$.program') IS NOT NULL;
                 CREATE TABLE IF NOT EXISTS future_receipt(
                     seed TEXT PRIMARY KEY, detail TEXT NOT NULL
                 );
@@ -5472,6 +5476,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             uses_rights = 0
 
             compile_detail = dict(ticket=t, cut=cut, ev_ver=ev_ver)
+            demands = []
 
             def bind_policy_cell(meter, s, pc, ed):
                 # The same settled-credit origin law used by observation
@@ -5483,6 +5488,16 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     meter.spend(len(rows), 'method_bind')
                     dist, count = self._method_distribution(rows, (s, pc, ed), src)
                     evidence.extend(list(r) for r in rows)
+                    ctx = self._current_commit_ctx
+                    if (self.condition_cut and ctx and ctx[:4]==(t,s,pc,ed)
+                            and belief_b in (0,BELIEF_SCALE)
+                            and src==src_pair[int(belief_b==0)] and count>=2):
+                        # The terminal comparison already has the paid
+                        # outcomes. Preserve the two opposing witnesses.
+                        meter.spend(1, 'condition_conflict')
+                        nets = [net_edit_policy_gain(str(r[-1]),P.EDIT) for r in rows]
+                        if min(nets)<0<max(nets):
+                            demands.append((t,cut,(s,pc,ed,src),rows,tail))
                     origins.update(r[2] for r in rows)
                     supports[src] = count
                     means[src] = sum((mass * scores[1] for mass, scores, _ in dist), Fraction(0))
@@ -5769,13 +5784,15 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                                                           if r['digest'] not in released]
                 return len(products)
 
-            self.material.produce_metered_irreversible(
+            ok,_,_,_ = self.material.produce_metered_irreversible(
                 'compile_edit_policy', 'cond-compile', uses_rights, RIGHT_POLICY_SCOPE,
                 self.active_rights(cut), wallet_now, tail,
                 8, WORK_UNITS_PER_CASH,
                 lambda k, f, d: self.charge(k, f, d), _emit_compile,
                 detail=compile_detail,
             )
+            if ok and demands:
+                self._condition_offer = demands[0]
 
         def _candidate_edits(self, cut: int):
             applied_edits = []
@@ -6409,6 +6426,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             # A successful common choice binds the actual post-use suffix.
             # If an earlier paid word fails, the inherited commit rolls back
             # and no deferred side effect is allowed to escape it.
+            self._condition_offer = None
             self._postuse_credit_word(t,q,data,p)
             self._finish_receipt_optional(t)
             f=self.future()
@@ -6425,6 +6443,67 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                         record['actual_action']=list(f['program']['action'])
                     self._publish_future(f)
             self._seal_receipt_edit(t)
+
+        # Research cuts share the ordinary producer and receipt settlement.
+        # No state change is authorized by a stored read program.
+        condition_cut = 'live' if endogenous_reads and native_renewal else None
+
+        def _conditioned_receipt(self, t, cut, settlement, incumbent):
+            from .future_use import refine_read_program, read_label
+            proposal = getattr(self, '_condition_offer', None)
+            if proposal is None or proposal[:2] != (t,cut):
+                return incumbent
+            _,_,domain,rows,protected = proposal
+            key = pack(domain)
+            def propose(meter, detail):
+                meter.spend(1, 'condition_parent')
+                parent = self.c.execute(
+                    """SELECT seq,detail FROM lease WHERE kind='post-proof'
+                       AND json_extract(detail,'$.read_domain')=?
+                       AND json_extract(detail,'$.effects_retained')=1
+                       AND json_extract(detail,'$.program') IS NOT NULL
+                       AND json_extract(detail,'$.cut')<? ORDER BY seq DESC LIMIT 1""",
+                    (key,cut)).fetchone()
+                prior = {}
+                if parent and self.condition_cut != 'cold':
+                    prev = json.loads(parent[1])
+                    meter.spend(1+len(prev['program']), 'condition_reopen')
+                    prior = prev['program']
+                    detail.update(parent=parent[0], parent_program=prior)
+                def read(ticket):
+                    meter.spend(1, 'condition_bind')
+                    q = json.loads(self.c.execute('SELECT request FROM ticket WHERE id=?',
+                                                  (ticket,)).fetchone()[0])
+                    return (int(q['n']),int(q['prev'])+1)
+                samples = [(r[2],read(r[3]),net_edit_policy_gain(str(r[-1]), P.EDIT))
+                           for r in rows]
+                detail.update(read_domain=key, origins=[o for o,_,_ in samples],
+                              incumbent=incumbent)
+                method, bad = refine_read_program(samples, prior, meter,
+                    freeze=bool(prior and self.condition_cut=='freeze'))
+                detail['conflicts'] = bad
+                if not method:
+                    return ()
+                meter.spend(len(method), 'condition_publish')
+                detail['program'] = method
+                target = read(t)
+                label = read_label(method,target,meter)
+                matches = [(o,u) for o,x,u in samples if read_label(method,x,meter)==label]
+                detail.update(label=label,matched=[o for o,_ in matches])
+                if len(matches)<2 or min(u for _,u in matches)<0<max(u for _,u in matches):
+                    return ()
+                net = sum(u for _,u in matches)/len(matches)
+                if not net:
+                    return ()
+                # Independent origins share the same public mark. The fee
+                # in net is already paid once, including any refund offset.
+                return tuple(NativeAction(term.name,term.steps,
+                    256*net+sum(s.phase.debit for s in term.steps) if term.name=='apply' else 0)
+                    for term in native_edit_terms(settlement))
+
+            choice = self._renew('edit', t, cut, Stock(0,P.SAFE), propose,
+                                 comparison_tail=protected, escrow=16)
+            return incumbent if choice is None else choice=='apply'
 
         def _seal_receipt_edit(self,t):
             """Close the same actual receipt authority on every editable path.
@@ -6455,6 +6534,9 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             else:
                 eligible=int(self.medium()[0]['eligible'])+1
                 admission=bool(self._policy_admission(t,eligible))
+                if self.condition_cut:
+                    admission=self._conditioned_receipt(t,cut,settlement,admission)
+                    wallet=int(self.state()[0]['wallet'])
             edit=bool(admission and settlement.admits(Stock(0,wallet),Stock(0,P.SAFE),True))
             # The certificate policy is an incumbent witness, not an
             # independent physical generator. Select its legal local term

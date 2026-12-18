@@ -12,7 +12,7 @@ SCHEDULE = (8,8,16,24,8,16,24)
 ORDERS = (1,2,2,3,4,5,5)
 
 
-def run(runtime, path, mode, spans, public, source='v219_closure/FINAL_CONTRACT.zh.md', *, grant=None):
+def run(runtime, path, mode, spans, public, source='v219_closure/FINAL_CONTRACT.zh.md', *, grant=None, reopen_after=(1,2,4)):
     if grant is None:
         grant = 1024 if source.startswith('v206_postuse/') else 512
     import witness_use as W
@@ -36,7 +36,7 @@ def run(runtime, path, mode, spans, public, source='v219_closure/FINAL_CONTRACT.
                 credit = b.c.execute("SELECT theta_before,theta_after,grad FROM credit WHERE ticket=?",
                                      (t,)).fetchone()
                 events.append(dict(ticket=t,span=n,credit=list(credit) if credit else None))
-                if i in (1,2,4):
+                if i in reopen_after:
                     b.close()
                     b = Body(path/'body')
                 continue

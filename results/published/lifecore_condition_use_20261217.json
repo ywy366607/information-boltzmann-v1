@@ -1,0 +1,11160 @@
+{
+ "totals": {
+  "original": {
+   "fees": 117627,
+   "loss": 17453.231124468955,
+   "receipts": 162,
+   "bytes": 3229,
+   "aborted": 0
+  },
+  "live": {
+   "fees": 117862,
+   "loss": 17447.77699518658,
+   "receipts": 162,
+   "bytes": 3229,
+   "aborted": 0
+  },
+  "cold": {
+   "fees": 117962,
+   "loss": 17444.103333178653,
+   "receipts": 162,
+   "bytes": 3229,
+   "aborted": 7
+  },
+  "freeze": {
+   "fees": 117797,
+   "loss": 17453.8833802328,
+   "receipts": 162,
+   "bytes": 3229,
+   "aborted": 0
+  }
+ },
+ "streams": {
+  "native": {
+   "source": "v219_closure/FINAL_CONTRACT.zh.md",
+   "spans": [
+    8,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24
+   ],
+   "arms": {
+    "original": {
+     "cost": 1658,
+     "loss": [
+      563.0665988119483,
+      104
+     ],
+     "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [],
+     "audit": {
+      "body:6": {
+       "cell": [
+        "contract",
+        "utf8",
+        "d0_pos",
+        "contract"
+       ],
+       "prior": [],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": []
+      }
+     }
+    },
+    "live": {
+     "cost": 1658,
+     "loss": [
+      563.0665988119483,
+      104
+     ],
+     "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [],
+     "audit": {}
+    },
+    "cold": {
+     "cost": 1658,
+     "loss": [
+      563.0665988119483,
+      104
+     ],
+     "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [],
+     "audit": {}
+    },
+    "freeze": {
+     "cost": 1658,
+     "loss": [
+      563.0665988119483,
+      104
+     ],
+     "state_loss": "843e25049a44d0ef6ce54ad16dd09c0e2f2a5c8cc2a55e4cc6dd7d0cf522822b",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [],
+     "audit": {}
+    }
+   }
+  },
+  "repeat": {
+   "source": "v219_closure/FINAL_CONTRACT.zh.md",
+   "spans": [
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    8,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24
+   ],
+   "arms": {
+    "original": {
+     "cost": 7900,
+     "loss": [
+      1418.0508719382956,
+      264
+     ],
+     "state_loss": "4b1d3bcfd297a91ff2999113b5fa7648587584967c66a4f9233d174dd180d48d",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [],
+     "audit": {
+      "body:6": {
+       "cell": [
+        "contract",
+        "utf8",
+        "d0_pos",
+        "contract"
+       ],
+       "prior": [],
+       "paired": [],
+       "ordinary": [
+        2
+       ],
+       "unobserved_with_support": []
+      },
+      "body:8": {
+       "cell": [
+        "contract",
+        "ascii",
+        "d0_pos",
+        "contract"
+       ],
+       "prior": [
+        [
+         3,
+         "utf8",
+         "d0_pos"
+        ]
+       ],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": [
+        [
+         6,
+         [
+          3
+         ]
+        ]
+       ]
+      },
+      "body:14": {
+       "cell": [
+        "contract",
+        "utf8",
+        "d0_neg",
+        "contract"
+       ],
+       "prior": [
+        [
+         3,
+         "utf8",
+         "d0_pos"
+        ],
+        [
+         5,
+         "ascii",
+         "d0_pos"
+        ]
+       ],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": []
+      }
+     }
+    },
+    "live": {
+     "cost": 7913,
+     "loss": [
+      1418.0508719382956,
+      264
+     ],
+     "state_loss": "4b1d3bcfd297a91ff2999113b5fa7648587584967c66a4f9233d174dd180d48d",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 90,
+       "fee": 12,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        12,
+        9,
+        8,
+        6,
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        12
+       ],
+       "conflicts": [
+        [
+         9,
+         12
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         6,
+         12
+        ],
+        [
+         4,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         12
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 17,
+        "condition_expose": 31,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_partition": 7,
+        "condition_publish": 1,
+        "condition_read": 8
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "cold": {
+     "cost": 7913,
+     "loss": [
+      1418.0508719382956,
+      264
+     ],
+     "state_loss": "4b1d3bcfd297a91ff2999113b5fa7648587584967c66a4f9233d174dd180d48d",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 90,
+       "fee": 12,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        12,
+        9,
+        8,
+        6,
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        12
+       ],
+       "conflicts": [
+        [
+         9,
+         12
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         6,
+         12
+        ],
+        [
+         4,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         12
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 17,
+        "condition_expose": 31,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_partition": 7,
+        "condition_publish": 1,
+        "condition_read": 8
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "freeze": {
+     "cost": 7913,
+     "loss": [
+      1418.0508719382956,
+      264
+     ],
+     "state_loss": "4b1d3bcfd297a91ff2999113b5fa7648587584967c66a4f9233d174dd180d48d",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 90,
+       "fee": 12,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        12,
+        9,
+        8,
+        6,
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        12
+       ],
+       "conflicts": [
+        [
+         9,
+         12
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         6,
+         12
+        ],
+        [
+         4,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         12
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 17,
+        "condition_expose": 31,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_partition": 7,
+        "condition_publish": 1,
+        "condition_read": 8
+       }
+      }
+     ],
+     "audit": {}
+    }
+   }
+  },
+  "independent": {
+   "source": "v201_credit/COMMON_INVARIANTS.zh.md",
+   "spans": [
+    8,
+    16,
+    24,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24
+   ],
+   "arms": {
+    "original": {
+     "cost": 8638,
+     "loss": [
+      1571.956979297529,
+      288
+     ],
+     "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [],
+     "audit": {
+      "body:6": {
+       "cell": [
+        "contract",
+        "utf8",
+        "d0_neg",
+        "contract"
+       ],
+       "prior": [],
+       "paired": [],
+       "ordinary": [
+        2
+       ],
+       "unobserved_with_support": []
+      },
+      "body:7": {
+       "cell": [
+        "contract",
+        "utf8",
+        "d0_pos",
+        "contract"
+       ],
+       "prior": [
+        [
+         3,
+         "utf8",
+         "d0_neg"
+        ]
+       ],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": []
+      },
+      "body:10": {
+       "cell": [
+        "contract",
+        "ascii",
+        "d0_neg",
+        "contract"
+       ],
+       "prior": [
+        [
+         3,
+         "utf8",
+         "d0_neg"
+        ],
+        [
+         4,
+         "utf8",
+         "d0_pos"
+        ]
+       ],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": []
+      }
+     }
+    },
+    "live": {
+     "cost": 8662,
+     "loss": [
+      1571.956979297529,
+      288
+     ],
+     "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit"
+     ],
+     "calls": [
+      {
+       "seq": 65,
+       "fee": 3,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 73,
+       "fee": 2,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 65,
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 87,
+       "fee": 2,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 73,
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 100,
+       "fee": 13,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        7,
+        6
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        7,
+        6
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         11
+        ],
+        [
+         7,
+         10
+        ],
+        [
+         7,
+         8
+        ],
+        [
+         6,
+         10
+        ],
+        [
+         6,
+         8
+        ]
+       ],
+       "action": "apply",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "23351864236254017/3906250000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 36,
+        "condition_expose": 22,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_partition": 10,
+        "condition_publish": 3,
+        "condition_read": 12,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "cold": {
+     "cost": 8664,
+     "loss": [
+      1571.956979297529,
+      288
+     ],
+     "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit"
+     ],
+     "calls": [
+      {
+       "seq": 65,
+       "fee": 3,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 73,
+       "fee": 3,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 87,
+       "fee": 3,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 100,
+       "fee": 13,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        7,
+        6
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        7,
+        6
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         11
+        ],
+        [
+         7,
+         10
+        ],
+        [
+         7,
+         8
+        ],
+        [
+         6,
+         10
+        ],
+        [
+         6,
+         8
+        ]
+       ],
+       "action": "apply",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "23351864236254017/3906250000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 36,
+        "condition_expose": 22,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_partition": 10,
+        "condition_publish": 3,
+        "condition_read": 12,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "freeze": {
+     "cost": 8662,
+     "loss": [
+      1571.956979297529,
+      288
+     ],
+     "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit"
+     ],
+     "calls": [
+      {
+       "seq": 65,
+       "fee": 3,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 73,
+       "fee": 2,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 65,
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 87,
+       "fee": 2,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 73,
+       "program": {
+        "": [
+         0,
+         3
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 100,
+       "fee": 13,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        7,
+        6
+       ],
+       "program": {
+        "": [
+         0,
+         3
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        7,
+        6
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         11
+        ],
+        [
+         7,
+         10
+        ],
+        [
+         7,
+         8
+        ],
+        [
+         6,
+         10
+        ],
+        [
+         6,
+         8
+        ]
+       ],
+       "action": "apply",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "23351864236254017/3906250000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 36,
+        "condition_expose": 22,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_partition": 10,
+        "condition_publish": 3,
+        "condition_read": 12,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    }
+   }
+  },
+  "transfer": {
+   "source": "v206_postuse/README.zh.md",
+   "spans": [
+    8,
+    16,
+    24,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24,
+    8,
+    16,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24
+   ],
+   "arms": {
+    "original": {
+     "cost": 16777,
+     "loss": [
+      2605.108014603169,
+      480
+     ],
+     "state_loss": "a649dda4f18a275afc31d158313b295128a643766ada0b6e2c3fa4fb099fd8bc",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [],
+     "audit": {
+      "body:6": {
+       "cell": [
+        "contract",
+        "utf8",
+        "d0_neg",
+        "contract"
+       ],
+       "prior": [],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": []
+      },
+      "body:9": {
+       "cell": [
+        "contract",
+        "utf8",
+        "d0_pos",
+        "contract"
+       ],
+       "prior": [
+        [
+         3,
+         "utf8",
+         "d0_neg"
+        ]
+       ],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": [
+        [
+         7,
+         [
+          3
+         ]
+        ]
+       ]
+      },
+      "body:11": {
+       "cell": [
+        "contract",
+        "ascii",
+        "d0_pos",
+        "contract"
+       ],
+       "prior": [
+        [
+         3,
+         "utf8",
+         "d0_neg"
+        ],
+        [
+         5,
+         "utf8",
+         "d0_pos"
+        ]
+       ],
+       "paired": [],
+       "ordinary": [],
+       "unobserved_with_support": [
+        [
+         7,
+         [
+          3
+         ]
+        ],
+        [
+         8,
+         [
+          5
+         ]
+        ],
+        [
+         9,
+         [
+          3
+         ]
+        ]
+       ]
+      }
+     }
+    },
+    "live": {
+     "cost": 16848,
+     "loss": [
+      2605.097332292643,
+      480
+     ],
+     "state_loss": "97ba556d1badefae24284f6b9c5143b0c59f8dccd91e88ca5bd5697ae30dc5c9",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [
+      {
+       "seq": 40,
+       "fee": 3,
+       "ticket": "body:9",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 4,
+        "condition_expose": 2,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 70,
+       "fee": 5,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        4,
+        3
+       ],
+       "parent": 40,
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 7,
+        "condition_expose": 5,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 2,
+        "condition_read": 9,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 78,
+       "fee": 6,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 70,
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        9
+       ],
+       "conflicts": [
+        [
+         3,
+         9
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 3,
+        "condition_read": 16,
+        "condition_reopen": 3
+       }
+      },
+      {
+       "seq": 86,
+       "fee": 4,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 78,
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        9
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_parent": 1,
+        "condition_publish": 3,
+        "condition_read": 18,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 100,
+       "fee": 4,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 86,
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_parent": 1,
+        "condition_publish": 3,
+        "condition_read": 18,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 107,
+       "fee": 4,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 100,
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        9
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_parent": 1,
+        "condition_publish": 3,
+        "condition_read": 18,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 114,
+       "fee": 5,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        14,
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 107,
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 3,
+        "condition_read": 22,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 121,
+       "fee": 16,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        12,
+        10,
+        5
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         13
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         5,
+         13
+        ],
+        [
+         5,
+         11
+        ],
+        [
+         5,
+         8
+        ]
+       ],
+       "action": "skip",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "-68491536585775669/11718750000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 43,
+        "condition_expose": 42,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 128,
+       "fee": 10,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        16,
+        15,
+        14,
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 114,
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ],
+        "10": [
+         1,
+         5
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         15,
+         16
+        ],
+        [
+         14,
+         15
+        ],
+        [
+         9,
+         15
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 9,
+        "condition_expose": 9,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 4,
+        "condition_publish": 4,
+        "condition_read": 34,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 135,
+       "fee": 5,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "parent": 121,
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        13,
+        11,
+        8
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "3614632128247841/585937500000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 142,
+       "fee": 5,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "parent": 135,
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        13,
+        11,
+        8
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "3614632128247841/585937500000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "cold": {
+     "cost": 16901,
+     "loss": [
+      2605.097332292643,
+      480
+     ],
+     "state_loss": "97ba556d1badefae24284f6b9c5143b0c59f8dccd91e88ca5bd5697ae30dc5c9",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [
+      {
+       "seq": 40,
+       "fee": 3,
+       "ticket": "body:9",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 4,
+        "condition_expose": 2,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 70,
+       "fee": 5,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        4
+       ],
+       "conflicts": [
+        [
+         4,
+         7
+        ],
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 10,
+        "condition_expose": 7,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 78,
+       "fee": 9,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        9
+       ],
+       "conflicts": [
+        [
+         7,
+         9
+        ],
+        [
+         4,
+         7
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 24,
+        "condition_expose": 14,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 8,
+        "condition_publish": 3,
+        "condition_read": 10
+       }
+      },
+      {
+       "seq": 86,
+       "fee": 9,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        9
+       ],
+       "conflicts": [
+        [
+         7,
+         9
+        ],
+        [
+         4,
+         7
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 24,
+        "condition_expose": 14,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 8,
+        "condition_publish": 3,
+        "condition_read": 10
+       }
+      },
+      {
+       "seq": 100,
+       "fee": 9,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         7,
+         9
+        ],
+        [
+         4,
+         7
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 24,
+        "condition_expose": 14,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 8,
+        "condition_publish": 3,
+        "condition_read": 10
+       }
+      },
+      {
+       "seq": 107,
+       "fee": 9,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        9
+       ],
+       "conflicts": [
+        [
+         7,
+         9
+        ],
+        [
+         4,
+         7
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 24,
+        "condition_expose": 14,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 8,
+        "condition_publish": 3,
+        "condition_read": 10
+       }
+      },
+      {
+       "seq": 114,
+       "fee": 12,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        14,
+        9,
+        7,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         7,
+         14
+        ],
+        [
+         7,
+         9
+        ],
+        [
+         4,
+         7
+        ],
+        [
+         3,
+         14
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 29,
+        "condition_expose": 23,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_partition": 10,
+        "condition_publish": 3,
+        "condition_read": 12
+       }
+      },
+      {
+       "seq": 121,
+       "fee": 16,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        12,
+        10,
+        5
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         13
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         5,
+         13
+        ],
+        [
+         5,
+         11
+        ],
+        [
+         5,
+         8
+        ]
+       ],
+       "action": "skip",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "-68491536585775669/11718750000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 43,
+        "condition_expose": 42,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 128,
+       "fee": 16,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        16,
+        15,
+        14,
+        9,
+        7,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         3
+        ]
+       },
+       "conflicts": [
+        [
+         15,
+         16
+        ],
+        [
+         14,
+         15
+        ],
+        [
+         9,
+         15
+        ],
+        [
+         7,
+         16
+        ],
+        [
+         7,
+         14
+        ],
+        [
+         7,
+         9
+        ],
+        [
+         4,
+         15
+        ],
+        [
+         4,
+         7
+        ],
+        [
+         3,
+         16
+        ],
+        [
+         3,
+         14
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": true,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 31,
+        "condition_expose": 47,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_partition": 11,
+        "condition_publish": 2,
+        "condition_read": 7
+       }
+      },
+      {
+       "seq": 135,
+       "fee": 16,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        13,
+        11,
+        8
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         13
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         5,
+         13
+        ],
+        [
+         5,
+         11
+        ],
+        [
+         5,
+         8
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "3614632128247841/585937500000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 43,
+        "condition_expose": 42,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 142,
+       "fee": 16,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        13,
+        11,
+        8
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         13
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         5,
+         13
+        ],
+        [
+         5,
+         11
+        ],
+        [
+         5,
+         8
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "3614632128247841/585937500000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 43,
+        "condition_expose": 42,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "freeze": {
+     "cost": 16833,
+     "loss": [
+      2605.097332292643,
+      480
+     ],
+     "state_loss": "97ba556d1badefae24284f6b9c5143b0c59f8dccd91e88ca5bd5697ae30dc5c9",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [
+      {
+       "seq": 40,
+       "fee": 3,
+       "ticket": "body:9",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         4
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 4,
+        "condition_expose": 2,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 70,
+       "fee": 2,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        4,
+        3
+       ],
+       "parent": 40,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        3
+       ],
+       "conflicts": [
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 78,
+       "fee": 3,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 70,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        9,
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         9
+        ],
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 9,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 86,
+       "fee": 3,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 78,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        9,
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         9
+        ],
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 9,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 100,
+       "fee": 3,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 86,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        9,
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         9
+        ],
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 9,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 107,
+       "fee": 3,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 100,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        9,
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         9
+        ],
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 9,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 114,
+       "fee": 4,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        14,
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 107,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        14,
+        9,
+        3
+       ],
+       "conflicts": [
+        [
+         3,
+         14
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_pair": 4,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 11,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 121,
+       "fee": 16,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        12,
+        10,
+        5
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         13
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         12
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         5,
+         13
+        ],
+        [
+         5,
+         11
+        ],
+        [
+         5,
+         8
+        ]
+       ],
+       "action": "skip",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "-68491536585775669/11718750000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 43,
+        "condition_expose": 42,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 128,
+       "fee": 5,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        16,
+        15,
+        14,
+        9,
+        7,
+        4,
+        3
+       ],
+       "parent": 114,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        16,
+        15,
+        14,
+        9,
+        3
+       ],
+       "conflicts": [
+        [
+         15,
+         16
+        ],
+        [
+         14,
+         15
+        ],
+        [
+         9,
+         15
+        ],
+        [
+         3,
+         16
+        ],
+        [
+         3,
+         14
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         4,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_pair": 11,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 15,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 135,
+       "fee": 5,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "parent": 121,
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        13,
+        11,
+        8
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "3614632128247841/585937500000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 142,
+       "fee": 5,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        8,
+        5
+       ],
+       "parent": 135,
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        13,
+        11,
+        8
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "3614632128247841/585937500000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    }
+   }
+  },
+  "v209_metageneration": {
+   "source": "v209_metageneration/README.zh.md",
+   "spans": [
+    24,
+    24,
+    18,
+    1,
+    10,
+    1,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    7
+   ],
+   "arms": {
+    "original": {
+     "cost": 27379,
+     "loss": [
+      3687.594466675764,
+      685
+     ],
+     "state_loss": "8b1fbc95e0a4bc18c4cd249e662bb3b37b0380a150f6e55c7ccf11d9b5c1164b",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [],
+     "audit": {}
+    },
+    "live": {
+     "cost": 27419,
+     "loss": [
+      3687.594466675764,
+      685
+     ],
+     "state_loss": "8b1fbc95e0a4bc18c4cd249e662bb3b37b0380a150f6e55c7ccf11d9b5c1164b",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 44,
+       "fee": 3,
+       "ticket": "body:10",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 5,
+        "condition_expose": 3,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 52,
+       "fee": 2,
+       "ticket": "body:11",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 44,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 60,
+       "fee": 2,
+       "ticket": "body:12",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 52,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 68,
+       "fee": 2,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 60,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 96,
+       "fee": 9,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 68,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        12
+       ],
+       "conflicts": [
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 9,
+        "condition_expose": 12,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 7,
+        "condition_publish": 3,
+        "condition_read": 19,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 103,
+       "fee": 8,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 96,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        12
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 5,
+        "condition_expose": 3,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 4,
+        "condition_read": 33,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 110,
+       "fee": 7,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        8,
+        6,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         4
+        ]
+       },
+       "matched": [
+        8
+       ],
+       "conflicts": [
+        [
+         8,
+         9
+        ],
+        [
+         6,
+         9
+        ],
+        [
+         4,
+         9
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 10,
+        "condition_expose": 13,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 2,
+        "condition_read": 8
+       }
+      },
+      {
+       "seq": 117,
+       "fee": 7,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 103,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 4,
+        "condition_read": 35,
+        "condition_reopen": 5
+       }
+      },
+      {
+       "seq": 124,
+       "fee": 8,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 117,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        11,
+        10
+       ],
+       "conflicts": [],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-60500716557263523/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 4,
+        "condition_read": 35,
+        "condition_reopen": 5,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 131,
+       "fee": 8,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 124,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        11,
+        10
+       ],
+       "conflicts": [],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-60500716557263523/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 4,
+        "condition_read": 35,
+        "condition_reopen": 5,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 138,
+       "fee": 9,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 131,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        11,
+        10
+       ],
+       "conflicts": [],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-60500716557263523/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 8,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 4,
+        "condition_read": 41,
+        "condition_reopen": 5,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 145,
+       "fee": 12,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 138,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ],
+        "010": [
+         1,
+         3
+        ],
+        "0101": [
+         1,
+         4
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         17,
+         18
+        ],
+        [
+         12,
+         18
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_cover": 6,
+        "condition_expose": 3,
+        "condition_pair": 4,
+        "condition_parent": 1,
+        "condition_partition": 5,
+        "condition_publish": 6,
+        "condition_read": 52,
+        "condition_reopen": 5
+       }
+      },
+      {
+       "seq": 152,
+       "fee": 11,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 145,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ],
+        "010": [
+         1,
+         3
+        ],
+        "0101": [
+         1,
+         4
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 6,
+        "condition_read": 57,
+        "condition_reopen": 7
+       }
+      },
+      {
+       "seq": 159,
+       "fee": 11,
+       "ticket": "body:26",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3
+       ],
+       "parent": 152,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ],
+        "010": [
+         1,
+         3
+        ],
+        "0101": [
+         1,
+         4
+        ]
+       },
+       "matched": [
+        20
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 6,
+        "condition_read": 57,
+        "condition_reopen": 7
+       }
+      },
+      {
+       "seq": 166,
+       "fee": 11,
+       "ticket": "body:27",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        21,
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10
+       ],
+       "parent": 159,
+       "program": {
+        "": [
+         0,
+         1
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ],
+        "01": [
+         1,
+         2
+        ],
+        "010": [
+         1,
+         3
+        ],
+        "0101": [
+         1,
+         4
+        ]
+       },
+       "matched": [
+        20
+       ],
+       "conflicts": [
+        [
+         11,
+         21
+        ],
+        [
+         10,
+         21
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_publish": 6,
+        "condition_read": 61,
+        "condition_reopen": 7
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "cold": {
+     "cost": 27435,
+     "loss": [
+      3687.594466675764,
+      685
+     ],
+     "state_loss": "8b1fbc95e0a4bc18c4cd249e662bb3b37b0380a150f6e55c7ccf11d9b5c1164b",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 44,
+       "fee": 3,
+       "ticket": "body:10",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 5,
+        "condition_expose": 3,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 52,
+       "fee": 3,
+       "ticket": "body:11",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 5,
+        "condition_expose": 3,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 60,
+       "fee": 3,
+       "ticket": "body:12",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 5,
+        "condition_expose": 3,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 68,
+       "fee": 3,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 5,
+        "condition_expose": 3,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 96,
+       "fee": 11,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        12
+       ],
+       "conflicts": [
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 17,
+        "condition_expose": 22,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_partition": 10,
+        "condition_publish": 3,
+        "condition_read": 12
+       }
+      },
+      {
+       "seq": 103,
+       "fee": 13,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "0": [
+         1,
+         2
+        ],
+        "1": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        12
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 21,
+        "condition_expose": 30,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 12,
+        "condition_publish": 3,
+        "condition_read": 14
+       }
+      },
+      {
+       "seq": 110,
+       "fee": 7,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        8,
+        6,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         4
+        ]
+       },
+       "matched": [
+        8
+       ],
+       "conflicts": [
+        [
+         8,
+         9
+        ],
+        [
+         6,
+         9
+        ],
+        [
+         4,
+         9
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 10,
+        "condition_expose": 13,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 2,
+        "condition_read": 8
+       }
+      },
+      {
+       "seq": 117,
+       "fee": 13,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "0": [
+         1,
+         2
+        ],
+        "1": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 21,
+        "condition_expose": 30,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 12,
+        "condition_publish": 3,
+        "condition_read": 14
+       }
+      },
+      {
+       "seq": 124,
+       "fee": 14,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "0": [
+         1,
+         2
+        ],
+        "1": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        11,
+        10
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-60500716557263523/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 21,
+        "condition_expose": 30,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 12,
+        "condition_publish": 3,
+        "condition_read": 14,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 131,
+       "fee": 14,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "0": [
+         1,
+         2
+        ],
+        "1": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        11,
+        10
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         3,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-60500716557263523/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 21,
+        "condition_expose": 30,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 12,
+        "condition_publish": 3,
+        "condition_read": 14,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 138,
+       "fee": 16,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "incumbent": false,
+       "aborted": true,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 44,
+        "condition_expose": 46,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_partition": 7
+       }
+      },
+      {
+       "seq": 145,
+       "fee": 16,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "incumbent": false,
+       "aborted": true,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 32,
+        "condition_expose": 55,
+        "condition_pair": 28,
+        "condition_parent": 1
+       }
+      },
+      {
+       "seq": 152,
+       "fee": 16,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "incumbent": false,
+       "aborted": true,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 32,
+        "condition_expose": 55,
+        "condition_pair": 28,
+        "condition_parent": 1
+       }
+      },
+      {
+       "seq": 159,
+       "fee": 16,
+       "ticket": "body:26",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3
+       ],
+       "incumbent": false,
+       "aborted": true,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 32,
+        "condition_expose": 55,
+        "condition_pair": 28,
+        "condition_parent": 1
+       }
+      },
+      {
+       "seq": 166,
+       "fee": 11,
+       "ticket": "body:27",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        21,
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10
+       ],
+       "conflicts": [
+        [
+         18,
+         21
+        ],
+        [
+         18,
+         20
+        ],
+        [
+         17,
+         18
+        ],
+        [
+         13,
+         21
+        ],
+        [
+         13,
+         20
+        ],
+        [
+         13,
+         17
+        ],
+        [
+         12,
+         18
+        ],
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         21
+        ],
+        [
+         11,
+         20
+        ],
+        [
+         11,
+         17
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         21
+        ],
+        [
+         10,
+         20
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         10,
+         12
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_expose": 48,
+        "condition_pair": 28,
+        "condition_parent": 1
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "freeze": {
+     "cost": 27411,
+     "loss": [
+      3688.257404750134,
+      685
+     ],
+     "state_loss": "cec42f7a8a2a3f749aef17e5585915d8184c751237ac44f1e82894ce17f5e581",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit"
+     ],
+     "calls": [
+      {
+       "seq": 44,
+       "fee": 3,
+       "ticket": "body:10",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 5,
+        "condition_expose": 3,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      },
+      {
+       "seq": 52,
+       "fee": 2,
+       "ticket": "body:11",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 44,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 60,
+       "fee": 2,
+       "ticket": "body:12",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 52,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 68,
+       "fee": 2,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        3,
+        2
+       ],
+       "parent": 60,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 96,
+       "fee": 4,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 68,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 11,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 103,
+       "fee": 5,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 96,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        13,
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 110,
+       "fee": 7,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        9,
+        8,
+        6,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         4
+        ]
+       },
+       "matched": [
+        8
+       ],
+       "conflicts": [
+        [
+         8,
+         9
+        ],
+        [
+         6,
+         9
+        ],
+        [
+         4,
+         9
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 10,
+        "condition_expose": 13,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 6,
+        "condition_publish": 2,
+        "condition_read": 8
+       }
+      },
+      {
+       "seq": 117,
+       "fee": 5,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 103,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        13,
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 124,
+       "fee": 5,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 117,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        13,
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 131,
+       "fee": 5,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 124,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        13,
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 138,
+       "fee": 6,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 131,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        17,
+        13,
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         13,
+         17
+        ],
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         17
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 15,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 145,
+       "fee": 7,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 138,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         17,
+         18
+        ],
+        [
+         13,
+         17
+        ],
+        [
+         12,
+         18
+        ],
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         17
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         18
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 152,
+       "fee": 7,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3,
+        2
+       ],
+       "parent": 145,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         17,
+         18
+        ],
+        [
+         13,
+         17
+        ],
+        [
+         12,
+         18
+        ],
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         17
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         10,
+         12
+        ],
+        [
+         2,
+         18
+        ],
+        [
+         2,
+         13
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 159,
+       "fee": 7,
+       "ticket": "body:26",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10,
+        3
+       ],
+       "parent": 152,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10
+       ],
+       "conflicts": [
+        [
+         18,
+         20
+        ],
+        [
+         17,
+         18
+        ],
+        [
+         13,
+         20
+        ],
+        [
+         13,
+         17
+        ],
+        [
+         12,
+         18
+        ],
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         20
+        ],
+        [
+         11,
+         17
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         20
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         10,
+         12
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 166,
+       "fee": 8,
+       "ticket": "body:27",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        21,
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10
+       ],
+       "parent": 159,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        21,
+        20,
+        18,
+        17,
+        13,
+        12,
+        11,
+        10
+       ],
+       "conflicts": [
+        [
+         18,
+         21
+        ],
+        [
+         18,
+         20
+        ],
+        [
+         17,
+         18
+        ],
+        [
+         13,
+         21
+        ],
+        [
+         13,
+         20
+        ],
+        [
+         13,
+         17
+        ],
+        [
+         12,
+         18
+        ],
+        [
+         12,
+         13
+        ],
+        [
+         11,
+         21
+        ],
+        [
+         11,
+         20
+        ],
+        [
+         11,
+         17
+        ],
+        [
+         11,
+         12
+        ],
+        [
+         10,
+         21
+        ],
+        [
+         10,
+         20
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         10,
+         12
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 28,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2
+       }
+      }
+     ],
+     "audit": {}
+    }
+   }
+  },
+  "v2128_live_economy": {
+   "source": "v2128_live_economy/README.zh.md",
+   "spans": [
+    24,
+    24,
+    17,
+    1,
+    10,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    16,
+    1,
+    22
+   ],
+   "arms": {
+    "original": {
+     "cost": 27802,
+     "loss": [
+      3699.6637872942792,
+      691
+     ],
+     "state_loss": "09f63a29621fe84d940e2097d3488a7b66239c4c19e2682908b7ca6aa6d45d80",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [],
+     "audit": {}
+    },
+    "live": {
+     "cost": 27826,
+     "loss": [
+      3699.6637872942792,
+      691
+     ],
+     "state_loss": "09f63a29621fe84d940e2097d3488a7b66239c4c19e2682908b7ca6aa6d45d80",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 65,
+       "fee": 5,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        8,
+        7,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "62697388731036693/7812500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 7,
+        "condition_expose": 12,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 73,
+       "fee": 4,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 65,
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        9,
+        8,
+        7
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "34242099191870599/5859375000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 9,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 81,
+       "fee": 9,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 73,
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        9,
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         10
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "34242099191870599/5859375000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 11,
+        "condition_expose": 13,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 4,
+        "condition_publish": 2,
+        "condition_read": 16,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 94,
+       "fee": 4,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [
+        [
+         5,
+         6
+        ],
+        [
+         4,
+         6
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 101,
+       "fee": 2,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "parent": 94,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 108,
+       "fee": 2,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "parent": 101,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 115,
+       "fee": 9,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 81,
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        14
+       ],
+       "conflicts": [
+        [
+         10,
+         14
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         7,
+         13
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_cover": 6,
+        "condition_expose": 7,
+        "condition_pair": 7,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 3,
+        "condition_read": 31,
+        "condition_reopen": 3
+       }
+      },
+      {
+       "seq": 122,
+       "fee": 9,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 115,
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        10
+       ],
+       "conflicts": [
+        [
+         13,
+         15
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         7,
+         13
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_expose": 7,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_publish": 3,
+        "condition_read": 37,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 135,
+       "fee": 9,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 122,
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         0
+        ],
+        "00": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        10
+       ],
+       "conflicts": [
+        [
+         13,
+         15
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         7,
+         13
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_expose": 7,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_publish": 3,
+        "condition_read": 37,
+        "condition_reopen": 4
+       }
+      },
+      {
+       "seq": 148,
+       "fee": 3,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        16,
+        12
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        16
+       ],
+       "conflicts": [
+        [
+         12,
+         16
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "cold": {
+     "cost": 27831,
+     "loss": [
+      3699.6637872942792,
+      691
+     ],
+     "state_loss": "09f63a29621fe84d940e2097d3488a7b66239c4c19e2682908b7ca6aa6d45d80",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 65,
+       "fee": 5,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        8,
+        7,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "62697388731036693/7812500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 7,
+        "condition_expose": 12,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 73,
+       "fee": 6,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        9,
+        8,
+        7,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        9,
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "34242099191870599/5859375000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 6,
+        "condition_expose": 16,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 4,
+        "condition_publish": 1,
+        "condition_read": 5,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 81,
+       "fee": 10,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        9,
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         10
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "34242099191870599/5859375000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 16,
+        "condition_expose": 29,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_partition": 5,
+        "condition_publish": 1,
+        "condition_read": 6,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 94,
+       "fee": 4,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [
+        [
+         5,
+         6
+        ],
+        [
+         4,
+         6
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 101,
+       "fee": 4,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [
+        [
+         5,
+         6
+        ],
+        [
+         4,
+         6
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 108,
+       "fee": 4,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [
+        [
+         5,
+         6
+        ],
+        [
+         4,
+         6
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 115,
+       "fee": 10,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "conflicts": [
+        [
+         13,
+         14
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         13
+        ],
+        [
+         7,
+         10
+        ],
+        [
+         3,
+         14
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_expose": 45,
+        "condition_pair": 21,
+        "condition_parent": 1
+       }
+      },
+      {
+       "seq": 122,
+       "fee": 12,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "conflicts": [
+        [
+         13,
+         15
+        ],
+        [
+         13,
+         14
+        ],
+        [
+         10,
+         15
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         13
+        ],
+        [
+         7,
+         10
+        ],
+        [
+         3,
+         15
+        ],
+        [
+         3,
+         14
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_expose": 58,
+        "condition_pair": 28,
+        "condition_parent": 1
+       }
+      },
+      {
+       "seq": 135,
+       "fee": 12,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "conflicts": [
+        [
+         13,
+         15
+        ],
+        [
+         13,
+         14
+        ],
+        [
+         10,
+         15
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         13
+        ],
+        [
+         7,
+         10
+        ],
+        [
+         3,
+         15
+        ],
+        [
+         3,
+         14
+        ],
+        [
+         3,
+         9
+        ],
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_expose": 58,
+        "condition_pair": 28,
+        "condition_parent": 1
+       }
+      },
+      {
+       "seq": 148,
+       "fee": 3,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        16,
+        12
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        16
+       ],
+       "conflicts": [
+        [
+         12,
+         16
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "freeze": {
+     "cost": 27822,
+     "loss": [
+      3699.6637872942792,
+      691
+     ],
+     "state_loss": "09f63a29621fe84d940e2097d3488a7b66239c4c19e2682908b7ca6aa6d45d80",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 65,
+       "fee": 5,
+       "ticket": "body:13",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        8,
+        7,
+        3
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         3,
+         8
+        ],
+        [
+         3,
+         7
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "62697388731036693/7812500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 7,
+        "condition_expose": 12,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 73,
+       "fee": 4,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 65,
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        9,
+        8,
+        7
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "34242099191870599/5859375000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 9,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 81,
+       "fee": 4,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 73,
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        10,
+        9,
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         10
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 11,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 94,
+       "fee": 4,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [
+        [
+         5,
+         6
+        ],
+        [
+         4,
+         6
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 101,
+       "fee": 2,
+       "ticket": "body:18",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "parent": 94,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 108,
+       "fee": 2,
+       "ticket": "body:19",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        6,
+        5,
+        4
+       ],
+       "parent": 101,
+       "program": {
+        "": [
+         0,
+         4
+        ]
+       },
+       "matched": [
+        6
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 115,
+       "fee": 6,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 81,
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        14,
+        13,
+        10,
+        9,
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         13,
+         14
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         13
+        ],
+        [
+         7,
+         10
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 8,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 15,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 122,
+       "fee": 7,
+       "ticket": "body:21",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 115,
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         13,
+         15
+        ],
+        [
+         13,
+         14
+        ],
+        [
+         10,
+         15
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         13
+        ],
+        [
+         7,
+         10
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 135,
+       "fee": 7,
+       "ticket": "body:23",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7,
+        3
+       ],
+       "parent": 122,
+       "program": {
+        "": [
+         0,
+         0
+        ]
+       },
+       "matched": [
+        15,
+        14,
+        13,
+        10,
+        9,
+        8,
+        7
+       ],
+       "conflicts": [
+        [
+         13,
+         15
+        ],
+        [
+         13,
+         14
+        ],
+        [
+         10,
+         15
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         9,
+         13
+        ],
+        [
+         9,
+         10
+        ],
+        [
+         8,
+         13
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         7,
+         13
+        ],
+        [
+         7,
+         10
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 21,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 148,
+       "fee": 3,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_pos\",\"contract\"]",
+       "origins": [
+        16,
+        12
+       ],
+       "program": {
+        "": [
+         1,
+         2
+        ]
+       },
+       "matched": [
+        16
+       ],
+       "conflicts": [
+        [
+         12,
+         16
+        ]
+       ],
+       "incumbent": true,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 3,
+        "condition_cover": 6,
+        "condition_expose": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 1,
+        "condition_read": 3
+       }
+      }
+     ],
+     "audit": {}
+    }
+   }
+  },
+  "v2133_use_continuation": {
+   "source": "v2133_use_continuation/README.zh.md",
+   "spans": [
+    24,
+    24,
+    24,
+    1,
+    1,
+    19,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24,
+    24
+   ],
+   "arms": {
+    "original": {
+     "cost": 27473,
+     "loss": [
+      3907.7904058479708,
+      717
+     ],
+     "state_loss": "d585ac99775879b6cfcb8fb5a929dfb8085610d3f9e2f670bd3f8292c810abaf",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [],
+     "audit": {}
+    },
+    "live": {
+     "cost": 27536,
+     "loss": [
+      3902.3469588761204,
+      717
+     ],
+     "state_loss": "5b2eee1330b1cf8091d787932bf83a1909c532ebf73fba7eb885cc88d40833c1",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 36,
+       "fee": 5,
+       "ticket": "body:8",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 11,
+        "condition_expose": 8,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 48,
+       "fee": 2,
+       "ticket": "body:10",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "parent": 36,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 56,
+       "fee": 2,
+       "ticket": "body:11",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "parent": 48,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 74,
+       "fee": 4,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 56,
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         8
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 3,
+        "condition_expose": 1,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 2,
+        "condition_read": 12,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 81,
+       "fee": 5,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 74,
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        10,
+        2
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "502762134620971/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 6,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 2,
+        "condition_read": 18,
+        "condition_reopen": 3,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 88,
+       "fee": 7,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 81,
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ],
+        "10": [
+         1,
+         5
+        ]
+       },
+       "matched": [
+        8
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         2,
+         11
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 3,
+        "condition_expose": 3,
+        "condition_pair": 4,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 3,
+        "condition_read": 25,
+        "condition_reopen": 3
+       }
+      },
+      {
+       "seq": 95,
+       "fee": 6,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 88,
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ],
+        "10": [
+         1,
+         5
+        ]
+       },
+       "matched": [
+        4,
+        3
+       ],
+       "conflicts": [],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-261591170746291457/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 3,
+        "condition_read": 27,
+        "condition_reopen": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 114,
+       "fee": 5,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        6,
+        5
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        7,
+        5
+       ],
+       "conflicts": [
+        [
+         6,
+         7
+        ],
+        [
+         5,
+         6
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "4903652328707153/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 127,
+       "fee": 11,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        16,
+        15,
+        14,
+        11,
+        10,
+        8,
+        4,
+        3
+       ],
+       "parent": 95,
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ],
+        "10": [
+         1,
+         5
+        ],
+        "100": [
+         1,
+         3
+        ],
+        "101": [
+         1,
+         3
+        ]
+       },
+       "matched": [
+        4,
+        3
+       ],
+       "conflicts": [
+        [
+         11,
+         15
+        ],
+        [
+         10,
+         14
+        ]
+       ],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-261591170746291457/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 9,
+        "condition_cover": 7,
+        "condition_expose": 3,
+        "condition_pair": 4,
+        "condition_parent": 1,
+        "condition_partition": 4,
+        "condition_publish": 5,
+        "condition_read": 41,
+        "condition_reopen": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 140,
+       "fee": 11,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        17,
+        16,
+        15,
+        14,
+        11,
+        10,
+        8,
+        4
+       ],
+       "parent": 127,
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "0": [
+         0,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ],
+        "10": [
+         1,
+         5
+        ],
+        "100": [
+         1,
+         3
+        ],
+        "101": [
+         1,
+         3
+        ]
+       },
+       "matched": [
+        17
+       ],
+       "conflicts": [
+        [
+         4,
+         17
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_cover": 7,
+        "condition_expose": 5,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_partition": 2,
+        "condition_publish": 6,
+        "condition_read": 48,
+        "condition_reopen": 6
+       }
+      },
+      {
+       "seq": 147,
+       "fee": 3,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        6,
+        5
+       ],
+       "parent": 114,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        7,
+        5
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "4903652328707153/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "cold": {
+     "cost": 27560,
+     "loss": [
+      3898.673296868195,
+      717
+     ],
+     "state_loss": "c267c035aa6e811e9413018297a44d7b3cceb5c7a3f63b4279a5d36460f6898d",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 36,
+       "fee": 5,
+       "ticket": "body:8",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 11,
+        "condition_expose": 8,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 48,
+       "fee": 5,
+       "ticket": "body:10",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 11,
+        "condition_expose": 8,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 56,
+       "fee": 5,
+       "ticket": "body:11",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 11,
+        "condition_expose": 8,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 74,
+       "fee": 6,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        8,
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         8
+        ],
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_cover": 9,
+        "condition_expose": 9,
+        "condition_pair": 6,
+        "condition_parent": 1,
+        "condition_partition": 7,
+        "condition_publish": 2,
+        "condition_read": 9
+       }
+      },
+      {
+       "seq": 81,
+       "fee": 9,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         1
+        ]
+       },
+       "matched": [
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         8,
+         10
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         3,
+         10
+        ],
+        [
+         2,
+         8
+        ],
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "action": "apply",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "502762134620971/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 6,
+        "condition_cover": 9,
+        "condition_expose": 19,
+        "condition_pair": 10,
+        "condition_parent": 1,
+        "condition_partition": 9,
+        "condition_publish": 2,
+        "condition_read": 11,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 88,
+       "fee": 12,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "00": [
+         1,
+         5
+        ]
+       },
+       "matched": [
+        8,
+        3
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         3,
+         10
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         8
+        ],
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-87385119659475929/7812500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 11,
+        "condition_expose": 22,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 14,
+        "condition_publish": 3,
+        "condition_read": 16,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 95,
+       "fee": 12,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         0,
+         0
+        ],
+        "0": [
+         1,
+         1
+        ],
+        "00": [
+         1,
+         5
+        ]
+       },
+       "matched": [
+        10,
+        2
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         3,
+         10
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         8
+        ],
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "action": "apply",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "502762134620971/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_cover": 11,
+        "condition_expose": 22,
+        "condition_pair": 15,
+        "condition_parent": 1,
+        "condition_partition": 14,
+        "condition_publish": 3,
+        "condition_read": 17,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 114,
+       "fee": 5,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        6,
+        5
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        7,
+        5
+       ],
+       "conflicts": [
+        [
+         6,
+         7
+        ],
+        [
+         5,
+         6
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "4903652328707153/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 127,
+       "fee": 16,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        16,
+        15,
+        14,
+        11,
+        10,
+        8,
+        4,
+        3
+       ],
+       "program": {
+        "": [
+         1,
+         1
+        ],
+        "0": [
+         1,
+         3
+        ],
+        "00": [
+         1,
+         5
+        ],
+        "01": [
+         1,
+         5
+        ]
+       },
+       "matched": [
+        16,
+        8,
+        3
+       ],
+       "conflicts": [
+        [
+         15,
+         16
+        ],
+        [
+         14,
+         15
+        ],
+        [
+         11,
+         15
+        ],
+        [
+         10,
+         16
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         15
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         4,
+         15
+        ],
+        [
+         4,
+         10
+        ],
+        [
+         3,
+         15
+        ],
+        [
+         3,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": true,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_cover": 11,
+        "condition_expose": 36,
+        "condition_pair": 28,
+        "condition_parent": 1,
+        "condition_partition": 18,
+        "condition_publish": 4,
+        "condition_read": 19,
+        "native_action_pull": 2
+       }
+      },
+      {
+       "seq": 140,
+       "fee": 16,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        17,
+        16,
+        15,
+        14,
+        11,
+        10,
+        8,
+        4
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ],
+        "1": [
+         1,
+         1
+        ],
+        "10": [
+         1,
+         3
+        ],
+        "100": [
+         1,
+         5
+        ],
+        "101": [
+         1,
+         5
+        ]
+       },
+       "conflicts": [
+        [
+         15,
+         17
+        ],
+        [
+         15,
+         16
+        ],
+        [
+         14,
+         15
+        ],
+        [
+         11,
+         15
+        ],
+        [
+         10,
+         17
+        ],
+        [
+         10,
+         16
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         15
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         4,
+         15
+        ],
+        [
+         4,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": true,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_cover": 10,
+        "condition_expose": 34,
+        "condition_pair": 28,
+        "condition_parent": 1,
+        "condition_partition": 22,
+        "condition_publish": 5,
+        "condition_read": 19
+       }
+      },
+      {
+       "seq": 147,
+       "fee": 5,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        6,
+        5
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        7,
+        5
+       ],
+       "conflicts": [
+        [
+         6,
+         7
+        ],
+        [
+         5,
+         6
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "4903652328707153/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    },
+    "freeze": {
+     "cost": 27498,
+     "loss": [
+      3907.7904058479708,
+      717
+     ],
+     "state_loss": "d585ac99775879b6cfcb8fb5a929dfb8085610d3f9e2f670bd3f8292c810abaf",
+     "credit": [
+      "zero",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "edit",
+      "edit",
+      "edit",
+      "edit",
+      "postgate",
+      "edit",
+      "postgate",
+      "edit",
+      "edit",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate",
+      "postgate"
+     ],
+     "calls": [
+      {
+       "seq": 36,
+       "fee": 5,
+       "ticket": "body:8",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         4
+        ],
+        [
+         2,
+         3
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 11,
+        "condition_expose": 8,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4
+       }
+      },
+      {
+       "seq": 48,
+       "fee": 2,
+       "ticket": "body:10",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "parent": 36,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 56,
+       "fee": 2,
+       "ticket": "body:11",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        4,
+        3,
+        2
+       ],
+       "parent": 48,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        2
+       ],
+       "conflicts": [],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 74,
+       "fee": 3,
+       "ticket": "body:14",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 56,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        8,
+        2
+       ],
+       "conflicts": [
+        [
+         2,
+         8
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 5,
+        "condition_pair": 2,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 9,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 81,
+       "fee": 4,
+       "ticket": "body:15",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 74,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        10,
+        8,
+        2
+       ],
+       "conflicts": [
+        [
+         8,
+         10
+        ],
+        [
+         2,
+         8
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 6,
+        "condition_pair": 4,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 11,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 88,
+       "fee": 4,
+       "ticket": "body:16",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 81,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        11,
+        10,
+        8,
+        2
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         8
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 7,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 95,
+       "fee": 5,
+       "ticket": "body:17",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        11,
+        10,
+        8,
+        4,
+        3,
+        2
+       ],
+       "parent": 88,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        4,
+        3
+       ],
+       "conflicts": [
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         10
+        ],
+        [
+         2,
+         11
+        ],
+        [
+         2,
+         8
+        ]
+       ],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-261591170746291457/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 7,
+        "condition_pair": 7,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 13,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 114,
+       "fee": 5,
+       "ticket": "body:20",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        6,
+        5
+       ],
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        7,
+        5
+       ],
+       "conflicts": [
+        [
+         6,
+         7
+        ],
+        [
+         5,
+         6
+        ]
+       ],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "4903652328707153/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_cover": 8,
+        "condition_expose": 5,
+        "condition_pair": 3,
+        "condition_parent": 1,
+        "condition_partition": 3,
+        "condition_publish": 1,
+        "condition_read": 4,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 127,
+       "fee": 7,
+       "ticket": "body:22",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        16,
+        15,
+        14,
+        11,
+        10,
+        8,
+        4,
+        3
+       ],
+       "parent": 95,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        4,
+        3
+       ],
+       "conflicts": [
+        [
+         15,
+         16
+        ],
+        [
+         14,
+         15
+        ],
+        [
+         11,
+         15
+        ],
+        [
+         10,
+         16
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         15
+        ],
+        [
+         8,
+         10
+        ]
+       ],
+       "action": "skip",
+       "incumbent": false,
+       "aborted": false,
+       "values": {
+        "apply": "-261591170746291457/39062500000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 16,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      },
+      {
+       "seq": 140,
+       "fee": 6,
+       "ticket": "body:24",
+       "read_domain": "[\"contract\",\"utf8\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        17,
+        16,
+        15,
+        14,
+        11,
+        10,
+        8,
+        4
+       ],
+       "parent": 127,
+       "program": {
+        "": [
+         1,
+         0
+        ]
+       },
+       "matched": [
+        17,
+        4
+       ],
+       "conflicts": [
+        [
+         4,
+         17
+        ],
+        [
+         15,
+         16
+        ],
+        [
+         14,
+         15
+        ],
+        [
+         11,
+         15
+        ],
+        [
+         10,
+         16
+        ],
+        [
+         10,
+         14
+        ],
+        [
+         10,
+         11
+        ],
+        [
+         8,
+         15
+        ],
+        [
+         8,
+         10
+        ]
+       ],
+       "incumbent": false,
+       "aborted": false,
+       "by_op": {
+        "condition_bind": 9,
+        "condition_pair": 16,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 17,
+        "condition_reopen": 2
+       }
+      },
+      {
+       "seq": 147,
+       "fee": 3,
+       "ticket": "body:25",
+       "read_domain": "[\"contract\",\"ascii\",\"d0_neg\",\"contract\"]",
+       "origins": [
+        7,
+        6,
+        5
+       ],
+       "parent": 114,
+       "program": {
+        "": [
+         0,
+         1
+        ]
+       },
+       "matched": [
+        7,
+        5
+       ],
+       "conflicts": [],
+       "action": "apply",
+       "incumbent": true,
+       "aborted": false,
+       "values": {
+        "apply": "4903652328707153/1953125000000000",
+        "skip": "0"
+       },
+       "by_op": {
+        "condition_bind": 4,
+        "condition_pair": 1,
+        "condition_parent": 1,
+        "condition_publish": 1,
+        "condition_read": 7,
+        "condition_reopen": 2,
+        "native_action_pull": 2,
+        "visit_native_fold": 2
+       }
+      }
+     ],
+     "audit": {}
+    }
+   }
+  }
+ },
+ "adoption": {
+  "independent": {
+   "live": {
+    "observed": [
+     [
+      "body:4",
+      2,
+      0.0011036636475791894
+     ],
+     [
+      "body:5",
+      2,
+      0.006254029638631309
+     ],
+     [
+      "body:6",
+      3,
+      -0.012218826494477586
+     ],
+     [
+      "body:7",
+      4,
+      -0.0032685283706470614
+     ],
+     [
+      "body:8",
+      4,
+      -0.007291597492924851
+     ],
+     [
+      "body:9",
+      5,
+      -0.029783094222521456
+     ],
+     [
+      "body:10",
+      6,
+      -0.07734002248141181
+     ],
+     [
+      "body:11",
+      6,
+      0.02762218295489305
+     ],
+     [
+      "body:12",
+      7,
+      0.026894045517614984
+     ],
+     [
+      "body:13",
+      8,
+      -0.09792371099746422
+     ],
+     [
+      "body:14",
+      9,
+      -0.002115912202694581
+     ],
+     [
+      "body:15",
+      10,
+      -0.05371500018313835
+     ],
+     [
+      "body:16",
+      11,
+      0.06985361030183412
+     ],
+     [
+      "body:17",
+      12,
+      0.017255773437136135
+     ],
+     [
+      "body:18",
+      12,
+      0.00462459622456457
+     ]
+    ],
+    "signatures": {
+     "body:18": {
+      "history": "7a91c2e4a0689354c229cc43bc7855ddf5f2589281cd2bc2c14ede4a344f3c1e",
+      "wallet": 2191,
+      "incumbent": false,
+      "choice": true
+     }
+    },
+    "cost": 8662,
+    "loss": [
+     1571.956979297529,
+     288
+    ],
+    "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "edit"
+    ]
+   },
+   "read_only": {
+    "observed": [
+     [
+      "body:4",
+      2,
+      0.0011036636475791894
+     ],
+     [
+      "body:5",
+      2,
+      0.006254029638631309
+     ],
+     [
+      "body:6",
+      3,
+      -0.012218826494477586
+     ],
+     [
+      "body:7",
+      4,
+      -0.0032685283706470614
+     ],
+     [
+      "body:8",
+      4,
+      -0.007291597492924851
+     ],
+     [
+      "body:9",
+      5,
+      -0.029783094222521456
+     ],
+     [
+      "body:10",
+      6,
+      -0.07734002248141181
+     ],
+     [
+      "body:11",
+      6,
+      0.02762218295489305
+     ],
+     [
+      "body:12",
+      7,
+      0.026894045517614984
+     ],
+     [
+      "body:13",
+      8,
+      -0.09792371099746422
+     ],
+     [
+      "body:14",
+      9,
+      -0.002115912202694581
+     ],
+     [
+      "body:15",
+      10,
+      -0.05371500018313835
+     ],
+     [
+      "body:16",
+      11,
+      0.06985361030183412
+     ],
+     [
+      "body:17",
+      12,
+      0.017255773437136135
+     ],
+     [
+      "body:18",
+      12,
+      0.00462459622456457
+     ]
+    ],
+    "signatures": {
+     "body:18": {
+      "history": "7a91c2e4a0689354c229cc43bc7855ddf5f2589281cd2bc2c14ede4a344f3c1e",
+      "wallet": 2191,
+      "incumbent": false,
+      "choice": true
+     }
+    },
+    "cost": 8661,
+    "loss": [
+     1571.956979297529,
+     288
+    ],
+    "state_loss": "dfb617e9c70a305213addf2ee40c074b07579d9aff2c3ea98000e8af85949856",
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate"
+    ]
+   }
+  },
+  "transfer": {
+   "live": {
+    "observed": [
+     [
+      "body:4",
+      2,
+      -0.03973116798352194
+     ],
+     [
+      "body:5",
+      2,
+      -0.022645950776472468
+     ],
+     [
+      "body:6",
+      3,
+      -0.004043931452560656
+     ],
+     [
+      "body:7",
+      3,
+      0.00014749081080367432
+     ],
+     [
+      "body:8",
+      4,
+      0.02569342844410727
+     ],
+     [
+      "body:9",
+      5,
+      0.022869226006019705
+     ],
+     [
+      "body:10",
+      5,
+      -0.009511176969773771
+     ],
+     [
+      "body:11",
+      6,
+      0.014189147518093304
+     ],
+     [
+      "body:12",
+      6,
+      -0.009069207944747415
+     ],
+     [
+      "body:13",
+      7,
+      0.0017229031956587093
+     ],
+     [
+      "body:14",
+      8,
+      0.02709054375671016
+     ],
+     [
+      "body:15",
+      9,
+      0.008536909702659301
+     ],
+     [
+      "body:16",
+      10,
+      -0.013068672788684843
+     ],
+     [
+      "body:17",
+      11,
+      0.010535577330776924
+     ],
+     [
+      "body:18",
+      12,
+      -0.034192936827317055
+     ],
+     [
+      "body:19",
+      13,
+      0.046385271477469736
+     ],
+     [
+      "body:20",
+      14,
+      0.041086811323229
+     ],
+     [
+      "body:21",
+      15,
+      -0.004555834135162584
+     ],
+     [
+      "body:22",
+      16,
+      0.008315953103016582
+     ],
+     [
+      "body:23",
+      17,
+      0.004949428186383109
+     ],
+     [
+      "body:24",
+      18,
+      -0.018582330071361675
+     ]
+    ],
+    "signatures": {
+     "body:21": {
+      "history": "e830b951e127c5cca8e61750cc5b8c3cbd8fe9d034e01a0d9c0051713d961875",
+      "wallet": 2662,
+      "incumbent": true,
+      "choice": false
+     }
+    },
+    "cost": 16848,
+    "loss": [
+     2605.097332292643,
+     480
+    ],
+    "state_loss": "97ba556d1badefae24284f6b9c5143b0c59f8dccd91e88ca5bd5697ae30dc5c9",
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "edit",
+     "edit"
+    ]
+   },
+   "read_only": {
+    "observed": [
+     [
+      "body:4",
+      2,
+      -0.03973116798352194
+     ],
+     [
+      "body:5",
+      2,
+      -0.022645950776472468
+     ],
+     [
+      "body:6",
+      3,
+      -0.004043931452560656
+     ],
+     [
+      "body:7",
+      3,
+      0.00014749081080367432
+     ],
+     [
+      "body:8",
+      4,
+      0.02569342844410727
+     ],
+     [
+      "body:9",
+      5,
+      0.022869226006019705
+     ],
+     [
+      "body:10",
+      5,
+      -0.009511176969773771
+     ],
+     [
+      "body:11",
+      6,
+      0.014189147518093304
+     ],
+     [
+      "body:12",
+      6,
+      -0.009069207944747415
+     ],
+     [
+      "body:13",
+      7,
+      0.0017229031956587093
+     ],
+     [
+      "body:14",
+      8,
+      0.02709054375671016
+     ],
+     [
+      "body:15",
+      9,
+      0.008536909702659301
+     ],
+     [
+      "body:16",
+      10,
+      -0.013068672788684843
+     ],
+     [
+      "body:17",
+      11,
+      0.010535577330776924
+     ],
+     [
+      "body:18",
+      12,
+      -0.034192936827317055
+     ],
+     [
+      "body:19",
+      13,
+      0.046385271477469736
+     ],
+     [
+      "body:20",
+      14,
+      0.041086811323229
+     ],
+     [
+      "body:21",
+      15,
+      -0.004555834135162584
+     ],
+     [
+      "body:22",
+      16,
+      0.008315953103016582
+     ],
+     [
+      "body:23",
+      17,
+      0.004886677722292454
+     ],
+     [
+      "body:24",
+      18,
+      -0.018485274495201764
+     ]
+    ],
+    "signatures": {
+     "body:21": {
+      "history": "e830b951e127c5cca8e61750cc5b8c3cbd8fe9d034e01a0d9c0051713d961875",
+      "wallet": 2662,
+      "incumbent": true,
+      "choice": false
+     }
+    },
+    "cost": 16847,
+    "loss": [
+     2605.108014603169,
+     480
+    ],
+    "state_loss": "a649dda4f18a275afc31d158313b295128a643766ada0b6e2c3fa4fb099fd8bc",
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit"
+    ]
+   }
+  },
+  "v2133_use_continuation": {
+   "live": {
+    "observed": [
+     [
+      "body:4",
+      2,
+      -0.0029076781781691707
+     ],
+     [
+      "body:5",
+      2,
+      0.00474971755457787
+     ],
+     [
+      "body:6",
+      3,
+      -0.046116305396880275
+     ],
+     [
+      "body:7",
+      4,
+      0.0016105712476219836
+     ],
+     [
+      "body:8",
+      5,
+      0.014560550565441588
+     ],
+     [
+      "body:9",
+      5,
+      0.020310649830142857
+     ],
+     [
+      "body:10",
+      6,
+      0.00018793289647955902
+     ],
+     [
+      "body:11",
+      7,
+      0.007116459484685755
+     ],
+     [
+      "body:12",
+      8,
+      -0.033456314262595654
+     ],
+     [
+      "body:13",
+      9,
+      -0.019155492294937293
+     ],
+     [
+      "body:14",
+      9,
+      0.03148320727679366
+     ],
+     [
+      "body:15",
+      10,
+      0.005073830983906014
+     ],
+     [
+      "body:16",
+      11,
+      -0.023311771498812917
+     ],
+     [
+      "body:17",
+      12,
+      -0.04215021419034937
+     ],
+     [
+      "body:18",
+      12,
+      0.01240861716652919
+     ],
+     [
+      "body:19",
+      13,
+      0.0074304611335263004
+     ],
+     [
+      "body:20",
+      14,
+      -0.06626831795053345
+     ],
+     [
+      "body:21",
+      15,
+      0.015404590963905562
+     ],
+     [
+      "body:22",
+      16,
+      -0.01424330332339796
+     ],
+     [
+      "body:23",
+      17,
+      0.003950849165113901
+     ],
+     [
+      "body:24",
+      18,
+      -0.02512853124544545
+     ],
+     [
+      "body:25",
+      19,
+      -0.02118735257873361
+     ],
+     [
+      "body:26",
+      20,
+      0.049985271313471635
+     ]
+    ],
+    "signatures": {
+     "body:15": {
+      "history": "8f7f7c2bb3d06d9310856222b726881d63dfe7c4d53d30b1849a3af80f6c5ad4",
+      "wallet": 3131,
+      "incumbent": false,
+      "choice": true
+     }
+    },
+    "cost": 27536,
+    "loss": [
+     3902.3469588761204,
+     717
+    ],
+    "state_loss": "5b2eee1330b1cf8091d787932bf83a1909c532ebf73fba7eb885cc88d40833c1",
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "edit",
+     "edit",
+     "postgate",
+     "postgate",
+     "postgate",
+     "postgate",
+     "postgate",
+     "postgate"
+    ]
+   },
+   "read_only": {
+    "observed": [
+     [
+      "body:4",
+      2,
+      -0.0029076781781691707
+     ],
+     [
+      "body:5",
+      2,
+      0.00474971755457787
+     ],
+     [
+      "body:6",
+      3,
+      -0.046116305396880275
+     ],
+     [
+      "body:7",
+      4,
+      0.0016105712476219836
+     ],
+     [
+      "body:8",
+      5,
+      0.014560550565441588
+     ],
+     [
+      "body:9",
+      5,
+      0.020310649830142857
+     ],
+     [
+      "body:10",
+      6,
+      0.00018793289647955902
+     ],
+     [
+      "body:11",
+      7,
+      0.007116459484685755
+     ],
+     [
+      "body:12",
+      8,
+      -0.033456314262595654
+     ],
+     [
+      "body:13",
+      9,
+      -0.019155492294937293
+     ],
+     [
+      "body:14",
+      9,
+      0.03148320727679366
+     ],
+     [
+      "body:15",
+      10,
+      0.005073830983906014
+     ],
+     [
+      "body:16",
+      11,
+      -0.023311771498812917
+     ],
+     [
+      "body:17",
+      12,
+      -0.045994920122108596
+     ],
+     [
+      "body:18",
+      12,
+      0.010816325002160454
+     ],
+     [
+      "body:19",
+      13,
+      0.008167649690062007
+     ],
+     [
+      "body:20",
+      14,
+      -0.06920539702548645
+     ],
+     [
+      "body:21",
+      15,
+      0.0154300795797786
+     ],
+     [
+      "body:22",
+      16,
+      -0.016554620278466103
+     ],
+     [
+      "body:23",
+      17,
+      0.005718931205684896
+     ],
+     [
+      "body:24",
+      18,
+      -0.02326443675651202
+     ],
+     [
+      "body:25",
+      19,
+      -0.02371364156557476
+     ],
+     [
+      "body:26",
+      20,
+      0.054982994980347755
+     ]
+    ],
+    "signatures": {
+     "body:15": {
+      "history": "8f7f7c2bb3d06d9310856222b726881d63dfe7c4d53d30b1849a3af80f6c5ad4",
+      "wallet": 3131,
+      "incumbent": false,
+      "choice": true
+     }
+    },
+    "cost": 27503,
+    "loss": [
+     3907.7904058479708,
+     717
+    ],
+    "state_loss": "d585ac99775879b6cfcb8fb5a929dfb8085610d3f9e2f670bd3f8292c810abaf",
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate",
+     "edit",
+     "edit",
+     "postgate",
+     "postgate",
+     "postgate",
+     "postgate",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "edit",
+     "edit",
+     "postgate",
+     "postgate",
+     "postgate",
+     "postgate",
+     "postgate",
+     "postgate"
+    ]
+   }
+  }
+ },
+ "priority": {
+  "repeat-8-6": {
+   "original": {
+    "before": {
+     "old": 5,
+     "wallet": 3893,
+     "history": "73a11525a4727f30fe3314e26cd895a05e1e2cf79c1ade4fc8e6889ce3f89d43"
+    },
+    "cost": 7900,
+    "loss": [
+     1418.0508719382956,
+     264
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "postgate",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate"
+    ],
+    "actual": [
+     [
+      "body:8",
+      5,
+      -0.005552489459852872
+     ]
+    ]
+   },
+   "reroute": {
+    "before": {
+     "old": 5,
+     "new": 6,
+     "wallet": 3893,
+     "history": "73a11525a4727f30fe3314e26cd895a05e1e2cf79c1ade4fc8e6889ce3f89d43"
+    },
+    "cost": 7900,
+    "loss": [
+     1418.0508719382956,
+     264
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "postgate",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate"
+    ],
+    "actual": [
+     [
+      "body:8",
+      6,
+      0.005767328259533411
+     ]
+    ]
+   }
+  },
+  "transfer-9-7": {
+   "original": {
+    "before": {
+     "old": 5,
+     "wallet": 3831,
+     "history": "198284431f7b2fb35505cd3272371b65722e0c714e1a8597bd23c9c79556d66f"
+    },
+    "cost": 16777,
+    "loss": [
+     2605.108014603169,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit"
+    ],
+    "actual": [
+     [
+      "body:9",
+      5,
+      0.022869226006019705
+     ]
+    ]
+   },
+   "reroute": {
+    "before": {
+     "old": 5,
+     "new": 7,
+     "wallet": 3831,
+     "history": "198284431f7b2fb35505cd3272371b65722e0c714e1a8597bd23c9c79556d66f"
+    },
+    "cost": 16816,
+    "loss": [
+     2605.0975655991583,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate"
+    ],
+    "actual": [
+     [
+      "body:9",
+      7,
+      -0.0002521040709515532
+     ]
+    ]
+   }
+  },
+  "transfer-11-7": {
+   "original": {
+    "before": {
+     "old": 6,
+     "wallet": 3890,
+     "history": "c8cebd279103db0b3a6064c8e16fa48d07c7f9f39bda6cbd6ac76ff007ce65d8"
+    },
+    "cost": 16777,
+    "loss": [
+     2605.108014603169,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit"
+    ],
+    "actual": [
+     [
+      "body:11",
+      6,
+      0.014189147518093304
+     ]
+    ]
+   },
+   "reroute": {
+    "before": {
+     "old": 6,
+     "new": 7,
+     "wallet": 3890,
+     "history": "c8cebd279103db0b3a6064c8e16fa48d07c7f9f39bda6cbd6ac76ff007ce65d8"
+    },
+    "cost": 16790,
+    "loss": [
+     2605.108014603169,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit"
+    ],
+    "actual": [
+     [
+      "body:11",
+      7,
+      0.011477061636393948
+     ]
+    ]
+   }
+  },
+  "transfer-11-8": {
+   "original": {
+    "before": {
+     "old": 6,
+     "wallet": 3890,
+     "history": "c8cebd279103db0b3a6064c8e16fa48d07c7f9f39bda6cbd6ac76ff007ce65d8"
+    },
+    "cost": 16777,
+    "loss": [
+     2605.108014603169,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit"
+    ],
+    "actual": [
+     [
+      "body:11",
+      6,
+      0.014189147518093304
+     ]
+    ]
+   },
+   "reroute": {
+    "before": {
+     "old": 6,
+     "new": 8,
+     "wallet": 3890,
+     "history": "c8cebd279103db0b3a6064c8e16fa48d07c7f9f39bda6cbd6ac76ff007ce65d8"
+    },
+    "cost": 16786,
+    "loss": [
+     2605.108014603169,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit"
+    ],
+    "actual": [
+     [
+      "body:11",
+      8,
+      0.10666046992544587
+     ]
+    ]
+   }
+  },
+  "transfer-11-9": {
+   "original": {
+    "before": {
+     "old": 6,
+     "wallet": 3890,
+     "history": "c8cebd279103db0b3a6064c8e16fa48d07c7f9f39bda6cbd6ac76ff007ce65d8"
+    },
+    "cost": 16777,
+    "loss": [
+     2605.108014603169,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit"
+    ],
+    "actual": [
+     [
+      "body:11",
+      6,
+      0.014189147518093304
+     ]
+    ]
+   },
+   "reroute": {
+    "before": {
+     "old": 6,
+     "new": 9,
+     "wallet": 3890,
+     "history": "c8cebd279103db0b3a6064c8e16fa48d07c7f9f39bda6cbd6ac76ff007ce65d8"
+    },
+    "cost": 16802,
+    "loss": [
+     2605.0975655991583,
+     480
+    ],
+    "credit": [
+     "zero",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "edit",
+     "postgate",
+     "edit",
+     "postgate",
+     "postgate"
+    ],
+    "actual": [
+     [
+      "body:11",
+      9,
+      -0.010166512768000402
+     ]
+    ]
+   }
+  }
+ }
+}

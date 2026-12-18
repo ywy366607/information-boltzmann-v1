@@ -104,10 +104,12 @@ def defeats(scores, action, meet=intersect, stable=True):
                         yield cell
 
 
-def least(clashes):
+def least(clashes, *, meter=None):
     """Minimum transversal of observed counterexamples, with reproducible ties."""
     @lru_cache(None)
     def solve(rest):
+        if meter is not None:
+            meter.spend(1 + (len(rest[0]) if rest else 0), 'condition_cover')
         if not rest:
             return ()
         return min((tuple(sorted((i, *solve(tuple(r for r in rest if i not in r)))))
