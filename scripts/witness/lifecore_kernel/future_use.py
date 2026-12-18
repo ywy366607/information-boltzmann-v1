@@ -2498,7 +2498,7 @@ def read_successors(samples, target, prior, incumbent, settlement, meter, detail
             # observed origin mass. Include traversal even on abstentions.
             repeat = sum((len(g)*(change.get(l,F(0))-F(len(l),unit))
                           for l,g in groups.items()), F(0))/n
-            write = 0 if name == 'inherit' else len(program)
+            write = 0 if name == 'inherit' and detail.get('challenge')!='confirmed' else len(program)
             if meter.remaining_active < 3 + max(0,write-reserve_write):
                 detail.setdefault('unpriced', []).append(name)
                 continue

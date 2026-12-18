@@ -84,6 +84,26 @@ def _native_cut(tmp_path):
     assert terms['body:24']['parent']==later['seq']
     assert live['loss'][0] < cut['loss'][0]
 
+    # A real declined edit has a later, independent reader. The second
+    # mask is bought before its suffix is known, and can refute byte one.
+    import sqlite3
+    import json
+    from contextlib import closing
+    a = arm(runtime,tmp_path/'audit',schedule,'audit')
+    with closing(sqlite3.connect(tmp_path/'audit'/'body')) as db:
+        proof = [json.loads(d) for d, in db.execute(
+            "SELECT detail FROM lease WHERE kind='post-proof' ORDER BY seq")]
+    audits = {d['origin']:d for d in proof if d.get('role')=='read_audit' and 'origin' in d}
+    assert audits[10]['action']=='stop' and 'packet_gain' not in audits[10]
+    assert audits[15]['ticket']=='body:21' and a['credit'][14]=='postgate'
+    assert audits[15]['by_op']['paired_byte']==2*audits[15]['span']
+    assert audits[15]['packet_gain']>audits[15]['first']>0
+    assert audits[17]['packet_gain']<0<audits[17]['first']
+    tests = {d['audit_origin']:d for d in proof if 'challenge' in d}
+    assert tests[15]['training']==[10,8,4,3,2]
+    assert tests[15]['challenge']=='confirmed' and 'inherit' in tests[15]['offers']
+    assert tests[17]['challenge']=='decline' and 'program' not in tests[17]
+
 def _market(rows, prior, *, repeats=0, quota=500, cash=100, target=0):
     from fractions import Fraction
     from scripts.witness.lifecore_kernel.future_use import (

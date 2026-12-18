@@ -25,6 +25,16 @@ def arm(runtime, directory, schedule, mode):
         def condition_cut(self):
             return mode not in ('original','reroute') and super().condition_cut
 
+        def _audit_abstention(self,*args):
+            if mode in ('audit','cut_test'):
+                return super()._audit_abstention(*args)
+
+        def _recover_declined(self,*args):
+            if mode not in ('audit','cut_test'):
+                return {}
+            method = super()._recover_declined(*args)
+            return {} if mode=='cut_test' else method
+
         def _reopen_read(self):
             return mode != 'cold'
 
@@ -33,7 +43,7 @@ def arm(runtime, directory, schedule, mode):
                 if mode=='cut_parent':
                     prior = {}
                 return super()._read_menu(samples, target, prior, incumbent, settlement, meter, detail)
-            if mode in ('auto','cut_adopt'):
+            if mode in ('auto','cut_adopt','audit','cut_test'):
                 return super()._read_menu(samples, target, prior, incumbent, settlement, meter, detail)
             from .future_use import refine_read_program, read_label, native_edit_terms, NativeAction
 
@@ -177,6 +187,33 @@ def publish(directory, target):
             loss=v['loss'],credit=v['credit'],actual=[e for e in v['observed'] if e[0]==t])
             for k,v in r.items()}
     target.write_bytes((json.dumps(outputs,ensure_ascii=False,indent=1)+'\n').encode())
+
+
+def audit_study():
+    """Same history, no inspection / paid test without use / full use."""
+    base = Path('results/published/lifecore_condition_use_20261217.json')
+    data = json.loads(base.read_bytes())['streams']['v2133_use_continuation']
+    schedule = dict(source=data['source'], spans=data['spans'], grant=1024)
+    report = dict(schedule=schedule,sha256=sha256(base.read_bytes()).hexdigest(),arms={})
+    with TemporaryDirectory() as tmp:
+        p = Path(tmp)
+        root,_ = unpack(p)
+        runtime = unified_body_type(root,share_joint_words=True,native_renewal=True)
+        for mode in ('auto','cut_test','audit'):
+            r = arm(runtime,p/mode,schedule,mode)
+            events = []
+            with closing(sqlite3.connect(p/mode/'body')) as db:
+                for seq,fee,raw in db.execute("SELECT seq,fee,detail FROM lease WHERE kind='post-proof' ORDER BY seq"):
+                    d=json.loads(raw)
+                    if d.get('role')=='read_audit' or 'challenge' in d:
+                        d.pop('step_id',None)
+                        events.append(dict(seq=seq,fee=fee,**d))
+            report['arms'][mode]=dict(events=events,**{k:r[k] for k in ('cost','loss','credit','history')})
+    arms=report['arms']
+    assert arms['audit']['history'][:21]==arms['cut_test']['history'][:21]
+    assert arms['audit']['history'][:14]==arms['auto']['history'][:14]
+    base.with_name('lifecore_declined_method_audit.json').write_bytes(
+        (json.dumps(report,indent=1)+'\n').encode())
 
 
 def turnover():
