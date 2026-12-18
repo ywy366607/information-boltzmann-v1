@@ -618,7 +618,7 @@ def read_label(program, x, meter):
     return path
 
 
-def refine_read_program(samples, prior, meter, *, freeze=False):
+def refine_read_program(samples, prior, meter, *, freeze=False, labels=None):
     """A paid read program is also a generator of residual subproblems.
 
     Apply the old quotient, then cover only opposing pairs still in the
@@ -635,7 +635,10 @@ def refine_read_program(samples, prior, meter, *, freeze=False):
     program = dict(prior)
     groups = {}
     for sample in samples:
-        groups.setdefault(read_label(program, sample[1], meter), []).append(sample)
+        leaf = read_label(program, sample[1], meter)
+        groups.setdefault(leaf, []).append(sample)
+        if labels is not None:
+            labels[sample[0]] = leaf
     witnesses = []
     for path, group in groups.items():
         clashes = set()
@@ -668,6 +671,12 @@ def refine_read_program(samples, prior, meter, *, freeze=False):
                 if len(sides)>1:
                     program[label] = [i,bit]
                     children.update({label+k: v for k,v in sides.items()})
+                    # The partition already computed these paths. Only the
+                    # caller of this exact compilation may consume them.
+                    if labels is not None:
+                        for k, members_here in sides.items():
+                            for origin, _, _ in members_here:
+                                labels[origin] = label+k
             frontier = children
     return program, witnesses
 
@@ -2419,6 +2428,60 @@ def receipt_resource_tail(signature,tail,*,after=()):
     return tail
 
 
+def inquiry_successors(history, target, prior, meter, detail, *, price):
+    """Price conditional recovery from earlier purchased public experiments.
+
+    An outcome is a missed-effect proxy net of observed reconstruction
+    work, never earned cash. One edit, one vote. On a split without
+    replication keep the exploratory quote. No fabricated label for stop.
+    """
+    from .strict_budget_partition import WORK_UNITS_PER_CASH as unit
+    if len({o for o,_,_ in history}) != len(history) or price < 0:
+        raise ValueError('invalid inquiry support')
+    menu = [NativeAction('stop')]
+    option = F(detail['option'])
+    if history:
+        meter.spend(len(history), 'audit_price')
+        group = history
+        program = {}
+        if len(history)>=2:
+            reserved = meter.reserve_fallback
+            meter.reserve_fallback += min(meter.remaining_active, 6+int(price*unit))
+            try:
+                # Learn when the *cheap decision* is trustworthy. Two
+                # profitable edits can expose opposing errors of that rule.
+                residual = [(o,x,u if x[-1] else -u) for o,x,u in history]
+                labels = {}
+                candidate,_ = refine_read_program(residual,prior,meter,labels=labels)
+                label = read_label(candidate,target,meter)
+                peers = [r for r in history if labels[r[0]]==label]
+                group = peers
+                if candidate:
+                    meter.spend(len(candidate),'audit_publish')
+                    program = candidate
+            except BudgetExhausted:
+                group = []
+                detail['audit_partial'] = True
+            finally:
+                meter.reserve_fallback = reserved
+        if program:
+            detail['audit_program'] = program
+        detail['peers'] = [o for o,_,_ in group]
+        if group:
+            # A single receipt cannot certify a homogeneous population.
+            # Retain the original exploratory quote until replicated.
+            mean = sum((u for _,_,u in group), F(0))/len(group)
+            upside = sum((max(u,0) for _,_,u in group), F(0))/len(group)
+            detail.update(expected=str(mean),
+                          conditional=str(upside))
+            if len(group)>=2:
+                option = upside
+                menu.append(NativeAction('recover',(),mean))
+    if meter.remaining_active >= 2*(len(menu)+1)+int(price*unit):
+        menu.append(NativeAction('inspect',(),option-price))
+    return tuple(menu)
+
+
 def read_successors(samples, target, prior, incumbent, settlement, meter, detail, *, repeats):
     """Price the current edit and empirical repeats of this public cut.
 
@@ -2498,7 +2561,7 @@ def read_successors(samples, target, prior, incumbent, settlement, meter, detail
             # observed origin mass. Include traversal even on abstentions.
             repeat = sum((len(g)*(change.get(l,F(0))-F(len(l),unit))
                           for l,g in groups.items()), F(0))/n
-            write = 0 if name == 'inherit' and detail.get('challenge')!='confirmed' else len(program)
+            write = 0 if name == 'inherit' and detail.get('challenge') not in ('confirmed','forecast_candidate') else len(program)
             if meter.remaining_active < 3 + max(0,write-reserve_write):
                 detail.setdefault('unpriced', []).append(name)
                 continue

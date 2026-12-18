@@ -98,11 +98,15 @@ def _native_cut(tmp_path):
     assert audits[15]['ticket']=='body:21' and a['credit'][14]=='postgate'
     assert audits[15]['by_op']['paired_byte']==2*audits[15]['span']
     assert audits[15]['packet_gain']>audits[15]['first']>0
+    assert audits[16]['first'] < 0 < audits[16]['packet_gain']
+    assert audits[17]['audit_program'] and len(audits[17]['peers'])<2
     assert audits[17]['packet_gain']<0<audits[17]['first']
     tests = {d['audit_origin']:d for d in proof if 'challenge' in d}
     assert tests[15]['training']==[10,8,4,3,2]
     assert tests[15]['challenge']=='confirmed' and 'inherit' in tests[15]['offers']
-    assert tests[17]['challenge']=='decline' and 'program' not in tests[17]
+    from fractions import Fraction
+    assert Fraction(tests[16]['challenges']['17']) < 0 < Fraction(tests[16]['challenges']['16'])
+    assert tests[16]['challenge']=='no_disagreement' and 'program' not in tests[16]
 
 def _market(rows, prior, *, repeats=0, quota=500, cash=100, target=0):
     from fractions import Fraction
@@ -147,3 +151,37 @@ def test_partial_search_retains_paid_inheritance_and_never_publishes_a_fragment(
     name, detail, plans = _market([(0,10),(0,10),(1,-1),(1,-1)],{'':[0,0]},quota=20)
     assert name=='inherit' and 'regenerate' in detail['unpriced']
     assert list(plans)==['inherit'] and plans[name]['write']==0
+
+
+def test_inquiry_uses_one_joint_option_and_refines_its_own_error():
+    from fractions import Fraction as F
+    from scripts.witness.lifecore_kernel.future_use import inquiry_successors
+
+    def offer(values, prior=None, price=2):
+        detail = dict(option='4')
+        meter = ComputeMeter(512)
+        menu = inquiry_successors(values, (0,1), prior or {}, meter, detail, price=F(price))
+        assert meter.reserve_fallback == 0
+        return max(menu, key=lambda x: x.utility).name, detail
+
+    assert offer([(1,(0,1),10),(2,(0,1),10)])[0]=='recover'
+    assert offer([(1,(0,1),-10),(2,(0,1),-10)])[0]=='stop'
+    mixed = [(1,(0,1),10),(2,(0,1),-10)]
+    assert offer(mixed)[0]=='inspect'
+    assert offer(mixed,price=6)[0]=='stop'
+    name, detail = offer([(1,(0,1),10),(2,(0,0),10)])
+    assert name=='inspect' and detail['peers']==[1]
+    prior=detail['audit_program']
+    assert prior=={'':[1,0]}
+    name, detail = offer([(1,(0,1),10),(2,(0,0),10),(3,(2,1),-10)],prior)
+    assert detail['audit_program']=={'':[1,0],'1':[0,1]} and len(prior)==1
+    with pytest.raises(ValueError):
+        offer(mixed+mixed)
+
+
+def test_compilation_labels_agree_with_cold_traversal():
+    for signs in product((-1,1),repeat=6):
+        samples=[(i,(i%4,i//4),u) for i,u in enumerate(signs)]
+        labels={}
+        program,_=refine_read_program(samples,{'':[0,0]},ComputeMeter(1000),labels=labels)
+        assert labels=={i:read_label(program,x,ComputeMeter(100)) for i,x,_ in samples}

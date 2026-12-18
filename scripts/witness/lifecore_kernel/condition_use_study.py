@@ -26,11 +26,27 @@ def arm(runtime, directory, schedule, mode):
             return mode not in ('original','reroute') and super().condition_cut
 
         def _audit_abstention(self,*args):
-            if mode in ('audit','cut_test'):
+            if mode in ('audit','cut_test','pooled','no_learn'):
                 return super()._audit_abstention(*args)
 
+        def _price_inquiry(self,history,target,prior,meter,detail,fee):
+            if mode=='pooled':
+                history=[(o,(*x[:-1],1),u) for o,x,u in history]
+                target=(*target[:-1],1)
+            return super()._price_inquiry(history,target,prior,meter,detail,fee)
+
+        def _inquiry_menu(self,meter,detail,fee,q):
+            menu=super()._inquiry_menu(meter,detail,fee,q)
+            if mode=='no_learn':
+                from fractions import Fraction
+                from .future_use import NativeAction
+                if any(a.name=='inspect' for a in menu):
+                    return (NativeAction('stop'),NativeAction('inspect',(),Fraction(detail['option'])-fee))
+                return (NativeAction('stop'),)
+            return menu
+
         def _recover_declined(self,*args):
-            if mode not in ('audit','cut_test'):
+            if mode not in ('audit','cut_test','pooled','no_learn'):
                 return {}
             method = super()._recover_declined(*args)
             return {} if mode=='cut_test' else method
@@ -43,7 +59,7 @@ def arm(runtime, directory, schedule, mode):
                 if mode=='cut_parent':
                     prior = {}
                 return super()._read_menu(samples, target, prior, incumbent, settlement, meter, detail)
-            if mode in ('auto','cut_adopt','audit','cut_test'):
+            if mode in ('auto','cut_adopt','audit','cut_test','pooled','no_learn'):
                 return super()._read_menu(samples, target, prior, incumbent, settlement, meter, detail)
             from .future_use import refine_read_program, read_label, native_edit_terms, NativeAction
 
@@ -189,6 +205,32 @@ def publish(directory, target):
     target.write_bytes((json.dumps(outputs,ensure_ascii=False,indent=1)+'\n').encode())
 
 
+def inquiry_transfer():
+    """Reuse the other frozen 32-ticket files without retuning the read policy."""
+    base = Path('results/published/lifecore_condition_use_20261217.json')
+    streams = json.loads(base.read_bytes())['streams']
+    report = {}
+    with TemporaryDirectory() as tmp:
+        p = Path(tmp)
+        root,_ = unpack(p)
+        runtime = unified_body_type(root,share_joint_words=True,native_renewal=True)
+        for name in ('v209_metageneration','v2128_live_economy'):
+            data = streams[name]
+            schedule = dict(source=data['source'], spans=data['spans'], grant=1024)
+            result = report[name] = dict(schedule=schedule)
+            for mode in ('auto','audit'):
+                path = p/(name+mode)
+                r = arm(runtime,path,schedule,mode)
+                with closing(sqlite3.connect(path/'body')) as db:
+                    rows = [json.loads(d) for d, in db.execute(
+                        "SELECT detail FROM lease WHERE kind='post-proof' ORDER BY seq")]
+                events = [{k:v for k,v in d.items() if k!='step_id'} for d in rows
+                          if d.get('role')=='read_audit' or 'challenges' in d]
+                result[mode] = dict(events=events,cost=r['cost'],loss=r['loss'],credit=r['credit'])
+    base.with_name('lifecore_inquiry_transfer.json').write_bytes(
+        (json.dumps(report,indent=1)+'\n').encode())
+
+
 def audit_study():
     """Same history, no inspection / paid test without use / full use."""
     base = Path('results/published/lifecore_condition_use_20261217.json')
@@ -199,7 +241,7 @@ def audit_study():
         p = Path(tmp)
         root,_ = unpack(p)
         runtime = unified_body_type(root,share_joint_words=True,native_renewal=True)
-        for mode in ('auto','cut_test','audit'):
+        for mode in ('auto','cut_test','pooled','no_learn','audit'):
             r = arm(runtime,p/mode,schedule,mode)
             events = []
             with closing(sqlite3.connect(p/mode/'body')) as db:
@@ -211,8 +253,8 @@ def audit_study():
             report['arms'][mode]=dict(events=events,**{k:r[k] for k in ('cost','loss','credit','history')})
     arms=report['arms']
     assert arms['audit']['history'][:21]==arms['cut_test']['history'][:21]
-    assert arms['audit']['history'][:14]==arms['auto']['history'][:14]
-    base.with_name('lifecore_declined_method_audit.json').write_bytes(
+    assert arms['audit']['history'][:11]==arms['auto']['history'][:11]
+    base.with_name('lifecore_inquiry_successors.json').write_bytes(
         (json.dumps(report,indent=1)+'\n').encode())
 
 

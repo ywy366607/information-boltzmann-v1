@@ -2596,12 +2596,62 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 prev=val
             return losses,s
 
+        def _inquiry_menu(self, meter, detail, fee, q):
+            """Read closed trials in this scope, including paid negative results."""
+            meter.spend(1,'audit_address')
+            past=self.c.execute("""
+                SELECT a.seq,a.detail,t.request,h.detail FROM lease a
+                JOIN credit r ON r.ticket=json_extract(a.detail,'$.ticket')
+                JOIN ticket t ON t.id=r.ticket
+                LEFT JOIN lease h ON h.seq=(
+                    SELECT l.seq FROM lease l JOIN credit u ON u.ticket=json_extract(l.detail,'$.ticket')
+                    WHERE l.kind='post-proof' AND json_extract(l.detail,'$.audit_seq')=a.seq
+                      AND json_extract(l.detail,'$.effects_retained')=1
+                      AND u.settle_version>r.settle_version AND u.settle_version<=?
+                    ORDER BY l.seq LIMIT 1)
+                WHERE a.kind='post-proof' AND json_extract(a.detail,'$.role')='read_audit'
+                  AND json_extract(a.detail,'$.read_scope')=? AND json_extract(a.detail,'$.span')=?
+                  AND json_extract(a.detail,'$.effects_retained')=1
+                  AND r.settle_version<=? AND r.settle_version>json_extract(a.detail,'$.origin')
+                ORDER BY a.seq DESC LIMIT ?""",
+                (detail['cut'],detail['read_scope'],detail['span'],detail['cut'],MAX_EMPIRICAL_SAMPLES))
+            history={}
+            prior={}
+            def features(req,first):
+                return (int(req['n']),int(req['prev'])+1,int(256*first>P.EDIT))
+            for seq,raw,request,later in past:
+                meter.spend(1,'audit_bind')
+                d=json.loads(raw)
+                if not prior and d.get('audit_program'):
+                    prior=d['audit_program']
+                    meter.spend(len(prior),'audit_reopen')
+                    detail['audit_parent']=seq
+                if d.get('action')!='inspect' or d['origin']==detail['origin']:
+                    continue
+                gain=256*net_edit_policy_gain(str(d['packet_gain']),P.EDIT)
+                # An observed failure to reconstruct consumes work with no
+                # usable result. Pending/unpriced cases remain censored.
+                if later:
+                    use=json.loads(later)
+                    if use.get('challenge') in ('unpriced','stale'):
+                        continue
+                    if use.get('challenge')=='no_disagreement':
+                        gain=Fraction(0)
+                    gain-=Fraction(use.get('rebuild_units',0),WORK_UNITS_PER_CASH)
+                history.setdefault(d['origin'],(d['origin'],features(json.loads(request),d['first']),gain))
+            return self._price_inquiry(list(history.values()),features(q,detail['first']),
+                                       prior,meter,detail,fee)
+
+        def _price_inquiry(self,history,target,prior,meter,detail,fee):
+            from .future_use import inquiry_successors
+            return inquiry_successors(history,target,prior,meter,detail,price=fee)
+
         def _audit_abstention(self, t, q, data, theta, state, active, gain, tail):
             """Buy a longer mask only after a declined edit surprises on a later reader."""
             v, delta, src, pc, direction, applied = active
             cut = int(q['version'])
             if (applied or not self.condition_cut or cut < v or len(data)<2
-                    or gain*256 <= P.EDIT or self._settlement_choice is not None):
+                    or self._settlement_choice is not None):
                 return
             alt = theta-delta
             if not np.all(np.isfinite(alt) & (np.abs(alt)<=P.BOUND+1e-12)):
@@ -2631,10 +2681,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 option = upside-max(0,sum(values))
                 detail.update(origin=v,parent=row[0],span=span,first=gain,
                               option=str(option),price=str(fee),read_scope=key)
-                menu = [NativeAction('stop')]
-                if meter.remaining_active >= 2*span+4:
-                    menu.append(NativeAction('inspect',(),option-fee))
-                return tuple(menu)
+                return self._inquiry_menu(meter,detail,fee,q)
 
             def inspect(name,meter,detail):
                 if name=='inspect':
@@ -2644,7 +2691,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     detail['packet_gain']=math.fsum(curve)
                 return name
 
-            self._renew('read_audit',t,cut,tail,propose,escrow=math.ceil(fee)+2,
+            self._renew('read_audit',t,cut,tail,propose,escrow=math.ceil(fee)+2+MAX_EMPIRICAL_SAMPLES,
                         commit_choice=inspect)
 
         def _paid_joint_packet_projection(self,t,q,data,theta_frozen,states,active,partner,tail):
@@ -6525,7 +6572,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
             packet only to pay for a test and challenge its prediction."""
             from .future_use import refine_read_program, read_label
             meter.spend(1,'audit_lookup')
-            hit = self.c.execute("""
+            hits = self.c.execute("""
                 SELECT a.seq,a.detail,p.detail,c.ticket FROM lease a
                 JOIN lease p ON p.seq=json_extract(a.detail,'$.parent')
                 JOIN credit c ON c.ticket=json_extract(p.detail,'$.ticket')
@@ -6533,28 +6580,49 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 WHERE a.kind='post-proof' AND json_extract(a.detail,'$.role')='read_audit'
                   AND json_extract(a.detail,'$.read_scope')=?
                   AND json_extract(a.detail,'$.effects_retained')=1
-                  AND json_extract(a.detail,'$.action')='inspect'
+                  AND json_extract(a.detail,'$.action') IN ('inspect','recover')
                   AND c.settle_version=json_extract(a.detail,'$.origin')
                   AND r.settle_version>c.settle_version AND r.settle_version<=?
                   AND NOT EXISTS (SELECT 1 FROM lease h WHERE h.seq>a.seq
                       AND h.kind='post-proof' AND json_extract(h.detail,'$.audit_seq')=a.seq
                       AND json_extract(h.detail,'$.effects_retained')=1)
-                ORDER BY a.seq DESC LIMIT 1""",(key,cut)).fetchone()
-            if not hit:
+                ORDER BY a.seq DESC LIMIT ?""",(key,cut,MAX_EMPIRICAL_SAMPLES))
+            options = {}
+            menu = [NativeAction('stop')]
+            for seq,raw,parent,ticket in hits:
+                meter.spend(1,'audit_rebind')
+                proof,original = json.loads(raw),json.loads(parent)
+                v = proof['origin']
+                if not any(r[2]==v and r[1]==proof['ticket'] for r in rows):
+                    continue
+                observed = proof['action']=='inspect'
+                amount = (256*net_edit_policy_gain(str(proof['packet_gain']),P.EDIT)
+                          if observed else Fraction(proof['expected']))
+                # At least two bindings per old origin and the target and
+                # history addresses. Actual work still burns as executed.
+                floor = Fraction(2+2*len(original['origins']),WORK_UNITS_PER_CASH)
+                options[str(seq)]=(seq,proof,original,ticket,amount)
+                menu.append(NativeAction(str(seq),(),amount-floor))
+            if not options:
                 return {}
-            seq,raw,parent,ticket = hit
-            proof,original = json.loads(raw),json.loads(parent)
-            v = proof['origin']
-            if not any(r[2]==v and r[1]==proof['ticket'] for r in rows):
+            # Zero physical steps here. The enclosing transaction has
+            # already escrowed the only resource used, the work meter.
+            answer=solve_renewal_cut(NativeCut(tuple(menu),Stock(),Stock()),meter=meter)
+            detail['challenges']={str(p['origin']):str(answer['values'][name])
+                                  for name,(_,p,_,_,_) in options.items()}
+            if answer['action'] not in options:
                 return {}
-            detail.update(audit_seq=seq,audit_origin=v)
-            amount = 256*net_edit_policy_gain(str(proof['packet_gain']),P.EDIT)
+            seq,proof,original,ticket,amount=options[answer['action']]
+            v=proof['origin']
+            detail.update(audit_seq=seq,audit_origin=v,
+                          basis='forecast' if proof['action']=='recover' else 'observed_mask')
             # Bound retrospective work by the measured missed effect.
             # No refund, utility or synthetic training row for that effect.
             limit = min(int(amount*WORK_UNITS_PER_CASH),meter.remaining_active-3*len(rows)-8)
             if limit<=0:
                 detail['challenge']='decline'
                 return {}
+            start=meter.spent
             reserve=meter.reserve_fallback
             meter.reserve_fallback += meter.remaining_active-limit
             try:
@@ -6566,11 +6634,13 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                     detail['challenge']='stale'
                     return {}
                 training=[(r[2],read(r[3]),net_edit_policy_gain(str(r[-1]),P.EDIT)) for r in old]
-                method,_=refine_read_program(training,original.get('parent_program',{}),meter)
+                labels={}
+                method,_=refine_read_program(training,original.get('parent_program',{}),meter,
+                                             labels=labels)
                 label=read_label(method,read(ticket),meter)
-                group=[u for _,x,u in training if read_label(method,x,meter)==label]
+                group=[u for o,_,u in training if labels[o]==label]
                 if method and len(group)>=2 and min(group)>=0 and max(group)>0:
-                    detail['challenge']='confirmed'
+                    detail['challenge']='confirmed' if proof['action']=='inspect' else 'forecast_candidate'
                     detail['training']=original['origins']
                     return method
                 detail['challenge']='no_disagreement'
@@ -6578,6 +6648,7 @@ def unified_body_type(root, *, share_joint_words=False, overlap_checkpoint_lease
                 detail['challenge']='unpriced'
             finally:
                 meter.reserve_fallback=reserve
+                detail['rebuild_units']=meter.spent-start
             return {}
 
         def _reopen_read(self):
