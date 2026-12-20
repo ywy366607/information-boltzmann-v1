@@ -1,0 +1,22 @@
+; A GDN transition written in source. It uses the body's existing tensor primitives.
+(define "association"
+  (fn ((contact
+        (product (tensor null null null null)
+          (product (tensor null null 1 1)
+            (product (tensor null null 1 1)
+              (product (tensor null null null 1)
+                (product (tensor null null null 1)
+                  (product (tensor null null null 1) (tensor)))))))))
+    (let state (first contact)
+      (let decay (first (second contact))
+        (let rate (first (second (second contact)))
+          (let key-vector (first (second (second (second contact))))
+            (let values (first (second (second (second (second contact)))))
+              (let query-and-bound (second (second (second (second (second contact)))))
+                (let error (- values (* decay (prim "gdn_read" state key-vector)))
+                  (let next-state
+                    (prim "gdn_admit"
+                      (+ (* decay state) (* rate (prim "gdn_outer" key-vector error)))
+                      (second query-and-bound))
+                    (pair (prim "gdn_read" next-state (first query-and-bound))
+                          (pair next-state error))))))))))))

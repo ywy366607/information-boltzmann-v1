@@ -1,0 +1,32 @@
+; All three definitions are written in the same language used to replace them.
+(define "conditional-body"
+  (fn (old selector key branch)
+    (let template (compile (quote (if (= null null) null null)))
+      (let predicate (replace-node template (list "pred_term" "args" 0) selector)
+        (let match (replace-node predicate (list "pred_term" "args" 1) (literal key))
+          (with-body old
+            (replace-node
+              (replace-node match (list "then_term") branch)
+              (list "else_term") (body old))))))))
+
+(define "revision"
+  (fn (evidence)
+    (let target (head (get evidence "target"))
+      (let old (read target)
+        (let argument (symbol (param old))
+          (let selector
+            (compile (quasiquote (get (unquote argument) (unquote (get evidence "field")))))
+            (let branch
+              (if (= (get evidence "mode") "use-input")
+                (compile (quasiquote
+                  ((head "revision") (get (unquote argument) (unquote (get evidence "payload-field"))))))
+                (literal (get evidence "value")))
+              (replace target
+                ((head "conditional-body") old selector (get evidence "key") branch)))))))))
+
+(define "learn"
+  (fn (turn)
+    ((head "revision") (request "reading" turn))))
+
+(define "describe"
+  (fn (situation) "undetermined"))

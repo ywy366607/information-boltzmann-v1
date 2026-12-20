@@ -654,6 +654,14 @@ class Primitive(Term):
         }
 
 
+_VALUE_TAGS = frozenset({
+    "__bytes__", "__term__", "__vref__", "__lifecycle__", "__exectype__", "__edit__",
+    "__transport__", "__watom__", "__wdist__", "__cframe__", "__cont__", "__closure__",
+    "__ccontract__", "__carrier__", "__port__", "__iface__", "__proto__", "__plan_commit__",
+    "__afold__", "__cost_vec__", "__tensor__", "__tuple__", "__record__",
+})
+
+
 def value_to_dict(val: Any) -> Any:
     if val is None or isinstance(val, (bool, int, float, str)):
         return val
@@ -681,7 +689,10 @@ def value_to_dict(val: Any) -> Any:
     if isinstance(val, list):
         return [value_to_dict(x) for x in val]
     if isinstance(val, dict):
-        return {str(k): value_to_dict(v) for k, v in val.items()}
+        data = {str(k): value_to_dict(v) for k, v in val.items()}
+        if _VALUE_TAGS.intersection(data):
+            return {"__record__": data}
+        return data
     raise TypeError(f"non-serializable D_exec value of type {type(val).__name__}")
 
 
@@ -691,6 +702,8 @@ def value_from_dict(raw: Any) -> Any:
     if isinstance(raw, list):
         return [value_from_dict(x) for x in raw]
     if isinstance(raw, dict):
+        if set(raw) == {"__record__"}:
+            return {k: value_from_dict(v) for k, v in raw["__record__"].items()}
         if "__bytes__" in raw and len(raw) == 1:
             return bytes.fromhex(str(raw["__bytes__"]))
         if raw.get("__term__"):
@@ -1880,6 +1893,13 @@ class EvalResult:
     failure_mass: float = 0.0
 
 
+@dataclass(frozen=True)
+class PrimitiveSuspension:
+    """A native primitive yields an open continuation, not a Python call frame."""
+
+    continuation: ContinuationVal
+
+
 def _as_bool_scalar(val: Any) -> bool:
     if torch.is_tensor(val):
         if val.numel() == 1:
@@ -2949,6 +2969,16 @@ def _step_primitive_call(
             spent=spent,
         )
     out = primitives.call(op_name, tuple(arg_vals), params)
+    if isinstance(out, PrimitiveSuspension):
+        continuation = replace(
+            out.continuation,
+            completed_trace=tuple(trace) + out.continuation.completed_trace,
+            spent_so_far=spent + ResourceSpend(tensor_ops=1) + out.continuation.spent_so_far,
+        )
+        return EvalResult(
+            outcome=None, status=continuation.reason, continuation=continuation,
+            trace=continuation.completed_trace, spent=continuation.spent_so_far,
+        )
     return EvalResult(outcome=out, status=OutcomeStatus.OK, trace=tuple(trace), spent=spent + ResourceSpend(tensor_ops=1))
 
 
