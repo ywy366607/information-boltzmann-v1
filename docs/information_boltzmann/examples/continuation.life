@@ -1,0 +1,16 @@
+; A method can capture an existing definition, including one produced at run time.
+; Bind the revision target before contact. An intervening edit must not receive its credit.
+(define "ask-and-specialize"
+  (fn (name port input)
+    (let ref (head name)
+      (let old (read ref)
+        (let received (request port input)
+          (if (= (old input) received)
+            ref
+            (replace ref (fn (x) (if (= x input) received (old x))))))))))
+
+(define "compose-method"
+  (fn (name left right)
+    (let f (head left)
+      (let g (head right)
+        (define name (fn (x) (g (f x))))))))

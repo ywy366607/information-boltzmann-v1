@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from copy import deepcopy
 from dataclasses import replace
 from functools import cache, partial
+from hashlib import sha256
 import json
 import operator
 from pathlib import Path
 import re
 import sqlite3
 from typing import Any
-from uuid import uuid4
 
 from scripts.ib_local import lifecore_language as lang
 from scripts.ib_local.lifecore_exec import (
@@ -30,6 +31,8 @@ CREATE TABLE IF NOT EXISTS definitions (
 CREATE TABLE IF NOT EXISTS requests (
     ticket TEXT PRIMARY KEY, continuation TEXT NOT NULL, origin TEXT NOT NULL
 );
+CREATE UNIQUE INDEX IF NOT EXISTS issue_tick ON requests(json_extract(origin, '$.issue.tick'));
+CREATE UNIQUE INDEX IF NOT EXISTS issue_action ON requests(json_extract(origin, '$.issue.action'));
 CREATE TABLE IF NOT EXISTS receipts (
     event TEXT PRIMARY KEY, ticket TEXT NOT NULL UNIQUE REFERENCES requests(ticket),
     port TEXT NOT NULL, payload TEXT NOT NULL, result TEXT NOT NULL
@@ -75,11 +78,11 @@ def _get(value: Any, key: Any) -> Any:
     return value[key]
 
 
-def _request(port: str, payload: Any) -> PrimitiveSuspension:
+def _request(occurrence: int, port: str, payload: Any) -> PrimitiveSuspension:
     port = _identity(port)
     # A fresh variable for each dynamic occurrence avoids a previous receipt
     # satisfying a second call at the same syntactic site in a fold.
-    waiting = f"_receipt.{uuid4().hex}"
+    waiting = f"_receipt.{occurrence}"
     return PrimitiveSuspension(ContinuationVal(
         waiting_var=waiting, waiting_port=f"external:{port}",
         reason=OutcomeStatus.AWAITING_EXTERNAL,
@@ -104,6 +107,7 @@ class LanguageSession:
         if steps < 1:
             raise ValueError("execution budget must be positive")
         self.steps = steps
+        self.work = dict(steps=0, ops=0)
         self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys = ON")
@@ -136,7 +140,7 @@ class LanguageSession:
             return None
         return LifecoreObject(name, row["version"], lang.require_closure(_restore(row["closure"])))
 
-    def _runner(self, origin: dict[str, Any]) -> tuple[PrimitiveRegistry, LifecoreStore]:
+    def _runner(self, origin: dict[str, Any], *, replay=False, withheld=frozenset()) -> tuple[PrimitiveRegistry, LifecoreStore]:
         def read_definition(name: str, version: int | None) -> LifecoreObject | None:
             obj = self._definition(name, version)
             if obj is not None:
@@ -146,14 +150,20 @@ class LanguageSession:
             return obj
 
         def reference(name: str, version: int | None = None) -> VersionRef:
+            if version is None and replay:
+                version = origin["heads"][name]
             obj = read_definition(name, version)
             if obj is None:
                 raise lang.LanguageError(f"missing definition: {name!r} version {version!r}")
+            if version is None:
+                origin.setdefault("heads", {})[name] = obj.version
             return VersionRef(obj.obj_id, obj.version, "pinned")
 
         def read(value: VersionRef) -> ClosureVal:
             if not isinstance(value, VersionRef) or value.pin_mode != "pinned":
                 raise lang.LanguageError("read expects a pinned definition reference")
+            if value.obj_id in withheld:
+                raise lang.LanguageError("withheld definition cannot be copied")
             obj = read_definition(value.obj_id, value.version)
             if obj is None:
                 raise lang.LanguageError(f"missing definition version: {value.obj_id!r}")
@@ -175,7 +185,7 @@ class LanguageSession:
             if row is None:
                 raise lang.LanguageError(f"no settled receipt for {event!r}")
             receipt = {"event": event, "ticket": row["ticket"], "port": row["port"]}
-            if receipt not in origin["receipts"]:
+            if not any(r["event"] == event for r in origin["receipts"]):
                 origin["receipts"].append(receipt)
             return {**receipt, "payload": json.loads(row["payload"])}
 
@@ -221,7 +231,7 @@ class LanguageSession:
             "thunk": lambda code: lang.close("_unit", code),
             "head": reference, "version": reference, "read": read,
             "origin": definition_origin, "evidence": evidence,
-            "define": define, "replace": replace_definition, "stage": stage, "request": _request,
+            "define": define, "replace": replace_definition, "stage": stage, "request": partial(_request, len(origin["receipts"])),
             **{name: partial(_gdn_op, name) for name in ("gdn_read", "gdn_outer", "gdn_admit")},
         }
         return LanguagePrimitives(), LifecoreStore(load_version=read_definition)
@@ -247,7 +257,74 @@ class LanguageSession:
         ))
         return {"status": "published", "name": proposal.target_id, "version": version, "previous": latest}
 
-    def _complete(self, result: EvalResult, origin: dict[str, Any], commit: bool) -> dict[str, Any]:
+    def _run(self, origin, *, term=None, pending=None, payload=None, address=None, replay=False, budget=None):
+        """One native evaluator for calls, replay and both kinds of continuation."""
+        budget = budget or Budget(self.steps, self.steps)
+        primitives, store = self._runner(origin, replay=replay, withheld=budget.withheld_refs)
+        before = budget.remaining_steps, budget.remaining_tensor_ops
+        try:
+            if pending is None:
+                return eval_term(term if term is not None else lang.require_code(_restore(_json(origin["term"]))),
+                                 primitives=primitives, store=store, budget=budget)
+            return resume(
+                pending, supplied_value=payload, primitives=primitives, store=store, budget=budget,
+                supply_mode="factual" if address else "hypothetical",
+                receipt_verifier=lambda prov, key: (prov["ticket"], prov["port"]) == key,
+                receipt_context=address,
+            )
+        finally:
+            self.work["steps"] += before[0] - budget.remaining_steps
+            self.work["ops"] += before[1] - budget.remaining_tensor_ops
+
+    @staticmethod
+    def _origin(term):
+        return {"term": value_to_dict(lang.require_code(term)), "definitions": [], "receipts": []}
+
+    def pull(self, term: Term, replies=(), *, reserve: int = 0, withheld=()):
+        """Finite public reply cut. Shares the prefix. No release authority for open tails.
+
+        Counts native eval steps and primitive calls separately. The prefix is
+        already paid at issue. Regeneration repeats it from the receipt budget.
+        """
+        with self._transaction(False):
+            origin = self._origin(term)
+            budget = Budget(self.steps, self.steps, withheld_refs=frozenset(withheld))
+            result = self._run(origin, term=term, budget=budget)
+            return self._cut(origin, result, budget, replies, reserve)
+
+    def _cut(self, origin, result, budget, replies, reserve):
+        if type(reserve) is not int or reserve < 0:
+            raise ValueError("invalid downstream reserve")
+        prefix = (self.steps-budget.remaining_steps, self.steps-budget.remaining_tensor_ops)
+        report = dict(prefix=prefix, request=self._complete(result, origin, False),
+                      reads=origin["definitions"], branches=[], required=None)
+        if result.status != OutcomeStatus.AWAITING_EXTERNAL:
+            return report
+        for reply in replies:
+            branch = deepcopy(origin)
+            before = budget.remaining_steps, budget.remaining_tensor_ops
+            # Each alternative receives an independent copy of the same waiting frame.
+            tail = self._run(branch, pending=deepcopy(result.continuation),
+                             payload=json.loads(_json(reply)), budget=budget)
+            cost = before[0]-budget.remaining_steps, before[1]-budget.remaining_tensor_ops
+            report["branches"].append(dict(cost=cost, reads=branch["definitions"],
+                result=self._complete(tail, branch, False)))
+            if tail.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                break
+        rows = report["branches"]
+        if rows and all(row["result"]["status"] == "ok" for row in rows):
+            need = tuple(reserve + max(row["cost"][i] for row in rows) for i in range(2))
+            report["required"] = dict(resident=need, regenerate=tuple(
+                a+b for a,b in zip(prefix, need)))
+        return report
+
+    @staticmethod
+    def _image(pending):
+        # Timings are physical measurements, not part of a continuation's identity.
+        return _wire(replace(pending, spent_so_far=replace(pending.spent_so_far, wall_ms=0.0)))
+
+    def _complete(self, result: EvalResult, origin: dict[str, Any], commit: bool, *,
+                  request_bytes=None, cut=None, issue=None) -> dict[str, Any]:
         if result.status == OutcomeStatus.OK:
             if isinstance(result.outcome, EditSpec) and commit:
                 return self._publish(result.outcome, origin)
@@ -262,22 +339,71 @@ class LanguageSession:
                 "payload": value_to_dict(pending.provenance["payload"]),
             }
             if commit:
-                ticket = uuid4().hex
+                # One immutable occurrence per committed request, never deduplicate by payload.
+                seq = self.db.execute("SELECT coalesce(max(rowid),0)+1 FROM requests").fetchone()[0]
+                ticket = f"call:{seq}"
                 pending = replace(pending, provenance={**pending.provenance, "ticket": ticket})
-                self.db.execute("INSERT INTO requests VALUES (?,?,?)", (ticket, _wire(pending), _json(origin)))
+                if issue is not None:
+                    tick, render = issue
+                    if type(tick) is not int or tick < 0:
+                        raise lang.LanguageError("invalid issue tick")
+                    raw = render(output["port"], deepcopy(output["payload"]))
+                    origin["issue"] = dict(tick=tick, digest=sha256(raw).hexdigest()[:8])
+                    output["bytes"] = raw
+                image, source = self._image(pending), _json(origin)
+                size = len(source.encode()) + len(image.encode())
+                if request_bytes is not None and size > request_bytes:
+                    # Only before the first reply: reconstructing a later wait would
+                    # require an evidence replay contract, not just the root term.
+                    recipe = _json({"regenerate": sha256(image.encode()).hexdigest()})
+                    if origin["receipts"] or len(source.encode()) + len(recipe) > request_bytes:
+                        raise lang.LanguageError("no admissible request representation")
+                    required = cut()["required"] if cut is not None else None
+                    if required is None or max(required["regenerate"]) > self.steps:
+                        raise lang.LanguageError("no affordable demonstrated continuation")
+                    image = recipe
+                self.db.execute("INSERT INTO requests VALUES (?,?,?)", (ticket, image, source))
                 output["ticket"] = ticket
             return output
         return {"status": result.status.value, "value": value_to_dict(result.outcome)}
 
-    def execute(self, term: Term, *, commit: bool = True) -> dict[str, Any]:
-        term = lang.require_code(term)
+    def execute(self, term: Term, *, commit: bool = True, request_bytes: int | None = None,
+                replies=(), reserve: int = 0, issue=None) -> dict[str, Any]:
+        """request_bytes bounds the UTF-8 continuation plus origin, not SQLite disk use."""
         with self._transaction(commit):
-            origin: dict[str, Any] = {"term": value_to_dict(term), "definitions": [], "receipts": []}
-            primitives, store = self._runner(origin)
-            result = eval_term(term, primitives=primitives, store=store, budget=Budget(self.steps, self.steps))
-            return self._complete(result, origin, commit)
+            origin = self._origin(term)
+            budget = Budget(self.steps, self.steps)
+            result = self._run(origin, term=term, budget=budget)
+            return self._complete(result, origin, commit, request_bytes=request_bytes, issue=issue,
+                cut=lambda: self._cut(origin, result, budget, replies, reserve))
 
-    def receive(self, ticket: str, event: str, port: str, payload: Any) -> dict[str, Any]:
+    def confirm(self, tick: int, action: str, digest: str) -> str:
+        """Bind a boundary confirmation to one prior occurrence, never by payload."""
+        with self._transaction(True):
+            row = self.db.execute(
+                "SELECT ticket,origin FROM requests WHERE json_extract(origin,'$.issue.tick')=?",
+                (tick,)).fetchone()
+            if row is None:
+                raise lang.LanguageError("unknown issue tick")
+            origin = json.loads(row["origin"])
+            issue = origin["issue"]
+            if digest != issue["digest"] or issue.get("action", action) != action:
+                raise lang.LanguageError("conflicting confirmation")
+            issue["action"] = _identity(action)
+            self.db.execute("UPDATE requests SET origin=? WHERE ticket=?", (_json(origin), row["ticket"]))
+            return row["ticket"]
+
+    def deliver(self, action: str, event: str, port: str, payload: Any) -> dict[str, Any]:
+        """For a single-parent, single-completion contact confirmed by the boundary."""
+        row = self.db.execute(
+            "SELECT ticket FROM requests WHERE json_extract(origin,'$.issue.action')=?",
+            (_identity(action),)).fetchone()
+        if row is None:
+            raise lang.LanguageError("unconfirmed action")
+        return self.receive(row["ticket"], event, port, payload, action=action)
+
+    def receive(self, ticket: str, event: str, port: str, payload: Any, *,
+                action: str | None = None) -> dict[str, Any]:
         """Admit a receipt from the host boundary and settle atomically, once."""
         _identity(ticket)
         _identity(event)
@@ -286,6 +412,12 @@ class LanguageSession:
         wire = _json(payload)
         payload = json.loads(wire)
         with self._transaction(True):
+            pending = self.db.execute("SELECT * FROM requests WHERE ticket=?", (ticket,)).fetchone()
+            if pending is None:
+                raise lang.LanguageError(f"unknown request ticket: {ticket}")
+            origin = json.loads(pending["origin"])
+            if "issue" in origin and (not action or origin["issue"].get("action") != action):
+                raise lang.LanguageError("confirmed action required")
             row = self.db.execute(
                 "SELECT * FROM receipts WHERE event=? OR ticket=?", (event, ticket),
             ).fetchone()
@@ -293,24 +425,34 @@ class LanguageSession:
                 if (row["event"], row["ticket"], row["port"], row["payload"]) != (event, ticket, port, wire):
                     raise lang.LanguageError("receipt identity or ticket already used with different evidence")
                 return json.loads(row["result"])
-            pending = self.db.execute("SELECT * FROM requests WHERE ticket=?", (ticket,)).fetchone()
-            if pending is None:
-                raise lang.LanguageError(f"unknown request ticket: {ticket}")
             continuation = _restore(pending["continuation"])
+            budget = Budget(self.steps, self.steps)
+            if isinstance(continuation, dict) and "regenerate" in continuation:
+                rebuilt = self._run(deepcopy(origin), replay=True, budget=budget)
+                if rebuilt.status == OutcomeStatus.BUDGET_EXHAUSTED:
+                    return {"status": rebuilt.status.value}
+                if rebuilt.status != OutcomeStatus.AWAITING_EXTERNAL:
+                    raise lang.LanguageError("request could not be regenerated")
+                frame = rebuilt.continuation
+                frame = replace(frame, provenance={**frame.provenance, "ticket": ticket})
+                if sha256(self._image(frame).encode()).hexdigest() != continuation["regenerate"]:
+                    raise lang.LanguageError("regenerated continuation differs from issued computation")
+                continuation = frame
             if continuation.provenance["port"] != port:
                 raise lang.LanguageError("receipt port does not match request")
-            origin = json.loads(pending["origin"])
-            origin["receipts"].append({"event": event, "ticket": ticket, "port": port})
-            primitives, store = self._runner(origin)
-            result = resume(
-                continuation, supplied_value=payload, primitives=primitives, store=store,
-                budget=Budget(self.steps, self.steps), supply_mode="factual",
-                receipt_verifier=lambda provenance, address: (provenance["ticket"], provenance["port"]) == address,
-                receipt_context=(ticket, port),
-            )
+            receipt = {"event": event, "ticket": ticket, "port": port}
+            if "issue" in origin:
+                receipt["action"] = action
+            origin["receipts"].append(receipt)
+            result = self._run(origin, pending=continuation, payload=payload,
+                               address=(ticket, port), budget=budget)
+            origin.pop("issue", None)  # a further request must not inherit this action
             output = self._complete(result, origin, True)
             if result.status in (OutcomeStatus.OK, OutcomeStatus.AWAITING_EXTERNAL):
                 self.db.execute("INSERT INTO receipts VALUES (?,?,?,?,?)", (event, ticket, port, wire, _json(output)))
+                # Keep the binding for redelivery. Neither the frames nor the replay
+                # recipe can be used after the terminal receipt has committed.
+                self.db.execute("UPDATE requests SET continuation='null' WHERE ticket=?", (ticket,))
             return output
 
     def history(self, name: str) -> list[dict[str, Any]]:

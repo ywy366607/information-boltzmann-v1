@@ -1,0 +1,38 @@
+; A contact records the actual question at issue. Its answer comes only from resume.
+(define "contact"
+  (fn (port x proposal)
+    (let y (request port x) (record "input" x "answer" y "proposal" proposal))))
+
+; Every relation takes a continuation. Missing support never calls it.
+(define "ground"
+  (fn (name rows)
+    (let facts
+      (fold (fn (p)
+        (let row (second p)
+          (+ (first p) (list (list (get row 0) (get (evidence (get row 1)) "payload"))))))
+        (list) rows 128)
+      (define name (fn (k x)
+        (let y (fold (fn (p)
+          (if (= x (get (second p) 0)) (get (second p) 1) (first p))) null facts 128)
+          (if (= y null) null (k y))))))))
+
+; The same word can transport a request to any following use, including another word.
+; The caller supplies the reverse order for this right fold.
+(define "weave"
+  (fn (names)
+    (let refs (fold (fn (p) (+ (first p) (list (head (second p))))) (list) names 64)
+      (fn (k) (fold (fn (p) ((second p) (first p))) k refs 64)))))
+
+(define "effects"
+  (fn (method inputs)
+    (let f (method (fn (x) x))
+      (fold (fn (p) (+ (first p) (list (f (second p))))) (list) inputs 129))))
+
+; Recheck the whole observed domain before publishing the inferred transformer.
+(define "induce"
+  (fn (name names inputs target event prediction)
+    (let g ((head "weave") names)
+      (let expected ((head "effects") (head target) inputs)
+        (if (= prediction (get (evidence event) "payload"))
+          (if (= ((head "effects") g inputs) expected) (define name g) null)
+          null)))))

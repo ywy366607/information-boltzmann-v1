@@ -177,3 +177,109 @@ def test_source_authors_a_real_gdn_transition_and_can_rewrite_it():
         assert native_edit["version"] == 2
         current = execute(session, '(read (head "lifecore:body:gdn:terminal-association"))')
         assert lower(value_from_dict(current["value"])) == 0.5
+
+def compiled(source):
+    form, = parse(source)
+    return compile_form(form)
+
+
+def test_shared_prefix_pull_tight_storage_and_paid_rebuild(tmp_path):
+    term = compiled('((head "ask-and-specialize") "new" "north" "milk")')
+    replies = ["milk", "klim"]
+    costs = []
+    for label, limit in (("resident", None), ("regenerate", 2000)):
+        path = tmp_path / label
+        with LanguageSession(path) as session:
+            load_example(session, "continuation.life")
+            execute(session, '(define "identity" (fn (x) x))')
+            execute(session, '((head "compose-method") "new" "identity" "identity")')
+            work = session.work.copy()
+            report = session.pull(term, replies)
+            assert session.db.execute("SELECT count(*) FROM requests").fetchone()[0] == 0
+            assert len(session.history("new")) == 1
+            assert report["reads"] == [["ask-and-specialize", 1], ["new", 1]]
+            for i, key in enumerate(("steps", "ops")):
+                tails = [row["cost"][i] for row in report["branches"]]
+                assert session.work[key]-work[key] == report["prefix"][i] + sum(tails)
+                assert report["required"]["resident"][i] == max(tails)
+                assert report["required"]["regenerate"][i] == report["prefix"][i] + max(tails)
+            waiting = session.execute(term, request_bytes=limit, replies=replies)
+            row = session.db.execute("SELECT continuation,origin FROM requests").fetchone()
+            size = sum(len(s.encode()) for s in row)
+            assert ('"regenerate"' in row[0]) == (limit is not None)
+            if limit is not None:
+                assert size <= limit
+            execute(session, '(replace (head "ask-and-specialize") (fn (x) "changed"))')
+        with LanguageSession(path) as session:
+            got = session.receive(waiting["ticket"], "event:1", "north", "klim")
+            assert got["version"] == 2
+            costs.append((size, session.work.copy()))
+            assert tuple(session.work.values()) == report["required"][label]
+            assert session.receive(waiting["ticket"], "event:1", "north", "klim") == got
+            assert session.work == costs[-1][1]
+            assert execute(session, '((head "new") "milk")')["value"] == "klim"
+            assert execute(session, '((head "new") "water")')["value"] == "water"
+            execute(session, '((head "compose-method") "derived" "new" "identity")')
+            assert execute(session, '((head "derived") "milk")')["value"] == "klim"
+            assert ["new", 2] in session.history("derived")[0]["origin"]["definitions"]
+    assert costs[0][0] > costs[1][0]
+    assert costs[1][1]["steps"]-costs[0][1]["steps"] == report["prefix"][0]
+
+
+def test_unknown_unaffordable_and_stale_continuations_do_not_publish(tmp_path):
+    with LanguageSession(tmp_path / "life") as session:
+        load_example(session, "continuation.life")
+        execute(session, '(define "new" (fn (x) x))')
+        term = compiled('((head "ask-and-specialize") "new" "north" "milk")')
+        assert session.pull(term, [])["required"] is None
+        nested = compiled('(let x (request "a" 1) (request "b" x))')
+        assert session.pull(nested, [42])["required"] is None
+        for replies, reserve in (([], 0), (["milk"], session.steps)):
+            with pytest.raises(LanguageError, match="no affordable"):
+                session.execute(term, request_bytes=1800, replies=replies, reserve=reserve)
+        assert session.db.execute("SELECT count(*) FROM requests").fetchone()[0] == 0
+        a = session.execute(term, request_bytes=1800, replies=["klim"])
+        execute(session, '(replace (head "new") (fn (x) "changed"))')
+        with pytest.raises(LanguageError, match="stale edit"):
+            session.receive(a["ticket"], "r:1", "north", "klim")
+        assert len(session.history("new")) == 2
+        assert session.db.execute("SELECT count(*) FROM receipts").fetchone()[0] == 0
+
+def test_rebuild_requires_its_own_budget_and_releases_only_on_commit(tmp_path):
+    db = tmp_path / "retry.sqlite"
+    term = compiled('((head "ask-and-specialize") "new" "reader" "milk")')
+    with LanguageSession(db) as s:
+        load_example(s, "continuation.life")
+        execute(s, '(define "new" (fn (x) x))')
+        cost = s.pull(term, ["klim"])["required"]["regenerate"][0]
+        req = s.execute(term, request_bytes=1800, replies=["klim"])
+    args = (req["ticket"], "response:1", "reader", "klim")
+    with LanguageSession(db, steps=cost-1) as s:
+        assert s.receive(*args)["status"] == "budget_exhausted"
+        assert s.work["steps"] == cost-1
+        assert len(s.history("new")) == 1
+        assert s.db.execute("SELECT count(*) FROM receipts").fetchone()[0] == 0
+        assert "regenerate" in s.db.execute("SELECT continuation FROM requests").fetchone()[0]
+    with LanguageSession(db, steps=cost) as s:
+        result = s.receive(*args)
+        assert result["version"] == 2
+        assert s.db.execute("SELECT continuation FROM requests").fetchone()[0] == "null"
+    with LanguageSession(db, steps=1) as s:
+        assert s.receive(*args) == result
+        assert s.work == {"steps": 0, "ops": 0}
+
+
+def test_pull_reuses_only_actual_branch_and_withholds_by_definition(tmp_path):
+    with LanguageSession(tmp_path / "branches") as s:
+        execute(s, '(define "a" (fn (x) (+ x 1)))')
+        execute(s, '(define "b" (fn (x) (* x 3)))')
+        t = compiled('(if (request "reader" "condition") ((head "a") 3) ((head "b") 3))')
+        report = s.pull(t, [True, False])
+        assert report["reads"] == []
+        assert [r["reads"] for r in report["branches"]] == [[["a", 1]], [["b", 1]]]
+        assert [r["result"]["value"] for r in report["branches"]] == [4, 9]
+        cut = s.pull(t, [True, False], withheld=["a"])
+        assert cut["required"] is None
+        assert cut["branches"][0]["result"]["status"] == "open_premise"
+        assert cut["branches"][1] == report["branches"][1]
+        assert s.pull(t, [True, False]) == report
