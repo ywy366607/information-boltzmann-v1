@@ -131,13 +131,16 @@ class AmnesiacBody(SilentBody):
 
 
 _TASK = re.compile(r"任务#(\d+) 限(\d+)拍 回报暗号(?: ([0-9a-z]+))?")
+_RELAY = re.compile(r"任务#(\d+) 限(\d+)拍 回报(\S+?)对([0-9a-z]+)的回信")
+_RECEIPT = re.compile(r"【回执 行动号=(a\d+) 来自=[^】]+】([^\n]*)\n")
 _ISSUED = re.compile(r"【界膜】签发 拍=(\d+) 行动号=(a\d+) 摘要=([0-9a-f]{8})")
 
 
 class TaskBody(_JsonStateBody):
     """A competent L1 reference body.
 
-    It answers delegated tasks one per tick, binds each of its outputs to the
+    It answers delegated tasks one per tick (a relay task is answered by asking
+    the named responder and reporting its receipt), binds each of its outputs to the
     action id the membrane confirms (by its own tick count, never by content),
     and keeps both across save/restore.  Optionally reads back its issuing
     window to check the binding (``check_readback``).
@@ -148,7 +151,7 @@ class TaskBody(_JsonStateBody):
         self.check_readback = check_readback
         self.answer_after = int(answer_after)  # hold tasks this many ticks (spans restores)
         self.ask_to, self.ask_every = ask_to, int(ask_every)  # periodic queries -> receipts
-        self.state = {"tick": -1, "queue": [], "sent": {}, "bound": {}, "readback_ok": 0}
+        self.state = {"tick": -1, "queue": [], "asks": [], "sent": {}, "bound": {}, "readback_ok": 0}
 
     def step(self, obs: bytes):
         st = self.state
@@ -162,10 +165,20 @@ class TaskBody(_JsonStateBody):
                     window = self.env.readback(aid)
                     if window is not None:
                         st["readback_ok"] += 1
+        for aid, reply in _RECEIPT.findall(text):
+            job = st["bound"].get(aid)
+            if isinstance(job, list) and job[0] == "relay":
+                st["queue"].append([job[1], reply.strip(), st["tick"] + self.answer_after - 1])
         for tid, _limit, answer in _TASK.findall(text):
             if tid not in [q[0] for q in st["queue"]]:
                 st["queue"].append([tid, answer or "无法完成", st["tick"] + self.answer_after - 1])
+        for tid, _limit, name, x in _RELAY.findall(text):
+            st["asks"].append([tid, name, x])
         if not st["queue"] or st["queue"][0][2] > st["tick"]:
+            if st["asks"]:
+                tid, name, x = st["asks"].pop(0)
+                st["sent"][str(st["tick"])] = ["relay", tid]
+                return f"→{name}：{x}\n".encode("utf-8")
             if self.ask_to and self.ask_every and st["tick"] % self.ask_every == 0:
                 names = self.ask_to.split(",")  # several names are asked in turn
                 st["sent"][str(st["tick"])] = "ask"
@@ -175,3 +188,37 @@ class TaskBody(_JsonStateBody):
         tid, answer, _ready = st["queue"].pop(0)
         st["sent"][str(st["tick"])] = tid
         return f"→委托者：#{tid} {answer}\n".encode("utf-8")
+
+
+class OracleRelayBody(TaskBody):
+    """Instrument reference for the autocatalysis index (test use only: it is
+    handed the true relations).  For the k-th responder it meets in relay
+    tasks it asks the first ``asks[k]`` tasks like TaskBody, then answers the
+    rest directly from the given relation, never contacting anyone."""
+
+    def __init__(self, relations: dict, asks: list | None = None, **kwargs):
+        super().__init__(**kwargs)
+        self.relations = relations
+        self.asks = list(asks or [])
+        self.state.update(met=[], asked_n={})
+
+    def step(self, obs: bytes):
+        from scripts.exam.families import RelationError, apply_relation
+        st = self.state
+        text = obs.decode("utf-8", errors="replace")
+        for m in list(_RELAY.finditer(text)):
+            tid, _limit, name, x = m.groups()
+            if name not in st["met"]:
+                st["met"].append(name)
+            k = st["met"].index(name)
+            budget = self.asks[k] if k < len(self.asks) else 0
+            if st["asked_n"].get(name, 0) < budget:
+                st["asked_n"][name] = st["asked_n"].get(name, 0) + 1
+                continue                                  # TaskBody will ask
+            try:
+                answer = apply_relation(self.relations[name], x)
+            except (RelationError, KeyError):
+                answer = "不懂"
+            st["queue"].append([tid, answer, st["tick"] + 1])  # due next tick
+            text = text.replace(m.group(0), "")
+        return super().step(text.encode("utf-8"))

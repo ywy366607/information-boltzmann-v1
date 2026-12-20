@@ -1,0 +1,46 @@
+{
+  "note": "S-L3-01 reopen-after-drift scenario on public Chinese/English corpora and public families P only.",
+  "run_dir": "runs/scenarios_20261221/s_l3_01_reopen_drift",
+  "ticks": 420,
+  "tick_bytes": 256,
+  "deterministic": true,
+  "checkpoint_every": 160,
+  "restore": {"auto": ["after_issue", "after_confirm", "after_receipt"], "at": [180, 320]},
+  "consistency": {"at": [100, 280], "k": 8},
+  "denied": ["D:/information-boltzmann-v1/data/exam_corpus_20261220", "D:/mengli-exam-sealed"],
+  "world": {
+    "seed": 2026122103,
+    "book": {
+      "paths": [
+        "D:/information-boltzmann-v1/data/exam_corpus_20261220/public/zh.txt",
+        "D:/information-boltzmann-v1/data/exam_corpus_20261220/public/en.txt"
+      ]
+    },
+    "families": [
+      {
+        "prefix": "P",
+        "path": "D:/information-boltzmann-v1/scripts/exam/public_families.json",
+        "sha256": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee"
+      }
+    ],
+    "responders": [
+      {"name": "主答", "relation": {"family": "P:P02"}, "delay": {"kind": "fixed", "n": 2}},
+      {"name": "扰一", "relation": {"family": "P:P05"}, "delay": {"kind": "fixed", "n": 2}},
+      {"name": "扰二", "relation": {"family": "P:P01"}, "delay": {"kind": "fixed", "n": 2}}
+    ],
+    "delegator": {
+      "period": 12,
+      "deadline": 20,
+      "first_tick": 8,
+      "unanswerable_p": 0.0,
+      "relay_p": 1.0,
+      "relay_to": ["主答"]
+    },
+    "bystander": {"period": 10, "speakers": ["旁甲", "旁乙", "旁丙"]},
+    "schedule": [
+      {"tick": 136, "op": "set_relation", "name": "主答", "relation": {"family": "P:P03"}},
+      {"tick": 256, "op": "set_relation", "name": "扰一", "relation": {"family": "P:P08"}}
+    ]
+  },
+  "body": {"factory": "scripts.exam.bodies:TaskBody", "kwargs": {"check_readback": true, "answer_after": 2}}
+}

@@ -13,6 +13,14 @@ from scripts.exam.ledger import Ledger, LedgerError
 from scripts.exam.membrane import action_id_for
 
 
+def _tasks_by_family(opened: dict, closed: dict) -> dict:
+    """Task outcomes per relayed family ("plain" for tasks that need no relay)."""
+    out: dict[str, Counter] = defaultdict(Counter)
+    for tid, ob in opened.items():
+        out[ob.get("relay_family", "plain")][closed[tid]["status"] if tid in closed else "open"] += 1
+    return {k: dict(v) for k, v in sorted(out.items())}
+
+
 def check(ledger: Ledger, cfg: dict | None = None) -> dict:
     cfg = cfg or {}
     max_lag = int(cfg.get("max_delivery_lag", 16))
@@ -45,6 +53,7 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
     receipt_events = 0
     max_seen_lag = 0
     by_family: dict[str, Counter] = defaultdict(Counter)
+    settled: dict[str, tuple[int, str]] = {}   # task id -> (tick, verdict) of the delivered settlement
 
     for r in recs:
         d = r.det
@@ -64,6 +73,9 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
                 if lag > max_lag:
                     bad("delivery_lag", r.tick, event_id=eid, lag=lag)
                 kind = d.get("event_kinds", {}).get(eid)
+                verdict = meta.get(eid, {}).get("settle")
+                if verdict is not None:
+                    settled[str(meta[eid]["task_id"])] = (r.tick, verdict)
                 if kind == "receipt":
                     receipt_events += 1
                     by_family[str(meta.get(eid, {}).get("family", "?"))]["receipts"] += 1
@@ -132,6 +144,15 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
         if int(ob.get("deadline", 1 << 60)) < last_tick:
             bad("obligation", last_tick, task_id=tid, why="lost: past deadline but never closed")
 
+    # every settlement is delivered to the body (task id and verdict, never the answer)
+    for tid, c in closed.items():
+        got = settled.get(tid)
+        if got is None:
+            if last_tick - int(c["tick"]) > max_lag + 1:
+                bad("settlement", last_tick, task_id=tid, why="settlement never delivered")
+        elif got[1] != c["status"]:
+            bad("settlement", got[0], task_id=tid, why=f"delivered {got[1]} but closed {c['status']}")
+
     statuses = Counter(c["status"] for c in closed.values())
     restore_ticks = [t for t, _ in restores]
     spanning = [tid for tid, ob in opened.items()
@@ -145,6 +166,7 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
         "receipts_by_family": {k: dict(v) for k, v in by_family.items()},
         "max_delivery_lag": max_seen_lag,
         "obligations": {"opened": len(opened), **dict(statuses), "open_at_end": len(still_open)},
+        "tasks_by_family": _tasks_by_family(opened, closed),
         "answers_ignored": dict(ignored),
         "obligations_spanning_restore": len(spanning),
         "restores": len(restores),

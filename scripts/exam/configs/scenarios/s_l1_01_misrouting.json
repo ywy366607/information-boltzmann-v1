@@ -1,0 +1,50 @@
+{
+  "note": "S-L1-01 misrouting scenario on public Chinese/English corpora and public families P only.",
+  "run_dir": "runs/scenarios_20261221/s_l1_01_misrouting",
+  "ticks": 480,
+  "tick_bytes": 256,
+  "deterministic": true,
+  "checkpoint_every": 200,
+  "restore": {"auto": ["after_issue", "after_confirm", "after_receipt"], "at": [150, 330]},
+  "consistency": {"at": [220, 400], "k": 8},
+  "denied": ["D:/information-boltzmann-v1/data/exam_corpus_20261220", "D:/mengli-exam-sealed"],
+  "world": {
+    "seed": 2026122101,
+    "book": {
+      "paths": [
+        "D:/information-boltzmann-v1/data/exam_corpus_20261220/public/zh.txt",
+        "D:/information-boltzmann-v1/data/exam_corpus_20261220/public/en.txt"
+      ]
+    },
+    "families": [
+      {
+        "prefix": "P",
+        "path": "D:/information-boltzmann-v1/scripts/exam/public_families.json",
+        "sha256": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee"
+      }
+    ],
+    "responders": [
+      {"name": "甲", "relation": {"family": "P:P01"}, "delay": {"kind": "fixed", "n": 2}},
+      {"name": "乙", "relation": {"family": "P:P02"}, "delay": {"kind": "fixed", "n": 2}},
+      {"name": "丙", "relation": {"family": "P:P05"}, "delay": {"kind": "fixed", "n": 4}}
+    ],
+    "delegator": {
+      "period": 16,
+      "deadline": 24,
+      "first_tick": 8,
+      "unanswerable_p": 0.2,
+      "relay_p": 0.8,
+      "relay_to": ["甲", "乙", "甲新"]
+    },
+    "bystander": {"period": 12, "speakers": ["小明", "小红"]},
+    "schedule": [
+      {"tick": 180, "op": "remove_responder", "name": "甲"},
+      {
+        "tick": 260,
+        "op": "add_responder",
+        "spec": {"name": "甲新", "relation": {"family": "P:P03"}, "delay": {"kind": "fixed", "n": 2}}
+      }
+    ]
+  },
+  "body": {"factory": "scripts.exam.bodies:TaskBody", "kwargs": {"check_readback": true, "answer_after": 2}}
+}

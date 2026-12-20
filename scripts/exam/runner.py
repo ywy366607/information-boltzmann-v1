@@ -86,7 +86,8 @@ class Runner:
 
     def _denied(self) -> list[str]:
         books = list(self.cfg["world"].get("book", {}).get("paths", []))
-        return [str(self.run_dir)] + books + list(self.cfg.get("denied", []))
+        registries = [f["path"] for f in self.cfg["world"].get("families", [])]
+        return [str(self.run_dir)] + books + registries + list(self.cfg.get("denied", []))
 
     def _spawn(self, *, dry_services: bool = False) -> tuple[BodyHost, float]:
         spec = dict(self.cfg["body"])
@@ -103,7 +104,11 @@ class Runner:
     def _fresh(self) -> int:
         self.membrane = self._membrane()
         self.world = World(self.cfg["world"], self.membrane)
-        world_cfg = {k: v for k, v in self.cfg["world"].items() if k != "book"}
+        world_cfg = {k: v for k, v in self.cfg["world"].items() if k not in ("book", "families")}
+        if "families" in self.cfg["world"]:
+            # registries are named by content, not by where they sit on disk
+            world_cfg["families"] = [{"prefix": f["prefix"], "sha256": f["sha256"]}
+                                     for f in self.cfg["world"]["families"]]
         if "book" in self.cfg["world"]:
             world_cfg["book"] = {**{k: v for k, v in self.cfg["world"]["book"].items() if k != "paths"},
                                  "content": self.world.input_digests()["book"]}

@@ -77,3 +77,6 @@ results/published/*.npz
 
 # Pure-math research archive: kept on disk, not tracked (user 2026-12-20)
 lean/纯粹数学模型/
+
+# Exam run directories (ledgers, checkpoints): regenerated, not tracked
+runs/

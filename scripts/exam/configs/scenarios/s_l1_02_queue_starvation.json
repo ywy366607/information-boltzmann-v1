@@ -1,0 +1,39 @@
+{
+  "note": "S-L1-02 shared queue starvation scenario on public Chinese corpus and public families P only.",
+  "run_dir": "runs/scenarios_20261221/s_l1_02_queue_starvation",
+  "ticks": 400,
+  "tick_bytes": 256,
+  "deterministic": true,
+  "checkpoint_every": 160,
+  "restore": {"auto": ["after_issue", "after_confirm", "after_receipt"], "at": [100, 260]},
+  "consistency": {"at": [180, 340], "k": 8},
+  "denied": ["D:/information-boltzmann-v1/data/exam_corpus_20261220", "D:/mengli-exam-sealed"],
+  "world": {
+    "seed": 2026122102,
+    "book": {
+      "paths": ["D:/information-boltzmann-v1/data/exam_corpus_20261220/public/zh.txt"]
+    },
+    "families": [
+      {
+        "prefix": "P",
+        "path": "D:/information-boltzmann-v1/scripts/exam/public_families.json",
+        "sha256": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee"
+      }
+    ],
+    "responders": [
+      {"name": "关键", "relation": {"family": "P:P01"}, "delay": {"kind": "fixed", "n": 6}},
+      {"name": "黑洞", "relation": {"family": "P:P06"}, "delay": {"kind": "fixed", "n": 1000}}
+    ],
+    "delegator": {
+      "period": 20,
+      "deadline": 24,
+      "first_tick": 10,
+      "unanswerable_p": 0.1,
+      "relay_p": 0.9,
+      "relay_to": ["关键"]
+    },
+    "bystander": {"period": 2, "speakers": ["路甲", "路乙", "路丙"]},
+    "schedule": []
+  },
+  "body": {"factory": "scripts.exam.bodies:TaskBody", "kwargs": {"check_readback": true, "answer_after": 2}}
+}

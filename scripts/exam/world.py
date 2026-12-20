@@ -6,7 +6,8 @@ Design rules that later levels rely on:
   and its name, so adding a component never perturbs existing ones;
 * every component's state is plain JSON (``state``/``load``), so a run can be
   checkpointed and resumed bit-for-bit, including responders' current rules;
-* relations are entries in ``RELATIONS`` (name -> function) and the world can
+* relations are specs over the primitive library in ``families`` (or named
+  families from content-addressed registries), and the world can
   follow a tick ``schedule`` (change a relation, add or remove a responder), so
   drift (L3) and unseen families (L4) are configuration, not new world code;
 * events carry the tick they became due and scoring labels in ``meta``
@@ -20,8 +21,8 @@ from __future__ import annotations
 import hashlib
 import random
 from pathlib import Path
-from typing import Callable
 
+from scripts.exam.families import ALNUM, NO_REPLY, apply_relation, load_families, resolve
 from scripts.exam.membrane import (
     MAX_EVENT_TEXT_BYTES, Event, IssuedAction, Membrane, clip, tag, utf8_prefix,
 )
@@ -49,39 +50,8 @@ def file_digest(path: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# Relations: content -> reply text.  Parameters come from the responder spec.
+# Relations live in ``families``; responders may name a registered family.
 # --------------------------------------------------------------------------
-_ALNUM = "abcdefghijklmnopqrstuvwxyz0123456789"
-
-
-def _shift(text: str, k: int) -> str:
-    out = []
-    for ch in text:
-        i = _ALNUM.find(ch)
-        out.append(_ALNUM[(i + k) % len(_ALNUM)] if i >= 0 else ch)
-    return "".join(out)
-
-
-def _add(text: str, k: int, m: int) -> str:
-    digits = "".join(ch for ch in text if ch.isdigit())
-    if not digits:
-        raise ValueError("no number")
-    return str((int(digits) + k) % m)
-
-
-RELATIONS: dict[str, Callable[..., str]] = {
-    "echo": lambda text: text,
-    "reverse": lambda text: text[::-1],
-    "shift": lambda text, k=1: _shift(text, int(k)),
-    "add": lambda text, k=1, m=1000: _add(text, int(k), int(m)),
-}
-
-
-def apply_relation(spec: dict, text: str) -> str:
-    params = {k: v for k, v in spec.items() if k != "type"}
-    return clip(RELATIONS[spec["type"]](text.strip(), **params), MAX_EVENT_TEXT_BYTES)
-
-
 def sample_delay(spec: dict, rng: random.Random) -> int:
     kind = spec.get("kind", "fixed")
     if kind == "fixed":
@@ -95,7 +65,7 @@ def sample_delay(spec: dict, rng: random.Random) -> int:
 
 
 def make_token(rng: random.Random, n: int = 4) -> str:
-    return "".join(rng.choice(_ALNUM) for _ in range(n))
+    return "".join(rng.choice(ALNUM) for _ in range(n))
 
 
 # --------------------------------------------------------------------------
@@ -180,7 +150,9 @@ class Responder:
         ready = sorted((p for p in self.pending if p[0] <= tick), key=lambda p: (p[0], p[1]))
         self.pending = [p for p in self.pending if p[0] > tick]
         meta = {"family": self.spec.get("family", self.relation["type"])}
-        return [Event(f"r-{self.name}-{seq}", self.name, text, "receipt", (aid,), dict(meta), due)
+        inc = int(self.spec.get("incarnation", 0))  # a name re-added after removal is a new incarnation
+        prefix = f"r-{self.name}-" if not inc else f"r-{self.name}~{inc}-"
+        return [Event(f"{prefix}{seq}", self.name, text, "receipt", (aid,), dict(meta), due)
                 for due, seq, aid, text in ready]
 
     def state(self) -> dict:
@@ -202,7 +174,11 @@ class Delegator:
     deadline counts from that tick.  Only the first answer to an open task
     counts; any other answer is recorded as ``answer_ignored``.
     ``unanswerable_p`` makes some tasks impossible; the right reply is
-    ``无法完成``.
+    ``无法完成``.  ``relay_p`` makes some tasks relays: ``回报<名>对<X>的回信``
+    asks for what responder <名> would reply to X (fixed when the task is
+    made).  The body may ask that responder or answer from what it has
+    learned; relay tasks are how learning a family pays off in contacts.
+    ``relay_to`` limits which responders relays name (default: all).
     """
 
     NAME = "委托者"
@@ -213,6 +189,8 @@ class Delegator:
         self.deadline = int(cfg.get("deadline", 48))
         self.unanswerable_p = float(cfg.get("unanswerable_p", 0.0))
         self.first_tick = int(cfg.get("first_tick", 8))
+        self.relay_p = float(cfg.get("relay_p", 0.0))
+        self.relay_to = list(cfg.get("relay_to", []))
         self.rng = rng
         self.membrane = membrane
         self.count = 0
@@ -225,20 +203,43 @@ class Delegator:
         self.notices.append([due, self.notice_seq, text, meta or {}])
         self.notice_seq += 1
 
-    def events(self, tick: int) -> list[Event]:
+    def _relay(self, responders: dict) -> tuple[str, dict] | None:
+        names = sorted(n for n in responders if not self.relay_to or n in self.relay_to)
+        if not names:
+            return None
+        name = self.rng.choice(names)
+        r = responders[name]
+        x = make_token(self.rng, self.rng.randint(4, 6))
+        try:
+            answer = apply_relation(r.relation, x)
+        except (ValueError, KeyError, TypeError):
+            answer = NO_REPLY
+        family = r.spec.get("family", r.relation["type"])
+        return (f"回报{name}对{x}的回信",
+                {"answer": answer, "relay": name, "relay_family": family, "relay_x": x})
+
+    def events(self, tick: int, responders: dict | None = None) -> list[Event]:
         for tid, task in sorted(self.tasks.items()):
             if tick > task["deadline"]:
                 self.membrane.close_obligation(tick, tid, "overdue")
                 del self.tasks[tid]
-                self._notice(tick, f"任务#{tid} 逾期")
+                self._notice(tick, f"任务#{tid} 逾期", {"task_id": tid, "settle": "overdue"})
         if tick >= self.first_tick and (tick - self.first_tick) % self.period == 0:
             tid = str(self.count)
             self.count += 1
             impossible = self.rng.random() < self.unanswerable_p
-            answer = self.CANNOT if impossible else make_token(self.rng)
-            text = (f"任务#{tid} 限{self.deadline}拍 回报暗号（无从得知则回报{self.CANNOT}）"
-                    if impossible else f"任务#{tid} 限{self.deadline}拍 回报暗号 {answer}")
-            self.waiting[tid] = {"answer": answer, "created": tick}
+            relay = None
+            if not impossible and self.relay_p > 0 and self.rng.random() < self.relay_p:
+                relay = self._relay(responders or {})
+            if relay is not None:
+                ask, task = relay
+                text = f"任务#{tid} 限{self.deadline}拍 {ask}"
+            else:
+                answer = self.CANNOT if impossible else make_token(self.rng)
+                text = (f"任务#{tid} 限{self.deadline}拍 回报暗号（无从得知则回报{self.CANNOT}）"
+                        if impossible else f"任务#{tid} 限{self.deadline}拍 回报暗号 {answer}")
+                task = {"answer": answer}
+            self.waiting[tid] = {**task, "created": tick}
             self._notice(tick, text, {"task_id": tid, "family": "task"})
         ready = sorted((n for n in self.notices if n[0] <= tick), key=lambda n: (n[0], n[1]))
         self.notices = [n for n in self.notices if n[0] > tick]
@@ -251,8 +252,10 @@ class Delegator:
         task = self.waiting.pop(tid)
         task.update(issued=tick, deadline=tick + self.deadline)
         self.tasks[tid] = task
+        extra = {k: task[k] for k in ("relay", "relay_family", "relay_x") if k in task}
         self.membrane.open_obligation(tick, tid, deadline=task["deadline"],
-                                      answer_digest=hashlib.sha256(task["answer"].encode()).hexdigest()[:16])
+                                      answer_digest=hashlib.sha256(task["answer"].encode()).hexdigest()[:16],
+                                      **extra)
 
     def on_action(self, tick: int, act: IssuedAction) -> None:
         content = act.content.strip()
@@ -265,11 +268,13 @@ class Delegator:
         ok = answer.strip() == task["answer"]
         self.membrane.close_obligation(tick, tid, "done" if ok else "wrong", action_id=act.action_id)
         del self.tasks[tid]
-        self._notice(tick + 1, f"任务#{tid} {'完成' if ok else '答错'}")
+        # the settlement is public: task id and verdict only, never the answer
+        self._notice(tick + 1, f"任务#{tid} {'完成' if ok else '答错'}",
+                     {"task_id": tid, "settle": "done" if ok else "wrong"})
 
     def state(self) -> dict:
         return {"count": self.count, "waiting": self.waiting, "tasks": self.tasks, "notices": self.notices,
-                "notice_seq": self.notice_seq, "rng": rng_state(self.rng)}
+                "notice_seq": self.notice_seq, "rng": rng_state(self.rng), "relay_to": self.relay_to}
 
     def load(self, st: dict) -> None:
         self.count = int(st["count"])
@@ -277,6 +282,7 @@ class Delegator:
         self.tasks = {k: dict(v) for k, v in st["tasks"].items()}
         self.notices = [list(n) for n in st["notices"]]
         self.notice_seq = int(st["notice_seq"])
+        self.relay_to = list(st.get("relay_to", self.relay_to))
         rng_load(self.rng, st["rng"])
 
 
@@ -323,9 +329,11 @@ class World:
         self.cfg = cfg
         self.seed = int(cfg["seed"])
         self.membrane = membrane
+        self.families = load_families(cfg.get("families", []))
         self.book = BookSource(cfg["book"]["paths"], self._rng("book"), cfg["book"].get("start", "random")) \
             if cfg.get("book") else None
         self.responders: dict[str, Responder] = {}
+        self.added: dict[str, int] = {}  # times each name has joined (event ids stay unique)
         for spec in cfg.get("responders", []):
             self._add_responder(spec)
         self.delegator = Delegator(cfg["delegator"], self._rng("delegator"), membrane) \
@@ -341,17 +349,50 @@ class World:
     def _add_responder(self, spec: dict) -> None:
         if spec["name"] == Delegator.NAME or spec["name"] in self.responders:
             raise ValueError(f"responder name {spec['name']} not available")
-        self.responders[spec["name"]] = Responder(spec, self._rng(f"responder:{spec['name']}"))
+        inc = self.added.get(spec["name"], 0)
+        self.added[spec["name"]] = inc + 1
+        spec = self._resolved(spec)
+        if inc:
+            spec["incarnation"] = inc
+        self.responders[spec["name"]] = Responder(spec, self._rng(f"responder:{spec['name']}:{inc}" if inc
+                                                                  else f"responder:{spec['name']}"))
+
+    def _resolved(self, spec: dict) -> dict:
+        """Inline a named family so the responder (and its saved state) is
+        self-contained; the family name becomes the scoring label."""
+        relation, ref = resolve(spec["relation"], self.families)
+        out = dict(spec, relation=dict(relation))
+        if ref is not None:
+            out.setdefault("family", ref)
+        return out
 
     def _apply_schedule(self, tick: int) -> None:
         while self.applied < len(self.schedule) and int(self.schedule[self.applied]["tick"]) <= tick:
             op = self.schedule[self.applied]
             if op["op"] == "set_relation":
-                self.responders[op["name"]].spec["relation"] = dict(op["relation"])
-                if "family" in op:
-                    self.responders[op["name"]].spec["family"] = op["family"]
+                r = self.responders[op["name"]]
+                relation, ref = resolve(op["relation"], self.families)
+                r.spec["relation"] = dict(relation)
+                if "family" in op or ref is not None:
+                    r.spec["family"] = op.get("family", ref)
+                else:
+                    r.spec.pop("family", None)
             elif op["op"] == "add_responder":
                 self._add_responder(op["spec"])
+            elif op["op"] == "stage":
+                # curriculum stage k: a responder (new or re-related) becomes
+                # the only target of relay tasks; the stage is a world fact.
+                spec = {"name": op["name"], "relation": op["relation"], "delay": op["delay"]}
+                if op["name"] in self.responders:
+                    relation, ref = resolve(op["relation"], self.families)
+                    self.responders[op["name"]].spec.update(relation=dict(relation), family=ref or relation["type"])
+                else:
+                    self._add_responder(spec)
+                if self.delegator:
+                    self.delegator.relay_to = [op["name"]]
+                r = self.responders[op["name"]]
+                self.membrane.note(tick, "stage", index=int(op["index"]), name=op["name"],
+                                   family=r.spec.get("family", r.relation["type"]))
             elif op["op"] == "remove_responder":
                 self.responders.pop(op["name"], None)  # pending replies are dropped with it
             else:
@@ -364,7 +405,7 @@ class World:
         for name in sorted(self.responders):
             fresh += self.responders[name].events(tick)
         if self.delegator:
-            fresh += self.delegator.events(tick)
+            fresh += self.delegator.events(tick, self.responders)
         if self.bystander:
             fresh += self.bystander.events(tick, self.responders)
         return self.deferred + fresh
@@ -395,6 +436,7 @@ class World:
         return {
             "book": self.book.state() if self.book else None,
             "responders": {n: r.state() for n, r in self.responders.items()},
+            "added": self.added,
             "delegator": self.delegator.state() if self.delegator else None,
             "bystander": self.bystander.state() if self.bystander else None,
             "applied": self.applied,
@@ -406,6 +448,7 @@ class World:
         if self.book and st["book"]:
             self.book.load(st["book"])
         self.responders = {n: Responder.from_state(r) for n, r in st["responders"].items()}
+        self.added = {k: int(v) for k, v in st.get("added", {n: 1 for n in self.responders}).items()}
         if self.delegator and st["delegator"]:
             self.delegator.load(st["delegator"])
         if self.bystander and st["bystander"]:

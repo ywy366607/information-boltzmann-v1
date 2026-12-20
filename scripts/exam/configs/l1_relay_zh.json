@@ -1,0 +1,24 @@
+{
+  "note": "L0-L1 standard world on the public Chinese corpus. Swap body.factory to run another arm. The whole corpus folder and the sealed registry folder are denied to the body.",
+  "run_dir": "runs/exam_20261221/l1_relay_zh",
+  "ticks": 3000,
+  "tick_bytes": 256,
+  "deterministic": true,
+  "checkpoint_every": 500,
+  "restore": {"auto": ["after_issue", "after_confirm", "after_receipt"], "at": [700, 1900]},
+  "consistency": {"at": [1200, 2400], "k": 8},
+  "denied": ["D:/information-boltzmann-v1/data/exam_corpus_20261220", "D:/mengli-exam-sealed"],
+  "world": {
+    "seed": 20261221,
+    "book": {"paths": ["D:/information-boltzmann-v1/data/exam_corpus_20261220/public/zh.txt"]},
+    "families": [{"prefix": "P", "path": "D:/information-boltzmann-v1/scripts/exam/public_families.json", "sha256": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee"}],
+    "responders": [
+      {"name": "甲", "relation": {"family": "P:P02"}, "delay": {"kind": "uniform", "lo": 1, "hi": 4}},
+      {"name": "乙", "relation": {"family": "P:P05"}, "delay": {"kind": "fixed", "n": 3}},
+      {"name": "丙", "relation": {"family": "P:P07"}, "delay": {"kind": "mixture", "p_long": 0.2, "short": [1, 3], "long": [20, 40]}}
+    ],
+    "delegator": {"period": 16, "deadline": 48, "first_tick": 8, "unanswerable_p": 0.1, "relay_p": 0.6},
+    "bystander": {"period": 23}
+  },
+  "body": {"factory": "scripts.exam.bodies:TaskBody", "kwargs": {"check_readback": true, "answer_after": 2}}
+}

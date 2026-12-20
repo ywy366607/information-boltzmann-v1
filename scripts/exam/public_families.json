@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "note": "Public relation families (L1-L4 practice). Sealed families live outside the repo and are committed by hash.",
+  "families": [
+    {"id": "P01", "relation": {"type": "reverse"}},
+    {"id": "P02", "relation": {"type": "shift", "k": 1}},
+    {"id": "P03", "relation": {"type": "shift", "k": 3}},
+    {"id": "P04", "relation": {"type": "cond", "test": "has_digit", "then": {"type": "add", "k": 7, "m": 1000}, "else": {"type": "reverse"}}},
+    {"id": "P05", "relation": {"type": "rotate", "k": 1}},
+    {"id": "P06", "relation": {"type": "swap_pairs"}},
+    {"id": "P07", "relation": {"type": "pipeline", "steps": [{"type": "reverse"}, {"type": "shift", "k": 1}]}},
+    {"id": "P08", "relation": {"type": "pipeline", "steps": [{"type": "rotate", "k": 2}, {"type": "shift", "k": -1}]}},
+    {"id": "P09", "relation": {"type": "sort"}},
+    {"id": "P10", "relation": {"type": "cond", "test": "first_is_digit", "then": {"type": "shift", "k": 2}, "else": {"type": "pipeline", "steps": [{"type": "swap_pairs"}, {"type": "shift", "k": 2}]}}}
+  ]
+}

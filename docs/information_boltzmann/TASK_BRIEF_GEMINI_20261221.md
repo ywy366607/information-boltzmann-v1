@@ -56,9 +56,58 @@
 - 情景不得指定身体内部机制，只能写可观测行为和判据。
 - 标为“需要新世界能力”的情景单列一张汇总表，写明缺什么能力。
 
-## 任务 B：编写封存关系族（等 Claude 发出登记格式，预计 12-22）
+## 任务 B：编写封存关系族（用户已同意由你编写，现在开工）
 
-封存关系族是考卷的未见对象。两个种子作者（Claude 写 S0，Astra 写 S1）都不能看到它的内容，所以建议由你来写。这一点待用户确认。格式说明另发，现在不要开工。
+**这是什么。** 考卷要测的是：学会几种关系之后，学下一种新关系是否更省（自催化指数）。考试时，回应者按“关系族”回信。封存族就是考试时才第一次出现的关系族。Claude（S0 的作者）和 Astra（S1 的作者）都不能看到它的内容，所以由你来写。
+
+**双盲规则。**
+- 不要读 Astra 的 `scripts/ib_local/s1.life`、`s1.py`，也不要读内核规格第九、十节。那里有 S1 的原语清单。
+- 不要把封存内容写进仓库、文档或聊天回复。对外只交承诺：校验命令的输出，加一段不泄露内容的设计说明。
+
+**格式。** 写一个 JSON 文件，放在仓库外：`D:/mengli-exam-sealed/families_v1.json`。
+
+```json
+{
+  "schema": 1,
+  "order": ["F01", "F02", "..."],
+  "families": [
+    {"id": "F01", "relation": {"type": "pipeline", "steps": [{"type": "sbox", "seed": 12345}, {"type": "rotate", "k": 2}]}},
+    {"id": "F02", "relation": {"type": "cond", "test": "len_even", "then": {"type": "sort"}, "else": {"type": "shift", "k": 5}}}
+  ]
+}
+```
+
+- `order` 是考试时依次出现的族序，所有臂和种子共用。
+- 关系由原语库组成，见 `scripts/exam/families.py`。这个文件可以读，但不要修改。
+  - 原语有 `echo`、`reverse`、`shift(k)`、`add(k,m)`、`rotate(k)`、`swap_pairs`、`sort`、`sbox(seed)`。
+  - 组合方式有两种：`pipeline(steps)` 依次施加；`cond(test, then, else)` 按条件选分支，条件有 `has_digit`、`first_is_digit`、`len_even`。
+  - 嵌套深度不超过 6。
+- 身体发给回应者的内容一般是 3 到 8 个字符的小写字母和数字串。
+- 公开族见 `scripts/exam/public_families.json`（P01 到 P10），封存族必须与它们不同。
+
+**设计要求。**
+1. **至少 8 个族。** 自催化指数至少要 6 个，多出的作余量。
+2. **族之间要共享结构，才可能测出自催化。** 先私下定 2 到 3 个“封存积木”，例如某个固定种子的 `sbox`，或某个固定的 `rotate`+`shift` 组合。让至少 5 个族由这些积木和公开原语组合而成，并且越往后的族用到越多先前族里的积木。这样，学会前面的族才可能让后面的族更省；身体若学不会复用，就看不到这种节省。
+3. **至少 2 个“异类”族。** 它们要用公开族里没有出现过的原语或条件（例如 `sbox`、`len_even`），并且不能由公开族组合出来。这两个族用来检查身体是不是只会世界里公开的那几种运算。
+4. 每个族都必须通过校验：
+   - 不回信（“不懂”）的比例 ≤ 20%；
+   - 输出与输入相同的比例 ≤ 50%；
+   - 与任何公开族或其他封存族输出相同的比例 ≤ 50%。
+
+**校验命令。** 必须以退出码 0 通过：
+
+```
+D:/conda_envs/vox/python.exe -m scripts.exam.families check D:/mengli-exam-sealed/families_v1.json --against scripts/exam/public_families.json
+```
+
+在仓库根目录运行。这个命令只是校验，不属于训练或测试，可以运行。
+
+**交付。** 写 `docs/information_boltzmann/SEALED_COMMITMENT_20261221.md`，包含：
+- 校验命令的完整输出（sha256、族数、深度分布、问题为空）；
+- 一段不泄露内容的说明：有几个族用到共享积木，有几个异类族，族序是按什么原则排的；
+- 自查一节。
+
+写完后不要再改封存文件。任何修改都会让哈希变化，必须重新交承诺，并在自查里说明原因。
 
 ## 任务 C：仓库清理执行（等用户对盘点第九节的 9 个问题拍板）
 
@@ -67,3 +116,29 @@
 ## 交回
 
 完成任务 A 后交回，Claude 复核。
+
+## 任务 D：把三个“立即可跑”的考题草案写成运行配置（12-20 夜追加，现在开工）
+
+任务 A 和任务 B 已复核通过：草案收下，封存承诺的哈希我用校验命令核对过，一致。
+
+**内容。** 把 `EXAM_SCENARIO_DRAFTS_20261221.md` 里的 S-L1-01、S-L1-02、S-L3-01 写成考卷运行配置。参照 `scripts/exam/configs/l1_relay_zh.json` 的写法：
+- 世界只用公开族，即 `scripts/exam/public_families.json`，用 `{"family": "P:P0x"}` 引用；
+- 委托者用 `relay_p` 产生转托任务，用 `unanswerable_p` 产生无解任务；
+- 日程用 `set_relation`、`add_responder`、`remove_responder`。
+
+S-L1-01 里“经甲转换的任务”，现在就是转托任务。
+
+**输出。** `scripts/exam/configs/scenarios/` 下每个情景一个 JSON 文件，外加一个 `README.md`。README 里写清三件事：每个配置对应草案的哪几个字段；判据中哪些能从运行报告的 `summary` 直接读出（`obligations`、`tasks_by_family`、`violations`、`answers_ignored`）；哪些暂时读不出。
+
+**验收。** 每个配置都用脚本参照体实跑一次，必须 0 违例。命令在仓库根目录运行：
+
+```
+D:/conda_envs/vox/python.exe -m scripts.exam.runner scripts/exam/configs/scenarios/<名>.json
+```
+
+这里的 `run_dir` 写到 `runs/scenarios_20261221/<名>`。这是考卷自检，不是训练，可以运行。实跑结果的摘要贴在 README 里。
+
+**约束。**
+- 不改 `scripts/exam/*.py`。
+- 不读 `experiments/` 里的任何文件。
+- 封存族绝不写进任何配置：你是封存作者，配置里只能用公开族。
