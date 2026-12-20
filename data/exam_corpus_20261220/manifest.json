@@ -1,0 +1,221 @@
+{
+  "schema": 1,
+  "script": "data/exam_corpus_20261220/prepare.py",
+  "stdlib_only": true,
+  "split_rule": "int(sha256(doc_utf8_bytes).hexdigest(), 16) % 32: 0 -> sealed, 1 -> validation, 2..31 -> public",
+  "doc_separator": "\\n\\n (with trailing \\n if non-empty; internal document line breaks are single \\n)",
+  "dialogue_format": "speaker: text (one turn per line; scenes separated by \\n\\n)",
+  "sources": [
+    {
+      "lang": "zh",
+      "path": "data/cgb_chinese_stories_20261124/train.bin",
+      "bytes": 16777284,
+      "sha256": "94c0313a153154d60865aebc9047a70f58e5bc030ddf3e724f8b1c02133fffb4",
+      "raw_documents": 22489,
+      "kept_documents": 22489,
+      "duplicates_skipped": 0,
+      "notes": "TinyStories-Zh-2M shard 0 train split; documents separated by \\n\\n."
+    },
+    {
+      "lang": "zh",
+      "path": "data/cgb_chinese_stories_20261124/validation.bin",
+      "bytes": 524715,
+      "sha256": "667c20f735f5f0a191d56ae3b35029a503eeca6e74273aeb2281748fc99fa62f",
+      "raw_documents": 695,
+      "kept_documents": 695,
+      "duplicates_skipped": 0,
+      "notes": "TinyStories-Zh-2M shard 0 validation split; documents separated by \\n\\n."
+    },
+    {
+      "lang": "zh",
+      "path": "data/cgb_chinese_prose_science_20261125/train.bin",
+      "bytes": 10101338,
+      "sha256": "9b9417d1f7e6f653c81136c18e1bd6f38320c180b14bb7d0116e42fb47cca069",
+      "raw_documents": 2186,
+      "kept_documents": 2180,
+      "duplicates_skipped": 6,
+      "notes": "Source manifest lists 1671 total docs (1618 train + 53 val), while fetch_chinese_prose_science.py kept internal \\n\\n paragraph breaks and appended \\n\\n between docs; splitting on \\n\\n yields 2186 blocks in train.bin."
+    },
+    {
+      "lang": "zh",
+      "path": "data/cgb_chinese_prose_science_20261125/validation.bin",
+      "bytes": 341879,
+      "sha256": "004705dbcb51b4c10c9676a93a57f932054fd290f9343a91d2dbb30bf673e6ae",
+      "raw_documents": 61,
+      "kept_documents": 60,
+      "duplicates_skipped": 1,
+      "notes": "Source manifest lists 1671 total docs (1618 train + 53 val), while fetch_chinese_prose_science.py kept internal \\n\\n paragraph breaks and appended \\n\\n between docs; splitting on \\n\\n yields 61 blocks in validation.bin."
+    },
+    {
+      "lang": "zh",
+      "path": "data/cgb_chinese_gentle_prose_20261126/train.bin",
+      "bytes": 1295589,
+      "sha256": "42ad02fd18c44f099145aedefb687cedd4e99d7b81453979f884761a01a1442e",
+      "raw_documents": 352,
+      "kept_documents": 0,
+      "duplicates_skipped": 352,
+      "notes": "Filtered subset of cgb_chinese_prose_science_20261125 (source_corpus in manifest); exact SHA-256 deduplication removes overlapping blocks."
+    },
+    {
+      "lang": "zh",
+      "path": "data/cgb_chinese_gentle_prose_20261126/validation.bin",
+      "bytes": 15630,
+      "sha256": "49860e8c89ff8b895cc0b9a76868fd4acb6951d4abe2c52f21200c2a0afc3215",
+      "raw_documents": 6,
+      "kept_documents": 0,
+      "duplicates_skipped": 6,
+      "notes": "Filtered subset of cgb_chinese_prose_science_20261125 (source_corpus in manifest); exact SHA-256 deduplication removes overlapping blocks."
+    },
+    {
+      "lang": "en",
+      "path": "data/cgb_bilingual_dialogue_20261124/dialogues.jsonl",
+      "bytes": 19765645,
+      "sha256": "bba9c1f298db1f074b4b08173e33a4a5056c867220c74f50a2ebaa1dbdbcd4f7",
+      "raw_documents": 8000,
+      "kept_documents": 8000,
+      "duplicates_skipped": 0,
+      "excluded_scene_counts": {
+        "kdconv_zh": 1218,
+        "naturalconv_zh": 6782
+      },
+      "notes": "Kept only scene == 'soda_en'; formatted each turn as 'speaker: text' joined by \\n (matching project English convention in scripts/run_continuation_contact_pair.py)."
+    },
+    {
+      "lang": "en",
+      "path": "data/cgb_early_english_reader_20261204/14640.txt",
+      "bytes": 63841,
+      "sha256": "074afa8a8adc45ff71dae90a3d4c9a63886841267640420d12e3851671a066ed",
+      "raw_documents": 60,
+      "kept_documents": 60,
+      "duplicates_skipped": 0,
+      "notes": "Project Gutenberg #14640 (McGuffey's First Eclectic Reader); extracted via assemble.py read_prose logic per LESSON, paragraphs joined by \\n so \\n\\n uniquely separates documents."
+    },
+    {
+      "lang": "en",
+      "path": "data/cgb_early_english_reader_20261204/14642.txt",
+      "bytes": 42103,
+      "sha256": "d1010bf81c8b758d61bc149507aa6b9208e1561de2804da546f17241438172e0",
+      "raw_documents": 50,
+      "kept_documents": 50,
+      "duplicates_skipped": 0,
+      "notes": "Project Gutenberg #14642 (McGuffey's Eclectic Primer); extracted via assemble.py read_prose logic per LESSON, paragraphs joined by \\n so \\n\\n uniquely separates documents."
+    }
+  ],
+  "excluded_sources": [
+    {
+      "path": "data/cgb_chinese_natural_20261124/",
+      "reason": "Source manifest claims Simplified Chinese, but actual text is Traditional Chinese."
+    },
+    {
+      "path": "data/ib_owt_gpt2/",
+      "reason": "Contains GPT-2 token ID arrays (.npy), not UTF-8 text; cannot be decoded locally without tiktoken/BPE tables."
+    },
+    {
+      "path": "data/ib_owt_gpt2_31m/",
+      "reason": "Contains GPT-2 token ID arrays (.npy), not UTF-8 text; cannot be decoded locally without tiktoken/BPE tables."
+    },
+    {
+      "path": "data/ib_owt_smoke/",
+      "reason": "Contains GPT-2 token ID arrays (.npy), not UTF-8 text; cannot be decoded locally without tiktoken/BPE tables."
+    },
+    {
+      "path": "data/ib_owt_10000/",
+      "reason": "Directory is empty."
+    },
+    {
+      "path": "data/cgb_bilingual_dialogue_20261124/dialogues.jsonl (scene != 'soda_en')",
+      "reason": "Chinese dialogue scenes (naturalconv_zh, kdconv_zh) excluded from English corpus; only soda_en scenes are included in en.txt."
+    }
+  ],
+  "outputs": {
+    "public/zh.txt": {
+      "bytes": 25886246,
+      "documents": 23813,
+      "sha256": "aa4d51afde772f73c8051e079119fe878ccfb86ecc08cd4ef26e5d758c83c1f7",
+      "utf8_valid": true,
+      "brackets": {
+        "【": 146,
+        "】": 143
+      }
+    },
+    "public/en.txt": {
+      "bytes": 4523301,
+      "documents": 7591,
+      "sha256": "6f73b34de706fdad8cc636082e390f6cef5a29fcf4cdc6408826a1b65a9b2d36",
+      "utf8_valid": true,
+      "brackets": {
+        "【": 0,
+        "】": 0
+      }
+    },
+    "validation/zh.txt": {
+      "bytes": 1077160,
+      "documents": 813,
+      "sha256": "8d16b6368f8cd037c0c15d0a4dccd607d8ee715ea6123bfe4884cc4b58512b95",
+      "utf8_valid": true,
+      "brackets": {
+        "【": 5,
+        "】": 5
+      }
+    },
+    "validation/en.txt": {
+      "bytes": 150721,
+      "documents": 256,
+      "sha256": "a0793582048a5d03a2cc8cc8ca205cbc8e4044dde373a66ec69d7f0a56c9cd5a",
+      "utf8_valid": true,
+      "brackets": {
+        "【": 0,
+        "】": 0
+      }
+    },
+    "sealed/zh.txt": {
+      "bytes": 779380,
+      "documents": 798,
+      "sha256": "dd7f73da9ae179bb17653408c722d6a6e592e98c06d36c403c93eba4b3e01582",
+      "utf8_valid": true,
+      "brackets": {
+        "【": 7,
+        "】": 7
+      }
+    },
+    "sealed/en.txt": {
+      "bytes": 160513,
+      "documents": 263,
+      "sha256": "5f62e4be77f3f52b0ad5fc862f1bb534ad0f43395a0acc155d8c81316e311128",
+      "utf8_valid": true,
+      "brackets": {
+        "【": 0,
+        "】": 0
+      }
+    }
+  },
+  "totals": {
+    "zh_unique_documents": 25424,
+    "en_unique_documents": 8110,
+    "total_unique_documents": 33534
+  },
+  "cross_split_overlap_check": {
+    "zh": {
+      "public_vs_validation": 0,
+      "public_vs_sealed": 0,
+      "validation_vs_sealed": 0
+    },
+    "en": {
+      "public_vs_validation": 0,
+      "public_vs_sealed": 0,
+      "validation_vs_sealed": 0
+    },
+    "combined": {
+      "public_vs_validation": 0,
+      "public_vs_sealed": 0,
+      "validation_vs_sealed": 0
+    }
+  },
+  "self_check": {
+    "stdlib_only": true,
+    "all_outputs_utf8_valid": true,
+    "zero_cross_split_overlap": true,
+    "soda_en_scenes_verified": true,
+    "deterministic_no_timestamps": true
+  }
+}
