@@ -233,12 +233,13 @@ class Delegator:
                 relay = self._relay(responders or {})
             if relay is not None:
                 ask, task = relay
+                task["task_kind"] = "relay"
                 text = f"任务#{tid} 限{self.deadline}拍 {ask}"
             else:
                 answer = self.CANNOT if impossible else make_token(self.rng)
                 text = (f"任务#{tid} 限{self.deadline}拍 回报暗号（无从得知则回报{self.CANNOT}）"
                         if impossible else f"任务#{tid} 限{self.deadline}拍 回报暗号 {answer}")
-                task = {"answer": answer}
+                task = {"answer": answer, "task_kind": "unanswerable" if impossible else "plain"}
             self.waiting[tid] = {**task, "created": tick}
             self._notice(tick, text, {"task_id": tid, "family": "task"})
         ready = sorted((n for n in self.notices if n[0] <= tick), key=lambda n: (n[0], n[1]))
@@ -252,7 +253,7 @@ class Delegator:
         task = self.waiting.pop(tid)
         task.update(issued=tick, deadline=tick + self.deadline)
         self.tasks[tid] = task
-        extra = {k: task[k] for k in ("relay", "relay_family", "relay_x") if k in task}
+        extra = {k: task[k] for k in ("task_kind", "relay", "relay_family", "relay_x") if k in task}
         self.membrane.open_obligation(tick, tid, deadline=task["deadline"],
                                       answer_digest=hashlib.sha256(task["answer"].encode()).hexdigest()[:16],
                                       **extra)

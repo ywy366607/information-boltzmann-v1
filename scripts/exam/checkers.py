@@ -13,17 +13,39 @@ from scripts.exam.ledger import Ledger, LedgerError
 from scripts.exam.membrane import action_id_for
 
 
+def _task_family(ob: dict) -> str:
+    if ob.get("relay_family") is not None:
+        return str(ob["relay_family"])
+    if ob.get("task_kind") == "unanswerable":
+        return "unanswerable"
+    return "plain"
+
+
 def _tasks_by_family(opened: dict, closed: dict) -> dict:
-    """Task outcomes per relayed family ("plain" for tasks that need no relay)."""
+    """Task outcomes per family ("plain", "unanswerable", or relay family)."""
     out: dict[str, Counter] = defaultdict(Counter)
     for tid, ob in opened.items():
-        out[ob.get("relay_family", "plain")][closed[tid]["status"] if tid in closed else "open"] += 1
+        out[_task_family(ob)][closed[tid]["status"] if tid in closed else "open"] += 1
     return {k: dict(v) for k, v in sorted(out.items())}
+
+
+def _tasks_by_window(opened: dict, closed: dict, window: int) -> dict:
+    """Task outcomes per opening-tick window ``[start, end)`` of ``window`` ticks."""
+    if window <= 0:
+        raise ValueError(f"report_window must be positive, got {window}")
+    out: dict[int, dict[str, Counter]] = defaultdict(lambda: defaultdict(Counter))
+    for tid, ob in opened.items():
+        c = out[int(ob["tick"]) // window][_task_family(ob)]
+        c["opened"] += 1
+        c[closed[tid]["status"] if tid in closed else "open"] += 1
+    return {f"{w * window}-{(w + 1) * window}": {f: dict(sorted(c.items())) for f, c in sorted(fams.items())}
+            for w, fams in sorted(out.items())}
 
 
 def check(ledger: Ledger, cfg: dict | None = None) -> dict:
     cfg = cfg or {}
     max_lag = int(cfg.get("max_delivery_lag", 16))
+    report_window = int(cfg.get("report_window", 100))
     violations: list[dict] = []
 
     def bad(check_name: str, tick: int, **detail) -> None:
@@ -44,6 +66,10 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
     restores: list[tuple[int, str]] = []
     consistency: list[dict] = []
     counts: Counter = Counter()
+    contacts_by_target: Counter = Counter()
+    silence_run = 0
+    max_silence_run = 0
+    prev_action_tick: int | None = None
     ignored: Counter = Counter()
     cost = Counter()
     internal = Counter()
@@ -97,6 +123,12 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
                 internal[key] += float(val)
             if "nll_bits" in r.meas:
                 nll.append((r.tick, float(r.meas["nll_bits"]), obs_len.get(r.tick, 0)))
+            if d["status"] == "silence":
+                silence_run = silence_run + 1 if prev_action_tick is not None and r.tick == prev_action_tick + 1 else 1
+                max_silence_run = max(max_silence_run, silence_run)
+            else:
+                silence_run = 0
+            prev_action_tick = r.tick
             if d["status"] == "issued":
                 aid = d["action_id"]
                 if aid in issued:
@@ -105,6 +137,7 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
                     bad("action_identity", r.tick, action_id=aid, why="id not derived from tick")
                 issued[aid] = r.tick
                 counts["contacts"] += 1
+                contacts_by_target[str(d.get("target", "?"))] += 1
         elif r.kind == "obligation_open":
             if d["task_id"] in opened:
                 bad("obligation", r.tick, task_id=d["task_id"], why="opened twice")
@@ -167,6 +200,9 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
         "max_delivery_lag": max_seen_lag,
         "obligations": {"opened": len(opened), **dict(statuses), "open_at_end": len(still_open)},
         "tasks_by_family": _tasks_by_family(opened, closed),
+        "tasks_by_window": _tasks_by_window(opened, closed, report_window),
+        "contacts_by_target": dict(sorted(contacts_by_target.items())),
+        "max_silence_run": max_silence_run,
         "answers_ignored": dict(ignored),
         "obligations_spanning_restore": len(spanning),
         "restores": len(restores),
