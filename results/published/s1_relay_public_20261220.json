@@ -1,0 +1,164 @@
+{
+  "ask": {
+    "tasks": {
+      "opened": 60,
+      "done": 60,
+      "open_at_end": 0
+    },
+    "by_family": {
+      "P:P01": {
+        "done": 3
+      },
+      "P:P02": {
+        "done": 7
+      },
+      "P:P03": {
+        "done": 6
+      },
+      "P:P04": {
+        "done": 5
+      },
+      "P:P05": {
+        "done": 8
+      },
+      "P:P06": {
+        "done": 4
+      },
+      "P:P07": {
+        "done": 6
+      },
+      "P:P08": {
+        "done": 7
+      },
+      "P:P09": {
+        "done": 5
+      },
+      "P:P10": {
+        "done": 9
+      }
+    },
+    "nll": {
+      "first_bpb": 2.509333509918116,
+      "last_bpb": 1.7773053279760822,
+      "drop_bpb": 0.7320281819420338
+    },
+    "consistency": 1,
+    "direct": {},
+    "contacts": 60,
+    "output_bytes": 2424,
+    "identical_answers": true,
+    "cost": {
+      "wall_s": 3.610203,
+      "cpu_s": 2.703125,
+      "gpu_s": 0.0,
+      "save_wall_s": 0.007667,
+      "restore_wall_s": 0.011166,
+      "spawn_wall_s": 3.764655
+    },
+    "work": {
+      "learn_s": 3.23448,
+      "decide_s": 0.372211
+    },
+    "checkpoint_bytes": 828986,
+    "counts": {
+      "asked": 60,
+      "predicted": 0,
+      "from_receipt": 60,
+      "copied": 0,
+      "inquiry": 0
+    }
+  },
+  "preview": {
+    "tasks": {
+      "opened": 60,
+      "done": 60,
+      "open_at_end": 0
+    },
+    "by_family": {
+      "P:P01": {
+        "done": 3
+      },
+      "P:P02": {
+        "done": 7
+      },
+      "P:P03": {
+        "done": 6
+      },
+      "P:P04": {
+        "done": 5
+      },
+      "P:P05": {
+        "done": 8
+      },
+      "P:P06": {
+        "done": 4
+      },
+      "P:P07": {
+        "done": 6
+      },
+      "P:P08": {
+        "done": 7
+      },
+      "P:P09": {
+        "done": 5
+      },
+      "P:P10": {
+        "done": 9
+      }
+    },
+    "nll": {
+      "first_bpb": 2.509333509918116,
+      "last_bpb": 1.7701397831898813,
+      "drop_bpb": 0.7391937267282347
+    },
+    "consistency": 1,
+    "direct": {
+      "32": "P:P05",
+      "34": "P:P05",
+      "35": "P:P05",
+      "37": "P:P05",
+      "40": "P:P05",
+      "41": "P:P05",
+      "52": "P:P01"
+    },
+    "contacts": 53,
+    "output_bytes": 2313,
+    "identical_answers": true,
+    "cost": {
+      "wall_s": 7.936757,
+      "cpu_s": 6.84375,
+      "gpu_s": 0.0,
+      "save_wall_s": 0.0237,
+      "restore_wall_s": 0.02284,
+      "spawn_wall_s": 3.953984
+    },
+    "work": {
+      "learn_s": 3.823725,
+      "decide_s": 3.89767,
+      "s1_steps": 206838.0,
+      "s1_ops": 34607.0
+    },
+    "checkpoint_bytes": 1692928,
+    "counts": {
+      "asked": 53,
+      "predicted": 0,
+      "from_receipt": 53,
+      "copied": 0,
+      "inquiry": 7
+    }
+  },
+  "registry_sha256": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee",
+  "definitions": {
+    "facts.": 49,
+    "map.": 2
+  },
+  "sources": {
+    "experiments/20261221-seed-arms/s0.py": "0aa667e98bece14d19be43d0a46c1763b30fffbc7717bc6254ecff05bbc8b6e8",
+    "experiments/20261221-seed-arms/s1.py": "da45dcce8abeb569e97abf886b79b448339d2d02fb58cc7041fccfa909fe646e",
+    "experiments/20261221-seed-arms/s1.life": "1259ef7b5286d1c1e44515b62de0ab0d6fc15b27dad021725a8d5e5c0ddd3987",
+    "experiments/20261221-seed-arms/relay_trial.py": "6d448dab466b37fa63abf7cf76aabeaae06cfd892ee6bea177ce4e05fd1fbd4b",
+    "scripts/exam/world.py": "08c2aba887a01478ac4e52f31e08ba83ac56ae5e30e1641acb844f15f16f9127",
+    "scripts/exam/families.py": "2c0ad6123126e6b878520dca3b0fad00bfe2664d5ed21ed4841d0a4214969f25"
+  },
+  "status": "public integration only, seed 41, 300 ticks, CPU, not H-A2"
+}

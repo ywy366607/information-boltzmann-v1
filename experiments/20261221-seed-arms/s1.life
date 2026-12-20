@@ -36,3 +36,31 @@
         (if (= prediction (get (evidence event) "payload"))
           (if (= ((head "effects") g inputs) expected) (define name g) null)
           null)))))
+
+; A sequence is consumed once. Position and stride are inferred from receipts.
+(define "project"
+  (fn (start stride minimum)
+    (fn (k x)
+      (let n (length x)
+        (if (< n minimum) null
+          (if (< 64 n) null
+            (k (second (fold (fn (p)
+              (let acc (first p)
+                (let i (first acc)
+                  (let j (+ i stride)
+                    (pair (if (< j 0) (+ j n) (if (< j n) j (- j n)))
+                          (+ (second acc) (get x i)))))))
+              (pair (if (< start 0) (+ n start) start) "") x 64)))))))))
+
+; No assertion by the proposer is sufficient. Bind to the actual receipt support.
+(define "fit"
+  (fn (name start stride minimum inputs target)
+    (let g ((head "project") start stride minimum)
+      (if (= ((head "effects") g inputs) ((head "effects") (head target) inputs))
+        (define name g) null))))
+
+; A report asks about one assertion. Its settlement never supplies a reply.
+(define "report"
+  (fn (port assertion)
+    (let verdict (request port assertion)
+      (record "assertion" assertion "verdict" verdict))))

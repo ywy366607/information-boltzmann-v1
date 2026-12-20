@@ -1,0 +1,213 @@
+{
+  "world_digest": "50020b52d61b1a46e5436b76b7d1f307ba4c3d4e791f600ec4b6d361954b61d0",
+  "world_seed": 20261221,
+  "exam_code": "6df963a5bd4e8b6858f0dfb2a8e0dc783e2c5d98daf933740c8b952ab321a6c4",
+  "tick_bytes": 256,
+  "identical_openings": false,
+  "deadline_shift": {
+    "66": 1,
+    "131": -1
+  },
+  "base": {
+    "factory": "runs.exam_20261221.pin_s0.s0:S0",
+    "kwargs": {
+      "seed": 1
+    }
+  },
+  "identical_answers": true,
+  "s0": {
+    "ticks": 3000,
+    "semantic_digest": "d6c8e970928fafa4806c2401015f56fa4c5f02f1a9430387e6349c2711234a30",
+    "outputs": {
+      "silence": 496,
+      "issued": 2504,
+      "contacts": 2504
+    },
+    "receipts_delivered": 2314,
+    "receipts_by_family": {
+      "P:P02": {
+        "receipts": 792
+      },
+      "P:P05": {
+        "receipts": 919
+      },
+      "P:P07": {
+        "receipts": 603
+      }
+    },
+    "max_delivery_lag": 1,
+    "obligations": {
+      "opened": 187,
+      "done": 187,
+      "open_at_end": 0
+    },
+    "tasks_by_family": {
+      "P:P02": {
+        "done": 30
+      },
+      "P:P05": {
+        "done": 32
+      },
+      "P:P07": {
+        "done": 35
+      },
+      "plain": {
+        "done": 90
+      }
+    },
+    "answers_ignored": {},
+    "obligations_spanning_restore": 0,
+    "restores": 5,
+    "auto_restores_missing": [],
+    "consistency_checks": 6,
+    "consistency_failures": 0,
+    "readback_bytes": 0,
+    "cost": {
+      "wall_s": 247.785363,
+      "cpu_s": 234.5,
+      "gpu_s": 247.785363,
+      "save_wall_s": 0.29316,
+      "restore_wall_s": 0.399937,
+      "spawn_wall_s": 19.081572
+    },
+    "internal_cost": {
+      "learn_s": 154.961008,
+      "decide_s": 92.391089
+    },
+    "nll": {
+      "first_bpb": 3.2084702006849906,
+      "last_bpb": 2.5075563756774573,
+      "drop_bpb": 0.7009138250075333
+    },
+    "violations": 0,
+    "counts": {
+      "asked": 97,
+      "predicted": 0,
+      "from_receipt": 97,
+      "copied": 90,
+      "inquiry": 0,
+      "practice": 2220
+    },
+    "final_bytes": 24090546,
+    "checkpoint_bytes": 144528172,
+    "book_bytes": 471076,
+    "output_bytes": 39605
+  },
+  "s1": {
+    "ticks": 3000,
+    "semantic_digest": "b91e14349f543fce2f494bc28d9e7d7b6504efe129bed501b5965922c8c8c868",
+    "outputs": {
+      "silence": 521,
+      "issued": 2479,
+      "contacts": 2479
+    },
+    "receipts_delivered": 2289,
+    "receipts_by_family": {
+      "P:P02": {
+        "receipts": 821
+      },
+      "P:P05": {
+        "receipts": 865
+      },
+      "P:P07": {
+        "receipts": 603
+      }
+    },
+    "max_delivery_lag": 1,
+    "obligations": {
+      "opened": 187,
+      "done": 187,
+      "open_at_end": 0
+    },
+    "tasks_by_family": {
+      "P:P02": {
+        "done": 30
+      },
+      "P:P05": {
+        "done": 32
+      },
+      "P:P07": {
+        "done": 35
+      },
+      "plain": {
+        "done": 90
+      }
+    },
+    "answers_ignored": {},
+    "obligations_spanning_restore": 0,
+    "restores": 5,
+    "auto_restores_missing": [],
+    "consistency_checks": 6,
+    "consistency_failures": 0,
+    "readback_bytes": 0,
+    "cost": {
+      "wall_s": 331.332523,
+      "cpu_s": 321.609375,
+      "gpu_s": 331.332523,
+      "save_wall_s": 0.472265,
+      "restore_wall_s": 0.488216,
+      "spawn_wall_s": 22.139415
+    },
+    "internal_cost": {
+      "learn_s": 149.437326,
+      "decide_s": 81.651589,
+      "s1_steps": 4740718.0,
+      "s1_ops": 778670.0
+    },
+    "nll": {
+      "first_bpb": 3.2188251152399663,
+      "last_bpb": 2.5373364085046632,
+      "drop_bpb": 0.681488706735303
+    },
+    "violations": 0,
+    "counts": {
+      "asked": 66,
+      "predicted": 0,
+      "from_receipt": 66,
+      "copied": 90,
+      "inquiry": 31,
+      "practice": 2226
+    },
+    "final_bytes": 29624192,
+    "checkpoint_bytes": 164062078,
+    "book_bytes": 473905,
+    "output_bytes": 39272,
+    "products": {
+      "facts.": 3,
+      "map.": 1
+    },
+    "direct": [
+      {
+        "family": "P:P05",
+        "outcome": "done",
+        "unseen_at_issue": true,
+        "n": 31
+      }
+    ],
+    "settled_global_first_issues": {
+      "settled_unseen": 2289,
+      "offered": 863,
+      "correct": 863
+    },
+    "settled_port_first_issues": {
+      "settled_unseen": 2289,
+      "offered": 863,
+      "correct": 863
+    },
+    "open_at_end_by_port": {
+      "\u4e19": 1,
+      "\u4e59": 1,
+      "\u7532": 1
+    }
+  },
+  "ratios": {
+    "cpu_s": 1.3714685501066097,
+    "gpu_s": 1.3371755255777558,
+    "checkpoint_bytes": 1.135156390132714
+  },
+  "sha256": {
+    "s0.py": "35e3a85e6c8da98f2d3effb448f77dffff137a59fa5698e02351e96b808190f7",
+    "s1.py": "982c041e2cc115f1467954c066833c8dfae9eb6588d758c3cc44dc568f49b65a",
+    "s1.life": "deb59564a0ba3a69f9c079d1c8446015e20b582361dcd496c8ea3f2b921e6f32"
+  }
+}
