@@ -74,3 +74,6 @@ docs/*.pdf
 docs/arXiv-*/
 .licenses/
 results/published/*.npz
+
+# Pure-math research archive: kept on disk, not tracked (user 2026-12-20)
+lean/纯粹数学模型/

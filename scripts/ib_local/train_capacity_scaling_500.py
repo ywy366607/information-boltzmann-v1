@@ -33,6 +33,7 @@ import torch.nn.functional as F
 from scripts.ib_local.cbim_sudoku_corrective import CorrectiveCBIMSudokuModel
 from models.losses import ACTLossHead
 from adam_atan2 import AdamATan2
+from information_boltzmann.evaluation import compute_field_diagnostics
 
 
 def load_dataset(data_dir: str):
@@ -45,36 +46,6 @@ def load_dataset(data_dir: str):
         "test_in": test_in, "test_lbl": test_lbl
     }
 
-
-def compute_field_diagnostics(field: torch.Tensor) -> Dict[str, float]:
-    f32 = field.float()
-    fft = torch.fft.fftn(f32, dim=(1, 2))
-    power = torch.abs(fft) ** 2
-    power_spatial = torch.mean(power, dim=(0, 3))
-
-    kx = torch.fft.fftfreq(9, d=1.0, device=field.device)
-    ky = torch.fft.fftfreq(9, d=1.0, device=field.device)
-    KX, KY = torch.meshgrid(kx, ky, indexing="ij")
-    R = torch.sqrt(KX**2 + KY**2)
-
-    total_p = torch.sum(power_spatial) + 1e-12
-    e_dc = float((power_spatial[0, 0] / total_p).item())
-    e_low = float((torch.sum(power_spatial[(R > 0) & (R <= 0.25)]) / total_p).item())
-    e_mid = float((torch.sum(power_spatial[(R > 0.25) & (R <= 0.45)]) / total_p).item())
-    e_high = float((torch.sum(power_spatial[R > 0.45]) / total_p).item())
-
-    p_norm = (power_spatial / total_p).clamp(min=1e-12)
-    s_spec = float((-torch.sum(p_norm * torch.log(p_norm))).item())
-    norm_val = float(torch.mean(torch.linalg.vector_norm(f32, dim=(1, 2, 3))).item())
-
-    return {
-        "E_DC": e_dc,
-        "E_low": e_low,
-        "E_mid": e_mid,
-        "E_high": e_high,
-        "S_spec": s_spec,
-        "field_norm": norm_val
-    }
 
 
 @torch.no_grad()
