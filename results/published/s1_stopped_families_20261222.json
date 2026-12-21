@@ -1,0 +1,964 @@
+{
+  "coverage": {
+    "P:P01": {
+      "spec": {
+        "type": "reverse"
+      },
+      "widths": {
+        "4": {
+          "affine": [
+            -1,
+            -1
+          ]
+        },
+        "5": {
+          "affine": [
+            -1,
+            -1
+          ]
+        },
+        "6": {
+          "affine": [
+            -1,
+            -1
+          ]
+        }
+      },
+      "expressible": true,
+      "reason": "reverse"
+    },
+    "P:P02": {
+      "spec": {
+        "type": "shift",
+        "k": 1
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "bcde"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "bcdef"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "bcdefg"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P03": {
+      "spec": {
+        "type": "shift",
+        "k": 3
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "defg"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "defgh"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "defghi"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P04": {
+      "spec": {
+        "type": "cond",
+        "test": "has_digit",
+        "then": {
+          "type": "add",
+          "k": 7,
+          "m": 1000
+        },
+        "else": {
+          "type": "reverse"
+        }
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "dcba",
+            "bacd": "dcab",
+            "1abc": "8"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "edcba",
+            "bacde": "edcab",
+            "1abcd": "8"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "fedcba",
+            "bacdef": "fedcab",
+            "1abcde": "8"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "conditional numeric change"
+    },
+    "P:P05": {
+      "spec": {
+        "type": "rotate",
+        "k": 1
+      },
+      "widths": {
+        "4": {
+          "affine": [
+            1,
+            1
+          ]
+        },
+        "5": {
+          "affine": [
+            1,
+            1
+          ]
+        },
+        "6": {
+          "affine": [
+            1,
+            1
+          ]
+        }
+      },
+      "expressible": true,
+      "reason": "rotate"
+    },
+    "P:P06": {
+      "spec": {
+        "type": "swap_pairs"
+      },
+      "widths": {
+        "4": {
+          "affine": [
+            1,
+            -1
+          ]
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "badce"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "badcfe"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "nonaffine at 5 and 6"
+    },
+    "P:P07": {
+      "spec": {
+        "type": "pipeline",
+        "steps": [
+          {
+            "type": "reverse"
+          },
+          {
+            "type": "shift",
+            "k": 1
+          }
+        ]
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "edcb"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "fedcb"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "gfedcb"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P08": {
+      "spec": {
+        "type": "pipeline",
+        "steps": [
+          {
+            "type": "rotate",
+            "k": 2
+          },
+          {
+            "type": "shift",
+            "k": -1
+          }
+        ]
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "bc9a"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "bcd9a"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "bcde9a"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P09": {
+      "spec": {
+        "type": "sort"
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "abcd",
+            "bacd": "abcd"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "abcde",
+            "bacde": "abcde"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "abcdef",
+            "bacdef": "abcdef"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "content-dependent order"
+    },
+    "P:P10": {
+      "spec": {
+        "type": "cond",
+        "test": "first_is_digit",
+        "then": {
+          "type": "shift",
+          "k": 2
+        },
+        "else": {
+          "type": "pipeline",
+          "steps": [
+            {
+              "type": "swap_pairs"
+            },
+            {
+              "type": "shift",
+              "k": 2
+            }
+          ]
+        }
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "dcfe"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "dcfeg"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "dcfehg"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    }
+  },
+  "runs": {
+    "1_value_full": [
+      {
+        "index": 1,
+        "name": "考1",
+        "family": "P:P03",
+        "stage_start": 0,
+        "stage_end": 1500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 151,
+        "relay_settled_in_stage": 151,
+        "contacts": 1500,
+        "gpu_s": 191.660633,
+        "bytes": 384000,
+        "actual_contacts": 151,
+        "stage_actual_contacts": 151,
+        "stage_actual_gpu_s": 191.660633,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 2,
+        "name": "考2",
+        "family": "P:P05",
+        "stage_start": 1500,
+        "stage_end": 3000,
+        "learned": true,
+        "learned_tick": 1573,
+        "censored": false,
+        "relay_tasks": 141,
+        "relay_settled_in_stage": 141,
+        "contacts": 2,
+        "gpu_s": 10.279407,
+        "bytes": 18944,
+        "actual_contacts": 2,
+        "stage_actual_contacts": 2,
+        "stage_actual_gpu_s": 212.360738,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 3,
+        "name": "考3",
+        "family": "P:P09",
+        "stage_start": 3000,
+        "stage_end": 4500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 142,
+        "relay_settled_in_stage": 142,
+        "contacts": 1500,
+        "gpu_s": 227.772943,
+        "bytes": 384000,
+        "actual_contacts": 142,
+        "stage_actual_contacts": 142,
+        "stage_actual_gpu_s": 227.772943,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 4,
+        "name": "考4",
+        "family": "P:P06",
+        "stage_start": 4500,
+        "stage_end": 6000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 150,
+        "relay_settled_in_stage": 149,
+        "contacts": 1500,
+        "gpu_s": 223.170869,
+        "bytes": 384000,
+        "actual_contacts": 150,
+        "stage_actual_contacts": 150,
+        "stage_actual_gpu_s": 223.170869,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 5,
+        "name": "考5",
+        "family": "P:P02",
+        "stage_start": 6000,
+        "stage_end": 7500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 150,
+        "relay_settled_in_stage": 150,
+        "contacts": 1500,
+        "gpu_s": 293.821305,
+        "bytes": 384000,
+        "actual_contacts": 150,
+        "stage_actual_contacts": 150,
+        "stage_actual_gpu_s": 293.821305,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 6,
+        "name": "考6",
+        "family": "P:P04",
+        "stage_start": 7500,
+        "stage_end": 9000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 159,
+        "relay_settled_in_stage": 159,
+        "contacts": 1500,
+        "gpu_s": 288.674427,
+        "bytes": 384000,
+        "actual_contacts": 159,
+        "stage_actual_contacts": 159,
+        "stage_actual_gpu_s": 288.674427,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 7,
+        "name": "考7",
+        "family": "P:P01",
+        "stage_start": 9000,
+        "stage_end": 10500,
+        "learned": true,
+        "learned_tick": 9061,
+        "censored": false,
+        "relay_tasks": 142,
+        "relay_settled_in_stage": 142,
+        "contacts": 2,
+        "gpu_s": 11.278087,
+        "bytes": 15872,
+        "actual_contacts": 2,
+        "stage_actual_contacts": 2,
+        "stage_actual_gpu_s": 281.246396,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 8,
+        "name": "考8",
+        "family": "P:P08",
+        "stage_start": 10500,
+        "stage_end": 12000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 140,
+        "relay_settled_in_stage": 140,
+        "contacts": 1500,
+        "gpu_s": 299.54978,
+        "bytes": 384000,
+        "actual_contacts": 140,
+        "stage_actual_contacts": 140,
+        "stage_actual_gpu_s": 299.54978,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 9,
+        "name": "考9",
+        "family": "P:P07",
+        "stage_start": 12000,
+        "stage_end": 13500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 151,
+        "relay_settled_in_stage": 151,
+        "contacts": 1500,
+        "gpu_s": 305.815182,
+        "bytes": 384000,
+        "actual_contacts": 151,
+        "stage_actual_contacts": 151,
+        "stage_actual_gpu_s": 305.815182,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 10,
+        "name": "考10",
+        "family": "P:P10",
+        "stage_start": 13500,
+        "stage_end": 15000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 159,
+        "relay_settled_in_stage": 159,
+        "contacts": 1500,
+        "gpu_s": 307.979469,
+        "bytes": 384000,
+        "actual_contacts": 159,
+        "stage_actual_contacts": 159,
+        "stage_actual_gpu_s": 307.979469,
+        "stage_actual_bytes": 384000
+      }
+    ],
+    "1_value_cut": [
+      {
+        "index": 1,
+        "name": "考1",
+        "family": "P:P03",
+        "stage_start": 0,
+        "stage_end": 1500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 151,
+        "relay_settled_in_stage": 151,
+        "contacts": 1500,
+        "gpu_s": 251.96113,
+        "bytes": 384000,
+        "actual_contacts": 151,
+        "stage_actual_contacts": 151,
+        "stage_actual_gpu_s": 251.96113,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 2,
+        "name": "考2",
+        "family": "P:P05",
+        "stage_start": 1500,
+        "stage_end": 3000,
+        "learned": true,
+        "learned_tick": 1573,
+        "censored": false,
+        "relay_tasks": 141,
+        "relay_settled_in_stage": 141,
+        "contacts": 2,
+        "gpu_s": 12.360814,
+        "bytes": 18944,
+        "actual_contacts": 2,
+        "stage_actual_contacts": 2,
+        "stage_actual_gpu_s": 185.510377,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 3,
+        "name": "考3",
+        "family": "P:P09",
+        "stage_start": 3000,
+        "stage_end": 4500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 142,
+        "relay_settled_in_stage": 142,
+        "contacts": 1500,
+        "gpu_s": 116.801949,
+        "bytes": 384000,
+        "actual_contacts": 142,
+        "stage_actual_contacts": 142,
+        "stage_actual_gpu_s": 116.801949,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 4,
+        "name": "考4",
+        "family": "P:P06",
+        "stage_start": 4500,
+        "stage_end": 6000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 150,
+        "relay_settled_in_stage": 149,
+        "contacts": 1500,
+        "gpu_s": 194.996081,
+        "bytes": 384000,
+        "actual_contacts": 150,
+        "stage_actual_contacts": 150,
+        "stage_actual_gpu_s": 194.996081,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 5,
+        "name": "考5",
+        "family": "P:P02",
+        "stage_start": 6000,
+        "stage_end": 7500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 150,
+        "relay_settled_in_stage": 150,
+        "contacts": 1500,
+        "gpu_s": 229.502996,
+        "bytes": 384000,
+        "actual_contacts": 150,
+        "stage_actual_contacts": 150,
+        "stage_actual_gpu_s": 229.502996,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 6,
+        "name": "考6",
+        "family": "P:P04",
+        "stage_start": 7500,
+        "stage_end": 9000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 159,
+        "relay_settled_in_stage": 159,
+        "contacts": 1500,
+        "gpu_s": 226.583129,
+        "bytes": 384000,
+        "actual_contacts": 159,
+        "stage_actual_contacts": 159,
+        "stage_actual_gpu_s": 226.583129,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 7,
+        "name": "考7",
+        "family": "P:P01",
+        "stage_start": 9000,
+        "stage_end": 10500,
+        "learned": true,
+        "learned_tick": 9061,
+        "censored": false,
+        "relay_tasks": 142,
+        "relay_settled_in_stage": 142,
+        "contacts": 2,
+        "gpu_s": 9.241909,
+        "bytes": 15872,
+        "actual_contacts": 2,
+        "stage_actual_contacts": 2,
+        "stage_actual_gpu_s": 228.499243,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 8,
+        "name": "考8",
+        "family": "P:P08",
+        "stage_start": 10500,
+        "stage_end": 12000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 140,
+        "relay_settled_in_stage": 140,
+        "contacts": 1500,
+        "gpu_s": 225.010811,
+        "bytes": 384000,
+        "actual_contacts": 140,
+        "stage_actual_contacts": 140,
+        "stage_actual_gpu_s": 225.010811,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 9,
+        "name": "考9",
+        "family": "P:P07",
+        "stage_start": 12000,
+        "stage_end": 13500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 151,
+        "relay_settled_in_stage": 151,
+        "contacts": 1500,
+        "gpu_s": 287.796278,
+        "bytes": 384000,
+        "actual_contacts": 151,
+        "stage_actual_contacts": 151,
+        "stage_actual_gpu_s": 287.796278,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 10,
+        "name": "考10",
+        "family": "P:P10",
+        "stage_start": 13500,
+        "stage_end": 15000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 159,
+        "relay_settled_in_stage": 159,
+        "contacts": 1500,
+        "gpu_s": 289.864639,
+        "bytes": 384000,
+        "actual_contacts": 159,
+        "stage_actual_contacts": 159,
+        "stage_actual_gpu_s": 289.864639,
+        "stage_actual_bytes": 384000
+      }
+    ],
+    "2_value_full": [
+      {
+        "index": 1,
+        "name": "考1",
+        "family": "P:P03",
+        "stage_start": 0,
+        "stage_end": 1500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 156,
+        "relay_settled_in_stage": 156,
+        "contacts": 1500,
+        "gpu_s": 248.50922,
+        "bytes": 384000,
+        "actual_contacts": 156,
+        "stage_actual_contacts": 156,
+        "stage_actual_gpu_s": 248.50922,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 2,
+        "name": "考2",
+        "family": "P:P02",
+        "stage_start": 1500,
+        "stage_end": 3000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 150,
+        "relay_settled_in_stage": 149,
+        "contacts": 1500,
+        "gpu_s": 198.489305,
+        "bytes": 384000,
+        "actual_contacts": 150,
+        "stage_actual_contacts": 150,
+        "stage_actual_gpu_s": 198.489305,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 3,
+        "name": "考3",
+        "family": "P:P05",
+        "stage_start": 3000,
+        "stage_end": 4500,
+        "learned": true,
+        "learned_tick": 3053,
+        "censored": false,
+        "relay_tasks": 157,
+        "relay_settled_in_stage": 157,
+        "contacts": 2,
+        "gpu_s": 6.188315,
+        "bytes": 13824,
+        "actual_contacts": 2,
+        "stage_actual_contacts": 2,
+        "stage_actual_gpu_s": 193.773852,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 4,
+        "name": "考4",
+        "family": "P:P07",
+        "stage_start": 4500,
+        "stage_end": 6000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 156,
+        "relay_settled_in_stage": 156,
+        "contacts": 1500,
+        "gpu_s": 182.207704,
+        "bytes": 384000,
+        "actual_contacts": 156,
+        "stage_actual_contacts": 156,
+        "stage_actual_gpu_s": 182.207704,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 5,
+        "name": "考5",
+        "family": "P:P08",
+        "stage_start": 6000,
+        "stage_end": 7500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 149,
+        "relay_settled_in_stage": 149,
+        "contacts": 1500,
+        "gpu_s": 179.897726,
+        "bytes": 384000,
+        "actual_contacts": 149,
+        "stage_actual_contacts": 149,
+        "stage_actual_gpu_s": 179.897726,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 6,
+        "name": "考6",
+        "family": "P:P09",
+        "stage_start": 7500,
+        "stage_end": 9000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 155,
+        "relay_settled_in_stage": 155,
+        "contacts": 1500,
+        "gpu_s": 140.313212,
+        "bytes": 384000,
+        "actual_contacts": 155,
+        "stage_actual_contacts": 155,
+        "stage_actual_gpu_s": 140.313212,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 7,
+        "name": "考7",
+        "family": "P:P06",
+        "stage_start": 9000,
+        "stage_end": 10500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 149,
+        "relay_settled_in_stage": 149,
+        "contacts": 1500,
+        "gpu_s": 159.568663,
+        "bytes": 384000,
+        "actual_contacts": 147,
+        "stage_actual_contacts": 147,
+        "stage_actual_gpu_s": 159.568663,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 8,
+        "name": "考8",
+        "family": "P:P10",
+        "stage_start": 10500,
+        "stage_end": 12000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 153,
+        "relay_settled_in_stage": 153,
+        "contacts": 1500,
+        "gpu_s": 167.409265,
+        "bytes": 384000,
+        "actual_contacts": 153,
+        "stage_actual_contacts": 153,
+        "stage_actual_gpu_s": 167.409265,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 9,
+        "name": "考9",
+        "family": "P:P01",
+        "stage_start": 12000,
+        "stage_end": 13500,
+        "learned": true,
+        "learned_tick": 12069,
+        "censored": false,
+        "relay_tasks": 145,
+        "relay_settled_in_stage": 145,
+        "contacts": 2,
+        "gpu_s": 7.425234,
+        "bytes": 17920,
+        "actual_contacts": 2,
+        "stage_actual_contacts": 2,
+        "stage_actual_gpu_s": 165.173975,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 10,
+        "name": "考10",
+        "family": "P:P04",
+        "stage_start": 13500,
+        "stage_end": 15000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 150,
+        "relay_settled_in_stage": 150,
+        "contacts": 1500,
+        "gpu_s": 180.801031,
+        "bytes": 384000,
+        "actual_contacts": 150,
+        "stage_actual_contacts": 150,
+        "stage_actual_gpu_s": 180.801031,
+        "stage_actual_bytes": 384000
+      }
+    ],
+    "2_value_cut": [
+      {
+        "index": 1,
+        "name": "考1",
+        "family": "P:P03",
+        "stage_start": 0,
+        "stage_end": 1500,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 156,
+        "relay_settled_in_stage": 156,
+        "contacts": 1500,
+        "gpu_s": 140.253075,
+        "bytes": 384000,
+        "actual_contacts": 156,
+        "stage_actual_contacts": 156,
+        "stage_actual_gpu_s": 140.253075,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 2,
+        "name": "考2",
+        "family": "P:P02",
+        "stage_start": 1500,
+        "stage_end": 3000,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 150,
+        "relay_settled_in_stage": 149,
+        "contacts": 1500,
+        "gpu_s": 166.829229,
+        "bytes": 384000,
+        "actual_contacts": 150,
+        "stage_actual_contacts": 150,
+        "stage_actual_gpu_s": 166.829229,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 3,
+        "name": "考3",
+        "family": "P:P05",
+        "stage_start": 3000,
+        "stage_end": 4500,
+        "learned": true,
+        "learned_tick": 3053,
+        "censored": false,
+        "relay_tasks": 157,
+        "relay_settled_in_stage": 157,
+        "contacts": 2,
+        "gpu_s": 6.047016,
+        "bytes": 13824,
+        "actual_contacts": 2,
+        "stage_actual_contacts": 2,
+        "stage_actual_gpu_s": 168.084166,
+        "stage_actual_bytes": 384000
+      },
+      {
+        "index": 4,
+        "name": "考4",
+        "family": "P:P07",
+        "stage_start": 4500,
+        "stage_end": 5343,
+        "learned": false,
+        "learned_tick": null,
+        "censored": true,
+        "relay_tasks": 90,
+        "relay_settled_in_stage": 89,
+        "contacts": 843,
+        "gpu_s": 96.199095,
+        "bytes": 215808,
+        "actual_contacts": 90,
+        "stage_actual_contacts": 90,
+        "stage_actual_gpu_s": 96.199095,
+        "stage_actual_bytes": 215808
+      }
+    ]
+  }
+}
