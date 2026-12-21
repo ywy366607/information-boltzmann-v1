@@ -1,7 +1,7 @@
 """S1 contact projection. Expires 2027-01-05. Only public observations and actual outgoing bytes enter here."""
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import closing
 from hashlib import sha256
 from importlib import import_module
@@ -32,11 +32,19 @@ class Inquiry:
 
     witnesses = 2
 
-    def __init__(self):
+    def __init__(self, formation="full", donors=()):
+        if formation not in ("cut", "full", "mismatch") or bool(donors) != (formation == "mismatch"):
+            raise ValueError("only mismatch requires independent donor examples")
+        self.formation = formation
+        self.audit = Counter()
+        self.donors = []
+        self.contract = key("arm.", [formation, donors])
         self.s = LanguageSession(":memory:", steps=32768)
         for form in parse(Path(__file__).with_name("s1.life").read_text(encoding="utf-8-sig")):
             if self.s.execute(compile_form(form))["status"] != "published":
                 raise RuntimeError("cannot initialize S1")
+        for examples in donors:
+            self._import_prior(examples)
         self.tick = -1
         self._preview = {}
         self.pending = {}
@@ -167,63 +175,149 @@ class Inquiry:
         return (effects[:len(table)] == tuple(y for y, _ in table.values())
                 and self._compatible(effects[len(table):], checks))
 
+    @staticmethod
+    def _indices(table):
+        sample = min(table, key=len)
+        size = len(sample)
+        bound = size // 2
+        # Every projected index comes from the input. No vocabulary or
+        # responder names participate in forming the candidate set.
+        offsets = range(-bound, bound + 1)
+        for a in offsets:
+            if any(x[a] != y[0] for x, (y, _) in table.items()):
+                continue
+            for b in offsets:
+                if any(x[(a+b) % len(x)] != y[1] for x, (y, _) in table.items()):
+                    continue
+                minimum = max(1, abs(b), -a, a+1)
+                yield a, b, minimum
+
+    def _import_prior(self, examples):
+        # Independent calibration examples are never receipts or answer supports.
+        table = {x: (y, None) for x, y in examples}
+        if len(table) < 2 or any(len(x) != len(y) or not 3 <= len(x) <= 64 for x, y in examples):
+            raise ValueError("invalid donor")
+        candidates = list(self._indices(table))
+        if len(candidates) != 1:
+            raise ValueError("ambiguous donor")
+        a, b, minimum = candidates[0]
+        name = key("donor.", examples)
+        term = f'(define "{name}" ((((head "project") {a}) {b}) {minimum}))'
+        result = self.s.execute(compile_form(parse(term)[0]))
+        if result["status"] != "published" or self._effects(name, tuple(table)) != tuple(y for _, y in examples):
+            raise ValueError("unverified donor")
+        self.donors.append(name)
+
     def _projections(self, rows, support, withheld):
         """Infer signed index progressions from the first two positions, then
         check every position in Life. Preserve all aliases until the query.
         """
-        remaining = 64
         for facts, port in support.items():
+            remaining = 64
             table = rows[port]
             if facts in withheld or len(table) < 2:
                 continue
             if any(not 3 <= len(x) <= 64 or len(x) != len(y) for x, (y, _) in table.items()):
                 continue
             basis = list(table.items())[:2]
-            sample = min(table, key=len)
-            size = len(sample)
-            bound = size // 2
-            # Every projected index comes from the input. No vocabulary or
-            # responder names participate in forming the candidate set.
-            offsets = range(-bound, bound + 1)
-            for a in offsets:
-                if any(x[a] != y[0] for x, (y, _) in table.items()):
+            for a, b, minimum in self._indices(table):
+                name = key("map.", [port, basis, a, b])
+                if name in withheld:
                     continue
-                for b in offsets:
-                    if any(x[(a+b) % len(x)] != y[1] for x, (y, _) in table.items()):
+                remaining -= 1
+                if remaining < 0:
+                    raise OverflowError("incomplete projection domain")
+                if not self.s.history(name):
+                    out = self.s.execute(call("fit", name, a, b, minimum, list(table)[:self.witnesses], facts))
+                    if out["status"] == "ok":
                         continue
-                    minimum = max(1, abs(b), -a, a+1)
-                    name = key("map.", [port, basis, a, b])
-                    if name in withheld:
-                        continue
-                    remaining -= 1
-                    if remaining < 0:
-                        raise OverflowError("incomplete projection domain")
-                    if not self.s.history(name):
-                        out = self.s.execute(call("fit", name, a, b, minimum, list(table)[:self.witnesses], facts))
-                        if out["status"] == "ok":
-                            continue
-                        if out["status"] != "published":
-                            raise OverflowError("incomplete support")
-                    if self._supports(name, port, table, withheld):
-                        yield name, {facts}
-
+                    if out["status"] != "published":
+                        raise OverflowError("incomplete support")
+                if self._supports(name, port, table, withheld):
+                    yield name, {facts}
     def _roots(self, rows, support, goal, withheld):
-        return dict(self._projections(rows, support, withheld))
+        roots = {}
+        for facts, port in support.items():
+            try:
+                local = dict(self._projections(rows, {facts: port}, withheld))
+            except OverflowError:
+                if facts == goal:
+                    raise
+                self.audit["incomplete_sources"] += 1
+                continue
+            roots.update(local)
+        return roots
 
     def _eligible(self, rows, support, goal, withheld=()):
         # Only reuse products whose complete premise set still holds. Never explain
         # the target by a descendant of its own observations.
         deps = self._roots(rows, support, goal, withheld)
-        proofs = {n for n in support if n != goal and n not in withheld}
+        proofs = set(support).difference(withheld)
         for name, origin in self.s.db.execute(
                 "SELECT name,origin FROM definitions WHERE name LIKE 'word.%' ORDER BY rowid"):
-            reads = {n for n, _ in json.loads(origin)["definitions"] if n.startswith(("facts.", "word.", "map."))}
-            if name not in withheld and reads and reads <= (deps.keys() | proofs):
-                owner = next((support[r] for r in reads if r in proofs), None)
-                if owner is not None and self._supports(name, owner, rows[owner], withheld):
+            record = json.loads(origin)
+            reads = {n for n, _ in record["definitions"]
+                     if n.startswith(("facts.", "word.", "map.", "donor."))}
+            if name not in withheld and reads and reads <= (deps.keys() | proofs | set(self.donors)) - set(withheld):
+                owner = record['receipts'][0]['port']
+                if owner in rows and self._supports(name, owner, rows[owner], withheld):
                     deps[name] = reads
-
         return deps
+
+    @staticmethod
+    def _transfer(deps, goal):
+        # Only previously certified products of OTHER sources can enter transfer.
+        # Never restrict the owner's existing readout or its receipt-driven refit.
+        blocked = {goal}
+        prior = []
+        for n, reads in deps.items():
+            if reads & blocked:
+                blocked.add(n)
+            else:
+                prior.append(n)
+        return prior
+
+    def _formation(self, deps, goal, withheld, widths):
+        prior = self._transfer(deps, goal)
+        self.audit["prior_slots"] += len(prior)
+        if self.formation == "cut":
+            return ()
+        if self.formation == "full" or not prior:
+            return prior
+
+        # Match without target answers. Reject accidental aliases on the public
+        # probe widths and all currently used widths. Never pad a missing slot.
+        probes = tuple("".join(chr(1024+i) for i in range(w))
+                       for w in sorted({3, 4, 5, 6} | {w for w in widths if 3 <= w <= 64}))
+        def measure(n):
+            before = self.s.work["steps"]
+            effect = self._effects(n, probes, withheld)
+            size, = self.s.db.execute("SELECT length(CAST(closure AS BLOB)) FROM definitions WHERE name=?", (n,)).fetchone()
+            return effect, self.s.work["steps"] - before, size
+
+        start = self.s.work["steps"]
+        ref = [measure(n) for n in prior]
+        seen = {e for e, _, _ in ref}
+        pool = {}
+        for n in self.donors:
+            if n not in withheld:
+                e, steps, size = measure(n)
+                if e not in seen:
+                    pool[n] = (e, steps, size)
+                    seen.add(e)
+        selected = []
+        for _, steps, size in ref:
+            if not pool:
+                break
+            n = min(pool, key=lambda x: (abs(pool[x][1]-steps), abs(pool[x][2]-size), x))
+            _, other_steps, other_size = pool.pop(n)
+            self.audit["match_step_gap"] += abs(other_steps-steps)
+            self.audit["match_byte_gap"] += abs(other_size-size)
+            selected.append(n)
+        self.audit["match_overhead_steps"] += self.s.work["steps"] - start
+        self.audit["matched"] += len(selected)
+        self.audit["shortfall"] += len(prior)-len(selected)
+        return selected
 
     def _settle(self, target, event, proposal):
         prediction, route = proposal
@@ -233,9 +327,11 @@ class Inquiry:
             valid = self._eligible(rows, support, goal)
         except OverflowError:
             return
-        if goal and set(route) <= valid.keys():
-            if len(route) == 1 and route[0].startswith("map.") and goal in valid[route[0]]:
-                return  # the owner already has this exact generator
+        # This is the exact proposed route, not a new choice after seeing y.
+        allowed = set(self.donors) if self.formation == "mismatch" else set()
+        if self.formation == "full":
+            allowed = set(self._transfer(valid, goal))
+        if goal and route and set(route) <= allowed:
             name = key("word.", [goal, route])
             if not self.s.history(name):
                 return self.s.execute(call("induce", name, route[::-1], list(rows[target])[:self.witnesses],
@@ -258,12 +354,24 @@ class Inquiry:
             return {"status": "unfinished"}
         checks = list(self._constraints(target))
         frontier = {inputs + tuple(c[0] for c in checks) + (query,): ()}
-        seen, choices = set(frontier), {}
+        values = next(iter(frontier))
+        choices = {}
+        try:
+            for n, reads in deps.items():
+                if goal in reads:
+                    answer, = self._effects(n, (query,), withheld)
+                    if answer is not None:
+                        choices.setdefault(answer, (n,))
+            prior = self._formation(deps, goal, withheld, map(len, values))
+        except OverflowError:
+            return {"status": "unfinished"}
+        self.audit["admitted"] += len(prior)
+        seen = set(frontier)
         count = shares = 0
         for _ in range(depth):
             following = {}
             for values, path in frontier.items():
-                for n in deps:
+                for n in prior:
                     if count >= limit:
                         return dict(status="unfinished", expansions=count)
                     count += 1
@@ -292,16 +400,21 @@ class Inquiry:
 class S1:
     """Host-compatible S0 companion. The base retains sole authority to act."""
 
-    def __init__(self, base, kwargs=None):
+    def __init__(self, base="experiments.20261221-seed-arms.s0:S0", kwargs=None, *,
+                 seed=None, formation="full", donors=()):
+        kwargs = dict(kwargs or {})
+        if seed is not None:
+            kwargs["seed"] = seed
         module, factory = base.split(":")
         self.base = getattr(import_module(module), factory)(**(kwargs or {}))
         self.uses_cuda = getattr(self.base, "uses_cuda", False)
-        self.inquiry = Inquiry()
+        self.inquiry = Inquiry(formation, donors)
         self.env = None
 
     def step(self, obs):
         q = self.inquiry
         start = q.s.work.copy()
+        q.audit.clear()
         q.observe(obs)
         self.base.env = self.env
         step = getattr(self.base, "step_with_inquiry", None)
@@ -309,11 +422,13 @@ class S1:
         action, info = result if isinstance(result, tuple) else (result, {})
         q.issue(action)
         work = {"s1_"+k: v-start[k] for k, v in q.s.work.items()}
+        work.update({"s1_"+k: v for k, v in q.audit.items()})
         return action, dict(info, costs={**info.get("costs", {}), **work})
 
     def save(self, path):
         folder = Path(path)
         folder.mkdir(exist_ok=True, parents=True)
+        (folder / "arm").write_text(self.inquiry.contract, encoding="ascii")
         self.base.save(str(folder / "base"))
         (folder / "tick").write_text(json.dumps([self.inquiry.tick, self.inquiry.pending, self.inquiry.tasks]), encoding="ascii")
         with closing(sqlite3.connect(folder / "language.sqlite")) as db:
@@ -321,6 +436,10 @@ class S1:
 
     def restore(self, path):
         folder = Path(path)
+        arm = folder / "arm"
+        contract = arm.read_text(encoding="ascii") if arm.exists() else key("arm.", ["full", []])
+        if contract != self.inquiry.contract:
+            raise ValueError("different S1 formation contract")
         self.base.restore(str(folder / "base"))
         self.inquiry._preview.clear()
         self.inquiry.tick, self.inquiry.pending, self.inquiry.tasks = json.loads((folder / "tick").read_text(encoding="ascii"))
@@ -334,4 +453,4 @@ class S1:
         digest = self.base.state_digest()
         if digest is None:
             return None
-        return key("s1.", [digest, self.inquiry.tick, self.inquiry.pending, self.inquiry.tasks, list(self.inquiry.s.db.iterdump())])
+        return key("s1.", [self.inquiry.contract, digest, self.inquiry.tick, self.inquiry.pending, self.inquiry.tasks, list(self.inquiry.s.db.iterdump())])

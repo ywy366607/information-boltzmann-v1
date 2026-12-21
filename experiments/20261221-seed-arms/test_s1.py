@@ -305,3 +305,122 @@ def test_rejected_unique_proposal_leaves_no_answer_after_restore(tmp_path):
     finally:
         q.s.db.close()
         ledger.close()
+
+@pytest.mark.parametrize("mode", ["cut", "full", "mismatch"])
+def test_formation_scope(tmp_path, mode):
+    """Identical public contacts. Only the transfer edge can form rotate(2)."""
+    from importlib import import_module
+    import json
+    from scripts.exam.ledger import Ledger
+    from scripts.exam.membrane import Membrane
+    from scripts.exam.world import Responder
+
+    seed = import_module("experiments.20261221-seed-arms.s1")
+    plan = json.loads(Path(__file__).with_name("s1_public_preflight.json").read_text())
+    # One independent donor, rotate(-1). With length 5 its square differs from rotate(2).
+    donors = plan["arms"][2]["kwargs"]["donors"][:1] if mode == "mismatch" else []
+    q = seed.Inquiry(mode, donors)
+    ledger = Ledger(tmp_path / "world")
+    membrane = Membrane(ledger)
+    peer = Responder(dict(name="source", relation=dict(type="rotate", k=1), delay=dict(n=1)), random.Random(0))
+
+    def contact(x):
+        t = q.tick + 1
+        q.observe(membrane.compose(t, [])[0])
+        peer.on_action(t, membrane.submit(t, q.issue(render(peer.name, x))))
+        result, = q.observe(membrane.compose(t + 1, peer.events(t + 1))[0])
+        membrane.submit(t + 1, b"")
+        return result["value"]
+
+    try:
+        assert not q.s.db.execute("SELECT 1 FROM receipts").fetchone()
+        contact("abc")
+        contact("hijkl")
+        learned = q.infer("source", "abcdef")
+        assert learned["answer"] == "bcdefa"
+        parent, = learned["path"]
+        peer.spec.update(name="target", relation=dict(type="rotate", k=2))
+        contact("def")
+        contact("pqrst")
+        q.audit.clear()
+        result = q.infer("target", "abcdef")
+        assert q.audit["prior_slots"] == 1
+        assert q.audit["admitted"] == int(mode != "cut")
+        if mode == "mismatch":
+            assert q.audit["matched"] == 1 and q.audit["shortfall"] == 0
+            assert min(q.audit["match_step_gap"], q.audit["match_byte_gap"]) >= 0
+        if mode == "full":
+            assert result["path"] == (parent, parent)
+        else:
+            assert result["status"] == "unknown"
+        contact("abcdef")
+        words = list(q.s.db.execute("SELECT name FROM definitions WHERE name LIKE 'word.%'"))
+        assert len(words) == int(mode == "full")
+        assert q.infer("source", "abcd")["answer"] == "bcda"
+        if words:
+            # A cut after formation must preserve even a composed answer.
+            q.formation = "cut"
+            assert q.infer("target", "uvwxyz")["path"] == (words[0][0],)
+        peer.spec.update(name="source", relation=dict(type="echo"))
+        contact("revoke")
+        assert q.infer("source", "abcd")["status"] != "candidate"
+        assert words == list(q.s.db.execute("SELECT name FROM definitions WHERE name LIKE 'word.%'"))
+    finally:
+        q.s.db.close()
+        ledger.close()
+
+
+def test_mismatch_rejects_alias_and_counts_shortfall():
+    from importlib import import_module
+    seed = import_module("experiments.20261221-seed-arms.s1")
+    examples = [["abcdefgh", "habcdefg"], ["ijklmnopq", "qijklmnop"]]
+    q = seed.Inquiry("mismatch", [examples])
+    try:
+        prior, = q.donors
+        assert not q._formation({prior: {"other"}}, "goal", (), [4])
+        assert q.audit["shortfall"] == 1 and not q.audit["matched"]
+    finally:
+        q.s.db.close()
+
+
+def test_formation_contract_restore(tmp_path):
+    from importlib import import_module
+    seed = import_module("experiments.20261221-seed-arms.s1")
+    full, cut = [seed.S1("scripts.exam.bodies:TaskBody", formation=m) for m in ("full", "cut")]
+    try:
+        full.save(tmp_path)
+        with pytest.raises(ValueError, match="formation contract"):
+            cut.restore(tmp_path)
+    finally:
+        full.inquiry.s.db.close()
+        cut.inquiry.s.db.close()
+
+
+def test_transfer_excludes_descendants_and_keeps_independent_sibling():
+    from importlib import import_module
+    seed = import_module("experiments.20261221-seed-arms.s1")
+    deps = {"a": {"goal"}, "b": {"a", "other"}, "c": {"b"}, "d": {"other"}}
+    assert seed.Inquiry._transfer(deps, "goal") == ["d"]
+
+
+def test_batch_seed_and_prior_contract(tmp_path):
+    import json
+    from importlib import import_module
+    from scripts.exam.batch import validate_plan, _build_run_config
+    plan = json.loads(Path(__file__).with_name("s1_public_preflight.json").read_text())
+    validate_plan(plan)
+    identities = set()
+    for arm in plan["arms"]:
+        config = _build_run_config(plan, arm, 23, tmp_path, Path(plan["registry"]), tmp_path / "book")
+        name, factory = config["body"]["factory"].split(":")
+        body = getattr(import_module(name), factory)(**config["body"]["kwargs"])
+        try:
+            identities.add(body.inquiry.contract)
+            assert body.inquiry.formation == arm["name"][3:]
+            assert config["body"]["kwargs"]["seed"] == 23
+            assert body.inquiry.s.db.execute("SELECT count(*) FROM receipts").fetchone()[0] == 0
+            if body.inquiry.formation == "mismatch":
+                assert len(body.inquiry.donors) == 10
+        finally:
+            body.inquiry.s.db.close()
+    assert len(identities) == 3

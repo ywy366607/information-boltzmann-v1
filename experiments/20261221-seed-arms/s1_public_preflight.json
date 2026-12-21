@@ -1,0 +1,164 @@
+{
+  "registry": "scripts/exam/public_families.json",
+  "prefix": "P",
+  "families": 10,
+  "stage_ticks": 56,
+  "seeds": [
+    20261221
+  ],
+  "arms": [
+    {
+      "name": "s1_cut",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "cut",
+        "kwargs": {
+          "device": "cpu",
+          "d": 32,
+          "layers": 1,
+          "heads": 2,
+          "ctx": 320,
+          "replay": 1
+        }
+      }
+    },
+    {
+      "name": "s1_full",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "full",
+        "kwargs": {
+          "device": "cpu",
+          "d": 32,
+          "layers": 1,
+          "heads": 2,
+          "ctx": 320,
+          "replay": 1
+        }
+      }
+    },
+    {
+      "name": "s1_mismatch",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "mismatch",
+        "kwargs": {
+          "device": "cpu",
+          "d": 32,
+          "layers": 1,
+          "heads": 2,
+          "ctx": 320,
+          "replay": 1
+        },
+        "donors": [
+          [
+            [
+              "abcdefgh",
+              "habcdefg"
+            ],
+            [
+              "ijklmnopq",
+              "qijklmnop"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "gfedcbah"
+            ],
+            [
+              "ijklmnopq",
+              "ponmlkjiq"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "ghabcdef"
+            ],
+            [
+              "ijklmnopq",
+              "pqijklmno"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "fedcbahg"
+            ],
+            [
+              "ijklmnopq",
+              "onmlkjiqp"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "cdefghab"
+            ],
+            [
+              "ijklmnopq",
+              "klmnopqij"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "bahgfedc"
+            ],
+            [
+              "ijklmnopq",
+              "jiqponmlk"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "fghabcde"
+            ],
+            [
+              "ijklmnopq",
+              "opqijklmn"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "edcbahgf"
+            ],
+            [
+              "ijklmnopq",
+              "nmlkjiqpo"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "defghabc"
+            ],
+            [
+              "ijklmnopq",
+              "lmnopqijk"
+            ]
+          ],
+          [
+            [
+              "abcdefgh",
+              "cbahgfed"
+            ],
+            [
+              "ijklmnopq",
+              "kjiqponml"
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "out_root": "runs/exam_20261221/s1_public_preflight_small",
+  "gpu_budget_s": 1800,
+  "deterministic": true,
+  "deny": [
+    "D:/information-boltzmann-v1/data/exam_corpus_20261220"
+  ]
+}
