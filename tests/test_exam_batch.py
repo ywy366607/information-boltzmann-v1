@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import random
 import subprocess
 import sys
 import time
@@ -10,14 +11,31 @@ from pathlib import Path
 import pytest
 
 from scripts.exam import autocat, batch
+from scripts.exam.bodies import OracleRelayBody
+from scripts.exam.world import derive_seed
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_REGISTRY = REPO_ROOT / "scripts" / "exam" / "public_families.json"
 
 
-def _public_relations(count: int = 3) -> dict[str, dict]:
+class _SeededOracleBody(OracleRelayBody):
+    """Test helper that maps ``考k`` to the per-seed shuffled family relation
+    without reading the denied registry file from inside the body process."""
+
+    def __init__(self, registry_ids: list[str], relations_by_id: dict[str, dict],
+                 seed: int = 0, families: int = 3, asks: list | None = None, **kwargs):
+        order = list(registry_ids)
+        random.Random(derive_seed(int(seed), "family_order")).shuffle(order)
+        relations = {f"考{i + 1}": relations_by_id[fid] for i, fid in enumerate(order[:families])}
+        super().__init__(relations=relations, asks=asks, **kwargs)
+
+
+def _public_registry_info() -> tuple[list[str], dict[str, dict]]:
     doc = json.loads(PUBLIC_REGISTRY.read_text(encoding="utf-8"))
-    return {f"考{i + 1}": fam["relation"] for i, fam in enumerate(doc["families"][:count])}
+    ids = [f["id"] for f in doc["families"]]
+    order = doc.get("order", ids)
+    rel_by_id = {f["id"]: f["relation"] for f in doc["families"]}
+    return list(order), rel_by_id
 
 
 def _make_book(tmp_path: Path) -> str:
@@ -37,8 +55,14 @@ def _base_plan(tmp_path: Path, out_root: Path, *, gpu_budget_s: float = 3600.0,
         "arms": [
             {
                 "name": "grow",
-                "factory": "scripts.exam.bodies:OracleRelayBody",
-                "kwargs": {"relations": _public_relations(3), "asks": [4, 2, 0], "answer_after": 1},
+                "factory": "tests.test_exam_batch:_SeededOracleBody",
+                "kwargs": {
+                    "registry_ids": _public_registry_info()[0],
+                    "relations_by_id": _public_registry_info()[1],
+                    "families": 3,
+                    "asks": [4, 2, 0],
+                    "answer_after": 1,
+                },
             },
             {
                 "name": "never",
@@ -89,8 +113,10 @@ def test_batch_full_run_and_resume(tmp_path: Path):
     # Check stage_costs recorded for every run.
     for r in loaded["runs"]:
         sc = r["stage_costs"]
+        expected = [f"P:{fid}" for fid in autocat.family_order(str(PUBLIC_REGISTRY), r["seed"], families=3)]
         assert len(sc["stages"]) == 3
-        assert [st["family"] for st in sc["stages"]] == ["P:P01", "P:P02", "P:P03"]
+        assert [st["family"] for st in sc["stages"]] == expected
+        assert sc["family_order"] == expected
         assert set(sc["slopes"].keys()) == set(autocat.COLUMNS)
 
     # Simulate interruption by deleting one report.json; only that run should re-execute.

@@ -80,6 +80,7 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
     max_seen_lag = 0
     by_family: dict[str, Counter] = defaultdict(Counter)
     settled: dict[str, tuple[int, str]] = {}   # task id -> (tick, verdict) of the delivered settlement
+    family_order: list[str] = []
 
     for r in recs:
         d = r.det
@@ -167,6 +168,8 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
             bad(d.get("check", "violation"), r.tick, **{k: v for k, v in d.items() if k != "check"})
         elif r.kind == "readback":
             readback_bytes += int(d["bytes"])
+        elif r.kind == "stage":
+            family_order.append(str(d["family"]))
 
     last_tick = max((r.tick for r in recs), default=0)
     for eid, due in pending_due.items():
@@ -213,6 +216,7 @@ def check(ledger: Ledger, cfg: dict | None = None) -> dict:
         "cost": {k: round(v, 6) for k, v in cost.items()},
         "internal_cost": {k: round(v, 6) for k, v in internal.items()},
         "nll": _nll_quarters(nll),
+        "family_order": family_order,
         "violations": len(violations),
     }
     return {"summary": summary, "violations": violations}
