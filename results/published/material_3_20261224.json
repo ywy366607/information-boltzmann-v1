@@ -1,0 +1,2520 @@
+{
+  "kind": 3,
+  "registry": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee",
+  "kernels": 75,
+  "covered": [
+    "P01",
+    "P02",
+    "P03",
+    "P05",
+    "P06",
+    "P07",
+    "P08",
+    "P09"
+  ],
+  "totals": {
+    "coverage": 8,
+    "eligible": 64,
+    "cold_success": 64,
+    "median": 14.0,
+    "orders_using": 8,
+    "paired_saved": 323,
+    "cold": {
+      "spent": 3030,
+      "wrong": 0,
+      "qualified": 64,
+      "prior_reads": 0,
+      "uses_on_hit": 0,
+      "tail_hits": 2048
+    },
+    "warm": {
+      "spent": 2650,
+      "wrong": 0,
+      "qualified": 64,
+      "prior_reads": 466,
+      "uses_on_hit": 380,
+      "tail_hits": 2048
+    }
+  },
+  "orders": [
+    {
+      "seed": 1,
+      "rows": [
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 10,
+            "contacts": 6,
+            "spent": 6,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 9,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 12,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 13,
+            "prior_reads": 13,
+            "uses_on_hit": 11,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.16666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.16666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.14285714285714285,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.14285714285714285,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 23,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 6,
+            "contacts": 2,
+            "spent": 2,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 23,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 23,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 26,
+            "contacts": 18,
+            "spent": 18,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 6,
+            "contacts": 2,
+            "spent": 2,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 17,
+            "prior_reads": 17,
+            "uses_on_hit": 16,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.18181818181818182,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.18181818181818182,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2120,
+          "predict": 1445,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2120,
+          "predict": 1445,
+          "index": 16,
+          "resident_stage_sum": 69,
+          "extension_tests": 1053
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "rows": [
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 12,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 12,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 13,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 12,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 14,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.16666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 14,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.16666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 12,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.14285714285714285,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 6,
+            "contacts": 2,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.14285714285714285,
+            "available": 15,
+            "prior_reads": 15,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 11,
+            "spent": 13,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.125,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 10,
+            "contacts": 6,
+            "spent": 6,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.125,
+            "available": 12,
+            "prior_reads": 12,
+            "uses_on_hit": 7,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.1111111111111111,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.1111111111111111,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 16,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 15,
+            "prior_reads": 15,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.18181818181818182,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.18181818181818182,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2524,
+          "predict": 1849,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2524,
+          "predict": 1849,
+          "index": 16,
+          "resident_stage_sum": 73,
+          "extension_tests": 2480
+        }
+      ]
+    },
+    {
+      "seed": 3,
+      "rows": [
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 12,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 12,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 26,
+            "contacts": 16,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 6,
+            "contacts": 2,
+            "spent": 2,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 16,
+            "prior_reads": 16,
+            "uses_on_hit": 15,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.25,
+            "available": 1,
+            "prior_reads": 1,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 26,
+            "contacts": 16,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 16,
+            "prior_reads": 16,
+            "uses_on_hit": 14,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 11,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 13,
+            "prior_reads": 13,
+            "uses_on_hit": 11,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 24,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2857142857142857,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 24,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2857142857142857,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 15,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 15,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 9,
+            "contacts": 5,
+            "spent": 5,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 10,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.18181818181818182,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.18181818181818182,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2395,
+          "predict": 1699,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2395,
+          "predict": 1699,
+          "index": 16,
+          "resident_stage_sum": 61,
+          "extension_tests": 1361
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "rows": [
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 14,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.6666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 14,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.6666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 15,
+            "contacts": 11,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 16,
+            "prior_reads": 16,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 13,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 13,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2857142857142857,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2857142857142857,
+            "available": 2,
+            "prior_reads": 2,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 13,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.375,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.375,
+            "available": 15,
+            "prior_reads": 15,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 10,
+            "contacts": 6,
+            "spent": 13,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 12,
+            "prior_reads": 12,
+            "uses_on_hit": 9,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 23,
+            "contacts": 16,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 15,
+            "prior_reads": 15,
+            "uses_on_hit": 12,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2260,
+          "predict": 1512,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2260,
+          "predict": 1512,
+          "resident_stage_sum": 53,
+          "index": 16,
+          "extension_tests": 941
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "rows": [
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 13,
+            "spent": 13,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 13,
+            "spent": 13,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 13,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 12,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2857142857142857,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 11,
+            "contacts": 6,
+            "spent": 6,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2857142857142857,
+            "available": 13,
+            "prior_reads": 13,
+            "uses_on_hit": 8,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 16,
+            "prior_reads": 16,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 6,
+            "contacts": 2,
+            "spent": 2,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2222222222222222,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 12,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 17,
+            "contacts": 12,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2329,
+          "predict": 1654,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2329,
+          "predict": 1654,
+          "index": 16,
+          "resident_stage_sum": 58,
+          "extension_tests": 1836
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "rows": [
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 13,
+            "spent": 13,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 13,
+            "spent": 13,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 27,
+            "contacts": 18,
+            "spent": 18,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 27,
+            "contacts": 18,
+            "spent": 18,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 23,
+            "contacts": 16,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 23,
+            "contacts": 16,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2,
+            "available": 15,
+            "prior_reads": 15,
+            "uses_on_hit": 13,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 13,
+            "contacts": 9,
+            "spent": 12,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.16666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.16666666666666666,
+            "available": 11,
+            "prior_reads": 11,
+            "uses_on_hit": 9,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.14285714285714285,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.14285714285714285,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 11,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.125,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.125,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 16,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 16,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 27,
+            "contacts": 19,
+            "spent": 19,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 6,
+            "contacts": 2,
+            "spent": 2,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 18,
+            "prior_reads": 18,
+            "uses_on_hit": 17,
+            "tail_hits": 32
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2226,
+          "predict": 1551,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2226,
+          "predict": 1551,
+          "index": 16,
+          "resident_stage_sum": 68,
+          "extension_tests": 1717
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "rows": [
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.6666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.6666666666666666,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 9,
+            "contacts": 5,
+            "spent": 5,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 10,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 22,
+            "contacts": 15,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 22,
+            "contacts": 15,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.4,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 15,
+            "contacts": 11,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 15,
+            "contacts": 11,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 15,
+            "contacts": 11,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2857142857142857,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 7,
+            "contacts": 3,
+            "spent": 3,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2857142857142857,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 12,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 15,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 14,
+            "prior_reads": 14,
+            "uses_on_hit": 11,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2222222222222222,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 15,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 15,
+            "prior_reads": 15,
+            "uses_on_hit": 12,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 16,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 16,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2283,
+          "predict": 1608,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2283,
+          "predict": 1608,
+          "resident_stage_sum": 56,
+          "index": 16,
+          "extension_tests": 1410
+        }
+      ]
+    },
+    {
+      "seed": 8,
+      "rows": [
+        {
+          "f": "P05",
+          "cold": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 12,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.5,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P09",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 13,
+            "spent": 16,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 10,
+            "contacts": 6,
+            "spent": 6,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 15,
+            "prior_reads": 15,
+            "uses_on_hit": 10,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P08",
+          "cold": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 21,
+            "contacts": 14,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.25,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P04",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P06",
+          "cold": {
+            "qualified": true,
+            "at": 20,
+            "contacts": 15,
+            "spent": 17,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 9,
+            "contacts": 5,
+            "spent": 5,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 16,
+            "prior_reads": 16,
+            "uses_on_hit": 12,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P10",
+          "cold": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2857142857142857,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          },
+          "warm": {
+            "qualified": false,
+            "at": null,
+            "contacts": null,
+            "spent": 128,
+            "wrong": 0,
+            "outside": true,
+            "prior": 0.2857142857142857,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 0
+          }
+        },
+        {
+          "f": "P07",
+          "cold": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 11,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.375,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 16,
+            "contacts": 11,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.375,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P02",
+          "cold": {
+            "qualified": true,
+            "at": 25,
+            "contacts": 18,
+            "spent": 18,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 8,
+            "contacts": 4,
+            "spent": 4,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3333333333333333,
+            "available": 16,
+            "prior_reads": 16,
+            "uses_on_hit": 14,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P03",
+          "cold": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 19,
+            "contacts": 14,
+            "spent": 15,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.3,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          }
+        },
+        {
+          "f": "P01",
+          "cold": {
+            "qualified": true,
+            "at": 18,
+            "contacts": 13,
+            "spent": 14,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 0,
+            "prior_reads": 0,
+            "uses_on_hit": 0,
+            "tail_hits": 32
+          },
+          "warm": {
+            "qualified": true,
+            "at": 6,
+            "contacts": 2,
+            "spent": 2,
+            "wrong": 0,
+            "outside": false,
+            "prior": 0.2727272727272727,
+            "available": 13,
+            "prior_reads": 13,
+            "uses_on_hit": 12,
+            "tail_hits": 32
+          }
+        }
+      ],
+      "work": [
+        {
+          "check": 2044,
+          "predict": 1369,
+          "resident_stage_sum": 0
+        },
+        {
+          "check": 2044,
+          "predict": 1369,
+          "index": 16,
+          "resident_stage_sum": 64,
+          "extension_tests": 715
+        }
+      ]
+    }
+  ],
+  "cpu_s": 1.390625,
+  "peak_mib": 24.24609375,
+  "passed": true,
+  "source": {
+    "audit.py": "f3a7ac706f28264c0e8e96955464f38a4a36465df4fa914114b9327c48fa9ddc",
+    "material.py": "c9355d03859058fc596855eef96bf59492f7a1c05efee4f3ae9073a06883ce14"
+  }
+}
