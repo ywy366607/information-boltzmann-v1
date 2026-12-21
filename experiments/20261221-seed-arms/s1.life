@@ -39,7 +39,7 @@
 
 ; A sequence is consumed once. Position and stride are inferred from receipts.
 (define "project"
-  (fn (start stride minimum)
+  (fn (start stride minimum order)
     (fn (k x)
       (let n (length x)
         (if (< n minimum) null
@@ -49,13 +49,13 @@
                 (let i (first acc)
                   (let j (+ i stride)
                     (pair (if (< j 0) (+ j n) (if (< j n) j (- j n)))
-                          (+ (second acc) (get x i)))))))
+                          (+ (second acc) (get x (if (< i 3) (get order i) i))))))))
               (pair (if (< start 0) (+ n start) start) "") x 64)))))))))
 
 ; No assertion by the proposer is sufficient. Bind to the actual receipt support.
 (define "fit"
   (fn (name start stride minimum inputs target)
-    (let g ((head "project") start stride minimum)
+    (let g ((head "project") start stride minimum (list 0 1 2))
       (if (= ((head "effects") g inputs) ((head "effects") (head target) inputs))
         (define name g) null))))
 

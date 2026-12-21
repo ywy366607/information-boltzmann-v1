@@ -43,8 +43,13 @@ class Inquiry:
         for form in parse(Path(__file__).with_name("s1.life").read_text(encoding="utf-8-sig")):
             if self.s.execute(compile_form(form))["status"] != "published":
                 raise RuntimeError("cannot initialize S1")
-        for examples in donors:
-            self._import_prior(examples)
+        if donors:
+            slots = donors["slots"]
+            if (not slots or donors["depth"] != 2 or donors["sha256"] != key("", [2, slots])
+                    or len({key("", row) for row in slots}) != len(slots)):
+                raise ValueError("invalid donor package")
+            for examples in slots:
+                self._import_prior(examples)
         self.tick = -1
         self._preview = {}
         self.pending = {}
@@ -197,12 +202,20 @@ class Inquiry:
         table = {x: (y, None) for x, y in examples}
         if len(table) < 2 or any(len(x) != len(y) or not 3 <= len(x) <= 64 for x, y in examples):
             raise ValueError("invalid donor")
-        candidates = list(self._indices(table))
+        # Recover a coordinate permutation from examples. Same Life gather as fit.
+        candidates = []
+        for order in ((0,1,2), (1,0,2), (2,1,0)):
+            labels = {"".join(x[j] for j in order)+x[3:]: row for x,row in table.items()}
+            for a, b, minimum in self._indices(labels):
+                if abs(b) == 1 and all(y == "".join(x[(a+i*b) % len(x)] for i in range(len(x)))
+                                       for x, (y, _) in labels.items()):
+                    candidates.append((a, b, max(minimum, 3), order))
         if len(candidates) != 1:
-            raise ValueError("ambiguous donor")
-        a, b, minimum = candidates[0]
+            raise ValueError("ambiguous or noninvertible donor")
+        a, b, minimum, order = candidates[0]
         name = key("donor.", examples)
-        term = f'(define "{name}" ((((head "project") {a}) {b}) {minimum}))'
+        indices = " ".join(map(str, order))
+        term = f'(define "{name}" ((head "project") {a} {b} {minimum} (list {indices})))'
         result = self.s.execute(compile_form(parse(term)[0]))
         if result["status"] != "published" or self._effects(name, tuple(table)) != tuple(y for _, y in examples):
             raise ValueError("unverified donor")
@@ -277,7 +290,11 @@ class Inquiry:
                 prior.append(n)
         return prior
 
-    def _formation(self, deps, goal, withheld, widths):
+    def _bytes(self, name):
+        return self.s.db.execute("SELECT length(CAST(closure AS BLOB)) FROM definitions WHERE name=?",
+                                 (name,)).fetchone()[0]
+
+    def _formation(self, deps, goal, withheld):
         prior = self._transfer(deps, goal)
         self.audit["prior_slots"] += len(prior)
         if self.formation == "cut":
@@ -285,36 +302,14 @@ class Inquiry:
         if self.formation == "full" or not prior:
             return prior
 
-        # Match without target answers. Reject accidental aliases on the public
-        # probe widths and all currently used widths. Never pad a missing slot.
-        probes = tuple("".join(chr(1024+i) for i in range(w))
-                       for w in sorted({3, 4, 5, 6} | {w for w in widths if 3 <= w <= 64}))
-        def measure(n):
-            before = self.s.work["steps"]
-            effect = self._effects(n, probes, withheld)
-            size, = self.s.db.execute("SELECT length(CAST(closure AS BLOB)) FROM definitions WHERE name=?", (n,)).fetchone()
-            return effect, self.s.work["steps"] - before, size
-
-        start = self.s.work["steps"]
-        ref = [measure(n) for n in prior]
-        seen = {e for e, _, _ in ref}
-        pool = {}
-        for n in self.donors:
-            if n not in withheld:
-                e, steps, size = measure(n)
-                if e not in seen:
-                    pool[n] = (e, steps, size)
-                    seen.add(e)
+        # Fixed offline assignment. No probe execution, ranking or rematching here.
         selected = []
-        for _, steps, size in ref:
-            if not pool:
-                break
-            n = min(pool, key=lambda x: (abs(pool[x][1]-steps), abs(pool[x][2]-size), x))
-            _, other_steps, other_size = pool.pop(n)
-            self.audit["match_step_gap"] += abs(other_steps-steps)
-            self.audit["match_byte_gap"] += abs(other_size-size)
-            selected.append(n)
-        self.audit["match_overhead_steps"] += self.s.work["steps"] - start
+        for n, donor in zip(prior, self.donors):
+            if donor in withheld or donor == n:
+                continue
+            selected.append(donor)
+            self.audit["match_word_gap"] += int(n.startswith("word."))
+            self.audit["match_byte_gap"] += abs(self._bytes(n) - self._bytes(donor))
         self.audit["matched"] += len(selected)
         self.audit["shortfall"] += len(prior)-len(selected)
         return selected
@@ -339,6 +334,8 @@ class Inquiry:
 
     def infer(self, port, query, *, depth=2, limit=64, withheld=()):
         """Local quotient on the entire support AND current use. Rebuild on each cut."""
+        if self.formation == "mismatch" and depth > 2:
+            raise ValueError("uncertified depth")
         target = key("p.", port)
         if self.s.db.execute("SELECT count(*) FROM receipts WHERE port=?", (target,)).fetchone()[0] < 2:
             return {"status": "unsupported"}
@@ -362,7 +359,7 @@ class Inquiry:
                     answer, = self._effects(n, (query,), withheld)
                     if answer is not None:
                         choices.setdefault(answer, (n,))
-            prior = self._formation(deps, goal, withheld, map(len, values))
+            prior = self._formation(deps, goal, withheld)
         except OverflowError:
             return {"status": "unfinished"}
         self.audit["admitted"] += len(prior)

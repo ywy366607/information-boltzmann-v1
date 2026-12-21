@@ -1,0 +1,178 @@
+{
+  "registry": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee",
+  "probes": [
+    "dbfe",
+    "1dbf",
+    "d1bf",
+    "dbfec",
+    "1dbfe",
+    "d1bfe",
+    "dbfeca",
+    "1dbfec",
+    "d1bfec"
+  ],
+  "rejected": [
+    "R09",
+    "R10",
+    "R13",
+    "R15",
+    "R16",
+    "R17",
+    "R18",
+    "R19",
+    "R20",
+    "R22",
+    "R23"
+  ],
+  "excluded_count": 11,
+  "candidates": 24,
+  "package": "c5940ec100aae1230839cc7f0fe1df94b6a3c275ce0e9dde1a88633d0b8bc5b8",
+  "reference_steps": 680,
+  "reference_bytes": 4384,
+  "slot_gaps": [
+    {
+      "id": "R24",
+      "steps": 0,
+      "closure_bytes": 0
+    },
+    {
+      "id": "R03",
+      "steps": 6,
+      "closure_bytes": 1
+    },
+    {
+      "id": "R04",
+      "steps": 6,
+      "closure_bytes": 1
+    },
+    {
+      "id": "R07",
+      "steps": 6,
+      "closure_bytes": 1
+    },
+    {
+      "id": "R08",
+      "steps": 6,
+      "closure_bytes": 1
+    },
+    {
+      "id": "R11",
+      "steps": 6,
+      "closure_bytes": 1
+    },
+    {
+      "id": "R12",
+      "steps": 6,
+      "closure_bytes": 1
+    },
+    {
+      "id": "R01",
+      "steps": 6,
+      "closure_bytes": 2
+    },
+    {
+      "id": "R02",
+      "steps": 6,
+      "closure_bytes": 2
+    },
+    {
+      "id": "R05",
+      "steps": 6,
+      "closure_bytes": 2
+    }
+  ],
+  "widths": {
+    "4": {
+      "distinct": 9,
+      "singles": [
+        "R04",
+        "R12",
+        "R02"
+      ],
+      "pairs": [
+        [
+          "R24",
+          "R12"
+        ],
+        [
+          "R24",
+          "R02"
+        ],
+        [
+          "R04",
+          "R24"
+        ],
+        [
+          "R04",
+          "R08"
+        ],
+        [
+          "R07",
+          "R07"
+        ],
+        [
+          "R07",
+          "R05"
+        ],
+        [
+          "R08",
+          "R12"
+        ],
+        [
+          "R08",
+          "R02"
+        ],
+        [
+          "R01",
+          "R07"
+        ],
+        [
+          "R02",
+          "R24"
+        ],
+        [
+          "R02",
+          "R08"
+        ]
+      ]
+    },
+    "5": {
+      "distinct": 9,
+      "singles": [],
+      "pairs": [
+        [
+          "R03",
+          "R07"
+        ],
+        [
+          "R08",
+          "R05"
+        ],
+        [
+          "R12",
+          "R03"
+        ],
+        [
+          "R02",
+          "R08"
+        ],
+        [
+          "R05",
+          "R05"
+        ]
+      ]
+    },
+    "6": {
+      "distinct": 10,
+      "singles": [],
+      "pairs": [
+        [
+          "R08",
+          "R04"
+        ]
+      ]
+    }
+  },
+  "host_life_steps": 19646,
+  "host_cpu_ns": 500000000
+}

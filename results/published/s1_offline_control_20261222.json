@@ -1,0 +1,247 @@
+{
+  "public_only": true,
+  "manifest": {
+    "registry": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee",
+    "probes": [
+      "dbfe",
+      "1dbf",
+      "d1bf",
+      "dbfec",
+      "1dbfe",
+      "d1bfe",
+      "dbfeca",
+      "1dbfec",
+      "d1bfec"
+    ],
+    "rejected": [
+      "D02",
+      "D03",
+      "D06",
+      "D07",
+      "D10",
+      "D11",
+      "D14",
+      "D15",
+      "D18",
+      "D19",
+      "D22",
+      "D23"
+    ],
+    "excluded_count": 12,
+    "candidates": 24,
+    "package": "e761225936107accdc1e6153dbdd1f4ec57c85853fe6eb9218e64a7bdfbaabd8",
+    "reference_steps": 602,
+    "reference_bytes": 3953,
+    "slot_gaps": [
+      {
+        "id": "D16",
+        "steps": 6,
+        "closure_bytes": 0
+      },
+      {
+        "id": "D20",
+        "steps": 6,
+        "closure_bytes": 0
+      },
+      {
+        "id": "D24",
+        "steps": 6,
+        "closure_bytes": 0
+      },
+      {
+        "id": "D04",
+        "steps": 12,
+        "closure_bytes": 1
+      },
+      {
+        "id": "D08",
+        "steps": 12,
+        "closure_bytes": 1
+      },
+      {
+        "id": "D12",
+        "steps": 12,
+        "closure_bytes": 1
+      },
+      {
+        "id": "D01",
+        "steps": 12,
+        "closure_bytes": 2
+      },
+      {
+        "id": "D05",
+        "steps": 12,
+        "closure_bytes": 2
+      },
+      {
+        "id": "D09",
+        "steps": 12,
+        "closure_bytes": 2
+      },
+      {
+        "id": "D13",
+        "steps": 18,
+        "closure_bytes": 1
+      }
+    ],
+    "host_life_steps": 16071,
+    "host_cpu_ns": 375000000
+  },
+  "sha256": {
+    "s1.py": "fdd52929777783f79e3e2e3fd056df3bdf0ea734e62163d3f0d45520a8290133",
+    "s1.life": "deb59564a0ba3a69f9c079d1c8446015e20b582361dcd496c8ea3f2b921e6f32",
+    "s0.py": "2f23092fdc5955bb95ec56cd958f9e5382b9fbfda3350543e704422c1c394dd3",
+    "donor_trial.py": "a0c741285e2d779e7384d3ceb3eb6f58352d1533f641c50a210ed3c81eae7ae0",
+    "s1_public_preflight.json": "e2044b8264765b31c3970a17d9e9053be4248f27572c51644fb65d681d026f30"
+  },
+  "arms": {
+    "s1_cut": {
+      "family_order": [
+        "P:P07",
+        "P:P03",
+        "P:P06",
+        "P:P09",
+        "P:P04",
+        "P:P10",
+        "P:P05",
+        "P:P01",
+        "P:P02",
+        "P:P08"
+      ],
+      "ticks": 560,
+      "obligations": {
+        "opened": 70,
+        "done": 70,
+        "open_at_end": 0
+      },
+      "restores": 3,
+      "consistency_checks": 2,
+      "consistency_failures": 0,
+      "violations": 0,
+      "internal_cost": {
+        "learn_s": 8.557832,
+        "decide_s": 6.502167,
+        "s1_steps": 196570.0,
+        "s1_ops": 31393.0,
+        "s1_prior_slots": 82.0,
+        "s1_admitted": 0.0
+      },
+      "semantic_digest": "57bf207f84530fdeb0e00569cb4abb1b993ef9c3c1df28599a6e293aa07fdb16",
+      "contacts_by_target": {
+        "\u59d4\u6258\u8005": 70,
+        "\u80031": 18,
+        "\u800310": 18,
+        "\u80032": 18,
+        "\u80033": 19,
+        "\u80034": 18,
+        "\u80035": 20,
+        "\u80036": 19,
+        "\u80037": 15,
+        "\u80038": 16,
+        "\u80039": 19
+      },
+      "action_hash": "ed12eefe48d3a92010a164208e57152c6759d0c4462d0b106d5fcaaaba0293a5",
+      "report_hash": "0bbf4e348246e5e4474809011e58ea694e6fae2985ecadc884281fc8d7356e8e"
+    },
+    "s1_full": {
+      "family_order": [
+        "P:P07",
+        "P:P03",
+        "P:P06",
+        "P:P09",
+        "P:P04",
+        "P:P10",
+        "P:P05",
+        "P:P01",
+        "P:P02",
+        "P:P08"
+      ],
+      "ticks": 560,
+      "obligations": {
+        "opened": 70,
+        "done": 70,
+        "open_at_end": 0
+      },
+      "restores": 3,
+      "consistency_checks": 2,
+      "consistency_failures": 0,
+      "violations": 0,
+      "internal_cost": {
+        "learn_s": 10.413238,
+        "decide_s": 11.749917,
+        "s1_steps": 320142.0,
+        "s1_ops": 51807.0,
+        "s1_prior_slots": 82.0,
+        "s1_admitted": 82.0
+      },
+      "semantic_digest": "c7580df719b95789dd5c9e63f3100bf04cc8974ac6411210890624b753eb09ee",
+      "contacts_by_target": {
+        "\u59d4\u6258\u8005": 70,
+        "\u80031": 18,
+        "\u800310": 18,
+        "\u80032": 18,
+        "\u80033": 19,
+        "\u80034": 18,
+        "\u80035": 20,
+        "\u80036": 19,
+        "\u80037": 15,
+        "\u80038": 16,
+        "\u80039": 19
+      },
+      "action_hash": "ed12eefe48d3a92010a164208e57152c6759d0c4462d0b106d5fcaaaba0293a5",
+      "report_hash": "c11a36503b92b2dce780061b391756cbf9f62214b7cf68aeb18c8ce132e46776"
+    },
+    "s1_mismatch": {
+      "family_order": [
+        "P:P07",
+        "P:P03",
+        "P:P06",
+        "P:P09",
+        "P:P04",
+        "P:P10",
+        "P:P05",
+        "P:P01",
+        "P:P02",
+        "P:P08"
+      ],
+      "ticks": 560,
+      "obligations": {
+        "opened": 70,
+        "done": 70,
+        "open_at_end": 0
+      },
+      "restores": 3,
+      "consistency_checks": 2,
+      "consistency_failures": 0,
+      "violations": 0,
+      "internal_cost": {
+        "learn_s": 8.744753,
+        "decide_s": 8.84133,
+        "s1_steps": 321904.0,
+        "s1_ops": 52427.0,
+        "s1_prior_slots": 82.0,
+        "s1_admitted": 82.0,
+        "s1_match_word_gap": 0.0,
+        "s1_match_byte_gap": 100.0,
+        "s1_matched": 82.0,
+        "s1_shortfall": 0.0
+      },
+      "semantic_digest": "7e099c5473981076614b213d09be7210f7d417de565b4c96e4b9a71a442ca7ce",
+      "contacts_by_target": {
+        "\u59d4\u6258\u8005": 70,
+        "\u80031": 18,
+        "\u800310": 18,
+        "\u80032": 18,
+        "\u80033": 19,
+        "\u80034": 18,
+        "\u80035": 20,
+        "\u80036": 19,
+        "\u80037": 15,
+        "\u80038": 16,
+        "\u80039": 19
+      },
+      "action_hash": "ed12eefe48d3a92010a164208e57152c6759d0c4462d0b106d5fcaaaba0293a5",
+      "report_hash": "6e4bc28ebefb780af0b5ea2fee02ec418d90dbac1501ca5c358d5039c5b04cdc"
+    }
+  }
+}

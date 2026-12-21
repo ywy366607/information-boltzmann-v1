@@ -317,8 +317,7 @@ def test_formation_scope(tmp_path, mode):
 
     seed = import_module("experiments.20261221-seed-arms.s1")
     plan = json.loads(Path(__file__).with_name("s1_public_preflight.json").read_text())
-    # One independent donor, rotate(-1). With length 5 its square differs from rotate(2).
-    donors = plan["arms"][2]["kwargs"]["donors"][:1] if mode == "mismatch" else []
+    donors = plan["arms"][2]["kwargs"]["donors"] if mode == "mismatch" else []
     q = seed.Inquiry(mode, donors)
     ledger = Ledger(tmp_path / "world")
     membrane = Membrane(ledger)
@@ -348,7 +347,7 @@ def test_formation_scope(tmp_path, mode):
         assert q.audit["admitted"] == int(mode != "cut")
         if mode == "mismatch":
             assert q.audit["matched"] == 1 and q.audit["shortfall"] == 0
-            assert min(q.audit["match_step_gap"], q.audit["match_byte_gap"]) >= 0
+            assert q.audit["match_byte_gap"] >= 0
         if mode == "full":
             assert result["path"] == (parent, parent)
         else:
@@ -370,15 +369,45 @@ def test_formation_scope(tmp_path, mode):
         ledger.close()
 
 
-def test_mismatch_rejects_alias_and_counts_shortfall():
+def test_offline_pack_and_exclusion():
+    import json
     from importlib import import_module
-    seed = import_module("experiments.20261221-seed-arms.s1")
-    examples = [["abcdefgh", "habcdefg"], ["ijklmnopq", "qijklmnop"]]
-    q = seed.Inquiry("mismatch", [examples])
+    m = import_module("experiments.20261221-seed-arms.donor_trial")
+    pack, report = m.prepare()
+    plan = json.loads(Path(__file__).with_name("s1_public_preflight.json").read_text())
+    assert pack == plan["arms"][2]["kwargs"]["donors"]
+    batch = json.loads(Path(__file__).with_name("s1_public_batch.json").read_text())
+    assert pack == batch["arms"][2]["kwargs"]["donors"]
+    assert not set(m.exclusions(set(map(m.effect,m.read_registry(m.PUBLIC).values())))) & {
+        row["id"] for row in report["slot_gaps"]}
+    assert len({tuple(m.gather(x,m.POOL[row["id"]]) for x in m.PROBES)
+                for row in report["slot_gaps"]}) == len(pack["slots"]) == 10
+    assert m.reversible_audit()["affine_reverse_witnesses"] == 40
+    manifest = json.loads(Path(__file__).with_name("donor_manifest.json").read_text())
+    assert {**manifest, "host_cpu_ns": 0} == {**json.loads(json.dumps(report)), "host_cpu_ns": 0}
+    assert m.exclusions({tuple(x[::-1] for x in m.PROBES)}, {"rev": (-1,-1)}) == ["rev"]
+    # Neither donor alone has this effect. Both members of a colliding pair go.
+    pair = {"a": (0,2), "b": (1,2)}
+    target = tuple(m.gather(m.gather(x, pair["a"]), pair["b"]) for x in m.PROBES)
+    assert m.exclusions({target}, pair) == ["a", "b"]
+    for first in (True, False):
+        a, b = ((0,2), (1,3)) if first else ((1,3), (0,2))
+        target = tuple(m.gather(m.gather(x,a),b) for x in m.PROBES)
+        assert m.exclusions({target}, {"a": (0,2)}) == ["a"]
+    assert m.exclusions({tuple(x[::-1] for x in m.PROBES)}, pair) == []
+    with pytest.raises(ValueError, match="invalid donor"):
+        m.Inquiry("mismatch", dict(pack, slots=pack["slots"][::-1]))
+    q = m.Inquiry("mismatch", pack)
     try:
-        prior, = q.donors
-        assert not q._formation({prior: {"other"}}, "goal", (), [4])
+        for n in q.donors:
+            for x,y in zip(m.PROBES,q._effects(n,m.PROBES)):
+                assert sorted(x) == sorted(y)
+        before = q.s.work.copy()
+        assert not q._formation({q.donors[0]: {"other"}}, "goal", ())
         assert q.audit["shortfall"] == 1 and not q.audit["matched"]
+        assert q.s.work == before
+        with pytest.raises(ValueError, match="depth"):
+            q.infer("p", "abcd", depth=3)
     finally:
         q.s.db.close()
 

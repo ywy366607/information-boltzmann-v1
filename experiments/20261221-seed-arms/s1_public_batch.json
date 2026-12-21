@@ -1,0 +1,160 @@
+{
+  "registry": "scripts/exam/public_families.json",
+  "prefix": "P",
+  "families": 10,
+  "stage_ticks": 1500,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "arms": [
+    {
+      "name": "s1_cut",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "cut",
+        "kwargs": {
+          "device": "cuda"
+        }
+      }
+    },
+    {
+      "name": "s1_full",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "full",
+        "kwargs": {
+          "device": "cuda"
+        }
+      }
+    },
+    {
+      "name": "s1_mismatch",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "mismatch",
+        "kwargs": {
+          "device": "cuda"
+        },
+        "donors": {
+          "depth": 2,
+          "slots": [
+            [
+              [
+                "abcdefgh",
+                "adefghcb"
+              ],
+              [
+                "ijklmnopq",
+                "ilmnopqkj"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "fghbacde"
+              ],
+              [
+                "ijklmnopq",
+                "opqjiklmn"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "fghcbade"
+              ],
+              [
+                "ijklmnopq",
+                "opqkjilmn"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "ghbacdef"
+              ],
+              [
+                "ijklmnopq",
+                "pqjiklmno"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "ghcbadef"
+              ],
+              [
+                "ijklmnopq",
+                "pqkjilmno"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "hbacdefg"
+              ],
+              [
+                "ijklmnopq",
+                "qjiklmnop"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "hcbadefg"
+              ],
+              [
+                "ijklmnopq",
+                "qkjilmnop"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "fedcabhg"
+              ],
+              [
+                "ijklmnopq",
+                "onmlkijqp"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "fedabchg"
+              ],
+              [
+                "ijklmnopq",
+                "onmlijkqp"
+              ]
+            ],
+            [
+              [
+                "abcdefgh",
+                "gfedcabh"
+              ],
+              [
+                "ijklmnopq",
+                "ponmlkijq"
+              ]
+            ]
+          ],
+          "sha256": "c5940ec100aae1230839cc7f0fe1df94b6a3c275ce0e9dde1a88633d0b8bc5b8"
+        }
+      }
+    }
+  ],
+  "out_root": "E:/mengli-runs/s1_reversible_20261222",
+  "gpu_budget_s": 28800,
+  "deterministic": true,
+  "deny": [
+    "D:/information-boltzmann-v1/data/exam_corpus_20261220"
+  ]
+}

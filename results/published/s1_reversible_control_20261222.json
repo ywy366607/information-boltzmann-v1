@@ -1,0 +1,363 @@
+{
+  "public_only": true,
+  "manifest": {
+    "registry": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee",
+    "probes": [
+      "dbfe",
+      "1dbf",
+      "d1bf",
+      "dbfec",
+      "1dbfe",
+      "d1bfe",
+      "dbfeca",
+      "1dbfec",
+      "d1bfec"
+    ],
+    "rejected": [
+      "R09",
+      "R10",
+      "R13",
+      "R15",
+      "R16",
+      "R17",
+      "R18",
+      "R19",
+      "R20",
+      "R22",
+      "R23"
+    ],
+    "excluded_count": 11,
+    "candidates": 24,
+    "package": "c5940ec100aae1230839cc7f0fe1df94b6a3c275ce0e9dde1a88633d0b8bc5b8",
+    "reference_steps": 680,
+    "reference_bytes": 4384,
+    "slot_gaps": [
+      {
+        "id": "R24",
+        "steps": 0,
+        "closure_bytes": 0
+      },
+      {
+        "id": "R03",
+        "steps": 6,
+        "closure_bytes": 1
+      },
+      {
+        "id": "R04",
+        "steps": 6,
+        "closure_bytes": 1
+      },
+      {
+        "id": "R07",
+        "steps": 6,
+        "closure_bytes": 1
+      },
+      {
+        "id": "R08",
+        "steps": 6,
+        "closure_bytes": 1
+      },
+      {
+        "id": "R11",
+        "steps": 6,
+        "closure_bytes": 1
+      },
+      {
+        "id": "R12",
+        "steps": 6,
+        "closure_bytes": 1
+      },
+      {
+        "id": "R01",
+        "steps": 6,
+        "closure_bytes": 2
+      },
+      {
+        "id": "R02",
+        "steps": 6,
+        "closure_bytes": 2
+      },
+      {
+        "id": "R05",
+        "steps": 6,
+        "closure_bytes": 2
+      }
+    ],
+    "widths": {
+      "4": {
+        "distinct": 9,
+        "singles": [
+          "R04",
+          "R12",
+          "R02"
+        ],
+        "pairs": [
+          [
+            "R24",
+            "R12"
+          ],
+          [
+            "R24",
+            "R02"
+          ],
+          [
+            "R04",
+            "R24"
+          ],
+          [
+            "R04",
+            "R08"
+          ],
+          [
+            "R07",
+            "R07"
+          ],
+          [
+            "R07",
+            "R05"
+          ],
+          [
+            "R08",
+            "R12"
+          ],
+          [
+            "R08",
+            "R02"
+          ],
+          [
+            "R01",
+            "R07"
+          ],
+          [
+            "R02",
+            "R24"
+          ],
+          [
+            "R02",
+            "R08"
+          ]
+        ]
+      },
+      "5": {
+        "distinct": 9,
+        "singles": [],
+        "pairs": [
+          [
+            "R03",
+            "R07"
+          ],
+          [
+            "R08",
+            "R05"
+          ],
+          [
+            "R12",
+            "R03"
+          ],
+          [
+            "R02",
+            "R08"
+          ],
+          [
+            "R05",
+            "R05"
+          ]
+        ]
+      },
+      "6": {
+        "distinct": 10,
+        "singles": [],
+        "pairs": [
+          [
+            "R08",
+            "R04"
+          ]
+        ]
+      }
+    },
+    "host_life_steps": 19646,
+    "host_cpu_ns": 500000000
+  },
+  "sha256": {
+    "s1.py": "fb562ee82c06adb7804c213ead283725a45018311e39e245324ac8a4a98bb575",
+    "s1.life": "f00fbdc55a1815fae90b611fb6d15a8d9ea1acd6acd81769961b3f84cdeb1e04",
+    "s0.py": "2f23092fdc5955bb95ec56cd958f9e5382b9fbfda3350543e704422c1c394dd3",
+    "donor_trial.py": "f6f95174525d9bb4bf5a916738069f153e9a5fa3e670ba12d38b878c46cb3ce1",
+    "s1_public_preflight.json": "f39f20da9fc18aaf82f5064058b3841638ab4888edacf143a3e2a6c292e38483"
+  },
+  "arms": {
+    "s1_cut": {
+      "family_order": [
+        "P:P07",
+        "P:P03",
+        "P:P06",
+        "P:P09",
+        "P:P04",
+        "P:P10",
+        "P:P05",
+        "P:P01",
+        "P:P02",
+        "P:P08"
+      ],
+      "ticks": 560,
+      "obligations": {
+        "opened": 70,
+        "done": 70,
+        "open_at_end": 0
+      },
+      "restores": 3,
+      "consistency_checks": 2,
+      "consistency_failures": 0,
+      "violations": 0,
+      "internal_cost": {
+        "learn_s": 9.009601,
+        "decide_s": 7.291451,
+        "s1_steps": 218908.0,
+        "s1_ops": 38130.0,
+        "s1_prior_slots": 82.0,
+        "s1_admitted": 0.0
+      },
+      "semantic_digest": "57bf207f84530fdeb0e00569cb4abb1b993ef9c3c1df28599a6e293aa07fdb16",
+      "contacts_by_target": {
+        "\u59d4\u6258\u8005": 70,
+        "\u80031": 18,
+        "\u800310": 18,
+        "\u80032": 18,
+        "\u80033": 19,
+        "\u80034": 18,
+        "\u80035": 20,
+        "\u80036": 19,
+        "\u80037": 15,
+        "\u80038": 16,
+        "\u80039": 19
+      },
+      "action_hash": "ed12eefe48d3a92010a164208e57152c6759d0c4462d0b106d5fcaaaba0293a5",
+      "report_hash": "09ea51465fe2a73e40e004fd83e9f1c0fc22f64cfb00c819ab8647c5f5138a60",
+      "delta_steps": 22338.0,
+      "same_actions": true
+    },
+    "s1_full": {
+      "family_order": [
+        "P:P07",
+        "P:P03",
+        "P:P06",
+        "P:P09",
+        "P:P04",
+        "P:P10",
+        "P:P05",
+        "P:P01",
+        "P:P02",
+        "P:P08"
+      ],
+      "ticks": 560,
+      "obligations": {
+        "opened": 70,
+        "done": 70,
+        "open_at_end": 0
+      },
+      "restores": 3,
+      "consistency_checks": 2,
+      "consistency_failures": 0,
+      "violations": 0,
+      "internal_cost": {
+        "learn_s": 8.452105,
+        "decide_s": 9.447626,
+        "s1_steps": 358512.0,
+        "s1_ops": 63482.0,
+        "s1_prior_slots": 82.0,
+        "s1_admitted": 82.0
+      },
+      "semantic_digest": "c7580df719b95789dd5c9e63f3100bf04cc8974ac6411210890624b753eb09ee",
+      "contacts_by_target": {
+        "\u59d4\u6258\u8005": 70,
+        "\u80031": 18,
+        "\u800310": 18,
+        "\u80032": 18,
+        "\u80033": 19,
+        "\u80034": 18,
+        "\u80035": 20,
+        "\u80036": 19,
+        "\u80037": 15,
+        "\u80038": 16,
+        "\u80039": 19
+      },
+      "action_hash": "ed12eefe48d3a92010a164208e57152c6759d0c4462d0b106d5fcaaaba0293a5",
+      "report_hash": "9d52940c7d8d48f395257f804078676806a008bf72c4df58df85fed980e7bf92",
+      "delta_steps": 38370.0,
+      "same_actions": true
+    },
+    "s1_mismatch": {
+      "family_order": [
+        "P:P07",
+        "P:P03",
+        "P:P06",
+        "P:P09",
+        "P:P04",
+        "P:P10",
+        "P:P05",
+        "P:P01",
+        "P:P02",
+        "P:P08"
+      ],
+      "ticks": 560,
+      "obligations": {
+        "opened": 70,
+        "done": 70,
+        "open_at_end": 0
+      },
+      "restores": 3,
+      "consistency_checks": 2,
+      "consistency_failures": 0,
+      "violations": 0,
+      "internal_cost": {
+        "learn_s": 8.778199,
+        "decide_s": 9.813596,
+        "s1_steps": 359556.0,
+        "s1_ops": 63743.0,
+        "s1_prior_slots": 82.0,
+        "s1_admitted": 82.0,
+        "s1_match_word_gap": 0.0,
+        "s1_match_byte_gap": 132.0,
+        "s1_matched": 82.0,
+        "s1_shortfall": 0.0
+      },
+      "semantic_digest": "b7b8f03b46461655e6de4664c88bc2bf3c8fbede232b1ca1a26cebe8a7466535",
+      "contacts_by_target": {
+        "\u59d4\u6258\u8005": 70,
+        "\u80031": 18,
+        "\u800310": 18,
+        "\u80032": 18,
+        "\u80033": 19,
+        "\u80034": 18,
+        "\u80035": 20,
+        "\u80036": 19,
+        "\u80037": 15,
+        "\u80038": 16,
+        "\u80039": 19
+      },
+      "action_hash": "ed12eefe48d3a92010a164208e57152c6759d0c4462d0b106d5fcaaaba0293a5",
+      "report_hash": "a7e09e8dd7325037fee667f0d92e7ac0fad6f63881f173b82c742eb374c03d26",
+      "delta_steps": 37652.0,
+      "same_actions": true
+    }
+  },
+  "active_prefix_bound": [
+    "R24",
+    "R03"
+  ],
+  "possible_aliases": [],
+  "scope": {
+    "exchange_nonempty": true,
+    "parent_checkpoint": "f86fe5f1b12dc9a4ec366265f1a0c52bd4c570a27781afd677a47f4cc7ca345b",
+    "tick": 499,
+    "injected_counterfactual": true,
+    "scopes": [
+      "\u80037",
+      "\u80038"
+    ],
+    "unrelated_changes": 0,
+    "exchange_on_effects": true,
+    "life_vs_gather": true,
+    "probe_count": 9
+  }
+}
