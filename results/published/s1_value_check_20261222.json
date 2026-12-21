@@ -1,0 +1,108 @@
+{
+  "pairs": [
+    {
+      "seed": 20261221,
+      "different": false,
+      "value_full": {
+        "action_sha256": "f6672b6e814b77ed26740455ef2a6549c15cb717ea04ec3da308f8f75a98be4e",
+        "obligations": {
+          "opened": 70,
+          "done": 70,
+          "open_at_end": 0
+        },
+        "physical": {
+          "wall_s": 13.207909,
+          "cpu_s": 12.125,
+          "gpu_s": 0.0,
+          "save_wall_s": 0.077324,
+          "restore_wall_s": 0.043751,
+          "spawn_wall_s": 14.167166
+        },
+        "internal": {
+          "learn_s": 8.570138,
+          "decide_s": 4.317196,
+          "s1_steps": 174790.0,
+          "s1_ops": 31066.0,
+          "s1_prior_slots": 44.0,
+          "s1_admitted": 44.0,
+          "s1_unpriced": 48.0,
+          "s1_priced": 11.0,
+          "s1_wait_contacts": 3.0,
+          "s1_ask_contacts": 11.0
+        },
+        "slopes": {
+          "contacts": 0.0,
+          "gpu_s": 0.030619576956597176,
+          "bytes": 0.0
+        },
+        "censored_rate": 1.0,
+        "learned_count": 0,
+        "total_actual_contacts": 53,
+        "family_order": [
+          "P:P07",
+          "P:P03",
+          "P:P06",
+          "P:P09",
+          "P:P04",
+          "P:P10",
+          "P:P05",
+          "P:P01",
+          "P:P02",
+          "P:P08"
+        ],
+        "world_digest": "dff97f58d72704b45f91e82d51b4dad6a06865b95c121942fddaac4f053d4c61"
+      },
+      "value_cut": {
+        "action_sha256": "f6672b6e814b77ed26740455ef2a6549c15cb717ea04ec3da308f8f75a98be4e",
+        "obligations": {
+          "opened": 70,
+          "done": 70,
+          "open_at_end": 0
+        },
+        "physical": {
+          "wall_s": 11.238934,
+          "cpu_s": 10.359375,
+          "gpu_s": 0.0,
+          "save_wall_s": 0.100322,
+          "restore_wall_s": 0.040726,
+          "spawn_wall_s": 14.068218
+        },
+        "internal": {
+          "learn_s": 8.200454,
+          "decide_s": 2.743002,
+          "s1_steps": 95896.0,
+          "s1_ops": 16734.0,
+          "s1_prior_slots": 44.0,
+          "s1_admitted": 0.0,
+          "s1_unpriced": 47.0,
+          "s1_priced": 12.0,
+          "s1_wait_contacts": 4.0,
+          "s1_ask_contacts": 12.0
+        },
+        "slopes": {
+          "contacts": 0.0,
+          "gpu_s": 0.013939715355598733,
+          "bytes": 0.0
+        },
+        "censored_rate": 1.0,
+        "learned_count": 0,
+        "total_actual_contacts": 53,
+        "family_order": [
+          "P:P07",
+          "P:P03",
+          "P:P06",
+          "P:P09",
+          "P:P04",
+          "P:P10",
+          "P:P05",
+          "P:P01",
+          "P:P02",
+          "P:P08"
+        ],
+        "world_digest": "dff97f58d72704b45f91e82d51b4dad6a06865b95c121942fddaac4f053d4c61"
+      }
+    }
+  ],
+  "contact_test": null,
+  "renewal_passed": null
+}

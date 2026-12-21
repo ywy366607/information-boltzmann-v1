@@ -1,0 +1,49 @@
+{
+  "registry": "scripts/exam/public_families.json",
+  "prefix": "P",
+  "families": 10,
+  "stage_ticks": 56,
+  "seeds": [
+    20261221
+  ],
+  "arms": [
+    {
+      "name": "value_full",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "full",
+        "kwargs": {
+          "device": "cpu",
+          "d": 32,
+          "layers": 1,
+          "heads": 2,
+          "ctx": 320,
+          "replay": 1
+        },
+        "base": "experiments.20261221-seed-arms.information_trial:JointPractice"
+      }
+    },
+    {
+      "name": "value_cut",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "cut",
+        "kwargs": {
+          "device": "cpu",
+          "d": 32,
+          "layers": 1,
+          "heads": 2,
+          "ctx": 320,
+          "replay": 1
+        },
+        "base": "experiments.20261221-seed-arms.information_trial:JointPractice"
+      }
+    }
+  ],
+  "out_root": "runs/exam_20261221/value_check",
+  "gpu_budget_s": 1800,
+  "deterministic": true,
+  "deny": [
+    "D:/information-boltzmann-v1/data/exam_corpus_20261220"
+  ]
+}

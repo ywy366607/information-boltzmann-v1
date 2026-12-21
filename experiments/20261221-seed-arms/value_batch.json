@@ -1,0 +1,46 @@
+{
+  "registry": "scripts/exam/public_families.json",
+  "prefix": "P",
+  "families": 10,
+  "stage_ticks": 1500,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "arms": [
+    {
+      "name": "value_full",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "full",
+        "kwargs": {
+          "device": "cuda"
+        },
+        "base": "experiments.20261221-seed-arms.information_trial:JointPractice"
+      }
+    },
+    {
+      "name": "value_cut",
+      "factory": "experiments.20261221-seed-arms.s1:S1",
+      "kwargs": {
+        "formation": "cut",
+        "kwargs": {
+          "device": "cuda"
+        },
+        "base": "experiments.20261221-seed-arms.information_trial:JointPractice"
+      }
+    }
+  ],
+  "out_root": "E:/mengli-runs/value_once",
+  "gpu_budget_s": 14400,
+  "deterministic": true,
+  "deny": [
+    "D:/information-boltzmann-v1/data/exam_corpus_20261220"
+  ]
+}

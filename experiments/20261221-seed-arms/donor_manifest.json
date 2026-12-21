@@ -26,7 +26,7 @@
   ],
   "excluded_count": 11,
   "candidates": 24,
-  "package": "c5940ec100aae1230839cc7f0fe1df94b6a3c275ce0e9dde1a88633d0b8bc5b8",
+  "package": "7468530cb05fb2ccd9af605fa88228925a2b2d496737c5a788d1b9012e7282a5",
   "reference_steps": 680,
   "reference_bytes": 4384,
   "slot_gaps": [
@@ -174,5 +174,5 @@
     }
   },
   "host_life_steps": 19646,
-  "host_cpu_ns": 500000000
+  "host_cpu_ns": 531250000
 }

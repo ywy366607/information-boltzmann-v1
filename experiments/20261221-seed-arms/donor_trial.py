@@ -121,12 +121,16 @@ def prepare():
                 ranks.append((abs(cost-steps), abs(length-size), name, examples))
         chosen = sorted(ranks)[:10]
         slots = [r[-1] for r in chosen]
-        pack = dict(depth=2, slots=slots, sha256=key("", [2, slots]))
+        ids = [r[2] for r in chosen]
+        widths = width_audit(ids, targets)
+        blocks = {w: [[ids.index(i) for i in row] for row in
+                      [[j] for j in data["singles"]] + data["pairs"]] for w,data in widths.items()}
+        pack = dict(depth=2, slots=slots, blocks=blocks, sha256=key("", [2, slots, blocks]))
         report = dict(registry=file_sha256(PUBLIC), probes=PROBES, rejected=rejected,
                       excluded_count=len(rejected), candidates=len(POOL), package=pack["sha256"],
                       reference_steps=steps, reference_bytes=size, slot_gaps=[
                           dict(id=name, steps=t, closure_bytes=b) for t,b,name,_ in chosen],
-                      widths=width_audit([r[2] for r in chosen], targets),
+                      widths=widths,
                       host_life_steps=q.s.work["steps"], host_cpu_ns=process_time_ns()-start)
         return pack, report
     finally:

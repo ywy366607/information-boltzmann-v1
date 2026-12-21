@@ -321,7 +321,7 @@ def test_formation_scope(tmp_path, mode):
     q = seed.Inquiry(mode, donors)
     ledger = Ledger(tmp_path / "world")
     membrane = Membrane(ledger)
-    peer = Responder(dict(name="source", relation=dict(type="rotate", k=1), delay=dict(n=1)), random.Random(0))
+    peer = Responder(dict(name="source", relation=dict(type="rotate", k=2), delay=dict(n=1)), random.Random(0))
 
     def contact(x):
         t = q.tick + 1
@@ -333,13 +333,13 @@ def test_formation_scope(tmp_path, mode):
 
     try:
         assert not q.s.db.execute("SELECT 1 FROM receipts").fetchone()
-        contact("abc")
+        contact("xyzw")
         contact("hijkl")
         learned = q.infer("source", "abcdef")
-        assert learned["answer"] == "bcdefa"
+        assert learned["answer"] == "cdefab"
         parent, = learned["path"]
-        peer.spec.update(name="target", relation=dict(type="rotate", k=2))
-        contact("def")
+        peer.spec.update(name="target", relation=dict(type="rotate", k=4))
+        contact("defg")
         contact("pqrst")
         q.audit.clear()
         result = q.infer("target", "abcdef")
@@ -355,7 +355,7 @@ def test_formation_scope(tmp_path, mode):
         contact("abcdef")
         words = list(q.s.db.execute("SELECT name FROM definitions WHERE name LIKE 'word.%'"))
         assert len(words) == int(mode == "full")
-        assert q.infer("source", "abcd")["answer"] == "bcda"
+        assert q.infer("source", "abcd")["answer"] == "cdab"
         if words:
             # A cut after formation must preserve even a composed answer.
             q.formation = "cut"

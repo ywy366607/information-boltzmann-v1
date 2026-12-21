@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from contextlib import closing
+from itertools import product
 from hashlib import sha256
 from importlib import import_module
 import json
@@ -45,11 +46,15 @@ class Inquiry:
                 raise RuntimeError("cannot initialize S1")
         if donors:
             slots = donors["slots"]
-            if (not slots or donors["depth"] != 2 or donors["sha256"] != key("", [2, slots])
+            blocks = donors.get("blocks", {})
+            if (not slots or not blocks or donors["depth"] != 2
+                    or donors["sha256"] != key("", [2, slots, blocks])
                     or len({key("", row) for row in slots}) != len(slots)):
                 raise ValueError("invalid donor package")
             for examples in slots:
                 self._import_prior(examples)
+            self.blocks = {int(w): {tuple(self.donors[i] for i in path) for path in paths}
+                           for w, paths in blocks.items()}
         self.tick = -1
         self._preview = {}
         self.pending = {}
@@ -314,6 +319,23 @@ class Inquiry:
         self.audit["shortfall"] += len(prior)-len(selected)
         return selected
 
+    def _legal(self, prior, widths, missing):
+        if self.formation != "mismatch":
+            return prior, set()
+        blocked = set()
+        for w in widths:
+            tag = f"width_{w}_"
+            bans = self.blocks.get(w, {(n,) for n in prior})
+            allowed = {n for n in prior if (n,) not in bans}
+            pairs = {(a,b) for a,b in product(prior, repeat=2) if (a,b) in bans}
+            self.audit[tag+"missing"] += missing
+            self.audit[tag+"single"] += len(prior)-len(allowed)
+            self.audit[tag+"pairs"] += len(pairs)
+            self.audit[tag+"lost_with_single"] += len(prior)**2-len(allowed)**2
+            self.audit[tag+"extra_pairs"] += sum(a in allowed and b in allowed for a,b in pairs)
+            blocked.update(bans)
+        return [n for n in prior if (n,) not in blocked], blocked
+
     def _settle(self, target, event, proposal):
         prediction, route = proposal
         rows, support = self._basis()
@@ -332,16 +354,17 @@ class Inquiry:
                 return self.s.execute(call("induce", name, route[::-1], list(rows[target])[:self.witnesses],
                                            goal, event, prediction))
 
-    def infer(self, port, query, *, depth=2, limit=64, withheld=()):
+    def infer(self, port, query, *, depth=2, limit=64, withheld=(), panel=()):
         """Local quotient on the entire support AND current use. Rebuild on each cut."""
         if self.formation == "mismatch" and depth > 2:
             raise ValueError("uncertified depth")
         target = key("p.", port)
-        if self.s.db.execute("SELECT count(*) FROM receipts WHERE port=?", (target,)).fetchone()[0] < 2:
+        minimum = 1 if panel else 2
+        if self.s.db.execute("SELECT count(*) FROM receipts WHERE port=?", (target,)).fetchone()[0] < minimum:
             return {"status": "unsupported"}
         rows, support = self._basis()
         goal = next((n for n, p in support.items() if p == target), None)
-        if not goal or len(rows[target]) < 2 or query in rows[target]:
+        if not goal or len(rows[target]) < minimum or (not panel and query in rows[target]):
             return {"status": "unsupported"}
         inputs = tuple(rows[target])
         expected = tuple(y for y, _ in rows[target].values())
@@ -350,25 +373,30 @@ class Inquiry:
         except OverflowError:
             return {"status": "unfinished"}
         checks = list(self._constraints(target))
-        frontier = {inputs + tuple(c[0] for c in checks) + (query,): ()}
-        values = next(iter(frontier))
+        uses = panel or (query,)
+        values = inputs + tuple(c[0] for c in checks) + uses
         choices = {}
         try:
             for n, reads in deps.items():
                 if goal in reads:
-                    answer, = self._effects(n, (query,), withheld)
-                    if answer is not None:
+                    answer = self._effects(n, uses, withheld)
+                    if None not in answer:
                         choices.setdefault(answer, (n,))
             prior = self._formation(deps, goal, withheld)
         except OverflowError:
             return {"status": "unfinished"}
+        prior, blocked = self._legal(prior, set(map(len, values)),
+                                     len(self._transfer(deps, goal))-len(prior) if self.donors else 0)
         self.audit["admitted"] += len(prior)
-        seen = set(frontier)
+        seen = {(values, ())}
+        frontier = [(values, ())]
         count = shares = 0
         for _ in range(depth):
-            following = {}
-            for values, path in frontier.items():
+            following = []
+            for values, path in frontier:
                 for n in prior:
+                    if path + (n,) in blocked:
+                        continue
                     if count >= limit:
                         return dict(status="unfinished", expansions=count)
                     count += 1
@@ -379,14 +407,29 @@ class Inquiry:
                     if None in effect:
                         continue
                     route = path + (n,)
-                    if effect[:len(inputs)] == expected and self._compatible(effect[len(inputs):-1], checks):
-                        choices.setdefault(effect[-1], route)
-                    if effect in seen:
+                    if effect[:len(inputs)] == expected and self._compatible(effect[len(inputs):-len(uses)], checks):
+                        choices.setdefault(effect[-len(uses):], route)
+                    # Equal outputs can have different permitted suffixes.
+                    signature = (effect, tuple(m for m in prior if (n,m) in blocked) if blocked else ())
+                    if signature in seen:
                         shares += 1
                         continue
-                    following[effect] = route
-                    seen.add(effect)
+                    following.append((effect, route))
+                    seen.add(signature)
             frontier = following
+        if panel:
+            # Hypotheses after one observation are forecasts only. Never publish
+            # a one-receipt fit, and never use it as a direct reply.
+            if len(inputs) == 1 and len(inputs[0]) >= 3:
+                for a, b, low in self._indices(rows[target]):
+                    if min(map(len, uses)) < low:
+                        continue
+                    response = tuple("".join(x[(a+i*b) % len(x)] for i in range(len(x))) for x in values)
+                    if response[:1] == expected and self._compatible(response[1:-len(uses)], checks):
+                        choices.setdefault(response[-len(uses):], ())
+            return dict(status="forecast", effects=tuple(choices), ready=len(inputs) >= 2,
+                        fresh=tuple(x not in rows[target] for x in panel))
+        choices = {answer[0]: route for answer, route in choices.items()}
         report = dict(expansions=count, shared=shares, alternatives=list(choices))
         if len(choices) != 1:
             return dict(report, status="conflict" if choices else "unknown")

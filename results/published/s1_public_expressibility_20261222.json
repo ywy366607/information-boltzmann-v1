@@ -1,0 +1,321 @@
+{
+  "public_sha256": "569511408525be96fba246fc32deb0b0e07230d29e2f0b74a8d13b7bb687dcee",
+  "scope": "S1 learned positional maps and words only",
+  "gpu_seconds": "budget only, never compare concurrent arms",
+  "families": {
+    "P:P01": {
+      "spec": {
+        "type": "reverse"
+      },
+      "widths": {
+        "4": {
+          "affine": [
+            -1,
+            -1
+          ]
+        },
+        "5": {
+          "affine": [
+            -1,
+            -1
+          ]
+        },
+        "6": {
+          "affine": [
+            -1,
+            -1
+          ]
+        }
+      },
+      "expressible": true,
+      "reason": "reverse"
+    },
+    "P:P02": {
+      "spec": {
+        "type": "shift",
+        "k": 1
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "bcde"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "bcdef"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "bcdefg"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P03": {
+      "spec": {
+        "type": "shift",
+        "k": 3
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "defg"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "defgh"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "defghi"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P04": {
+      "spec": {
+        "type": "cond",
+        "test": "has_digit",
+        "then": {
+          "type": "add",
+          "k": 7,
+          "m": 1000
+        },
+        "else": {
+          "type": "reverse"
+        }
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "dcba",
+            "bacd": "dcab",
+            "1abc": "8"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "edcba",
+            "bacde": "edcab",
+            "1abcd": "8"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "fedcba",
+            "bacdef": "fedcab",
+            "1abcde": "8"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "conditional numeric change"
+    },
+    "P:P05": {
+      "spec": {
+        "type": "rotate",
+        "k": 1
+      },
+      "widths": {
+        "4": {
+          "affine": [
+            1,
+            1
+          ]
+        },
+        "5": {
+          "affine": [
+            1,
+            1
+          ]
+        },
+        "6": {
+          "affine": [
+            1,
+            1
+          ]
+        }
+      },
+      "expressible": true,
+      "reason": "rotate"
+    },
+    "P:P06": {
+      "spec": {
+        "type": "swap_pairs"
+      },
+      "widths": {
+        "4": {
+          "affine": [
+            1,
+            -1
+          ]
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "badce"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "badcfe"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "nonaffine at 5 and 6"
+    },
+    "P:P07": {
+      "spec": {
+        "type": "pipeline",
+        "steps": [
+          {
+            "type": "reverse"
+          },
+          {
+            "type": "shift",
+            "k": 1
+          }
+        ]
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "edcb"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "fedcb"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "gfedcb"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P08": {
+      "spec": {
+        "type": "pipeline",
+        "steps": [
+          {
+            "type": "rotate",
+            "k": 2
+          },
+          {
+            "type": "shift",
+            "k": -1
+          }
+        ]
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "bc9a"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "bcd9a"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "bcde9a"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    },
+    "P:P09": {
+      "spec": {
+        "type": "sort"
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "abcd",
+            "bacd": "abcd"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "abcde",
+            "bacde": "abcde"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "abcdef",
+            "bacdef": "abcdef"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "content-dependent order"
+    },
+    "P:P10": {
+      "spec": {
+        "type": "cond",
+        "test": "first_is_digit",
+        "then": {
+          "type": "shift",
+          "k": 2
+        },
+        "else": {
+          "type": "pipeline",
+          "steps": [
+            {
+              "type": "swap_pairs"
+            },
+            {
+              "type": "shift",
+              "k": 2
+            }
+          ]
+        }
+      },
+      "widths": {
+        "4": {
+          "counterexample": {
+            "abcd": "dcfe"
+          }
+        },
+        "5": {
+          "counterexample": {
+            "abcde": "dcfeg"
+          }
+        },
+        "6": {
+          "counterexample": {
+            "abcdef": "dcfehg"
+          }
+        }
+      },
+      "expressible": false,
+      "reason": "changes symbols"
+    }
+  },
+  "exact_other_generators": {
+    "P:P01": {
+      "closure_size": 60,
+      "reachable": false
+    },
+    "P:P05": {
+      "closure_size": 2,
+      "reachable": false
+    }
+  }
+}
