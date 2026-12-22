@@ -1,8 +1,9 @@
-"""Check the property-relation library and compute closures on verified edges only.
+"""Check the property-relation library and report it as four graphs over the same properties.
 
 Rules (README.md): a verified relation needs a witness; Lean witnesses must name a declaration
-that occurs in the named file; ids are unique and references resolve; closures, strongly
-connected components and progress counts use verified `implies`/`equivalent` edges only.
+that occurs in the named file; ids are unique and references resolve. Edges are split by meaning
+into four graphs (logic, construction, dynamics, economy) and never mixed. Closures use verified
+logic edges plus edges derived from parameterized families; cycles are reported per graph.
 """
 from __future__ import annotations
 
@@ -16,9 +17,23 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-TYPES = {'implies', 'equivalent', 'not_implies', 'catalysis', 'inhibition', 'substitute', 'feedback'}
+GRAPH = {
+    'implies': 'logic', 'equivalent': 'logic', 'not_implies': 'logic',
+    'constructs': 'construction', 'preserves': 'construction', 'coexists': 'construction',
+    'generates': 'construction',
+    'feedback': 'dynamics',
+    'catalysis': 'economy', 'inhibition': 'economy', 'substitute': 'economy', 'tension': 'economy',
+}
+SET_TYPES = {'coexists', 'tension'}          # a set of properties, no conclusion
 STATUS = {'candidate', 'verified', 'refuted'}
-KINDS = {'lean', 'experiment', 'counterexample', 'derivation', 'literature'}
+KINDS = {'lean', 'derivation', 'construction', 'experiment', 'intervention', 'counterexample', 'literature'}
+SCALES = {'S0', 'S1', 'S2', 'S3', 'S4', 'S5'}
+NEEDS = {  # witness kinds that can verify each relation type
+    'constructs': {'construction', 'lean'}, 'preserves': {'construction', 'lean', 'experiment', 'intervention'},
+    'coexists': {'construction', 'experiment'}, 'generates': {'construction', 'lean', 'intervention'},
+    'catalysis': {'experiment', 'intervention'}, 'inhibition': {'experiment', 'intervention', 'lean'},
+    'substitute': {'intervention', 'lean'}, 'feedback': {'experiment', 'intervention', 'lean'},
+}
 
 
 def load(name):
@@ -34,8 +49,41 @@ def resolve(ref: str) -> Path:
     return p if p.is_absolute() else REPO / p
 
 
+def family_edges(props, fams):
+    """Within a family, a member at least as strong in every parameter implies the weaker one.
+
+    Parameter values are numbers, or a symbol for "any admissible value"; a member at a parameter's
+    declared strongest bound (`bound`) is at least as strong as any symbolic value of that parameter.
+    """
+    out = []
+    by = defaultdict(list)
+    for p in props:
+        if p.get('family'):
+            by[p['family']].append(p)
+
+    def stronger_eq(spec, x, y):
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        if num(x) and num(y):
+            return x <= y if spec['stronger'] == 'smaller' else x >= y
+        if x == y:
+            return True
+        return 'bound' in spec and x == spec['bound']
+
+    for fid, members in by.items():
+        spec = fams.get(fid, {}).get('params') or {}
+        for a in members:
+            for b in members:
+                pa, pb = a.get('params') or {}, b.get('params') or {}
+                if a is b or pa == pb or set(pa) != set(spec) or set(pb) != set(spec):
+                    continue
+                if all(stronger_eq(spec[k], pa[k], pb[k]) for k in spec):
+                    out.append((a['id'], b['id']))
+    return out
+
+
 def check():
     props, rels, wits = load('properties.yaml'), load('relations.yaml'), load('witnesses.yaml')
+    fams = {f['id']: f for f in load('families.yaml')}
     errors, warnings = [], []
     pid = {}
     for p in props:
@@ -45,6 +93,18 @@ def check():
         for f in ('id', 'name', 'definition', 'test'):
             if not p.get(f):
                 (errors if f in ('id', 'name') else warnings).append(f"property {p.get('id')}: missing {f}")
+        if p.get('scale') and p['scale'] not in SCALES:
+            errors.append(f"property {p['id']}: scale {p['scale']!r}")
+        if p.get('family'):
+            f = fams.get(p['family'])
+            if not f:
+                errors.append(f"property {p['id']}: unknown family {p['family']}")
+            elif set((p.get('params') or {})) != set(f.get('params') or {}):
+                errors.append(f"property {p['id']}: params do not match family {p['family']}")
+    for f in fams.values():
+        for k, v in (f.get('params') or {}).items():
+            if v.get('stronger') not in ('smaller', 'larger'):
+                errors.append(f"family {f['id']}: param {k} needs stronger: smaller|larger")
     wid = {}
     for w in wits:
         if w.get('id') in wid:
@@ -60,19 +120,28 @@ def check():
                 errors.append(f"witness {w['id']}: no file {path}")
             elif not name or name.split('.')[-1] not in path.read_text(encoding='utf-8', errors='replace'):
                 errors.append(f"witness {w['id']}: declaration {name!r} not found in {path}")
-        elif w.get('kind') in ('experiment', 'counterexample') and ref and not resolve(ref).exists():
+        elif w.get('kind') in ('experiment', 'intervention', 'counterexample', 'construction') and ref \
+                and not resolve(ref).exists():
             warnings.append(f"witness {w['id']}: path not found {ref} (commit hashes are not checked)")
     rid = set()
     for r in rels:
-        i = r.get('id')
+        i, t = r.get('id'), r.get('type')
         if i in rid:
             errors.append(f'duplicate relation {i}')
         rid.add(i)
-        if r.get('type') not in TYPES:
-            errors.append(f"relation {i}: type {r.get('type')!r}")
+        if t not in GRAPH:
+            errors.append(f'relation {i}: type {t!r}')
         if r.get('status') not in STATUS:
             errors.append(f"relation {i}: status {r.get('status')!r}")
-        for x in list(r.get('if') or []) + [r.get('then')] + list(r.get('world') or []):
+        ends = list(r.get('if') or []) + list(r.get('world') or [])
+        if t in SET_TYPES:
+            if r.get('then') is not None:
+                errors.append(f'relation {i}: {t} takes a set in `if`, no `then`')
+            if len(r.get('if') or []) < 2:
+                errors.append(f'relation {i}: {t} needs at least two properties')
+        else:
+            ends.append(r.get('then'))
+        for x in ends:
             if x not in pid:
                 errors.append(f'relation {i}: unknown property {x}')
         if r.get('status') == 'verified':
@@ -81,21 +150,29 @@ def check():
             for w in r.get('witnesses') or []:
                 if w not in wid:
                     errors.append(f'relation {i}: unknown witness {w}')
-        if r.get('type') == 'catalysis' and r.get('status') == 'verified' and 'kappa' not in r:
+            kinds = {wid[w].get('kind') for w in r.get('witnesses') or [] if w in wid}
+            if t in NEEDS and not kinds & NEEDS[t]:
+                errors.append(f'relation {i}: verified {t} needs a witness of kind {sorted(NEEDS[t])}')
+        if t == 'catalysis' and r.get('status') == 'verified' and 'kappa' not in r:
             errors.append(f'relation {i}: verified catalysis without kappa')
-        if r.get('type') == 'equivalent' and len(r.get('if') or []) != 1:
+        if t == 'substitute' and r.get('status') == 'verified' and 'interaction' not in r:
+            errors.append(f'relation {i}: verified substitute without the joint-cut interaction term')
+        if t == 'equivalent' and len(r.get('if') or []) != 1:
             errors.append(f'relation {i}: equivalent takes one premise')
-    # a verified implication contradicted by a verified non-implication (same premises, conclusion, world)
-    key = lambda r: (tuple(sorted(r.get('if') or [])), r.get('then'), tuple(sorted(r.get('world') or [])))
-    yes = {key(r) for r in rels if r.get('type') == 'implies' and r.get('status') == 'verified'}
+    fam = family_edges(props, fams)
+    # a verified non-implication whose premises and world already yield the conclusion by verified logic is a
+    # contradiction (an implication proved under fewer assumptions still holds under more)
+    rs = logic_rules(rels, fam)
     for r in rels:
-        if r.get('type') == 'not_implies' and r.get('status') == 'verified' and key(r) in yes:
-            errors.append(f"relation {r['id']}: contradicts a verified implication")
-    return props, rels, wits, errors, warnings
+        if r.get('type') == 'not_implies' and r.get('status') == 'verified':
+            base = list(r.get('if') or []) + list(r.get('world') or [])
+            if r.get('then') in closure(base, rs):
+                errors.append(f"relation {r['id']}: contradicted, its premises and world already yield {r.get('then')}")
+    return props, rels, wits, fam, errors, warnings
 
 
-def rules(rels):
-    out = []
+def logic_rules(rels, fam):
+    out = [(frozenset([a]), b) for a, b in fam]
     for r in rels:
         if r.get('status') != 'verified':
             continue
@@ -105,6 +182,45 @@ def rules(rels):
         elif r.get('type') == 'equivalent':
             out.append((frozenset(prem), r['then']))
             out.append((frozenset([r['then']] + list(r.get('world') or [])), r['if'][0]))
+    return out
+
+
+def graph_rules(rels, graph, verified_only):
+    """Hyperedges of one graph: (premises, conclusion), every premise required (joint generation).
+
+    `substitute` is an OR, so each premise alone yields the conclusion; `equivalent` and `feedback`
+    run both ways. Set relations (coexists, tension) have no direction and are skipped.
+    """
+    out = []
+    for r in rels:
+        t = r.get('type')
+        if GRAPH.get(t) != graph or t in SET_TYPES:
+            continue
+        if verified_only and r.get('status') != 'verified':
+            continue
+        prem = list(r.get('if') or [])
+        if t == 'substitute':
+            out += [(frozenset([p]), r['then']) for p in prem]
+        else:
+            out.append((frozenset(prem + list(r.get('world') or [])), r['then']))
+        if t in ('equivalent', 'feedback'):
+            out += [(frozenset([r['then']]), p) for p in prem]
+    return out
+
+
+def hyper_cycles(nodes, rs):
+    """Groups of properties that reach one another, where a hyperedge fires only when all its premises
+    are reached from the single starting property (B-reachability). With single-premise edges this is the
+    ordinary strongly connected component; joint premises no longer create cycles on their own."""
+    reach = {v: closure([v], rs) for v in nodes}
+    seen, out = set(), []
+    for v in nodes:
+        if v in seen:
+            continue
+        comp = sorted(w for w in reach[v] if v in reach[w])
+        seen.update(comp)
+        if len(comp) > 1:
+            out.append(comp)
     return out
 
 
@@ -143,26 +259,40 @@ def sccs(nodes, rs):
     for v in nodes:
         if v not in index:
             visit(v)
-    return [c for c in out if len(c) > 1]
+    return [sorted(c) for c in out if len(c) > 1]
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--closure', default='')
+    ap.add_argument('--cycles', action='store_true', help='list cycles per graph, candidates included')
     a = ap.parse_args()
-    props, rels, wits, errors, warnings = check()
-    rs = rules(rels)
+    props, rels, wits, fam, errors, warnings = check()
+    nodes = [p['id'] for p in props]
     count = defaultdict(int)
     for r in rels:
-        count[(r.get('type'), r.get('status'))] += 1
-    print(f'properties: {len(props)} ({sum(1 for p in props if p.get("status") == "defined")} defined)')
+        count[(GRAPH.get(r.get('type'), '?'), r.get('type'), r.get('status'))] += 1
+    print(f'properties: {len(props)} ({sum(1 for p in props if p.get("status") == "defined")} defined, '
+          f'{sum(1 for p in props if p.get("family"))} in families)')
     print(f'witnesses: {len(wits)}')
-    print('relations:', dict(sorted(count.items())))
-    comps = sccs([p['id'] for p in props], rs)
-    print('strongly connected families (verified edges):', comps or 'none')
+    for g in ('logic', 'construction', 'dynamics', 'economy'):
+        row = {f'{t}/{s}': n for (gg, t, s), n in sorted(count.items()) if gg == g}
+        print(f'{g}: {row or "none"}')
+    print(f'family-derived implications: {len(fam)}')
+    print('logic families (verified + family edges):', sccs(nodes, logic_rules(rels, fam)) or 'none')
+    gens = defaultdict(set)
+    for r in rels:
+        if r.get('type') == 'generates':
+            for p in r.get('if') or []:
+                gens[(p, r.get('status'))].add(r['then'])
+    common = {k: sorted(v) for k, v in gens.items() if len(v) > 1}
+    print('common generators (generates >= 2):', common or 'none')
+    if a.cycles:
+        for g in ('logic', 'construction', 'dynamics', 'economy'):
+            print(f'{g} cycles incl. candidates:', hyper_cycles(nodes, graph_rules(rels, g, False)) or 'none')
     if a.closure:
         base = [x.strip() for x in a.closure.split(',') if x.strip()]
-        print('closure:', sorted(closure(base, rs)))
+        print('closure:', sorted(closure(base, logic_rules(rels, fam))))
     for w in warnings:
         print('warning:', w)
     for e in errors:

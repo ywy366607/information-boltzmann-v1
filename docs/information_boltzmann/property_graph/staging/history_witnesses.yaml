@@ -1,0 +1,1404 @@
+# 12-22 Claude 审阅后：R2 正例改归类为 0，R4 = 未测（历史上没有 X 世界学、Y 世界测的设计）。
+# 并入正式库的部分见 relations.yaml 的 R.H* 与各边新增见证；其余不收或待拆，理由见台账后续九。
+witnesses:
+- id: W.hist.gob_residual_strict_replay
+  kind: construction
+  ref: docs/information_boltzmann/V_GOB_RESIDUAL_20261213.md#L114-L125
+  claim: Frozen residual branches (422,033 bytes) replay 113/360 held-out 48-tick streams (62 active, 345 fulfillments) solver-free.
+  scope: GOB residual_store, 5 worlds x 8 held-out seeds 27208-27215 x 3 laws x 3 starts
+  quote: '| 合计 | **113** | **62** | **345** |
+
+
+    113 条的每一拍都与原算法一致，共 88 次付费组合。走完全部日程只表示每一步能执行原策略。每条完整流至少有一次履约；它们也有大量不履约的时刻。247 条在首个空缺处停止，其中 220 条停在行动前，27 条停在结算时。严格检查与允许再生的完整对照分开。'
+  grade: construction
+  seeds: 8
+  negative: false
+  reuse_order: R1
+- id: W.hist.gob_residual_cross_compose
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_RESIDUAL_20261213.md#L104-L106
+  claim: Cutting unseen entry+tail pairings increases tail fallbacks 805->879 (+74 novel compositions, 71 fulfilled; 39 with both halves fully called, 39/39 fulfilled).
+  scope: GOB residual_cross, 360 train / 360 held-out x 48 ticks
+  quote: '将最终冻结的程序重新执行于形成集，收集每个入口分支和结算分支共同被调用的记录，包括部分读到后才回退的情况。留出集只允许这些接法时，遇到新组合就在已经付费、拿到实际产物的那个位置重求后段。两臂每条流及每次真实发出完全吻合。必须回退的后段从 805 增到 879，恰好多 74 次。这里每条新接法按发生次数计，不能据此推出 74 种独一无二的能力。
+
+
+    * 74 次均有主动组合，71 次履约，70 次发生在首拍之后，43 次当拍装配了新产物。39 次能追到前后两段各自在形成集中实际完整调用过，且这 39 次均履约。其余 35 次按较弱的条件报告。'
+  grade: intervention
+  seeds: 8
+  negative: false
+  reuse_order: R3
+- id: W.hist.gob_residual_read_cut
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_RESIDUAL_20261213.md#L22-L27
+  claim: Masking one regeneration-knowledge query at t=7 flips retention (1,2)->(0,2) and cuts completions 10 (130)->9 (122).
+  scope: GOB residual_read_cut, rich/cyclic/27204/missing-0, 48 ticks
+  quote: '| 正常 | 1、2 | 无 | 成功 | 10 | 130 |
+
+    | 仅本次读不到做法 | 0、2 | 再用事件 6、0 | 缺失 | 9 | 122 |'
+  grade: intervention
+  seeds: 1
+  negative: false
+  reuse_order: unclear
+- id: W.hist.gob_condition_discovery_joint
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_CONDITION_DISCOVERY_20261213.md#L9-L9
+  claim: Joint-counterexample minimal guards + broadening raise solver-free 48-tick completion 113->153/360 (active 62->102) and t>=24 reuse 2/112 (1.79%)->17/112 (15.18%).
+  scope: GOB condition_discovery, 360 held-out streams (27208-27215)
+  quote: 在完全相同的 360 条留出日程与无求解器严格执行下，完整走完 48 拍的留出流从 **113 条升至 153 条**（其中含主动制造的完整流从 62 条升至 102 条），第 24 拍以后的主动付费组合完整复用从 **2/112（1.79%）升至 17/112（15.18%）**。两个不作完整联合反证的弱对照在留出集单历史切口上分别出现 319 次与 17 次真实误判，完整联合反证与区间放宽全程零误判。
+  grade: controlled
+  seeds: 8
+  negative: false
+  reuse_order: R1
+  reuse_order_note: Claude 12-22 按身体审阅改归类：同一冻结做法的覆盖率 113→153，执行复用加可达性
+- id: W.hist.gob_condition_discovery_weak_fail
+  kind: counterexample
+  ref: docs/information_boltzmann/V_GOB_CONDITION_DISCOVERY_20261213.md#L77-L79
+  claim: Passive separation commits 151+168=319 real errors and single-coord ablation 14+3=17 on held-out single-interp cuts; joint guards commit 0.
+  scope: GOB condition_discovery shadow audit, 16,989 entry / 16,977 tail cuts
+  quote: '| 被动区分 `passive`（仅区分已见形成轨迹，不主动找反例） | 1,639 | **151** | 1,857 | **168** |
+
+    | 单项扰动 `single`（仅做单读数主动干预，忽略联合反证） | 26 | **14** | 410 | **3** |
+
+    | 联合反证等式 `equal` / 集合放宽 `wide` | 全流执行 | **0** | 全流执行 | **0** |'
+  grade: controlled
+  seeds: 8
+  negative: true
+  reuse_order: unclear
+- id: W.hist.gob_condition_inquiry_bifurcation
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_CONDITION_DISCOVERY_20261213.md#L103-L107
+  claim: Counterexample-guided inquiry flips uniform/27211 t=45 from (44,43) to (44,30), keeping 2,512 fulfillments and lowering cost 37,783->37,781 (1/360 streams).
+  scope: GOB condition_inquiry, 360 held-out streams
+  quote: '- **后续差异**：原策略选 `(44, 43)`，实收 0，剩 8 种解释，第 46 拍仍需再花钱制造 `(45, 30)`（费用 9）；`Inquiry` 选 `(44, 30)`，实收 2，同样剩 8 种解释，但第 46 拍直接达成共同最优 `None`（无需再制造，费用 7）。两臂全程履约数同为 2,512，新策略少 1 次付费制造、总模拟费用由 37,783 降至 37,781（净省 2 个单位）。该分岔在 360 条留出流中仅发生 1 次，作为精确机制见证报告，不夸大为统计显著的平均收益。'
+  grade: controlled
+  seeds: 8
+  negative: false
+- id: W.hist.gob_reopening_depletion
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_REOPENING_20261213.md#L9-L15
+  claim: Depletion reopening lifts first tries 12/18->18/18 (109138253->108326580), saving 690296 on 6 locked & 121377 on other 12; continuous depletion adds +242026 on other 12.
+  scope: GOB reopening, seeds 421-426 x 3 schedules x 588 tasks
+  quote: 原六条闭锁流无付费维持证据，内容回缩无法改变对称先验。仅启动相比原方法在这六条省 690296，在其余十二条省 121377。持续调用干预在其余十二条多花 242026。仅启动的生效范围是设计选择，未从耗竭方程唯一导出。复验：`python -B -m scripts.witness.v_gob.reopening`；Lean 工程根 `lake env lean -DwarningAsError=true reviews/Reopening.lean`。
+  grade: controlled
+  seeds: 6
+  negative: false
+- id: W.hist.gob_evidence_reopening
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_EVIDENCE_REOPENING_20261213.md#L24-L32
+  claim: 4p(1-p) depletion gets 18/18 both sets, cuts cost -352518 (hist) & -272018 (indep) vs hand exit, 10 reopen witnesses (3 second-cut); silent requests 155->195.
+  scope: GOB evidence_reopening, 421-426 & 441-446 x 3 schedules x 6 arms (216 streams)
+  quote: 实收驱动相对手写退出：历史费用 −352518、探测 −132；独立费用 −272018、探测 −101。逐配对费用差最小／中位／平均／最大：历史 −320508／−5373／−19584.33／+124082（10 省、8 贵），独立 −103670／−2500／−15112.11／+27580（11 省、2 平、5 贵）。独立常响应世界维持发出从 843 增至 852，忽略世界从 155 增至 195；后者仍有取证支出。独立组内容收缩费用比候选低 84056。候选总计 2939 笔发出、2911 笔到达、28 笔末尾在途，未按失败结算。费用为模型账本单位，逐流本地执行秒数另列，无硬件提速主张。
+  grade: intervention
+  seeds: 12
+  negative: false
+- id: W.hist.gob_priced_reopening_463
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_PRICED_REOPENING_20261213.md#L15-L23
+  claim: One-step value-cap drops new holdout 18/18->15/18 (107010132->108799262), adding +646554/+341812 on seed 463 (p=0.636 < 0.650 breakeven blinds 2-step chain).
+  scope: GOB priced_reopening, 162 streams / 95,256 tasks
+  quote: '|实收驱动|18/18 · 107974062|18/18 · 105942881|18/18 · 107010132|12 / 3|
+
+    |价值封顶|18/18 · 108664366|18/18 · 106011959|15/18 · 108799262|2 / 1|'
+  grade: controlled
+  seeds: 18
+  negative: true
+  overturned_by: W.hist.gob_receipt_path_463
+- id: W.hist.gob_receipt_path_463
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_RECEIPT_PATH_20261213.md#L7-L15
+  claim: Two-step receipt-path keeps 18/18 in all 3 groups (54 scenarios); seed 463 t=51->55 p=0.6364->0.7343 (+811.72); cut delays t=55->63 (5625711->5627973); total -28418 cost, +16.572 NLL.
+  scope: GOB receipt_path, 54 paired scenarios x 588 tasks
+  quote: '**463／常响应。** 51 发出，55 实收匹配，响应概率 0.6364；原报价仍差 271.94，旧反求器产出的续法实际经钱包发出第二笔。59 收到属于 55 的实收，响应概率约 0.7343，原报价转正至 +811.72。只撤掉 51 那张回执为续法提供的资格，保留它的真实结算、学习及 55 的信念，55 从付维持改为不付，59 不再收到那一笔，63 才重新发出。原实收驱动与路径臂在该全流均花 5625711；切断读出花 5627973。'
+  grade: intervention
+  seeds: 18
+  negative: false
+- id: W.hist.gob_variable_receipt_path
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_VARIABLE_RECEIPT_PATH_20261213.md#L7-L7
+  claim: 'Variable depth (cap 4): 132 depth-1, 59 depth-2, 0 depth-3/4, 54/54 first tries; +8852 cost and -6.96045 NLL vs fixed 2-step.'
+  scope: GOB variable_receipt_path, 54 paired scenarios x 588 tasks
+  quote: 原 54 个配对情境、每流 588 任务全部完成；首次求证仍是 54/54。191 个启动候选中，132 个预测一笔可转正，59 个预测两笔，无三或四笔候选。相对固定两笔，完整费用 +8852，累计损失 −6.96045。路径深度由同一规则生成，观察到的深度仍只有一和二；这批结果不支持替换整套取证策略。
+  grade: controlled
+  seeds: 18
+  negative: true
+  reuse_order: unclear
+- id: W.hist.gob_receipt_menu_lookahead
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_RECEIPT_MENU_20261213.md#L12-L14
+  claim: Lookahead receipt menu costs +129226 more (+106566 old, +90632 new holdout) and +7.428 NLL vs current-price menu across 108 streams.
+  scope: GOB receipt_menu, 54 paired scenarios x 2 arms (108 streams)
+  quote: '| 旧留出 | +106566 | −1.047 |
+
+    | 新留出 | +90632 | −3.174 |
+
+    | 合计 | +129226 | +7.428 |'
+  grade: controlled
+  seeds: 18
+  negative: true
+- id: W.hist.gob_living_domains_reuse
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_LIVING_DOMAINS_20261213.md#L19-L28
+  claim: Validity domains reuse 657 certs (462 kept / 49 switched); scarce 376->382 (2091->1801); 1,135,641 compile-cache entries unpriced.
+  scope: GOB living_domains, 4 worlds x 27200-27207 x 48 ticks
+  quote: 每世界 27200–27207，各 48 拍。均匀预测下生成执行器逐事件复现原规划。变动预测下 1536 次完整程序均与同预测标量动态规划同值、同操作串。657 次旧证书继续使用；公开条件再次相同且权重改变时，462 次仍用原程序，49 次换程序。各世界首条流在任务内部每一步清掉程序表及编译缓存，从当前公开状态重建后，192 拍原始流水全等。保留了原单任务价值函数和历史，不是从零再生身体。
+  grade: controlled
+  seeds: 8
+  negative: false
+  reuse_order: R1
+- id: W.hist.gob_local_audit_direct
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_LOCAL_AUDIT_20261213.md#L67-L79
+  claim: 'Direct action-domain eval matches 5,318 fulfillments / 77,923 fee; 485/596 multi-interp share common optimal; leaf evals 62,117->58,068 (t=40: 1,162->317); nodes 19,024->24,106.'
+  scope: GOB domain_study, 720 streams / 34,560 ticks
+  quote: 每组使用 5 个环境 × 16 个种子 × 3 种组合律 × 3 个起点，共 720 条成对日程，每条 48 拍。读取归档生成同源输入，两臂各自执行，按种子交替先后。比较每拍行动及有序父实例、实收、所选行动的加权预期计数、留存、装配、费用、钱包和完整流。第二组还逐流核对重开次数。每臂共 5,318 次履约，模拟费用 77,923。第二组 1,547 次实际组合，322 次重开。34,560 拍里有 596 拍存在多种解释，其中 485 拍仍有共同最优行动。其余 111 拍走原回退规则。
+  grade: controlled
+  seeds: 16
+  negative: false
+  reuse_order: R1
+- id: W.hist.gob_purpose_formula_cut
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_PURPOSE_20261213.md#L7-L9
+  claim: 'Retaining recipe knowledge (cutting only recipe while keeping product) yields 64 more vs 47 fewer completions across 373 bifurcations (extreme uniform/27204/dihedral: 47 vs 7).'
+  scope: GOB purpose, 720 streams/arm x 34,560 tasks
+  quote: '三臂各 720 条、34560 任务。仅估产物臂照常学习，只在报价时忽略新增配方；查表臂计入新配方但不跨配方推导；推导臂同时重算新配方带来的其他可推导关系。完成数及模拟费用分别为 6337/85937、6292/85828、6354/86249。推导和仅估产物之间，111 条首次行动分岔涉及组合选择。对推导臂中当前履约和保留两人资格不变、后续覆盖提高的新组合，保留真实产物、仅不记本次配方，逐流取首个确保当拍相同且后来行动分岔的见证。373 条中保留配方多完成 64 条、少完成 47 条。不可把事后挑选的见证当作平均收益。
+
+
+    极值见证 uniform/27204/dihedral/缺双端：第 0 拍 (0,1)→4，保留实物和全部当拍作用。第 3 拍保留配方试 (1,0)→3，不记配方重试 (0,1)→4。48 拍完成数 47 对 7。两项定向测试通过。复验：`python -B -m scripts.witness.v_gob.purpose <新路径>`。'
+  grade: intervention
+  seeds: 16
+  negative: false
+  reuse_order: regeneration
+  reuse_order_note: Claude 12-22 按身体审阅改归类：原文：不可把事后挑选的见证当平均收益；三臂均值 6354 对 6337
+- id: W.hist.gob_makers_regen_cut
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_MAKERS_20261213.md#L9-L21
+  claim: '509/622 formations use non-initial parent; rich completions 1038/1152 vs 208 temp-only vs 336 cut-t0-parent (rich/27200: 48/48 cost 428 vs 12/48 cost 150).'
+  scope: GOB makers, 480 streams / 23,040 tasks
+  quote: '**rich 27200，初始外建、内建。** 第 0 拍造双端方法；第 6 拍它与初始内建造外建；第 12 拍它与新外建造内建；第 19 拍两份后代一起重新造双端方法。从 0 到 11 拍，首份双端方法没有直接装配过工作设备。仅禁用第 0 拍产物作为父方法，实际前六拍完全一致；第一次缺答在 12 拍。正常 48/48（428），切断 12/48（150）。'
+  grade: intervention
+  seeds: 8
+  negative: false
+  reuse_order: R3
+- id: W.hist.gob_discovered_makers
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_DISCOVERED_MAKERS_20261213.md#L11-L15
+  claim: 'First-seen inference: cyclic 66/66, dihedral 94/94 vs random 5/10; cutting production right on 111 structural parents hurts 43 times vs 3 for cutting prediction readout.'
+  scope: GOB discovered_makers, 2,160 streams x 48 ticks
+  quote: 对结构世界 111 个正确且成为父方法的实例逐笔重跑：只禁其生产权，43 次减少履约；只切当拍该组合的预测读出，3 次减少履约；两种都减少的有 2 次。预测实际触及选择与产物参与生产分开判定。未计规划计算的硬件费用。
+  grade: intervention
+  seeds: 16
+  negative: false
+  reuse_order: R3
+- id: W.hist.gob_binding_return_cap
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_BINDING_RETURN_20261213.md#L7-L9
+  claim: Cap 22000 + grant 21000 yields min(22000,r+21000)=22000, erasing 1000 saving at 421/switch t=7; grant 20000 carries 741 (22000 vs 21259).
+  scope: GOB binding_return, 54 streams / 31,752 tasks, 42 single-cut witnesses
+  quote: 421／`switch` 的第 3 拍绑定在第 7 拍返回，经验从 `[0]` 到 `[8000]`。正常读取后原菜单支付 2000；同一实收只切报价读取时支付 3000。行动改变前两者的当拍探测、回执、钱包与信念相同，第 7 拍节余 1000。下一拍两者都以 22000 开场：原钱包容量 22000、每拍补给 21000、合法支付保留至少 1000；因此对所有合法残余 `r` 都有 `min(22000,r+21000)=22000`，由实际流水逐拍核对。整流费用差可以来自后续行为，不能归给已被补给抹平的钱。
+  grade: intervention
+  seeds: 18
+  negative: true
+  reuse_order: unclear
+- id: W.hist.gob_placement_cut
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_PLACEMENT_20261213.md#L11-L21
+  claim: Bidir free == ext-only (1911/1920, 10792, 0 int / 2008 ext) vs int-only (1848/11274) vs rebuild (1813/11099); t=16 cut shows delayed loss at t=17 (39->38, 416->420).
+  scope: GOB placement, 1,920 tasks/arm
+  quote: '|双向自由|1911|10792|0|2008|311|
+
+    |双向仅外留存|1911|10792|0|2008|311|
+
+    |双向仅内留存|1848|11274|456|0|761|'
+  grade: intervention
+  seeds: 8
+  negative: false
+  reuse_order: R1
+- id: W.hist.gob_membrane_growth
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_MEMBRANE_GROWTH_20261213.md#L7-L9
+  claim: 0/48 build from zero; after withdrawal 134/368 & 151/368 build (90 & 127 reuse), lease +74/+54 completions (+53/+116 cost); 27200 t=7 cut drops 43/48->37/48.
+  scope: GOB membrane_growth, 368 paired cuts/group x 48 ticks
+  quote: 从零开始 48 条连续流无一自建。高成本世界对 27200–27207、另留 27208–27215，每种子穷举撤除在第 1 至 46 拍开始（每条流共 48 拍）。各组 368 个配对切口，共享前缀，不当作独立样本。前组 134 个切口自建、90 个随后复用；后组 151 个自建、127 个随后复用。可续租比只能现建两组分别多完成 74、54 项，多付 53、116。后组完成数差最小/中位/均值/最大 −4/0/0.147/5，62 处提高，18 处下降。钱包不含搜索硬件费。
+  grade: intervention
+  seeds: 16
+  negative: false
+  reuse_order: R1
+- id: W.hist.gob_autonomy_reroute
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_AUTONOMY_20261213.md#L7-L7
+  claim: 'rich/27200 t=2 remove return port: ext-only 11/48, port-rebuild 48/48 (cost 10), reroute via 1+2 48/48 (cost 6).'
+  scope: GOB autonomy, rich/27200, 48 ticks
+  quote: rich 27200：首拍给 1+4，按下拍只剩 1 反求，付费保留口。保留原口时仅有外建权与缺口可重建两臂完整 48 拍相同。第 2 拍撤口，外建权独存完成 11，能补口完成 48；改道臂从第 2 拍给 1+2、不授回传权，外侧算 1 XOR 4，内侧合成本地 2 XOR 5，也完成 48。三臂此时均以 15 开场，改道只付 6，原位重建付 10。权利由实验分配，建造、传递和租金照付。并非身体已会自主创造权限。
+  grade: intervention
+  seeds: 1
+  negative: false
+  reuse_order: unclear
+- id: W.hist.gob_niche_switch
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_NICHE_20261213.md#L16-L16
+  claim: 'Autonomous niche construction saves 7.764% (responsive), loses 2.194% (ignoring), saves 1.217% (switching: 1083240, -525420, 5944).'
+  scope: GOB niche, 401-406 x 720 tasks x 3 worlds (54 streams)
+  quote: 自主相对直接，在响应世界六对全省，节省 7.764%；忽略世界六对全亏，多付 2.194%。切换世界分段节省 1083240、−525420、5944，特殊目标请求 261、43、50 次（每段 360 次机会）。末段每 15 次重访的六流合计 5、3、19、23，重新尝试较慢。整体节省 1.217% 主要来自第一段。代理账本含动作、绑定、请求及原学习费用，未单列小表维护及选择计算。仿真给定干预原语和特征文法，学习是否使用。复验：`python -B -m scripts.witness.v_gob.niche`。
+  grade: controlled
+  seeds: 6
+  negative: false
+- id: W.hist.gob_edit_use_cut
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_EDIT_CUT_20261212.md#L38-L48
+  claim: '132 first-visible sites: full-prefix -1.11875 vs post-commit -0.20024 nats (23 sign flips); write +0.53148 vs forget -0.00504; matched vs mismatched +0.46908.'
+  scope: GOB edit_use_cut, 4 V21.35 auto streams, 2,776 mismatch pairs
+  quote: '| 上次选中偏移作用于首个可见位置的全部历史 | 原档 | −1.11875 |
+
+    | 只在提交后新写入上追加同一偏移 | 原档 | −0.20024 |
+
+    | 原生两项门更新一起保留 | 同位置撤销两项更新 | +0.52636 |'
+  grade: intervention
+  seeds: 4
+  negative: false
+- id: W.hist.gob_production_lemma_cut
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_PRODUCTION_20261212.md#L24-L30
+  claim: Lemma cut raises proxy 5/6->6/7 until direct formula restores 5/6; lemma gen 54.451 ms vs formula 6.176 ms; V21.28 cap 22 leaves 0/883 with refresh reader (vs 1388/1404 at cap 28).
+  scope: GOB production, V21.35 + V21.27 + V21.28
+  quote: '- 单轮诊断四流累计：主路径搜索 0.436 ms，引理生成 54.451 ms，重推 21.747 ms，已有公式 6.176 ms。生成后联合查询 44.048 ms，逐掩码密集正算 117.046 ms。包含首用与符号库缓存顺序影响。共同的文件读取、原证书取得、历史重建、校验及长期维护没有计入这些局部计时。没有证据支持引理路径在完整成本上胜过现有直接公式。'
+  grade: intervention
+  seeds: 4
+  negative: true
+  reuse_order: R1
+- id: W.hist.gob_credit_reader_unread
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_CREDIT_READER_20261212.md#L24-L24
+  claim: Without refresh reader, 337 comparisons spend 471106 with 0 pred/action change; late_both vs late_cut changes 1269 preds, 0 actions, +0.03445 loss.
+  scope: GOB reader_study, 6 schedules, 1416 tasks, 10 arms
+  quote: 337 次新增比较在无刷新时花 471106，无一次后续预测或行动变化。开场刷新后 both 对 cut 改变 1324 次预测，两次行动序列不同（种子 100 的 t137、102 的 t183），累计损失增加 0.50630。延后刷新保住四次更新；此时新增比较挤掉 28 次刷新，late_both 对同价 late_cut 改变 1269 次预测、零行动，累计损失增加 0.03445。预测按最大差超过 1e−11 计，行动按实际请求对象序列计。不同日程间比较是组合效应。保留 old 为此批参照。后续目标应包含写信用、后续读取、仍可改判三者的共同可行性。
+  grade: controlled
+  seeds: 6
+  negative: true
+  reuse_order: unclear
+- id: W.hist.gob_confluence_negative
+  kind: intervention
+  ref: docs/information_boltzmann/V_GOB_CONFLUENCE_20261212.md#L9-L14
+  claim: Confluence costs more than direct (18768049 vs 16047218 hist, 19594881 vs 16815970 new); locking surplus kills combos 2316->0; joint-cut changes 444 preds >1e-11, 0 probe changes.
+  scope: GOB confluence, 6 hist + 6 holdout (21260-21265), 8 arms
+  quote: 锁定结余使学习组合 2316→0，轨迹同直接排序。拿掉复用证明后允许冷算，原结果完全保留。对比去加权组，合流改变 32 次请求序列，新增 7 次购买、另失 6 次。种子 0 在 t59 从 [2,4,1] 变为 [2,1]，多买一次；t60 少一次。逐笔保留付款和衰减只撤回新增信号，各自改变后续预测。每流联合撤回全部新增信号，444 个时点预测差超过 1e−11，实际探测序列无变化。新增机会由两条完整轨迹事后定位，不交给在线策略。费用沿用代理计价，不计离线求解和研究审计。当前拒绝以合流臂替换直接臂。命令：`python -B -m scripts.witness.v_gob.confluence`；联合撤回由 `joint_cuts()` 返回。
+  grade: intervention
+  seeds: 12
+  negative: true
+  reuse_order: unclear
+- id: W.hist.gob_common_objects_probe
+  kind: experiment
+  ref: docs/information_boltzmann/V_GOB_COMMON_OBJECTS_20261213.md#L7-L9
+  claim: Disambiguating probes finish 5318 (77923) vs 5200 (77032) single vs 4960 (75177) conservative; rich/27201 t=19 (18,6) stalls 24/48 vs (6,18) 48/48.
+  scope: GOB common_objects, 720 paired streams x 48 ticks
+  quote: 720 条配对、每流 48 拍。只取首解复现原结果 5200 项、费用 77032。保守共同行动 4960 项、75177。最初仅平价时辨认，结果与保守组相同；复看上述分岔后调整选择优先级，在原日程重跑，得到 5318 项、77923。相比单解 9 胜、2 负、709 平。596 次多解决策中 485 次有共同首选，80 次选中的操作可保证排除至少一个旧解释。先解决分歧再行动并非必要，三种解释都说不知道也不构成支持。枚举代价未计入模型钱包，单拍最多 479 个最小解释，尚需研究有界共同表示。
+  grade: controlled
+  seeds: 16
+  negative: false
+- id: W.hist.lc18_multigen_economy
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC18_MULTIGENERATION_ECONOMY_20261215.md#L3-L5
+  claim: 'Reverse 4096 53r matched (8/8 duties, <=2.67e-15): intact 83506 vs lesion 125339, saving 41833 (33.38%), 62 vs 0 cross-purpose calls; caveats: 38875 grant-absorbed, 2958 final wallet, 23 vs 14 joint obs, both publish 8 (no extra birth); single-origin use:30=6120, use:35=7140.'
+  scope: Lifecore pin 401b0dc3, CI 49519860101, 53r reverse 4096
+  quote: 'Pin 401b0dc3d936735980d1beed42f3b2a6cb06b2e5, CI 49519860101, exam d149f09. Read all six paired job summaries and actual receipt lists. Ordinary life extended from 38 to 53 rounds with predeclared external duties at40/45/50; not a forecast given to the body. Reverse4096, all checkpoint->credit edges: intact83506 vs lesion125339, full savings41833 (33.38%), 106 contacts, 8/8 obligations each, no waiting grants, all contact/byte loss/credit/derivative outputs identical within the pair, independent error <=2.67e-15. The intact body makes62 actual cross-purpose calls, lesion removes91 offered candidates and makes0. Fees: post-build saves41950, offset by117 elsewhere. 38875 lower accepted grants, 2958 final wallet advantage; accounting identity exact. The intact arm also obtains23 joint observations vs14 in lesion: not identical internal evidence. Both arms publish all8 products: no new birth attributable solely to cross-purpose savings in this context. Do not count accepted grant difference
+    as remaining spendable cash.'
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: R1
+  reuse_order_note: Claude 12-22 按身体审阅改归类：全程运行成本、跨用途调用；原文：无仅由跨用途节余带来的新出生
+- id: W.hist.lc18_multigen_seq_negative
+  kind: experiment
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC18_MULTIGENERATION_ECONOMY_20261215.md#L7-L7
+  claim: Sequential 4096 intact costs +3335 more than lesion (88345->91680) with differing outputs; reverse 2048/1024 fail matched economic criteria.
+  scope: Lifecore pin 401b0dc3, CI 49519860101, seq 4096 / rev 2048, 1024
+  quote: 'Controls: reverse2048 all: 92267 ->77441, delta14826 but differing credits/loss/derivatives (max loss delta0.287634, duty delta0.0793605), not a matched economic pass. Sequential4096 all: 88345 ->91680, intact costs3335 more and outputs differ; retain negative result. Reverse1024 all over38: 37503->37128 but outputs differ, not a matched pass. All have no wait grants and same external contact sequence. No claim of general advantage. Six pairs completed, 32 directed tests and five inherited suites passed; four inherited suites fail, workflow overall failure. Mixed flow remains 35272->35271. Current runtime not changed, no LC grade increase. This is finite multigeneration operating economy (cross-purpose and actual direct genealogy), not proof that saved resources alone induce extra birth or autonomous sustainability.'
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: R2
+- id: W.hist.lc18_criticality_monotonic
+  kind: experiment
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC18_CRITICALITY_AND_COEXISTENCE_20261215.md#L3-L8
+  claim: Permission density (0,.25,.5,.75,1) yields monotonic savings 18661/41833/64028 (38/53/68r) with no abrupt onset or extra births; overlap53 saves 18954 (83506->64552), 18957 grant-absorbed, 4x payload (4254->17013 B).
+  scope: Lifecore pin fe1b475d, CI 49523199264, 27 jobs, 2 seeds
+  quote: 'Full-edge operating savings 18661/41833/64028. Actual full calls 44/62/78; publications 5/8/11. Costs decrease monotonically along each nested seed sequence. No abrupt onset or extra births at any density; two seeds and grouped opportunities at three durations of one stream do not establish thermodynamic scaling. Growing savings with duration also reflect growing prefix length.
+
+    Overlap53 reverse4096: 83506 ->64552, saves18954, 106 contacts,8/8 duties, same credits/losses/derivatives, actual cross-use62->84, active origins7->8, 22 older paid builds, equal eight publications. Fee deltas single-slot minus overlap: post-build20437, post-proof -1450, cond-birth -20, cond-compile -8, post-scan -5. Peak sampled checkpoint payload4254->17013 B (~4x), final wallet overlap3 LOWER, accepted grant18957 lower. Relative to single-slot zero-edge125339, combined difference60787 (48.50%), not one isolated effect. Reverse2048 77441->64663 but outputs differ; no matched economic claim. Sequential4096 91680->93108, +1428 despite12 older builds; same outputs. Storage residence and physical costs not priced by native fees. Peak sampled at grants, not exact byte-time.'
+  grade: controlled
+  seeds: 2
+  negative: true
+  reuse_order: R2
+- id: W.hist.lc18_resource_gate_alt101
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC18_19_21_WORLD_TRAINING_PROTOCOL_20261215.md#L61-L67
+  claim: 'Round 53/front 106: wallet 3226 vs 268 clears min 324 for 24B read (569) and alt:101:0 birth (10); body:108 reuse saves 192; omitting only publication shows intact saves 1667 net (1667 grant-absorbed, 0 stock diff).'
+  scope: Lifecore pin 7f00a4008, CI 49714008214 & 49714499865, rev 68/83
+  quote: 'CI49714499865 both jobs completed successfully, same historical distinct root at nested horizons68/83. Exact canonical affordable birth prefix matched; selected optional alt:101:0 absent in publication lesion; real root observation identical. Both arms pay the same external acquisition and verification before optional birth. Intact whole cost lower by1667 at both horizons, including the direct publication cost and all later charges. Fee delta (control minus intact): cond-birth -10, cond-compile -3, cond-maint -4, post-build +1404, post-proof +293, post-scan -13, sum1667. Same contacts, committed credit, byte losses and duties; 1344/1736 actual bytes, NLL5.535628/5.518549, all11/14 duties, zero wait grants. Accepted-grant difference1667, final-stock difference0. This is now a genuine matched positive net publication value for a resource-born second-generation knowledge organization; it is NOT an additional independent profit to add to the earlier192 reuse marginal or network-wide
+    savings. No additional resource-funded third-generation birth demonstrated by this saving. Whole acquisition costs569, and publication-value contrast alone does not settle acquisition value against not taking the optional contact. Nor does observed root method publication establish its causal dependence on this particular organization; cold control may reconstruct the same method.'
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: non-reuse
+  reuse_order_note: Claude 12-22 按身体审阅改归类：钱包门槛让出生成为可能，不量学下一族成本
+- id: W.hist.lc18_timing_only_negative
+  kind: experiment
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC18_19_21_WORLD_TRAINING_PROTOCOL_20261215.md#L45-L52
+  claim: 24 timing-only intervention runs yield 0 strict exclusive new paid births with later use; root 107 keeps local +192 but full saving drops to -1.
+  scope: Lifecore pin 7f00a4008, CI 49712652218, 24 runs (83r)
+  quote: 'CI49712652218: all eight jobs / 24 native life streams completed. Each arm 62 offered opportunities, 339968 offered ordinary grants, 14/14 duties and no wait grants. Root route prefix/successor, method prefix and actual method decision change all verified. No strict exclusive new paid birth plus actual later use in any of the eight cases. Knowledge-edge savings relative to lesion (logical full-life fee, not necessarily matched-quality):'
+  grade: intervention
+  seeds: null
+  negative: true
+  reuse_order: R2
+- id: W.hist.lc18_local_continuation_neg
+  kind: counterexample
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/V_GOB_LOCAL_CONTINUATION_20261215.md#L11-L13
+  claim: 'Earliest source: 135 fallback local continuations (894 subs, 1482 compatible states) raise full proxy cost 44217->65694 (0/135 cheaper; index 13837, guard 1423, build/pull 11502).'
+  scope: V21.35/V-GOB archive audit, 20 flows / 640 plans, 135 fallbacks
+  quote: 计量负结果：冷菜单/边44217；共享菜单/边38932，索引13837、守卫1423，合计54192；绑定/反求/建索引11502，全部65694。等单位敏感性代理非实际钱包。旧状态计价848→735仅是忽略管理成本的下界。预成索引条件23/135工作量下降，完整计量0/135下降。拒绝装入身体，不继续在每个冷状态上添加搜索。局部有效不等于经济可复用；未来优先已有生成产物直接服务真实后继，不重复发明治理器官。
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: R1
+- id: W.hist.lc_gen_confluence_d1
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/GENERATIVE_CONFLUENCE_20261216.md#L94-L94
+  claim: 'D1 56B / 7-duty benchmark: auto regen 1922 vs retain_root 2040 (-118, ~5.78%), fixed chain 1898, cut_parent 3326 (6 verified parent edges).'
+  scope: Lifecore 9e11243b, D1 4-arm matched benchmark
+  quote: '- 旧 D1 原条件得到固定链 1898、断父边 3326、自动 1922、保留根 2040。启用回执和观察共同选择后相应为 1899、3327、1923、2041。四臂同 56 字节、7 项独立义务、对齐损失和导数。固定链和自动各有六条已核实父边。自动相对留根节约 118，约 5.78%。固定编辑机会和最初启动仍为控制条件。没有独立消费时支付 1 后停生。'
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: R1
+- id: W.hist.lc_cont_review_304_cuts
+  kind: counterexample
+  ref: docs/information_boltzmann/lifecore_assembly/CONTINUATION_REVIEW_20261214.md#L7-L14
+  claim: '304 cuts: valuation rises 235x (69 ties) yet chosen_program changes 0x (37 defer/release); 41-tick follow-up reads target org 0x (both cost 10,169).'
+  scope: Lifecore 9b8e3ae3 audit, 18 bilingual streams, 304 cuts
+  quote: '- 每次有活跃用例时冻结同一公开输入、钱包下界和方法，清空双方的存活证书，给双方同样充裕的离线工作额度，单独改变用后撤权标志，调用**线上 H=16 近似程序**。共 304 个切口，含不同策略历史的相同前缀，不是 304 个独立样本。多读的内部估值 235 次更高、69 次相同，代表动作（chosen_program，存在多个验证分支时只代表第一支）改变 0 次，立即形成、留待再生、放弃的选择改变 37 次。这个差异首先落在未来身体上。离线只放宽本次工作表，未给生命钱包充值，估值含内部建模假设，不拿它当后用收益。'
+  grade: controlled
+  seeds: 3
+  negative: true
+  reuse_order: unclear
+- id: W.hist.lc_contract_body53_5arm
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/Lifecore-assembly-contract.md#L549-L549
+  claim: 'body:53 5-arm causal split (36r seq): A 50151, B 49815, C 51018, D 51018, E 49818; single saves 340 (884->544) vs joint +955 (544->1499); E pays 3 to pick single.'
+  scope: Lifecore 66177b1f, 36r sequential 5-arm, 5/5 duties
+  quote: '[五臂与逆序核验](../../../results/published/lifecore_reachable_renewal_20261216.json) `python -m scripts.witness.lifecore_kernel.reachable_renewal_study`。36 轮顺序 A 旧历史 50151；B 仅 body:53 单路 49815；C 旧联合 51018；D 同付费保留四路原读数、仅下游改用单路 gain 51018；E 仅该拍开放共同求值 49818。B–E 事实前缀相同；A–E 终点 ticket、credit、byte_losses、obligation、medium 相同，5/5。884→544 节约340；544→1499 多955；E 支付3，支持1，选择单路。C/D 策略及采用无差。逆序30、顺序5笔构建均经已结算收据查到 observed；离线核验不计入身体费用。'
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: R1
+- id: W.hist.lc_contract_body50_harmful
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/Lifecore-assembly-contract.md#L553-L553
+  claim: body:50 revokes skip policy using body:47 & 50 (edits v49); swapping body:47 back flips to skip; working revision costs +91 and +0.000446 NLL.
+  scope: Lifecore 66177b1f, 83r reverse schedule
+  quote: 逆序原体 body:110 同前缀只切跳过决定，NLL 5.516999，旧负例保留。候选在 body:50 用 body:47 与50 两份实收撤销跳过策略（293），实际编辑第49版；随后乱序 body:49 新证据使策略再生（297），body:52 再采用新编译版本。仅把47在该次续用中的取样换回上一实收，同前缀转为跳过，第49版参数不变。两侧 body:56 均为第49版付10再生产；当前取样较对照多91，NLL 高0.000446。功能生效、选择有害，保留反例。
+  grade: intervention
+  seeds: null
+  negative: true
+  reuse_order: unclear
+- id: W.hist.lc_contract_ci49748698675
+  kind: experiment
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/Lifecore-assembly-contract.md#L568-L568
+  claim: 'CI49748698675 (pin de079738): reverse intact loses -7205 vs orig (201930 vs 194725, 2 proof reuses, 14 aborts); sequential saves 7154 (194623 vs 201777, 45 reuses).'
+  scope: Lifecore pin de079738, CI 49748698675, 83r 8-arm
+  quote: '- 增加真实信用绑定及租期删失后的 CI49748698675，pin de079738：逆序全体201930、最新201850、冷201932、原194725，NLL5.519406/5.513505/5.519406/5.518549，字节1728/1728/1728/1736；完整2份实际证明消费（冷臂4次拒用），全表等价净省2；逆序整体反亏7205。顺序194623/194624/194635/201777，NLL5.467239/5.466838/5.467239/5.468448，1936字节；证明消费45、冷臂60次拒用，全表等价净省12，整体省7154。所有14/14，无等待。不能将前后两个候选变化单独归因于删失；内部治理/付费动作改变，尤其编译预算耗尽（逆序完整14、同价最新54，顺序完整15）。这恰是 V21 已知治理成本反例，下一次要继承有偿精化与停止证书，避免为附加统计/绑定耗尽本应留给已有生成的费用。未提高正式层级。'
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: R2
+- id: W.hist.lc_marginal_106_4arm
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/OLDHOST_LIFECORE_HANDOFF_20261219.md#L24-L33
+  claim: 'body:106 4-arm withdrawal (83r rev joint, 104 settlements): intact 109050, withdraw matched 342 -> 109657 (+607, NLL 5.516683), withdraw unmatched 413 -> 109046 (-4, drops condition & 10 reopens), release method -> 109049 (-1, drops 10 reopens).'
+  scope: Lifecore marginal-106-r2, 83r reverse joint, 4 arms
+  quote: '|完整|编辑，重新生成条件|18|109050|2816 / 5.515514|
+
+    |撤 342（来源 73，匹配）|保底不编辑|12|109657|2800 / 5.516683|
+
+    |撤 413（来源 99，未匹配）|编辑，整块同向|15|109046|2816 / 5.515514|'
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: unclear
+- id: W.hist.lc21_lease32_boundary
+  kind: counterexample
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC21_MIXED_NATIVE_LEASE_BOUNDARY_20261215.md#L5-L5
+  claim: block-duty:12 front 104-70=34 > LEASE 32; fee 3794+16=3810 exceeds never (2931, short 879) & renewal (2728, short 1082); strict stop in both arms.
+  scope: Lifecore pin 0b0d8ec2, CI 49481498067, Phase4 38r + seed35 12r
+  quote: 第12拍新增义务block-duty:12两臂均budget：front104-70=34>LEASE32；plan_use=(1896,0,None)，收费3794+SAFE16=3810，never2931差879、renewal2728差1082；拒付前后快照一致、义务pending，严格停止，未运行剩余36主动拍。第10–12拍funded=false、原future reserve 3856/3890/3924。两臂累计费23849/24052，相差203，目标完成数相同，未证明renewal净优势或出生因果。CI success指见证程序完成，不是完整48拍合流通过。
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: unclear
+- id: W.hist.lc14_metagen_dominance
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC14_18_19_NATIVE_METAGENERATION_DOMINANCE_20261215.md#L8-L10
+  claim: Direct-scan dominance drops future-rule 47->0, renewal_once 35408->35378 (-30), renewal 35712->35645 (-67), oracle <=3.55e-15; once still +106 vs never (35272).
+  scope: Lifecore e145cf60, CI 49493185266, Phase4 38r + seed35 48r
+  quote: 四臂原Phase4 38轮+原seed35 48主动拍、固定grant512/360、原两文件、LEASE32、显式公开租期边界再生与每12拍原外加义务，不变；均193回执，9/9义务，35目标，48 funded，0晚接触钱包拒绝，0未核销，神谕最大3.552713678800501e-15。各11旧绑定/反求+6新旧覆盖/终端/直生测试通过。新直生测试54种支持/容量/rank组合的多个预算边界、8种计价余数与宽支持不适用反例。renewal_once 35408→35378，求解256→239，post-scan3797→3831，总future-use613→596，future-rule47→0，净省30。renewal35712→35645，求解604→584，future-use969→949，future-rule47→0，净省67；V21.32 interval_step_clock90与interval_opt_setup43保留，说明没有为节费切掉该作用。never35272不变；renewal_direct35743→35633（旧对照早于floor/terminal变化，非严格单次变更）。once原46次hit与1次compile均归零，direct44/d0 skip4，visit_first731→674；repeat原44次hit与2次compile归零，direct45/d0 skip3。费用来自真实账本，非物理耗时。各自原before/edit/complete 48/48同旧对照，输入哈希同；never全部末快照字段同，repeat状态/Jet/theta/信用/历史同；once/direct浮点哈希差异，独立神谕通过，不强称逐位等价。
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: R1
+- id: W.hist.stage2_language_use_122
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/STAGE2_HANDOFF_20261217.md#L103-L106
+  claim: '16351 metadata (cut 4900): 581/2,405 zero-overlap pairs split; 122 tasks (245 frags): recursive spawns 224 open conditions (28 later, 3 descendant) with 196,540 (+13,906 screened) checks vs 203,759 gen-1 vs 1,192 in-place.'
+  scope: Lifecore language_use_study, 16351 metadata cut 4900
+  quote: 4. **生成方法的切断。** 在相同公开查询回执上，后代可再生产、仅第一代可生产、每次就地选支持最小的片段再求剩余，均完成 122 项自提定位且共用 245 项片段。递归臂产生 224 个不同开放条件，28 次在更晚不同事件调用，其中 3 次用到后代。与只留第一代相比只改变一次表达，定位结果相同。三者对竞争页逐项检查数依次为 196,540、203,759、1,192，递归臂另筛查 13,906 个方法。各臂在同一发现输入上单独执行，独立冷求解在实际发出后核对。检查数只计求解内层，不含命中表形成、集合求交、维护和物理耗时。就地求解很强，当前结果不支持把所有开放条件长期保存。
+  grade: intervention
+  seeds: null
+  negative: true
+  reuse_order: R3
+- id: W.hist.day_one_retraction_default
+  kind: intervention
+  ref: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/DAY_ONE_TWO_BODY_SPEC_20261219.md#L118-L132
+  claim: '20-pair audit: seq joint adopt vs cut costs +1271 (118087 vs 116816, NLL +0.000623) at 2800 B; retracts ''first two days done'' and rejects default adoption.'
+  scope: Lifecore day12_pairs (c41b/ebaa8d53), 20 pairs
+  quote: '- 顺序 joint、structure、independent 均在 37 笔相同结算后，于 `body:38` 付 3、工作 22，使用 259/244，采用为 edit，切断为 postgate。`body:39` 同一 contract 偏移 153 处损失 5.178694 对 5.178602。三臂各读 2800 B，采用减切断费用 +1271 / +1250 / +1259，NLL 均 +0.000623。全程差额包括后续所有改选。
+
+    - 顺序 joint：118087 对 116816。证明 +965、重建 +763、编辑 +16、扫描 −342、条件形成/编译/维护 −131。修订求解费 528 对 389 已含在总账；其中采用臂 105 次无候选花 157，18 次保底花 227。不能把这些费用再扣一次。'
+  grade: intervention
+  seeds: null
+  negative: true
+  reuse_order: unclear
+  overturned_by: DAY_ONE_TWO_BODY_SPEC_20261219.md#L132
+- id: W.hist.v18_7_nll_vs_query_regret
+  kind: counterexample
+  ref: lean/纯粹数学模型/逐组研究索引.md#L308-L308
+  claim: V18.7 独立审计中 GDN 式载体留出 NLL 更好，但选择性延迟下查询遗憾比不问高约 25%。
+  scope: V18.7 预测输运审计（二次索引，原包 zip 未解压）
+  quote: '[V18.7 审计](合卷/V18.11-reconstructed/research/v187_predictive/AUDIT.zh.md)里 GDN 式载体留出 NLL 较好，选择性延迟下查询遗憾反而比不问高约 25%。'
+  grade: controlled
+  seeds: null
+  negative: true
+- id: W.hist.v18_8_reply_target_flip
+  kind: intervention
+  ref: lean/纯粹数学模型/逐组研究索引.md#L308-L308
+  claim: V18.8 审计固定探测边际、等待和毛价值，仅反转回信与目标关联，真实成本由 .102 升至 .742（不问为 .250）。
+  scope: V18.8 共同质量几何审计（二次索引，原包 zip 未解压）
+  quote: 仅反转回信与目标的关联，真实成本 `.102→.742`，不问是 `.250`。
+  grade: intervention
+  seeds: null
+  negative: true
+- id: W.hist.v18_10_shared_vs_split
+  kind: experiment
+  ref: lean/纯粹数学模型/逐组研究索引.md#L35-L35
+  claim: V18.10 静态四处境同证据对照下，正反世界成本由固定共享 .26465 降至分割混合 .11550（接近固定独立 .11518）。
+  scope: V18.10 静态四处境分割混合与 Beta 后验（二次索引，原包 zip 未解压）
+  quote: 同证据总问对照下，正反世界成本由固定共享 `.26465` 降至混合 `.11550`，接近固定独立 `.11518`。
+  grade: controlled
+  seeds: null
+  negative: false
+  reuse_order: non-reuse
+  reuse_order_note: Claude 12-22 按身体审阅改归类：不共享世界里强行共享更贵，是强行共享的反例
+- id: W.hist.v18_11_drift_vs_rewire
+  kind: intervention
+  ref: lean/纯粹数学模型/逐组研究索引.md#L310-L310
+  claim: V18.11 反转组禁重接仍约 .126（主要为时间输运），真重接世界允许重接有独立增益 .182596→.174526，但仅恢复 2/4 真分组。
+  scope: V18.11 512 流 220,800 次冻结结算（V18.12 联合审计复跑，二次索引）
+  quote: 反转组禁重接仍约 `.126`，所以主要是时间输运收益；真正重接世界才有允许重接的独立增益 `.182596→.174526`，最终只恢复 2/4 真分组。
+  grade: intervention
+  seeds: null
+  negative: false
+- id: W.hist.v18_12_1step_vs_cond_tv
+  kind: counterexample
+  ref: lean/纯粹数学模型/逐组研究索引.md#L315-L315
+  claim: V18.12 独立审计构造中，一步联合 TV 仅 2%，某正概率回执抵达后的条件态 TV 达约 93.7%。
+  scope: V18.12 独立审计构造反例（二次索引，原包 zip 未解压）
+  quote: 一步联合 TV 仅 2%，某正概率回执抵达后条件 TV 约 93.7%。
+  grade: construction
+  seeds: null
+  negative: true
+- id: W.hist.v19_6_joint_xor_vs_marginal
+  kind: counterexample
+  ref: lean/纯粹数学模型/逐组研究索引.md#L146-L146
+  claim: V19.6 同一未知 XOR 调用两次时，精确联合返原概率为 .8872，而乘冻结边际仅得 .4454。
+  scope: V19.6 递归宏与联合概率反例（二次索引，原包 zip 未解压）
+  quote: 另有同一未知 XOR 调用两次的精确联合返原概率 `.8872`，乘冻结边际得 `.4454`。
+  grade: controlled
+  seeds: null
+  negative: true
+- id: W.hist.v19_7_autocat_recovery
+  kind: intervention
+  ref: lean/纯粹数学模型/逐组研究索引.md#L153-L153
+  claim: V19.7 固定同一批外界回执删除目标认识：保留其他认识时恢复 959/959，全清空 707/959；共同恢复 707 对平均代理成本 11.161 对 153.853（93/96 快照有非平凡 SCC）。
+  scope: V19.7 组合回执网络 96 快照（二次索引，独立审计复现）
+  quote: 保留其他认识时恢复 959/959，全部清空时恢复 707/959；双方都能恢复的 707 对中，平均工作代理为 11.161 对 153.853。96 个快照中 93 个有非平凡强连通分量
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: regeneration
+  reuse_order_note: Claude 12-22 按身体审阅改归类：删除后靠网络重新得回，不是新组合
+- id: W.hist.v19_8_active_vs_fixed_probes
+  kind: experiment
+  ref: lean/纯粹数学模型/逐组研究索引.md#L326-L326
+  claim: V19.8 指称线正确接线时，主动自选干预平均 2.84 次认对 123/128（净分 .890），固定干预 16 次认对 128/128（净分 .600）。
+  scope: V19.8 指称与行动 128 例对照（二次索引，原包 zip 未解压）
+  quote: 自选干预平均 2.84 次，终局认对 123/128，净分 `.890`；固定干预 16 次的对照认对 128/128、净分 `.600`。
+  grade: controlled
+  seeds: null
+  negative: false
+- id: W.hist.v19_9_proxy_vs_wall
+  kind: counterexample
+  ref: lean/纯粹数学模型/逐组研究索引.md#L161-L161
+  claim: V19.9 129 节点正因子链切换例中，局部秩一修订省约 31.5% 代理工作却使中位墙钟从 19.7 ms 升至 26.8 ms。
+  scope: V19.9 129 节点正因子链（二次索引，原包 zip 未解压）
+  quote: 129 节点切换例省约 31.5% 代理却使中位数 `19.7→26.8 ms`。
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: R1
+- id: W.hist.v19_11_shared_budget_drift
+  kind: experiment
+  ref: lean/纯粹数学模型/逐组研究索引.md#L330-L330
+  claim: V19.11 共享纠错预算漂移组 Brier：联合规划 .15045、只续存 .24994、同次数随机 .17584；误信静态时联合策略不起作用。
+  scope: V19.11 共享钱包续存与买证据对照（二次索引，原包 zip 未解压）
+  quote: 漂移组 Brier：联合 `.15045`、只续存 `.24994`、同次数随机 `.17584`；误信静态时联合策略不起作用。
+  grade: controlled
+  seeds: null
+  negative: false
+- id: W.hist.v20_6_postuse_scarce_negative
+  kind: experiment
+  ref: lean/纯粹数学模型/逐组研究索引.md#L185-L185
+  claim: V20.6 短缺组 277 次出生全失败，退避降费 2,165→519 后 62 次仍全失败；富足组 570 笔全部结算（203 正、229 负、138 零）。
+  scope: V20.6 后用信用与退避（二次索引，原包 zip 未解压）
+  quote: 富足组 570 笔全部结算，203 正、229 负、138 记录为零；短缺组 277 次出生全失败，退避后 62 次仍全失败，费用 `2,165→519`。
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: unclear
+- id: W.hist.v20_9_6step_rare_gain
+  kind: experiment
+  ref: lean/纯粹数学模型/逐组研究索引.md#L198-L198
+  claim: V20.9 300 条流 155,520 笔回执中无稳定元选择优势；四方法均合法的 198 个快照中，深规划（6 步）仅 1 次严格胜过两种简单方法。
+  scope: V20.9 300 流 155,520 回执，198 冻结快照（二次索引）
+  quote: 300 条流共 155,520 笔回执；无稳定元选择优势。冻结同一实际处境，离线枚举四种方法的六拍后继：四方法均合法的 198 个快照中，深规划仅 1 次严格胜过两种简单方法
+  grade: controlled
+  seeds: null
+  negative: true
+- id: W.hist.v21_2_sync_not_recover_past
+  kind: counterexample
+  ref: lean/纯粹数学模型/逐组研究索引.md#L225-L225
+  claim: V21.2 中同步动作能把当前状态确定为 0，但原身份的最佳猜中率仍为 1/4。
+  scope: V21.2 主动关系再生（二次索引，原包 zip 未解压）
+  quote: 同步动作能把当前状态确定为 `0`；原身份的最佳猜中率仍为 `1/4`。
+  grade: controlled
+  seeds: null
+  negative: true
+- id: W.hist.v21_8_scarce_tool_certs
+  kind: experiment
+  ref: lean/纯粹数学模型/Compact-V21.10.md#L66-L66
+  claim: V21.8 192 流 13,824 任务中，生成 xor 工具使短缺预算下平均认证数由 32.125 升至 68.25/72（富足有反复认证核、短缺无）。
+  scope: V21.8 GF(2) 工具世界 192 流 13,824 任务（二次汇总，原包 zip 未解压）
+  quote: 192流13824任务，短缺认证32.125→68.25/72，富足有反复认证核、短缺无；336301旧证据查询
+  grade: controlled
+  seeds: null
+  negative: false
+  reuse_order: R3
+- id: W.hist.v21_9_tv_breaks_sure_safety
+  kind: counterexample
+  ref: lean/纯粹数学模型/Compact-V21.10.md#L38-L38
+  claim: V21.9 每行联合 TV≤ε 虽保无限有界折扣价值差 ≤εR/(1-γ)^2，但任意 ε>0 的不可逆失败使 sure-safety 核突变、无限生存概率趋 0。
+  scope: V21.9 G/I/R 冻结合同（二次汇总，原包 zip 未解压）
+  quote: 任意 ε>0 使 sure-safety 核突变；恒定条件危险率下无限生存概率趋0。
+  grade: construction
+  seeds: null
+  negative: true
+- id: W.hist.v21_10_dynamic_spectrum_loses
+  kind: experiment
+  ref: lean/纯粹数学模型/Compact-V21.10.md#L91-L91
+  claim: V21.10 动态谱在五世界净值均非最佳；stable 消融均 36/36 认证时，EMA 净 530.667、frozen 522、readout/lease 513、native 动态谱 428.333。
+  scope: V21.10 5 世界 × 4 策略 × 3 种子 × 36 任务（66 流 2,376 任务）
+  quote: 动态谱五世界净值均非最佳；hostile 原语优于工具体。stable 消融均36/36：EMA净530.667、frozen522、readout/lease513、native428.333。
+  grade: controlled
+  seeds: 3
+  negative: true
+  reuse_order: unclear
+- id: W.hist.v21_20_linear_rank_lower_bound
+  kind: counterexample
+  ref: lean/纯粹数学模型/V21-GOB-合流对读.md#L12-L12
+  claim: V21.20 基准后验 673 项枚举面板给出线性压缩秩下界 ≥419，排除任意先验保持全套分支概率的 128 维线性编码。
+  scope: V21.20 673 项面板线性秩下界（二次汇总，原包 zip 未解压）
+  quote: 基准后验 673 项，枚举面板给出秩至少 419 的线性压缩下界。 | 可精确压缩的对象也许是重复计算的因子。对任意先验保持该面板全套分支概率的 128 维线性编码被排除。
+  grade: construction
+  seeds: null
+  negative: true
+- id: W.hist.v21_24_learning_loses_to_fixed
+  kind: experiment
+  ref: lean/纯粹数学模型/V21-GOB-合流对读.md#L13-L13
+  claim: V21.24 中所有学习模式的总成本均高于固定参数过滤。
+  scope: V21.24 变化迹与后用反馈（二次汇总，原包 zip 未解压）
+  quote: V21.24 所有学习模式的总成本高于固定参数过滤。
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: unclear
+- id: W.hist.v21_25_shared_decode_slower
+  kind: counterexample
+  ref: lean/纯粹数学模型/V21-GOB-合流对读.md#L14-L14
+  claim: V21.25 等数值驻留预算下，跨因子复用使 credit2 首次组合解码量由 9,009 降至 5,533，但实测 shared 比 whole 更慢。
+  scope: V21.25 跨因子公共编译物复用（二次汇总，原包 zip 未解压）
+  quote: 等数值驻留预算的对照中，跨因子复用使 credit2 首次组合解码量 9,009 → 5,533，完整轨迹保持。 | 实测 shared 比 whole 慢。
+  grade: controlled
+  seeds: null
+  negative: true
+  reuse_order: R3
+- id: W.hist.v21_27_single_catalyst_recovery
+  kind: intervention
+  ref: lean/纯粹数学模型/研究继承与合流账本.md#L38-L38
+  claim: V21.27 补给 6、间隔 3 的八张图上，共享定价关掉/仅一次/不限次的反复恢复入口数分别为 667/683/683（共 768）。
+  scope: V21.27 原八张图受限复用任务数干预（二次汇总）
+  quote: 补给 6、间隔 3 时，关掉、一次、不限次分别为 667、683、683。新增入口全部能在首个任务内进入旧域。
+  grade: intervention
+  seeds: null
+  negative: false
+  reuse_order: regeneration
+  reuse_order_note: Claude 12-22 按身体审阅改归类：同上
+- id: W.hist.v21_28_supply_cap_refill
+  kind: counterexample
+  ref: lean/纯粹数学模型/研究继承与合流账本.md#L73-L73
+  claim: V21.28 六对流 1,416 次结算共享组累计少付 459,426 刻度，但去掉末尾 6 次后其余 1,410 次下轮开场全部补满上限 28，抹平节余。
+  scope: V21.28 容量 28、补给 21，6 对流 1,416 对任务 / 2,163 对回执
+  quote: '**1,416 次结算全部是共享组余额更高，累计少付 459,426 个计价刻度。** 六条流各自去掉最后一次结算，剩下 1,410 次下轮开场，两边全部补满。'
+  grade: controlled
+  seeds: 6
+  negative: true
+  reuse_order: R2
+  notes: Earliest primary source in V-series ledger; also cross-referenced by W.hist.gob_production_lemma_cut (V21.28 cap 22 refresh-reader check).
+- id: W.hist.g7_plan_expand_zero
+  kind: experiment
+  ref: D:/ib-project-temp/oldbody_inventory_20261224/report.md#L15-L15
+  claim: G7 测得一代 16351 四执行轮 91.567 s 中前瞻顶层包含耗时 16.012 s（17.49%），未复现历史 87%/1203 s 说法（另见 L27 plan=0、expand@:385=0）。
+  scope: 16351 (c6acc16b) 离线 4 执行轮 + 10 静读片，GPU
+  quote: '**前瞻顶层包含耗时 `16.012 s` = 执行轮 `17.49%`（总运行 `12.40%`）**，未复现历史“87%（4 轮 1203 s）”说法。'
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.g8_comp_slot_residual
+  kind: intervention
+  ref: D:/ib-project-temp/oldbody_dynamic_20261224/report.md#L19-L19
+  claim: G8 影子比对 skip vs zero（61 次真实调用）检出 comp_slot 复用残留 61/61（max_abs=3.4533753395080566），61/61 被下游读取，改变候选排序 21/61 与最终行动 5/61。
+  scope: 16351 (c6acc16b) task2_replay 5 + task1a_50cycles 56 共 61 次真实调用
+  quote: '`slot_reuse_residual_diff`: **`61/61`**（`max_abs=3.4533753395080566`，`max_l2=4.07860803604126`）；`read_by_next_relation`: **`61/61`**；`ranking_changed`: **`21/61`**；`action_changed`: **`5/61`**'
+  grade: intervention
+  seeds: 1
+  negative: true
+- id: W.hist.g8_orphan_child_relations
+  kind: intervention
+  ref: D:/ib-project-temp/oldbody_dynamic_20261224/report.md#L15-L15
+  claim: G8 去重得 10 个引用已撤回/缺失父关系的活跃子关系（18 条异常边）；现役门控阻断 0/10，去门控触发 10/10 并令 256 独立 episode MSE 由 0.132316 升至 0.183051（+0.050735）。
+  scope: 16351 (c6acc16b) 16351→16355 4 轮 GPU + 256 独立 episode 探针
+  quote: '`gated`: 触发 **`0/10`**，`16KB val NLL=1.521135`，MSE `0.146450 → 0.132316`（`-0.014134`）；`ungated`: 触发 **`10/10`**，`val Δ=0.0`，MSE **`0.183051`**（较 `gated` **`+0.050735`**，较先验 `+0.036601`）'
+  grade: intervention
+  seeds: 1
+  negative: true
+- id: W.hist.g8_version_peeking_reads
+  kind: experiment
+  ref: D:/ib-project-temp/oldbody_dynamic_20261224/report.md#L13-L13
+  claim: G8 版本审计（8 轮 16351→16359）检出 recover_issue_prediction 发生 4/45 次写版本越界偷看（relation_discovery.py:71，4513 > 3360），today_relearning 2,499/2,526 次读取未带版本标注。
+  scope: 16351 (c6acc16b) 8 轮 GPU 版本审计
+  quote: '`recover_issue_prediction`: `45` 读 / **`4` 违规**（均在 `relation_discovery.py:71`，`4513 > 3360`）；`actual_settlement`: `3` 读 / `1` 告警（`expression_feedback.py:398`）；`today_relearning`: `2,526` 读 / **`27` 已标注** vs **`2,499` 未标注**'
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.g8_restore_nondeterminism
+  kind: counterexample
+  ref: D:/ib-project-temp/oldbody_dynamic_20261224/report.md#L12-L12
+  claim: G8 3 时刻 × 8 步核验 16351 非逐位恢复一致：bytes/rng/fast_table 0 差异，但 fp32 循环态/参数/损失于第 1–2 步漂移。
+  scope: 16351 (c6acc16b) 3 时刻 × 8 步 GPU（55 Triton / 219 Numba 模块）
+  quote: 加载 `55` Triton 模块、`219` Numba 模块、`11` 自定义 autograd 函数、`0` CUDA 扩展；`T1` 步 `1`、`T2`/`T3` 步 `2` 首次出现 fp32 漂移；`bytes`/`rng`/`fast_table` 差异 `0`
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.g14_coupling_scc_breaks
+  kind: construction
+  ref: D:/ib-project-temp/g14_reasons/report.md#L20-L24
+  claim: G14 静态耦合图含 180 节点、5,371 有向边：最大强连通分量 SCC_000 达 148/180 节点（仅 import+sql 仍达 116），另有 40 forward-only、18 backward-only 及 9 组 / 366 对无连边平行估计器。
+  scope: 16351 重构仓 95b003c 实测执行的 166 个 .py 模块（45,303 行）
+  quote: '| Tarjan SCC（全图） | `32` | 非平凡（`size > 1`）：`2` 个（最大 `SCC_000` = **`148`** 节点，含 `4,034` 条 `forward` + `841` 条 `backward` 边；`SCC_001` = `2` 节点） |
+
+    | 对照 SCC（仅 `import` + `sql` 边） | `63` | 边数 `2,222`；最大 SCC = **`116`** 节点（不含 `shared_attr` 边仍高度强连通） |
+
+    | 断口：`forward_only` 节点 | `40` | 有向外 `forward` 边、无任何跨节点 `backward` 修订入边 |
+
+    | 断口：`backward_only` 节点 | `18` | 有 `backward` 入边或内部写入、无任何跨节点 `forward` 读出边 |
+
+    | 断口：`parallel_unlinked_estimators` | `9` 组 / `366` 对 | 估计同一语义量且彼此无直接边相连的机制对 |'
+  grade: construction
+  seeds: null
+  negative: true
+- id: W.hist.oldbody_1192_global_interference
+  kind: intervention
+  ref: D:/mengli-oldhost-20261209/docs/OLD_BODY_RECONSTRUCTION.md#L207-L210
+  claim: 16025 action:1192 迟到信用原写入提升原句对数概率（−6.220754→−6.149632）同时令 1255 跌至 −208.695953（−0.2143，比切断少 0.059311）；切断 512 主干张量新增梯度后仍有 27/32 层输出投影移动。
+  scope: 一代旧体 16025 action:1192 复现与切断对照
+  quote: '|1192|−6.220754|−6.149632|−6.199908|+0.050275|
+
+    |1255|−208.481674|−208.695953|−208.636642|−0.059311|
+
+
+    原写入 28 层输出投影移动，切断仍有 27 层移动。单数层位移会误判信用。'
+  grade: intervention
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_16025_law_revocation
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md#L1512-L1512
+  claim: 16025 原档核实：20 条发现规律中仅 4 条因反例撤销，8 条由负收益误撤，2 条因父撤成僵尸。
+  scope: 一代旧体 16025 原档核实（S01_BODY_SYNTHESIS §8 补遗，台账引用）
+  quote: 20 条发现规律中仅 4 条因反例撤销、8 条由负收益误撤、2 条因父撤成僵尸
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.gen3_receipt_g_sign_flip
+  kind: intervention
+  ref: D:/ib-codex-worktrees/mengli-third-body/information-boltzmann-v1/docs/information_boltzmann/lifecore_atlas/THIRD_RECEIPT_REVISION_20261208.md#L11-L15
+  claim: 三代 e0822ba 摄入第二笔回执字节后，活态 G 由 +.000164 升至 +.000928 而重构 G 由 −.001018 跌至 −.002711，两查询变化异号。
+  scope: 三代 e0822ba、16025 初态、AdamW，source_matched 事件流
+  quote: '| 第二次慢写后 | +.000164 | −.001018 | 1.398775 |
+
+    | 摄入回执字节后 | +.000928 | −.002711 | 1.403196 |
+
+    | 完整结算后 | +.000929 | −.002709 | 1.403196 |'
+  grade: intervention
+  seeds: 1
+  negative: true
+- id: W.hist.gen3_dispatch_mismatch_29_38
+  kind: experiment
+  ref: D:/ib-codex-worktrees/mengli-third-body/information-boltzmann-v1/docs/information_boltzmann/lifecore_atlas/THIRD_BODY_CONVERGENCE_20261208.md#L7-L7
+  claim: 旧体实盘 38 次定向发声中有 29 次条件对象与实际收件集合不一致（执行边界重绑定错投）。
+  scope: 三代合流审阅引述旧体实盘定向发声
+  quote: 实盘 38 次定向发声中有 29 次条件对象与实际收件集合不一致。
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.gen3_online_preview_heldout_worse
+  kind: experiment
+  ref: D:/ib-codex-worktrees/mengli-third-body/information-boltzmann-v1/docs/information_boltzmann/lifecore_atlas/THIRD_BODY_CONVERGENCE_20261208.md#L79-L79
+  claim: 三代 16025 在线预演将已见回执分差由 −0.002743 提至 +0.001002，却在独立留出回执上令正确对象评分损失由 3.247516 升至 3.389589。
+  scope: 三代 16025 同源四臂（单次计时：原 4.488s / 在线 2.639s）
+  quote: 在线预演把已见回执的正确减交换分差从 −0.002743 提至 +0.001002。随后在同一条独立留出回执上，正确对象的评分损失从 3.247516 升至 3.389589。
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_x_y_x_utility_retention
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_PRETRAINED_GDN_CROSS_WINDOW_20261106.md#L429-L440
+  claim: 2026-11-06 GDN 跨窗实验中，用当下移除 utility 替代保留偏好的规则在 X→Y→X 重访时令第 2 层有益取用由 5→0，全流预序均值 NLL +0.004134。
+  scope: GDN 跨窗 395 更新配对（X→Y→X）
+  quote: '| 其中有益的次数 | **5→0** | **1→3** |'
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_feedback_delta_cost
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_THEOREM_CONSISTENT_CORE_20261103.md#L705-L705
+  claim: 765K GatedDeltaNetLM 接入 feedback_delta 校准速度由 1302 字节/秒降至 1048 字节/秒（约 24% 每步额外耗时）。
+  scope: 765120 vs 765088 参数 GDN 20 步校准
+  quote: 校准速度对照1302字节/秒、新分支1048字节/秒，峰值已分配显存58.71/58.75 MiB；约24%的每步额外耗时必须由后续收益检验。
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_model_route_mse_vs_disc
+  kind: counterexample
+  ref: docs/information_boltzmann/CGB_MODEL_ROUTE_AUDIT_20261113.md#L332-L335
+  claim: 4721–4752 32 轮真实事件中关系修正令三类动作总后果 MSE 由 .041255 降至 .036614，但同类生成草稿的其他三稿减实际稿辨识优势反由 +.001961 翻为 −.001847。
+  scope: 旧体 4721–4752（32 轮真实事件 / 192 更新，23 轮生成）
+  quote: '| 其他三稿平均MSE减实际稿MSE | +.001961 | −.001847 |
+
+    | 实际稿更准的配对数（23组内共69对，非69个独立样本） | 42/69 | 32/69 |
+
+
+    全部32轮三类动作的实际后果MSE为原先验.041255、关系.036614'
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_kanli_horizon_and_entropy
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_NAVIGATION_V4_KANLI_20261104.md#L228-L228
+  claim: KanLi v4 话题讲完时 4 轮回报开口是沉默的 3–4 倍（0.39 对 0.12），但单轮仅差 0.01–0.04；预演影片熵约 1.45 nats/字节、与 TD 秩相关 −0.054。
+  scope: KanLi v4 导航实验（1024 轮 gate_stage7_1，n=512）
+  quote: '- 4 轮的回报，开口是沉默的 3–4 倍（0.39 对 0.12）。可当轮只差 0.01–0.04，和噪声一样大。'
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_opt_adam_beta2_and_wiener
+  kind: counterexample
+  ref: docs/information_boltzmann/CGB_RELATION_DISCOVERY_HANDOFF_20261204.md#L22-L22
+  claim: 15623 表达写入审计中，梯度范数 0.0229172、步数 17361→17362 且动量变化，但 8 个局部维纳门全部为零、零权重坐标改变。
+  scope: 旧体 15623 action:1094 私有恢复优化器审计
+  quote: 提交给 `question_to_logits.weight` 的梯度范数为 0.0229172，FP32，学习率 0.0003。步骤从 17361 推进到 17362，动量范数发生变化，8 个局部维纳门全部为零，零个权重坐标改变。
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_fast_table_spike_and_residual
+  kind: counterexample
+  ref: docs/information_boltzmann/CGB_JOINT_WATER_MOMENTUM_WOOD_20261110.md#L224-L226
+  claim: 2959 结算中快表贡献 2.71393 nats/字节 vs 网络更新 0.01597，单次大信号把金的误差 RMS 从 4.722 推至 38.901、精度由 0.21177 压至 0.02571。
+  scope: 旧体 2958→2959 真实结算组件分账
+  quote: 按“先换快表，再更新网络”的顺序拆分：快表贡献2.71393 nats/字节，后续网络更新贡献0.01597，两项合计2.72989。
+  grade: controlled
+  seeds: 1
+  negative: true
+- id: W.hist.oldbody_s22_newton_skip_benchmark
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_JOINT_LEARNING_DYNAMICS_20261129.md#L1765-L1765
+  claim: schema=22 牛二类跨代同族基准中，unseen_gen 跳过数 s19/s21/s22 为 0/2/4，总耗时 8,299.66→5,837.99 ms（省 29.7%）；sibling 跳过 3/4 省 66.3%；facts64 遗忘减少 39.4%。
+  scope: 14178 真实身体 UTF-8 牛二类基准（0 付费；实盘妈妈世界窗口内跳过仍为 0）
+  quote: '`unseen_gen`（`12` 轮）跳过数为 `0 / 2 / 4`，总耗时由 `8,299.66 ms`（`s19`）与 `7,787.69 ms`（`s21`）降至 `s22` 的 **`5,837.99 ms`**（较 `s21` 省 `25.0%`、较 `s19` 省 `29.7%`）'
+  grade: controlled
+  seeds: 1
+  negative: false
+  reuse_order: R1
+  reuse_order_note: Claude 12-22 按身体审阅改归类：代码版本耗时对比，实盘跳过数 0
+- id: W.hist.s1_two_layer_cost_2_17x
+  kind: intervention
+  ref: docs/information_boltzmann/ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md#L139-L141
+  claim: S1 受控接续测试中，两层允许父方法命中需 3,731 语言求值步，而切断父方法三层冷算命中仅需 1,720 步（2.17 倍）。
+  scope: S1 test_lifecore_contact 单一确定性外延表实例
+  quote: '| 两层，允许父方法 | 命中 | 9 | 3731 |
+
+    | 两层，切断父方法 | 未决 | 4 | 1150 |
+
+    | 三层，切断父方法 | 命中 | 6 | 1720 |'
+  grade: intervention
+  seeds: 1
+  negative: true
+  reuse_order: R3
+- id: W.hist.s1_three_arm_zero_action_diff
+  kind: intervention
+  ref: docs/information_boltzmann/ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md#L196-L196
+  claim: S1 公开三臂（cut/full/mismatch）各 10 族 × 56 拍均 70/70 履约、逐拍行动摘要完全相同，尽管准入 0/230/230 且匹配多用 1,232,250 步。
+  scope: S1 公开小配置三臂（1 种子 × 10 公开族 × 56 拍）
+  quote: 逐拍行动摘要相同。230 次候选机会对应 cut/full/mismatch 准入 0/230/230。错配缺额 0，每次平均闭包绝对差 2 B，探针解释步数差 0；匹配多用 1,232,250 步，超过完整臂总计 603,085 步。
+  grade: intervention
+  seeds: 1
+  negative: true
+- id: W.hist.b_coord_p06_unseen_failure
+  kind: intervention
+  ref: docs/information_boltzmann/ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md#L364-L366
+  claim: B 坐标配对中 P07/P02 达标接触由 2→1，但种子 1 类外族 P06 上完整臂 149/150（答错 1）劣于切断臂 150/150，致 B 淘汰。
+  scope: B 坐标两对四流（种子 1、3，各 15,000 拍，公开课程）
+  quote: 种子 1 P06 两边均未达标，完整臂完成 149/150，切断 150/150。因此用户口径 passed=false，B 淘汰，无续验，不进封存。
+  grade: intervention
+  seeds: 2
+  negative: true
+  reuse_order: R2
+relations:
+- id: R.hist.residual_strict_enables_r1
+  type: constructs
+  if:
+  - P.recipe_retention
+  - P.addressable_parts
+  then: P.reuse_execution
+  world:
+  - P.world_persistent_causal_continuity
+  status: candidate
+  witnesses:
+  - W.hist.gob_residual_strict_replay
+- id: R.hist.residual_compose_r3
+  type: generates
+  if:
+  - P.compositional_reuse
+  then: P.reuse_compositional
+  world:
+  - P.w_compositional_world
+  status: candidate
+  witnesses:
+  - W.hist.gob_residual_cross_compose
+- id: R.hist.joint_guard_beats_weak
+  type: not_implies
+  if:
+  - P.fits_all_seen
+  then: P.hist.nonlocal_guard_dependency
+  status: candidate
+  witnesses:
+  - W.hist.gob_condition_discovery_weak_fail
+- id: R.hist.joint_guard_catalyzes_r1
+  type: catalysis
+  if:
+  - P.hist.nonlocal_guard_dependency
+  then: P.reuse_execution
+  status: candidate
+  witnesses:
+  - W.hist.gob_condition_discovery_joint
+- id: R.hist.evidence_reopen_catalyzes
+  type: catalysis
+  if:
+  - P.calibrated_uncertainty
+  then: P.bounded_exploration_reopening
+  world:
+  - P.world_nonstationarity
+  status: candidate
+  witnesses:
+  - W.hist.gob_evidence_reopening
+- id: R.hist.single_step_cap_inhibits
+  type: inhibition
+  if:
+  - P.bounded_exploration_reopening
+  then: P.active_information_seeking
+  status: candidate
+  witnesses:
+  - W.hist.gob_priced_reopening_463
+- id: R.hist.multistep_chain_reopen
+  type: catalysis
+  if:
+  - P.hist.multistep_evidence_chain_value
+  then: P.bounded_exploration_reopening
+  status: candidate
+  witnesses:
+  - W.hist.gob_receipt_path_463
+- id: R.hist.lookahead_not_cheaper
+  type: not_implies
+  if:
+  - P.counterfactual_rollout
+  then: P.realized_net_gain
+  status: candidate
+  witnesses:
+  - W.hist.gob_receipt_menu_lookahead
+  - W.hist.gob_variable_receipt_path
+- id: R.hist.makers_regen_r3
+  type: generates
+  if:
+  - P.compositional_reuse
+  then: P.reachability_expansion
+  world:
+  - P.w_compositional_world
+  status: candidate
+  witnesses:
+  - W.hist.gob_makers_regen_cut
+  - W.hist.gob_discovered_makers
+- id: R.hist.discovered_makers_table_fail
+  type: not_implies
+  if:
+  - P.fits_all_seen
+  then: P.correct_on_unseen_compositions
+  world:
+  - P.w_unstructured_world
+  status: candidate
+  witnesses:
+  - W.hist.gob_discovered_makers
+- id: R.hist.recipe_retention_reach
+  type: catalysis
+  if:
+  - P.recipe_retention
+  then: P.reachability_expansion
+  status: candidate
+  witnesses:
+  - W.hist.gob_purpose_formula_cut
+  - W.hist.gob_residual_read_cut
+- id: R.hist.membrane_growth_withdrawal
+  type: catalysis
+  if:
+  - P.world_adaptive_withdrawable_support
+  then: P.reachability_expansion
+  status: candidate
+  witnesses:
+  - W.hist.gob_membrane_growth
+- id: R.hist.reroute_path_compensation
+  type: substitute
+  if:
+  - P.recipe_retention
+  - P.path_compensation
+  then: P.persists
+  status: candidate
+  witnesses:
+  - W.hist.gob_autonomy_reroute
+- id: R.hist.niche_world_dep
+  type: catalysis
+  if:
+  - P.niche_construction
+  then: P.reuse_cost_reduction
+  world:
+  - P.world_action_contingent_response
+  status: candidate
+  witnesses:
+  - W.hist.gob_niche_switch
+- id: R.hist.no_reader_wastes_cmp
+  type: not_implies
+  if:
+  - P.delayed_credit
+  then: P.causal_efficacy_of_knowledge
+  status: candidate
+  witnesses:
+  - W.hist.gob_credit_reader_unread
+  - W.hist.gob_production_lemma_cut
+  - W.hist.gob_confluence_negative
+- id: R.hist.lc18_multigen_catalysis
+  type: catalysis
+  if:
+  - P.reuse_execution
+  - P.shared_structure_recognized
+  then: P.reuse_total_cheaper
+  world:
+  - P.world_delayed_interleaved_receipts
+  status: candidate
+  witnesses:
+  - W.hist.lc18_multigen_economy
+- id: R.hist.world_order_inhibits_lc18
+  type: inhibition
+  if:
+  - P.execution_condensation
+  then: P.reuse_total_cheaper
+  status: candidate
+  witnesses:
+  - W.hist.lc18_multigen_seq_negative
+  - W.hist.lc_contract_ci49748698675
+- id: R.hist.local_cont_overhead_neg
+  type: not_implies
+  if:
+  - P.retains_intermediate_results
+  then: P.reuse_total_cheaper
+  status: candidate
+  witnesses:
+  - W.hist.lc18_local_continuation_neg
+  - W.hist.gob_production_lemma_cut
+- id: R.hist.valuation_not_consumer
+  type: not_implies
+  if:
+  - P.reachability_expansion
+  then: P.paid_organization_with_consumer
+  status: candidate
+  witnesses:
+  - W.hist.lc_cont_review_304_cuts
+- id: R.hist.timing_alone_not_birth
+  type: not_implies
+  if:
+  - P.world_timely_productive_opportunity
+  then: P.autocatalytic_slope
+  status: candidate
+  witnesses:
+  - W.hist.lc18_timing_only_negative
+  - W.hist.lc18_criticality_monotonic
+- id: R.hist.unmatched_ce_splits_domain
+  type: generates
+  if:
+  - P.hist.domain_splitting_counterexample
+  then: P.local_refutation_revision
+  status: candidate
+  witnesses:
+  - W.hist.lc_marginal_106_4arm
+- id: R.hist.method_revision_can_harm
+  type: not_implies
+  if:
+  - P.learning_method_revision
+  then: P.realized_net_gain
+  status: candidate
+  witnesses:
+  - W.hist.lc_contract_body50_harmful
+  - W.hist.day_one_retraction_default
+- id: R.hist.direct_dominance_saves
+  type: catalysis
+  if:
+  - P.hist.direct_scan_dominance_guard
+  then: P.overhead_below_avoided_work
+  status: candidate
+  witnesses:
+  - W.hist.lc14_metagen_dominance
+- id: R.hist.recursive_gen_not_cheaper
+  type: not_implies
+  if:
+  - P.reuse_compositional
+  then: P.reuse_total_cheaper
+  status: candidate
+  witnesses:
+  - W.hist.stage2_language_use_122
+- id: R.hist.lease_exceeded_stops_duty
+  type: not_implies
+  if:
+  - P.commitment_persistence
+  then: P.commitment_fulfillment
+  world:
+  - P.w_binding_budget
+  status: candidate
+  witnesses:
+  - W.hist.lc21_lease32_boundary
+- id: R.hist.v18_7_nll_not_commitment
+  type: not_implies
+  if:
+  - P.online_prediction_adaptation
+  then: P.commitment_fulfillment
+  status: candidate
+  witnesses:
+  - W.hist.v18_7_nll_vs_query_regret
+  - W.hist.v18_8_reply_target_flip
+  note: V18.7 NLL 更好却使查询遗憾 +25%；V18.8 反转回信目标关联使真实成本 .102→.742。
+- id: R.hist.v18_12_step_tv_not_cond_state
+  type: not_implies
+  if:
+  - P.same_next_observation
+  then: P.bisimilar
+  status: candidate
+  witnesses:
+  - W.hist.v18_12_1step_vs_cond_tv
+  note: 一步联合 TV 仅 2% 仍可致正概率回执条件态 TV 约 93.7%。
+- id: R.hist.v19_6_marginal_not_joint
+  type: not_implies
+  if:
+  - P.realizations_agree
+  then: P.true_to_world
+  status: candidate
+  witnesses:
+  - W.hist.v19_6_joint_xor_vs_marginal
+  note: 同一未知 XOR 调用两次时冻结边际积 .4454 远低于精确联合 .8872。
+- id: R.hist.v19_7_network_catalyzes_recovery
+  type: catalysis
+  if:
+  - P.compositional_reuse
+  then: P.regenerable
+  world:
+  - P.w_compositional_world
+  status: candidate
+  witnesses:
+  - W.hist.v19_7_autocat_recovery
+  note: 原文未直接报 kappa，仅报恢复率 959/959 vs 707/959 与平均代理 11.161 vs 153.853（不自行计算）。
+- id: R.hist.v19_8_active_beats_fixed_cost
+  type: catalysis
+  if:
+  - P.active_targeted_probing
+  then: P.worlds_distinguished
+  status: candidate
+  witnesses:
+  - W.hist.v19_8_active_vs_fixed_probes
+  note: 主动 2.84 次净分 .890 vs 固定 16 次净分 .600（123/128 vs 128/128）。
+- id: R.hist.v19_9_proxy_not_total_cheaper
+  type: not_implies
+  if:
+  - P.local_patch_exact
+  then: P.reuse_total_cheaper
+  status: candidate
+  witnesses:
+  - W.hist.v19_9_proxy_vs_wall
+  - W.hist.v21_25_shared_decode_slower
+  note: V19.9 省 31.5% 代理却慢 19.7→26.8 ms；V21.25 解码 9,009→5,533 却墙钟更慢。
+- id: R.hist.v19_11_shared_budget_helps_drift
+  type: catalysis
+  if:
+  - P.active_information_seeking
+  then: P.online_prediction_adaptation
+  world:
+  - P.world_nonstationarity
+  status: candidate
+  witnesses:
+  - W.hist.v19_11_shared_budget_drift
+  note: 漂移组联合策略 Brier .15045 vs 只续存 .24994（误信静态时不生效）。
+- id: R.hist.v21_2_sync_not_history
+  type: not_implies
+  if:
+  - P.readout_sufficient
+  then: P.retains_history
+  status: candidate
+  witnesses:
+  - W.hist.v21_2_sync_not_recover_past
+  note: 同步当下状态为 0 不恢复已丢的旧身份（猜中率 1/4）。
+- id: R.hist.v21_8_tools_expand_certifiable
+  type: catalysis
+  if:
+  - P.tool_use
+  then: P.reachability_expansion
+  world:
+  - P.world_budget_scarcity
+  status: candidate
+  witnesses:
+  - W.hist.v21_8_scarce_tool_certs
+  note: 短缺预算下认证任务 32.125→68.25/72。
+- id: R.hist.v21_9_tv_not_sure_safety
+  type: not_implies
+  if:
+  - P.obs_fit
+  then: P.can_persist
+  status: candidate
+  witnesses:
+  - W.hist.v21_9_tv_breaks_sure_safety
+  note: 任意小正概率不可逆失败即可突变 sure-safety 核。
+- id: R.hist.v21_10_complexity_tension
+  type: tension
+  if:
+  - P.multi_timescale_plasticity
+  - P.realized_net_gain
+  status: candidate
+  witnesses:
+  - W.hist.v21_10_dynamic_spectrum_loses
+  - W.hist.v21_24_learning_loses_to_fixed
+  note: V21.10 动态谱五世界净值非最佳；V21.24 所有学习模式成本高于固定参数过滤。
+- id: R.hist.v21_20_linear_rank_tension
+  type: tension
+  if:
+  - P.state_capacity_covers_histories
+  - P.budget_closure
+  status: candidate
+  witnesses:
+  - W.hist.v21_20_linear_rank_lower_bound
+  note: 673 项枚举面板要求线性秩 ≥419，排除 128 维线性编码（本质容量下界）。
+- id: R.hist.v21_27_stepping_stone_expands_recovery
+  type: catalysis
+  if:
+  - P.stepping_stone_investment
+  then: P.reachability_expansion
+  world:
+  - P.world_savings_not_capped
+  status: candidate
+  witnesses:
+  - W.hist.v21_27_single_catalyst_recovery
+  note: 单次与无限次催化优惠均达 667→683/768 反复恢复入口。
+- id: R.hist.v21_28_supply_cap_erases_saving
+  type: not_implies
+  if:
+  - P.reuse_total_cheaper
+  then: P.saving_carries_forward
+  world:
+  - P.w_supply_saturates_capacity
+  status: candidate
+  witnesses:
+  - W.hist.v21_28_supply_cap_refill
+  - W.hist.gob_binding_return_cap
+  - W.hist.lc18_resource_gate_alt101
+  note: '实证印证 R.L34：1,416 次少付 459,426 刻度，1,410 次开场补满上限 28。 Merged with R.hist.cap_erases_saving (identical signature: P.reuse_total_cheaper ⊬ P.saving_carries_forward under P.w_supply_saturates_capacity); adds GOB binding-cap & LC18 alt:101 witnesses.'
+- id: R.hist.g8_comp_slot_breaks_locality
+  type: inhibition
+  if:
+  - P.hist.shared_slot_residual_aliasing
+  then: P.local_refutation_revision
+  status: candidate
+  witnesses:
+  - W.hist.g8_comp_slot_residual
+  note: comp_slot 复用残留 61/61 被读、改排序 21/61、改最终行动 5/61。
+- id: R.hist.g8_orphan_child_inhibition
+  type: inhibition
+  if:
+  - P.hist.orphan_parent_reference
+  then: P.obs_fit
+  status: candidate
+  witnesses:
+  - W.hist.g8_orphan_child_relations
+  note: 去门控触发 10/10 引用失效/缺失父关系的子关系，256-ep MSE 恶化 +0.050735。
+- id: R.hist.g8_peeking_violates_boundary
+  type: inhibition
+  if:
+  - P.hist.version_peeking_read
+  then: P.information_boundary
+  status: candidate
+  witnesses:
+  - W.hist.g8_version_peeking_reads
+  note: recover_issue_prediction 检出 4/45 次写版本越界偷看（4513 > 3360）。
+- id: R.hist.oldbody_1192_late_credit_not_local
+  type: not_implies
+  if:
+  - P.late_credit_exact
+  then: P.update_locality
+  status: candidate
+  witnesses:
+  - W.hist.oldbody_1192_global_interference
+  note: 16025 action:1192 直写全局共享参数致 1255 跌 −0.2143，切断主干新增梯度后仍 27/32 层移动（规避 R.c018 与 P.delayed_credit 定义重叠）。
+- id: R.hist.gen3_receipt_not_recompute_invariant
+  type: not_implies
+  if:
+  - P.retrospective_recompute
+  then: P.realizations_agree
+  status: candidate
+  witnesses:
+  - W.hist.gen3_receipt_g_sign_flip
+  note: 三代摄入回执字节后，活态 G 与重构 G 变化异号（+.000164→+.000928 vs −.001018→−.002711）。
+- id: R.hist.gen3_dispatch_mismatch_breaks_binding
+  type: inhibition
+  if:
+  - P.hist.post_eval_rebinding
+  then: P.dispatch_binding
+  status: candidate
+  witnesses:
+  - W.hist.gen3_dispatch_mismatch_29_38
+  note: 旧体实盘 38 次定向发声中有 29 次条件对象与实际收件集合不一致。
+- id: R.hist.oldbody_s22_reuse_skip_cost
+  type: catalysis
+  if:
+  - P.reuse_cost_reduction
+  then: P.reuse_total_cheaper
+  status: candidate
+  witnesses:
+  - W.hist.oldbody_s22_newton_skip_benchmark
+  note: 离线牛二类基准 unseen_gen 省 29.7%、sibling 省 66.3%、遗忘降 39.4%；实盘妈妈世界跳过仍为 0。
+- id: R.hist.s1_record_not_causal_efficacy
+  type: not_implies
+  if:
+  - P.self_record_addressable
+  then: P.causal_efficacy_of_knowledge
+  status: candidate
+  witnesses:
+  - W.hist.s1_three_arm_zero_action_diff
+  note: S1 三臂准入 0/230/230、匹配多 1,232,250 步，但逐拍行动完全一致。
+- id: R.hist.s1_reachability_not_cheaper
+  type: not_implies
+  if:
+  - P.reachability_expansion
+  then: P.reuse_cost_reduction
+  status: candidate
+  witnesses:
+  - W.hist.s1_two_layer_cost_2_17x
+  note: S1 两层允许父方法 3,731 步 vs 三层切断冷算 1,720 步（2.17×）。
+- id: R.hist.b_coord_open_class_aliasing
+  type: inhibition
+  if:
+  - P.compositional_reuse
+  then: P.correct_on_unseen_compositions
+  world:
+  - P.w_unstructured_world
+  status: candidate
+  witnesses:
+  - W.hist.b_coord_p06_unseen_failure
+  note: 真实关系在表达类外（P06）时，复用旧解释一致性致 149/150 错 1（切断臂 150/150 对）。
+- id: R.hist.oldbody_mse_not_disc
+  type: not_implies
+  if:
+  - P.obs_fit
+  then: P.interventional_discrimination
+  status: candidate
+  witnesses:
+  - W.hist.oldbody_model_route_mse_vs_disc
+  - W.hist.gen3_online_preview_heldout_worse
+  note: 4721–4752 总后果 MSE 降而辨识优势翻负；三代在线预演已见提升而留出变差。
+new_properties:
+- id: P.hist.nonlocal_guard_dependency
+  name: 联合反证支撑的最小条件守卫
+  definition: 经主动联合反证求得的最小条件支撑（非被动区分或单项扰动），命中所有推翻当前选择的联合读数改动。
+  test: 留出单解释切口影子对比 passive/single/joint 真实误判次数。
+  source: docs/information_boltzmann/V_GOB_CONDITION_DISCOVERY_20261213.md#L25-L79
+- id: P.hist.domain_splitting_counterexample
+  name: 未命中叶但参与分域的反证保留
+  definition: 虽未出现在最终选中叶中、但迫使原同向块分裂为条件问题并触发方法生成的证据。
+  test: 同前缀撤去该未命中反证，检查方法生成与后续重开是否消失。
+  source: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/OLDHOST_LIFECORE_HANDOFF_20261219.md#L30-L33
+- id: P.hist.multistep_evidence_chain_value
+  name: 多步证据链价值反求
+  definition: 以回执能否开启下一张可支付且使净报价转正的回执估价当前取证，而非单步冻结报价。
+  test: 单步后验低于盈亏阈值（如 0.636<0.650）下对比单步封顶与多步反求。
+  source: docs/information_boltzmann/V_GOB_PRICED_REOPENING_20261213.md#L23-L25
+- id: P.hist.direct_scan_dominance_guard
+  name: 直算支配界（编译准入下界）
+  definition: 在相同计量与取整下比较直接重扫与命中已有方法（含维护租金与出生费），不能严格覆盖租金时拒绝编译。
+  test: 枚举支持/容量/余数，验 E<=L+unit 时 direct 支配编译。
+  source: D:/ib-codex-worktrees/lifecore-native-confluence/information-boltzmann-v1/docs/information_boltzmann/lifecore_assembly/LC14_18_19_NATIVE_METAGENERATION_DOMINANCE_20261215.md#L5-L8
+- id: P.hist.shared_slot_residual_aliasing
+  name: 共享槽位复用残留串扰
+  definition: 写入或屏蔽某一规则时未清空复用缓冲槽，导致旧值残留并被下游关系读取。
+  test: 对比 skip 与 zero 影子执行，测量残留值差异、被读取率、排序与行动变更率。
+  source: D:/ib-project-temp/oldbody_dynamic_20261224/report.md#L19
+- id: P.hist.orphan_parent_reference
+  name: 孤儿父引用（引已撤回或已淘汰父项）
+  definition: 活跃子关系仍引用已被逻辑撤回或容量淘汰删除的父关系 ID。
+  test: 审计关系依赖表，统计活跃子关系指向 revoked/missing 父项的去重个数与边数。
+  source: D:/ib-project-temp/oldbody_dynamic_20261224/report.md#L15
+- id: P.hist.version_peeking_read
+  name: 跨版本越界偷看读取
+  definition: 恢复签发预测时读取了签发版本之后才写入的状态版本。
+  test: 在运行期对读写版本打戳，统计 cur_write_ver > issue_ver 的读取次数与来源。
+  source: D:/ib-project-temp/oldbody_dynamic_20261224/report.md#L13
+- id: P.hist.post_eval_rebinding
+  name: 评估后执行边界重绑定
+  definition: 候选提案完成预演评估后，在实际派发边界被重绑定到不同的对象或收件集合而未重新预演。
+  test: 对比预演条件对象与实际界膜派发对象，统计不一致率。
+  source: D:/ib-codex-worktrees/mengli-third-body/information-boltzmann-v1/docs/information_boltzmann/lifecore_atlas/THIRD_BODY_CONVERGENCE_20261208.md#L7

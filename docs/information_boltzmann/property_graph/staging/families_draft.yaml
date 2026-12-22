@@ -1,0 +1,138 @@
+# 参数化性质族草案（2026-12-22，Claude 子代理起草，待主执行者审核后再并入 families.yaml 与 properties.yaml）。
+# 准入标准：成员的定义等于族模板填入参数，其余（主语、其他量词、所测的量）一字不差地对应；有任何其他差别的只进
+# notes 的“近族”。参数值为数时按数比较；为符号时表示“某个容许取值”，只有取到 bound 的成员被视为强于符号成员。
+# 每族的单调推出边由 check.py 按 family_edges 自动生成，不手写。说明与近族、冲突见 families_draft_notes.md。
+
+families:
+- id: F.behavior_horizon
+  name: 有限视界上的行为相同
+  template: >-
+    对每个依赖历史的输入策略、每段已给历史与每段长度不超过 H 的未来输出序列，两状态给出相同的概率。
+  params:
+    H:
+      meaning: 被比较的未来输出序列的最大长度（视界）；.inf 表示一切有限长度。
+      stronger: larger
+      bound: .inf
+  note: >-
+    H=1 时策略只在第一步给出一个输入，模板退化为“在同一输入下下一步输出分布相同”；H=.inf 即 Lean
+    Interaction.SameBehavior（对一切有限柱集）。Lean 的 Machine.trace 里“已给历史”是喂给策略的过去输出，
+    不是先把状态推进过的历史，所以 H=1 不额外要求“在任意历史之后”一步相同。严格性见证：
+    InteractionControls.lean 的 same_first_observation 与 different_future（交替机与常值机，H=1 相同、H=2 不同）。
+
+- id: F.readout_carrier
+  name: 给定承担者上的读出充分
+  template: >-
+    存在一个读出，只用当前内部状态与经取回通道 R 取回的内容，对每一段可能的经历给出任务所要求的答案
+    （任务可以是一族查询，答案按查询给出；取回内容可依赖查询）。
+  params:
+    R:
+      meaning: 读出除内部状态外还可使用的取回通道；none 表示不取回（只读内部状态），ext 表示某个给定的外部取回通道（账本、世界、他人）。
+      stronger: smaller
+      bound: none
+  note: >-
+    Lean：history_readout_exists_iff（read : S → C）是 external_causal_readout_exists_iff（read : I → A → V → C）
+    在取回内容恒定、查询类型为单点时的情形；反过来，把答案类型取为“查询到答案的函数”，前者就覆盖了带查询的任务，
+    所以“查询”不是两者之间的额外差别。单调方向：只读内部状态的读出忽略取回内容即是带取回的读出。
+    这一族是思想谱系 #101（知识不属于某一种载体）在读出一半上的形式：承担者从身体内扩到身体外，判据形状不变。
+
+- id: F.separation_carrier
+  name: 给定承担者上只合并答案相同的经历
+  template: >-
+    内部状态相同、且经取回通道 R 取回的内容也相同的任意两段经历，对每个查询任务所要求的答案相同。
+  params:
+    R:
+      meaning: 同 F.readout_carrier；none 表示只看内部状态，ext 表示加上某个给定的外部取回通道。
+      stronger: smaller
+      bound: none
+  note: >-
+    与 F.readout_carrier 逐级等价（R=none 为 R.L01，R=ext 为 R.L44），所以两族的单调边互相蕴含；分开登记是因为
+    读出存在与分离条件是两个不同的量，按标准不能并成一族。单调方向：前提越少（不要求取回内容相同）结论越强。
+
+- id: F.action_by_information
+  name: 依据给定信息的选择在所有隐藏世界成功
+  template: >-
+    存在一个只依赖信息 I 的行动选择，在每一个相容的隐藏世界中，所选行动都在该世界成功。
+  params:
+    I:
+      meaning: 选择可依赖的信息；public 表示只有公开信息（于是只能选同一个行动），world 表示隐藏世界本身（事后看）。
+      stronger: smaller
+      bound: public
+  note: >-
+    I=public 即“∃ 行动 ∀ 世界成功”，I=world 即“∀ 世界 ∃ 行动成功”（按选择公理取选择函数）。中间级
+    I=可得记录（身体实际读到的转录）是主动探询要填的差额，目前库里只有“所需行动唯一”（need 函数）版本的
+    P.correct_action_all_hidden_worlds，成功判据与本族的 ok 谓词不同，未收入（见 notes）。
+    严格性见证：R.L58（pointwise_feasible_not_implies_public_common）。
+
+- id: F.viability_kernel_scope
+  name: 指定范围内有状态位于可存活核
+  template: >-
+    在状态范围 S 中存在一个状态属于可存活核（最大的这样一个集合：其中每个状态都在生态位内，且有一个后继非空、
+    后继全在该集合内的行动；余归纳定义）。
+  params:
+    S:
+      meaning: 被问的状态范围；current 表示只问当前状态，any 表示全部状态。
+      stronger: smaller
+      bound: current
+  note: >-
+    同一个 Lean viabilityKernel（gfp）。严格性见证：nonempty_gfp_not_implies_start_viable（核内有状态 2，
+    而在生态位内的状态 1 不在核内），目前登记在 R.L75 的结论 P.can_persist 上。
+
+members:
+- property: P.same_next_observation
+  family: F.behavior_horizon
+  params: {H: 1}
+  reason: "H=1 来自“下一步输出分布相同（只看一步）”；“在同一输入下”即策略第一步给出的输入。"
+- property: P.same_behavior_all_policies
+  family: F.behavior_horizon
+  params: {H: .inf}
+  reason: "H=.inf 来自“每段有限未来输出序列”；其余“每个依赖历史的输入策略、每段已给历史”与模板逐字相同。"
+
+- property: P.readout_sufficient
+  family: F.readout_carrier
+  params: {R: none}
+  reason: "R=none 来自“只读当前状态的读出”；“对每一段可能的经历都给出该任务所要求的答案”即模板结论。"
+- property: P.readout_with_retrieval_sufficient
+  family: F.readout_carrier
+  params: {R: ext}
+  reason: "R=ext 来自“按内部状态从外部（账本、世界、他人）取回的内容”；“对每个历史与查询给出所需答案”即模板结论。"
+
+- property: P.merge_respects_answers
+  family: F.separation_carrier
+  params: {R: none}
+  reason: "R=none 来自“任何两段落到同一状态的经历”（只要求内部状态相同）；“任务所要求的答案相同”即模板结论。"
+- property: P.internal_plus_retrieved_separates
+  family: F.separation_carrier
+  params: {R: ext}
+  reason: "R=ext 来自“内部状态相同、取回内容也相同的任意两段历史”；“对每个查询的所需答案相同”即模板结论。"
+
+- property: P.single_public_action_works
+  family: F.action_by_information
+  params: {I: public}
+  reason: "I=public 来自“只依据公开信息的同一个行动”；“在所有相容的隐藏世界中都成功”即模板结论。"
+- property: P.each_world_has_winning_action
+  family: F.action_by_information
+  params: {I: world}
+  reason: "I=world 来自“对每个隐藏世界，事后看都存在一个……行动”；“在该世界成功”即模板结论。"
+
+- property: P.in_viability_kernel
+  family: F.viability_kernel_scope
+  params: {S: current}
+  reason: "S=current 来自“状态属于……”（主语是被问的当前状态）；核的余归纳定义与模板逐字相同。"
+- property: P.viable_region_nonempty
+  family: F.viability_kernel_scope
+  params: {S: any}
+  reason: "S=any 来自“可存活核中至少有一个状态”。"
+
+synonyms:
+- a: P.single_cut_effects_additive
+  b: P.zero_interaction
+  reason: >-
+    记 e_X = V − V(去X)，“e_A + e_B = e_AB”移项即“V − V(去A) − V(去B) + V(去AB) = 0”，两条定义只差一步实数移项；
+    R.L49 的注释也写明“实数恒等式，数学平凡”。合并后 R.L49 变为冗余。
+- a: P.correct_on_all_worlds
+  b: P.correct_action_all_hidden_worlds
+  reason: >-
+    两者在 Lean 中是同一形式：只读可得记录的决定规则在每个容许世界上输出该世界所要求的结果
+    （correctness_requires_contact 的 correct : ∀ w j, decide (trace w) j = answer w j；
+    same_transcript_no_universal_resolver 的 resolve (obs w) = need w）。文字上一说“答案”、一说“行动或修改”，
+    结果类型任意时没有差别。合并前请人工确认“考卷允许的每一个可能世界”与“每个隐藏世界”指同一世界集合。

@@ -80,6 +80,8 @@
 # ---- 2026-12-22 由 Lean 库挖掘（staging/lean_edges.yaml），Claude 逐条对照定理原文审过 ----
 # ---------- 按后果折叠：载体判据、商、互模拟 ----------
 - id: P.readout_sufficient
+  family: F.readout_carrier
+  params: {R: none}
   kind: body
   name: 状态足以读出所需答案
   definition: 存在一个只读当前状态的读出，对每一段可能的经历都给出该任务所要求的答案（答案由任务规定，可以是对某个干预的回应）。
@@ -88,6 +90,8 @@
   sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean, lean/CGBAxioms/CGBAxioms/InformationEconomics.lean]
   status: draft
 - id: P.merge_respects_answers
+  family: F.separation_carrier
+  params: {R: none}
   kind: body
   name: 只合并答案相同的经历
   definition: 任何两段落到同一状态的经历，任务所要求的答案相同。
@@ -152,6 +156,8 @@
   sources: [lean/CGBAxioms/CGBAxioms/Interaction.lean]
   status: draft
 - id: P.same_behavior_all_policies
+  family: F.behavior_horizon
+  params: {H: .inf}
   kind: joint
   name: 在任何输入策略下行为相同
   definition: 对每个依赖历史的输入策略、每段已给历史与每段有限未来输出序列，两状态给出相同的概率。
@@ -160,6 +166,8 @@
   sources: [lean/CGBAxioms/CGBAxioms/Interaction.lean]
   status: draft
 - id: P.same_next_observation
+  family: F.behavior_horizon
+  params: {H: 1}
   kind: joint
   name: 下一步观测分布相同
   definition: 两状态在同一输入下，下一步输出分布相同（只看一步）。
@@ -491,7 +499,8 @@
   status: draft
 - id: P.sub_power_law_risk
   kind: joint
-  name: 破幂律
+  name: 固定任务破幂律
+  scale: S3
   definition: 风险随付费物理资源下降快于任何幂律，即对每个 p，资源^p × 风险趋于 0（例如伸展指数 exp(−κ·(C/A)^{1/p})）。
   test: 在多个资源尺度上测风险，检验 log 风险对 log 资源的斜率是否持续变陡而非趋于常数。
   lines: [autocatalysis]
@@ -755,6 +764,8 @@
   sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
   status: draft
 - id: P.readout_with_retrieval_sufficient
+  family: F.readout_carrier
+  params: {R: ext}
   kind: joint
   name: 内部状态加取回内容足以读出
   definition: 存在一个读出，用内部状态、查询和按内部状态从外部（账本、世界、他人）取回的内容，对每个历史与查询给出所需答案。
@@ -763,6 +774,8 @@
   sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
   status: draft
 - id: P.internal_plus_retrieved_separates
+  family: F.separation_carrier
+  params: {R: ext}
   kind: joint
   name: 内部状态与取回内容共同区分历史
   definition: 内部状态相同、取回内容也相同的任意两段历史，对每个查询的所需答案相同。
@@ -826,15 +839,9 @@
   lines: [credit]
   sources: [lean/CGBAxioms/reviews/NativeDelayedActionContrast.lean]
   status: draft
-- id: P.single_cut_effects_additive
-  kind: body
-  name: 单切效果可加
-  definition: 分别切断两个部件的效果之和，等于同时切断两者的效果。
-  test: 做单切 A、单切 B、联合切断三组对照，比较效果。
-  lines: [credit]
-  sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
-  status: draft
 - id: P.zero_interaction
+  aliases: [P.single_cut_effects_additive]
+  note_alias: 与“单切效果可加”是同一性质（移项即得，Lean single_cuts_equal_joint_iff）；12-22 合并，原 R.L49 因此删去。
   kind: body
   name: 两部件无交互项
   definition: 完整值 − 去 A − 去 B + 两者都去 = 0。
@@ -980,6 +987,8 @@
   sources: [lean/CGBAxioms/reviews/SelectiveInheritance.lean]
   status: draft
 - id: P.each_world_has_winning_action
+  family: F.action_by_information
+  params: {I: world}
   kind: joint
   name: 每个隐藏世界各有可行行动
   definition: 对每个隐藏世界，事后看都存在一个在该世界成功的行动。
@@ -988,6 +997,8 @@
   sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
   status: draft
 - id: P.single_public_action_works
+  family: F.action_by_information
+  params: {I: public}
   kind: joint
   name: 存在一个公共行动对所有隐藏世界都成功
   definition: 只依据公开信息的同一个行动，在所有相容的隐藏世界中都成功。
@@ -1199,6 +1210,8 @@
   status: draft
 # ---------- 可存活与持存 ----------
 - id: P.in_viability_kernel
+  family: F.viability_kernel_scope
+  params: {S: current}
   kind: joint
   name: 位于可存活核内
   definition: 状态属于最大的这样一个集合：其中每个状态都在生态位内，且有一个后继非空、后继全在该集合内的行动（余归纳定义）。
@@ -1239,6 +1252,8 @@
   sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
   status: draft
 - id: P.viable_region_nonempty
+  family: F.viability_kernel_scope
+  params: {S: any}
   kind: joint
   name: 可存活区域非空
   definition: 可存活核中至少有一个状态。
@@ -3020,6 +3035,21 @@
   - >-
     S2；谱系 61：梯度须穿过严格先时支持求解器，共享表示才学会吸收新知；谱系 88 ③ 可演化性的演化。
   sources: ['#61', '#85', '#88', '#104']
+  note_split: >-
+    12-22 三审后拆出 P.method_revised_by_evidence（只要求方法因证据而改，不要求更省），定义推出见 R.B12。
+    原因：历史上方法修订多付钱的四例（body:50、day-one、V21.24、V21.10）在原定义下前提不成立，记不进图。
+- id: P.method_revised_by_evidence
+  kind: body
+  name: 方法因证据而改
+  definition: >-
+    她形成认识所用的方法（形成规则、记住门槛、重看时机、复用策略）因她自己的经历证据而改变，改变由她签发、可寻址、可回退；
+    不要求改后更省。
+  test: 界膜里有她签发的方法修订事件，修订前后同一输入下形成过程可区分；回退后恢复原行为。
+  scale: S4
+  status: defined
+  rsi: strong
+  lines: [L.self]
+  sources: ['#61', '#104']
 
 - id: P.external_unmodifiable_standard
   kind: body
@@ -3451,3 +3481,85 @@
 # 多出的字段：rsi = 这条边对“认知自催化 / 递归自我改进”线的耦合判断（strong | medium | weak | floor）；
 # kappa 对 catalysis 一律留空（未测）。“依据”写在 note 里。
 # ============================================================================================
+
+# ---- 2026-12-22 按 ChatGPT 审阅拆分：复用的四个阶次（R1–R4）与破幂律的四种；R2 即 P.reuse_cost_reduction，固定任务破幂律即 P.sub_power_law_risk，跨族破幂律即 P.autocatalytic_slope ----
+- id: P.reuse_execution
+  kind: body
+  name: 执行复用（R1）
+  definition: 同一任务或同一做法第二次达到同一质量门槛的物理成本，低于第一次。
+  test: 同一身体快照分叉，比较第一次与再次完成同一任务的计量成本（GPU 秒、读入字节、外部接触）。
+  scale: S3
+  status: defined
+  note: 不涉及 RSI；“记住”一圈与做法重绑已能测。
+- id: P.reuse_compositional
+  kind: body
+  name: 组合生成（R3）
+  definition: 已学会的认识 A、B 组合起来，在从未学过的组合 C 上达到质量门槛，所需额外接触与计算远低于冷学 C。
+  test: 封存的未见组合上，比较“已学 A、B”的分叉与“未学”分叉学会 C 的成本；G21 未见组合、G23 组合式世界。
+  scale: S3
+  status: defined
+  note: 已有正确性的 Lean 充分条件（R.L25）；成本那一半待测。GOB 的未见组合与再生实验应按此重新分类（历史继承线）。
+- id: P.reuse_generative_transfer
+  kind: body
+  name: 生成能力迁移（R4）
+  definition: 在世界 X 里学过之后，在结构不同的世界 Y 里发现可复用关系的成本更低（不是 Y 的某个知识更便宜，而是找出 Y 中共同结构这件事更便宜）。
+  test: 两个 G23 世界交叉：先 X 后 Y 与只 Y 的分叉，比较在 Y 中第一次出现 ΔC>0 所需的成本。
+  scale: S4
+  status: defined
+  note: 直接触及递归改进；需要至少两个结构已知的世界。
+- id: P.open_world_acceleration
+  kind: joint
+  name: 开放世界学习加速
+  definition: 世界持续引入新对象（每步新增认识风险 η_k>0）时，单位新族的认识成本仍随生命长度下降。
+  test: 在持续加入新族的课程上，按新族出现顺序记 C_k，同时记录新族引入率。
+  scale: S5
+  status: defined
+  note: E_{k+1} ≤ (1−q_k)E_k + η_k 时风险可能停在下限 η/q 上，所以开放世界不能用固定任务风险衡量（ChatGPT 审阅）。
+- id: P.meta_learning_acceleration
+  kind: body
+  name: 学法加速
+  definition: 获得一种新的学习方法（可执行、可寻址的学法定义）的成本，随已获得学法的数量下降。
+  test: 按她提出并通过结清的学法修订逐次记成本。
+  scale: S4
+  status: defined
+- id: P.fixed_fraction_contraction
+  kind: joint
+  name: 固定比例收缩
+  definition: 每个进度单位的已验证认识，把这一步之前已有的风险至少乘以 (1−q*)，q* > 0 不随进度消失（世界有可复用的共同生成结构时的候选机制）。新流入的未知不在此列。
+  test: 逐进度单位记录剩余风险的比值，检验其上界是否小于 1 且不趋于 1。
+  scale: S3
+  status: defined
+- id: P.shared_structure_recognized
+  kind: body
+  name: 认识到族间共同结构
+  definition: >-
+    在学下一族之前，身体里已有一个成分承担族间共同子结构，按干预后果认定（#93）：切断它，与已学族共享结构的后继族成本回升，
+    不共享结构的后继族成本不变。不论它来自课程、老师、自己抽象还是主动实验。可读出只是旁证。
+  test: >-
+    同一生命分叉，切断候选成分；在共享与不共享两类后继族上比学习成本 C_k（读入字节、GPU 秒、提问次数分列）。
+    只读读出探针作辅助读数，不单独认定。12-22 统筹审阅：原定义按可读出认定，违背 #93。
+  scale: S3
+  status: defined
+  note: ChatGPT 建议的第二条边的前提。来源可分别对应 B（课程给）、C（老师告诉）、D（主动实验）组。
+- id: P.path_compensation
+  kind: body
+  name: 路径补偿
+  definition: 长期切断一条作用路径后，身体在生活中重新组织，使受影响能力的成本回到未切断时附近。
+  test: 同一快照分叉，即时切断与长期切断对照，再做恢复路径对照。
+  scale: S4
+  status: defined
+  note: 单切无效时先查补偿；能补偿本身是一种生命性质（ChatGPT 审阅）。
+- id: P.w_persistent_novelty
+  kind: world
+  name: 持续有新的未知流入
+  definition: 世界每个进度单位都带来至少 η > 0 的新认识风险（新对象、新族、新任务）。
+  test: 在课程或生活记录里按进度单位统计新引入对象的风险下界。
+  scale: S5
+  status: defined
+- id: P.w_closed_task
+  kind: world
+  name: 封闭任务（无新的未知流入）
+  definition: 在所考察的进度区间内，世界不再引入新的认识风险：剩余风险只会被已验证认识消去，不会被新对象、新族抬高。
+  test: 固定的外部任务与固定的题目分布；按进度单位核对没有新对象进入。
+  scale: S3
+  status: defined

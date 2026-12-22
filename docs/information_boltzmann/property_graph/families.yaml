@@ -1,0 +1,58 @@
+# Parameterized property families (ChatGPT review 12-22: parameterize before merging synonyms).
+# Schema: id, name, template (the definition with parameters), params: {name: {meaning, stronger: smaller|larger,
+# bound (optional: the strongest admissible value)}}, note. A member property carries `family: <id>` and
+# `params: {...}` (numbers, or a symbol for "any admissible value"). check.py derives the monotone implications;
+# they are definitional and need no witness, so only put a property in a family when its definition is the
+# template with those parameters filled in and nothing else differs.
+# 2026-12-22 首批五族由子代理起草（staging/families_draft*.{yaml,md}），Claude 审核并入。
+- id: F.behavior_horizon
+  name: 有限视界上的行为相同
+  template: 对每个依赖历史的输入策略、每段已给历史与每段长度不超过 H 的未来输出序列，两状态给出相同的概率。
+  params:
+    H:
+      meaning: 被比较的未来输出序列的最大长度（视界）；.inf 表示一切有限长度。
+      stronger: larger
+      bound: .inf
+  note: H=1 时策略只在第一步给出一个输入，模板退化为“在同一输入下下一步输出分布相同”；H=.inf 即 Lean Interaction.SameBehavior（对一切有限柱集）。Lean 的 Machine.trace
+    里“已给历史”是喂给策略的过去输出， 不是先把状态推进过的历史，所以 H=1 不额外要求“在任意历史之后”一步相同。严格性见证： InteractionControls.lean 的 same_first_observation
+    与 different_future（交替机与常值机，H=1 相同、H=2 不同）。
+- id: F.readout_carrier
+  name: 给定承担者上的读出充分
+  template: 存在一个读出，只用当前内部状态与经取回通道 R 取回的内容，对每一段可能的经历给出任务所要求的答案 （任务可以是一族查询，答案按查询给出；取回内容可依赖查询）。
+  params:
+    R:
+      meaning: 读出除内部状态外还可使用的取回通道；none 表示不取回（只读内部状态），ext 表示某个给定的外部取回通道（账本、世界、他人）。
+      stronger: smaller
+      bound: none
+  note: 'Lean：history_readout_exists_iff（read : S → C）是 external_causal_readout_exists_iff（read : I → A → V → C）
+    在取回内容恒定、查询类型为单点时的情形；反过来，把答案类型取为“查询到答案的函数”，前者就覆盖了带查询的任务， 所以“查询”不是两者之间的额外差别。单调方向：只读内部状态的读出忽略取回内容即是带取回的读出。 这一族是思想谱系
+    #101（知识不属于某一种载体）在读出一半上的形式：承担者从身体内扩到身体外，判据形状不变。'
+- id: F.separation_carrier
+  name: 给定承担者上只合并答案相同的经历
+  template: 内部状态相同、且经取回通道 R 取回的内容也相同的任意两段经历，对每个查询任务所要求的答案相同。
+  params:
+    R:
+      meaning: 同 F.readout_carrier；none 表示只看内部状态，ext 表示加上某个给定的外部取回通道。
+      stronger: smaller
+      bound: none
+  note: 与 F.readout_carrier 逐级等价（R=none 为 R.L01，R=ext 为 R.L44），所以两族的单调边互相蕴含；分开登记是因为 读出存在与分离条件是两个不同的量，按标准不能并成一族。单调方向：前提越少（不要求取回内容相同）结论越强。
+- id: F.action_by_information
+  name: 依据给定信息的选择在所有隐藏世界成功
+  template: 存在一个只依赖信息 I 的行动选择，在每一个相容的隐藏世界中，所选行动都在该世界成功。
+  params:
+    I:
+      meaning: 选择可依赖的信息；public 表示只有公开信息（于是只能选同一个行动），world 表示隐藏世界本身（事后看）。
+      stronger: smaller
+      bound: public
+  note: I=public 即“∃ 行动 ∀ 世界成功”，I=world 即“∀ 世界 ∃ 行动成功”（按选择公理取选择函数）。中间级 I=可得记录（身体实际读到的转录）是主动探询要填的差额，目前库里只有“所需行动唯一”（need
+    函数）版本的 P.correct_action_all_hidden_worlds，成功判据与本族的 ok 谓词不同，未收入（见 notes）。 严格性见证：R.L58（pointwise_feasible_not_implies_public_common）。
+- id: F.viability_kernel_scope
+  name: 指定范围内有状态位于可存活核
+  template: 在状态范围 S 中存在一个状态属于可存活核（最大的这样一个集合：其中每个状态都在生态位内，且有一个后继非空、 后继全在该集合内的行动；余归纳定义）。
+  params:
+    S:
+      meaning: 被问的状态范围；current 表示只问当前状态，any 表示全部状态。
+      stronger: smaller
+      bound: current
+  note: 同一个 Lean viabilityKernel（gfp）。严格性见证：nonempty_gfp_not_implies_start_viable（核内有状态 2， 而在生态位内的状态 1 不在核内），目前登记在
+    R.L75 的结论 P.can_persist 上。

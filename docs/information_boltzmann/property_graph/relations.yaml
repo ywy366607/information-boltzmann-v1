@@ -65,8 +65,9 @@
   if: [P.same_next_observation]
   then: P.bisimilar
   status: verified
-  witnesses: [W.lean.no_bisimulation_from_first_observation]
+  witnesses: [W.lean.no_bisimulation_from_first_observation, W.hist.v18_12_1step_vs_cond_tv]
   note: 两状态确定性机器的反例（交替与常值）。解读：只训练一步预测得到的“相同”不足以合并状态；对多视界预测目标的直接支持。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.v18_12_step_tv_not_cond_state）；见证为实验或反例，边的状态不因此改变。
 - id: R.L08
   type: equivalent
   if: [P.full_history_safe_control]
@@ -145,8 +146,9 @@
   then: P.reuse_total_cheaper
   world: [P.w_broadcast_change]
   status: verified
-  witnesses: [W.lean.no_strict_gain_for_flat_broadcast]
+  witnesses: [W.lean.no_strict_gain_for_flat_broadcast, W.hist.v19_9_proxy_vs_wall, W.hist.v21_25_shared_decode_slower]
   note: 单元写入成本模型、扁平显式输出；一个输入位改变全部 n 个单元时，任何正确轨迹加其他开销都不少于 n。解读：增量机制正确也不一定省，波及全部输出时局部更新没有节余。映射时把“全量新算的单元写入下界”读作“复用不更便宜”。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.v19_9_proxy_not_total_cheaper）；见证为实验或反例，边的状态不因此改变。
 - id: R.L19
   type: implies
   if: [P.retains_intermediate_results]
@@ -244,8 +246,9 @@
   then: P.correct_on_unseen_compositions
   world: [P.w_unstructured_world]
   status: verified
-  witnesses: [W.lean.independent_table_obstruction]
+  witnesses: [W.lean.independent_table_obstruction, W.hist.gob_discovered_makers]
   note: 2^d 个组合的查表世界。解读：没有共享结构的世界里，已见全部答对也推不出未见；自催化的条件要由世界设计出来（CLAUDE.md 第一节）。与 R.L25 互为正反。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.discovered_makers_table_fail）；见证为实验或反例，边的状态不因此改变。
 - id: R.L32
   type: not_implies
   if: [P.repeated_same_contacts]
@@ -267,8 +270,9 @@
   then: P.saving_carries_forward
   world: [P.w_supply_saturates_capacity]
   status: verified
-  witnesses: [W.lean.grant_cap_erases_saving]
+  witnesses: [W.lean.grant_cap_erases_saving, W.hist.v21_28_supply_cap_refill, W.hist.gob_binding_return_cap]
   note: 整数余额模型，容量 C、补给 g；C ≤ r+g 时任何节省的下一轮优势为零。解读：补给饱和会抹平节余，世界审阅者第 3 问“补给会不会抹平节余”的定理依据。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.v21_28_supply_cap_erases_saving）；见证为实验或反例，边的状态不因此改变。
 - id: R.L35
   type: not_implies
   if: [P.regenerable]
@@ -369,13 +373,6 @@
   status: verified
   witnesses: [W.lean.exact_credit_iff]
   note: 有限行动集，单次冻结决策的首选信用，非整体导数。解读：公共进步不是选择信用；任何只差公共基线的后果估计给出相同的选择信用，差别超出常数时信用必然改变。
-- id: R.L49
-  type: equivalent
-  if: [P.single_cut_effects_additive]
-  then: P.zero_interaction
-  status: verified
-  witnesses: [W.lean.single_cuts_equal_joint_iff]
-  note: 实数恒等式，数学平凡。登记的理由：它把 CLAUDE.md“按依赖分组联合切断”的要求变成可检验的条件，单切相加只在交互项为零时成立。
 - id: R.L50
   type: not_implies
   if: [P.single_cut_no_effect]
@@ -477,8 +474,9 @@
   if: [P.realizations_agree]
   then: P.true_to_world
   status: verified
-  witnesses: [W.lean.agreement_not_implies_truth]
+  witnesses: [W.lean.agreement_not_implies_truth, W.hist.v19_6_joint_xor_vs_marginal]
   note: 单元输入、布尔噪声的构造性反例（同一个错误机器出现两次）。解读：多个实现或多次自评一致不等于真；结清须由世界后果给出（思想谱系第104条地板第 2 条）。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.v19_6_marginal_not_joint）；见证为实验或反例，边的状态不因此改变。
 - id: R.L64
   type: implies
   if: [P.self_revision_fixed_point, P.grounded_evidence_gain]
@@ -682,7 +680,7 @@
     方法的好坏只能由后来的后果结清（谱系 104 地板 2）；按当期命中裁决会把参与重建的方法当冗余（谱系 16）。
 - id: R.c010
   type: feedback
-  if: [P.learning_method_revision]
+  if: [P.method_revised_by_evidence]
   then: P.reuse_cost_reduction
   status: candidate
   rsi: strong
@@ -714,51 +712,62 @@
   if: [P.self_record_addressable]
   then: P.causal_efficacy_of_knowledge
   status: candidate
+  witnesses: [W.hist.s1_three_arm_zero_action_diff]
   rsi: strong
   note: >-
     S1 三臂：S1 有自己的认识记录，形成步数差几十万，逐拍行动完全一致（谱系 86）。可升为 verified：需把 S1 三臂运行
     登记为实验见证。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.s1_record_not_causal_efficacy）；见证为实验或反例，边的状态不因此改变。
 - id: R.c014
   type: not_implies
   if: [P.reachability_expansion]
   then: P.reuse_cost_reduction
   status: candidate
+  witnesses: [W.hist.s1_two_layer_cost_2_17x]
   rsi: strong
   note: >-
     谱系 84：两层可达，但调用成本是切断后加深一层冷算的 2.17 倍（3731 对 1720）；谱系 18 只扩大菜单不缩小再生域。
     有现成实验见证（内核规格第九节、tests/test_lifecore_contact.py），可优先升级。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.s1_reachability_not_cheaper）；见证为实验或反例，边的状态不因此改变。
 - id: R.c015
   type: not_implies
   if: [P.reachability_expansion]
   then: P.paid_organization_with_consumer
   status: candidate
+  witnesses: [W.hist.lc_cont_review_304_cuts]
   rsi: strong
   note: >-
     谱系 35：304 个切口内部估值提高 235 次、代表动作改变 0 次；先造产品再找消费者。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.valuation_not_consumer）；见证为实验或反例，边的状态不因此改变。
 - id: R.c016
   type: not_implies
   if: [P.carrier_migration]
   then: P.reuse_cost_reduction
   status: candidate
+  witnesses: [W.hist.lc18_local_continuation_neg]
   rsi: strong
   note: >-
     谱系 31：local continuation 135 例迁移后读出等价，完整代理成本 44,217→65,694。迁移不一定划算。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.local_cont_overhead_neg）；见证为实验或反例，边的状态不因此改变。
 - id: R.c017
   type: not_implies
   if: [P.online_prediction_adaptation]
   then: P.commitment_fulfillment
   status: candidate
+  witnesses: [W.hist.v18_7_nll_vs_query_regret, W.hist.v18_8_reply_target_flip]
   rsi: medium
   note: >-
     谱系 25：选择性延迟可让 NLL 更好而求证更差（V18.7 求证后悔 +25%）；谱系 69：总 MSE 降而换话辨识转负。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.v18_7_nll_not_commitment）；见证为实验或反例，边的状态不因此改变。
 - id: R.c018
   type: not_implies
   if: [P.delayed_credit]
   then: P.update_locality
-  status: candidate
+  status: refuted
   rsi: medium
   note: >-
     谱系 73：16025 action:1192 迟到表达直写全局，原句提升同时 1255 跌 −0.2143。迟到信用生效不保证修改局部。
+  refuted_note: 与定义矛盾：P.delayed_credit 的定义已包含 P.update_locality（子代理 12-22 指出）。
 - id: R.c019
   type: not_implies
   if: [P.multi_horizon_abstract_prediction]
@@ -880,9 +889,11 @@
   then: P.reachability_expansion
   kappa: null
   status: candidate
+  witnesses: [W.hist.v21_27_single_catalyst_recovery]
   rsi: strong
   note: >-
     谱系 17：踏脚石先改变该问什么；谱系 54：临界窗内单次催化优惠永久改变边界（667→683）。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.v21_27_stepping_stone_expands_recovery）；见证为实验或反例，边的状态不因此改变。
 - id: R.c033
   type: implies
   if: [P.stepping_stone_investment]
@@ -1082,17 +1093,20 @@
   rsi: medium
   note: >-
     定义性（“其余保持”）。
+  review_note: 不是定义推出：update_locality 要求一切学习更新都局部，local_refutation_revision 只覆盖反证修订（子代理 12-22）。
 - id: R.c055
   type: catalysis
   if: [P.calibrated_uncertainty]
   then: P.bounded_exploration_reopening
   kappa: null
   status: candidate
+  witnesses: [W.hist.gob_evidence_reopening]
   rsi: medium
   note: >-
     谱系 56：4p(1−p) 调制的非对称消耗差加非零重访先验，18/18 首发、6/6 恢复。
 
 # ---- 信用（地板与中等耦合） ----
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.evidence_reopen_catalyzes）；见证为实验或反例，边的状态不因此改变。
 - id: R.c056
   type: implies
   if: [P.delayed_credit]
@@ -1205,9 +1219,11 @@
   world: [P.world_budget_scarcity]
   kappa: null
   status: candidate
+  witnesses: [W.hist.v21_8_scarce_tool_certs]
   rsi: medium
   note: >-
     谱系 19：只在短缺预算下，工具把可认证任务 32.125 扩到 68.25/72；富足时有反复认证核。
+  history_note: 12-22 并入 G24 历史见证（原 R.hist.v21_8_tools_expand_certifiable）；见证为实验或反例，边的状态不因此改变。
 - id: R.c069
   type: catalysis
   if: [P.help_seeking]
@@ -1368,3 +1384,195 @@
   then: P.reuse_cost_reduction
   status: candidate
   note: 与 R.L29 同属 D 组要回答的问题。
+
+# ---- 2026-12-22 构造图第一条边，与拆分后的新边 ----
+- id: R.K01
+  type: coexists
+  if: [P.save_restore_continuity, P.receipt_attribution, P.issue_input_retention]
+  status: verified
+  witnesses: [W.build.mengli_n_membrane]
+  note: 三个地板性质在同一个身体里同时成立，而不是各自在不同玩具系统里成立。归属只覆盖测试中的单时钟情形。
+- id: R.N01
+  type: implies
+  if: [P.component_laws_identified, P.w_compositional_world]
+  then: P.reuse_compositional
+  status: candidate
+  note: R.L25 已给出正确性；“额外成本远低于冷学”还要求回答未见组合不需要新接触，待测。
+- id: R.N02
+  type: catalysis
+  if: [P.shared_structure_recognized]
+  then: P.reuse_cost_reduction
+  status: candidate
+  note: ChatGPT 建议的第二条边。按共同结构的来源分组（B 课程、C 老师、D 主动实验），比较 κ。
+- id: R.N03
+  type: implies
+  if: [P.fixed_fraction_contraction]
+  then: P.risk_exponential_in_progress
+  world: [P.w_closed_task]
+  status: verified
+  witnesses: [W.lean.contraction_exponential]
+  note: E_{k+1} ≤ (1−q)E_k ⇒ E_n ≤ E_0·exp(−q·n)。把 R.L28 的承重前提落到一个世界条件上（世界没有新未知流入时）。
+- id: R.N04
+  type: not_implies
+  if: [P.fixed_fraction_contraction]
+  then: P.risk_exponential_in_progress
+  world: [P.w_persistent_novelty]
+  status: verified
+  witnesses: [W.lean.inflow_floor]
+  note: >-
+    E_{k+1} = (1−q)E_k + η、E_0 ≥ η/q 时 E_n ≥ η/q > 0 对所有 n 成立，故任何 D·exp(−κn)（κ>0）终将低于它，指数下降不成立。
+    所以开放世界不能用剩余风险衡量成长，要看每个新族的成本 C_k（P.open_world_acceleration）。
+- id: R.N05
+  type: generates
+  if: [P.shared_structure_recognized]
+  then: P.reuse_compositional
+  status: candidate
+  note: 共同生成元的候选：同一份共同结构认识，既催化迁移（R.N02），又支撑组合生成。若两条都成立，它就是 R2 与 R3 的共同生成元。
+- id: R.N06
+  type: generates
+  if: [P.shared_structure_recognized]
+  then: P.reuse_cost_reduction
+  status: candidate
+  note: 与 R.N02 是同一现象在构造图与经济图上的两种记法：经济图问它省多少（κ），构造图问它是否由同一过程产生。
+
+# ---- G24 历史继承线（12-22 三审后并入，全部 candidate；V 线见证引二次索引，待回原件复核） ----
+- id: R.H01
+  type: generates
+  if:
+  - P.compositional_reuse
+  then: P.reuse_compositional
+  world:
+  - P.w_compositional_world
+  status: candidate
+  witnesses:
+  - W.hist.gob_residual_cross_compose
+  note: 原 R.hist.residual_compose_r3。
+- id: R.H02
+  type: generates
+  if:
+  - P.compositional_reuse
+  then: P.reachability_expansion
+  world:
+  - P.w_compositional_world
+  status: candidate
+  witnesses:
+  - W.hist.gob_makers_regen_cut
+  - W.hist.gob_discovered_makers
+  note: 原 R.hist.makers_regen_r3。
+- id: R.H03
+  type: catalysis
+  if:
+  - P.world_adaptive_withdrawable_support
+  then: P.reachability_expansion
+  status: candidate
+  witnesses:
+  - W.hist.gob_membrane_growth
+  note: 原 R.hist.membrane_growth_withdrawal。
+- id: R.H04
+  type: not_implies
+  if:
+  - P.delayed_credit
+  then: P.causal_efficacy_of_knowledge
+  status: candidate
+  witnesses:
+  - W.hist.gob_credit_reader_unread
+  - W.hist.gob_confluence_negative
+  note: 原 R.hist.no_reader_wastes_cmp。
+- id: R.H05
+  type: not_implies
+  if:
+  - P.counterfactual_rollout
+  then: P.realized_net_gain
+  status: candidate
+  witnesses:
+  - W.hist.gob_receipt_menu_lookahead
+  - W.hist.gob_variable_receipt_path
+  note: 原 R.hist.lookahead_not_cheaper。
+- id: R.H06
+  type: catalysis
+  if:
+  - P.active_information_seeking
+  then: P.online_prediction_adaptation
+  world:
+  - P.world_nonstationarity
+  status: candidate
+  witnesses:
+  - W.hist.v19_11_shared_budget_drift
+  note: 漂移组联合策略 Brier .15045 vs 只续存 .24994（误信静态时不生效）。 原 R.hist.v19_11_shared_budget_helps_drift。
+- id: R.H07
+  type: tension
+  if:
+  - P.state_capacity_covers_histories
+  - P.budget_closure
+  status: candidate
+  witnesses:
+  - W.hist.v21_20_linear_rank_lower_bound
+  note: 673 项枚举面板要求线性秩 ≥419，排除 128 维线性编码（本质容量下界）。 原 R.hist.v21_20_linear_rank_tension。
+- id: R.H08
+  type: not_implies
+  if:
+  - P.retrospective_recompute
+  then: P.realizations_agree
+  status: candidate
+  witnesses:
+  - W.hist.gen3_receipt_g_sign_flip
+  note: 三代摄入回执字节后，活态 G 与重构 G 变化异号（+.000164→+.000928 vs −.001018→−.002711）。 原 R.hist.gen3_receipt_not_recompute_invariant。
+- id: R.H09
+  type: not_implies
+  if:
+  - P.obs_fit
+  then: P.interventional_discrimination
+  status: candidate
+  witnesses:
+  - W.hist.oldbody_model_route_mse_vs_disc
+  - W.hist.gen3_online_preview_heldout_worse
+  note: 4721–4752 总后果 MSE 降而辨识优势翻负；三代在线预演已见提升而留出变差。 原 R.hist.oldbody_mse_not_disc。
+- id: R.H10
+  type: not_implies
+  if:
+  - P.commitment_persistence
+  then: P.commitment_fulfillment
+  world:
+  - P.w_binding_budget
+  status: candidate
+  witnesses:
+  - W.hist.lc21_lease32_boundary
+  note: 原 R.hist.lease_exceeded_stops_duty。
+- id: R.H11
+  type: not_implies
+  if:
+  - P.reuse_compositional
+  then: P.reuse_total_cheaper
+  status: candidate
+  witnesses:
+  - W.hist.stage2_language_use_122
+  note: 原 R.hist.recursive_gen_not_cheaper。
+- id: R.H12
+  type: not_implies
+  if:
+  - P.method_revised_by_evidence
+  then: P.realized_net_gain
+  status: candidate
+  witnesses:
+  - W.hist.lc_contract_body50_harmful
+  - W.hist.day_one_retraction_default
+  note: 方法因证据而改，不保证净收益：body:50 多付 91，day-one 撤回默认多付 1271。原 R.hist.method_revision_can_harm，前提改为拆分后的性质。
+- id: R.H13
+  type: not_implies
+  if:
+  - P.method_revised_by_evidence
+  then: P.reuse_cost_reduction
+  status: candidate
+  witnesses:
+  - W.hist.v21_24_learning_loses_to_fixed
+  - W.hist.v21_10_dynamic_spectrum_loses
+  note: V21.24 所有学习模式都贵于固定参数；V21.10 动态谱不是最优。RSI 边 R.c010 的历史负例：0 正 4 负。
+- id: R.B12
+  type: implies
+  if:
+  - P.learning_method_revision
+  then: P.method_revised_by_evidence
+  status: verified
+  witnesses:
+  - W.def.learning_method_revision_split
+  note: 定义推出：学会如何学习 = 方法因证据而改 ∧ 改后学下一族更省。
