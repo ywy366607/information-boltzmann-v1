@@ -1,0 +1,1370 @@
+# Schema: id, type (implies|equivalent|not_implies|catalysis|inhibition|substitute|feedback),
+# if (premises), then (conclusion), world (conditions, properties of kind world), status
+# (candidate|verified|refuted), witnesses, kappa (catalysis), note.
+- id: R.0001
+  type: not_implies
+  if: [P.obs_fit]
+  then: P.do_fit
+  status: verified
+  witnesses: [W.lean.obs_not_do]
+  note: 只靠观察学得再好，也不保证会预测自己行动的后果（主动交互的必要性之一，#93）。
+- id: R.0002
+  type: not_implies
+  if: [P.math_closure]
+  then: P.budget_closure
+  status: verified
+  witnesses: [W.lean.closure_budget]
+  note: 可表达不等于可负担（#84 可达性扩大、成本更高）。
+
+# ---- 2026-12-22 Lean 边：除 R.L29 外均已对照定理陈述核实，提升为 verified ----
+# ---------- 按后果折叠 ----------
+- id: R.L01
+  type: equivalent
+  if: [P.readout_sufficient]
+  then: P.merge_respects_answers
+  status: verified
+  witnesses: [W.lean.history_readout_exists_iff]
+  note: 前提无限制（任意类型、纯函数，需所需答案类型非空）。解读：把“编码 encode”读作身体当前状态，“required”读作任务所需答案。这是载体判据的读出一半；不说明这样的状态能否学到、要花多少。
+- id: R.L02
+  type: equivalent
+  if: [P.self_advancing_state]
+  then: P.merge_respects_successors
+  status: verified
+  witnesses: [W.lean.history_transition_exists_iff]
+  note: 前提无限制，确定性推进。解读：载体判据的推进一半 ρ∘Φ = Φ̄∘ρ。随机推进下应改用联合分布推前（见 R.L05）。
+- id: R.L03
+  type: implies
+  if: [P.merge_respects_answers, P.merge_respects_successors]
+  then: P.causal_carrier
+  status: verified
+  witnesses: [W.lean.causal_carrier_contract_iff]
+  note: 定理是双向等价，这里只登记“两条合并条件联合推出因果载体”的方向（反方向已由 R.L01、R.L02 和定义给出）。确定性推进，无有限性假设。思想谱系第102条的载体判据即此式。
+- id: R.L04
+  type: implies
+  if: [P.causal_carrier, P.composable_successor_algebra]
+  then: P.long_horizon_cheap
+  status: verified
+  witnesses: [W.lean.homomorphism_time_collapse]
+  note: 定理前提为表示与一步动力学交换（h_conj，即载体推进一半）且一步是某幺半群元素对表示的作用（h_one、h_op）。结论中的成本是重复平方的复合次数（定义的成本模型），不含每次复合的实际物理成本；复合结果大小有界由前提“同一表示”保证。这是“好的折叠让时间压缩”的证明，是踏脚石的数学形式。
+- id: R.L05
+  type: implies
+  if: [P.exact_quotient]
+  then: P.bisimilar
+  status: verified
+  witnesses: [W.lean.refines_bisimulation]
+  note: 有限状态与有限输出的随机机器；“精确”要求沿折叠推出的是输出与后继的联合分布（只匹配各自边缘不够）。解读：Refines 即按后果取商。
+- id: R.L06
+  type: implies
+  if: [P.bisimilar]
+  then: P.same_behavior_all_policies
+  status: verified
+  witnesses: [W.lean.bisimilar_sameBehavior]
+  note: 有限随机机器；行为相同是对所有有限柱集而言，不假设无限路径测度。与 R.L05 联用即“精确折叠保持一切可观测行为”。
+- id: R.L07
+  type: not_implies
+  if: [P.same_next_observation]
+  then: P.bisimilar
+  status: verified
+  witnesses: [W.lean.no_bisimulation_from_first_observation]
+  note: 两状态确定性机器的反例（交替与常值）。解读：只训练一步预测得到的“相同”不足以合并状态；对多视界预测目标的直接支持。
+- id: R.L08
+  type: equivalent
+  if: [P.full_history_safe_control]
+  then: P.folded_safe_control
+  world: [P.w_exact_public_quotient]
+  status: verified
+  witnesses: [W.lean.exact_online_iff]
+  note: 前提为合格性与公开后继沿商精确下推（不需要在可达像之外满射）；记忆大小 K 两边相同。解读：在精确折叠上学控制不丢能力，折叠省下的是状态而不是可行性。
+- id: R.L09
+  type: not_implies
+  if: [P.obs_equivalent]
+  then: P.do_equivalent
+  status: verified
+  witnesses: [W.lean.obs_eq_not_implies_do_eq]
+  note: 两变量布尔结构因果模型、均匀噪声。解读：把两个模型读作两个情境（或两个候选世界）。与正式库 R.0001（观测拟合不推出干预拟合）是同一现象的“等价”版本；思想谱系第93条“观察等价、干预不同”的考题依据。
+- id: R.L10
+  type: not_implies
+  if: [P.do_equivalent]
+  then: P.cf_equivalent
+  status: verified
+  witnesses: [W.lean.do_eq_not_implies_cf_eq]
+  note: 布尔行动与噪声。反例同时给出孪生行动联合分布与溯因反事实两种分离。解读：只会主动干预仍不足以回答“当时若换个做法会怎样”。
+- id: R.L11
+  type: not_implies
+  if: [P.do_fit]
+  then: P.cf_fit
+  status: verified
+  witnesses: [W.lean.do_realization_not_implies_cf_realization, W.lean.do_realization_not_implies_abduct_cf_realization]
+  note: P.do_fit 是正式库已有性质。两个见证分别对应孪生行动与事实溯因两种反事实；有限离散布尔模型。与 R.L10 的区别：这里说的是身体的预测达标，那里说的是情境等价。
+- id: R.L12
+  type: implies
+  if: [P.self_edit_outcome_readable]
+  then: P.fold_respects_self_edit
+  status: verified
+  witnesses: [W.lean.editable_no_decoder]
+  note: 定理是逆否形式：合并了被某用途分开的两状态则无解码器。用途集合由调用方给出，注释明确包含“对自身规律的修改”。解读：折叠若要支持自我修改，必须把自我修改也当作要保持的后果（思想谱系第93条“商要包含她自己”）。映射时把一般“用途”特化成自我修改，这是解读而非定理字面。
+# ---------- 保留、复用与成本 ----------
+- id: R.L13
+  type: implies
+  if: [P.reuse_margin_exceeds_upkeep]
+  then: P.reuse_net_gain_eventually
+  status: verified
+  witnesses: [W.lean.reuse_amortization_crossover]
+  note: 实数成本；发现成本为常数，维护累计 ≤ m·n 且 m<s。结论只保证存在有限交叉点，不给交叉点大小的经验值。
+- id: R.L14
+  type: not_implies
+  if: [P.reuse_cheaper_per_use]
+  then: P.reuse_net_gain_at_horizon
+  status: verified
+  witnesses: [W.lean.reuse_not_automatic_gain]
+  note: 数值反例（单次 1 对 2，发现成本 100，视界 10）。解读：每次都更便宜不等于在可用的视界内划算；复用价值取决于视界与发现成本。
+- id: R.L15
+  type: equivalent
+  if: [P.reuse_total_cheaper]
+  then: P.overhead_below_avoided_work
+  status: verified
+  witnesses: [W.lean.strict_gain_iff, W.lean.paid_reuse_saves_iff, W.lean.corrected_family_saves_iff, W.lean.meta_rule_amortization]
+  note: 四个定理都是线性记账恒等式，分别在缓存更新、外部接触复用、共享修正族、编译规则四种场合。数学上平凡，价值在于规定了两边必须同账本、同单位，且附加开销必须逐项计入（建立、查找、验证、失效、修补、读取、保留内存、修复、维护）。合并成一条等价是我的归并，四个场合的“被免去的工作”含义不同。
+- id: R.L16
+  type: implies
+  if: [P.dependency_sets_certified, P.change_source_known]
+  then: P.certified_footprint
+  status: verified
+  witnesses: [W.lean.affected_of_dependencies]
+  note: 有限输出集；依赖不干涉须已证。结论允许多报。解读：变化传播的正确性来自可寻址的依赖，而不是来自猜测受影响范围。
+- id: R.L17
+  type: implies
+  if: [P.certified_footprint]
+  then: P.local_patch_exact
+  status: verified
+  witnesses: [W.lean.patch_correct]
+  note: 外延规格，只说结果正确，不说成本；成本由 R.L15 管。
+- id: R.L18
+  type: not_implies
+  if: [P.local_patch_exact]
+  then: P.reuse_total_cheaper
+  world: [P.w_broadcast_change]
+  status: verified
+  witnesses: [W.lean.no_strict_gain_for_flat_broadcast]
+  note: 单元写入成本模型、扁平显式输出；一个输入位改变全部 n 个单元时，任何正确轨迹加其他开销都不少于 n。解读：增量机制正确也不一定省，波及全部输出时局部更新没有节余。映射时把“全量新算的单元写入下界”读作“复用不更便宜”。
+- id: R.L19
+  type: implies
+  if: [P.retains_intermediate_results]
+  then: P.reuse_total_cheaper
+  world: [P.w_edit_small_vs_structure]
+  status: verified
+  witnesses: [W.lean.local_cost_win, W.lean.paid_local_cost_win]
+  note: 有限二叉树闭包上的显式成本模型；条件为 5+9·路径长度 < 节点数（或 < 3·节点数−1，后者已计入维护与同一查询成本）。与 R.L18 互为正反：改动局部时保留有净节余，波及全部时没有。
+- id: R.L20
+  type: implies
+  if: [P.typed_addressable_self_edit]
+  then: P.edit_effect_propagates_exactly
+  status: verified
+  witnesses: [W.lean.propagate_correct]
+  note: 限于 V8 有限可执行生成语言，编辑为类型保持的语法树编辑，环境变化须满足有效性关系；包含绑定内部与高阶参数同时变化。解读：可寻址、类型正确的自我修改，其效果能按依赖精确传播，不必整体重跑。只证正确，不证便宜。
+- id: R.L21
+  type: implies
+  if: [P.recursive_unfolding_without_retention]
+  then: P.access_cost_exponential_in_depth
+  status: verified
+  witnesses: [W.lean.unfolded_exponential_lower]
+  note: 分支数与原语成本非负；递推定义的成本模型。与 R.L22 对照：不保留中间结果时深度带来指数成本，保留并增量付费时总成本多项式。
+- id: R.L22
+  type: implies
+  if: [P.per_step_cost_polynomial]
+  then: P.polynomial_total_cost
+  status: verified
+  witnesses: [W.lean.incremental_paid_polynomial]
+  note: 实数；每步界须来自实际执行的依赖与成本图。数学上是求和放缩，作为破幂律链条中的一环登记。
+# ---------- 辨识、复用迁移与自催化 ----------
+- id: R.L23
+  type: implies
+  if: [P.correct_on_all_worlds]
+  then: P.contact_made
+  world: [P.w_independent_contact]
+  status: verified
+  witnesses: [W.lean.correctness_requires_contact]
+  note: 任意类型；配对世界须让省去接触时的全部记录相同（含自适应行动与固定种子）。解读：不可替代的接触是正确性的必要条件，复用不能省掉它；这给“学下一族的最低接触成本”一个下界。
+- id: R.L24
+  type: implies
+  if: [P.scope_law_verified]
+  then: P.member_answer_without_new_contact
+  world: [P.w_family_shares_law]
+  status: verified
+  witnesses: [W.lean.apply_shared_result]
+  note: 任意类型；成员须在已核实作用域内，例外须作为新作用域计入。解读：族内复用把一族的接触成本摊成一次。与 R.L23 合起来：可省的只是被共享规律覆盖的接触。
+- id: R.L25
+  type: implies
+  if: [P.component_laws_identified]
+  then: P.correct_on_unseen_compositions
+  world: [P.w_compositional_world]
+  status: verified
+  witnesses: [W.lean.shared_semantics]
+  note: 任意值类型与非线性规律，任意元数与深度；表达式只能用已辨认的规律（usesBefore）。辨认负担与表达式数量无关，求值成本另计。这是自催化的核心机制：学会的成分作用于无数新组合。
+- id: R.L26
+  type: implies
+  if: [P.evidence_margin_beats_error]
+  then: P.correct_law_selected
+  status: verified
+  witnesses: [W.lean.evidence_selects_law]
+  note: 有限候选集；真值须在候选集中。解读：辨认的成本由证据间隔与估计误差决定，而不是由描述长度决定。
+- id: R.L27
+  type: implies
+  if: [P.verified_discovery_stream]
+  then: P.burden_exponential_in_cost
+  status: verified
+  witnesses: [W.lean.bounded_cost_verified_discoveries]
+  note: 实数序列；每一次发现回执都须同时满足质量界（因子 ≤ e^{−κ}）与全成本界（≤ cMax），创建试用模板不算发现。解读：持续获得有界代价的已验证发现，是“剩余负担对资源指数下降”的充分条件；这正是自催化指数（log C_k 对 k 的斜率）的理论读法之一。
+- id: R.L28
+  type: implies
+  if: [P.polynomial_total_cost, P.risk_exponential_in_progress]
+  then: P.sub_power_law_risk
+  status: verified
+  witnesses: [W.lean.resource_envelope, W.lean.growing_world_paid_escape]
+  note: 实数，p≠0；结论为伸展指数 exp(−κ·(C/A)^{1/p})，它对任何幂律都更快（JointLearningEscape.polynomial_resource_beats_any_power 证了“乘任意幂仍趋于 0”）。两个前提须分别由执行图与固定目标风险论证，定理不提供它们。
+- id: R.L29
+  type: implies
+  if: [P.active_targeted_probing, P.component_laws_identified]
+  then: P.sub_power_law_risk
+  world: [P.w_compositional_world]
+  status: candidate
+  witnesses: [W.lean.beyond_every_power]
+  note: 固定宽度 d 的奇偶组合世界，确定性；复合律（异或）先天给定，只需学 d 个基本位，d·B 资源后风险为 0。映射时把“复合律已知、基本位由单元素探询学到”读作两个前提；严格说 P.component_laws_identified 是由探询在有限步内达成的，不是外加前提。适用范围很窄，是存在性见证而非一般定理。
+- id: R.L30
+  type: not_implies
+  if: [P.passive_reading_only]
+  then: P.sub_power_law_risk
+  world: [P.w_compositional_world]
+  status: verified
+  witnesses: [W.lean.passive_power_one]
+  note: 同一世界，单个均衡隐藏位，第 t 次被动接触揭示概率 1/(t+2)。定理给出期望错误恰为 1/(2(t+1))；“不是破幂律”是由该精确式推出（乘 t^p，p>1 发散），不是定理字面。与 R.L29 构成同一世界中主动与被动的分离。
+- id: R.L31
+  type: not_implies
+  if: [P.fits_all_seen]
+  then: P.correct_on_unseen_compositions
+  world: [P.w_unstructured_world]
+  status: verified
+  witnesses: [W.lean.independent_table_obstruction]
+  note: 2^d 个组合的查表世界。解读：没有共享结构的世界里，已见全部答对也推不出未见；自催化的条件要由世界设计出来（CLAUDE.md 第一节）。与 R.L25 互为正反。
+- id: R.L32
+  type: not_implies
+  if: [P.repeated_same_contacts]
+  then: P.error_removed
+  world: [P.w_error_invisible_to_contacts]
+  status: verified
+  witnesses: [W.lean.invisible_direction_unchanged]
+  note: 内积空间中的线性修正步；误差与激励方向正交时一步不动，重复亦然。解读：练更多同样的题修不了看不见的方向，补救须改变接触或共享坐标。
+- id: R.L33
+  type: not_implies
+  if: [P.shared_update]
+  then: P.positive_transfer
+  status: verified
+  witnesses: [W.lean.psd_kernel_negative_transfer_counterexample]
+  note: 整数一阶损失变化模型的数值反例（核为 2，标签符号相反）。解读：共享表示不保证正迁移；共享坐标的价值要按后用结果裁决。
+- id: R.L34
+  type: not_implies
+  if: [P.reuse_total_cheaper]
+  then: P.saving_carries_forward
+  world: [P.w_supply_saturates_capacity]
+  status: verified
+  witnesses: [W.lean.grant_cap_erases_saving]
+  note: 整数余额模型，容量 C、补给 g；C ≤ r+g 时任何节省的下一轮优势为零。解读：补给饱和会抹平节余，世界审阅者第 3 问“补给会不会抹平节余”的定理依据。
+- id: R.L35
+  type: not_implies
+  if: [P.regenerable]
+  then: P.release_profitable
+  status: verified
+  witnesses: [W.lean.regenerable_not_implies_profitable_release]
+  note: 自然数余额；条件为省下的租金小于重建扣费。解读：能重建不等于该忘；遗忘要按重建代价定价。
+- id: R.L36
+  type: equivalent
+  if: [P.safe_to_forget]
+  then: P.released_state_covers_regeneration
+  status: verified
+  witnesses: [W.lean.safe_forgetting_iff_covers_regeneration]
+  note: 单个重建步骤、整数存量模型，由 pull_exact 直接得到；只覆盖一步重建，不覆盖多步或随机重建。解读：遗忘是否安全可以在释放前用反向前提精确判定。
+- id: R.L37
+  type: implies
+  if: [P.indefinite_retention_under_turnover]
+  then: P.state_selective_removal
+  status: verified
+  witnesses: [W.lean.retention_needs_selectivity]
+  note: 移出概率序列 ≤ 1、存活为逐次乘积。解读：长期保留与持续周转并存，要求移出按内容状态选择，不能是与状态无关的固定比例。
+- id: R.L38
+  type: not_implies
+  if: [P.retains_history]
+  then: P.history_improves_decisions
+  world: [P.w_future_independent_of_history]
+  status: verified
+  witnesses: [W.lean.history_useless_of_independent]
+  note: 有限历史与世界状态；定理给出“不超过最好固定规则”，“不严格更好”由此推出。解读：记忆的价值来自世界的时间依赖；世界须让过去对未来有信息。
+- id: R.L39
+  type: implies
+  if: [P.uniform_precise_prediction_on_separated_histories]
+  then: P.state_capacity_covers_histories
+  status: verified
+  witnesses: [W.lean.separated_histories_capacity, W.lean.finite_state_capacity_bound]
+  note: 伪度量输出、编码先于后续选择（查询相关消息须固定查询）；第二个见证是 n 个独立布尔事实的特例。解读：要区分的后果越多，状态容量下界越高；压缩只能合并后果相同的历史（与 R.L01 一致）。
+- id: R.L40
+  type: implies
+  if: [P.observation_predicted_by_all_candidates]
+  then: P.no_belief_change
+  status: verified
+  witnesses: [W.lean.agreement_no_write]
+  note: 有限候选集的单调排除式学习器。解读：被所有解释都预料到的观测没有排除力，多看不等于多学；提问要找候选之间会分歧的地方（与 R.L45 一致）。
+- id: R.L41
+  type: implies
+  if: [P.contractive_state_update]
+  then: P.no_two_latched_states
+  status: verified
+  witnesses: [W.lean.contraction_has_no_two_latches]
+  note: 度量空间、同一持续输入。解读：负责寻址与遗忘的压缩状态不能同时承担持久区分，持久认识须由别的承担者（非线性锁存、账本、世界）保存。
+- id: R.L42
+  type: implies
+  if: [P.represents_interaction]
+  then: P.nonadditive_mechanism
+  status: verified
+  witnesses: [W.lean.interaction_needs_nonadditive]
+  note: 两因素实值函数。解读：学关系（交互）需要非加性的机制；按单因素加和的承担者学不出关系。
+# ---------- 迟到信用与归属 ----------
+- id: R.L43
+  type: implies
+  if: [P.late_credit_exact]
+  then: P.action_leaves_trace
+  status: verified
+  witnesses: [W.lean.delayed_action_credit_requires_state_separation]
+  note: 确定性推进；定理为逆否形式（两行动推进到同一状态则无正确规则）。痕迹不要求单独的行动日志，可以是身体变化、自己说出并写回的话或世界的变化。
+- id: R.L44
+  type: equivalent
+  if: [P.readout_with_retrieval_sufficient]
+  then: P.internal_plus_retrieved_separates
+  status: verified
+  witnesses: [W.lean.external_causal_readout_exists_iff]
+  note: 静态读出，不含取回策略的成本与延迟；所需答案（可以是干预的回应）须另由辨识合同给出，不能从被动记录推出。解读：认识可以由内部状态与外部（账本、世界、他人）共同承担，载体判据对“内外合起来”的状态同样成立（认知卸载）。
+- id: R.L45
+  type: implies
+  if: [P.credit_by_evidence_set_increment]
+  then: P.credit_order_invariant
+  status: verified
+  witnesses: [W.lean.telescopes, W.lean.same_evidence_same_total, W.lean.add_out_of_order]
+  note: 有限证据身份集合，价值函数任意（可非线性）；每个实例绑定一次签发与一把带版本的尺子。解读：迟到、乱序、分批的回执只要按证据集增量结算，总信用就不依赖到达方式。
+- id: R.L46
+  type: implies
+  if: [P.credit_by_evidence_set_increment]
+  then: P.replay_pays_nothing
+  status: verified
+  witnesses: [W.lean.replay_zero]
+  note: 同上。解读：重复支付在这种结算下结构上不可能，不需要另设去重器官。
+- id: R.L47
+  type: implies
+  if: [P.issued_input_retained]
+  then: P.late_credit_age_invariant
+  status: verified
+  witnesses: [W.lean.reactivated_age_independent]
+  note: 实变量可微路径；前提是记录作为同一份证据重新进入（取回值相等）。定理只说与年龄无关，不说该记录会被选中重看。解读：K1“迟到信用从账本取签发输入、用今天参数重算”的数学依据之一。
+- id: R.L48
+  type: equivalent
+  if: [P.choice_credit_estimator_invariant]
+  then: P.estimators_differ_by_baseline
+  status: verified
+  witnesses: [W.lean.exact_credit_iff]
+  note: 有限行动集，单次冻结决策的首选信用，非整体导数。解读：公共进步不是选择信用；任何只差公共基线的后果估计给出相同的选择信用，差别超出常数时信用必然改变。
+- id: R.L49
+  type: equivalent
+  if: [P.single_cut_effects_additive]
+  then: P.zero_interaction
+  status: verified
+  witnesses: [W.lean.single_cuts_equal_joint_iff]
+  note: 实数恒等式，数学平凡。登记的理由：它把 CLAUDE.md“按依赖分组联合切断”的要求变成可检验的条件，单切相加只在交互项为零时成立。
+- id: R.L50
+  type: not_implies
+  if: [P.single_cut_no_effect]
+  then: P.joint_cut_no_effect
+  status: verified
+  witnesses: [W.lean.joint_deletion_nonadditive]
+  note: 二行动、两组织的具体价值表（冗余例）：单切任一组织最优值仍为 2，联合切断降为 0。定理字面是交互项可正可负；“单切无效而联合有效”是我从冗余例的数值读出的，需审核者核对价值表。
+# ---------- 主动干预与可辨识 ----------
+- id: R.L51
+  type: implies
+  if: [P.do_fit]
+  then: P.action_conditioned_prediction
+  world: [P.w_action_sensitive]
+  status: verified
+  witnesses: [W.lean.action_condition_required]
+  note: 任意类型实值回应；定理为逆否形式（行动盲的预测不能匹配所有以行动为条件的回应）。P.do_fit 是正式库已有性质。沉默作为一种字节输出同样适用（silence_condition_required）。
+- id: R.L52
+  type: implies
+  if: [P.sustained_unbounded_intake]
+  then: P.never_eventually_passive
+  world: [P.w_passive_intake_bounded]
+  status: verified
+  witnesses: [W.lean.viable_not_eventually_passive, W.lean.counterfactual_passive_bound_forces_activity]
+  note: 第一个见证为抽象信号，第二个在确定性受控轨迹合同上，且被动有界的前提覆盖“始终被动”的干预。解读：在被动摄入有界的世界里，持续成长要求主动永不停止。
+- id: R.L53
+  type: implies
+  if: [P.agency_contrast]
+  then: P.w_action_sensitive
+  status: verified
+  witnesses: [W.lean.noncontingent_world_zero_agency_contrast]
+  note: 确定性世界函数、整数评分；定理字面是“世界忽略行动则对比恒为零”，这里登记其逆否。解读：主动的学习信号只能来自对行动有回应的世界，世界须认识她、回应她。
+- id: R.L54
+  type: implies
+  if: [P.probe_menu_has_separator, P.calibrated_forecasts]
+  then: P.active_disambiguation
+  status: verified
+  witnesses: [W.lean.execute_chosen_probe, W.lean.no_separator_iff]
+  note: 两个候选世界、有限探询菜单、回答等于预测（校准）；不是一般实验设计。no_separator_iff 给出反面：菜单中无区分探询当且仅当选不出探询。
+- id: R.L55
+  type: implies
+  if: [P.correct_action_all_hidden_worlds]
+  then: P.record_separates_action_relevant_worlds
+  status: verified
+  witnesses: [W.lean.same_transcript_no_universal_resolver, W.lean.indistinguishable_no_universal_discovery]
+  note: 任意类型；含固定随机种子（第二个见证对每个种子逐点成立）。两定理都是逆否形式。第二个见证的对象是“结构修补”（自我修改的选择）：观测相同而最优修补不同时，任何选择器都在某个世界选错。
+- id: R.L56
+  type: implies
+  if: [P.viable_in_all_hidden_worlds]
+  then: P.record_separates_action_relevant_worlds
+  status: verified
+  witnesses: [W.lean.indistinguishable_joint_worlds_cannot_both_stay_viable]
+  note: 单步、确定性边界与推进；两世界各自唯一的安全行动不同。解读：可存活本身就要求身体状态区分需要不同安全行动的世界，求知是活下去的条件而非附加任务。
+- id: R.L57
+  type: not_implies
+  if: [P.adaptive_probing]
+  then: P.worlds_distinguished
+  world: [P.w_identical_action_laws]
+  status: verified
+  witnesses: [W.lean.identical_adaptive_transcripts]
+  note: 有限路径质量，含重复接触与提前停止。解读：主动干预能分开的只是干预律不同的世界；干预等价的世界任何自适应策略都分不开（与 R.L09、R.L10 一起划定主动交互的作用边界）。
+- id: R.L58
+  type: not_implies
+  if: [P.each_world_has_winning_action]
+  then: P.single_public_action_works
+  status: verified
+  witnesses: [W.lean.pointwise_feasible_not_implies_public_common]
+  note: 布尔隐藏世界与行动的最小反例。解读：事后看每个世界都有办法，不等于事前有一个办法；差额要靠信息（提问、探询）补。
+- id: R.L59
+  type: implies
+  if: [P.same_best_action_all_hypotheses]
+  then: P.question_value_zero
+  status: verified
+  witnesses: [W.lean.evsi_nonneg_and_zero_when_decisions_agree, W.lean.same_best_no_probe]
+  note: 有限非空决策菜单、二元观测（第一个）或有限回答集（第二个）。解读：提问的价值只来自会改变决策的不确定性。
+- id: R.L60
+  type: not_implies
+  if: [P.contradiction_detected]
+  then: P.inquiry_worth_cost
+  status: verified
+  witnesses: [W.lean.contradiction_not_implies_positive_value]
+  note: 实数价值减费用；条件为行动成本超过期望改进。解读：发现矛盾不等于值得追问，追问同样按价值减费用选择。
+# ---------- 修订、真与自我评价 ----------
+- id: R.L61
+  type: not_implies
+  if: [P.error_reducing_revision]
+  then: P.revision_is_refinement
+  status: verified
+  witnesses: [W.lean.nonmonotonic_revision_reduces_error, W.lean.obstruction_loop_strictly_reduces_loss]
+  note: 布尔部分规则，错误断言损失 4、弃权损失 1；第二个见证是冲突检测经价值门控后的一步闭环（行动成本 < 4）。解读：真正的认识修订必须能撤回旧断言，只会添加的学习器做不到。
+- id: R.L62
+  type: not_implies
+  if: [P.pairwise_consistent]
+  then: P.globally_consistent
+  status: verified
+  witnesses: [W.lean.triangle_pairwise_sat_no_global]
+  note: 布尔三变量（x=y、y=z、x≠z）。解读：局部认识两两相容也可能无法拼成整体，拼接时须检查全局阻碍。
+- id: R.L63
+  type: not_implies
+  if: [P.realizations_agree]
+  then: P.true_to_world
+  status: verified
+  witnesses: [W.lean.agreement_not_implies_truth]
+  note: 单元输入、布尔噪声的构造性反例（同一个错误机器出现两次）。解读：多个实现或多次自评一致不等于真；结清须由世界后果给出（思想谱系第104条地板第 2 条）。
+- id: R.L64
+  type: implies
+  if: [P.self_revision_fixed_point, P.grounded_evidence_gain]
+  then: P.prediction_matches_evidence
+  status: verified
+  witnesses: [W.lean.grounded_fixed_iff]
+  note: 向量空间上的线性边缘修订 p ↦ p+η(y−p)，η≠0；定理是等价，这里只登记有用方向。
+- id: R.L65
+  type: not_implies
+  if: [P.self_revision_fixed_point]
+  then: P.prediction_matches_evidence
+  status: verified
+  witnesses: [W.lean.zero_gain_keeps_every_prediction]
+  note: 同上，η=0。解读：没有接地证据增益的自洽对真没有选择力；自听、自评要有外界证据进来才有意义。与 R.L64 合起来说明接地增益是关键前提。
+- id: R.L66
+  type: not_implies
+  if: [P.semantic_change_exists]
+  then: P.computable_change
+  status: verified
+  witnesses: [W.lean.actual_D_law_with_no_computable_exact_delta]
+  note: 可数离散地面对象，Mathlib 可计算性。解读：语义空间里存在的精确修改，不一定能由程序执行；自我修改须限制在可执行片段内（与正式库 R.0002 同类：可表达不等于可执行）。
+# ---------- 预算与组织 ----------
+- id: R.L67
+  type: not_implies
+  if: [P.each_affordable]
+  then: P.jointly_affordable
+  status: verified
+  witnesses: [W.lean.paid_closure_not_union_closed]
+  note: 整数余额的具体构造（各需 4，余额 5）。解读：组织的可负担性不可加，组织之间在预算上互斥。
+- id: R.L68
+  type: implies
+  if: [P.retained_cheaper_than_cold]
+  then: P.affordable_action_set_expands
+  world: [P.w_binding_budget]
+  status: verified
+  witnesses: [W.lean.compute_saving_expands_actions]
+  note: 自然数算术，预算须恰好落在“有组织付得起、冷启动付不起”的区间。数学平凡。解读：保留下来的结构经由预算扩大可行行动，这是“经由节余的自催化”的最小形式；是否发生取决于世界把预算定在这一区间（与 R.L34 对照）。
+- id: R.L69
+  type: implies
+  if: [P.reuse_option_added]
+  then: P.optimal_value_not_lower
+  status: verified
+  witnesses: [W.lean.policy_space_inclusion_repeat_ge_once]
+  note: 有限非空策略集、精确收益，旧策略须以相同收益嵌入新空间。只说精确模型下的最优值。
+- id: R.L70
+  type: not_implies
+  if: [P.optimal_value_not_lower]
+  then: P.realized_net_gain
+  status: verified
+  witnesses: [W.lean.real_net_value_governance_drag_witness]
+  note: 数值存在性（治理开销 1000 对 200，权重 1/256）。解读：多给一个选项在模型上不亏，实际净值可因治理与求解开销变差。
+- id: R.L71
+  type: not_implies
+  if: [P.local_ranking_preserved]
+  then: P.value_preserved
+  status: verified
+  witnesses: [W.lean.argmax_invariant_not_value_invariant]
+  note: 数值存在性。解读：认识变化后，组内最优不变也不能沿用旧的数值，跨组比较会翻转；复用缓存的价值要按版本失效。
+# ---------- 可存活与持存 ----------
+- id: R.L72
+  type: implies
+  if: [P.in_viability_kernel]
+  then: P.can_persist
+  status: verified
+  witnesses: [W.lean.viabilityKernel_exists_infinite_trajectory]
+  note: 任意状态与行动类型，非确定性后继集合，后继须非空（防空后继的平凡可存活）；用经典选择构造轨迹。
+- id: R.L73
+  type: implies
+  if: [P.closed_invariant_policy]
+  then: P.persists
+  status: verified
+  witnesses: [W.lean.closed_loop_persists]
+  note: 只读当前状态的因果策略；世界回应须在允许集合内，起点须在不变集内（起点条件并入 P.closed_invariant_policy 的解读）。
+- id: R.L74
+  type: not_implies
+  if: [P.has_feedback_loop]
+  then: P.persists
+  status: verified
+  witnesses: [W.lean.feedback_loop_not_implies_viable]
+  note: 自然数自减反馈的构造性反例。解读：有回路不等于能自我维持。
+- id: R.L75
+  type: not_implies
+  if: [P.viable_region_nonempty]
+  then: P.can_persist
+  status: verified
+  witnesses: [W.lean.nonempty_gfp_not_implies_start_viable]
+  note: 自然数构造性反例，状态 1 在生态位内而不在核内。解读：存在可存活状态不等于当前状态可存活。
+- id: R.L76
+  type: not_implies
+  if: [P.has_initial_material]
+  then: P.persists
+  status: verified
+  witnesses: [W.lean.passive_intake_not_persistence]
+  note: 具体有限介质构造（被动满载身体）。解读：物理容许、有初始物质、某处能摄入，都不推出持存。
+- id: R.L77
+  type: implies
+  if: [P.persists]
+  then: P.intake_possible
+  status: verified
+  witnesses: [W.lean.not_persists_without_intake]
+  note: 有限介质与世界的运作持存定义（存活率有正下界）；定理为逆否形式。
+- id: R.L78
+  type: implies
+  if: [P.persists]
+  then: P.state_changes
+  status: verified
+  witnesses: [W.lean.not_persists_of_frozen]
+  note: 同上；只排除完全冻结，只在平静时冻结或部分冻结不在此列。
+- id: R.L79
+  type: implies
+  if: [P.persists]
+  then: P.viability_reads_organization
+  world: [P.w_calm_conserves_total]
+  status: verified
+  witnesses: [W.lean.conserving_calm_needs_organizational_viability]
+  note: 有限介质；这里的持存定义包含“长时间断联必死”的要求。定理为逆否形式。解读：存活判据必须读组织而不只读总量，否则无法区分真实周转与静止。
+- id: R.L80
+  type: implies
+  if: [P.sustained_positive_use]
+  then: P.w_unbounded_supply
+  status: verified
+  witnesses: [W.lean.no_sustained_use_on_finite_supply]
+  note: 等温记账合同，自由能有下界；定理为逆否形式。解读：持续的有代价活动需要无界补给，无限流生命体必须有持续的外部来源。
+
+# ---- 2026-12-22 第一版候选边（staging/properties_v1.yaml），全部无见证，不参与推导 ----
+
+# ---- RSI 核：自我编辑的必要条件（#86、#92、#104） ----
+- id: R.c001
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.external_unmodifiable_standard
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 104 地板第 2 条、谱系 86：若判断修改好坏的标准她也能改，“通过结清”就失去意义。必要关系写成反方向 implies。
+- id: R.c002
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.versioned_self_definitions
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 104：不在可版本化定义里的决定，只能由外界来定；路线 10.9。
+- id: R.c003
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.addressable_parts
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 86 ②：要改 X 必须能指出 X；共享权重做不到。
+- id: R.c004
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.code_as_data
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 86 ①：同一描述既执行又当数据。可能的反例方向：纯参数空间里的元学习（如学习率自调）也算自我修改，
+    但它不可寻址、不可读出，是否算“自提修改”取决于 P.self_proposed_edit 的作者判据。
+- id: R.c005
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.causal_efficacy_of_knowledge
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 86 补全：自指须有因果效力，修改要进入行动选择才改变自身。
+- id: R.c006
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.same_space_edit_language
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 92：世界模型与自我编辑若分处两个空间，链在交界处断开。P.same_space_edit_language 仍是 draft，这条边要等
+    它可判定后再验。
+- id: R.c007
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.version_isolation
+  status: candidate
+  rsi: medium
+  note: >-
+    K4 见证要求“切断这次修订”的对照，旧版本必须可重放；否则作者归属与收益都无法裁决。
+- id: R.c008
+  type: implies
+  if: [P.learning_method_revision]
+  then: P.self_proposed_edit
+  status: candidate
+  rsi: strong
+  note: >-
+    学会如何学习是自我编辑作用在“形成方法”这一对象上的特例（谱系 104：怎样学与学别的东西没有区别）。
+- id: R.c009
+  type: implies
+  if: [P.learning_method_revision]
+  then: P.later_use_settlement
+  status: candidate
+  rsi: strong
+  note: >-
+    方法的好坏只能由后来的后果结清（谱系 104 地板 2）；按当期命中裁决会把参与重建的方法当冗余（谱系 16）。
+- id: R.c010
+  type: feedback
+  if: [P.learning_method_revision]
+  then: P.reuse_cost_reduction
+  status: candidate
+  rsi: strong
+  note: >-
+    RSI 核心环（路线 K4 见证）：方法 M 形成认识 R，R 参与修改 M 得 M'，M' 使此后形成更省；更省的形成又提供修订
+    方法的新证据。目前梦漓-N 两端都为 0。
+- id: R.c011
+  type: catalysis
+  if: [P.versioned_self_definitions]
+  then: P.learning_method_revision
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    决定被提进定义后，方法修订才有对象；梦漓-N 的 note.* 与 form、reopen 是现成对象，但还没有她自提的版本。
+- id: R.c012
+  type: catalysis
+  if: [P.common_value_scale]
+  then: P.causal_efficacy_of_knowledge
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 86 补全：共同信息价值就是让认识接上因果效力；S1 三臂反例中练习由 S0 marginal_gain 在读 S1 之前决定。
+
+# ---- 只有认识或可达，不等于有用（负边） ----
+- id: R.c013
+  type: not_implies
+  if: [P.self_record_addressable]
+  then: P.causal_efficacy_of_knowledge
+  status: candidate
+  rsi: strong
+  note: >-
+    S1 三臂：S1 有自己的认识记录，形成步数差几十万，逐拍行动完全一致（谱系 86）。可升为 verified：需把 S1 三臂运行
+    登记为实验见证。
+- id: R.c014
+  type: not_implies
+  if: [P.reachability_expansion]
+  then: P.reuse_cost_reduction
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 84：两层可达，但调用成本是切断后加深一层冷算的 2.17 倍（3731 对 1720）；谱系 18 只扩大菜单不缩小再生域。
+    有现成实验见证（内核规格第九节、tests/test_lifecore_contact.py），可优先升级。
+- id: R.c015
+  type: not_implies
+  if: [P.reachability_expansion]
+  then: P.paid_organization_with_consumer
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 35：304 个切口内部估值提高 235 次、代表动作改变 0 次；先造产品再找消费者。
+- id: R.c016
+  type: not_implies
+  if: [P.carrier_migration]
+  then: P.reuse_cost_reduction
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 31：local continuation 135 例迁移后读出等价，完整代理成本 44,217→65,694。迁移不一定划算。
+- id: R.c017
+  type: not_implies
+  if: [P.online_prediction_adaptation]
+  then: P.commitment_fulfillment
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 25：选择性延迟可让 NLL 更好而求证更差（V18.7 求证后悔 +25%）；谱系 69：总 MSE 降而换话辨识转负。
+- id: R.c018
+  type: not_implies
+  if: [P.delayed_credit]
+  then: P.update_locality
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 73：16025 action:1192 迟到表达直写全局，原句提升同时 1255 跌 −0.2143。迟到信用生效不保证修改局部。
+- id: R.c019
+  type: not_implies
+  if: [P.multi_horizon_abstract_prediction]
+  then: P.interventional_discrimination
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 93：只学表示对齐的被动预测停在关联一级；G21-8 被动参照 0.50。与正式库 R.0001（obs_fit 不推 do_fit）同族，
+    本条是它在“抽象多视界预测”上的特例。
+- id: R.c020
+  type: not_implies
+  if: [P.multi_horizon_abstract_prediction]
+  then: P.future_distinction_retention
+  status: candidate
+  rsi: weak
+  note: >-
+    原生后继 8bf4946：多视界 MSE 更好，但正确视界对交换视界配对差 −0.0438，未学出条件区别。
+- id: R.c021
+  type: not_implies
+  if: [P.multi_horizon_abstract_prediction]
+  then: P.counterfactual_rollout
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 76：自回归影片预演熵数步后退化为本征熵 1.45、与 TD 秩相关 −0.054；一代 16351 plan=0、expand=0。有后继预测器
+    不等于能做可用的多步预演。
+
+# ---- 自催化的必要与充分条件（世界条件在内） ----
+- id: R.c022
+  type: catalysis
+  if: [P.execution_condensation]
+  then: P.reuse_cost_reduction
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 84：认识形成、生成能力形成、执行组织凝结三层中，只有第三层直接决定自催化指数。梦漓-N 做法从不凝结（+22% 耗时）。
+- id: R.c023
+  type: implies
+  if: [P.autocatalytic_slope]
+  then: P.execution_condensation
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 84 的推论。可能的反例：节余由世界中的结构承担（P.niche_construction），身体内部不凝结也能降成本——若成立，
+    这条应改为 substitute [P.execution_condensation, P.niche_construction]。
+- id: R.c024
+  type: implies
+  if: [P.autocatalytic_slope]
+  then: P.world_cold_learning_cost_grows
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 90：两次接触能学会可表达族时，复用最多省一次，指数只量到表达覆盖。可能写成 Lean 定理（有限对象），交给数学线。
+- id: R.c025
+  type: implies
+  if: [P.autocatalytic_slope]
+  then: P.world_savings_not_capped
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 54（W3）、谱系 22：V21.28 中 1,410/1,416 次被补给帽抹平，节余→新出生通道为零。
+- id: R.c026
+  type: implies
+  if: [P.autocatalytic_slope]
+  then: P.physical_cost_accounting
+  status: candidate
+  rsi: floor
+  note: >-
+    指数按物理成本定义；谱系 33、79：代理省费与真实墙钟可反号。
+- id: R.c027
+  type: implies
+  if: [P.reuse_cost_reduction, P.compositional_reuse, P.execution_condensation]
+  then: P.autocatalytic_slope
+  world: [P.world_cross_family_shared_structure, P.world_cold_learning_cost_grows, P.world_savings_not_capped, P.world_timely_productive_opportunity, P.world_budget_scarcity]
+  status: candidate
+  rsi: strong
+  note: >-
+    联合充分条件的候选（W1–W7 加谱系 48“突破幂律的完整前提”）。谱系 48 另要求共享未知维数亚线性、模型偏差小于真实
+    分离、逐次复用有真实重锚；这里未列成性质，所以这条很可能不充分，留作反例目标。
+- id: R.c028
+  type: implies
+  if: [P.reuse_cost_reduction]
+  then: P.world_cross_family_shared_structure
+  status: candidate
+  rsi: strong
+  note: >-
+    族间没有可复用结构时 ΔC>0 不可能（除非来自一般性的学习技能）；后一种可能就是 K4，值得单独设反例。
+- id: R.c029
+  type: catalysis
+  if: [P.multi_horizon_abstract_prediction]
+  then: P.action_quotient_compression
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    谱系 93：JEPA 值得保留的是在抽象空间预测、丢掉不可预测细节；加上行动条件即接近按干预取商。若这条成立，长短
+    预测就经由商压缩接到 RSI 线；目前没有实测，已有的两条相关实测（R.c019、R.c020）都是负的。
+- id: R.c030
+  type: catalysis
+  if: [P.action_quotient_compression]
+  then: P.reuse_cost_reduction
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 102 推论 2：两族共享同一商坐标时学后一族更省，切断该坐标后回升。
+- id: R.c031
+  type: implies
+  if: [P.action_quotient_compression]
+  then: P.future_distinction_retention
+  status: candidate
+  rsi: medium
+  note: >-
+    定义性：按未来后果取商就保留未来会区分的区别（谱系 7 是商的可靠性一半）。可直接写成 Lean 定理。
+- id: R.c032
+  type: catalysis
+  if: [P.stepping_stone_investment]
+  then: P.reachability_expansion
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 17：踏脚石先改变该问什么；谱系 54：临界窗内单次催化优惠永久改变边界（667→683）。
+- id: R.c033
+  type: implies
+  if: [P.stepping_stone_investment]
+  then: P.world_timely_productive_opportunity
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 21、54（W4–W5）：后用没有及时到来，投资不会回本，由预期驱动的投资也不应出现。
+- id: R.c034
+  type: catalysis
+  if: [P.niche_construction]
+  then: P.reuse_cost_reduction
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 101：身体对世界的催化（工具、笔记、约定使以后学习更容易）。这条边让 RSI 线经过世界。
+- id: R.c035
+  type: feedback
+  if: [P.niche_construction]
+  then: P.relation_learning_and_use
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 94 ⑤（Astra）：生命体改变自己生活的世界，改进未来那个改进自己的过程；谱系 92 经由世界的自催化。
+- id: R.c036
+  type: catalysis
+  if: [P.world_adaptive_withdrawable_support]
+  then: P.autocatalytic_slope
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 94 可检验推论：个体适应环境中的学习成本斜率比固定环境与匹配复放更负。未检验。
+- id: R.c037
+  type: catalysis
+  if: [P.world_dependency_ordered_curriculum]
+  then: P.reuse_cost_reduction
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    G21 LibraryLearner 正序 128 B/3 问 对 倒序 1280 B/8 问；但候选是硬编码的（核查报告第 17 条），只说明世界提供了
+    差异的可能，不是学习证据。
+
+# ---- 主动求证与自我模型（#85、#90、#92） ----
+- id: R.c038
+  type: implies
+  if: [P.unified_action_space, P.common_value_scale]
+  then: P.active_information_seeking
+  world: [P.world_action_contingent_response, P.world_nonstationarity]
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 53 的触发条件：世界非平稳、回应有内容因果，主动学习才稳定胜过被动模仿；谱系 53 另要求价值视野覆盖多轮、
+    行动有机会成本，未单列成性质。
+- id: R.c039
+  type: catalysis
+  if: [P.active_information_seeking]
+  then: P.relation_learning_and_use
+  world: [P.world_action_contingent_response]
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 92：主动提问改变学习曲线的指数（S0 主动 30/30 对 S0-CE 被动 11/30）。
+- id: R.c040
+  type: implies
+  if: [P.interventional_discrimination]
+  then: P.active_information_seeking
+  world: [P.world_obs_equivalent_interventions_differ]
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 4（V9 不可分辨时无通用发现，定理）与谱系 93；G21-8 被动参照 0.50 对主动参照 38 问 1.00（CPU 参照学习器）。
+    数学线可能已有 Lean 版本（V1C）。
+- id: R.c041
+  type: feedback
+  if: [P.learning_rate_self_estimate]
+  then: P.active_information_seeking
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 85：学习效率决定哪些未知值得探索，改进学习方式让原本不值的求证重新值得；H-C3 接触 2504→327。
+- id: R.c042
+  type: catalysis
+  if: [P.competence_self_estimate]
+  then: P.active_information_seeking
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 92：S0 的两块原始自我模型（答对概率、边际增益）让提问与练习变得理性。
+- id: R.c043
+  type: catalysis
+  if: [P.open_class_prior]
+  then: P.active_information_seeking
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 90：P06 只有一条经历，循环左移与相邻交换给出同一输出，完整臂不再核验而答错。
+- id: R.c044
+  type: inhibition
+  if: [P.compositional_reuse]
+  then: P.active_information_seeking
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 90 推论二：复用越积极，越容易把已有解释之间的一致误当认识了世界（完整臂 149 对 1 错，切断臂 150 对）。
+- id: R.c045
+  type: catalysis
+  if: [P.competing_explanations]
+  then: P.active_information_seeking
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 57：无共同首选时按最小暴露选行动，并按用途回拉区分证据。
+- id: R.c046
+  type: catalysis
+  if: [P.addressable_parts]
+  then: P.active_information_seeking
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 92 ③：同一套寻址既用于复用补全，又用于定向求证，答错 0。
+- id: R.c047
+  type: catalysis
+  if: [P.addressable_parts]
+  then: P.compositional_reuse
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    同上（谱系 92 ③，B 坐标作用为 1）。
+- id: R.c048
+  type: catalysis
+  if: [P.addressable_parts]
+  then: P.update_locality
+  kappa: null
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 92 推论 2：寻址变细应同时带来复用更多、求证更准、自我编辑更局部。改善共同条件应同时改善多环，可作候选
+    质料的诊断。
+- id: R.c049
+  type: implies
+  if: [P.update_locality]
+  then: P.addressable_parts
+  status: candidate
+  rsi: medium
+  note: >-
+    待反例：谱系 60 在记忆锚点零空间内写参数（AZ^T=0）不需要显式地址也获得局部性；若成立，这条应删并改为
+    catalysis。
+- id: R.c050
+  type: feedback
+  if: [P.addressable_parts]
+  then: P.relation_learning_and_use
+  status: candidate
+  rsi: strong
+  note: >-
+    谱系 86：只能编辑叫得出名字的东西，已学概念决定自身哪些部分可被修改；与谱系 85 是同一循环的两面。
+- id: R.c051
+  type: substitute
+  if: [P.multi_step_internal_thought, P.active_information_seeking]
+  then: P.relation_learning_and_use
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 58：计算即行动，付费区间搜索分离“计算未知”与“模型未知”。只对计算上的未知成立；模型未知时内部思考
+    不能替代接触。这是“内部思考”接入 RSI 线的唯一候选通路。
+
+# ---- 反证与修订 ----
+- id: R.c052
+  type: implies
+  if: [P.local_refutation_revision]
+  then: P.refutation_opportunity
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 98：严格作用域使陌生情境被提前排除，关系没机会犯错，原有反证测试失败。
+- id: R.c053
+  type: implies
+  if: [P.local_refutation_revision]
+  then: P.dependency_propagation
+  status: candidate
+  rsi: medium
+  note: >-
+    G7 图四：8 个活跃子规律引用已撤销父项；只修父项不传播，子项继续以旧值行动。
+- id: R.c054
+  type: implies
+  if: [P.local_refutation_revision]
+  then: P.update_locality
+  status: candidate
+  rsi: medium
+  note: >-
+    定义性（“其余保持”）。
+- id: R.c055
+  type: catalysis
+  if: [P.calibrated_uncertainty]
+  then: P.bounded_exploration_reopening
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 56：4p(1−p) 调制的非对称消耗差加非零重访先验，18/18 首发、6/6 恢复。
+
+# ---- 信用（地板与中等耦合） ----
+- id: R.c056
+  type: implies
+  if: [P.delayed_credit]
+  then: P.issue_input_retention
+  status: candidate
+  rsi: floor
+  note: >-
+    谱系 49、K1：迟到回执须在原发起位点重算；只用当前热工作集交集致梯度差 4.44。
+- id: R.c057
+  type: implies
+  if: [P.delayed_credit]
+  then: P.receipt_attribution
+  status: candidate
+  rsi: floor
+  note: >-
+    谱系 41 末句：不把到达来源与历史分离写入，任何只读当前可见态的迟到信用规则必然失败（定理）。
+- id: R.c058
+  type: implies
+  if: [P.delayed_credit]
+  then: P.horizon_world_match
+  status: candidate
+  rsi: medium
+  note: >-
+    一审：身体读窗 3 拍对世界 36/180 拍，迟到结局无可证参与。
+- id: R.c059
+  type: implies
+  if: [P.chain_attribution]
+  then: P.dispatch_binding
+  status: candidate
+  rsi: floor
+  note: >-
+    谱系 50：草稿与派发解耦必然允许错投（16351 实盘 29/38）；错投后链上的选择不是实际行动的原因。
+- id: R.c060
+  type: implies
+  if: [P.commitment_fulfillment]
+  then: P.commitment_persistence
+  status: candidate
+  rsi: floor
+  note: >-
+    跨恢复的生命里，承诺丢了就无从履约（L1）。
+- id: R.c061
+  type: catalysis
+  if: [P.information_as_value]
+  then: P.selective_retention
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    梦漓-N 笔记三窗结清按预测净增益决定释放（notes.py:54-60）；一审指出只从 ±1 义务学时保留无依据。
+
+# ---- 记忆与代谢 ----
+- id: R.c062
+  type: implies
+  if: [P.knowledge_retention]
+  then: P.selective_retention
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 36（retention_needs_selectivity，Lean）：固定容量、持续摄入下，长期保留须删除率无统一正下界。世界前提
+    “持续摄入”未单列为性质；数学线可能直接给出见证。
+- id: R.c063
+  type: substitute
+  if: [P.external_memory_offloading, P.selective_retention]
+  then: P.knowledge_retention
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 64、101：同一份未来责任可由身体内保留或外部承担；双向可回传时最优内留存为 0。
+- id: R.c064
+  type: catalysis
+  if: [P.mutual_maintenance]
+  then: P.knowledge_retention
+  world: [P.world_dependency_ordered_curriculum]
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 95：一次新经历同时承担形成与维持两份责任。
+- id: R.c065
+  type: catalysis
+  if: [P.recipe_retention]
+  then: P.regeneration_priced_release
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 9、14：能再生什么，决定可以安全释放什么。
+- id: R.c066
+  type: implies
+  if: [P.regeneration_priced_release]
+  then: P.recipe_retention
+  status: candidate
+  rsi: medium
+  note: >-
+    要按重建代价释放，就得知道再取得它的路（或至少保留它的地址）。
+- id: R.c067
+  type: implies
+  if: [P.execution_condensation]
+  then: P.carrier_migration
+  status: candidate
+  rsi: medium
+  note: >-
+    凝结就是迁移到更便宜的承担者（谱系 60 关系→慢参数快路；谱系 84 执行组织）。
+
+# ---- 他者与工具 ----
+- id: R.c068
+  type: catalysis
+  if: [P.tool_use]
+  then: P.reachability_expansion
+  world: [P.world_budget_scarcity]
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 19：只在短缺预算下，工具把可认证任务 32.125 扩到 68.25/72；富足时有反复认证核。
+- id: R.c069
+  type: catalysis
+  if: [P.help_seeking]
+  then: P.relation_learning_and_use
+  world: [P.world_knowledgeable_others]
+  kappa: null
+  status: candidate
+  rsi: medium
+  note: >-
+    谱系 94、104；未检验。
+- id: R.c070
+  type: catalysis
+  if: [P.observational_learning]
+  then: P.demonstration_to_procedure
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    梦漓-N 的做法全部来自观察流中的示范（ways.py:234-359）。
+- id: R.c071
+  type: implies
+  if: [P.scaffold_internalization]
+  then: P.world_adaptive_withdrawable_support
+  status: candidate
+  rsi: medium
+  note: >-
+    没有可撤除的支持就谈不上撤除后保持（谱系 94）。
+- id: R.c072
+  type: implies
+  if: [P.contact_selection]
+  then: P.world_input_choice_room
+  status: candidate
+  rsi: medium
+  note: >-
+    A2 强制读书占 99.26%，选择读什么的自由在世界侧被取消；一审认为它淹没了信用。
+
+# ---- 内生节律簇（用户点名的四项；彼此强耦合，与 RSI 线弱耦合） ----
+- id: R.c073
+  type: feedback
+  if: [P.multi_horizon_abstract_prediction]
+  then: P.endogenous_action_timing
+  status: candidate
+  rsi: weak
+  note: >-
+    核查报告 3.3：一代 ALIF 中短程潜预测误差既是学习目标又是行动门（alif_executive.py:16-19）；学到的预测改变何时
+    行动，行动又改变此后的预测误差。
+- id: R.c074
+  type: feedback
+  if: [P.endogenous_action_timing]
+  then: P.reactivation_learning
+  status: candidate
+  rsi: weak
+  note: >-
+    一代静读期 ⇄ 执行期节律：静读片内按 2:1 回放档案（alif_executive.py:347-380），执行轮由惊讶门控开启。
+- id: R.c075
+  type: catalysis
+  if: [P.reactivation_learning]
+  then: P.knowledge_retention
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    海马回放锚定 encoder（hippocampal_anchor_loss）；谱系 101“妈妈陪她回忆，内化为自主重激活”。未测。
+- id: R.c076
+  type: inhibition
+  if: [P.reactivation_learning]
+  then: P.calibrated_uncertainty
+  status: candidate
+  rsi: weak
+  note: >-
+    仅当重放按原始预测误差优先时：谱系 76 误差优先重放陷入噪声反刍（19,978 颗次清度中位数 0，裁判误差恶化）。
+    条件不是性质，写在这里；拆分时应把“重放选择规则”单列。
+- id: R.c077
+  type: catalysis
+  if: [P.endogenous_activity]
+  then: P.multi_step_internal_thought
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    一代 autonomous_cycle 在无输入时选“继续内部一步”；2473 存档自主内部事件 0，没有正见证。
+- id: R.c078
+  type: catalysis
+  if: [P.endogenous_activity]
+  then: P.reactivation_learning
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    11-16 无输入内生事件中的“内部关系重激活”；静读片刷新 PastPresentField。未测。
+
+# ---- 2026-12-22 桥接：把 Lean 岛接到实现层性质。定义推出的标 verified，其余是解读，留候选 ----
+- id: R.B01
+  type: implies
+  if: [P.issue_input_retention]
+  then: P.issued_input_retained
+  status: verified
+  witnesses: [W.def.issue_retention]
+  note: 接上 R.L47（签发输入原样保留 → 迟到信用与记录年龄无关）。
+- id: R.B02
+  type: implies
+  if: [P.selective_retention]
+  then: P.state_selective_removal
+  status: verified
+  witnesses: [W.def.selective_retention]
+- id: R.B03
+  type: implies
+  if: [P.world_action_contingent_response]
+  then: P.w_action_sensitive
+  status: verified
+  witnesses: [W.def.action_contingent]
+  note: 接上 R.L51（干预下预测达标 + 世界对行动敏感 → 预测以自身行动为条件）。
+- id: R.B04
+  type: implies
+  if: [P.typed_addressable_self_edit]
+  then: P.addressable_parts
+  status: verified
+  witnesses: [W.def.typed_edit_addressable]
+- id: R.B05
+  type: implies
+  if: [P.action_quotient_compression]
+  then: P.causal_carrier
+  status: candidate
+  note: 只在容差 ε=0 时由定义推出；ε>0 的近似版需要另证（近似互模拟）。
+- id: R.B06
+  type: implies
+  if: [P.regeneration_priced_release]
+  then: P.safe_to_forget
+  status: candidate
+  note: “再生路径仍可用”与“经一次重建步骤满足”只差步数，待对齐定义。
+- id: R.B07
+  type: equivalent
+  if: [P.world_budget_scarcity]
+  then: P.w_binding_budget
+  status: candidate
+  note: 同一结构（复用付得起、冷学付不起），一个按全课程总量、一个按单次行动；对齐口径后可合并为一个性质。
+- id: R.B08
+  type: implies
+  if: [P.w_compositional_world]
+  then: P.world_cross_family_shared_structure
+  status: candidate
+  note: 组合式世界里不同族共用基本规律；须说明“族”怎样划分才成立。
+- id: R.B09
+  type: implies
+  if: [P.delayed_credit]
+  then: P.late_credit_exact
+  status: candidate
+  note: 若成立，经 R.L43 得到“迟到学习要求行动留下可区分痕迹”。
+- id: R.B10
+  type: catalysis
+  if: [P.reuse_cost_reduction]
+  then: P.sub_power_law_risk
+  status: candidate
+  note: 三个目标分开（§22.21）：破幂律可由世界组织单独达到（R.L28），复用降本是否额外催化，正是 A 组对 B 组、B 对 D 的读数。
+- id: R.B11
+  type: catalysis
+  if: [P.active_targeted_probing]
+  then: P.reuse_cost_reduction
+  status: candidate
+  note: 与 R.L29 同属 D 组要回答的问题。

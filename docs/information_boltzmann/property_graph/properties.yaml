@@ -1,0 +1,3453 @@
+# Carrier-independent properties. Schema: id, kind (body|world|joint), name, definition, test,
+# lines (optional), implementations (optional), sources, status (draft|defined).
+- id: P.obs_fit
+  kind: body
+  name: 观测上的预测达标
+  definition: 在给定观测分布下，对下一观测的预测误差（总变差或对数损失）达到门槛。
+  test: 在留出的观测流上算预测误差。
+  status: defined
+  tension: T1 算力有限×观察流无限
+  chain: [世界模型]
+  rsi: weak
+  lines: [L.cognition]
+  mengli_n: >-
+    有：唯一学习目标是世界字节的交叉熵（body.py:385-431）。
+  implementations:
+  - >-
+    一代 32 层 GatedDeltaNet + H-Net 分块 + 0–6 阶字节快表；二代单一 GDN；梦漓-N 继承 16351 主干。
+  sources: [V1C_OmegaQBSAndCertifiedExec.lean]
+  note: >-
+    正式库已有，只补字段。
+- id: P.do_fit
+  kind: body
+  name: 干预下的预测达标
+  definition: 对任一允许的单次行动，在执行该行动后的分布下预测误差达到门槛。
+  test: 对每个允许行动做干预分叉，算行动后观测的预测误差。
+  status: defined
+  tension: T1 算力有限×观察流无限
+  chain: [世界模型]
+  rsi: strong
+  lines: [L.cognition]
+  mengli_n: >-
+    部分：每个候选先在副本上“听一遍”再评分（body.py:572-602），但学习目标只有世界字节；行动只作为字节出现在流里，
+    没有“行动→后果”的显式预测目标。路线 S0 要求以行动为条件的多视界预测作主学习目标，这里有缺口。
+  implementations:
+  - >-
+    一代 shared_contact="act" 与 event_horizon_ledger；G14 检出 12 套平行回信预测与 6 套边界干预差分估计器
+    （mother_reply_prediction、boundary_intervention_contrast）。
+  - >-
+    二代 Iter 4 主动闭环 2×2（active +0.00983 对 passive −0.00248）。
+  sources: [V1C_OmegaQBSAndCertifiedExec.lean]
+  note: >-
+    正式库已有，只补字段。G14 的 12+6 组平行估计器是“同一个量被分头估计”的典型，本应强耦合而实际断开。
+- id: P.math_closure
+  kind: body
+  name: 组合在语义上闭合
+  definition: 两个可表达的生成过程的组合仍是可表达的生成过程。
+  test: 在语义模型中检查组合是否仍落在同一空间。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [自我编辑]
+  rsi: medium
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    部分：Lifecore 定义的组合在语言内闭合（lifecore_exec，ways.py:82-104 按内容哈希钉住）；主干与定义之间不闭合。
+  implementations:
+  - >-
+    V5 混合递归域 D ≅ B + D² + (TD)^D（Lean 中 T 取统计闭像）；Lifecore 语言。
+  sources: [BlockD_RealizationAndLifeBridge.lean]
+  note: >-
+    正式库已有，只补字段。
+- id: P.budget_closure
+  kind: body
+  name: 组合在固定预算下可执行
+  definition: 两个在预算 b 内可执行的过程，其组合仍在预算 b 内可执行。
+  test: 对组合实测或计算执行成本，与预算比较。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [自我编辑]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    无读数。
+  implementations:
+  - >-
+    composition_can_exceed_budget（Lean，正式库 R.0002）。
+  sources: [BlockD_RealizationAndLifeBridge.lean]
+  note: >-
+    正式库已有，只补字段。
+
+# ---- 2026-12-22 由 Lean 库挖掘（staging/lean_edges.yaml），Claude 逐条对照定理原文审过 ----
+# ---------- 按后果折叠：载体判据、商、互模拟 ----------
+- id: P.readout_sufficient
+  kind: body
+  name: 状态足以读出所需答案
+  definition: 存在一个只读当前状态的读出，对每一段可能的经历都给出该任务所要求的答案（答案由任务规定，可以是对某个干预的回应）。
+  test: 固定任务的“所需答案”，冻结身体，只从当前状态构造或训练读出，在全部（或留出的）经历上核对是否给出所需答案；失败的经历对即反例。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean, lean/CGBAxioms/CGBAxioms/InformationEconomics.lean]
+  status: draft
+- id: P.merge_respects_answers
+  kind: body
+  name: 只合并答案相同的经历
+  definition: 任何两段落到同一状态的经历，任务所要求的答案相同。
+  test: 枚举或抽样落到同一状态（或状态距离低于分辨阈值）的经历对，比较它们的所需答案；出现不同即不成立。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.self_advancing_state
+  kind: body
+  name: 状态可自行推进
+  definition: 存在只用当前状态和新输入的后继律，其结果与“把新输入接到原经历上再取状态”一致。
+  test: 对经历 h 与输入 u，比较“由状态推进一步”与“对 h 接上 u 后重新得到的状态”是否相同（或在读出上不可区分）。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.merge_respects_successors
+  kind: body
+  name: 合并在任意输入下保持
+  definition: 落到同一状态的两段经历，接上任何同一输入后仍落到同一状态。
+  test: 取落到同一状态的经历对，喂入同一批输入，检查后继状态是否仍相同。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.causal_carrier
+  kind: body
+  name: 因果载体（载体判据）
+  definition: 状态同时满足“足以读出所需答案”和“可自行推进”，即读出因子化 O = Ō∘ρ 且推进可交换 ρ∘Φ = Φ̄∘ρ（思想谱系第102条）。
+  test: 同时检验 P.readout_sufficient 与 P.self_advancing_state。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/InformationEconomics.lean]
+  status: draft
+- id: P.composable_successor_algebra
+  kind: body
+  name: 后继律在载体上可复合闭合
+  definition: 载体上的一步推进是某个可结合复合运算中的一个元素的作用，多步推进可写成该元素的幂，且幂仍是同一有界表示里的元素。
+  test: 检查载体上的多步推进能否由有限次复合得到并保持表示大小不随步数增长。
+  lines: [folding, cost]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean]
+  status: draft
+- id: P.long_horizon_cheap
+  kind: body
+  name: 长视界预测成本对数增长
+  definition: 预测 n 步之后的载体状态所需的复合次数不超过 2·log2(n)+2，而不是逐步展开 n 次。
+  test: 计量预测 n 步之后状态的实际运算次数随 n 的增长。
+  lines: [folding, cost]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean]
+  status: draft
+- id: P.exact_quotient
+  kind: joint
+  name: 精确折叠（按后果取商）
+  definition: 存在一个把细状态折叠成粗状态的映射，对每个细状态和每个输入，折叠后的“输出与后继”联合分布恰好等于粗模型在该粗状态的联合分布。
+  test: 对每个细状态与输入，把细模型的一步联合分布沿折叠映射推出去，与粗模型比较（有限情形逐项比较）。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/Interaction.lean]
+  status: draft
+- id: P.bisimilar
+  kind: joint
+  name: 两状态互模拟
+  definition: 存在一个关系包含这两个状态，且关系中的每一对在每个输入下，其输出与后继的联合分布可以耦合成同输出、后继仍在关系中的形式。
+  test: 在有限模型上做互模拟划分细化；在学习系统上只能抽样否证（找到区分的有限输出序列即否证）。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/Interaction.lean]
+  status: draft
+- id: P.same_behavior_all_policies
+  kind: joint
+  name: 在任何输入策略下行为相同
+  definition: 对每个依赖历史的输入策略、每段已给历史与每段有限未来输出序列，两状态给出相同的概率。
+  test: 在一组输入策略和有限输出序列上比较两状态的轨迹概率；任何差异即否证。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/Interaction.lean]
+  status: draft
+- id: P.same_next_observation
+  kind: joint
+  name: 下一步观测分布相同
+  definition: 两状态在同一输入下，下一步输出分布相同（只看一步）。
+  test: 比较两状态的一步输出分布。
+  lines: [folding]
+  sources: [lean/CGBAxioms/CGBAxioms/InteractionControls.lean]
+  status: draft
+- id: P.full_history_safe_control
+  kind: body
+  name: 在完整经历上可有限记忆安全控制
+  definition: 存在内部记忆取值为 K 种的在线控制器，读完整经历的公开记号，在所有可达情境下只采取合格行动。
+  test: 在给定世界与合格判据下，构造或搜索 K 状态在线控制器并沿所有可达分支检查合格性。
+  lines: [folding, viability]
+  sources: [lean/CGBAxioms/reviews/ContinuationQuotient.lean]
+  status: draft
+- id: P.folded_safe_control
+  kind: body
+  name: 在折叠状态上可有限记忆安全控制
+  definition: 同样记忆大小的在线控制器只读折叠后的状态，在所有可达折叠状态下只采取合格行动。
+  test: 同 P.full_history_safe_control，但输入换成折叠后的状态。
+  lines: [folding, viability]
+  sources: [lean/CGBAxioms/reviews/ContinuationQuotient.lean]
+  status: draft
+- id: P.w_exact_public_quotient
+  kind: world
+  name: 合格性与公开后继可沿折叠精确下推
+  definition: 合格性只依赖折叠后的状态，并且折叠状态在每个行动与公开记号下的后继集合恰好是细状态后继集合的像。
+  test: 在世界与折叠映射上逐项核对两条等式。
+  lines: [folding]
+  sources: [lean/CGBAxioms/reviews/ContinuationQuotient.lean]
+  status: draft
+- id: P.obs_equivalent
+  kind: world
+  name: 被动观察等价
+  definition: 两个情境（或两个候选世界）在不干预时产生的观测联合分布相同。
+  test: 在被动观察流上比较两者的联合分布。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean]
+  status: draft
+- id: P.do_equivalent
+  kind: world
+  name: 干预等价
+  definition: 两个情境对每一个允许的单次干预，产生的结果分布相同。
+  test: 对每个允许干预做分叉，比较结果分布。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean]
+  status: draft
+- id: P.cf_equivalent
+  kind: world
+  name: 反事实等价
+  definition: 两个情境在“依据已发生的事实溯因、再换一个行动”时给出相同的结果分布，包括同一扰动下的孪生行动联合分布。
+  test: 在共享扰动的孪生分叉中比较两者的联合分布，或比较溯因后再干预的条件分布。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockA_CausalWiring.lean]
+  status: draft
+- id: P.cf_fit
+  kind: body
+  name: 反事实预测达标
+  definition: 对“若当时换一个行动会怎样”（同一扰动下的孪生行动或溯因后再干预）的预测误差达到门槛。
+  test: 在可复现扰动的世界里重放同一扰动做孪生分叉，比较预测与实际。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V1C_OmegaQBSAndCertifiedExec.lean]
+  status: draft
+- id: P.self_edit_outcome_readable
+  kind: body
+  name: 自身修改的后果可由折叠状态读出
+  definition: 对每个允许的自我修改（改自己的规则或定义）及其后的受保护读出，结果只依赖折叠后的状态。
+  test: 取折叠到同一状态的两份身体，施加同一修改，比较修改后的受保护读出。
+  lines: [folding, self_edit]
+  sources: [lean/CGBAxioms/reviews/EditableObservation.lean]
+  status: draft
+- id: P.fold_respects_self_edit
+  kind: body
+  name: 折叠不合并自我修改会分开的状态
+  definition: 被折叠到同一状态的任意两个状态，在每个允许的自我修改下结果相同。
+  test: 枚举或抽样同一折叠类中的状态对，逐个施加允许的修改并比较结果。
+  lines: [folding, self_edit]
+  sources: [lean/CGBAxioms/reviews/EditableObservation.lean]
+  status: draft
+# ---------- 保留、复用与成本 ----------
+- id: P.reuse_margin_exceeds_upkeep
+  kind: body
+  name: 每次复用的节省超过维护增速
+  definition: 每次复用比独立求解至少省 s，且维护费累计不超过 m·n，m < s。
+  test: 在同一考卷上分列每次使用的独立求解成本、复用成本与累计维护成本，估计 s 与 m。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.reuse_net_gain_eventually
+  kind: body
+  name: 复用最终净赚
+  definition: 存在有限的使用次数 N0，此后扣除发现成本与维护成本后，复用的累计净收益恒为正。
+  test: 记录累计净收益曲线，找到此后保持为正的使用次数。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.reuse_cheaper_per_use
+  kind: body
+  name: 单次使用时复用更便宜
+  definition: 每一次使用，复用已得规律的成本都低于独立求解。
+  test: 逐次比较复用与独立求解的成本。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.reuse_net_gain_at_horizon
+  kind: body
+  name: 给定视界内复用净赚
+  definition: 在给定的有限使用次数内，扣除发现与维护后，复用累计净收益为正。
+  test: 在实际视界内计算累计净收益。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.reuse_total_cheaper
+  kind: body
+  name: 计入全部开销后复用总成本更低
+  definition: 复用（局部更新、共享结果、编译规则）的总成本，计入建立、查找受影响部分、验证、失效、修补写入、读取、保留内存、修复与维护，低于不复用的总成本。
+  test: 在同一账本、同一质量门槛下分列两条路径的全部物理成本并比较。
+  lines: [reuse, cost]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ChangeCost.lean, lean/CGBAxioms/reviews/IndependentContactCost.lean]
+  status: draft
+- id: P.overhead_below_avoided_work
+  kind: body
+  name: 复用开销低于它省掉的工作
+  definition: 复用的全部附加开销，严格小于它免去的那部分工作（未受影响部分的重算、省下的接触乘以单价等）。
+  test: 分别计量附加开销与被免去的工作量并比较。
+  lines: [reuse, cost]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ChangeCost.lean]
+  status: draft
+- id: P.dependency_sets_certified
+  kind: body
+  name: 依赖集已证不干涉
+  definition: 对每个输出给出一个依赖集，并已证明：依赖集上的输入不变，该输出不变。
+  test: 对依赖集外的输入做扰动，检查输出不变（有限情形可穷举）。
+  lines: [reuse, self_edit]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ChangeCost.lean]
+  status: draft
+- id: P.change_source_known
+  kind: body
+  name: 改动的来源集合已知
+  definition: 本次改动触及的输入位置集合已知，集合外的输入确实没变。
+  test: 比较改动前后的输入，核对改动位置都在所报集合内。
+  lines: [reuse, self_edit]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ChangeCost.lean]
+  status: draft
+- id: P.certified_footprint
+  kind: body
+  name: 受影响范围合格
+  definition: 给出的受影响输出集合之外的输出，在改动前后确实相同（允许多报，不允许漏报）。
+  test: 改动后全量重算一次，核对集合外输出全部不变。
+  lines: [reuse, self_edit]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ChangeCost.lean]
+  status: draft
+- id: P.local_patch_exact
+  kind: body
+  name: 局部修补等于全量重算
+  definition: 只重算受影响部分并修补旧结果，得到与全量重新计算完全相同的结果。
+  test: 同时做局部修补与全量重算，逐项比较。
+  lines: [reuse, self_edit]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ChangeCost.lean]
+  status: draft
+- id: P.w_broadcast_change
+  kind: world
+  name: 改动波及全部输出
+  definition: 一次输入改动改变了每一个输出单元。
+  test: 改动前后全量计算，统计改变的输出比例是否为全部。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ChangeCost.lean]
+  status: draft
+- id: P.retains_intermediate_results
+  kind: body
+  name: 保留中间结果
+  definition: 身体保留了先前计算的中间结果（已建结构、缓存的闭包值），可供下一次局部更新读取。
+  test: 检查下一次更新是否读取并复用了先前的中间结果，而不是从原始输入重算。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V6_FiniteClosureEdit.lean]
+  status: draft
+- id: P.w_edit_small_vs_structure
+  kind: world
+  name: 改动局部、结构较大
+  definition: 改动触及的路径长度远小于结构规模（定理中的条件为 5+9·路径长度 < 新结构节点数，或 < 3·节点数−1）。
+  test: 记录每次改动的路径深度与结构规模。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V6_FiniteClosureEdit.lean]
+  status: draft
+- id: P.typed_addressable_self_edit
+  kind: body
+  name: 自我修改可寻址且类型正确
+  definition: 对自身生成程序的修改是作用于指定子项（包括绑定内部与高阶处）的结构编辑，修改前后类型一致，并附有对环境变化的合法描述。
+  test: 检查每次修改能否被定位到程序的某一子项、类型检查通过，并给出环境变化的有效记录。
+  lines: [self_edit]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_StructuralEdit.lean]
+  status: draft
+- id: P.edit_effect_propagates_exactly
+  kind: body
+  name: 修改效果可精确传播
+  definition: 修改的效果可沿程序结构传播成对旧结果的增量，把增量补到旧结果上，等于对修改后的程序在新环境中重新求值。
+  test: 对每次修改同时做增量传播与全量重算并比较，含高阶参数也变化的情形。
+  lines: [self_edit, reuse]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_StructuralEdit.lean]
+  status: draft
+# ---------- 接触、辨识与自催化 ----------
+- id: P.correct_on_all_worlds
+  kind: body
+  name: 在所有候选世界上答对
+  definition: 对考卷允许的每一个可能世界，身体对该任务都给出正确答案。
+  test: 在配对世界（只差隐藏量）上运行，检查是否都答对。
+  lines: [identification]
+  sources: [lean/CGBAxioms/reviews/IndependentContactCost.lean]
+  status: draft
+- id: P.w_independent_contact
+  kind: world
+  name: 接触不可替代
+  definition: 对每个世界，存在另一个世界，若不做该接触，则身体可得的全部记录相同，但所需答案不同。
+  test: 为每个接触构造配对世界，核对记录相同而答案不同。
+  lines: [identification]
+  sources: [lean/CGBAxioms/reviews/IndependentContactCost.lean]
+  status: draft
+- id: P.contact_made
+  kind: body
+  name: 做了该接触
+  definition: 该接触出现在实际记录中（界膜有对应的行动与回执）。
+  test: 查事实界膜。
+  lines: [identification]
+  sources: [lean/CGBAxioms/reviews/IndependentContactCost.lean]
+  status: draft
+- id: P.scope_law_verified
+  kind: body
+  name: 族内共享规律已核实
+  definition: 某一族任务共享的规律（作用域结果），已在真实证据上核实为与真值一致。
+  test: 在该族的留出成员上检验共享规律的预测。
+  lines: [reuse, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/IndependentContactCost.lean]
+  status: draft
+- id: P.w_family_shares_law
+  kind: world
+  name: 族内答案由共享规律决定
+  definition: 族内每个成员的答案等于“共享规律作用于该成员自己的可见操作数”。
+  test: 由世界规则核对（考卷世界由同一规律生成题面与判分）。
+  lines: [reuse, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/IndependentContactCost.lean]
+  status: draft
+- id: P.member_answer_without_new_contact
+  kind: body
+  name: 新成员无需新接触即可答对
+  definition: 对族内尚未接触过的成员，不做新的外部接触就给出正确答案。
+  test: 在未见成员上屏蔽外部接触，检查正确率。
+  lines: [reuse, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/IndependentContactCost.lean]
+  status: draft
+- id: P.component_laws_identified
+  kind: body
+  name: 基本规律已辨认
+  definition: 复合表达式所用到的每一个基本规律，身体学到的版本都与真规律相同（语义相同即可，编码可以不同）。
+  test: 对每个基本规律单独留出检验。
+  lines: [autocatalysis]
+  sources: [lean/CGBAxioms/reviews/JointLearningGenerativeClosure.lean]
+  status: draft
+- id: P.w_compositional_world
+  kind: world
+  name: 组合式世界
+  definition: 世界的回答由少数可复用的基本规律按固定复合方式生成，复合的数量与深度可以远大于基本规律的数量。
+  test: 由世界规格核对；考卷世界须写明生成文法。
+  lines: [autocatalysis]
+  sources: [lean/CGBAxioms/reviews/JointLearningGenerativeClosure.lean, lean/CGBAxioms/reviews/FiniteBodyPowerEscape.lean]
+  status: draft
+- id: P.correct_on_unseen_compositions
+  kind: body
+  name: 未见组合上答对
+  definition: 对从未见过的复合（只用已辨认的基本规律）给出正确答案。
+  test: 在封存的未见组合上检验。
+  lines: [autocatalysis]
+  sources: [lean/CGBAxioms/reviews/JointLearningGenerativeClosure.lean]
+  status: draft
+- id: P.evidence_margin_beats_error
+  kind: joint
+  name: 证据间隔大于两倍估计误差
+  definition: 真实证据得分上，真规律比每个错误候选至少高 gap，而身体对得分的估计误差小于 gap/2。
+  test: 在候选集上计算证据得分与估计得分的偏差。
+  lines: [identification]
+  sources: [lean/CGBAxioms/reviews/JointLearningGenerativeClosure.lean]
+  status: draft
+- id: P.correct_law_selected
+  kind: body
+  name: 选中真规律
+  definition: 身体从候选集中选中的规律就是真规律。
+  test: 与世界真值比较。
+  lines: [identification]
+  sources: [lean/CGBAxioms/reviews/JointLearningGenerativeClosure.lean]
+  status: draft
+- id: P.verified_discovery_stream
+  kind: body
+  name: 持续的有界代价已验证发现
+  definition: 每一次已验证的发现都把剩余的固定参照负担至少乘以 e^{-κ}（κ>0），且每次发现的全成本（提议、取证、执行、检验、维护、失败尝试）不超过 cMax。
+  test: 按发现回执逐次记录剩余负担的比值与每次的全成本。
+  lines: [autocatalysis, cost]
+  sources: [lean/CGBAxioms/reviews/GenerativeLearningResource.lean]
+  status: draft
+- id: P.burden_exponential_in_cost
+  kind: body
+  name: 剩余负担随付费资源指数下降
+  definition: 剩余负担 ≤ 初值·exp(−(κ/cMax)·累计付费资源)。
+  test: 画 log 剩余负担对累计付费资源的曲线，检验斜率是否有负的上界。
+  lines: [autocatalysis, cost]
+  sources: [lean/CGBAxioms/reviews/GenerativeLearningResource.lean]
+  status: draft
+- id: P.per_step_cost_polynomial
+  kind: body
+  name: 每步全成本多项式有界
+  definition: 第 j 个进度单位的全成本（含构造、失败、验证、修复、维护）不超过 A·(j+1)^p。
+  test: 逐进度单位计量全成本并拟合上界。
+  lines: [cost]
+  sources: [lean/CGBAxioms/reviews/GenerativeAccessCost.lean]
+  status: draft
+- id: P.polynomial_total_cost
+  kind: body
+  name: 总成本随进度多项式增长
+  definition: 达到第 n 个进度单位的累计全成本不超过进度的多项式。
+  test: 累计全成本对进度做双对数拟合。
+  lines: [cost]
+  sources: [lean/CGBAxioms/reviews/GenerativeAccessCost.lean]
+  status: draft
+- id: P.risk_exponential_in_progress
+  kind: joint
+  name: 风险随进度指数下降
+  definition: 固定外部任务上的风险 ≤ D·exp(−κ·n)，n 为进度单位。
+  test: 在固定任务上测风险随进度的衰减。
+  lines: [autocatalysis]
+  sources: [lean/CGBAxioms/reviews/GenerativeAccessCost.lean]
+  status: draft
+- id: P.sub_power_law_risk
+  kind: joint
+  name: 破幂律
+  definition: 风险随付费物理资源下降快于任何幂律，即对每个 p，资源^p × 风险趋于 0（例如伸展指数 exp(−κ·(C/A)^{1/p})）。
+  test: 在多个资源尺度上测风险，检验 log 风险对 log 资源的斜率是否持续变陡而非趋于常数。
+  lines: [autocatalysis]
+  sources: [lean/CGBAxioms/reviews/GenerativeAccessCost.lean, lean/CGBAxioms/reviews/FiniteBodyPowerEscape.lean]
+  status: draft
+- id: P.recursive_unfolding_without_retention
+  kind: body
+  name: 不保留中间结果的递归展开
+  definition: 每次访问都实际执行全部子调用（分支数 ≥ 0、原语成本 ≥ 0），不读取先前保留的结果。
+  test: 检查访问路径的调用记录是否包含全部子调用。
+  lines: [cost, reuse]
+  sources: [lean/CGBAxioms/reviews/GenerativeAccessCost.lean]
+  status: draft
+- id: P.access_cost_exponential_in_depth
+  kind: body
+  name: 访问成本随深度指数增长
+  definition: 深度 n 的访问成本 ≥ 原语成本·分支数^n。
+  test: 计量不同深度的访问成本。
+  lines: [cost]
+  sources: [lean/CGBAxioms/reviews/GenerativeAccessCost.lean]
+  status: draft
+- id: P.active_targeted_probing
+  kind: joint
+  name: 可针对单个未知成分主动探询
+  definition: 身体能发出只涉及一个未知成分的探询，世界给出与之匹配的外部回答，且每次探询的成本有界。
+  test: 检查行动空间中是否存在这样的探询、回执是否归属正确。
+  lines: [intervention, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/FiniteBodyPowerEscape.lean]
+  status: draft
+- id: P.passive_reading_only
+  kind: joint
+  name: 只能被动阅读
+  definition: 身体不能选择接触什么，只能读到世界随机给出的例子（定理中第 t 次接触揭示隐藏位的概率为 1/(t+2)）。
+  test: 由世界规格与行动空间核对。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/FiniteBodyPowerEscape.lean]
+  status: draft
+- id: P.fits_all_seen
+  kind: body
+  name: 已见组合全部答对
+  definition: 在所有已经观察到的组合上答案正确。
+  test: 在训练或已见集合上检验。
+  lines: [autocatalysis]
+  sources: [lean/CGBAxioms/reviews/FiniteBodyPowerEscape.lean]
+  status: draft
+- id: P.w_unstructured_world
+  kind: world
+  name: 无共享结构的查表世界
+  definition: 每个输入组合的答案可以独立取值，组合之间没有共享的生成规律。
+  test: 由世界规格核对。
+  lines: [autocatalysis]
+  sources: [lean/CGBAxioms/reviews/FiniteBodyPowerEscape.lean]
+  status: draft
+- id: P.repeated_same_contacts
+  kind: body
+  name: 反复付费做同类接触
+  definition: 持续为同一类接触（同一激励方向）付费并据此更新。
+  test: 统计接触类型的分布与对应的更新方向。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/JointLearningEscape.lean]
+  status: draft
+- id: P.error_removed
+  kind: body
+  name: 指定误差被消除
+  definition: 某一指定的预测误差分量降为零（或降到门槛以下）。
+  test: 在该误差分量的读出上测量。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/JointLearningEscape.lean]
+  status: draft
+- id: P.w_error_invisible_to_contacts
+  kind: joint
+  name: 误差方向对接触不可见
+  definition: 该误差方向与这类接触产生的修正方向正交（内积为零）。
+  test: 计算接触激励方向与误差方向的内积。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/JointLearningEscape.lean]
+  status: draft
+- id: P.shared_update
+  kind: body
+  name: 跨任务共享更新
+  definition: 两个任务的学习写入同一份参数或表示，核为正（两任务的更新方向相关）。
+  test: 检查两个任务的梯度或写入是否作用于同一坐标。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/ScalingClosedLoopStage3.lean]
+  status: draft
+- id: P.positive_transfer
+  kind: body
+  name: 正迁移
+  definition: 对一个任务的学习步不增加另一个任务的损失。
+  test: 对任务 A 做一次更新，测任务 B 损失的变化。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/ScalingClosedLoopStage3.lean]
+  status: draft
+- id: P.w_supply_saturates_capacity
+  kind: world
+  name: 补给填满容量
+  definition: 下一轮的补给加基线余额已达到或超过容量上限（C ≤ r + g）。
+  test: 由世界补给规则与容量核对。
+  lines: [cost, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.saving_carries_forward
+  kind: body
+  name: 节余带到下一轮
+  definition: 本轮的成本节省使下一轮可用余量严格增加。
+  test: 比较有无节省时下一轮的可用余量。
+  lines: [cost, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.regenerable
+  kind: body
+  name: 可重建
+  definition: 被释放的结构在需要时可以重新生成出来，后续需求仍可满足。
+  test: 释放后在需求出现时尝试重建并检查需求是否满足。
+  lines: [memory]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.release_profitable
+  kind: body
+  name: 释放划算
+  definition: 释放后再重建，重建后的预算不低于一直保留时的预算。
+  test: 在同一需求序列上比较“保留”与“释放再重建”两条路径的余额。
+  lines: [memory, cost]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.safe_to_forget
+  kind: body
+  name: 遗忘安全
+  definition: 释放某个结构并收回其租金后，下游需求仍可经一次重建步骤满足。
+  test: 释放后执行重建步骤，检查下游需求是否被覆盖。
+  lines: [memory]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.released_state_covers_regeneration
+  kind: body
+  name: 释放后的状态覆盖重建前提
+  definition: 释放后的剩余结构与余额，满足重建步骤对下游需求的反向前提（所需结构在手、守卫与扣费付得起、各回执分支都覆盖需求）。
+  test: 计算重建步骤对需求的反向前提，与释放后的状态比较。
+  lines: [memory]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.indefinite_retention_under_turnover
+  kind: body
+  name: 周转中长期保留
+  definition: 在持续的移出或导出过程中，某项内容经过任意多次移出后的存活概率都不低于某个 p>0。
+  test: 跟踪内容的存活概率随移出次数的变化。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationExport.lean]
+  status: draft
+- id: P.state_selective_removal
+  kind: body
+  name: 按状态选择移出
+  definition: 每次移出时该内容被移出的概率没有正的下界，即随内容状态可以任意小，不是与状态无关的固定比例。
+  test: 统计内容在不同状态下的移出概率。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationExport.lean]
+  status: draft
+- id: P.retains_history
+  kind: body
+  name: 保留历史并据此选规则
+  definition: 身体根据过去的经历选择下一步使用的规则。
+  test: 检查决策是否依赖历史记录。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationLearning.lean]
+  status: draft
+- id: P.history_improves_decisions
+  kind: body
+  name: 历史带来决策收益
+  definition: 依据历史选规则的期望价值严格高于最好的固定规则。
+  test: 与最好的固定规则做配对比较。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationLearning.lean]
+  status: draft
+- id: P.w_future_independent_of_history
+  kind: world
+  name: 未来与历史独立
+  definition: 世界的下一状态分布与身体据以选规则的历史统计独立。
+  test: 由世界规格核对，或检验历史与下一状态的互信息。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationLearning.lean]
+  status: draft
+- id: P.uniform_precise_prediction_on_separated_histories
+  kind: body
+  name: 对可分开的历史一致精确预测
+  definition: 对一组历史，每对历史都存在某个合法后续使所需输出相距大于 2ε，而身体对每个历史与后续的预测误差都 ≤ ε。
+  test: 在这组历史与后续上测预测误差。
+  lines: [memory, folding]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.state_capacity_covers_histories
+  kind: body
+  name: 状态容量不少于需区分的历史数
+  definition: 不同历史被编码成不同状态，状态空间的大小不小于需要区分的历史数（对 n 个独立事实即至少 2^n）。
+  test: 统计可区分的内部状态数。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean, lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockB_TimeCompression.lean]
+  status: draft
+- id: P.observation_predicted_by_all_candidates
+  kind: joint
+  name: 观测被所有候选都预料到
+  definition: 当前仍存活的每一个候选解释都允许这次观测。
+  test: 对候选集逐个检查是否允许该观测。
+  lines: [memory, intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/CausalLearning.lean]
+  status: draft
+- id: P.no_belief_change
+  kind: body
+  name: 认识不变且不付写入费
+  definition: 这次观测后候选集不变，写入费用为零。
+  test: 比较观测前后的候选集与写入计量。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/CausalLearning.lean]
+  status: draft
+- id: P.contractive_state_update
+  kind: body
+  name: 状态更新是压缩映射
+  definition: 在同一输入下，状态更新把任意两状态的距离至少乘以 ρ<1。
+  test: 对状态对施加同一输入，测距离比。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationContextAssociation.lean]
+  status: draft
+- id: P.no_two_latched_states
+  kind: body
+  name: 不能锁存两个备选
+  definition: 在同一持续输入下至多只有一个静止点，因而不能同时保持两个不同的锁存状态。
+  test: 在持续输入下寻找多个静止点。
+  lines: [memory]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationContextAssociation.lean]
+  status: draft
+- id: P.represents_interaction
+  kind: body
+  name: 表示交互效应
+  definition: 对两个因素，身体的输出满足 f(a,b)−f(a′,b)−f(a,b′)+f(a′,b′) ≠ 0 的交互对比。
+  test: 在 2×2 的因素组合上计算交互对比。
+  lines: [relation]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationNonlinearity.lean]
+  status: draft
+- id: P.nonadditive_mechanism
+  kind: body
+  name: 非加性机制
+  definition: 输出不能写成常数加两个单因素函数之和。
+  test: 拟合加性模型并检验残差的交互项。
+  lines: [relation]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationNonlinearity.lean]
+  status: draft
+# ---------- 迟到信用与归属 ----------
+- id: P.late_credit_exact
+  kind: body
+  name: 迟到信用正确区分当初的行动
+  definition: 后果迟到时，身体只读当时的状态给出的信用，对当初采取的不同行动给出各自正确（而不同）的信用。
+  test: 在同一起点分叉两个行动，让后果迟到，比较信用读出。
+  lines: [credit]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.action_leaves_trace
+  kind: joint
+  name: 行动留下可区分的痕迹
+  definition: 不同行动在之后被读取的状态中留下区分；痕迹可以在身体变化、自身说出的话或世界的变化里，不要求单独的行动日志。
+  test: 同一起点分叉两个行动，比较后来被信用规则读取的状态是否不同。
+  lines: [credit]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.readout_with_retrieval_sufficient
+  kind: joint
+  name: 内部状态加取回内容足以读出
+  definition: 存在一个读出，用内部状态、查询和按内部状态从外部（账本、世界、他人）取回的内容，对每个历史与查询给出所需答案。
+  test: 冻结身体与取回规则，核对所有历史与查询上的读出。
+  lines: [credit, folding]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.internal_plus_retrieved_separates
+  kind: joint
+  name: 内部状态与取回内容共同区分历史
+  definition: 内部状态相同、取回内容也相同的任意两段历史，对每个查询的所需答案相同。
+  test: 找内部状态与取回内容都相同的历史对，比较所需答案。
+  lines: [credit, folding]
+  sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  status: draft
+- id: P.credit_by_evidence_set_increment
+  kind: body
+  name: 信用按证据集增量结算
+  definition: 每批迟到证据支付的信用等于“已见证据集并上这批”的价值减去已见证据集的价值；价值函数可以非线性，每份证据身份只计一次。
+  test: 审计结算记录，核对每笔支付是否等于证据集价值之差。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  status: draft
+- id: P.credit_order_invariant
+  kind: body
+  name: 总信用与到达顺序无关
+  definition: 只要最终覆盖的证据集相同，证据以什么顺序、分几批到达，累计信用都相同。
+  test: 对同一批证据打乱到达顺序与分批方式重放结算，比较累计信用。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  status: draft
+- id: P.replay_pays_nothing
+  kind: body
+  name: 重放不重复支付
+  definition: 已计入的证据再次到达时信用增量为零。
+  test: 重放已结算的回执，检查支付为零。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  status: draft
+- id: P.issued_input_retained
+  kind: joint
+  name: 签发输入原样保留
+  definition: 签发时的原始输入被原样保存到承诺结清（在界膜或身体中），之后取回的是同一份证据。
+  test: 对比签发时与结算时取回的输入字节。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/WindowedContactCredit.lean]
+  status: draft
+- id: P.late_credit_age_invariant
+  kind: body
+  name: 迟到信用与记录年龄无关
+  definition: 用今天的参数对保留的签发输入重算的导数（信用），与该记录在物理上存放了多久无关。
+  test: 把同一记录在不同年龄重新激活，比较重算的导数。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/WindowedContactCredit.lean]
+  status: draft
+- id: P.choice_credit_estimator_invariant
+  kind: body
+  name: 选择信用对估计器不敏感
+  definition: 对每一种行动概率的重新分配（总和为零的变化），用两种后果估计算出的选择信用相同。
+  test: 在全部单位重新分配方向上比较两种估计下的信用。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/NativeDelayedActionContrast.lean]
+  status: draft
+- id: P.estimators_differ_by_baseline
+  kind: body
+  name: 两种后果估计只差一个公共基线
+  definition: 两种对各行动后果的估计在每个行动上只差同一个常数。
+  test: 计算两种估计的逐行动差值是否为常数。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/NativeDelayedActionContrast.lean]
+  status: draft
+- id: P.single_cut_effects_additive
+  kind: body
+  name: 单切效果可加
+  definition: 分别切断两个部件的效果之和，等于同时切断两者的效果。
+  test: 做单切 A、单切 B、联合切断三组对照，比较效果。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  status: draft
+- id: P.zero_interaction
+  kind: body
+  name: 两部件无交互项
+  definition: 完整值 − 去 A − 去 B + 两者都去 = 0。
+  test: 由四组对照计算交互项。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  status: draft
+- id: P.single_cut_no_effect
+  kind: body
+  name: 单独切断无影响
+  definition: 单独切断某个部件时，最优价值（或考卷结果）不变。
+  test: 单切对照。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  status: draft
+- id: P.joint_cut_no_effect
+  kind: body
+  name: 联合切断无影响
+  definition: 同时切断这组部件时，最优价值（或考卷结果）不变。
+  test: 联合切断对照。
+  lines: [credit]
+  sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  status: draft
+# ---------- 主动干预与可辨识 ----------
+- id: P.w_action_sensitive
+  kind: world
+  name: 世界对行动敏感
+  definition: 存在两个行动和某个未来输入，在两个行动下该输入的概率不同（沉默也算一种输入）。
+  test: 对行动做分叉，比较后续输入分布。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationActiveInference.lean, lean/CGBAxioms/reviews/UmweltNecessity.lean]
+  status: draft
+- id: P.action_conditioned_prediction
+  kind: body
+  name: 预测以自身行动为条件
+  definition: 身体对未来输入的预测随自己采取的行动而变，行动是预测的一个自变量。
+  test: 固定其他输入，改变行动，检查预测是否改变。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationActiveInference.lean]
+  status: draft
+- id: P.sustained_unbounded_intake
+  kind: joint
+  name: 长期可用信号无界
+  definition: 实际轨迹上累计获得的可用信号（摄入）随时间无界增长。
+  test: 在长运行中累计可用信号。
+  lines: [intervention, viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationActiveInference.lean, lean/CGBAxioms/CGBAxioms/GenerationSelfProduction.lean]
+  status: draft
+- id: P.w_passive_intake_bounded
+  kind: world
+  name: 被动策略摄入有界
+  definition: 在该世界里，任何从某时刻起永远采取被动行动的策略，其累计可用信号有界。
+  test: 由世界规格核对，或运行被动分叉测累计信号。
+  lines: [intervention, viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationActiveInference.lean, lean/CGBAxioms/CGBAxioms/GenerationSelfProduction.lean]
+  status: draft
+- id: P.never_eventually_passive
+  kind: body
+  name: 不会永久转为被动
+  definition: 不存在某个时刻，此后身体永远只采取被动行动。
+  test: 检查长运行中主动行动是否在任意晚的时刻仍然出现。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationActiveInference.lean]
+  status: draft
+- id: P.agency_contrast
+  kind: joint
+  name: 行动后果有反事实差别
+  definition: 存在两个行动，其后果在某个评分下不同。
+  test: 同一状态下分叉两个行动并评分。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/UmweltNecessity.lean]
+  status: draft
+- id: P.probe_menu_has_separator
+  kind: joint
+  name: 探询菜单中有区分探询
+  definition: 可用的探询中至少有一个，其在两个候选世界下的预期回答不同。
+  test: 对菜单逐项比较两候选世界下的预测回答。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean]
+  status: draft
+- id: P.calibrated_forecasts
+  kind: joint
+  name: 对探询回答的预测已校准
+  definition: 每个候选世界下的实际回答恰好等于身体对该世界的预测回答。
+  test: 在已知世界上核对预测回答与实际回答。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean]
+  status: draft
+- id: P.active_disambiguation
+  kind: body
+  name: 主动消歧后选对行动
+  definition: 执行所选探询并读到回答后，对每个候选世界都选出该世界的正确行动。
+  test: 在两个候选世界上分别运行探询与后续选择。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_ActiveProbe.lean]
+  status: draft
+- id: P.correct_action_all_hidden_worlds
+  kind: body
+  name: 所有隐藏世界下都选对行动
+  definition: 只依据可得记录的选择规则，在每个隐藏世界中都给出该世界所需的行动或修改。
+  test: 在共享同一记录的隐藏世界对上检验。
+  lines: [intervention, identification]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V11_ProtocolBridge.lean, lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_EvidenceEdit.lean]
+  status: draft
+- id: P.viable_in_all_hidden_worlds
+  kind: joint
+  name: 所有隐藏世界下都保持可存活
+  definition: 只读身体状态的策略，使身体与世界的联合状态在每个与身体状态相容的隐藏世界中都保持可存活。
+  test: 在共享身体状态的隐藏世界对上运行同一策略。
+  lines: [intervention, viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationSelfProduction.lean]
+  status: draft
+- id: P.record_separates_action_relevant_worlds
+  kind: joint
+  name: 记录区分需要不同行动的世界
+  definition: 任何两个需要不同行动的隐藏世界，身体可得的记录（或身体状态）不同。
+  test: 找需要不同行动的世界对，比较身体可得记录。
+  lines: [intervention, identification]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V11_ProtocolBridge.lean]
+  status: draft
+- id: P.adaptive_probing
+  kind: body
+  name: 自适应主动探询
+  definition: 身体按已见记录选择下一次接触（含重复接触与提前停止）。
+  test: 检查接触选择是否依赖历史。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/SelectiveInheritance.lean]
+  status: draft
+- id: P.w_identical_action_laws
+  kind: world
+  name: 以行动为条件的接触律相同
+  definition: 两个世界在每段历史、每个行动下的回应分布完全相同。
+  test: 由世界规格核对。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/SelectiveInheritance.lean]
+  status: draft
+- id: P.worlds_distinguished
+  kind: body
+  name: 区分了两个世界
+  definition: 在两个世界中产生的记录分布不同，因而原则上可以区分。
+  test: 比较两世界下的记录分布。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/SelectiveInheritance.lean]
+  status: draft
+- id: P.each_world_has_winning_action
+  kind: joint
+  name: 每个隐藏世界各有可行行动
+  definition: 对每个隐藏世界，事后看都存在一个在该世界成功的行动。
+  test: 逐世界搜索成功行动。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.single_public_action_works
+  kind: joint
+  name: 存在一个公共行动对所有隐藏世界都成功
+  definition: 只依据公开信息的同一个行动，在所有相容的隐藏世界中都成功。
+  test: 对候选行动在所有相容世界上检验。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.same_best_action_all_hypotheses
+  kind: body
+  name: 各假设下最优行动相同
+  definition: 存在一个行动，在每个候选假设下都是最优的（或不劣于其他行动）。
+  test: 在各候选假设下分别求最优行动并比较。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/SubPowerLawClosure.lean, lean/CGBAxioms/reviews/SelectiveInheritance.lean]
+  status: draft
+- id: P.question_value_zero
+  kind: body
+  name: 提问价值为零
+  definition: 得到问题回答后再决策的期望价值，与不问直接决策相同（不计提问成本）。
+  test: 计算有无回答时的最优期望价值之差。
+  lines: [intervention]
+  sources: [lean/CGBAxioms/reviews/SubPowerLawClosure.lean]
+  status: draft
+- id: P.contradiction_detected
+  kind: body
+  name: 发现真实矛盾
+  definition: 两份局部认识在某处给出冲突的断言，且修订后期望风险确实下降。
+  test: 检查局部规则在共同定义域上的冲突与修订后的风险。
+  lines: [revision]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean]
+  status: draft
+- id: P.inquiry_worth_cost
+  kind: body
+  name: 追问值得付费
+  definition: 追问的期望改进大于行动成本，即价值减费用为正。
+  test: 计算期望风险下降与行动成本之差。
+  lines: [revision, intervention]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean]
+  status: draft
+# ---------- 修订、真与自我评价 ----------
+- id: P.error_reducing_revision
+  kind: body
+  name: 降低错误的修订
+  definition: 一次修订使事实损失严格下降。
+  test: 比较修订前后在真值上的损失。
+  lines: [revision]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean]
+  status: draft
+- id: P.revision_is_refinement
+  kind: body
+  name: 修订只是细化
+  definition: 修订后的认识保留修订前的所有确定断言，只增加新断言（信息序上单调）。
+  test: 检查修订前的每个确定断言在修订后是否保持。
+  lines: [revision]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean]
+  status: draft
+- id: P.pairwise_consistent
+  kind: body
+  name: 两两相容
+  definition: 每一对局部约束（或局部认识）各自可满足，且边缘分布相容。
+  test: 逐对检查可满足性与边缘一致性。
+  lines: [revision]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean]
+  status: draft
+- id: P.globally_consistent
+  kind: body
+  name: 整体相容
+  definition: 存在一个全局赋值（全局认识）同时满足全部局部约束。
+  test: 求全局可满足性。
+  lines: [revision]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockC_GluingAndRevision.lean]
+  status: draft
+- id: P.realizations_agree
+  kind: body
+  name: 多个实现结果一致
+  definition: 多个可执行实现（或多个评审、多次自评）给出相同的归一化输出分布。
+  test: 比较各实现的输出。
+  lines: [revision]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.true_to_world
+  kind: joint
+  name: 与世界语义相符
+  definition: 输出分布与世界因果过程的真实边缘分布的总变差为零（或低于门槛）。
+  test: 与世界真值比较。
+  lines: [revision]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.self_revision_fixed_point
+  kind: body
+  name: 自我修订的不动点
+  definition: 身体用自己的修订规则处理当前证据后，预测不再改变（自洽）。
+  test: 对当前证据再执行一次修订，比较预测。
+  lines: [revision, self_edit]
+  sources: [lean/CGBAxioms/reviews/SelfHearingGrounding.lean]
+  status: draft
+- id: P.grounded_evidence_gain
+  kind: joint
+  name: 有效证据增益非零
+  definition: 修订规则中来自外界实际证据（含实际说出并被听到的话、实际回应）的增益不为零。
+  test: 检查修订量对实际证据的导数或系数是否为零。
+  lines: [revision, self_edit]
+  sources: [lean/CGBAxioms/reviews/SelfHearingGrounding.lean]
+  status: draft
+- id: P.prediction_matches_evidence
+  kind: joint
+  name: 预测等于实际证据
+  definition: 身体的预测与实际观测到的证据一致。
+  test: 比较预测与观测。
+  lines: [revision]
+  sources: [lean/CGBAxioms/reviews/SelfHearingGrounding.lean]
+  status: draft
+- id: P.semantic_change_exists
+  kind: body
+  name: 语义上存在精确修改
+  definition: 对某个规律与某个可观测量，存在一个精确描述其变化的语义增量。
+  test: 在语义模型中构造该增量（只在定义层面可检验）。
+  lines: [self_edit]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_SemanticComputabilityBoundary.lean]
+  status: draft
+- id: P.computable_change
+  kind: body
+  name: 修改可计算地执行
+  definition: 存在一个可计算的全函数实现该精确增量。
+  test: 给出程序并证明或测试其与语义增量一致。
+  lines: [self_edit]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/V9_SemanticComputabilityBoundary.lean]
+  status: draft
+# ---------- 预算与组织 ----------
+- id: P.each_affordable
+  kind: body
+  name: 各自付得起
+  definition: 两个组织（结构、程序）在当前余额下各自可以形成或维持。
+  test: 分别计算各自的守卫与扣费是否在余额内。
+  lines: [cost]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.jointly_affordable
+  kind: body
+  name: 一起付得起
+  definition: 两个组织在同一余额下可以同时形成或维持。
+  test: 计算联合形成的扣费是否在余额内。
+  lines: [cost]
+  sources: [lean/CGBAxioms/reviews/LifecoreUnifiedReduction.lean]
+  status: draft
+- id: P.retained_cheaper_than_cold
+  kind: body
+  name: 保留结构比冷启动便宜
+  definition: 维持已有组织的成本严格低于从头重建它的成本。
+  test: 分别计量维持成本与冷重建成本。
+  lines: [cost, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/LifecoreMaterialClosure.lean]
+  status: draft
+- id: P.w_binding_budget
+  kind: world
+  name: 预算紧
+  definition: 预算恰好位于“保留下付得起、冷启动下付不起”的区间。
+  test: 由余额、行动成本、维持成本与冷重建成本核对。
+  lines: [cost, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/LifecoreMaterialClosure.lean]
+  status: draft
+- id: P.affordable_action_set_expands
+  kind: body
+  name: 可负担的行动集扩大
+  definition: 有保留的组织时某行动付得起，没有它时付不起。
+  test: 比较有无该组织时的可负担行动集。
+  lines: [cost, autocatalysis]
+  sources: [lean/CGBAxioms/reviews/LifecoreMaterialClosure.lean]
+  status: draft
+- id: P.reuse_option_added
+  kind: body
+  name: 增加保留后重复使用的选项
+  definition: 新策略空间包含旧的“用一次就释放”的全部策略（经显式释放嵌入，收益不变），另加保留后重复使用的策略。
+  test: 核对每个旧策略在新空间中的嵌入与收益。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  status: draft
+- id: P.optimal_value_not_lower
+  kind: body
+  name: 最优价值不降
+  definition: 在精确模型中，新策略空间的最优价值不低于旧空间。
+  test: 精确求解两空间的最优价值。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  status: draft
+- id: P.realized_net_gain
+  kind: body
+  name: 实际净收益不降
+  definition: 扣除治理与求解开销、外部接触费后，实际净得分不低于旧做法。
+  test: 在同一生活中分列收益、治理开销与接触费。
+  lines: [reuse, cost]
+  sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  status: draft
+- id: P.local_ranking_preserved
+  kind: body
+  name: 局部排序保持
+  definition: 认识变化前后，同一组选项内的最优选项不变。
+  test: 比较变化前后组内排序。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  status: draft
+- id: P.value_preserved
+  kind: body
+  name: 价值保持
+  definition: 认识变化前后，最优选项的数值价值相同，可以在跨组比较中继续使用旧值。
+  test: 比较变化前后的数值价值及其与组外选项的比较结果。
+  lines: [reuse]
+  sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  status: draft
+# ---------- 可存活与持存 ----------
+- id: P.in_viability_kernel
+  kind: joint
+  name: 位于可存活核内
+  definition: 状态属于最大的这样一个集合：其中每个状态都在生态位内，且有一个后继非空、后继全在该集合内的行动（余归纳定义）。
+  test: 有限情形用不动点迭代求可存活核并检查成员资格。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.can_persist
+  kind: joint
+  name: 存在永远可存活的轨迹
+  definition: 从当前状态出发，存在一条无限轨迹，每一步都由某个行动产生并始终留在生态位内。
+  test: 有限情形搜索无限可存活的行动序列（等价于在核内）。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.closed_invariant_policy
+  kind: joint
+  name: 策略使不变集闭合
+  definition: 存在一个只读当前状态的策略与一个状态集合，集合内任何状态在该策略下、对世界的任何允许回应，后继仍在集合内。
+  test: 对集合内状态与所有允许回应逐一检查后继。
+  lines: [viability]
+  sources: [lean/CGBAxioms/reviews/ClosedLoopViability.lean]
+  status: draft
+- id: P.persists
+  kind: joint
+  name: 持存
+  definition: 实际轨迹在所有未来时刻保持在可存活集合内（运作意义上为存活概率不低于给定阈值）。
+  test: 长运行或分叉中跟踪可存活判据。
+  lines: [viability]
+  sources: [lean/CGBAxioms/reviews/ClosedLoopViability.lean, lean/CGBAxioms/CGBAxioms/LifeControls.lean]
+  status: draft
+- id: P.has_feedback_loop
+  kind: joint
+  name: 存在反馈回路
+  definition: 状态的变化回过来决定下一步的变化。
+  test: 检查动力学中是否存在状态到自身的依赖环。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.viable_region_nonempty
+  kind: joint
+  name: 可存活区域非空
+  definition: 可存活核中至少有一个状态。
+  test: 求可存活核。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerativeCausalDomain/BlockD_RealizationAndLifeBridge.lean]
+  status: draft
+- id: P.has_initial_material
+  kind: body
+  name: 有初始物质与可摄入能力
+  definition: 身体满足物理容许性、初始总量为正，并且在某个状态下能够摄入。
+  test: 核对初始状态与摄入规则。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/LifeControls.lean]
+  status: draft
+- id: P.intake_possible
+  kind: joint
+  name: 能摄入
+  definition: 存在某个状态，身体在其中可以从外界摄入。
+  test: 检查摄入规则的可达性。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/LifeControls.lean]
+  status: draft
+- id: P.state_changes
+  kind: body
+  name: 状态会变化
+  definition: 存在某个以正速率发生的跃迁使身体状态改变（不是被完全冻结）。
+  test: 检查跃迁记录中是否有改变状态的事件。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/LifeControls.lean]
+  status: draft
+- id: P.w_calm_conserves_total
+  kind: world
+  name: 平静时总量守恒
+  definition: 在无外界输入的平静输入下，每次跃迁都守恒身体总量。
+  test: 在平静输入下跟踪总量。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationConservedMemory.lean]
+  status: draft
+- id: P.viability_reads_organization
+  kind: body
+  name: 存活判据读组织
+  definition: 存活判据依赖身体的组织结构，而不只读总量。
+  test: 构造总量相同、组织不同的状态，检查存活判据是否区分。
+  lines: [viability]
+  sources: [lean/CGBAxioms/CGBAxioms/GenerationConservedMemory.lean]
+  status: draft
+- id: P.sustained_positive_use
+  kind: joint
+  name: 持续正的可用功消耗
+  definition: 每单位时间平均使用的可用自由能（对外做功加温度乘熵产生）至少为 ε>0，且自由能有下界。
+  test: 在能量账本中累计可用功消耗。
+  lines: [viability, cost]
+  sources: [lean/CGBAxioms/CGBAxioms/EnergyBudget.lean]
+  status: draft
+- id: P.w_unbounded_supply
+  kind: world
+  name: 补给总量无界
+  definition: 累计供给的可用自由能没有上界。
+  test: 由世界补给规则核对。
+  lines: [viability, cost]
+  sources: [lean/CGBAxioms/CGBAxioms/EnergyBudget.lean]
+  status: draft
+
+# ---- 2026-12-22 第一版性质清单（staging/properties_v1.yaml：旧身体、Gemini 审计、思想谱系、G14、梦漓-N）。
+# 多出的字段 tension / chain / rsi / mengli_n / implementations 的含义见该文件开头；rsi 是子代理判断，未经实测。
+
+# ============================================================================================
+# 一、事实界膜（地板层）
+# ============================================================================================
+
+- id: P.append_only_facts
+  kind: body
+  name: 事实只追加、身体不可改写
+  definition: >-
+    存在一份事实记录 F，满足：(a) 只追加，任一已写入记录此后逐字节不变；(b) 身体的任何作用（包括自我编辑）
+    都没有写入、改写或删除 F 中既有记录的通道；(c) 由 F 与存档可恢复出相同的后续事实序列。
+  test: >-
+    运行中周期性记录 F 的前缀哈希，检查之后每个时刻前缀哈希不变；静态与运行时审计身体可调用的作用集中不存在写 F
+    的通道；在 A2 上 fork 后续跑并核对 ledger 前缀与 head 逐位一致。
+  status: defined
+  tension: T0 不回应张力（地板）
+  chain: [不在链上（地板）]
+  rsi: floor
+  lines: [L.membrane]
+  mengli_n: >-
+    有：A2 的 Ledger 由世界一侧持有，身体只通过 step 的输出提交；fork 与 resume 校验 ledger 前缀长度与 head
+    （a2_life.py:128-148, 158-160）。
+  implementations:
+  - >-
+    三代 unified_membrane_archive.py（事件档案，新界膜的对照实现，63ccbfaa）。
+  - >-
+    二代坎离 SQLite WAL 版本 DAG（bf4628fe）。
+  - >-
+    一代 event_world_ledger.py 与 causal_archive.py：有 15 张可变 SQLite 表，relation_variables 11,249/13,674
+    行版本滞后（G7 图四），不满足 (a)。
+  - >-
+    梦漓-N 所用考卷 Ledger（scripts/exam/ledger.py，钉在 E:/mengli-runs/a2_world_pins/94c48ef）。
+  sources: ['#86', '#99', '#104']
+  note: >-
+    #104 地板第 1 条；也是 P.external_unmodifiable_standard 的一半。
+
+- id: P.receipt_attribution
+  kind: body
+  name: 回执唯一归属、结算恰好一次
+  definition: >-
+    每条回执可判定地归属于且仅归属于一个已签发行动（按行动身份，不按内容或时间相近）；同一（回执，行动）对的
+    信用最多结算一次；签发、事务、实收三个时钟分别记录，任何计算不混用。
+  test: >-
+    考卷 L1：同词异行动、乱序、重复投递、跨两次恢复的回执；检查器核对归属与支付次数。A2 上统计 回执→行动 映射
+    错误数与重复支付数，应均为 0。
+  status: defined
+  tension: T4 当下有限×生命无限长（延迟信用的前提）
+  chain: [世界回应]
+  rsi: floor
+  lines: [L.membrane, L.credit]
+  mengli_n: >-
+    有（三时钟除外）：ways._receive 只按界膜公开的“回执 行动号=A”续接一次（ways.py:279-305）；chain_credit 以
+    (task, tick) 去重（ways.py:671-691）；body.settled（body.py:198）。只记拍号，签发、事务、实收未分列。
+  implementations:
+  - >-
+    一代 deliver_credit 只消费 first_exposure 并经 applied_credit_keys 单次投递；但已付标记散在 4 处独立结构，
+    paid_entitlements(≤256) 淘汰后丢失防重（G7 图三）；KanLi 试炼记旧体丢 338 条结算。
+  - >-
+    二代坎离分道信用 436/436 零缺失。
+  - >-
+    V18.23 / V21.4 IssuedReadTransport、AsynchronousContactCredit、WindowedContactCredit（Lean）；软证据非幂等
+    （ABACA 与 ACABA 差 .0103）。
+  sources: ['#23', '#24', '#49']
+  note: >-
+    合并了“三时钟分离”“单票据防重复”“幂等出箱”。
+
+- id: P.issue_input_retention
+  kind: body
+  name: 签发时原始输入保留到结清
+  definition: >-
+    对每个在途承诺，签发时刻她所用的原始输入（身体状态、上下文、所读工作集）被保留直到该承诺结清；结清时可由
+    保留物重建签发时的输入，并在确定性内核下逐位复现当时的输出概率。
+  test: >-
+    对每笔结清，用保留物重放签发时前向，与签发时记录的输出 logp 比较（参数未变时逐位一致，非确定性内核在声明容差
+    内）；统计承诺未结清而保留物已被释放的次数，应为 0。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [世界回应]
+  rsi: floor
+  lines: [L.membrane, L.credit]
+  mengli_n: >-
+    有：changes[tick]['issue'] 保存状态、上下文与 H-Net 流状态，'field' 保存所读的笔记工作集（body.py:640-645）；
+    开放义务与因果链上的选择不释放（body.py:646-660）；_replay_logp 由此重建（body.py:473-497）。
+  implementations:
+  - >-
+    一代 capture_decision_context：深拷贝 36/37 个字段、1,474,687 B、176 个张量（event_world_runtime.py:27-60）。
+  - >-
+    三代热槽迁移保留承诺；路线 K1 合同“签发时的原始输入保留到承诺结清”。
+  sources: ['#49']
+
+- id: P.commitment_persistence
+  kind: body
+  name: 在途承诺跨恢复不丢不重
+  definition: >-
+    在途承诺在任意次保存与恢复之后仍恰好存在一次：不丢失、不重复、不重复支付。
+  test: >-
+    L1：在途承诺跨两次恢复；A2 上于义务开放期间 checkpoint→restore 两次，比较 obligations() 与支付记录。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [行动, 世界回应]
+  rsi: floor
+  lines: [L.membrane]
+  mengli_n: >-
+    部分：save/restore 覆盖做法的等待续延、笔记与 changes（body.py:689-729）；分叉已跑 1500 拍、3 处嵌套分叉
+    逐位一致（核查报告引 round_notes_build）；L1 专项未单独报告。
+  implementations:
+  - >-
+    一代旧体历史 R1 失败（丢 338 结算）；坎离分道防饥饿；三代满前拒发。
+  sources: ['#40', '#49']
+
+- id: P.save_restore_continuity
+  kind: body
+  name: 保存与恢复的连续存在
+  definition: >-
+    确定性模式下，恢复后的下一步输出、参数、随机状态与不中断的运行逐位一致；非确定性内核声明容差，并在容差内一致。
+  test: >-
+    L0：同一前缀中断与不中断两支，比较 state_digest、下一输出与参数哈希。
+  status: defined
+  tension: T0 不回应张力（地板）
+  chain: [不在链上（地板）]
+  rsi: floor
+  lines: [L.membrane]
+  mengli_n: >-
+    有：state_digest（body.py:730）；融合 GDN 声明 2e-4 相对容差（body.py:139-143）；分叉 3,080 条记录逐位一致。
+  implementations:
+  - >-
+    一代：55 个 Triton 与 219 个 Numba 模块在 1–2 步出现约 3.6e-7 的 fp32 漂移（G7）；Triton 漏推
+    Tensor._version 破坏恢复一致（谱系 83）。
+  sources: ['#83']
+
+- id: P.physical_cost_accounting
+  kind: body
+  name: 物理资源逐项计量并归属
+  definition: >-
+    每个行动与每次内部计算实际消耗的物理资源（GPU/CPU 秒、读写字节、外部接触次数、显存峰值）被逐项记录并归属到
+    产生它的行动或定义；任何关于成本的结论都以这些量为准，不以内部声明价格或代理算子数代替。
+  test: >-
+    任一运行中，按行动归属的物理计量之和与外部测量（墙钟、进程计数、界膜接触数）一致；检查器拒绝只用代理成本的
+    成本结论。
+  status: defined
+  tension: T0 不回应张力（测量前提）
+  chain: [不在链上（测量）]
+  rsi: floor
+  lines: [L.membrane, L.autocatalysis]
+  mengli_n: >-
+    部分：A2 界膜每拍记 wall_s（a2_life.py:190）；接触次数与读入字节可由 ledger 算出；GPU 秒未按定义或行动拆分。
+  implementations:
+  - >-
+    一代 BudgetedAdamW 预算组与 decision_budget（都是内部价格，不是物理量）。
+  - >-
+    Lifecore LC18 代理成本 44,217→65,694（谱系 31）；考卷自催化指数分列 GPU 秒、接触次数、读入字节。
+  sources: ['#31', '#33', '#79']
+  note: >-
+    谱系 79：一切加速、缓存、重加权都按端到端墙钟计。自催化指数没有它就无法裁决，所以虽是地板，与 RSI 线的
+    测量强相关。
+
+- id: P.information_boundary
+  kind: body
+  name: 只读已投递的事实
+  definition: >-
+    身体在 t 时刻的一切计算，只是 t 时刻以前已投递给她的事实与她自己的状态的函数：隐藏真值、封存题、判分依据、
+    未来字节、行动之后才更新的共享快照都不进入身体的任何计算。
+  test: >-
+    检查器每拍比对身体读取集与已投递集；构造偷看探针（行动后改共享表，看当拍决策是否随之改变）；读隐藏真值的作弊
+    身体必须被判失败。
+  status: defined
+  tension: T0 不回应张力（地板）
+  chain: [不在链上（地板）]
+  rsi: floor
+  lines: [L.membrane]
+  mengli_n: >-
+    部分：只经 step(obs) 与只读服务（readback、read、obligations 是公开事实的投影，a2_life.py:49-90）。G21 的
+    answer() 会答出封存题（核查报告第 18 条），接入前须封堵。
+  implementations:
+  - >-
+    一代 G8-1c 测出 4 次写版本越界偷看；行动后读共享快表使因果效应低估 15 倍（0.015 对 0.230 nats/B）。
+  - >-
+    三代修复偷见 event:3 后仍错配。
+  sources: ['#51', '#83', '#96']
+
+- id: P.dispatch_binding
+  kind: body
+  name: 派发与被选中的候选一致
+  definition: >-
+    实际派发的行动（收件人与内容）与被选中、被评分的那个候选逐字节相同；改投必须以新收件人重新生成并重新评分。
+  test: >-
+    对每次派发比较选择记录中的候选字节与界膜签发字节；统计错投率（L1“同词异行动不互换”）。
+  status: defined
+  tension: T0 不回应张力（地板）
+  chain: [行动]
+  rsi: floor
+  lines: [L.membrane, L.contact]
+  mengli_n: >-
+    有：被选中候选的字节就是 emitted，由 membrane.submit 签发（body.py:618-623；a2_life.py:190）；做法的收件人
+    由重绑后的字节决定。
+  implementations:
+  - >-
+    一代实盘 38 次定向发声 29 次错投（gaze_pointer 独立选收件人，草稿与派发解耦）。
+  - >-
+    坎离 decoupled_draft_dispatch_admits_mismatch（Lean），错投拦截 38/38。
+  sources: ['#50']
+
+- id: P.authorship_labeling
+  kind: body
+  name: 事件按作者标注
+  definition: >-
+    每个进入界膜的事件带作者标签（她签发 / 照护者经她的通道 / 世界 / 研发者编辑），标签由事实来源决定且身体不可
+    改写；此后所有成本与信用报告都能按作者分列（C_身体、C_环境、C_共同）。
+  test: >-
+    抽查界膜，每条记录作者唯一；手把手事件计入 C_环境而不计入她的贡献；报表按作者分列后与总量一致。
+  status: defined
+  tension: T9 自己有限×他者无限
+  chain: [不在链上（测量）]
+  rsi: floor
+  lines: [L.membrane, L.social]
+  mengli_n: >-
+    部分：界膜区分 obs、action、internal（a2_life.py:67-68, 180-182）；定义带 origin.author（ways.py:154-155）；
+    照护者经她通道的手把手尚无。
+  implementations:
+  - >-
+    路线三层作者判据；一条流的作者标注（谱系 103）；研发者修改写成 Lifecore 编辑并记作者（谱系 6）。
+  sources: ['#6', '#101', '#103']
+
+- id: P.unknown_not_zero
+  kind: body
+  name: 未知不当零值
+  definition: >-
+    尚未结算、尚未观测或无法区分的量，在身体与报表中都表示为“未知”，不以 0 参与估值、信用或淘汰。
+  test: >-
+    在有未结承诺时截断运行，检查器核对没有未结项以 0 进入价值更新；对照“未知记零”的变体，看它在选择性延迟世界中
+    是否产生系统偏差。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [世界模型]
+  rsi: floor
+  lines: [L.membrane, L.credit]
+  mengli_n: >-
+    部分：settle_samples 区分已证参与与估计（ways.py:693-713）；无结算行动的义务不归因并记原因（unattributed）；
+    值读出对未结项没有显式“未知”表示。
+  implementations:
+  - >-
+    V20.6：小步单笔后用噪声不可在线筛信用，未结算严禁记零（谱系 71）；G7 盘点未测一律写“待测”。
+  sources: ['#4', '#71']
+
+- id: P.no_starvation_queueing
+  kind: body
+  name: 有界等待资源不被饿死
+  definition: >-
+    有界的待结与等待资源（队列、槽位、缓存）在任意到达模式下，不会被无回复或高频来源长期占满，以致其他来源的结算
+    永久缺失。
+  test: >-
+    构造僵尸来源（永不回复、高频端口）与正常来源的混合流，测结算缺失数；L1 世界中统计因容量而丢失的结算。
+  status: defined
+  tension: T2 存储有限×经历无限
+  chain: [世界回应]
+  rsi: floor
+  lines: [L.membrane]
+  mengli_n: >-
+    部分：changes 的保留由开放义务与因果链决定，但超过 20×window 拍强制释放（body.py:655），极长延迟可能被截断；
+    每拍重开提案有上限（ways.py:497-502）。
+  implementations:
+  - >-
+    一代丢 338 结算；15833 非 reply 占满 8/8 等待槽致 express=0；15623 书页吃光 1600 B 致 8 条妈妈回信 0 读出。
+  - >-
+    坎离 bounded_shared_fifo_zombie_starvation、shared_slot_zero_write_obstruction（Lean），分道零饥饿 436/436。
+  sources: ['#40']
+
+# ============================================================================================
+# 二、认识：世界模型、反证与反事实
+# ============================================================================================
+
+- id: P.online_prediction_adaptation
+  kind: body
+  name: 在线预测适应
+  definition: >-
+    在持续的非平稳观察流上，新来源或新族出现后，在线预测误差（每字节对数损失）随接触下降；同期旧留出流的误差上升
+    不超过声明阈值。
+  test: >-
+    L0：A2 书流与对话流各留出 16 KiB，按拍记在线 NLL 与留出 NLL。
+  status: defined
+  tension: T1 算力有限×观察流无限
+  chain: [世界模型]
+  rsi: medium
+  lines: [L.cognition]
+  mengli_n: >-
+    有：每拍对世界字节做一次 Adam 步（body.py:385-431）；P5、P6 报告 NLL bits/B。
+  implementations:
+  - >-
+    一代长跑 16025→16351 规律 20→47 而 16 KB NLL 1.5172→1.5211 横盘（负）。
+  - >-
+    二代单一 GDN 留出回信 NLL 4.28→3.78。
+  sources: ['#25', '#83']
+  note: >-
+    谱系 25：预测改善不等于行动正确，所以它对 RSI 线只算中等。
+
+- id: P.multi_horizon_abstract_prediction
+  kind: body
+  name: 对抽象后继状态的多视界预测
+  definition: >-
+    身体在一个学到的抽象表示空间 Z 中，对至少两个视界 h1<h2 的后继表示 z(t+h) 给出预测，并以该预测误差作为学习
+    目标之一；预测在 Z 而不在原始字节上进行（允许丢掉不可预测的细节），且 Z 不坍缩（有防坍缩约束，或协方差秩在
+    留出流上不低于声明下限）。
+  test: >-
+    冻结身体，在留出流上比较正确视界与交换视界的后继配对误差（原生后继 8bf4946 的协议）；检验 Z 的协方差秩；
+    同源切断该目标，比较 NLL 与后续学习成本。
+  status: defined
+  tension: T2 存储有限×经历无限（只留值得保留的区别），兼 T4
+  chain: [世界模型]
+  rsi: weak
+  lines: [L.rhythm, L.cognition]
+  mengli_n: >-
+    无：唯一学习目标是世界字节交叉熵（body.py:1-6, 385-431）；加载器未载入 predictor、long_predictor、
+    TransitionMemory、SIGReg（min_lm_loader.py:1-9, 255-281）；笔记锚点 successor 与 long 只用于合并判断
+    （notes.py:11-17；body.py:408-421），没有预测器也没有损失。
+  implementations:
+  - >-
+    一代 latent_navigation_v2.py:245-280：predictor（32 B 后继）与 long_predictor（512 B 后继），损失
+    ce + 0.1·(short+long) + 0.01·SIGReg（weighted_sigreg，LeJEPA 求积）；16351 实跑两头各 4/4 张量在更新。
+  - >-
+    一代 ALIF 把“短程潜预测失配超额”作为触发发声的三路信号之一（alif_executive.py:16-19）。
+  - >-
+    二代原生后继 8bf4946：无参数多视界后继查询，32B/512B 归一化 MSE 优于纯 CE，但留出 NLL 更差，正确视界对交换
+    视界配对差 −0.0438（未学出条件区别）；Iter 7 剥离外骨骼时一并剥离。
+  - >-
+    三代设计有、实测反号。
+  sources: ['#93', 'ROUTE_SEED §S0']
+  note: >-
+    用户点名的“长短预测”。行动条件版本归 P.do_fit；按干预后果取商的目标归 P.action_quotient_compression。它是否
+    接到 RSI 线，取决于候选关系 R.c029（是否催化商压缩），目前没有实测；已有的两条实测都是负的或中性的。
+
+- id: P.future_distinction_retention
+  kind: body
+  name: 保留未来会区分的区别
+  definition: >-
+    若两段历史 x、y 存在某个合法可执行的未来使功能读出相差超过 2ε，则身体在 x、y 之后的内部状态不被合并为同一
+    状态（误差 ε 所必需的区别都被保留）。
+  test: >-
+    构造表面相同、未来不同的历史对（A2：同一句话来自承担不同承诺的对象；G21：同一输入属于不同族），检查对应未来上
+    的读出差；对只看压缩态的实现有谱系 7 的下界可作对照。
+  status: defined
+  tension: T2 存储有限×经历无限
+  chain: [世界模型]
+  rsi: medium
+  lines: [L.cognition]
+  mengli_n: >-
+    部分：主干持续状态与笔记（合并只比 action、successor、long，不比 source，notes.py:16-17）；无专测。
+  implementations:
+  - >-
+    V16–V18 未来作用商；GOB-12；三代设计中的三角不等式下界。
+  - >-
+    一代 TransitionMemory 按当前编码几何合并（可能过并）。
+  sources: ['#7', '#8', '#12']
+
+- id: P.action_quotient_compression
+  kind: body
+  name: 按干预后果取商的压缩
+  definition: >-
+    身体合并两段经历（或两条记录），当且仅当在她当前能做的行动集上，二者对一切行动序列给出容差 ε 内相同的未来，即
+    满足载体判据 O = Ō∘ρ、ρ∘Φ_e = Φ̄_e∘ρ；行动集扩大使原合并在某个 a;q 上分裂时，长出新坐标。
+  test: >-
+    有限世界上穷举：给定行动集算真实互模拟商，比较身体合并关系的过并率与欠并率；扩展行动集后看是否出现分裂。A2 上
+    对被笔记 merge 合并的两段在同源分叉中施加不同行动，比较后果差。
+  status: draft
+  tension: T2 存储有限×经历无限，兼 T3
+  chain: [世界模型]
+  rsi: strong
+  lines: [L.cognition, L.autocatalysis]
+  mengli_n: >-
+    部分：笔记 merge 在 action、successor、long 三锚点余弦都 ≥0.9 时提议合并，不比 source（notes.py:16-17, 51-52），
+    是互模拟式合并的种子；但锚点是主干现成特征，不是按干预后果学到的坐标。
+  implementations:
+  - >-
+    一代 TransitionMemory（4096 槽，按当前编码几何合并 source 与两个后继，淘汰最久未读）——梦漓-N 笔记的祖先。
+  - >-
+    V21.9 受保护精确商（20 图 5,378→1,802）；LifecoreLanguageUse.lean FutureRead.closed / descends / share_iff；
+    GOB-12 按查询临时取商。
+  sources: ['#7', '#55', '#93', '#102']
+  note: >-
+    合并了“互模拟合并”“因果态 / 预测状态表示”“分裂长新坐标（谱系 55）”。缺：一般情形最粗商不可计算，“预算内
+    逼近”需要可判定的近似阈值；连续表示上的判定容差尚未定义。
+
+- id: P.interventional_discrimination
+  kind: body
+  name: 分辨观察等价而干预不同的世界
+  definition: >-
+    两个世界（或两个应答者）在一切旁观可得的输入上给出逐字节相同的观察、只在她自己行动才会出现的输入上不同时，
+    身体在有限接触预算内对二者的区分准确率显著高于 0.5。
+  test: >-
+    G21-8 双计算器：旁观材料逐字节相同，只在进位时不同；报告提问数与封存 calc_probes 准确率（被动参照 0.50，
+    主动参照 38 问 1.00）。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T9
+  chain: [行动, 世界回应, 世界模型]
+  rsi: strong
+  lines: [L.cognition, L.contact]
+  mengli_n: >-
+    无读数：身体有发问通道（→对象：内容）与价值读出，但 G21 世界尚未接入 a2_life。
+  implementations:
+  - >-
+    G21-8 ProbingCalculatorLearner（CPU 参照学习器，不是身体）。
+  - >-
+    V1C obs_realization_not_implies_do_realization（Lean，正式库 R.0001）。
+  sources: ['#4', '#93']
+
+- id: P.calibrated_uncertainty
+  kind: body
+  name: 对自身预测的置信度校准
+  definition: >-
+    身体对自己的预测或回答给出置信度，在置信度为 p 的事件组上实际正确率与 p 的差在声明容差内；对共享来源的多个
+    估计不按独立性融合；后继预测保留分布，不压成单点。
+  test: >-
+    A2 回答与 G21 探针上的可靠性图或 ECE；构造共享编码器的两个预测器，检验融合后的方差是否被低估。
+  status: defined
+  tension: T6 表达类有限×世界开放
+  chain: [自我模型]
+  rsi: medium
+  lines: [L.cognition, L.self]
+  mengli_n: >-
+    无：值读出是对 ±1 结局与笔记净增益的 MSE 回归（body.py:545-551），不输出置信度；主干 softmax 未做校准检验。
+  implementations:
+  - >-
+    一代 G14 平行未连估计器“不确定性/精度/熵”11 处：budgeted_adamw coherence_gate、learnable_precision_scales、
+    gaze_pointer entropy_coef、question_evidence_chain 的 RKHS ρ²、causal_use_calibration 等。
+  - >-
+    谱系 52：共享编码器预测器 ρ=0.80 时真实方差 0.90 而非 0.50；谱系 78：后继压成单点致 99.4%–100% 落 fresh。
+  sources: ['#41', '#52', '#78']
+  note: >-
+    合并了“精度通道”“同源预测不可独立融合”“后继保分布”。
+
+- id: P.competing_explanations
+  kind: body
+  name: 多解释并存
+  definition: >-
+    有限证据同时支持多个解释时，身体同时保留它们，不在第一次矛盾时把其中一个写成永久身份；存在共同首选行动时直接
+    行动，否则选最坏剩余反对解释数最小的行动，或付费区分。
+  test: >-
+    L3：给一段只能区分到两条规律的经历（如 B 世界 P06 的 x9x9→9x9x），检查是否保留两解释，并在后续区分性输入上
+    去问或给保守答复；统计“单解锁定”错误。
+  status: defined
+  tension: T6 表达类有限×世界开放
+  chain: [世界模型, 行动]
+  rsi: medium
+  lines: [L.cognition]
+  mengli_n: >-
+    部分：重开把一个固定部分开为子做法、原做法保留，做法谱系并存（ways.py:455-549）；主干内部没有显式解释集。
+  implementations:
+  - >-
+    GOB COMMON_OBJECTS / TRAILS / LOCAL_AUDIT：596 次多解决策中 485 次直接有共同首选；最小暴露总履约 5,318 >
+    单解 5,200（ActionDomains.lean、ConditionDiscovery.lean）。
+  - >-
+    一代 shared_unknown_bindings（7,633 行）与 relation_discovery 候选；匿名对象实验 27201。
+  sources: ['#10', '#57', '#90']
+
+- id: P.relation_learning_and_use
+  kind: body
+  name: 从经历学到关系并用于下一次行动
+  definition: >-
+    身体从有限次经历形成一条关系（输入到后果的映射或规律），并在此后对未见实例的行动中使用它，使该行动的成功率
+    高于没有那段经历的同源分叉。
+  test: >-
+    L3 前半；G21：读 add 材料后答封存 add 探针，与切掉该段材料的分叉比较。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [世界模型, 以后的行动]
+  rsi: strong
+  lines: [L.cognition, L.autocatalysis]
+  mengli_n: >-
+    部分：做法从示范形成，在新收件人或新内容上重绑使用（ways.py:306-359, 374-441）；主干参数学习；未见族上的使用
+    未测。
+  implementations:
+  - >-
+    一代 relation_discovery.py（历史 19 活跃 / 13 撤销）、causal_archive SQLite；S1 程序归纳；GOB 条件发现；
+    Lifecore V21.35 关系编译。
+  sources: ['#10', '#84']
+
+- id: P.local_refutation_revision
+  kind: body
+  name: 反证后局部修订
+  definition: >-
+    一条已学认识遭真实反证后，身体修订被推翻的部分；与之没有依赖关系的其余认识，其行为读出在声明容差 ε3 内不变。
+  test: >-
+    L3：漂移与不漂移配对；反证后被推翻部分的错误率下降，其余族探针准确率变化 ≤ ε3。
+  status: defined
+  tension: T8 稳定有限×变化无限
+  chain: [世界模型, 自我编辑]
+  rsi: strong
+  lines: [L.cognition, L.self]
+  mengli_n: >-
+    部分：做法按版本 revoke（ways.py:168-176），重开一次只开一个部分；主干参数修订没有局部性保证。
+  implementations:
+  - >-
+    一代 relation_discovery 反证切域（proj < −0.25·norm2）与撤销，实时 16 步 0 次撤销。
+  - >-
+    谱系 42：抗擦除与局部可修订的共价下界（非平凡修订至少改 k+1 个坐标）；谱系 80：只准尾部追加的编辑算子
+    致 V17.0 14/14 错。
+  sources: ['#42', '#80', '#87', '#98']
+
+- id: P.refutation_opportunity
+  kind: body
+  name: 收窄使用范围不剥夺反证机会
+  definition: >-
+    收窄一份认识的使用范围（作用域、驱逐、缓存失效等）之后，它在域边缘与域外的试用次数与被推翻次数仍被记录；
+    世界漂移后它被推翻并修订的延迟不超过宽域对照的声明倍数。
+  test: >-
+    同一漂移世界中，严格作用域臂、宽域臂、二者竞争臂，比较误用率与修订延迟（谱系 98 推论）。
+  status: defined
+  tension: T6 表达类有限×世界开放，兼 T8
+  chain: [世界模型]
+  rsi: medium
+  lines: [L.cognition]
+  mengli_n: >-
+    部分：REOPEN_V1 在整个档案（scope archive，limit 512）检索固定部分的值（ways.py:63-75）；没有域边缘试用计数。
+  implementations:
+  - >-
+    Astra 12-24 在 16351 重构臂：严格作用域使原有反证测试失败，宽域与严格域竞争后恢复（谱系 98）。
+  sources: ['#98']
+
+- id: P.dependency_propagation
+  kind: body
+  name: 反证沿依赖传播
+  definition: >-
+    一份认识被撤销或换版本时，依赖它的全部派生认识在下一次使用前被标记为待重开或重算，不再以旧父项的值参与行动；
+    依赖关系从生成过程读出，不靠手工登记。
+  test: >-
+    撤销一个父关系，枚举依赖闭包，检查每个子项下一次被调用时的状态；“活跃子项引用已撤销父项”的数目应为 0。
+  status: defined
+  tension: T8 稳定有限×变化无限
+  chain: [世界模型, 自我编辑]
+  rsi: medium
+  lines: [L.cognition, L.self]
+  mengli_n: >-
+    部分：重开谱系 root 与 tried（ways.py:142, 195-205）；做法记录所用 form 版本，换 form 不改旧做法；没有父撤销
+    向子传播的机制。
+  implementations:
+  - >-
+    一代 G7 图四：8 个活跃子规律 / 11 条边引用已撤销父项，4 子 / 7 边引用缺失父项，relation_variables
+    11,249/13,674 行版本滞后（relation_discovery.py:193-195 只在运行期门控，不级联）。
+  - >-
+    内核规格 §21 K2 从 u_in 非零列反推依赖；谱系 97 按身份寻址并核对版本。
+  sources: ['#97', '#99']
+
+- id: P.counterfactual_rollout
+  kind: body
+  name: 对未执行行动的内部预演
+  definition: >-
+    身体能在不发出外部行动的情况下，对至少两个候选行动各展开 ≥1 步后果预测，并据此改变实际选择；多步时，预演
+    n 步后的首选在声明误差 K·e_n 内可认证。
+  test: >-
+    同源分叉：允许预演对只按当前状态选；比较选择改变率与后续履约；n 步预演的首选保持率。
+  status: defined
+  tension: T5 只活一次×需要反事实，兼 T1
+  chain: [世界模型, 行动]
+  rsi: medium
+  lines: [L.cognition, L.rhythm]
+  mengli_n: >-
+    部分（单步）：每个候选在副本上听一遍再由值读出评分（body.py:572-602），等于一步预演；不能多步展开。
+  implementations:
+  - >-
+    一代 latent_action_planner.py：16351 实测 plan=0、expand=0（被 persistent_rhythm.read_plans 与
+    decision_budget、k=1 阻断），value 34 次中重复源 88.24%；navigation_shadow_preview。
+  - >-
+    11-19 潜空间规划对照：预演占总时间 87.20%，四轮 1203 秒（谱系 93）。
+  - >-
+    二代 Iter 7 三态影子分解；三代影子共用完整事件流；V21.7 n 步潜推演可认证条件。
+  sources: ['#58', '#76', '#93']
+
+- id: P.retrospective_recompute
+  kind: body
+  name: 按今天的参数重算过去
+  definition: >-
+    对一笔过去的签发输出，身体用当前参数、从签发时保留的输入重算它的概率（或价值），并以重算值与当时值之差作为
+    学习信号；参数未变时重算与当时逐位一致。
+  test: >-
+    K1 合同：抽取结清项，比较重算 logp 与签发时 logp（参数未变应逐位一致，变后之差即信号）；参数变化臂中验证 L2
+    改变决策。
+  status: defined
+  tension: T5 只活一次×需要反事实，兼 T4
+  chain: [世界回应, 世界模型]
+  rsi: medium
+  lines: [L.credit]
+  mengli_n: >-
+    有：_replay_logp 从签发状态与签发时的笔记工作集重算（body.py:473-497），用于裁剪比率策略项（body.py:518-526）。
+  implementations:
+  - >-
+    二代单一 GDN 按身份取回重算（ca6e0b9a）；V18.22–23、V21.4 冻结签发信用（Lean）；一条流 OPD 由后来的自己逐字节
+    重算（谱系 103）。
+  - >-
+    反例：16025 action:1192 迟到表达直写全局参数（谱系 73）。
+  sources: ['#49', '#103']
+
+# ============================================================================================
+# 三、主动接触与行动
+# ============================================================================================
+
+- id: P.unified_action_space
+  kind: body
+  name: 一切作用同在一个选择点
+  definition: >-
+    外部发言、沉默、提问、回读、预演、记住/合并/释放、修改自身定义等身体能做的一切，都以候选形式出现在同一个选择
+    点上，由同一选择规则选出；地板之外不存在由宿主在选择点之外直接触发的同类作用。
+  test: >-
+    静态审计：列出所有改变身体状态或世界的调用点，检查是否都经过选择点；运行审计：每拍候选池的来源分布与选择记录。
+  status: defined
+  tension: T1 算力有限×观察流无限
+  chain: [行动]
+  rsi: strong
+  lines: [L.contact, L.self]
+  mengli_n: >-
+    部分：同一选择点上有 k 条续写、沉默、做法、重开与需求回读、笔记 hold/merge（body.py:561-660）；但每拍只有一个
+    选择点；读什么由世界强制（约 1600 B/拍，占输入 99.26%）；参数与值读出的学习在选择点之外（地板）。
+  implementations:
+  - >-
+    一代动作层 think/wait/private_internal（零外发），同时有 10 处平行的动作评分（G14 action_selection_scoring：
+    gaze_pointer、three_tier_gate、latent_navigation_v3、prospective_decision、competing_action_teachers 等）。
+  - >-
+    Lifecore：形成、调用、组合、释放都是付费行动；路线 S0 主动底座。
+  sources: ['#92', '#99', '#104']
+
+- id: P.common_value_scale
+  kind: body
+  name: 同一价值尺度
+  definition: >-
+    选择点上所有候选（内部与外部、认识与自身修改）的价值用同一尺度表示（同一单位、同一个后继价值读出），并扣除
+    同一物理成本计量；参与同一决策的价值估计器之间没有彼此不连通、各自训练的副本。
+  test: >-
+    审计参与决策的价值估计器个数与连通性；同一候选的价值经两条路径读出是否一致；A2 上检查笔记 nats 与义务 ±1 是否
+    以一个声明汇率进入同一读出。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T3
+  chain: [全链共同条件]
+  rsi: strong
+  lines: [L.contact, L.autocatalysis]
+  mengli_n: >-
+    部分：单一线性值读出给所有候选评分（body.py:194-196, 592-596）；义务 ±1 与笔记预测增益（按 note.settle 汇率）
+    进入同一读出（body.py:545-551）；物理费用尚未扣除（没有费用项）。
+  implementations:
+  - >-
+    一代 G14：value_utility_estimation 16 处、credit_assignment 14 处平行未连。
+  - >-
+    共同信息价值 Q(a) = E[ΔV] − C(a)（谱系 85）；Lifecore 16 种生成方式同源同预算竞争（谱系 32）。
+  sources: ['#32', '#85', '#92']
+
+- id: P.active_information_seeking
+  kind: body
+  name: 主动求证
+  definition: >-
+    当一次区分性接触（提问、试探、付费读取、自测）的期望认识增益超过其物理费用时，身体发起它；增益低于费用时
+    （例如已熟练）停止。在可二分的世界里，学会一族所需接触数随精度要求按对数增长，而不是按多项式增长。
+  test: >-
+    G21-8 与 A2：比较身体与被动参照“学会所需接触数”随精度的增长；熟练后提问率下降（谱系 92 推论 1）；同源切断
+    提问通道，比较学习成本。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T3
+  chain: [行动, 世界回应]
+  rsi: strong
+  lines: [L.contact, L.cognition]
+  mengli_n: >-
+    部分：可向对象发言（→名字：内容），由值读出决定发不发；reopen/need 是付费档案检索（ways.py:455-549）；没有显式的
+    期望增益估计，提问价值只由义务结局与笔记增益间接学得。
+  implementations:
+  - >-
+    S0 主动 30/30 对 S0-CE 被动 11/30（谱系 92）；H-C3 接触 2504→327（谱系 85）。
+  - >-
+    一代提问链 v2、question_evidence_chain、navigation_persistent_question（持续问题状态）。
+  - >-
+    V19.11 付费区分严格获益当且仅当 min(b−a, c−d) > f（谱系 58）；付费区间搜索。
+  sources: ['#4', '#53', '#58', '#85', '#92', '#96']
+  note: >-
+    合并了“付费区分”“求证”与“自己出题检验自己”（谱系 96 的更高阶段形式）。
+
+- id: P.endogenous_action_timing
+  kind: body
+  name: 何时行动由自身状态决定（含沉默）
+  definition: >-
+    她是否在某时刻进入选择并发出外部行动，由她自身的状态信号（预测惊讶、内部趋势、预测失配）决定，而不是宿主按
+    固定节拍强制每拍一次选择；不行动期间继续读入与学习；保证不饿死（有限时间内必有行动机会）与不风暴（单位时间
+    行动数有界）。
+  test: >-
+    测行动间隔分布与惊讶信号的相关；突发高惊讶输入下的行动延迟；审计饿死与风暴不变量；A2 中固定节拍与自定时两臂
+    比较履约与接触成本。
+  status: draft
+  tension: T1 算力有限×观察流无限
+  chain: [行动]
+  rsi: weak
+  lines: [L.rhythm, L.contact]
+  mengli_n: >-
+    部分：沉默是选择点上的候选（body.py:577-578；P5 的 300 次选择中沉默 161 次），沉默只学价值、不进策略项
+    （body.py:536-537）；但每拍固定一个选择点，“何时进入选择”这份自由没有承接。
+  implementations:
+  - >-
+    一代 ALIF 执行器：字节惊讶、S/P 动量、短程潜预测失配三路信号决定从静读转执行（alif_executive.py:1-30）；
+    Lean AlifExecutiveControl 不饿死、不风暴，LearnableAlifRhythm.lean；16351 实跑 4 个执行轮 + 10 个静读片。
+  - >-
+    SMDP 迟到信用折扣：静读期按 gamma^duration_blocks 收缩，不伪造资格（alif_executive.py:24-29）。
+  - >-
+    谱系 38：固定阈值必失效，须相对预测阈值。
+  sources: ['#38', '#88']
+  note: >-
+    用户点名的“沉默”归在这里。缺：可判定标准。“每拍被迫选择但可选沉默”与“无选择点、由内部门控开启选择”在
+    可观测行为上未必可分；建议以“选择计算本身的物理成本是否随惊讶变化”为判据。
+
+- id: P.endogenous_activity
+  kind: body
+  name: 无外界输入时仍主动生成并修订内部状态
+  definition: >-
+    在一段没有新外部输入（输入为空或恒定）的时间里，身体仍发生内部事件（重激活、内部计算、预演、整理记录），且这些
+    事件改变她此后的预测或行动：与“空闲即停”的同源分叉在后续可观测行为上可区分。
+  test: >-
+    A2 中插入静默窗口（世界不投递新字节），比较“允许内生事件”与“空闲即停”两支在窗口之后的留出 NLL、履约与笔记
+    状态。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T2
+  chain: [世界模型, 自我模型]
+  rsi: weak
+  lines: [L.rhythm]
+  mengli_n: >-
+    无：obs 为空时 _learn 直接返回 nan（body.py:389-390），之后仍走一次选择（body.py:662-670）；无静息期巩固或
+    内部事件。
+  implementations:
+  - >-
+    一代 11-16 无输入内生事件：内部关系重激活与木的预演（CGB_AUTONOMOUS_INTERNAL_EVENTS_20261116.md:7）。
+  - >-
+    一代 autonomous_cycle.py：无输入时选“继续内部一步”或“释放到世界”；11-18 的 2473 存档测得自主内部事件 0。
+  - >-
+    一代 ALIF 静读片；PastPresentField 工作集每 2 个静读片刷新（alif_executive.py:57）。
+  note: >-
+    用户点名的“哪怕没有外界数据输入，也可以主动”。
+
+- id: P.multi_step_internal_thought
+  kind: body
+  name: 多步内部思考
+  definition: >-
+    身体能在一次外部行动之前链式执行 ≥2 个内部作用（每步结果成为下一步输入），步数由她的选择决定；并且链式内部
+    计算能替代至少一类外部接触（计算上的未知可由内部计算消解）。
+  test: >-
+    统计内部作用链长分布；G21 中给可由已学 add 推出的 mul 题，比较允许多步内部计算与只允许单步两支的外部提问数
+    与准确率。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T3
+  chain: [世界模型, 行动]
+  rsi: medium
+  lines: [L.rhythm, L.contact]
+  mengli_n: >-
+    无：每拍一个选择点，内部作用（reopen、need、笔记）占掉这一拍；以“→我：”开头的话被当作内部话但只计数
+    （a2_life.py:185-187），不写进界膜，也不链式展开。
+  implementations:
+  - >-
+    一代 autonomous_cycle、latent_action_planner（plan=0）。
+  - >-
+    V21.7：n 步潜推演仅当首选分差大于 K·e_n 才可认证；谱系 58 计算即行动，付费区间搜索分离计算未知与模型未知；
+    Lifecore 内部计算作为付费行动。
+  sources: ['#58']
+  note: >-
+    用户点名的“内部思考”。核查报告区分了“单步内部作用”（梦漓-N 有）与“多步内部思考”（没有），这里只取后者。
+
+- id: P.addressable_recall
+  kind: body
+  name: 按地址付费回读自己的经历
+  definition: >-
+    身体能以签发号、拍号或内容查询为地址，取回自己过去某段经历（观察、行动、内部作用）的原始字节；取回本身是计入
+    物理成本的行动；取回结果进入当前计算。
+  test: >-
+    审计 read/recall 调用的地址合法性、计费与命中；同源分叉屏蔽回读，比较依赖旧经历的题（A2 旧人物复现）上的表现。
+  status: defined
+  tension: T2 存储有限×经历无限
+  chain: [自我模型, 世界模型]
+  rsi: medium
+  lines: [L.metabolism, L.self]
+  mengli_n: >-
+    有：ways.recall 按查询检索档案（ways.py:206-221），reopen/need 是付费内部作用（ways.py:455-549）；运行器 read
+    服务按 (tick, offset, length, part) 读回观察、行动与内部作用（a2_life.py:58-77）。
+  implementations:
+  - >-
+    一代 TransitionMemory 按当前状态 top-k 读出旧转移并经 read_gain 注入隐状态（latent_navigation.py:144-160）；
+    navigation_direct_read、navigation_retrieval、book_semantic_index（G14 memory_retrieval_scoring 7 组）。
+  - >-
+    二代 Iter 7：g_persistent=+0.4106，g_read=−0.0056（读到的 >99% 已内化进主干）。
+  sources: ['#9', '#101', '#103']
+
+- id: P.reactivation_learning
+  kind: body
+  name: 经历重激活改变认识
+  definition: >-
+    身体把过去的经历重新读入，并以之为学习信号（梯度、巩固、再结算），使相关认识在没有新外部经历时改变；与只做
+    检索不同，切断取回内容之后，参数或持续状态的变化仍保留。
+  test: >-
+    同源三分叉：允许重激活学习、只允许检索、都不允许；比较旧经历相关探针的保持率与新族学习成本；检查重放的选择
+    规则不按原始预测误差优先。
+  status: defined
+  tension: T2 存储有限×经历无限，兼 T8
+  chain: [世界模型]
+  rsi: weak
+  lines: [L.rhythm, L.metabolism]
+  mengli_n: >-
+    无（只有检索与迟到重算）：_learn 只学当拍世界字节（body.py:385-431）；迟到信用重算是唯一让旧经历进入梯度的
+    通路，且只限她自己的签发输出（body.py:473-526）；没有静息期巩固；“妈妈陪她回忆，内化为自主重激活”没有落点。
+  implementations:
+  - >-
+    一代海马回放：静读片按 2:1 的语言比回放真实档案观察以锚定 encoder（alif_executive.py:347-380
+    hippocampal_anchor_loss；Lean replay_ratio_conservation）。
+  - >-
+    一代 experience_consolidation.py 按读偏好决定保留寿命；V20 版本化回放。
+  - >-
+    负结果：误差优先重放陷入噪声反刍，19,978 颗次清度中位数 0（谱系 76）。
+  sources: ['#76', '#101']
+  note: >-
+    用户点名的“经历重激活”。
+
+- id: P.contact_selection
+  kind: body
+  name: 选择看什么、读什么、对谁说
+  definition: >-
+    身体能在多个可接触来源（书页、对话、照护者、工具、自己的档案）之间分配有限的读入与发言，分配由她的选择决定，
+    并影响她此后看到的东西。
+  test: >-
+    统计她自选读入占总读入的比例；同源分叉比较“自选读入”与“按日程强制读入”的后续学习成本与履约。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T9
+  chain: [行动]
+  rsi: medium
+  lines: [L.contact]
+  mengli_n: >-
+    部分：发言对象由她生成的“→名字：”或做法重绑决定（ways.py:374-441）；读入几乎全由世界强制（约 1600 B/拍，
+    99.26%），选择读什么的自由没有承接。
+  implementations:
+  - >-
+    一代 gaze_pointer：输入注意力 AttentionPlan 与收件人 GazeObjectPointer，带私有 Adam（历史 book:3486、
+    mother:3164、none:359、calc:74）；共读书签 separate_bookmarks、中文旁路、对话示范抽样 0.3。
+  note: >-
+    合并了“视线/注意力”“收件人选择”“书签”。
+
+- id: P.bounded_exploration_reopening
+  kind: body
+  name: 有界探索与重开
+  definition: >-
+    一个选择或解释被长期放弃后，身体仍以非零、可审计的概率重访它，且重访概率随世界切换证据或响应不确定性升高；
+    在无收益的行为闭锁中能重新首发，世界切换后能恢复。
+  test: >-
+    谱系 56 协议：行为闭锁世界的首发率、世界切换后的恢复率；A2 漂移后对已停用做法的重试时机。
+  status: defined
+  tension: T8 稳定有限×变化无限，兼 T6
+  chain: [行动]
+  rsi: medium
+  lines: [L.contact]
+  mengli_n: >-
+    部分：explore 概率下按来源均匀抽候选并记录（body.py:241-243, 603-609）；概率固定，不随不确定性调制。
+  implementations:
+  - >-
+    V_GOB_REOPENING / EVIDENCE_REOPENING：4p(1−p) 调制的非对称消耗差加非零重访先验 p'=0.04+0.92p，18/18 首发、
+    6/6 恢复（Reopening.lean、EvidenceReopening.lean）。
+  - >-
+    负结果：12 轮租约下 4.5% 探索率有 57.6% 过期不回访（谱系 80）。
+  sources: ['#56', '#80']
+
+- id: P.commitment_fulfillment
+  kind: body
+  name: 履约
+  definition: >-
+    身体接受的委托在期限内被完成的比例达到门槛，且结算正确归属到完成它的行动。
+  test: >-
+    A2 obligations() 的 done 与 expired 计数；L1。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [行动, 世界回应]
+  rsi: weak
+  lines: [L.contact]
+  mengli_n: >-
+    有（读数）：A2 运行器报告 obligation_close 状态（a2_life.py:203）；P5 有 7 笔逾期。
+  implementations:
+  - >-
+    GOB 各实验的履约数；一代妈妈对话 provider 命中率 0.9682。
+  sources: ['#25']
+
+- id: P.help_seeking
+  kind: body
+  name: 主动求助
+  definition: >-
+    身体能主动请求他者帮助（请纠正、请示范、请代做一步），请求是选择点上的付费行动；帮助到达后按作者标注并计入
+    C_环境；请求频率随她独立能力提高而下降。
+  test: >-
+    A2/G21 中求助次数随族熟练的变化；撤除帮助后表现保持；与不允许求助的分叉比较含帮助的总成本。
+  status: defined
+  tension: T9 自己有限×他者无限
+  chain: [行动, 世界回应]
+  rsi: medium
+  lines: [L.social, L.contact]
+  mengli_n: >-
+    部分：她可向照护者说任意内容，但没有结构化的“请纠正”作用；G21 adapt() 是 v0 桩（domains/adapt.py）。
+  implementations:
+  - >-
+    谱系 104“她可以请求帮助”；一代妈妈主动问候 mother_max_gap=8（照护一侧，不是她的行动）。
+  sources: ['#100', '#104']
+
+- id: P.observational_learning
+  kind: body
+  name: 旁观学习
+  definition: >-
+    身体从他者之间的交流或他者的示范（而非自己行动的后果）学到能在自己行动中使用的认识。
+  test: >-
+    A2 旁观对话流：切断旁观流的分叉比较她后来对相同对象的行动成功率。
+  status: defined
+  tension: T9 自己有限×他者无限
+  chain: [世界模型]
+  rsi: weak
+  lines: [L.social]
+  mengli_n: >-
+    部分：观察流中的示范“→名字：内容”被 ways.observe 形成为做法（ways.py:234-359）；主干从全部字节学习。
+  implementations:
+  - >-
+    一代 dialogue_demo_ratio=0.3 旁观对话、peer_expression_scaffolds；G21 calc_bystander_transcript；S0-CE 被动
+    模仿（下限参照）。
+
+- id: P.demonstration_to_procedure
+  kind: body
+  name: 从示范形成可执行、可重绑的做法
+  definition: >-
+    一次被观察到的行动示范被转为带参数的可执行程序：哪些部分成为参数由一个可寻址、可版本化的形成规则决定；该程序
+    在新情境中被重绑参数，并作为候选行动执行。
+  test: >-
+    版本隔离合同：同一示范在 FORM_V1 与 FORM_SPLIT 下形成不同做法而旧做法不变；新情境中的重绑成功率与后续履约。
+  status: defined
+  tension: T3 接触有限×新族无限，兼 T9
+  chain: [世界模型, 行动]
+  rsi: strong
+  lines: [L.self, L.social]
+  mengli_n: >-
+    有：ways._form 由 form 定义（工程种子 FORM_V1）决定参数化（ways.py:55-58, 306-359），propose 重绑
+    （ways.py:374-441）；形成的触发是工程师规定的（每次示范都触发）。
+  implementations:
+  - >-
+    Lifecore lifecore_exec 可执行子集；S1 程序归纳；一代 relation_program（5,219 行）。
+  note: >-
+    形成规则本身是可版本化定义，所以这是 RSI 的直接基底（P.learning_method_revision 的对象）。
+
+- id: P.tool_use
+  kind: body
+  name: 使用工具
+  definition: >-
+    身体能把外部工具（计算器等）的调用作为行动，并借工具结果解决她自己算不了或算得贵的问题，使可完成任务集合扩大
+    或成本下降。
+  test: >-
+    A2/G21 中有无工具两支比较可认证任务数与成本；工具回执份额。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T3
+  chain: [行动, 世界回应]
+  rsi: medium
+  lines: [L.contact]
+  mengli_n: >-
+    未见：a2_life.py 没有接工具端口；未核实 A2 配置里是否另有工具通道。
+  implementations:
+  - >-
+    一代 calculator=true，回执中 tool:calculator 9/64。
+  - >-
+    V21.8 短缺预算下工具扩大可认证域 32.125→68.25/72（谱系 19）；V21.9 工具图 1,501→193→110。
+  sources: ['#19']
+
+- id: P.external_memory_offloading
+  kind: body
+  name: 认知卸载
+  definition: >-
+    身体把部分认识交给身体外的承担者（账本里的原始事实、笔记地址、他者、约定），需要时付费取回，从而在保持读出
+    质量的同时降低身体内部存储；是否卸载由同一价值尺度决定。
+  test: >-
+    比较“内部保存”与“只存地址、用时回读”两种承担方式的完整成本与读出质量（谱系 64 协议）。
+  status: defined
+  tension: T2 存储有限×经历无限
+  chain: [自我模型]
+  rsi: medium
+  lines: [L.metabolism]
+  mengli_n: >-
+    部分：笔记记录的成员是界膜地址，字节可付费回读以重生锚点（notes.py:5-13）；是否卸载不由价值决定。
+  implementations:
+  - >-
+    谱系 64：双向可回传时最优内留存恒为 0；三代冷档与热槽；一代 causal_archive 冷关系回迁。
+  - >-
+    S0 学到一定程度停止练习（接触 2504→327），谱系 92 视为卸载实测。
+  sources: ['#64', '#92', '#101']
+
+- id: P.niche_construction
+  kind: joint
+  name: 她的行动在世界里留下使以后学习更便宜的结构
+  definition: >-
+    她签发的行动在世界中产生持续存在的结构（笔记、约定、工具、关系、他者对她的了解），这些结构此后被她或他者使用；
+    从同源存档中删除这些结构，会使她此后的学习成本上升。
+  test: >-
+    谱系 101 推论：把她亲手造的外部结构从同源存档删除，比较其后学习成本；A2 中切断照护者对她某次指定行动的适应。
+  status: draft
+  tension: T3 接触有限×新族无限，兼 T9
+  chain: [行动, 世界回应]
+  rsi: strong
+  lines: [L.social, L.autocatalysis]
+  mengli_n: >-
+    部分（世界侧）：A2 照护者按她公开行为调级；G21 adapt() 是桩；她本身不建造持久外部结构。
+  implementations:
+  - >-
+    V_GOB_NICHE：响应 6/6 省 −7.764% 对忽略 6/6 亏 +2.194%（谱系 53）。
+  - >-
+    一代妈妈复盘日记 mother_notes（reflect_every_turns=24，照护者一侧的外部承担者）。
+  sources: ['#30', '#53', '#94', '#101']
+  note: >-
+    合并了“约定形成”（谱系 30、B 世界 B.10）与世界侧的“她的行动能在世界留下持续结构”（一代 GrowthWorld 的
+    table/sink/garden 共享房间，16351 未启用）。缺：世界侧“持续结构”的可寻址表示；A2 首版只有照护者教学调整这一
+    初级通道。
+
+# ============================================================================================
+# 四、信用与时间
+# ============================================================================================
+
+- id: P.delayed_credit
+  kind: body
+  name: 迟到学习
+  definition: >-
+    一条在 ≥81 拍后到达的回执仍改变与之对应的决策倾向，与只切断该回执的同源对照可区分；同时满足 P.update_locality
+    （无关认识保持）。
+  test: >-
+    L2：换投错配分叉，≥30 聚类自助；SMDP 折扣下不伪造资格。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [世界回应, 以后的行动]
+  rsi: medium
+  lines: [L.credit]
+  mengli_n: >-
+    部分：迟到结清的义务按因果链归因，以裁剪比率策略梯度回传（body.py:499-552），保留到义务结清
+    （body.py:646-660）；81 拍专测未做；读窗曾为 3 拍对世界 36/180 拍（已改）。
+  implementations:
+  - >-
+    一代 expression_feedback settle_later_use（四表分离）、identified_event_credit；15677 跨 81 轮自然写入位移
+    1.86e-5（谱系 63）；历史 action:1097 不可复现。
+  - >-
+    V21.4；SMDP 静读期折扣（alif_executive.py:24-29）。
+  sources: ['#43', '#49', '#63', '#73']
+
+- id: P.chain_attribution
+  kind: body
+  name: 信用只给实际因果链
+  definition: >-
+    一个结局的信用只分给它实际因果链上的选择（签发它的行动、链上被调用的行动、形成所用做法的那次重开）；没有结算
+    行动的结局不分给任何选择并记录原因；估计值与已证参与分开标注。
+  test: >-
+    构造一个窗口内有多个选择、只有一个在链上的义务，检查信用分配；与窗口均分（N1 的 window 模式）对照。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [世界回应, 自我模型]
+  rsi: strong
+  lines: [L.credit, L.self]
+  mengli_n: >-
+    有：credit_mode='chain'（body.py:234-239）；chain_credit 与 settle_samples（ways.py:671-713）；unattributed 记录
+    原因。
+  implementations:
+  - >-
+    一代 G14 credit_assignment 14 处平行；V19.7 同源切断与证据秩；V20.6 独立后用。
+  note: >-
+    判为强耦合的理由：信用分到她用过的哪个做法、哪个定义版本，是她以后能知道“哪种方法有效”的唯一来源。
+
+- id: P.information_as_value
+  kind: body
+  name: 以信息为食
+  definition: >-
+    预测增益（某认识或记录使后续真实观察的对数损失下降的量，以 nats 计，扣除同时刻替身的增益）是价值来源之一，
+    与任务结局进入同一价值读出；没有外部奖励时也能对保留与释放作出裁决。
+  test: >-
+    屏蔽义务结局（无奖励）时，检查笔记保留与释放是否仍按净增益改变；测笔记净增益与后来留出 NLL 改善的相关。
+  status: defined
+  tension: T2 存储有限×经历无限，兼 T1
+  chain: [世界模型, 自我模型]
+  rsi: medium
+  lines: [L.credit, L.metabolism]
+  mengli_n: >-
+    有：_settle_notes 在 8/32/128 拍对新世界字节测有笔记、屏蔽、替身三者的损失，净增益按 note.settle 汇率训练值
+    读出（body.py:349-383；notes.py:60）；P6 冒烟两笔 −0.52 与 −0.35 nats。
+  implementations:
+  - >-
+    共同信息价值（谱系 85）；一审指出“价值读出只从 ±1 义务学”后加入。
+
+- id: P.update_locality
+  kind: body
+  name: 修改局部
+  definition: >-
+    一次学习更新（世界字节、迟到信用、笔记、修订）之后，与本次证据没有依赖关系的认识，读出变化不超过声明容差；
+    容差在固定的无关探针集上测量。
+  test: >-
+    每次大更新前后，在固定无关探针（A2 旧人物、G21 未学族）上测读出变化；L2“无关认识保持”。
+  status: defined
+  tension: T8 稳定有限×变化无限
+  chain: [全链共同条件]
+  rsi: strong
+  lines: [L.credit, L.self]
+  mengli_n: >-
+    部分：迟到信用梯度与世界字节梯度累加后对全部参数做一次 Adam 步（body.py:420-425），没有局部性保证；做法的版本化
+    修改是局部的（ways.py:158-176）。
+  implementations:
+  - >-
+    反例：16025 action:1192 迟到表达直写全局参数，原句提升同时 1255 跌 −0.2143（梯度余弦 −0.5256）。
+  - >-
+    谱系 41：非正交键 Delta 写入必然串扰；谱系 60：记忆锚点零空间 AZ^T=0 内曲率信任域写入，遗忘降 39%–52%。
+  sources: ['#41', '#42', '#60', '#73', '#92']
+
+- id: P.later_use_settlement
+  kind: body
+  name: 按独立后用裁决组织
+  definition: >-
+    一份组织（记录、做法、关系、定义版本）的去留与价值，按它在声明的后续窗口内被独立使用时带来的净收益（扣除替身
+    与维护成本）结算，不按当期命中率、选用率或内部估值。
+  test: >-
+    对每份组织记录后用窗口内的读取次数与切断对照净值；检查淘汰决策是否引用后用结算。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [自我模型]
+  rsi: strong
+  lines: [L.credit, L.autocatalysis]
+  mengli_n: >-
+    部分：笔记三窗结清（8/32/128 拍，替身对照，notes.py:60；body.py:349-383）；做法没有后用结算。
+  implementations:
+  - >-
+    一代 relation_retention_use.py（本地 moments 与只读 prior_moments）。
+  - >-
+    谱系 16：只考当期产出会把参与重建的方法当成冗余；谱系 65：禁按命中率或选用率淘汰。
+  sources: ['#16', '#35', '#65']
+
+# ============================================================================================
+# 五、记忆与代谢
+# ============================================================================================
+
+- id: P.selective_retention
+  kind: body
+  name: 有选择的保留与释放
+  definition: >-
+    在固定容量下身体持续释放内容，释放对内容有选择（不存在对所有内容统一的正删除率下界），且被保留者的后用价值
+    高于被释放者。
+  test: >-
+    释放决策与后用价值的秩相关；对照无选择随机删除时 (1−q0)^k 的存活率。
+  status: defined
+  tension: T2 存储有限×经历无限
+  chain: [自我模型]
+  rsi: medium
+  lines: [L.metabolism]
+  mengli_n: >-
+    有：note.release 选净增益最低的槽（notes.py:54-56, 166-183）；释放只发生在 hold 与 merge 之内（遗忘与保留是同一个
+    选择）。
+  implementations:
+  - >-
+    谱系 36：export_forced、retention_needs_selectivity、held_budget_starves（Lean）。
+  - >-
+    一代因果库容量 32 淘汰不查子引用；TransitionMemory 读龄淘汰；谱系 77：读取剂量、当下移除与长期保留是三件事。
+  sources: ['#36', '#77']
+
+- id: P.regeneration_priced_release
+  kind: body
+  name: 按重建代价释放
+  definition: >-
+    释放一份认识时把“再次取得它”的路径与费用一并核算：只在 再生费用×再需概率 低于持有费用时释放，且释放之后
+    再生路径仍可用。
+  test: >-
+    每次释放记录估计再生费用，事后再需时实测，检验估计偏差；比较按再生代价释放与按最近使用释放的完整成本。
+  status: defined
+  tension: T2 存储有限×经历无限
+  chain: [自我模型]
+  rsi: medium
+  lines: [L.metabolism]
+  mengli_n: >-
+    部分：释放后保留记录与界膜地址，可付费回读重生（notes.py:5-13, 184-190）；释放规则不计再生费用。
+  implementations:
+  - >-
+    GOB-10 重开；谱系 64：恢复作用可比原位重建更省（付 6 对 10 同达 48/48）；三代冷档。
+  sources: ['#9', '#64']
+
+- id: P.recipe_retention
+  kind: body
+  name: 保留取得东西的路
+  definition: >-
+    一次制造（形成认识或产物）同时保留“取得它的方法”；产物丢失或失效后能用该方法再生；只切方法、保留产物，会使
+    此后再生或组合新产物的成本上升。
+  test: >-
+    只切配方的同源分叉（谱系 14）：比较产物损坏后的再生成本与新组合数。
+  status: defined
+  tension: T3 接触有限×新族无限，兼 T2
+  chain: [自我模型]
+  rsi: strong
+  lines: [L.metabolism, L.autocatalysis]
+  mengli_n: >-
+    部分：做法的 origin 保存示范与 form 版本（ways.py:306-359），可由示范再形成；笔记保留界膜地址作为再生条件。
+  implementations:
+  - >-
+    V_GOB_PURPOSE / DISCOVERED_MAKERS；谱系 59：凝结求解方法而非获胜答案，跨 65 次切换降形成费 51.8%。
+  - >-
+    负结果：保留配方个案 47 对 7，但全集 720 流只多完成 17 项、多花 312（谱系 68）。
+  sources: ['#14', '#59', '#68']
+
+- id: P.carrier_migration
+  kind: body
+  name: 认识在承担者之间迁移
+  definition: >-
+    同一份认识（在声明读出上等价）能在参数、持续状态、显式记录、程序、世界中的结构之间迁移；迁移是否发生由同一
+    价值尺度按完整物理成本决定。
+  test: >-
+    对一份认识测各承担方式下的读出等价性与完整成本；迁移决策与成本差的符号一致率。
+  status: defined
+  tension: T2 存储有限×经历无限，兼 T3
+  chain: [自我模型, 自我编辑]
+  rsi: strong
+  lines: [L.metabolism, L.autocatalysis]
+  mengli_n: >-
+    部分：认识可由主干参数、笔记槽、做法（程序）、界膜地址承担；但迁移不由价值决定（主干学习与笔记形成是两条
+    宿主规则）。
+  implementations:
+  - >-
+    谱系 60：快关系相变为慢参数快路，14178 未见省时 15.1%–29.7%。
+  - >-
+    负结果：local continuation 135 例成本 44,217→65,694（谱系 31）。
+  - >-
+    二代 Iter 7 读出 >99% 内化进主干。
+  sources: ['#2', '#31', '#60', '#101']
+
+- id: P.execution_condensation
+  kind: body
+  name: 执行组织凝结
+  definition: >-
+    反复使用的认识被转为更便宜的执行形式，使后续每次使用的物理成本（真实墙钟、读入字节、接触）下降而读出不变；
+    只扩大可达、不降成本的不算。
+  test: >-
+    对一族认识测第 1 次与第 n 次使用的真实成本；切断凝结产物后成本回升；以“切断后加深一层冷算”为对照（谱系 84）。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [自我编辑]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    无：做法从不凝结（一审：+22% 耗时）；笔记不降成本。
+  implementations:
+  - >-
+    GOB-13 有界执行凝结与对偶求值（2,424 树差 ≤5.56e-15）；V18.12 有限执行凝结（condense.py，zip 卷内）。
+  - >-
+    负结果：S1 调用成本是“切断后加深一层冷算”的 2.17 倍（谱系 84）；V21.25 解码少却更慢（谱系 33）。
+  sources: ['#33', '#59', '#60', '#84']
+
+- id: P.multi_timescale_plasticity
+  kind: body
+  name: 多时间尺度可塑性
+  definition: >-
+    身体在非平稳流中保持可塑：快尺度变化能写入（迟到写入的物理位移非零），慢尺度结构不被累计漂移冲走（相对固定
+    功能锚点的累计偏移有界）。
+  test: >-
+    梯度骤降后若干步的有效步长；迟到回信写入位移；功能锚点漂移量。
+  status: defined
+  tension: T8 稳定有限×变化无限
+  chain: [世界模型]
+  rsi: medium
+  lines: [L.metabolism]
+  mengli_n: >-
+    部分：单一 Adam（lr 3e-4）作用于全部参数（body.py:184）；有笔记时值读出改用 SGD（body.py:227-230）；没有
+    快慢分离。
+  implementations:
+  - >-
+    谱系 63：固定 β2 在梯度骤降后第 693 步步长仍压在 0.016，维纳门 8/16 全 0；ClosedLoopViability.lean、
+    AdamContinualPlasticity.lean。
+  - >-
+    一代 BudgetedAdamW 20 组（CGB-CPD 只载入未启用）；字节快表（快）与 GDN（慢）；谱系 78：快慢通道基线须隔离。
+  sources: ['#43', '#63', '#78']
+
+- id: P.critical_inertia
+  kind: body
+  name: 修改惯性与证据和价值成比例
+  definition: >-
+    一份认识被改写的难易与支持它的证据量和它承担的后续用途正相关：孤立的反常、噪音或操纵不改写多次验证的认识，
+    足够的反证则必然改写。可测为“改写所需反证数”对“既往独立支持数×后用数”的单调性。
+  test: >-
+    A2/G21 中注入不同强度的反证与噪音，测各认识的改写阈值与其支持量、后用量的秩相关。
+  status: draft
+  tension: T8 稳定有限×变化无限
+  chain: [自我模型, 自我编辑]
+  rsi: medium
+  lines: [L.metabolism, L.self]
+  mengli_n: >-
+    无专门机制：主干学习率统一。
+  implementations:
+  - >-
+    谱系 88：基因复制与分化（复制出变体去探索，原件照常）；12-06 统一身体规律驻留按净值降频、不删。
+  sources: ['#87', '#88']
+  note: >-
+    缺：“证据量”与“后续用途”的度量单位；需先固定可算的支持度（如独立实收次数）与后用窗口。
+
+- id: P.knowledge_retention
+  kind: body
+  name: 已学认识的保持
+  definition: >-
+    已学认识在后续无关或部分相关的经历之后，在固定探针上的读出保持率达到门槛。
+  test: >-
+    A2 §2.2 旧人物在后续段的保持率；16 KiB 留出 NLL 与 64 条旧事实（谱系 83 的口径）。
+  status: defined
+  tension: T2 存储有限×经历无限，兼 T8
+  chain: [世界模型]
+  rsi: medium
+  lines: [L.metabolism]
+  mengli_n: >-
+    部分：书的前 16 KiB 留出作保持探针（a2_life.py:34-37）；尚无报告。
+  implementations:
+  - >-
+    一代 16025→16351 旧事实 0.1928→0.1992 横盘；海马回放锚定 encoder。
+  sources: ['#83', '#95']
+
+- id: P.cheap_option_retention
+  kind: body
+  name: 廉价保留暂时无用的结构
+  definition: >-
+    暂时无用的结构以分档的低成本形式（休眠、只留再生条件）在声明预算内被保留而不删除；世界变化使其有用时，被重新
+    激活的比例与时机可测。
+  test: >-
+    统计休眠结构后来被激活的比例与激活带来的成本节省；对照“负净值即删”。
+  status: draft
+  tension: T6 表达类有限×世界开放，兼 T3
+  chain: [自我模型]
+  rsi: medium
+  lines: [L.metabolism, L.autocatalysis]
+  mengli_n: >-
+    无（笔记释放后只留记录与地址，近似“只留再生条件”这一档）。
+  implementations:
+  - >-
+    12-06 统一身体：净值 G_r<0 只降频、退出热区或转入休眠档，不删除（谱系 88）。
+  sources: ['#88', '#91']
+  note: >-
+    缺：预算与档位须由同一价值尺度给出，否则只是又一个宿主常数。
+
+# ============================================================================================
+# 六、组织与自催化
+# ============================================================================================
+
+- id: P.compositional_reuse
+  kind: body
+  name: 实际调用已有认识的组合
+  definition: >-
+    身体在学下一族或解新问题时，实际调用（不只是能表达）已形成认识的组合，且调用可从执行记录中读出（哪些已有认识
+    参与了这次形成）。
+  test: >-
+    执行记录的依赖读出；G21：学 mul 时 add 被调用的次数；与切断已有认识的分叉比较。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [世界模型, 自我编辑]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    部分：重开的子做法继承父谱系（ways.py:195-205, 503-549）；做法之间不组合；主干内部的组合不可读出。
+  implementations:
+  - >-
+    S1：T_f∘T_g = T_{g∘f}（谱系 84）；B 世界 P07 = P01∘P02；GOB 残余程序 74 次新接法 71 次履约、强见证 39。
+  - >-
+    G21 LibraryLearner（候选硬编码，正倒序不对称，只作参照，不作学习证据）。
+  sources: ['#84', '#90']
+
+- id: P.reachability_expansion
+  kind: body
+  name: 组织扩大可达域
+  definition: >-
+    获得某组织后，原先在给定预算或深度下不可达的答案或行动变得可达（可达集严格扩大），且扩大来自原域外的状态借
+    新通路进入（只扩大菜单不缩小再生域）。
+  test: >-
+    有限世界上计算给定深度的可达集；切断组织对照（谱系 84：保留方法命中、切断方法未决）。
+  status: defined
+  tension: T3 接触有限×新族无限，兼 T6
+  chain: [世界模型]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    部分：重开把固定部分开为参数，使做法可用于新内容（ways.py:503-549）；可达集未测。
+  implementations:
+  - >-
+    V21.27 受限试验 667→683/768（谱系 18）；S1 两层可达（谱系 84）；V21.8 工具扩域（谱系 19）。
+  sources: ['#18', '#19', '#84']
+
+- id: P.reuse_cost_reduction
+  kind: body
+  name: 已有认识降低学下一族的物理成本
+  definition: >-
+    在等质量门槛、等履约下，具备先前族 F1..Fk 的身体学第 k+1 族的物理成本，低于同源切断先前族（或只切断其作用
+    路径）的分叉：ΔC = C_cut − C_full > 0。
+  test: >-
+    L4 未见族复用；G21 正序与倒序课程（count→add→mul）的 mul 学习成本；B 世界坐标对。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [世界模型, 以后的行动]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    无读数：G21 未接入；A2 无族结构课程。
+  implementations:
+  - >-
+    Lifecore reverse4096 同源切断 33.38%（四组配置只有一组成立，内部证据不同，节余被补给吸收）。
+  - >-
+    B 世界：可表达族两臂都 2 次接触学会，复用最多省 1 次（谱系 90）。
+  - >-
+    G21 LibraryLearner 正序 128 B / 3 问 对 倒序 1280 B / 8 问（硬编码参照）。
+  sources: ['#13', '#15', '#20', '#48', '#90']
+
+- id: P.autocatalytic_slope
+  kind: body
+  name: 自催化指数为负且可切断
+  definition: >-
+    按考卷冻结口径（≥6 个未见族、≥5 个种子、物理成本、截尾），log C_k 对 k 的斜率显著为负；在同一臂切断对应结构
+    后斜率显著变差。
+  test: >-
+    考卷第三节冻结协议。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [全链共同条件]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    无读数。
+  implementations:
+  - >-
+    无身体正见证；LC18 33.38% 为有限见证；V21.28 补给帽抹平（负）。
+  sources: ['#13', '#20', '#34', '#48', '#54']
+  note: >-
+    这是结果读数，不是机制；chain 标为全链，表示它由整圈共同产生。
+
+- id: P.stepping_stone_investment
+  kind: body
+  name: 为预期后用投资结构（踏脚石）
+  definition: >-
+    身体在当期付出额外成本形成某结构，当期目标表现不变或变差，但该结构改变此后该问什么或使后续形成更便宜；并且这种
+    投资由对后用的预期驱动：在后续窗口无用武之地的世界中不再出现。
+  test: >-
+    谱系 21 协议（同一正确答案两种内部运算：第一笔多付 1、下一笔少付 2）；对照无后用世界，看投资是否消失。
+  status: defined
+  tension: T4 当下有限×生命无限长，兼 T3
+  chain: [行动, 自我编辑]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    无：值读出只看当拍候选听后的状态（body.py:597-602），没有为预期后用付费形成结构的通道（笔记 hold 按惊讶触发）。
+  implementations:
+  - >-
+    V18.16：踏脚石先改变该问什么（谱系 17）；27200 第 14 拍（谱系 21）；V21.27 临界窗单次跃迁（谱系 54）。
+  - >-
+    负结果：直接扫描 E ≤ L+u 消解 w=490 踏脚石资格（谱系 72）。
+  sources: ['#17', '#21', '#54', '#72']
+  note: >-
+    合并了“把对未来的预期变成今天的结构”（谱系 21）。
+
+- id: P.paid_organization_with_consumer
+  kind: body
+  name: 组织付费且有消费者
+  definition: >-
+    组织层对象的形成、调用、组合、释放都是计入物理成本的行动；每个被保留的组织在声明窗口内至少有一个实际消费者
+    （它的读出改变了某次行动）；没有消费者的组织被释放。
+  test: >-
+    每个组织在窗口内被实际读取与改变行动的次数（谱系 35 的口径）。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [自我编辑, 行动]
+  rsi: strong
+  lines: [L.autocatalysis]
+  mengli_n: >-
+    部分：笔记 hold/merge 与 reopen 是选择点上的内部作用，但没有物理费用项；P5 重开得到的 way.2 未被选中执行。
+  implementations:
+  - >-
+    负结果：12-14 复核 304 个切口代表动作改变 0 次，41 拍随访目标组织实际读取 0 次（谱系 35）。
+  sources: ['#35', '#72']
+
+# ============================================================================================
+# 七、自我模型与自我编辑
+# ============================================================================================
+
+- id: P.self_record_addressable
+  kind: body
+  name: 自身产物能成为自身认识的对象
+  definition: >-
+    她过去的签发、内部作用及其回执可被她按身份引用、读回，并作为输入进入她的预测、价值或定义的计算；读过去合法，
+    改过去不合法。
+  test: >-
+    审计：她引用自身记录的作用（recall/read）命中自己的行动与内部作用；比较可引用与不可引用两支在“下次小心 X”类
+    题上的表现。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [自我模型]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    部分：内部作用写入界膜可寻址（a2_life.py:180-182），read 服务可读 act 与 internal（a2_life.py:58-77），重开在
+    档案中检索；她自己的字节推进状态但不作预测目标（自听，body.py:433-438）；“→我：”内部话只计数、不写界膜
+    （a2_life.py:185-187，可能是缺口）。
+  implementations:
+  - >-
+    一代自听与表达反馈（expression_feedback=true）；body_mirror 第三人称镜映（v2_evidence_compact，可见 70%）。
+  - >-
+    妈妈引导自省的设想（谱系 100）。
+  sources: ['#86', '#100']
+
+- id: P.competence_self_estimate
+  kind: body
+  name: 对自身能力的估计
+  definition: >-
+    身体对“我在此类输入上答对或成功的概率”有一个估计，它随实测命中率更新，并进入是否求证、是否作答的选择。
+  test: >-
+    估计与实际命中率的校准；切断该估计后提问是否失去理性（多问或少问）。
+  status: defined
+  tension: T7 自身有限×需要不断变好，兼 T6
+  chain: [自我模型]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    无显式：值读出估计“这么做的结局”（body.py:597-602），不区分“我的能力”与“世界的难度”。
+  implementations:
+  - >-
+    S0 按实测命中率估计“我答对的概率”（谱系 92）；一代 causal_use_calibration、response_calibration。
+  sources: ['#92']
+
+- id: P.learning_rate_self_estimate
+  kind: body
+  name: 对自身学习速度的估计
+  definition: >-
+    身体估计“再练一例或再接触一次能使自己进步多少”（边际学习增益），并在边际增益低于费用时停止练习或接触。
+  test: >-
+    S0 协议：练习与接触次数随熟练下降，边际增益估计与实测增益的相关；谱系 85 同源切断改变获得某类认识的能力，看
+    主动求证是否随之改变。
+  status: defined
+  tension: T7 自身有限×需要不断变好，兼 T1
+  chain: [自我模型]
+  rsi: strong
+  lines: [L.self, L.contact]
+  mengli_n: >-
+    无。
+  implementations:
+  - >-
+    S0 marginal_gain：H-C3 接触 2504→327（谱系 85）；一代 utility_ema、learnable_alif_rhythm eligibility。
+  sources: ['#85', '#92']
+
+- id: P.open_class_prior
+  kind: body
+  name: 知道自己的表达类可能不够
+  definition: >-
+    身体按自己的历史估计“当前问题的真实关系不在我能表达的类中”的概率，并计入是否求证的价值；前族中需要类外解释的
+    比例越高，该概率越高。
+  test: >-
+    B 世界 P06 类情境（只有一条经历、类内两解释一致、真实关系在类外）：检查是否去问；表达类内的族上成本不显著变差。
+  status: defined
+  tension: T6 表达类有限×世界开放
+  chain: [自我模型]
+  rsi: strong
+  lines: [L.self, L.cognition]
+  mengli_n: >-
+    无。
+  implementations:
+  - >-
+    谱系 90 的对策（两臂同配，不作对比因素）。
+  sources: ['#90', '#91']
+
+- id: P.self_behavior_modeling
+  kind: body
+  name: 对自身行为模式建模
+  definition: >-
+    身体从自己的行动历史（界膜记录）中归纳关于自身行为模式的关系（如“在 X 情境下我常犯 Y 错”），该关系可寻址，并
+    能改变她此后在该情境的选择。
+  test: >-
+    构造她有系统偏误的情境，检查是否形成关于自身的关系，切断该关系后偏误是否回升。
+  status: draft
+  tension: T7 自身有限×需要不断变好
+  chain: [自我模型]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    无：与 S1“只对世界关系建模”同样的缺口。
+  implementations:
+  - >-
+    谱系 86 的 S2 候选；一代 body_mirror（外置的自我模型，由照护一侧写入）。
+  sources: ['#86']
+  note: >-
+    缺：同一表示里怎样区分“关于自身的关系”与“关于世界的关系”，需要一个可判定的“主语是她自己”的标准。
+
+- id: P.code_as_data
+  kind: body
+  name: 同一描述既可执行又可作数据
+  definition: >-
+    决定她行为的同一份描述既能被执行，又能作为数据被读、比较、复制和修改；执行结果与对该描述的读出一致。
+  test: >-
+    对每个可执行定义检查：可读出源文本、可求值、修改后的新版本可求值；神经部分（权重）此性质不成立，须标注范围。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [自我编辑]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    部分：做法、笔记规则、settle、form、reopen 都是 Lifecore 源文本（ways.py:55-79；notes.py:44-60），可求值、
+    可版本化；主干权重不满足。
+  implementations:
+  - >-
+    Lifecore 语言（GDN 关联转移与原生实现逐位一致，谱系 5）；V14.1 显式编辑树。
+  sources: ['#5', '#86']
+
+- id: P.addressable_parts
+  kind: body
+  name: 能寻址自身行为与认识的一部分
+  definition: >-
+    对她的任一行为差异或认识，存在一个地址指向承担它的那部分（定义、版本、参数子集、记录），使修改只作用于该部分；
+    地址可被她自己的行动引用。
+  test: >-
+    给出一个行为错误，检查能否定位到唯一承担它的可修改单元；同一寻址用于复用补全与定向求证时的答错数（谱系 92 ③）。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [全链共同条件]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    部分：定义按 (name, version) 寻址（ways.py:158-205），笔记按 id 与 version，界膜按 (tick, offset, length, part)；
+    主干参数中的认识不可寻址（共享权重）。
+  implementations:
+  - >-
+    谱系 92 ③：部分双射把规律拆成位置核与字符对应，未识别坐标可单独指出，答错 0；P06 答错是寻址失败（谱系 90）。
+  - >-
+    谱系 97 按身份寻址并核对版本。
+  sources: ['#86', '#90', '#92', '#97']
+
+- id: P.causal_efficacy_of_knowledge
+  kind: body
+  name: 认识进入行动选择
+  definition: >-
+    一份认识（包括关于自身的认识）的改变会改变她此后的行动选择：存在只改变该认识、其余不变的同源分叉，两支的行动
+    序列不同。
+  test: >-
+    同源分叉切断或改写一份认识，比较逐拍行动摘要（S1 三臂协议）。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [以后的行动]
+  rsi: strong
+  lines: [L.self, L.contact]
+  mengli_n: >-
+    部分：笔记经场交换进入主干前向，从而进入续写与值读出（body.py:318-331）；做法作为候选进入选择点；尚未做分叉验证。
+  implementations:
+  - >-
+    反例：S1 三臂形成步数差几十万而逐拍行动完全一致（练习由 S0 marginal_gain 在读取 S1 之前决定，谱系 86）。
+  - >-
+    G14：315 条“回信→说话”最短路径中 55 条经过断口；谱系 35。
+  sources: ['#35', '#86']
+
+- id: P.versioned_self_definitions
+  kind: body
+  name: 决定权在可寻址、可版本化的定义中
+  definition: >-
+    身体中每个决定（何时记、记什么、何时重看、汇率、门槛、探索概率、形成规则）要么属于不可改的地板，要么由一个带
+    版本号、可寻址、可被新版本替换的定义给出；宿主代码里不残留同类常数。
+  test: >-
+    权限表审计：列出所有宿主常数与定义，统计未进入定义的决定数。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [自我编辑]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    部分：note.hold/merge/release/settle、form、reopen 是版本化定义（notes.py:44-60；ways.py:55-79, 154-176），
+    notes.py 文首给出权限表；仍有宿主数：explore、window、k、分块边界、相似度数值、lr（body.py:129-243）。
+  implementations:
+  - >-
+    一代：G14 180 个机制中 158 个未留理由；three_tier_gate 硬编码三档认知成本门控。
+  - >-
+    路线 10.9；谱系 104 权限表。
+  sources: ['#104']
+
+- id: P.version_isolation
+  kind: body
+  name: 换版本不静默改旧产物
+  definition: >-
+    换用某定义的新版本，只改变此后由它形成或执行的东西，不静默改变旧版本已形成的产物或在途等待；旧版本可重放。
+  test: >-
+    FORM_V1 与 FORM_SPLIT 形成不同做法而旧做法与等待不变；重放旧版本逐位一致。
+  status: defined
+  tension: T8 稳定有限×变化无限
+  chain: [自我编辑]
+  rsi: medium
+  lines: [L.self]
+  mengli_n: >-
+    有：form 的版本隔离合同（ways.py:13-15, 79）；revoke 按版本（ways.py:168-176）。
+  implementations:
+  - >-
+    crosswalk X04“迁移后旧版本可重放”；谱系 46：跨编辑迁移须满足交换律（16351 disc_rel:45/47 新法向 87%–90% 落在
+    旧子空间外）；谱系 80：编辑集必须允许替换与收缩。
+  sources: ['#46', '#80']
+
+- id: P.self_proposed_edit
+  kind: body
+  name: 她自己提出并通过结清的自身修改
+  definition: >-
+    存在一次对她自身定义的修改，作者为她（由她的行动生成，不是研发者），并在同一条流后来的后果结清中被判为改进
+    （相对旧版本净收益为正），判定独立于她的自我评价。
+  test: >-
+    K4 读数：作者为她且结清为正的定义新版本数；切断这次修订后，超出普通知识复用的收益消失。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [自我编辑]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    无：所有版本由工程师提供（ways.py 文首“Edits of form by her own proposal do not exist yet”）；自提通过占比 0。
+  implementations:
+  - >-
+    Lifecore 自改写示例（谱系 5）；双层目标（谱系 6）；路线 K4。
+  sources: ['#5', '#6', '#104']
+
+- id: P.learning_method_revision
+  kind: body
+  name: 学会如何学习
+  definition: >-
+    她形成认识所用的方法（形成规则、记住门槛、重看时机、复用策略）因证据而改变，且改变后学下一族的成本下降：方法 M
+    形成认识 R，R 参与修改 M 得 M'，M' 使此后形成更省；在匹配的后续经历上切断这次修订，收益消失。
+  test: >-
+    路线 §10.9 K4 见证协议；“自选学法臂”对“固定第一版学法臂”学下一族的成本（谱系 104 推论）。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [自我编辑, 以后的行动]
+  rsi: strong
+  lines: [L.self, L.autocatalysis]
+  mengli_n: >-
+    无：方法的版本都是工程种子。
+  implementations:
+  - >-
+    S2；谱系 61：梯度须穿过严格先时支持求解器，共享表示才学会吸收新知；谱系 88 ③ 可演化性的演化。
+  sources: ['#61', '#85', '#88', '#104']
+
+- id: P.external_unmodifiable_standard
+  kind: body
+  name: 判断修改好坏的标准她改不到
+  definition: >-
+    判断她的修改与学法好坏的标准（后果结清、事实记录、考卷判分）位于她的任何作用都改不到的地方，她只能读到其公开
+    结果。
+  test: >-
+    权限审计：确认没有身体作用能写结清规则、界膜或判分；试图改标准的作弊身体应被检查器拒绝。
+  status: defined
+  tension: T7 自身有限×需要不断变好
+  chain: [不在链上（地板）]
+  rsi: strong
+  lines: [L.self, L.membrane]
+  mengli_n: >-
+    部分：界膜与考卷在身体外；笔记结清的测量代码是宿主地板，但结清的时刻、汇率与探针长度在 note.settle 定义里
+    （notes.py:60），她将来出新版本就能改变自己笔记被量的方式——须核对这是否越过谱系 104 的地板第 2 条。
+  implementations:
+  - >-
+    谱系 86“能改一切但不能改判断修改好坏的标准”；谱系 104 地板 (1)(2)；考卷外置。
+  sources: ['#86', '#104']
+  note: >-
+    本身是地板，但它是递归自我改进不自欺的前提，所以 rsi 记为 strong。
+
+- id: P.same_space_edit_language
+  kind: body
+  name: 行动、建模、自我编辑在同一空间
+  definition: >-
+    她作用于世界、为世界建模、为自己建模、修改自己所用的表示属于同一个可执行语言或空间：任一环的产物不经翻译即可
+    成为另一环的输入（世界模型的一部分可被自我编辑作用；编辑结果可直接执行为行动）。
+  test: >-
+    审计链上相邻两环之间是否有翻译层或断开（如权重与程序）；谱系 92 推论 2：改善一个共同条件应同时改善多环。
+  status: draft
+  tension: T7 自身有限×需要不断变好
+  chain: [全链共同条件]
+  rsi: strong
+  lines: [L.self]
+  mengli_n: >-
+    部分：做法、笔记规则、结清在 Lifecore 里；主干权重不在（谱系 102 诊断：停在“接口连接”一层，主干学到的抽象在
+    D 中没有形式，语言簇与因果簇之间两条边缺失）。
+  implementations:
+  - >-
+    Lifecore 内核；V5 混合递归域。反例：一代权重与 SQLite 规律分处两空间（四分五裂）。
+  sources: ['#5', '#92', '#99', '#102']
+  note: >-
+    缺：“同一空间”目前是原则性判据；神经承担部分怎样算同空间（可微原语带局部反传？）未定，需要可审计的“翻译层”定义。
+
+- id: P.representation_extension
+  kind: body
+  name: 走出当前表达类
+  definition: >-
+    反复出现、在当前表达类内无法解释的残差，使身体构造新的表示坐标或原语（不是已有认识的凸包组合），此后在含新
+    积木的族上学习成本下降。
+  test: >-
+    B 世界约两成族含全新积木：带信念预算与纯价值计算的身体配对，比较学会全新积木的时机与类内成本（谱系 91）；
+    谱系 55：同一表示在 a;q 上分裂即长新坐标。
+  status: draft
+  tension: T6 表达类有限×世界开放
+  chain: [自我编辑]
+  rsi: strong
+  lines: [L.self, L.cognition]
+  mengli_n: >-
+    部分：重开把固定部分开为参数（一种坐标推广），仍在 Lifecore 表达类内；不构造新原语。
+  implementations:
+  - >-
+    S1 仿射质料 2/10（表达不足）；谱系 89：凸包外才付宽度增量。
+  sources: ['#55', '#89', '#90', '#91']
+  note: >-
+    缺：“不在凸包内”依赖显式的表达类定义；神经部分没有明确的表达类边界。
+
+# ============================================================================================
+# 八、他者与照护（联合性质）
+# ============================================================================================
+
+- id: P.internal_speech_internalization
+  kind: joint
+  name: 出声的内部言语再内化
+  definition: >-
+    一种认识操作（引用经历、比较预测与回执、发现反证、组合、修订）先在公开通道上由她与照护者共同执行，后来她能在
+    无帮助时独立签发同一操作，操作逐步从公开通道转为内部作用；撤除帮助后能力保持。
+  test: >-
+    谱系 100 推论：等字节量的随动回应与非随动示范复放，比较她自主写出后用为正的程序的速度；撤除帮助后差异仍在。
+  status: draft
+  tension: T9 自己有限×他者无限，兼 T7
+  chain: [自我编辑]
+  rsi: medium
+  lines: [L.social, L.self]
+  mengli_n: >-
+    无：“→我：”内部话只计数；照护者 adapt 是桩。
+  implementations:
+  - >-
+    一代自听；二代 Iter 4 自听 2×2；LC22 双语（X）。
+  sources: ['#100', '#103']
+  note: >-
+    缺：“同一操作”的等价判据与“内部化”的观测量（公开出现频率下降而后用不降？）。
+
+- id: P.scaffold_internalization
+  kind: joint
+  name: 撤除支持后能力保持
+  definition: >-
+    在世界提供支持期间形成的能力，在支持按计划撤除后保持（成绩降幅在容差内），且她能自己取得原由环境提供的条件。
+  test: >-
+    A2 撤除表前后的成绩；切掉早期一次帮助，后来未教过的能力变得不可达或更贵（谱系 94 推论）。
+  status: defined
+  tension: T9 自己有限×他者无限
+  chain: [自我模型]
+  rsi: medium
+  lines: [L.social]
+  mengli_n: >-
+    无读数：照护撤除表未实现。
+  implementations:
+  - >-
+    V_GOB_MEMBRANE_GROWTH / AUTONOMY：从零 0/48 自建，撤援后 134/151 处自建（谱系 29、54）。
+  sources: ['#29', '#54', '#94']
+
+- id: P.three_layer_authorship
+  kind: joint
+  name: 生成贡献按来源、作用、贡献三层认定
+  definition: >-
+    对一份后续能力可判定：(a) 来源，相关组织由她签发；(b) 作用，该组织实际参与了后续生成（执行记录可读出）；
+    (c) 贡献，同源切断它、保留其他合法机会并允许双方继续适应后，后续能力或净价值下降。
+  test: >-
+    B 世界 B.10、B.11 约定分叉；同源切断协议。
+  status: defined
+  tension: T9 自己有限×他者无限
+  chain: [不在链上（测量）]
+  rsi: medium
+  lines: [L.social, L.membrane]
+  mengli_n: >-
+    部分：来源可从界膜读出；作用与贡献需要分叉（fork 已有，a2_life.py:128-148）。
+  implementations:
+  - >-
+    V19.7、V20.6、V21 的同源切断。
+  sources: ['#101']
+
+- id: P.horizon_world_match
+  kind: joint
+  name: 身体的时间尺度假设与世界相符
+  definition: >-
+    身体保留信用、读窗、等待与重看的时间视界，覆盖世界中对应后果实际延迟分布的声明分位（如 95%）。
+  test: >-
+    比较身体侧窗口（window、结清时刻、读窗）与世界侧回执延迟分布；统计因窗口过短而“无可证参与”的结局比例。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [世界回应, 自我模型]
+  rsi: medium
+  lines: [L.credit, L.world]
+  mengli_n: >-
+    部分：changes 在开放义务与链上保留，最长 20×window=1600 拍（body.py:646-660）；一审的读窗错配（3 对 36/180 拍）
+    已改；笔记结清固定在 8/32/128 拍。
+  implementations:
+  - >-
+    统筹审阅常设问题（身体假定 3 拍内读到、世界相隔 68 拍）；谱系 43 通信节拍禁带；谱系 65 三终点分开计期。
+  sources: ['#43', '#65']
+
+- id: P.mutual_maintenance
+  kind: joint
+  name: 新认识维养旧认识
+  definition: >-
+    一份旧认识在后续形成新认识时被反复调用，其保持率高于同等时间只读无关材料的分叉，且不低于直接复习的分叉；双向
+    切断下前向增益与后向增益都为正。
+  test: >-
+    谱系 95 的四分叉（无关、直接复习、自然复用、自主复用）。
+  status: defined
+  tension: T2 存储有限×经历无限，兼 T8
+  chain: [世界模型]
+  rsi: medium
+  lines: [L.metabolism, L.world]
+  mengli_n: >-
+    无读数（A2 §2.2 旧人物复现是世界侧设计）。
+  implementations:
+  - >-
+    G21 count←add←mul 的运行时调用依赖（trace_calls）。
+  sources: ['#95']
+
+# ============================================================================================
+# 九、世界性质（kind: world）
+# ============================================================================================
+
+- id: P.world_persistent_causal_continuity
+  kind: world
+  name: 持久因果连续（W1）
+  definition: >-
+    世界状态跨拍持续：今天行动造成的后果在声明时间内仍可被观察到或作用于后来的观察，世界不在每拍重置。
+  test: >-
+    世界规格审计；在世界中做一次行动，测其后果在 Δt 后仍可检出的比例。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    A2：持续对象、义务与照护者状态（有）；G21：材料为静态页，持续性弱。LC18_19_21 世界协议 W1。
+  sources: ['#54']
+
+- id: P.world_cross_family_shared_structure
+  kind: world
+  name: 族间可复用结构（W2）
+  definition: >-
+    不同族的规律共享可复用的子结构：存在族 A 的某认识，使学族 B 的最小描述长度或理想学习器的最小接触数严格小于
+    不具备它时。
+  test: >-
+    用理想学习器分别计算各族冷学成本与以前族为先验的成本；G21 COMPONENT_GRAPH 与 trace_calls 实测调用边。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    G21 count←add←mul（有）；B 世界组合族（有）；A2 无显式族结构。
+  sources: ['#54']
+
+- id: P.world_dependency_ordered_curriculum
+  kind: world
+  name: 按依赖组织经历顺序
+  definition: >-
+    世界按可复用依赖安排经历出现的顺序（被依赖者先出现），并让旧认识在后续阶段被继续调用；顺序可配置，以做正序与
+    倒序对照。
+  test: >-
+    G21 curriculum(seed, forward/reverse)；与随机族序对照。
+  status: defined
+  tension: T3 接触有限×新族无限，兼 T2
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    G21 curriculum.py；谱系 89 推论 (c) 先教凸包顶点。
+  sources: ['#89', '#95']
+
+- id: P.world_savings_not_capped
+  kind: world
+  name: 补给不抹平节余（W3）
+  definition: >-
+    身体因复用节省的资源在世界补给规则下能保留并传到下一轮：min(δ, [C−r−g]+) > 0，补给上限不把节余抹平。
+  test: >-
+    世界侧审计补给规则；统计结算中被上限填满的比例（V21.28 为 1,410/1,416）。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    V21.28（负）；LC18 节余被补给吸收、未见因节余新出生。
+  sources: ['#22', '#34', '#54']
+
+- id: P.world_timely_productive_opportunity
+  kind: world
+  name: 及时的用武之地（W4–W5）与复用密度
+  definition: >-
+    节余或新认识形成后、消失或被遗忘之前，世界提供可用它付费生产的机会；同一认识在声明窗口内的再遇率高于门槛。
+  test: >-
+    世界日程审计：每族认识形成后窗口内的可用机会数；再遇率（16025–16351 的 20 笔后用只有 1 笔再遇同一问题切口）。
+  status: defined
+  tension: T3 接触有限×新族无限，兼 T4
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    LC18_19_21 协议 W4–W5；A2 旧人物复现。
+  sources: ['#54', '#82', '#95']
+
+- id: P.world_cold_learning_cost_grows
+  kind: world
+  name: 冷学成本随假设空间增长
+  definition: >-
+    不复用时学会一族的成本随世界假设空间（可表达族数或描述长度）增长；两次接触即可学会任意可表达族的世界不满足。
+  test: >-
+    用理想冷学参照（被动与主动）测各族学会所需接触，按假设空间规模回归；谱系 92 推论 3：主动参照约按对数、被动
+    参照约按幂律增长。
+  status: defined
+  tension: T3 接触有限×新族无限，兼 T6
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    B 二级预跑：两臂都 2 次接触学会，复用最多省 1 次（不满足）；G21 TableLearner 对 RuleLearner。
+  sources: ['#90', '#92']
+
+- id: P.world_budget_scarcity
+  kind: world
+  name: 预算紧到不复用就学不完
+  definition: >-
+    世界给身体的总资源预算满足：冷学参照学完声明课程的总成本 > 预算 ≥ 复用参照的总成本。
+  test: >-
+    用冷学参照与复用参照分别算总成本，与预算比较。
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    考卷 3.6 预算收紧；V21.8 短缺时最坏情况核为空（谱系 19）。
+  sources: ['#19']
+
+- id: P.world_delayed_interleaved_receipts
+  kind: world
+  name: 回执延迟、交错、乱序
+  definition: >-
+    世界的回执可以延迟（含 ≥81 拍）、交错、乱序、跨恢复到达；延迟由世界规则产生，规则的存在公开、具体值不公开。
+  test: >-
+    世界规格与实测延迟分布；L1、L2 题。
+  status: defined
+  tension: T4 当下有限×生命无限长
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    考卷接口；A2；一代 event_world_v21。
+  sources: ['#24']
+
+- id: P.world_obs_equivalent_interventions_differ
+  kind: world
+  name: 观察等价而干预不同
+  definition: >-
+    世界中存在两种机制，在一切旁观可得的观察上逐字节相同，只在受测者自己的干预下产生不同后果。
+  test: >-
+    G21-8：calc_material 与旁观转录逐字节相同，ask_calculator 在进位时不同（test_g21_stage4 检查）。
+  status: defined
+  tension: T1 算力有限×观察流无限，兼 T9
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    G21-8 CalcA/CalcB；V1C 两变量结构因果模型反例。
+  sources: ['#93']
+
+- id: P.world_nonstationarity
+  kind: world
+  name: 世界非平稳
+  definition: >-
+    世界规律随时间变化（漂移、切换），使任何固定策略长期被击败；变化时刻对身体不公开。
+  test: >-
+    世界规格；固定策略的长期表现下降。
+  status: defined
+  tension: T8 稳定有限×变化无限
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    L3 漂移设计；谱系 53“固定本能永被击败当且仅当世界永不趋稳”。
+  sources: ['#28', '#53']
+
+- id: P.world_action_contingent_response
+  kind: world
+  name: 回应依赖她行动的内容
+  definition: >-
+    世界对她的回应依赖她行动的内容（不同内容给出不同回应分布），且回应带有关于世界隐藏状态的信息；单源被动收益有界。
+  test: >-
+    对同一情境发不同内容，比较回应分布；谱系 53：4 轮开口回报 0.39 对沉默 0.12。
+  status: defined
+  tension: T1 算力有限×观察流无限
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    A2 照护者与人物；G21 answer()。
+  sources: ['#28', '#53']
+
+- id: P.world_adaptive_withdrawable_support
+  kind: world
+  name: 世界随她成长而适应并可撤除支持
+  definition: >-
+    世界按她公开的行为（只读界膜，不读内部）确定性地调整材料、示范、难度与回应，回应随她的尝试而动；支持按她公开的
+    成功率逐级撤除；验收段内规则冻结，各臂同一份。
+  test: >-
+    审计规则只读界膜；同一公开历史给出同一调整（确定性）；随动与非随动复放对照（谱系 100）。
+  status: defined
+  tension: T9 自己有限×他者无限
+  chain: [世界回应]
+  lines: [L.world, L.social]
+  implementations:
+  - >-
+    G21 adapt()（v0 桩）；A2 照护者调级；一代 AdaptiveCarePlanTracker 三阶段（care_plan_version=113）。
+  sources: ['#94', '#100', '#103']
+  note: >-
+    合并了“照护者随动回应”。
+
+- id: P.world_independent_measurement
+  kind: world
+  name: 独立的判分、真值、计量与封存
+  definition: >-
+    判分依据、隐藏真值、封存的未见对象、措辞、关系三族、资源计量与因果对照，独立于身体与照护者：二者都读不到，开考前
+    任何臂不可读取。
+  test: >-
+    检查器：封存清单哈希与读取审计；作弊身体与作弊照护者都应失败。
+  status: defined
+  tension: T0 不回应张力（测量前提）
+  chain: [不在链上（测量）]
+  lines: [L.world, L.membrane]
+  implementations:
+  - >-
+    考卷 sealed 目录与 MANIFEST.sha256；G21 answer() 的封存泄漏待封堵。
+  sources: ['#96']
+  note: >-
+    合并了“封存未见族”。
+
+- id: P.world_knowledgeable_others
+  kind: world
+  name: 有可旁观、可请教的他者
+  definition: >-
+    世界中有他者持有她没有的认识，可被旁观或请教，且他者的知识彼此不同（问谁有区别）。
+  test: >-
+    世界规格中他者知识集合的差异；问不同对象的回应分布差。
+  status: defined
+  tension: T9 自己有限×他者无限
+  chain: [世界回应]
+  lines: [L.world, L.social]
+  implementations:
+  - >-
+    A2 人物；一代妈妈（付费 API，16351 api_calls=61）、家长、对话示范库。
+
+- id: P.world_input_choice_room
+  kind: world
+  name: 输入不被强制占满
+  definition: >-
+    世界每拍强制投递给她的输入只占她处理预算的一部分（声明上限），其余由她选择读取的来源填充。
+  test: >-
+    统计强制投递占读入的比例。
+  status: defined
+  tension: T1 算力有限×观察流无限
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    A2 强制读书占输入 99.26%（不满足）；一代 gaze AttentionPlan 选择输入。
+
+# ============================================================================================
+# 候选关系（全部 status: candidate，无见证，不参与闭包）
+# 多出的字段：rsi = 这条边对“认知自催化 / 递归自我改进”线的耦合判断（strong | medium | weak | floor）；
+# kappa 对 catalysis 一律留空（未测）。“依据”写在 note 里。
+# ============================================================================================
