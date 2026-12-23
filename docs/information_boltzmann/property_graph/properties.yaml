@@ -4423,7 +4423,7 @@
   definition: >-
     认识参与签发之后被重整化（合并、凝结、内化进共享参数、释放原地址），迟到证据 e 再到来时，当前身体仍能做出
     与“未重整化时由 e 引起的修订再重整化”在相关未来生成后果上相容的修订：R∘U_e ≈ U′_e∘R。不要求参数、轨迹或
-    表示逐位相同。精确情形的必要条件：R(B₁)=R(B₂) ⇒ R(U_e B₁) ≃ R(U_e B₂)，即 R 的核对证据族中每个 U_e 是同余。
+    表示逐位相同。精确情形的充要条件：R(B₁)=R(B₂) ⇒ R(U_e B₁) = R(U_e B₂)，即 R 的核对证据族中每个 U_e 是同余（W.lean.descends_iff）。
     签发记录、版本谱系、可重新获得的经历等恢复条件计入可用状态与物理成本；有损不可恢复时如实报告丧失、近似或删失，
     不算相容。
   test: >-
@@ -4437,7 +4437,7 @@
     部分（有损时如实报告）：笔记合并后还没测完的那一侧记“删失”并附观察范围，不把信用输运给合并产物
     （notes.py _retire，R-029，梦漓-N 2ae4615）；合并产物不继承待结清的测量。H-Net 分块活 150 拍边界率 0.97→0.18
     （core/state_persistence 报告），分块变化后历史签发的信用是否相容未测。R-023（结清到定义版本）未建。
-  sources: [INSIGHTS_REGISTER_20261220.md#122, INSIGHTS_REGISTER_20261220.md#93]
+  sources: [INSIGHTS_REGISTER_20261220.md#122, INSIGHTS_REGISTER_20261220.md#93, lean/CGBAxioms/reviews/RenormalizationCongruence.lean, lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
   note: >-
     P.action_quotient_compression 的载体判据 ρ∘Φ_e = Φ̄_e∘ρ 是对“事件下的状态转移”相容；本性质把同一形状推到
     “证据引起的学习修订”。对一族证据序列都相容的最粗压缩是按“未来证据 × 未来后果”取的商（Myhill–Nerode 形状）。

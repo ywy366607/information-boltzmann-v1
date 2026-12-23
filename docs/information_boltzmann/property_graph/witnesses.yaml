@@ -1182,3 +1182,38 @@
   scope: 一代 11-03 诊断；两项改动混杂，不单独归因。
   grade: confounded
   seeds: 1
+# ---- 2026-12-25 核心组：信用在重整化中的相容（谱系 #122）----
+- id: W.lean.descends_iff
+  kind: lean
+  ref: lean/CGBAxioms/reviews/RenormalizationCongruence.lean
+  decl: descends_iff
+  claim: >-
+    证据修订 U 能下降到重整化 R 的目标上（R∘U = U′∘R），当且仅当 R 的核对 U 是同余。自映射情形不需要
+    fallback（像外取恒等）。已有的 Mathlib 版本见 W.lean.history_transition_exists_iff。
+  scope: 任意类型，精确等价；只用核心库。不含近似、资源与非线性路径依赖。
+- id: W.lean.descent_unique_iff_surjective
+  kind: lean
+  ref: lean/CGBAxioms/reviews/RenormalizationCongruence.lean
+  decl: descent_unique_iff_surjective
+  claim: >-
+    下降在 R 的像上唯一（descent_unique_on_image）；整体唯一当且仅当 R 满射。证据只决定像上那一段，
+    像外的取值没有任何历史决定。
+  scope: 已有一个下降、身体非空；精确等价；只用核心库。
+- id: W.lean.nerode_coarsest
+  kind: lean
+  ref: lean/CGBAxioms/reviews/RenormalizationCongruence.lean
+  decl: nerode_coarsest
+  claim: >-
+    读出经过 R、且 R 的核对证据族每个修订都是同余，则 R 只合并“任何有限证据序列之后读出都相同”的状态；
+    后者本身是同余（nerode_congruent），所以是最粗的相容压缩。原结果：合卷快照 V16.1 coarsest、
+    LanguageLifeKernel.CausalState.minimal。
+  scope: 确定性修订，有限证据序列；只用核心库。
+- id: W.lean.count_forgets_retraction
+  kind: lean
+  ref: lean/CGBAxioms/reviews/RenormalizationCongruence.lean
+  decl: count_forgets_retraction
+  claim: >-
+    只存成功次数的压缩，对“再来一个观察”能下降（count_descends_observation），对“撤回最新一次贡献”不能：
+    [对, 错] 与 [错, 对] 计数相同，撤回后计数不同。同类已有结果：causal_tag_compression_20261108
+    ownership_cannot_be_replaced_by_total、合卷快照 V18.2 selective_edit_no_factor。
+  scope: 离散构造；只用核心库。

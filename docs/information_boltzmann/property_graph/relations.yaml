@@ -2486,11 +2486,11 @@
   type: not_implies
   if: [P.action_quotient_compression]
   then: P.credit_renormalization_compatible
-  status: candidate
-  witnesses: []
+  status: verified
+  witnesses: [W.lean.count_forgets_retraction]
   note: >-
     构造（谱系 #122 ③）：只存计数的压缩对“再来一个观察”的转移相容，但证据若要求撤回某一次具体贡献（“第 3 次交付
-    其实是错的”），只凭总和不能正确修订。对行动与事件相容不推出对学习更新相容。待写成 Lean 反例后升 verified。
+    其实是错的”），只凭总和不能正确修订。对行动与事件相容不推出对学习更新相容。Lean 反例 12-25 已证（只存计数，撤回最新一次贡献不能下降）。
 - id: R.core.3
   type: substitute
   if: [P.regeneration_priced_release]
