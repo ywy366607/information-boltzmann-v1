@@ -2473,3 +2473,38 @@
   note: >-
     谱系 #100：内部语言也要有人教。改写的形式（“→我：改 …”）只有在流里出现过、并在她的尝试上被回应，才可能由她自己写出
     （与接触线 P.act_bootstrap 同一闭锁：主干连 “→名字：” 都写不出）。前提是把世界性质的定义扩到内部作用形式（见划分建议）。
+- id: R.core.1
+  type: implies
+  if: [P.late_credit_exact, P.execution_condensation]
+  then: P.credit_renormalization_compatible
+  status: candidate
+  witnesses: []
+  note: >-
+    必要关系的反向写法（谱系 #122）：同一份认识在签发与迟到证据之间被凝结，迟到信用仍正确区分当初的行动，则重整化
+    对该证据相容。前提须指同一份认识、同一段经历。
+- id: R.core.2
+  type: not_implies
+  if: [P.action_quotient_compression]
+  then: P.credit_renormalization_compatible
+  status: candidate
+  witnesses: []
+  note: >-
+    构造（谱系 #122 ③）：只存计数的压缩对“再来一个观察”的转移相容，但证据若要求撤回某一次具体贡献（“第 3 次交付
+    其实是错的”），只凭总和不能正确修订。对行动与事件相容不推出对学习更新相容。待写成 Lean 反例后升 verified。
+- id: R.core.3
+  type: substitute
+  if: [P.regeneration_priced_release]
+  then: P.credit_renormalization_compatible
+  status: candidate
+  witnesses: []
+  note: >-
+    丢失的区别若能以有限、已计入的代价再获取（重读经历、重放签发输入），可替代永久保留该区别。替代须由联合切断的
+    交互量裁决；隐含的无限历史回放不算。另一条替代路径是直接保留区分状态（签发记录、版本谱系），待登记为性质。
+- id: R.core.4
+  type: tension
+  if: [P.execution_condensation, P.credit_renormalization_compatible]
+  status: candidate
+  witnesses: []
+  note: >-
+    凝结省去的是独立操作（单独调用、修订、删除、切断、组合、追溯、重新展开），其中一部分正是相容所需的区别
+    （谱系 #122 ⑤）。本质的部分：有损且不可再生时必然丧失；实现造成的部分：未把恢复条件计价。
