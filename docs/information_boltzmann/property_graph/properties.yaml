@@ -2611,10 +2611,15 @@
   status: defined
   tension: T2 存储有限×经历无限，兼 T8
   chain: [世界模型]
-  rsi: medium
-  lines: [L.metabolism]
+  rsi: strong
+  lines: [L.metabolism, L.autocatalysis]
   mengli_n: >-
-    部分：书的前 16 KiB 留出作保持探针（a2_life.py:34-37）；尚无报告。
+    部分：书的前 16 KiB 留出作保持探针（a2_life.py:34-37）。C_k 运行器每条生命末尾报留存（family_life.retention）。
+    12-22 试探（世界种子 2）：刚学完 k6 时练习题 16/24，再学两族后 0/24；换成新生 GDN 状态读数不变、换回新生参数
+    归零，认识全在参数里，遗忘是后续训练覆盖参数（runs/ck_pilot/diag/split.json）。
+  note: >-
+    rsi 由 medium 改 strong（12-22）：在保留不白送的身体上，保留是复用的前提（R.N07）；原评级沿用了保留白送的
+    符号系统经验。
   implementations:
   - >-
     一代 16025→16351 旧事实 0.1928→0.1992 横盘；海马回放锚定 encoder。

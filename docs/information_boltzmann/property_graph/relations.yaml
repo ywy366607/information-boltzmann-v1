@@ -1434,6 +1434,27 @@
   then: P.reuse_cost_reduction
   status: candidate
   note: 与 R.N02 是同一现象在构造图与经济图上的两种记法：经济图问它省多少（κ），构造图问它是否由同一过程产生。
+- id: R.N07
+  type: implies
+  if: [P.reuse_cost_reduction]
+  then: P.knowledge_retention
+  status: candidate
+  note: >-
+    12-22 补（用户追问“记忆与遗忘是不是被忽略了”）：族依次出现、学过不再重现时，复用省费要求被复用的结构在复用
+    时刻仍有承担者。自催化超边 R.c027 的前提沿用了 GOB/Lifecore 的符号系统经验，那里组织是显式对象、保留白送，
+    所以超边里没有保留这一项；梦漓-N 的认识在参数里，会被后续训练覆盖（试探：k6 练习题 16/24→0/24）。保留的
+    对象可以只是共同结构而非每族答案（谱系 95 的边界：失效认识只留再生条件）；“答不出但重学更省”也算保留
+    （P.recipe_retention 一档）。
+- id: R.N08
+  type: feedback
+  if: [P.reuse_cost_reduction]
+  then: P.mutual_maintenance
+  world: [P.world_dependency_ordered_curriculum]
+  status: candidate
+  note: >-
+    谱系 95：后续形成新认识时反复调用旧认识，本身就维养它。与 R.c064（维养 → 保持）、R.N07（复用 → 须有保持）
+    组成闭环：复用 → 维养 → 保持 → 复用。起步时环上无物可用，遗忘先赢，故 R.c036（可撤回的支持）与 R.c037（按依赖
+    排序的课程）是起步条件；12-22 冻结的 C_k 设计用拉丁方族序、整块排课、不重现，恰好把这两条都排除了。
 
 # ---- G24 历史继承线（12-22 三审后并入，全部 candidate；V 线见证引二次索引，待回原件复核） ----
 - id: R.H01
