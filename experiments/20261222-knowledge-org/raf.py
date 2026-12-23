@@ -61,7 +61,9 @@ def learning_network(catalysis: dict, food_items=('experience',), world_catalyst
     world_catalysts: {j: [frozenset of food items]} for scaffolds the world supplies."""
     out = []
     for j, cats in catalysis.items():
-        cs = tuple(frozenset(c) for c in cats) + tuple(frozenset(c) for c in (world_catalysts or {}).get(j, []))
+        # a product cannot catalyse its own formation (body review 12-22: self-loops made spurious RAFs)
+        cs = tuple(frozenset(c) for c in cats if j not in c) + \
+            tuple(frozenset(c) for c in (world_catalysts or {}).get(j, []))
         out.append(Reaction(f'form:{j}', frozenset(food_items), frozenset([j]), cs))
     return out
 

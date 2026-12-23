@@ -1487,18 +1487,19 @@
   status: candidate
   witnesses: [W.exp.ladder_grain_and_routing, W.exp.linear_small_innovation]
   note: >-
-    复用省的是新族里还未知的维数，不是偏差大小：新意占满全空间时省不下（门槛效应除外）；世界按部件重组、身体按整族
-    保存时也省不下。谱系 48“共享未知维数亚线性”的有限见证。
+    复用省的是新族里还未知的维数，不是偏差大小：新意占满全空间时省不下（门槛效应除外）。“世界按部件重组、身体按整族
+    保存时省不下”的那一半，现有对照把粒度与“有无真新意”混在一起（世界审阅），待 2×2（世界整体/部件 × 身体整存/
+    能分解，真新意份额对齐，加神谕部件库上限）重测。
 - id: R.N13
   type: implies
   if: [P.product_reentry, P.reentry_routing, P.grain_compatibility, P.knowledge_retention, P.reuse_total_cheaper]
   then: P.autocatalytic_slope
   world: [P.world_cross_family_shared_structure, P.world_cold_learning_cost_grows]
   status: candidate
-  witnesses: [W.exp.ladder_grain_and_routing]
   note: >-
-    R.c027 的细化候选：补上保持（R.N07）、路由与粒度三个前提。见证是线性玩具里的负斜率（−0.218），身体自己找关系、
-    新产物加入库、下一族更便宜，是多代形式；按真值判停，库检索计算未定价，所以经济前提未检。
+    R.c027 的细化候选：补上保持（R.N07）、路由与粒度三个前提。原挂的线性见证（−0.218）经世界审阅证实是封闭世界里
+    的一次台阶，已撤下；加持续新意后成本随代数回升（W.exp.persistent_novelty_no_slope），说明前提还缺“逐次复用有
+    真实重锚”（谱系 48）。现无见证。
 - id: R.N14
   type: generates
   if: [P.product_reentry]
@@ -1550,7 +1551,10 @@
   then: P.backward_catalysis
   status: verified
   witnesses: [W.lean.raf_has_backward_edge]
-  note: 前提限于产物只由经历喂养、世界不供给催化（报“不含世界供给”那一列时）。自维持的催化集一定含“新让旧更易再形成”的边，即谱系 #95 的维养。
+  note: >-
+    前提限于产物只由经历喂养、世界不供给催化、催化不自反、产物年龄互不相同、单催化（定理的前提）。自维持的催化集一定
+    含“新让旧更易再形成”的边，即谱系 #95 的维养。最大 RAF 量的是互相维养，不是成本下降：一条纯前向链成本可以一路
+    下降而 RAF 为空。
 - id: R.N22
   type: not_implies
   if: [P.catalytic_outdegree_above_one]

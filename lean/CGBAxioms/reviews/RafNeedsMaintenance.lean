@@ -27,11 +27,18 @@ theorem raf_empty_of_forward (cat : α → α → Prop) (age : α → ℕ)
   obtain ⟨y, hy, hyx⟩ := h x hx
   exact absurd (forward x y hyx) (not_lt.mpr (hmin y hy))
 
-/-- Contrapositive: a non-empty RAF contains a catalysis edge from a product that is not older. -/
-theorem raf_has_backward_edge (cat : α → α → Prop) (age : α → ℕ) (S : Finset α)
-    (h : IsRaf cat S) (hne : S.Nonempty) : ∃ x ∈ S, ∃ y ∈ S, cat y x ∧ age x ≤ age y := by
+/-- Contrapositive, in the strict form the readout needs: when no product catalyses its own formation
+and no two products share an age, a non-empty RAF contains an edge from a strictly newer product to an
+older one. (Body review 12-22: without these two hypotheses a single self-loop satisfies the weaker
+statement.) Single catalysts only; AND-catalysis is not covered. -/
+theorem raf_has_newer_to_older_edge (cat : α → α → Prop) (age : α → ℕ) (S : Finset α)
+    (irrefl : ∀ x, ¬ cat x x) (distinct : Set.InjOn age S)
+    (h : IsRaf cat S) (hne : S.Nonempty) : ∃ x ∈ S, ∃ y ∈ S, cat y x ∧ age x < age y := by
   obtain ⟨x, hx, hmin⟩ := S.exists_min_image age hne
   obtain ⟨y, hy, hyx⟩ := h x hx
-  exact ⟨x, hx, y, hy, hyx, hmin y hy⟩
+  have hne' : y ≠ x := fun e => irrefl x (e ▸ hyx)
+  have hle := hmin y hy
+  have hage : age x ≠ age y := fun e => hne' (distinct hy hx e.symm)
+  exact ⟨x, hx, y, hy, hyx, lt_of_le_of_ne hle hage⟩
 
 end MengLi.RafNeedsMaintenance

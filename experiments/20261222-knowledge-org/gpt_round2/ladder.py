@@ -41,6 +41,18 @@ def world(seed, eps, kind='parts'):
         elif kind == 'wholes':
             idx = r.choice(others, size=2, replace=False)
             z = r.normal(size=2) @ np.array([w[j] for j in idx])
+        elif kind.startswith('wholes_eta'):
+            # reusable share (mix of earlier families) plus persistent fresh novelty eta (world review 12-22:
+            # plain 'wholes' is a rank-3 closed world, so its slope only measures covering it)
+            eta = float(kind.split('_eta')[1])
+            fresh = r.normal(size=d); fresh /= np.linalg.norm(fresh)
+            if p and len(others) >= 2:
+                idx = r.choice(others, size=2, replace=False)
+                reuse = r.normal(size=2) @ np.array([w[j] for j in idx]); reuse /= np.linalg.norm(reuse)
+            else:
+                reuse = fresh if p else r.normal(size=d)
+                reuse /= np.linalg.norm(reuse)
+            z = np.sqrt(1 - eta ** 2) * reuse + eta * fresh
         else:
             z = r.normal(size=d)
         z /= np.linalg.norm(z)

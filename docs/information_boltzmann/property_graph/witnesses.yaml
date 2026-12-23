@@ -1068,6 +1068,11 @@
     后 6 族 59（575），log C_k 斜率 −0.218；库换成同数随机向量后 1132；同一身体在部件组合世界 1009、全维新意世界 1080；
     给出真父族（E0）在整体组合世界只到 1049。随机顺序下 E3 为 413。
   scope: 线性回归 d=64、12 族、32 个世界、新意 0.3；按真值判定精度；成本只计样本，库检索的计算单列未定价。
+  caveat: >-
+    世界审阅 12-22：整体组合世界 12 族向量秩恒为 3，是封闭世界，子族新意落在库张成外的份额为 0；−0.218 是学完前 3
+    族后的一次台阶（E3 逐族 80、91、107，之后 5–16），量的是覆盖有限世界的速度，不是越学越便宜。粒度与“有无真新意”
+    混在一起（部件世界子族 47% 的部件从未出现）。E0 在该世界拿到的不是真关系。改用每族 32 样本的验证集判停后斜率
+    −0.099。不能作 R.N13 的见证。
 - id: W.exp.pythia_worked_derivations
   kind: experiment
   ref: experiments/20261222-knowledge-org/diag_prior.py
@@ -1082,9 +1087,9 @@
 - id: W.lean.raf_has_backward_edge
   kind: lean
   ref: lean/CGBAxioms/reviews/RafNeedsMaintenance.lean
-  decl: MengLi.RafNeedsMaintenance.raf_has_backward_edge
-  claim: 非空 RAF 中必有一条催化边，其催化者不比被催化者更旧。
-  scope: 同上。
+  decl: MengLi.RafNeedsMaintenance.raf_has_newer_to_older_edge
+  claim: 催化不自反、产物年龄互不相同时，非空 RAF 中必有一条从严格较新产物指向较旧产物的催化边。
+  scope: 单催化；AND 催化不覆盖。初版缺两条前提，单个自环即满足（身体审阅 12-22），已改。
 - id: W.exp.raf_threshold_random
   kind: experiment
   ref: experiments/20261222-knowledge-org/raf.py
@@ -1095,3 +1100,16 @@
   ref: experiments/20261222-knowledge-org/gpt_round2/raf_ladder.py
   claim: 实测催化网络（省 ≥10%）：全维新意世界单催化出度 0.56、RAF 份额 0.18；部件组合 0.63、0.30；旧族整体组合 1.16、1.00。门槛省 ≥50% 时份额为 0.02、0.14、1.00。
   scope: 线性世界 d=64、12 族、新意 0.3；省 10% 为 32 个世界，省 25%/50% 为 16 个；按真值判停。
+  caveat: >-
+    两审 12-22：冷学成本只落在 64、96、128 三个网格点，“省 ≥10%”实际等于“降一档”即省 ≥25%，两者是同一个点；全维与
+    部件世界的 RAF 几乎全由父子相似造成的对称催化撑起；随机库仍有约 1.8 个 AND 对合格。整体组合世界是秩 3 的封闭世界。
+    这是不分先后的潜在网络；不遗忘的身体在生命中只有前向边，实时 RAF 按定理为空。
+- id: W.exp.persistent_novelty_no_slope
+  kind: counterexample
+  ref: experiments/20261222-knowledge-org/gpt_round2/ladder.py
+  claim: >-
+    整体组合世界加持续新意（每族新意的 η 份额为全新方向，秩 12）后，E3 第 4–12 族成本 η=0.3 时从 13 升到约 42，η=0.5 时
+    从 31 升到约 80；复用只给常数倍节省（总样本 506、799 对独立 1116、1109），且随代数变差：库里每个产物带着门槛内的
+    误差，复用一次叠一次（谱系 48“逐次复用有真实重锚”）。
+  scope: 线性世界 d=64、12 族、32 个世界、依赖顺序；按真值判停。
+  negative: true

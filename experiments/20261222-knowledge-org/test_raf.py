@@ -38,3 +38,8 @@ def test_reactants_must_be_generated():
 def test_outdegree():
     cat = {'a': [F(['b'])], 'b': [F(['a'])], 'c': [F(['a'])]}
     assert abs(outdegree(cat) - 1.0) < 1e-12
+
+
+def test_self_catalysis_is_not_a_raf():
+    cat = {'a': [F(['a'])], 'b': [F(['a', 'b'])]}
+    assert max_raf(learning_network(cat), {'experience'}) == []
