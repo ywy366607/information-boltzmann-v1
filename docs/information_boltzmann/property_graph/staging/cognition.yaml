@@ -1,0 +1,213 @@
+# 认识线（L.cognition）蜂群第 2 波 S1–S3 建议改动（staging，不并入主库；合并由 Claude 审后做）。
+# 子代理，12-23（系统日期）。报告：C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/dept/cognition.md
+# 只读来源：梦漓-N E:/mengli-runs/mengli_n/mengli_n/ 当前检出 0591e4a（分支 r004-effective-digest-index；行号均指此提交）；
+# 运行 runs/p5、runs/p6/summary.json、ck_pilot（经台账“后续十一”转引）；一代 src_c6acc16b；A2 钉住 94c48ef；
+# 内核规格 §22.18–22.19；思想谱系 #93 #102 #107–#116。新关系一律 status: candidate。
+
+# ---------------------------------------------------------------------------------------------
+# 一、已有性质：补 / 改 mengli_n 字段（只列需要改的）
+# ---------------------------------------------------------------------------------------------
+property_updates:
+- id: P.obs_fit
+  mengli_n: >-
+    有：唯一学习目标是世界字节交叉熵（body.py:385-431）。继承缺陷：_learn 不加 H-Net 比率损失（body.py 中无 pop_ratio_loss；
+    台账后续十一：200 拍内边界率 0.27→0.45），分块单位在无人约束下漂移。
+- id: P.do_fit
+  mengli_n: >-
+    部分（隐式）：她的输出只被“听”、不作目标（body.py:432-437），但选择后状态就是听完她话的状态（body.py:610），下一拍世界
+    字节从这个状态开始作交叉熵目标（body.py:665、401），所以世界对她行动的回应是以她行动为条件的预测目标。没有显式的行动→后果
+    目标；回执 1–3 拍后到，混在每拍约 1600 B 强制读书里，信号被稀释。无读数。
+- id: P.action_quotient_compression
+  mengli_n: >-
+    部分：笔记 merge 在 action、successor、long 三锚点余弦都 >0.9 时提议（notes.py:51-52，Lifecore 定义 note.merge），不比 source；
+    锚点是第 31 层输入处的主干特征（body.py:395-399），编码器进训练（body.py:223-226），但锚点不是按干预后果学到的坐标；
+    split 不存在（notes.py:19）。P6（40 拍）：hold 2 次、merge 0 次，两次结清净增益均为负（−0.52、−0.35 nats，runs/p6/summary.json）。
+- id: P.interventional_discrimination
+  mengli_n: >-
+    无读数：发问通道在族世界运行器里已有（→世界：问题，下拍按族规则回答，family_life.py:16-18、204-216），但 G21-8 双计算器从未
+    接入；C_k 试探中价值读出范数为 0，从未提问（台账后续十一）。
+- id: P.relation_learning_and_use
+  mengli_n: >-
+    部分：做法从示范形成、在新收件人或内容上重绑（ways.py:328-379、396-465），P5 形成的 3 个都是字面句或单参子做法；主干学到的
+    是条目不是规则：C_k 试探 k6 教材 nll 0.107、留出 2/8，k1 留出 0/16（台账后续十一，单种子）。未见族上的使用未测。
+- id: P.local_refutation_revision
+  mengli_n: >-
+    部分：做法可按版本撤销（ways.py:189-196），但 revoke 在身体里没有任何调用者（grep），没有由证据触发的修订；A2 钉住版本
+    无漂移、无反证事件（94c48ef scripts/exam/a2/*.py 中 drift 0 处），L3 后半在 A2 上无材料。主干参数修订无局部性：再学一族
+    10 拍内旧族练习题 16/24→0（台账后续十一 relearn）。
+- id: P.dependency_propagation
+  mengli_n: >-
+    部分：撤销只暂停同一版本上“待续”的使用（ways.py:193-196）；重开的子做法记 parent_way（ways.py:566），合并的笔记记
+    parents（notes.py:234），但父项撤销或释放不传到子项。做法与笔记是两套谱系格式。
+- id: P.counterfactual_rollout
+  mengli_n: >-
+    部分（零步世界预演）：每个候选在副本上被“听完”再由价值读出评分（body.py:583-601），评的是“说完之后自己的状态”，
+    不预测世界的回应；多步不能展开。原字段“等于一步预演”偏高。
+- id: P.active_information_seeking
+  mengli_n: >-
+    部分：可向对象发言（→名字：内容）；族世界有 →世界 提问通道（family_life.py:16-18）；reopen/need 是付费档案检索（ways.py:480-575）。
+    没有期望增益估计；价值读出只从义务结局与笔记增益学（body.py:544-550），C_k 世界里全程为 0，从未提问。
+- id: P.product_reentry
+  mengli_n: >-
+    只有隐式一种：学到的全在一团参数里，一换族即被覆盖（分离实验、重学检验）。按地址付费回读的服务存在（a2_life.py:75-93），
+    但身体没有任何调用者（grep）；ways.recall 的结果只用来填做法参数（ways.py:389-393），从不进入 _learn；她说的话只听不学。
+- id: P.world_worked_derivations
+  mengli_n: >-
+    A2 无；G25 有开关 derivation_ratio / derivation_style（family_life.py:121-130，默认 0），未在梦漓-N 上开过。
+- id: P.shared_structure_recognized
+  lines: [L.cognition, L.autocatalysis]
+  mengli_n: >-
+    无读数：R.N02 的冻结 C_k 量具已淘汰（台账后续十一，3/3 截尾）；身体在族世界上限内一族也学不会。候选承担者：笔记跨族 merge、
+    做法 reopen 后的参数（form/reopen 只作用于 →X： 形状的示范，ways.py:46、328-379，不覆盖文本中的规律）。
+  note: >-
+    建议归入认识线：这是“抽象”在库里唯一的载体无关定义（按干预后果认定的共同结构），现无线认领。
+
+# ---------------------------------------------------------------------------------------------
+# 二、新性质（候选）
+# ---------------------------------------------------------------------------------------------
+new_properties:
+- id: P.unit_consequence_retention
+  kind: body
+  name: 单元的去留由后果决定
+  definition: >-
+    身体中任何可被单独读写的单元（分块边界、状态写入、笔记、做法、定义版本），其形成、保持、合并、拆分与释放，至少有一部分
+    由“切掉它以后后来的生成贵多少”的实测结清决定，而不只由局部预测损失、固定衰减或宿主常数决定；结清走同一个选择点和同一尺度。
+  test: >-
+    对每类单元登记一个切断算子；在生命中途分叉切断单元，测后续留出流 NLL 与学下一族的接触或字节；比较“按后果去留”与“按局部
+    损失 / 固定衰减去留”两臂的催化出度与最大 RAF 份额（#113 推论）。
+  lines: [L.cognition, L.metabolism, L.autocatalysis]
+  scale: S3
+  mengli_n: >-
+    部分：只有笔记按后果结清（body.py:349-383：遮掉、在场、同时替身三次前向）；H-Net 边界按损失与（缺失的）比率损失；GDN 写入按
+    学到的门 α、β；做法永不释放；参数增量按 Adam。结清结果只训练价值读出（body.py:544-550），不回到 note.hold / note.release 定义。
+  status: draft
+  sources: ['#113', '#115', '#116', ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md §22.19]
+
+# ---------------------------------------------------------------------------------------------
+# 三、新候选关系
+# ---------------------------------------------------------------------------------------------
+relations:
+- id: R.cognition.01
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.local_refutation_revision
+  status: candidate
+  witnesses: []
+  note: >-
+    拆分（split，#55）就是修订：只有在某个行动上后继分化的那一类被拆开，未分化的类读出不变，局部性按构造成立。有限对象上
+    “拆分不改变其余类的读出”可写成 Lean（复用 LifecoreLanguageUse.lean FutureRead.descends / share_iff）。身体侧检验：漂移开关
+    （R-cog-1）下，只开 split 的臂与无 split 臂比较被推翻部分的修订延迟与其余族探针变化。
+- id: R.cognition.02
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.competing_explanations
+  status: candidate
+  witnesses: []
+  note: >-
+    尚未被任何行动分开的一类经历，就是“多解释并存”：合并不早于证据，拆分不晚于证据。若成立，多解释并存不需单独机制（见消元建议）。
+    检验：B 世界 P06 类情境，商压缩身体是否保留两解释并在区分性输入出现时才拆分。
+- id: R.cognition.03
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.shared_structure_recognized
+  status: candidate
+  witnesses: []
+  note: >-
+    跨族合并在她行动下后果相同的经历，就是认出族间共同结构（抽象）。检验：两族共享子结构、第三族不共享（G23/G25-shared 的阴性
+    对照）；切断跨族合并产生的笔记，只有共享族成本回升。
+- id: R.cognition.04
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.representation_extension
+  status: candidate
+  witnesses: []
+  note: >-
+    同一表示在 a;q 上分裂即长出新坐标（#55）。只在拆分能产生新槽、且新槽能进入后续计算时成立；现在只有 reopen 的参数化（仍在
+    Lifecore 表达类内）。R.cognition.01–04 加上已有 R.c031，使商压缩成为认识线的候选共同生成元。
+- id: R.cognition.05
+  type: feedback
+  if: [P.active_information_seeking]
+  then: P.action_quotient_compression
+  status: candidate
+  witnesses: []
+  note: >-
+    只有她做出不同行动，后继分化才会出现，拆分才有证据；未拆分的类又让区分性接触有价值（与 R.c045 合成环）。这是主动交互进入认知
+    的入口（内核规格 §22.19），对象可以是人、书、工具或她自己的定义。检验：同前缀分叉，切断提问通道 vs 切断 split，联合切断
+    报交互量 I_AB。
+- id: R.cognition.06
+  type: not_implies
+  if: [P.relation_learning_and_use]
+  then: P.shared_structure_recognized
+  status: candidate
+  witnesses: []
+  note: >-
+    在一族里学会并用上关系，不等于认出族间共同结构：C_k 试探里族内是背条目（教材 nll 0.107，留出 2/8），下一族 10 拍覆盖
+    （台账后续十一，单种子）；与 R.N10（有回流不等于省）同族。说明库里 relation_learning_and_use 到自催化核心没有有向路径，
+    L3 到 L4 之间缺一环，这一环就是抽象。
+- id: R.cognition.07
+  type: implies
+  if: [P.local_refutation_revision]
+  then: P.unit_consequence_retention
+  status: candidate
+  witnesses: []
+  note: >-
+    要能只改被推翻的部分，被推翻的那部分必须是一个能单独切掉、单独结清的单元；全在一团参数里时局部修订没有对象（再学一族 10 拍
+    覆盖旧族）。弱形式，待用反例检验（共享参数里的局部修订是否可能，谱系 #42 下界）。
+- id: R.cognition.08
+  type: catalysis
+  if: [P.online_prediction_adaptation]
+  then: P.relation_learning_and_use
+  status: candidate
+  witnesses: []
+  world: [P.world_cross_family_shared_structure]
+  note: >-
+    语言簇 → 认识：读到的叙述（同一规律生成的文本）降低学人物规则所需的接触。只在世界文本与人物规则出自同一规律时成立（A2 §3.3
+    的背景书与世界无关，现不满足；世界线的组合生成器提案满足）。检验：同前缀分叉，读同规律叙述 vs 读无关书，比较学会未教人物的接触。
+    这是门 1 催化图“文本 → 学人物的成本”一行的性质化。
+- id: R.cognition.09
+  type: catalysis
+  if: [P.internal_speech_internalization]
+  then: P.correct_on_unseen_compositions
+  status: candidate
+  witnesses: []
+  world: [P.world_worked_derivations]
+  note: >-
+    身体侧要补的唯一一条通道：从自己经过检验的输出里学（自听）。pythia-160m 诊断：推导链题面使留出题 0/7→6/7（单种子，台账后续
+    十一）；梦漓-N 她的字节只听不学（body.py:5、432-437）。只学经过结清的字节，防止自我强化噪声（R.c076 同理）。
+- id: R.cognition.10
+  type: implies
+  if: [P.unit_consequence_retention]
+  then: P.dependency_propagation
+  status: candidate
+  witnesses: []
+  note: >-
+    只对显式单元成立：单元按（地址, 版本, 父项）登记（R-cog-3）时，父项撤销即可枚举子项闭包（#97 按身份寻址并核对版本），按构造成立；
+    对参数里的隐式认识，依赖关系读不出，本条不覆盖（见拆分建议）。
+
+# ---------------------------------------------------------------------------------------------
+# 四、划分修订建议
+# ---------------------------------------------------------------------------------------------
+merge_suggestions:
+- kind: relabel
+  ids: [P.shared_structure_recognized, P.reuse_generative_transfer]
+  why: 抽象与生成能力迁移现无线认领（lines 为空）；归认识线（兼自催化），否则 L3→L4 之间无人负责。
+- kind: eliminate_candidate
+  ids: [P.competing_explanations]
+  why: 若 R.cognition.02 成立，它是商压缩中“尚未拆分的类”加上同一价值尺度下的付费区分（R.c045），不需单独机制；保留为读数。
+- kind: split
+  ids: [P.dependency_propagation]
+  into:
+  - 显式单元的依赖传播：单元按（地址, 版本, 父项）登记后按构造成立，移入平台合同（R-cog-3）
+  - 隐式承担者（共享参数）中的依赖：现无定义，交核心组（与 #42 抗擦除与局部修订的下界同题）
+- kind: redefine
+  ids: [P.counterfactual_rollout]
+  why: >-
+    区分“听完自己的话之后的状态价值”（现有，零步）与“预测世界回应再评”（一步以上）；前者是 F3 价值读出的一种机制，后者才是本性质。
+- kind: to_floor_readout
+  ids: [P.obs_fit, P.online_prediction_adaptation, P.do_fit]
+  why: L0 地板与守卫读数（含通用书留出 NLL 守卫，门 1 第 2 节），不作施工目标；do_fit 保留为“行动后回应的预测误差”读数。
+- kind: line_dissolve_candidate
+  ids: [L.cognition]
+  why: >-
+    作为施工单位不该独立：认识线的生成部分（形成、合并、拆分、释放单元）与代谢线的保持释放、自催化线的凝结是同一动力学
+    （#115），应交核心组的“单元”课题；认识线保留为读数（L3 关系与反证、L4 迁移、K2），在同一条生命上报。

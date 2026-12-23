@@ -1,0 +1,305 @@
+# 自我线（L.self）蜂群第 3 波 S1–S3 建议改动（staging，不并入主库；合并由 Claude 审后做）。
+# 子代理，12-23（系统日期）。报告：C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/dept/self.md
+# 只读来源：梦漓-N E:/mengli-runs/mengli_n（HEAD 0591e4a，行号均指此提交）{body,ways,notes,a2_life}.py；
+# P5 运行 runs/p5/final_ways.json；Lifecore 主仓 scripts/ib_local/lifecore_language_runtime.py、lifecore_change.py；
+# 一代 src_c6acc16b；二代 4f61d54；内核规格 §22.12、§22.14（权限表）；路线 §10.9–10.10；谱系 #86 #99 #100 #104。
+# CPU 小检查（2 次）：Ways() 内求值 (head "form") 抛 LanguageError；(stage (define ...)) 正常返回 EditSpec。
+# 新关系一律 status: candidate。
+
+# ---------------------------------------------------------------------------------------------
+# 一、已有性质：补 / 改 mengli_n 字段
+# ---------------------------------------------------------------------------------------------
+property_updates:
+- id: P.versioned_self_definitions
+  mengli_n: >-
+    部分。权限表（0591e4a）：可换版定义 6 个（form、reopen、note.hold/merge/release/settle，ways.py:155-156、
+    notes.py:75-78），作者全是工程师；她能出版本的通路不存在：ways.define 只在构造、_form（每次示范宿主触发，
+    ways.py:294-295、379）与 execute_reopen（ways.py:574）里被调用，revoke 只有测试调用。宿主写死、未进定义也未声明为守卫的决定
+    约 34 项，例：body.py k=1、temperature、window=80 与 20×window 释放（:653）、来源级平局抽签（:594）、探索按来源均匀（:604）、
+    价值读出线性加 SGD 0.05（:194、:230）、义务 ±1 汇率（:512）、无费用项；ways.py DEMO 正则（:46）、window_ticks=3、fillers=3、
+    max_candidates=6、max_ways=4、max_reopen=2（:130-131）、need 冷却 50 拍（:514，门 1 漏列）、两处按拍号轮转（:410、:521）；
+    notes.py 分段即主干 chunk、按惊讶排序（:105）、余弦相似（:148）、max_merge_offers=1（:66）。选择规则本身（body.py:561-620）
+    是 Python，不是带版本定义，违反 F3 C3。
+- id: P.code_as_data
+  mengli_n: >-
+    部分（已证实，CPU 检查）：定义是 Lifecore 源文本，宿主 Python 能读、能求值、能换版；但从定义内部读不到自己的定义：
+    ways 的定义存在 Python 字典 ways.defs，求值用的语言会话是空的内存库（ways.py:204-210 “definitions not used here”），
+    所以 (head "form") 抛 LanguageError，且异常不被捕获、会直接中断生命。语言本身已有 head/read/origin/stage/define/replace/
+    replace-node（lifecore_language_runtime.py:191-233），(stage (define ...)) 可正常构造编辑。两套定义仓是纯工程分裂。
+- id: P.self_proposed_edit
+  mengli_n: >-
+    无（已证实）：没有任何选择点候选能产生定义新版本；最接近的是她在选择点上选了重开后形成子做法（新名字，不是新版本）：
+    P5 300 拍中 1 次（way.2，第 276 拍，runs/p5/final_ways.json），其判定规则 reopen v1 是工程师的。形成的做法与子做法
+    origin 里都没有 author 字段（ways.py:362-368、562-567），只有种子标了 engineer。
+- id: P.method_revised_by_evidence
+  mengli_n: >-
+    无：6 个方法定义各只有工程师第 1 版；结清从不到达任何定义版本（只到选择拍的价值读出，body.py:505-551；
+    participants 列出 issue/chain/recall/reopen 拍，不列 form 版本，ways.py:577-606），所以没有证据能落到方法上。
+- id: P.learning_method_revision
+  mengli_n: >-
+    无，同上。历史：Lifecore 元学习器把 reversal_threshold 3→2（4f61d54 tests/test_lifecore_s02_change_synthesis.py:326-395）
+    是工程师固定规则改旋钮，按路线 10.9 第 5 条不计；GOB 4 条负例（R.H12、R.H13）。
+- id: P.external_unmodifiable_standard
+  mengli_n: >-
+    部分：界膜与考卷在身体外；义务结清读世界事实。缺口（已证实）：note.settle（notes.py:60）同时定了“何时测、测多少字节”
+    （测量）和“汇率”（估值）；她将来出新版本就能挑选对自己有利的测量时刻与探针长度，越过谱系 104 地板第 2 条。
+    建议把测量部分划为地板，定义里只留汇率，汇率版本由地板测量按决策后悔裁决（接口请求 R-S4）。
+- id: P.version_isolation
+  mengli_n: >-
+    有（按构造）：做法记录形成所用 form 版本（ways.py:363），换 form 不改旧做法；revoke 只停新调用、已签发的照常接完、
+    未签发的暂停（ways.py:189-196）。Lifecore 语言的 _publish 另有陈旧版本拒绝（lifecore_language_runtime.py:235-255），
+    梦漓-N 未用。
+- id: P.dependency_propagation
+  mengli_n: >-
+    部分：revoke 只暂停同一做法的续用（ways.py:194-196）；子做法（parent_way）与由被撤 form 版本形成的做法都不被标记。
+    与 P.version_isolation 的张力见 R.self.12。
+- id: P.addressable_parts
+  mengli_n: >-
+    部分：定义按 (name, version)、笔记按 id、界膜按 (tick, offset, length, part) 可寻址；主干权重中的认识不可寻址；
+    从定义内部不可寻址其他定义（见 P.code_as_data）。
+- id: P.self_record_addressable
+  mengli_n: >-
+    部分：内部作用写入界膜（a2_life.py:198），read 服务按 (tick, part) 读回（a2_life.py:75-93）；“→我：”整句在提交前换成空串
+    （a2_life.py:201-203），字节只在 internal 记录里；她自己的字节不作预测目标（body.py:4-5）；价值读出不读她自己的记录。
+- id: P.unified_action_space
+  mengli_n: >-
+    （补接触线 staging）没有“改写自身定义”的候选：同一选择点上有续写、沉默、做法、重开/需求、笔记 hold/merge，
+    但 define/replace/revoke 都不是候选（ways.py、notes.py 无此通路）。
+- id: P.demonstration_to_procedure
+  mengli_n: >-
+    有：form v1 形成、propose 重绑（ways.py:328-379、396-465）。形成由宿主在每次示范时触发（ways.py:294-295），
+    “什么算示范”是宿主正则 DEMO（ways.py:46）；形成的做法不记作者。
+
+# 旧标签迁移：下列 12 个由 Lean 挖出的性质用旧标签 self_edit（或 reuse+self_edit），不在 L.self 中，建议加上 L.self。
+line_retag:
+- ids: [P.typed_addressable_self_edit, P.edit_effect_propagates_exactly, P.self_edit_outcome_readable,
+        P.fold_respects_self_edit, P.self_revision_fixed_point, P.grounded_evidence_gain,
+        P.semantic_change_exists, P.computable_change, P.dependency_sets_certified, P.change_source_known,
+        P.certified_footprint, P.local_patch_exact]
+  add_line: L.self
+  why: >-
+    它们是自身修改的数学条件（V9 结构编辑、自我修订不动点、精确增量），有 8 条已验证 Lean 边（R.L12、L16、L17、L20、L64、
+    L65、L66、R.B04）。不加标签时，自我线 27 个性质只连到候选边，看不到它唯一的已验证地基。
+
+# ---------------------------------------------------------------------------------------------
+# 二、新性质（候选）
+# ---------------------------------------------------------------------------------------------
+new_properties:
+- id: P.definition_rewrite_as_act
+  kind: body
+  name: 改写自身定义是选择点上的付费作用
+  definition: >-
+    对她任一可寻址定义（做法、形成法、求证法、记住法、结清汇率、选择规则）的改写（复制旧版，在指定位置替换，
+    替换材料取自已执行过的定义或她自己的生成），以候选形式出现在同一选择点上，带申报费用，由同一规则在同一尺度上选；
+    选中即发布新版本（陈旧版本拒绝），旧版本保留可重放；改写的对象不同，通路不分支。
+  test: >-
+    静态审计：解释器与宿主中按被改对象分支的代码行数为 0；运行审计：同一通路先后产生做法重开、form 新版本、
+    note.hold 新版本；每次改写在界膜里有事实记录（作者、目标@源版本、新源文本）。
+  lines: [L.self]
+  scale: S4
+  status: draft
+  mengli_n: >-
+    部分：只有一个特例存在：reopen 把做法的一个固定部分开为参数（复制再改写，ways.py:528-575），且由她在选择点上选；
+    对方法定义没有改写候选。语言已有 stage/replace/replace-node。
+  sources: [ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md §22.14 权限表后的 K4 补充, '#99', '#104', ROUTE_SEED §10.9]
+- id: P.identity_continuation
+  kind: joint
+  name: 结构改变后她仍是她
+  definition: >-
+    经过一次结构改变（她自己改写定义、研发者迁移或换载体）之后：事实流哈希链连续；每个在途责任仍恰好存在一次、
+    按签发时的版本结清；改变之前在联合生命验收中通过的能力读数仍在声明容差内通过。身份不由任何一份定义、权重或
+    表示决定。
+  test: >-
+    对每次结构改变（含 K4 计入的她的改写）做前后对照：链头连续、在途责任清单逐条一致、已通过能力的重测；
+    16351 延续候选按内核规格 §22.12 三条身份边界检验“作用跨结构延续”Effect_B1(r1,h) ≈ Effect_B0(r0,h)。
+  lines: [L.self, L.membrane]
+  scale: S5
+  status: draft
+  mengli_n: >-
+    部分：存档恢复与分叉逐位一致（state_digest，body.py:740 起）；做法 revoke 不丢已签发作用（ways.py:189-196）；
+    梦漓-N 各条生命按新身份出生（台账 12-25），16351 延续候选尚未证明延续；联合生命验收尚无。
+  sources: [CLAUDE.md 第五节守护条款, ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md §22.12, ROUTE_SEED §10.10]
+
+# ---------------------------------------------------------------------------------------------
+# 三、新候选关系
+# ---------------------------------------------------------------------------------------------
+relations:
+- id: R.self.01
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.method_revised_by_evidence
+  status: candidate
+  witnesses: []
+  note: 改写的对象是形成法、求证法、记住法。检验：同一通路、不加分支，在一次分叉里产生 form 或 note.hold 的新版本并改变后续形成。
+- id: R.self.02
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.local_refutation_revision
+  status: candidate
+  witnesses: []
+  note: 改写的对象是被反证的做法或关系，替换的位置由反证给出；其余定义不动（版本隔离）。检验：L3 漂移配对。
+- id: R.self.03
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.bounded_exploration_reopening
+  status: candidate
+  witnesses: []
+  note: 现有 reopen 就是它作用在做法上的特例（ways.py:528-575）；构造见证可由 0591e4a 登记。
+- id: R.self.04
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.self_proposed_edit
+  status: candidate
+  witnesses: []
+  note: 作者为她、并经后用结清为正时即是 K4 见证；作者判据见接口请求 R-S5。
+- id: R.self.05
+  type: implies
+  if: [P.definition_rewrite_as_act]
+  then: P.code_as_data
+  status: candidate
+  witnesses: []
+  note: 复制旧版需要从语言内部读到旧版源文本；梦漓-N 现在做不到（(head "form") 抛错，CPU 检查）。
+- id: R.self.06
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.competence_self_estimate
+  status: candidate
+  witnesses: []
+  note: >-
+    自我模型四项（能力、学习速度、置信校准、行为模式）是同一价值读出以她自己的签发与结清记录为输入时的读出，不是四个估计器。
+    反例方向：一代 G14 11 处平行不确定性估计器、body_mirror 外置自我模型。检验：价值读出能否付费读入自己过去同类签发的结清，
+    两支分叉比较“作答 / 提问”的校准与理性。
+- id: R.self.07
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.learning_rate_self_estimate
+  status: candidate
+  witnesses: []
+  note: 同 R.self.06；读入的是她同类练习的前后结清差。
+- id: R.self.08
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.calibrated_uncertainty
+  status: candidate
+  witnesses: []
+  note: 同 R.self.06；要求读出保留分布（谱系 78），否则校准不成立。
+- id: R.self.09
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.self_behavior_modeling
+  status: candidate
+  witnesses: []
+  note: 同 R.self.06；“主语是她自己”的判据由来源给出：输入是她的签发记录（F1 作者标签），不需要表示上的区分。
+- id: R.self.10
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.grounded_evidence_gain
+  status: candidate
+  witnesses: []
+  note: >-
+    “通过结清”的修改，其裁决必须含来自外界实际证据的非零增益；否则由已验证的 R.L65（零增益时任何预测都是自我修订不动点）
+    与 R.L63（多次自评一致不推出真），自我裁决不提供信息。这是 P.external_unmodifiable_standard 的形式理由。
+- id: R.self.11
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.later_use_settlement
+  status: candidate
+  witnesses: []
+  note: 定义版本的好坏按独立后用结清（R.c009 对学会如何学习已有同向边）。梦漓-N 结清不到达定义版本（接口请求 R-S3）。
+- id: R.self.12
+  type: tension
+  if: [P.version_isolation, P.dependency_propagation]
+  status: candidate
+  witnesses: []
+  note: >-
+    旧实现造成、可调和：换版本不得静默改旧产物，而撤销父项必须让子项下次使用前重开。调和办法是把编辑分成两类：
+    取代（supersede，旧产物保留来源不动）与撤回（retract，依赖闭包按生成记录标为待重开，显式而非静默）。
+- id: R.self.13
+  type: implies
+  if: [P.identity_continuation]
+  then: P.commitment_persistence
+  status: candidate
+  witnesses: []
+  note: 定义性。
+- id: R.self.14
+  type: preserves
+  if: [P.self_proposed_edit]
+  then: P.identity_continuation
+  status: candidate
+  witnesses: []
+  note: 她的改写之后身份仍延续；只能用 version_isolation（在途作用按旧版接完）加联合生命验收检验，不能由她自评。
+- id: R.self.15
+  type: not_implies
+  if: [P.versioned_self_definitions]
+  then: P.self_proposed_edit
+  status: candidate
+  witnesses: []
+  note: >-
+    梦漓-N 0591e4a：6 个可换版定义、她作者的版本 0，因为没有改写候选（见 P.versioned_self_definitions 的 mengli_n）。
+    可登记为 construction 型反例见证后升为 verified。“开放旋钮”不等于“她能改”。
+# R.self.16 的前提 P.world_action_forms_demonstrated 只在接触线 staging（contact.yaml）里，合并时须先并入那条性质。
+- id: R.self.16
+  type: catalysis
+  if: [P.world_action_forms_demonstrated]
+  then: P.definition_rewrite_as_act
+  status: candidate
+  witnesses: []
+  world: []
+  note: >-
+    谱系 #100：内部语言也要有人教。改写的形式（“→我：改 …”）只有在流里出现过、并在她的尝试上被回应，才可能由她自己写出
+    （与接触线 P.act_bootstrap 同一闭锁：主干连 “→名字：” 都写不出）。前提是把世界性质的定义扩到内部作用形式（见划分建议）。
+
+# 对现有候选边的修订建议
+edge_revisions:
+- id: R.c011
+  suggest: delete_or_retype
+  why: >-
+    VSD→学会如何学习 记作 catalysis（“非必要但降本”），但 R.c008+R.c002 已把 VSD 记为学会如何学习的必要条件，两者矛盾。
+    混合图里的“自我修改 3 元环”（SPE、LMR、VSD）只靠这条边成环，是把必要与促进混算的假象（README 禁止混图）；
+    去掉后环消失（复算见报告 S1）。
+- id: R.c049
+  suggest: retype_to_not_implies_candidate
+  why: >-
+    边的注释本身给出反例方向：谱系 60 在记忆锚点零空间写参数（AZ^T=0）不需显式地址也得局部性。若改为 not_implies，
+    混图 7 元环缩为 6 元（修改局部退出），与 R.c048 的 catalysis 不再矛盾。
+- id: R.c010
+  suggest: keep_candidate_flag
+  why: >-
+    自我线进入自催化 9 元核心的唯一入口，是这条候选 feedback；历史 0 正 4 负（R.H12、R.H13）。核心的“9 元”里含它，
+    报告核心大小时应注明。
+
+# ---------------------------------------------------------------------------------------------
+# 四、划分修订建议
+# ---------------------------------------------------------------------------------------------
+merge_suggestions:
+- kind: line_dissolve_candidate
+  ids: [L.self]
+  why: >-
+    自我线 27 个性质按生成关系分成四组，没有一组需要一条独立的“自我”研究线：
+    (A) 改写通道与权限（versioned_self_definitions、code_as_data、addressable_parts、version_isolation、self_proposed_edit、
+    method_revised_by_evidence、learning_method_revision、external_unmodifiable_standard、same_space_edit_language、
+    representation_extension、dependency_propagation、local_refutation_revision、update_locality、critical_inertia）→
+    平台合同条款（R-S1–R-S7）加 K4 读数，同一空间与“单元”问题交核心组；
+    (B) 自我模型（calibrated_uncertainty、competence_self_estimate、learning_rate_self_estimate、open_class_prior、
+    self_behavior_modeling、self_record_addressable、addressable_recall、causal_efficacy_of_knowledge）→ 认知线，对象是她自己的记录；
+    (C) unified_action_space、demonstration_to_procedure → 选择与作用线；chain_attribution → 信用线；
+    (D) product_reentry → 核心组；internal_speech_internalization → 社会线。
+- kind: move_to_contract
+  ids: [P.version_isolation]
+  why: 定义仓是只追加编辑事实的折叠、每个产物记下所用版本时按构造成立（R-S1）；与 P.dispatch_binding 同理。
+- kind: move_to_contract
+  ids: [P.external_unmodifiable_standard]
+  why: 落为 F2 地板条款（R-S4）：测量属地板，她只能改估值；性质保留为权限审计读数。
+- kind: redefine
+  ids: [P.world_action_forms_demonstrated]
+  why: >-
+    从“世界判分接受的作用形式”扩到“她可用的一切作用形式，含内部作用 →我：记住 / 合并 / 回看 / 改”。否则改写通道与笔记
+    都只能由宿主提出候选，她自己写不出（R.self.16）。
+- kind: redefine
+  ids: [P.same_space_edit_language]
+  why: >-
+    改成可判定：相邻两环之间存在“翻译层”，当且仅当一环的产物要经宿主写的转换才能成为另一环的输入。0591e4a 审计出两层：
+    主干权重 ↔ 定义（只在选择点按字节和 score() 相遇，交核心组）；定义 ↔ 语言会话（两套仓，纯工程，可删，R-S7）。
+- kind: merge
+  ids: [P.competence_self_estimate, P.learning_rate_self_estimate, P.calibrated_uncertainty, P.self_behavior_modeling]
+  why: 不合并定义，但登记为同一生成（R.self.06–09）的四个读出；施工时不得各造一个估计器。

@@ -1,0 +1,269 @@
+# 代谢线（L.metabolism）S1–S3 调研的建议改动。2026-12-23（系统日期），部门子代理起草，只读调研，待 Claude 合并。
+# 不并入主库；格式照 properties.yaml / relations.yaml / witnesses.yaml。新关系一律 status: candidate。
+# 报告：C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/dept/metabolism.md
+# 中心建议：代谢不是一组器官，而是一条“按完整成本分档持有”的规律（同一价值尺度决定每份产物放在哪个承担者、
+# 放多久、何时降为只留再生条件），作用在笔记、签发状态、做法、回看材料、参数与世界上。笔记的持有/释放与
+# changes 的保留是这同一规律的两个读出，区别只在决定者（她 / 宿主）和地板（F1 C7 不得静默释放在途责任）。
+# 代码出处：梦漓-N 分支 r004-effective-digest-index 提交 0591e4a（E:/mengli-runs/mengli_n）。
+
+# ---------------------------------------------------------------------------------------------
+# 一、对现有性质的字段修订（只改所列字段）
+# ---------------------------------------------------------------------------------------------
+property_updates:
+- id: P.addressable_recall
+  mengli_n: >-
+    部分（改）：两条回看通路互不相通。① ways.recall 只搜身体内的世界行副本 ways.archive（先进先出 50000 行，
+    宿主上限，ways.py:140、227-243、288-293），取回的行只进 ways.recalled 供做法取参数（ways.py:534），不进 _learn；
+    ② 运行器 read 服务按（拍, 偏移, 长度, 部分）读界膜（a2_life.py:75），但身体代码从不调用它（body.py、ways.py、
+    notes.py 中无 env.read / read 调用，0591e4a grep 已证实）。所以“按地址付费回读”有服务、无候选。
+- id: P.reactivation_learning
+  lines: [L.metabolism]
+  note_add: >-
+    代谢线承接节律线的移交（rhythm.md S3-3）。建议的生成读法：重激活就是 R-015 的“读入”作用指向她自己的过去，
+    取回的字节进同一个 _learn，按之后新字节上的信息增益结清（R.met.g4）。不另造回放排程器；一代 2:1 海马回放
+    （alif_executive.py:347-380）是宿主排程，不移植。
+- id: P.selective_retention
+  mengli_n: >-
+    部分（改，原记“有”）：只有笔记槽经过她的选择（hold 经价值读出选中，release 由 note.release 定义）；梦漓-N 其余
+    11 处持有由宿主常数或从不释放（见报告 S2 持有表）。note.release v1 把未结清的笔记当净增益 0 参与淘汰
+    （notes.py:53-55 注释与 170 行 `gain or 0.0`），违反 F2 C3“未决不得当零进入淘汰”。退场笔记的 settle_at 被清空
+    （notes.py:184-189），其谱系里的选择从此不会得到结局，pending_ticks 也不再保留它们（notes.py:277-279）：在途的
+    结清被静默丢掉，价值读出只从活过 8 拍的笔记学（幸存者偏差）。
+- id: P.regeneration_priced_release
+  mengli_n: >-
+    无（改，原记“部分”）：释放后记录与界膜地址都在（notes.py:184-190），但没有任何候选会按地址重读成员字节、重建
+    锚点（身体不调用 read 服务，见 P.addressable_recall），所以再生路径不可执行；释放规则也不计再生费用与持有费用。
+- id: P.recipe_retention
+  mengli_n_add: >-
+    参数里有隐式的“路”：C_k 试探（世界种子 2，单种子，练习题）k6 在学 k1 十拍后回想归零，重读 k6 用 20 拍回到
+    16/24，首学约 120 拍（台账 CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md:546-550，relearn.json）。读法：被覆盖的主要
+    是读出，表本身大体还在参数里。只作读数，不作见证。
+- id: P.cheap_option_retention
+  mengli_n: >-
+    可能部分（改，原记“无”）：显式档位没有；参数里有一种未经设计的休眠（同上，重学快约 6 倍）。笔记退场后只留
+    记录与地址，但这一档不可再生（见 P.regeneration_priced_release）。档位与预算都不由价值尺度给出。
+- id: P.multi_timescale_plasticity
+  mengli_n_add: >-
+    补（读码已证实）：梯度不跨拍。_learn 在一拍内把状态连着链传过各块（body.py:401、_run 287-297），拍末
+    state.detach()（body.py:427）。所以 GDN 衰减门学“保留多久”只受 ≤1 拍（≤1600 B）的信号训练；状态从不重置
+    （连续），但有效记忆只有几十到几百字节（台账 :544）。一代 11-03 诊断：训练窗 32→512 时历史使用从约 128 B
+    扩到约 2 KB（CGB_CLAUDE_HANDOFF_20261103.md:22，与保持参数化同时改，未单独归因）。
+  note_add: >-
+    建议拆分（见 restructure）：多时间尺度的“承担者一半”可由承担者集合加迁移生成（状态 ~字节级、笔记 8–128 拍、
+    做法到撤销为止、参数到被覆盖为止），不必在优化器里另造；剩下的“地板一半”是优化器不失活（迟到写入位移非零、
+    锚点累计漂移有界，#63，AdamContinualPlasticity.lean），属 #104 地板，不属她可修订的定义。
+- id: P.knowledge_retention
+  implementations_add:
+  - >-
+    三代热槽 + 冷档：在途承诺不被被动读入挤出；只存约 4 KiB 边界特征锚而不存整层状态；淘汰前把最老的已结承诺
+    巩固进慢权重（3f072aa:scripts/ib_local/unified_membrane_archive.py:13-21、646、1463-1464）。“最老”由宿主选。
+  note_add: >-
+    代谢线读法：C_k 试探是核心环“复用 → 维养 → 保持 → 复用”（R.N07、R.N08、R.c064）的第一个身体读数，环断在保持。
+- id: P.issue_input_retention
+  lines: [L.membrane, L.credit, L.metabolism]
+  mengli_n_add: >-
+    体积实测（CPU 读 runs/r004/new_s7/parent/checkpoints/t150/body.pt.gz，小身体 10 层 d128）：未压缩 50.0 MB 中
+    changes 占 21.05 MB（84 条，每条约 250 KB：签发状态 223 KB、笔记工作集快照 35 KB），大于参数 9.5 MB，接近
+    Adam 19.1 MB。16351 尺寸（32 层、8 头、头维 32）每条签发状态下界约 1 MB，80 条约 80 MB，上限 1600 条约 1.6 GB
+    （估算）。链模式下超过 20×window 强制释放（body.py:653），与 F1 C7 冲突（门 1 已记）。
+- id: P.carrier_migration
+  note_add: >-
+    代谢线读法：释放是“迁移到只留再生条件的承担者”，卸载是迁移到世界，休眠是迁移到廉价档；三者是同一迁移规则的
+    读出（R.met.g1–g3）。前提是每个承担者都有计量的持有费与实测的再生费（R-met-1），否则迁移只能由宿主定。
+- id: P.information_as_value
+  note_add: >-
+    _settle_notes 的三路算子（在场 / 屏蔽 / 同时刻替身，body.py:349-383）是通用的“有它和没它”结清机制，可用于
+    读入一页书、回看、持有任一可屏蔽的产物。费用：每次结清 3 次前向 × probe 256 B（notes.py:60）。对可寻址承担者
+    （笔记槽、做法）屏蔽只是改一个有效位；对参数承担者，屏蔽需要分叉一份参数，贵两到三个数量级（R.met.c2）。
+- id: P.critical_inertia
+  note_add: >-
+    生成候选（R.met.g6）：常被后续形成调用的认识因每次调用而被重新训练（#95 维养），对孤立反证自然更稳；不另造
+    惯性机制。度量单位可取“独立实收次数 × 后用次数”。
+- id: P.self_sustaining_catalytic_set
+  lines: [L.autocatalysis]
+  note_add: >-
+    代谢线建议移出：它是 K4 结构读数，由自催化线测；代谢线只提供它的前提（维养与再形成，P.backward_catalysis）。
+- id: P.bounded_tick_cost
+  # 节律线 staging 新性质；代谢线建议补“常驻与存档”一半
+  lines: [L.rhythm, L.membrane, L.metabolism]
+  definition_add: >-
+    包括存档：save 体积、恢复耗时与 state_digest 的计算量，在扣除声明的外部承担者（界膜账本）之后，不随已活拍数增长。
+  mengli_n: >-
+    部分（0591e4a 后更新）：每拍计算已与生命长度无关（probes/r016_scaling.py，N=10^2..10^5 斜率 ≤0.1）。常驻与
+    存档仍随生命增长：chosen_from 每拍追加（body.py:619），body 从不读取；notes.history 每次变更与结清追加
+    （notes.py:175、239、246、290），从不读取；退场笔记记录不删（notes.py:184-189）；ways.uses、settled、estimated
+    只增不减（t150 时 estimated 183 条）。state_digest 用 _canon 遍历全部（body.py:728-743），所以每次摘要
+    O(生命长度)；R-002 若在每条签发记录里放全量摘要，每拍费用会重新随生命增长。
+
+# ---------------------------------------------------------------------------------------------
+# 二、结构建议（合并、拆分、改线）
+# ---------------------------------------------------------------------------------------------
+restructure:
+- kind: generator
+  claim: >-
+    “按完整成本分档持有”（不新增性质，由 P.carrier_migration + P.common_value_scale 承担）是代谢线的共同来源：
+    P.regeneration_priced_release、P.external_memory_offloading、P.cheap_option_retention 是它在“降为只留再生条件”
+    “交给世界”“廉价休眠”三种去向上的读数；P.selective_retention 在固定容量下由它加 Lean export_forced /
+    retention_needs_selectivity 推出。
+- kind: split
+  id: P.multi_timescale_plasticity
+  into:
+  - 地板一半：优化器不失活（#63，迟到写入位移非零、锚点累计漂移有界），保留原 id，rsi 改 floor，lines 加 L.credit。
+  - 承担者一半：不单列，由 R.met.g5 生成（承担者集合的自然时间尺度加迁移）。
+- kind: move
+  id: P.reactivation_learning
+  to: [L.metabolism]
+  why: 节律线门 1 解散，重激活是“读入指向自己的过去”，与摄入同一作用。
+- kind: move
+  id: P.self_sustaining_catalytic_set
+  to: [L.autocatalysis]
+- kind: link
+  ids: [P.regenerable, P.safe_to_forget, P.release_profitable, P.released_state_covers_regeneration,
+        P.indefinite_retention_under_turnover, P.state_selective_removal]
+  lines_add: [L.metabolism]
+  why: >-
+    这几个 Lean 记忆性质（R.L35–R.L37 已验证）就是代谢线的数学地板，目前不挂任何研究线，导致代谢线的已验证边为 0。
+- kind: take_half
+  id: P.no_starvation_queueing
+  why: >-
+    同意界膜线的拆分：投递侧归 F1；保留侧（签发记录在结清前不被容量挤掉）是代谢规律在地板约束下的读数，
+    由 R.met.n1 连到 P.regenerable。
+
+# ---------------------------------------------------------------------------------------------
+# 三、新候选关系（全部 status: candidate，不参与闭包）
+# ---------------------------------------------------------------------------------------------
+new_relations:
+# ---- 共同生成：一条分档持有规律 ----
+- id: R.met.g1
+  type: generates
+  if: [P.carrier_migration, P.common_value_scale]
+  then: P.regeneration_priced_release
+  status: candidate
+  note: >-
+    释放 = 迁移到只留再生条件（地址 + 配方）的承担者。依据：#9；R.L35（能再生不等于该释放）、R.L36（遗忘安全可在
+    释放前判定）。检验：同一规则作用于笔记与签发状态两类持有，记录每次降档时估计的再生费与持有费，事后再需时实测
+    再生费；对照“按最低增益释放”（v1）与“按窗口释放”（changes），比完整成本与估计偏差。
+- id: R.met.g2
+  type: generates
+  if: [P.carrier_migration, P.common_value_scale]
+  then: P.external_memory_offloading
+  status: candidate
+  note: >-
+    卸载 = 迁移到世界承担者（界膜账本、他人、约定）。与 R.N17（产物回流生成卸载）并列：回流给“能取回”，迁移规律
+    给“何时值得放到外面”。条件：账本存储若不计价，卸载永远显得免费（#64 双向可回传时最优内留存为 0），须由
+    R-met-1 报告 C_环境 一列。
+- id: R.met.g3
+  type: generates
+  if: [P.carrier_migration, P.common_value_scale]
+  then: P.cheap_option_retention
+  status: candidate
+  note: >-
+    休眠 = 迁移到廉价档（只留锚点或只留地址）而不删。检验：休眠档后来被激活的比例与节省，对照“负净值即删”；
+    档位与预算须由同一价值尺度给出（原 note 已指出）。
+# ---- 摄入 = 重激活：同一读入作用，地址不同 ----
+- id: R.met.g4
+  type: generates
+  if: [P.unified_action_space, P.information_as_value, P.addressable_recall]
+  then: P.reactivation_learning
+  status: candidate
+  note: >-
+    重激活就是把“读入”候选的地址指向她自己的过去，取回字节进同一个 _learn，按之后新字节上的信息增益结清；与
+    R.rhythm.g5 同一主张，这里把它和摄入合一。依据：一代 revisit_event_ids 字段从未被策略填写，回看只靠宿主 2:1
+    排程（读入调研 §1）；K4 回放被行动频率挤占损害保持（W.hist.k4_replay_dilution）。检验：同源三分叉（回看进
+    _learn / 回看只作检索 / 不回看），在 C_k 族序列上测旧族回想与重学成本；记回看被她选中的比例。
+- id: R.met.g4b
+  type: generates
+  if: [P.unified_action_space, P.information_as_value]
+  then: P.active_information_seeking
+  status: candidate
+  note: >-
+    摄入一侧：书页、人、工具、过去的自己都是“哪段字节进入我的学习”的候选，同一信息增益尺度。读入调研：价值读出
+    只从义务 ±1 与笔记增益学，读入候选价值近零，她会永远不读。检验：R-015 开关打开后，价值收进与不收进读入的
+    信息增益两臂，比较读入选择率与之后留出 NLL、学下一族的成本。
+# ---- 结清视界生成保持视界 ----
+- id: R.met.c1
+  type: catalysis
+  if: [P.delayed_credit]
+  then: P.knowledge_retention
+  status: candidate
+  note: >-
+    一个承担者只能学会保留到它的训练信号所能到达的视界。GDN 门只受一拍内梯度训练（body.py:427 detach），有效记忆
+    几十到几百字节；笔记按 8/32/128 拍结清；changes 恰好保留到结清可能到来为止。依据：一代 11-03 训练窗加长、
+    历史使用变长（W.met.window_horizon，混杂）。检验：同源分叉加一条跨拍结清（例如笔记锚点的状态部分在 32 拍后按
+    增益受信），测换新生状态后读数是否开始变化（台账 :544 的分离实验反过来做）。
+# ---- 可寻址承担者降低结清费用 ----
+- id: R.met.c2
+  type: catalysis
+  if: [P.addressable_parts]
+  then: P.information_as_value
+  status: candidate
+  note: >-
+    “有它和没它”的反事实，对可寻址承担者只是改有效位（body.py:339），对参数承担者要分叉整份参数（小身体 9.5 MB，
+    16351 数百 MB）。所以承担者的选择决定了结清它的费用，迁移规律应把结清费计入持有费。检验：同一认识分别由
+    笔记与参数承担，测每次结清的 GPU 秒与读写字节。
+# ---- 惯性由维养生成 ----
+- id: R.met.g6
+  type: generates
+  if: [P.mutual_maintenance, P.selective_retention]
+  then: P.critical_inertia
+  status: candidate
+  note: >-
+    常用认识在每次被后续形成调用时被重新训练，孤立反证改不动它；足够的反证仍会改写。#87“多用者稳、新生者自由”。
+    检验：A2/G21 注入不同强度反证，测改写阈值与“独立实收次数 × 后用次数”的秩相关，对照同等次数的直接复习。
+# ---- 承担者集合生成多时间尺度 ----
+- id: R.met.g5
+  type: generates
+  if: [P.carrier_migration, P.addressable_parts]
+  then: P.multi_timescale_plasticity
+  status: candidate
+  note: >-
+    只覆盖拆分后的“承担者一半”：快写入落在状态、笔记、做法，慢结构在参数；不需要在优化器里造快慢两套。检验：
+    冻结参数学习率不变，只开放笔记/做法，测迟到回信写入位移与功能锚点漂移是否同时达标。
+# ---- 推出：在途保留 + 有界存储 ⇒ 签发状态可再生 ----
+- id: R.met.n1
+  type: implies
+  if: [P.issue_input_retention, P.bounded_tick_cost]
+  then: P.regenerable
+  world: [P.world_delayed_interleaved_receipts]
+  status: candidate
+  note: >-
+    回执延迟无上界、每条签发状态体积为正时，热保留全部在途签发状态与常驻有界矛盾；所以至少一部分签发状态必须能
+    由有界数据加外部账本重建（检查点 + 界膜回放，即 F1 机制“存种子加回放”）。可写成 Lean（规则 9，有限计数论证），
+    不必跑。三代热槽/冷档是一个实现先例。
+# ---- 反例边：迁移不保证保持 ----
+- id: R.met.x1
+  type: not_implies
+  if: [P.carrier_migration]
+  then: P.knowledge_retention
+  status: candidate
+  note: >-
+    二代 Iter 7：读到的 >99% 内化进主干（g_read −0.0056），但 C_k 试探显示内化进参数的认识 10 拍即被覆盖。迁移到
+    便宜的承担者若那里会被覆盖，保持并不随之成立；迁移决策须计入目标承担者的覆盖风险。
+
+# ---------------------------------------------------------------------------------------------
+# 四、候选见证
+# ---------------------------------------------------------------------------------------------
+candidate_witnesses:
+- id: W.met.changes_share_t150
+  kind: experiment
+  ref: E:/mengli-runs/mengli_n/runs/r004/new_s7/parent/checkpoints/t150/body.pt.gz
+  claim: >-
+    小身体 A2 第 150 拍存档未压缩 50.02 MB：changes 21.05 MB（84 条，签发状态每条 223 KB、笔记快照 35 KB），
+    Adam 19.10 MB，参数 9.54 MB，其余 <0.1 MB。
+  scope: 单个存档，种子 7，CPU 读取（scratchpad/dept/met_ckpt.py）。
+  grade: measurement
+  seeds: 1
+- id: W.met.relearn_6x
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md#L546-L550
+  claim: k6 学 k1 十拍后回想 0/24；回头重读 k6 20 拍回到 16/24，首学约 120 拍。
+  scope: 世界种子 2，单种子，练习题（非留出）。
+  grade: pilot
+  seeds: 1
+- id: W.met.window_horizon
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_CLAUDE_HANDOFF_20261103.md#L22
+  claim: 训练窗 32→512 与保持参数化同时改动后，GDN 历史使用从约 128 字节扩大到约 2 KB，最终 NLL 未改善。
+  scope: 一代 11-03 诊断；两项改动混杂，不单独归因。
+  grade: confounded
+  seeds: 1

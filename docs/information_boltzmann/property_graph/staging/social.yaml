@@ -1,0 +1,248 @@
+# 社会线（L.social）蜂群第 3 波 S1–S3 建议改动（staging，不并入主库；合并由 Claude 审后做）。
+# 子代理，12-23（系统日期）。报告：C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/dept/social.md
+# 只读来源：梦漓-N E:/mengli-runs/mengli_n/mengli_n/{body,ways,a2_life,family_life}.py（HEAD 0591e4a）；
+# P5 运行 E:/mengli-runs/mengli_n/runs/p5（账本与 final_ways.json，CPU 复算脚本 scratchpad/dept/soc_p5.py）；
+# 族世界试跑 runs/ck_pilot/pilot_s2/life.json、runs/ck_smoke/smoke_w1/life.json；
+# A2 钉住版本 E:/mengli-runs/a2_world_pins/94c48ef（caregiver.py）；一代 src_c6acc16b（body_mirror.py、mother_agent_tools.py、
+# shared_contact.py、event_world_ledger.py）；二代 4f61d54（unified_causal_body.py、unified_membrane_archive.py、
+# run_unified_dsh_live_slice.py）；三代 3f072aa。新关系一律 status: candidate。
+
+# ---------------------------------------------------------------------------------------------
+# 一、已有性质：补 / 改 mengli_n 字段与测试（只列需要改的）
+# ---------------------------------------------------------------------------------------------
+property_updates:
+- id: P.authorship_labeling
+  mengli_n: >-
+    部分（已证实）。她读到的字节带来源头【mother】【bystander】【world】（P5 账本 blob，如第 114 拍
+    “【mother】You can say: →Dana：bring jar”），作者对她可见；账本 obs 记录的 event_meta.source_kind 属考官侧，身体不得读（R-003）。
+    缺：照护者经她的通道（她的回合位置）代做一步的作者值不存在；“→我：”整句被置空、不进账本（a2_life.py:201-203），
+    她自己的内部话无作者记录（R-002 补）。
+- id: P.help_seeking
+  mengli_n: >-
+    无行为（已证实）。A2 P5 300 拍里她对照顾者说话 0 次，照顾者 25 条消息全部 requested=False（联合注意 20、定时教学示范 3、
+    带她回顾 1、空闲开口 1）；族世界试跑 600 拍（ck_pilot/pilot_s2）与 50 拍（ck_smoke）向“世界”提问 0 次。
+    帮助是可得的：照顾者帮助级别从“给答案”起步（caregiver.py:235-238），整个 P5 未变。缺的是她自己发起作用的通路
+    （P.act_bootstrap）与把提问的信息收益算进价值（价值读出只从义务 ±1 与笔记增益学）。
+- id: P.observational_learning
+  definition: >-
+    身体从他者之间的交往（他者的行动加其后果）学到能在自己行动中使用的认识：既把他者的作用改写成自己可发的作用（换成
+    自己为发起者），也把他者作用的后果作为该作用生成条件的旁观证据（结清级别为“估计”，不计入她的签发信用）。
+  test: >-
+    A2 旁观流：同前缀分叉切断旁观事件（开关），比较她后来对同一人物的作用成功率与学会该人物的接触数；另分叉只保留旁观的
+    作用、抹去后果句，区分“学会说法”与“学会后果”。
+  mengli_n: >-
+    部分（已证实）。主干对全部字节做交叉熵，旁观字节也在内。做法形成只认第二人称示范：DEMO 正则要求“→”前是行首、空白或
+    冒号（ways.py:47），所以“【bystander】Gus→Finn：lend box. Finn turned Gus away.”这类第三人称交往从不形成做法
+    （P5 有 8 条旁观事件，形成的 2 个做法都出自照顾者 “You can say: →…”，final_ways.json way.0 origin.demo.source=mother）。
+    旁观到的后果句不进入任何结清。什么算示范是宿主写死的正则，不是她可修订的定义。
+- id: P.demonstration_to_procedure
+  mengli_n: >-
+    有（已证实，见主库）。补：P5 中她全部 2 次合法外部签发都来自照顾者示范形成的做法（目标都是 Mira），主干续写 0 次；
+    即在梦漓-N 现状下，社会示范是她发出合法作用的唯一实际来源。形成的触发与“什么算示范”都是宿主的（ways.py:17-18、47）。
+- id: P.niche_construction
+  mengli_n: >-
+    部分（已证实，世界侧）。她的公开行为会写进照顾者状态：每个“操作×人物”的成败序列与帮助级别、最近指向与失败实体、
+    回执历史（caregiver.py:201-225、240-272、619-651），以后改变照顾者的回应；物品易手等世界状态也持续存在。
+    但 mentioned_entities（规格 A2 §2.1“照顾者对她的认识”的一半）只写不读（caregiver.py:279-280 写，无任何读取），
+    这一路对她以后的学习按构造贡献为零。帮助级别只随她成功而撤，所以她的成功留给世界的持久结构使“含帮助成本”下降、
+    不一定使 C_身体 下降；方向要在报告里分列。
+- id: P.internal_speech_internalization
+  mengli_n: >-
+    无（已证实）。“→我：”内部话被置空不进账本（a2_life.py:201-203），公开→内部的迁移无法观测；照顾者从不在公开通道上
+    示范认识操作（A2 照顾者 7 种行为都是关于世界实体的，caregiver.py:1-24）。
+- id: P.scaffold_internalization
+  mengli_n: >-
+    无读数（已证实）。A2 帮助阶梯（给答案→示范→共同求解→提示→只给问题）按“操作×人物”最近 5 次公开成败换级
+    （caregiver.py:240-272）；P5 中她对任何单位都不足 5 次尝试，阶梯一次未动。族世界无照护者。
+- id: P.three_layer_authorship
+  mengli_n: >-
+    部分。来源：账本作者与行动号。作用：做法的 origin.demo 记下示范来源与拍号（ways.py:362，final_ways.json），所以“照顾者示范
+    → 她的做法 → 她的签发 → 回执”这条链的作用层可读；主干承担的部分作用层不可读，只能靠贡献层（分叉）。贡献：fork 已有
+    （a2_life.py:144-163）；照顾者是“世界种子 + 公开历史”的确定性函数，切断她的一次作用后照顾者自动按新历史继续适应，
+    满足“双方继续适应”。活妈妈的贡献按 F5 C8 不能靠回放测，只能另行授权调用或记“删失”。
+- id: P.world_adaptive_withdrawable_support
+  test: >-
+    审计规则只读界膜；同一公开历史给出同一调整（确定性）；随动与非随动复放对照（谱系 100）。补读数“随动占比”：
+    他者消息中由她的公开选择触发的份额（按照顾者 behavior 标签在考官侧统计）；随动占比接近 0 时，谱系 100 的对照没有检验力。
+  mengli_n: >-
+    部分（已证实）。A2 照顾者只读公开事实，确定性、可分叉（caregiver.py:1-24、924-964）。但 P5 中 25 条照顾者消息里由她的
+    公开选择触发的只有 2 条（回顾 1、空闲开口 1）：联合注意 20 条由世界文本与旁观事件的送达触发（caregiver.py:595-617），
+    因为读入是强制的，“她读到”等于“世界送来”；教学示范 3 条按定时日程（caregiver.py:839-867）。随动占比约 8%。
+    族世界 mastery 段读她的隐藏探针（family_life.py:12、373-382）；G21 adapt() 是 v0 空桩（a2_world_gemini/src/domains/adapt.py）。
+- id: P.world_knowledgeable_others
+  mengli_n: >-
+    A2 有（已证实）。族世界只有一个“世界”应答者，按族规则作答（family_life.py:204-216）；问过的探针不计分（:274-283），
+    提问计入 asks 一列（C_身体），但回答本身不计为帮助。A2 中照顾者的回答按内容标签计入 C_环境。两处并入同一条生活（D3）后
+    记账口径不一致，须统一（见报告请求 RS-5）。
+- id: P.product_reentry
+  note_append: >-
+    社会承担者实例（12-23 社会线）：照顾者“带她回顾”把她自己的旧行动与回执还给她（P5 第 182 拍“Review a00000132: Mira
+    answered.”，caregiver.py:572-587），是由他人持有、他人发起的回流；她自己按地址回读（a2_life.py:75-93）是同一产物由她
+    发起的回流。两者之间的作者迁移就是 #101“妈妈陪她回忆可以内化为自主重激活”。
+
+# ---------------------------------------------------------------------------------------------
+# 二、新性质（候选）
+# ---------------------------------------------------------------------------------------------
+new_properties:
+- id: P.author_transfer
+  kind: joint
+  name: 作者迁移：先由他者承担或共同完成的生成，后来由她独立签发
+  definition: >-
+    对一种作用形式或认识操作 f（请求、交付、回看、提问方式、引用经历、比较预测与回执……，对象可以是世界、他人或她自己），
+    其出现按作者分列（他者代做 / 共同完成 / 她签发）；随生命推进，她签发的份额上升，并且在对 f 的帮助撤除后，她独立签发 f
+    的成功率与成本保持在容差内。迁移不要求单调，也不要求她的份额趋于 1（#101 第 ③ 条只报告）。
+  test: >-
+    按作者分列的 f 出现曲线；撤除对 f 的帮助后（F5 开关，同前缀分叉）独立签发 f 的成功率与 C_身体；切掉早期一次帮助，看后来
+    未教过的 g 是否不可达或更贵（#94 推论）。新形式 f_k 的序列上，学会第 k 种形式所需帮助条数与 C_身体 是否随 k 下降
+    （社会能力迁移成认知学习成本的读数）。
+  lines: [L.social, L.self, L.contact]
+  scale: S3
+  mengli_n: >-
+    无读数：照顾者经她通道的代做不存在；她自己发起作用的学习通路不存在（P.act_bootstrap）；内部话不进账本。
+  status: draft
+  sources: ['#94', '#100', '#101', '#103']
+  note: >-
+    合并 P.scaffold_internalization（f 为外部作用）与 P.internal_speech_internalization（f 为认识操作、由公开转内部），
+    以及 P.help_seeking 的“请求随独立能力下降”读数。P.act_bootstrap 是它在“她签发”一端的学习通路。
+- id: P.world_help_on_her_channel
+  kind: world
+  name: 他者可以在她自己的作用通道上代做一步
+  definition: >-
+    世界允许他者（照顾者、旁观者）把一次作用写在她的作用位置上（她的回合起手处），作者记为他者、计入 C_环境；这些字节对她
+    是世界字节，可作预测目标；她可以在此后同类处境中自己签发同一形式。帮助可撤。
+  test: >-
+    同前缀分叉：同一作用形式以“回合起手处代做”与“行中描述（You can say: …）”两种呈现、字节数相同，比较她在自己回合
+    起手处写出该形式的对数概率与随后自主签发率；撤除后保持。
+  lines: [L.world, L.social]
+  status: draft
+  sources: ['#103', 'D1（用户与 Astra 12-25）']
+  note: >-
+    与 contact staging 的 P.world_action_forms_demonstrated 不同：那条要求判分形式在事实通道里出现过（覆盖），本条要求帮助能
+    出现在她的作用位置（通道）。P1 负见证说明只有覆盖不够：行中示范使回合起手处的箭头概率从 9e-3 降到 3.7e-4。
+
+# ---------------------------------------------------------------------------------------------
+# 三、新关系（全部候选）
+# ---------------------------------------------------------------------------------------------
+relations:
+- id: R.social.01
+  type: generates
+  if: [P.product_reentry, P.authorship_labeling]
+  then: P.author_transfer
+  status: candidate
+  witnesses: []
+  note: >-
+    共同生成（一）：一条按作者标注的流（#103），同一回流律作用于“他者产生、落在她流里的产物”。他者代做的字节被主干读、被
+    做法形成吸收，此后由她的生成通路产生同一形式，作者从他者移到她。检验：R.social.04 的通道对照加撤除分叉。
+- id: R.social.02
+  type: generates
+  if: [P.product_reentry, P.authorship_labeling]
+  then: P.observational_learning
+  status: candidate
+  witnesses: []
+  note: >-
+    共同生成（二）：同一回流律作用于“他者之间交往的产物”：他者作用经换发起者回流为她的候选，他者作用的后果经同一结清律
+    回到该作用的生成条件，级别“估计”（F2 C2）。现状只有交叉熵一路；做法一路被 ways.py:47 的第二人称正则挡住。
+- id: R.social.03
+  type: generates
+  if: [P.product_reentry, P.authorship_labeling]
+  then: P.niche_construction
+  status: candidate
+  witnesses: []
+  note: >-
+    共同生成（三）：产物由她签发、由世界（物品、他人的状态）承担并在以后回流到她（R.N17 的“作者为她”一侧）。检验即三层作者
+    判据的贡献层：同源删除该世界承担者（例如照顾者对她某次指向的适应，A2 §7），比较其后学习成本。
+- id: R.social.04
+  type: catalysis
+  if: [P.world_help_on_her_channel]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: >-
+    依据：她自己的字节从不作预测目标（body.py:5），回合起手处从来不是任何损失的目标（contact P1/P1b）；他者在她的通道上代做，
+    就在那个位置给出世界字节。检验（GPU 分钟级，P1 规模）：同字节量“起手代做”对“行中描述”，测回合起手处作用的对数概率。
+    条件：F1 作者值含“他者经她的通道”（RS-1）。
+- id: R.social.05
+  type: feedback
+  if: [P.act_bootstrap]
+  then: P.world_adaptive_withdrawable_support
+  status: candidate
+  witnesses: []
+  note: >-
+    她能对他者发起作用，世界的适应才有输入（帮助阶梯只按她的尝试换级，指向回应只在她指向后发生）；更合身的帮助又降低她学会
+    下一种作用的成本。P5：她对照顾者 0 次作用，阶梯未动，随动占比约 8%，这个环现在断在 act_bootstrap。检验：D1 开、关两支，
+    报随动占比与学会下一种作用形式所需帮助条数。
+- id: R.social.06
+  type: implies
+  if: [P.active_information_seeking, P.object_addressed_generation]
+  then: P.help_seeking
+  world: [P.world_knowledgeable_others]
+  status: candidate
+  witnesses: []
+  note: >-
+    消元：求助 = 对象为知情他者的主动求证；“熟练后少问”由主动求证的“增益低于费用即停”推出。前提是她的价值尺度能收进信息
+    收益（读入调研同一缺口）。与 contact 的 R.contact.07 同向，这里补上世界条件与“随独立而下降”的来源。
+- id: R.social.07
+  type: implies
+  if: [P.author_transfer]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: 必要依赖：外部作用形式的作者要迁移到她，必须存在一条让她自己发起该作用的学习通路。
+- id: R.social.08
+  type: catalysis
+  if: [P.reuse_cost_reduction]
+  then: P.author_transfer
+  status: candidate
+  witnesses: []
+  note: >-
+    核心 → 社会的第一条有向边（主库与第 1 波 staging 中，自催化核心没有任何一条边指向社会线性质）。#94：原由环境承担的成长
+    条件逐渐变成她自己的能力；已有认识越能复用，新形式需要的帮助越少。检验：f_k 序列上帮助条数对 k 的斜率，与同前缀切断复用
+    通路的分叉比较。
+- id: R.social.09
+  type: not_implies
+  if: [P.world_adaptive_withdrawable_support]
+  then: P.author_transfer
+  status: candidate
+  witnesses: []
+  note: >-
+    A2 钉住版本有只读公开事实、可撤的照护者，但 P5 中她对照顾者 0 次作用、随动占比约 8%、帮助阶梯未动，没有任何作者迁移。
+    世界条件不够，缺身体一侧的 act_bootstrap（与 R.social.07 合看）。可登记 P5 为 experiment 见证后升级。
+
+# ---------------------------------------------------------------------------------------------
+# 四、划分修订建议
+# ---------------------------------------------------------------------------------------------
+merge_suggestions:
+- kind: merge
+  ids: [P.scaffold_internalization, P.internal_speech_internalization]
+  into: P.author_transfer
+  why: >-
+    两者是同一过程（他者承担 → 她签发，撤除后保持）落在不同对象上：外部作用、认识操作（公开转内部是对象从“照顾者可见”换成
+    “→我”）。对象差异按 contact 的 object_addressed_generation 处理，不另立性质。两条的测试都并入。
+- kind: dissolve
+  ids: [P.help_seeking]
+  why: >-
+    由 R.social.06 推出；同意 contact 的合并建议。保留的唯一读数“请求随独立能力下降”移入 P.author_transfer 的测试。
+- kind: redefine
+  ids: [P.observational_learning]
+  why: >-
+    原定义只说“学到能用的认识”，没区分两件事：把他者作用换成自己可发的作用（换发起者），与把他者作用的后果当旁观证据。
+    后者要求 F2 允许“旁观证据”单列结清（RS-4）。见 property_updates 中的新定义。
+- kind: move_to_contract
+  ids: [P.authorship_labeling, P.three_layer_authorship]
+  why: >-
+    两者是测量地板（rsi: floor / 不在链上）：前者即 F1 C10，后者是 F4 的切断协议加 F1 的来源。社会线只提需求：作者值集合
+    （RS-1）与多作者链的联合切断协议（RS-2）。
+- kind: split
+  ids: [P.niche_construction]
+  into:
+  - 她签发的作用在世界里留下持续、可寻址的结构（事实读数：来源层加作用层）
+  - 该结构使以后学习更便宜（贡献层；即 R.c034，按同源删除测）
+  why: >-
+    A2 已有前一半（照顾者状态、物品易手），后一半从未测；合在一起时，“留下了结构”容易被当作“创造了成长条件”。
+- kind: line_dissolve_candidate
+  ids: [L.social]
+  why: >-
+    社会线的 11 个性质里，身体一侧没有一项需要社会专用的机制：求助、对谁说并入“选择与作用”线；旁观、作者迁移、壁龛构造
+    都是产物回流加作者标注（R.social.01–03）；作者标注与三层判据是平台地板；知情他者与可撤照护是世界条件。社会线真正独有的
+    是“作者轴”与“身体外承担者”两个维度，建议作为核心组 C(B,W) 研究的读数族（作者迁移曲线、随动占比、多作者联合切断）
+    保留，不作为独立的身体研究线。
