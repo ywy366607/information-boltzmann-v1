@@ -230,3 +230,103 @@ G4（L2 世界开关）要等接口请求 R-001（实收时钟）的规格定稿
 4. 估计实现与运行的 CPU 时间。
 
 交付 `plan.md` 后停下，等 Claude 确认再实现。
+
+---
+
+# 追加 12-25 夜：G10、G11、G12（三项互不依赖，全部只用 CPU，纪律同上）
+
+## G10 Lean：AND 催化下，纯前向催化的 RAF 仍为空
+
+**背景。** `lean/CGBAxioms/reviews/RafNeedsMaintenance.lean` 已证明单个催化者时的 `raf_empty_of_forward`。文件注释写明它不覆盖 AND 催化，也就是几个产物一起才催化。本任务补上这种情况。
+
+**交付文件：** `D:/ib-project-temp/swarm_20261225/G10/RafAndCatalysis.lean`。第一行 `import Mathlib`，用本地已有缓存，不下载、不更新任何包；命名空间 `MengLi.RafAndCatalysis`。
+
+**必须逐字使用的定义与定理陈述**（证明自己写；陈述、名字、参数顺序一个字不许改）：
+
+```lean
+variable {α : Type*} [DecidableEq α]
+
+/-- `S` is a RAF under set catalysis: every member is formed with a non-empty catalyst set inside `S`. -/
+def IsRafAnd (cat : Finset α → α → Prop) (S : Finset α) : Prop :=
+  ∀ x ∈ S, ∃ C ⊆ S, C.Nonempty ∧ cat C x
+
+theorem raf_and_empty_of_forward (cat : Finset α → α → Prop) (age : α → ℕ)
+    (forward : ∀ C x, cat C x → ∀ y ∈ C, age y < age x) (S : Finset α)
+    (h : IsRafAnd cat S) : S = ∅
+
+/-- Single catalysis is the special case of singleton catalyst sets. -/
+theorem isRafAnd_singleton_iff (cat1 : α → α → Prop) (S : Finset α) :
+    IsRafAnd (fun C x => ∃ y, C = {y} ∧ cat1 y x) S ↔ (∀ x ∈ S, ∃ y ∈ S, cat1 y x)
+```
+
+**机械检查**（全部要过）：
+1. `cd D:/information-boltzmann-v1/lean/CGBAxioms && lake env lean D:/ib-project-temp/swarm_20261225/G10/RafAndCatalysis.lean` 退出码为 0。
+2. 文件中没有 `sorry`、`admit`、`axiom`、`unsafe`。
+3. 文件末尾加 `#print axioms raf_and_empty_of_forward` 和 `#print axioms isRafAnd_singleton_iff`，输出只允许出现 `propext`、`Classical.choice`、`Quot.sound`。
+4. 用 `diff` 证明两个定理的陈述与本任务书逐字一致（从 `theorem` 到 `:=` 之前）。
+
+`lake` 若要求下载或重建 Mathlib，立即停下报告，不要执行。
+
+## G11 Lean：送达之前，身体的输入与判分时刻和判分结果无关（R-017）
+
+**背景。** 接口请求 R-017 要求两件事：把 3f072aa 的 `SharedCommitmentEvents.lean` 移过来；证明“送达前身体输入与事务时刻无关”。这对应施工第三步 R-001：结清只由她实收的事实触发。
+
+**交付：**
+- `D:/ib-project-temp/swarm_20261225/G11/SharedCommitmentEvents.lean`：用 `git -C D:/information-boltzmann-v1 show 3f072aa:lean/CGBAxioms/reviews/SharedCommitmentEvents.lean` 取出原文，逐字节不改。
+- `D:/ib-project-temp/swarm_20261225/G11/ReceivedSettlement.lean`：只用 Lean 核心库，不 `import Mathlib`；命名空间 `MengLi.ReceivedSettlement`。
+
+**必须逐字使用的定义与陈述：**
+
+```lean
+/-- One settlement: the world decides it at `close`, delivers the public line at `deliver`. -/
+structure Settlement where
+  task : Nat
+  close : Nat
+  deliver : Nat
+  verdict : Bool
+
+/-- What the body has received by tick `t`: the delivered (task, verdict) pairs, in list order. -/
+def received (ss : List Settlement) (t : Nat) : List (Nat × Bool) :=
+  (ss.filter (fun s => decide (s.deliver ≤ t))).map (fun s => (s.task, s.verdict))
+
+/-- Close ticks never matter: equal delivery schedules give equal inputs at every tick. -/
+theorem received_independent_of_close (ss ss' : List Settlement)
+    (h : ss.map (fun s => (s.task, s.deliver, s.verdict)) = ss'.map (fun s => (s.task, s.deliver, s.verdict)))
+    (t : Nat) : received ss t = received ss' t
+
+/-- Flipping the verdict of a settlement not yet delivered leaves every earlier input unchanged. -/
+theorem received_independent_of_undelivered_verdict (pre post : List Settlement) (s : Settlement)
+    (t : Nat) (hlate : t < s.deliver) :
+    received (pre ++ s :: post) t = received (pre ++ { s with verdict := !s.verdict } :: post) t
+```
+
+**机械检查：**
+1. 两个文件分别执行 `lake env lean <文件>`（在 `D:/information-boltzmann-v1/lean/CGBAxioms` 下），退出码都为 0。
+2. 没有 `sorry`、`admit`、`axiom`、`unsafe`、`import Mathlib`。
+3. `#print axioms` 两个新定理的输出只允许出现 `propext`、`Classical.choice`、`Quot.sound`。
+4. 陈述与本任务书逐字一致。
+5. 另交 `test_received.py`（纯 Python）：按上面的定义实现 `received`，随机生成 1000 组结清表，检查两条定理对应的性质都成立。测试的首行注释写 `Lean: ReceivedSettlement.received`。之后 Claude 用它对照 R-001 的 Python 实现。
+
+## G12 考官通道门禁脚本（把 G8 的检查变成可重复运行的门禁，R-003）
+
+**交付：**
+- `D:/ib-project-temp/swarm_20261225/G12/examiner_gate.py`：命令行 `python examiner_gate.py <mengli_n 根目录>`。只用 `ast` 解析，注释和文档字符串不算命中。有命中时退出码为 1，并逐行打印 `文件:行 规则 片段`；没有命中时退出码为 0。
+- `test_examiner_gate.py`。
+- `report.md`。
+
+**规则**（只按这里执行，不加别的）：
+- **A1：** 在“身体侧文件”`mengli_n/body.py`、`mengli_n/ways.py`、`mengli_n/notes.py`、`mengli_n/fast_gdn.py` 中，任何字符串常量含子串 `obligation` 或 `event_meta`。
+- **A2：** 同一组文件中，任何名为 `obligations` 的属性访问（`x.obligations`），以及 `getattr(…, 'obligations', …)`。
+- **A3：** 同一组文件中，属性链里同时出现 `ledger` 或 `membrane`，并以 `.records` 结尾的访问（例如 `self.env.membrane.ledger.records`）。`self.records` 这类不含 `ledger`/`membrane` 的不算。
+- **B1：** `mengli_n/a2_life.py` 的 `class Services` 中，公开方法（名字不以 `_` 开头）的集合不在允许表内。允许表写成脚本顶部的常量 `ALLOWED_SERVICES = {'readback', 'read'}`。
+
+**机械检查：** 在 `E:/mengli-runs/mengli_n` 当前提交 `0591e4a` 上运行，命中必须恰好是下面三条，多一条少一条都停下报告：
+- `mengli_n/body.py:504 A1`（同一行还会命中 A2，算作同一行的两条，报告里写清）；
+- `mengli_n/body.py:647 A1/A2`；
+- `mengli_n/a2_life.py Services B1 obligations`。
+
+测试用 `tmp_path` 里的最小假文件，覆盖 A1、A2、A3、B1 各一个正例、一个反例，包括 `self.records` 不命中、文档字符串里的 `obligation` 不命中。只读 mengli_n，不写入其中。
+
+## 交付（G10–G12）
+
+每项交 `report.md`：先写结论与机械检查的原始输出，再写限制（最多五条）。G10、G11 若证不出来，停在 `sorry` 之前，写清卡在哪一步，不得改陈述来绕过。
