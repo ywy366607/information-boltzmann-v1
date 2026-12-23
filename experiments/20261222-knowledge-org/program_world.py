@@ -1,65 +1,71 @@
-"""CPU prototype: can reuse compound in a program world? (experiment, expires 2027-01-31)
+"""Program world v3: maturity, reach and the five acceptance readouts (experiment, expires 2027-01-31).
 
-Why this world. In regression-style learning the cost of a family is proportional to its unknown
-dimensions, so reuse gives at most a constant factor and, with persistent novelty, degrades as stored
-errors stack (ledger 12-25 后续十二, insight #109). Search has a different cost law: finding a rule
-of depth L among b operations costs about b^L, and a library that turns a sub-routine into one token
-shortens L, so savings can compound. This file tests whether that happens when the six conditions
-(retention, channel, routing, grain, economy, re-anchoring) hold, and whether cutting each one hurts.
+History. v1 and the one continued sweep v2 (commit 2ffe2e20, ledger 后续十三) failed their slope test.
+Diagnosis carried into this design:
+  - knowledge as burden: a larger library widened every search step and its prior pushed short
+    primitive-only programs back (one family: 1.58M nodes with library vs 9k cold);
+  - release after 4 unused families threw away whole products that later families reuse;
+  - the slope readout was dominated by censoring at the cap.
+The user approved (12-23) the five readouts of EXAM_AND_CURRICULUM 7.5 alongside the slope.
 
-World. Functions on the dial Z_101 built from six primitives (inc, dbl, tri, sq, neg, half). Family k
-is a sequence of slots; each slot is a hidden motif (two primitives) reused from a growing pool with
-preferential attachment (reusable share grows with what has been seen), a fresh motif with
-probability eta=0.3 (persistent novelty), or, at most once per family, a whole earlier family (p=0.15).
-Slot counts grow 2,2,2,3,3,3,3,4,4,4,4,4, so cold cost grows with the hypothesis space. Each family
-has 12 sealed probes the learner never sees; the world passes a submission at >= 11/12 (a tolerant
-mark, like the linear world's threshold, so a near-miss product can enter the library).
+World. Functions on Z_101 from six primitives. Family k is a sequence of slots: a hidden two-primitive
+motif reused with preferential attachment, a fresh motif with probability ETA, or a whole earlier
+family with probability WHOLE=0.5, chosen with preferential attachment (several per family allowed).
+24 families, two slots for the first four, then three; target depth capped at 40 primitives.
+Pre-run correction (smoke on seed 0, before any verdict run): with four slots per family and up to one
+whole earlier family, even the oracle reference was censored on 7/24 families, because a flat library
+of N entries makes a four-token family cost about N^4 however perfect the knowledge. Compounding needs
+the world's units to grow with what has been learned, so that a new family stays two or three tokens
+deep in the learned language (as mathematics builds on lemmas). The world was changed accordingly; the
+hierarchy (WHOLE) is a control parameter of the phase diagram, not an assumption about all worlds.
+Cells: ETA in {0.1, 0.3}. 12 sealed probes per family, pass mark 11/12.
 
-Learner. Iterative-deepening enumeration over token sequences in order of description length (bits).
-Tokens are the primitives plus library entries; a library entry is a stored product (a program over
-primitives, addressable, run exactly). Cost = search nodes (one token application each, the compute
-analogue of GPU seconds) and contacts (examples drawn from the world, exam rounds included).
-Arms (each differs from 'full' in one factor):
-  full        library of her own products, usage prior (routing), refactor (extract sub-routines shared
-              by >= 2 products: grain), verify on 3 extra examples before submitting (re-anchor),
-              priced library (add only fragments with gain >= 2, at most 2 per family; release entries
-              unused for 4 families)
-  cold        primitives only
-  randlib     library entries are random programs of the same length as her products (cuts retention
-              of her own products; machinery identical)
-  no_route    uniform token costs
-  no_refactor whole products only
-  no_verify   submit the first consistent program
-  unpriced    add every repeated fragment, never release
+Learner (one body, one search law). Iterative deepening on description length over token sets.
+Changes from v1, each answering a diagnosis above:
+  - dovetailed views: the cold view (primitives, uniform) and the library view (primitives + library,
+    usage prior) are searched in alternation with doubling node budgets, so knowledge can cost at
+    most a constant factor over not having it (Good Views: several ways of looking, paid by use);
+  - release priced by regeneration: an entry unused for 4 families is released only if it can be
+    regenerated from the rest of the library in <= 3000 nodes; the check is charged as maintenance.
+Arms (one factor each against full):
+  full         dovetail, regeneration-priced release, refactor, verify
+  cold         cold view only
+  oracle       reference, not a learner: library = the true motifs seen in earlier families and the
+               earlier families themselves, uniform prior, dovetailed with the cold view. Its cost is
+               C*_k: the price of paying only for what is truly new in family k.
+  no_dovetail  library view only (v1 routing)
+  window_rel   release after 4 unused families regardless of regeneration cost (v1 economy)
+  no_refactor  whole products only
+  scaffold     full, plus during families 1-8 the world lends the true motifs of the current family as
+               temporary entries (world support, counted in C_env), withdrawn from family 9 on
+  regen        full, but after family 12 half of the non-primitive library is deleted
 
-Open-round four items (written before the first run, 12-22 night).
-  Hypothesis: in this world the full arm's per-family search cost does not rise with k while cold's
-    rises, so the saving compounds; each cut makes the trend worse.
-  Readouts: per seed, slope of log C_k (search nodes, censored at the cap) over k = 1..12; slope of
-    log(cold/full) over k; per cut, paired slope difference against full. Secondary: catalysis network
-    over the full arm's final library (edge = removing an entry makes relearning a family >= 25%
-    costlier), backward edges (newer -> older) and maximal-RAF share; no_refactor for contrast.
-  Pass: (a) mean slope(full) <= 0 and slope(full) < slope(cold) in 8/8 seeds; (b) slope of
-    log(cold/full) > 0 in >= 7/8 seeds; (c) for each cut, slope(cut) > slope(full) in >= 7/8 seeds
-    (one-sided sign test p = 0.035). Fail: (a) fails, or (c) fails for >= 3 cuts. A cut that fails (c)
-    is reported as "not shown necessary in this world", not as unnecessary.
-  Budget: CPU only, <= 1 hour wall, writes E:/mengli-runs/knowledge_org/program_world_v1.*.
-  Status: mechanism prototype. It is not an exam verdict and says nothing yet about MengLi.
+Readouts (EXAM 7.5). Maturity F_k = C*_k / C_k on search nodes (capped), reported as log10 F;
+reach = families learned within the cap; total cost = search + maintenance nodes; contacts separate;
+structure = catalysis network over the final library of full (edge: removing an entry makes
+relearning a family >= 1/0.75 costlier under the same dovetailed learner), max-RAF share, out-degree,
+spectral radius (AND sets split evenly); autonomy = scaffold vs full after withdrawal; regeneration
+= regen vs full after the cut; slope of log C_k kept as the performance index.
 
-Verdict v1 (8 seeds): FAIL as pre-registered. Mean slope full 0.297 vs cold 0.258, full < cold in 3/8,
-no cut shown necessary. Catalysis readout: out-degree 0.67 (no_refactor 0.22), backward edges 2.8/seed,
-max-RAF non-empty 2/8 (0/8 without refactor): the world-body pair is below the out-degree-1 threshold.
+Open-round four items (written before the first run, 12-23).
+  Hypothesis: with dovetailed views and regeneration-priced release, in the ETA=0.1 world the body
+    becomes more practised over life (maturity rises toward the reference) while cold falls behind,
+    at lower total cost and wider reach; the library forms a self-sustaining catalytic set.
+  Pass (ETA=0.1 cell, 8 seeds; ETA=0.3 reported with the same tests):
+    growth    mean log10 F over k=13..24 > over k=1..12 for full in >= 7/8 seeds, and full > cold on
+              the late mean in >= 7/8;
+    economy   total cost full < cold in >= 7/8 seeds, and full <= 3*cold + 2000 nodes on >= 95% of
+              families (the dovetail guarantee);
+    reach     learned(full) >= learned(cold) in 8/8 seeds;
+    structure max RAF non-empty in >= 6/8 seeds;
+    autonomy  scaffold's mean log10 F over k=9..24 >= full's in >= 6/8 seeds;
+    regen     regen's mean log10 F over k=17..24 >= full's - 0.1 in >= 6/8 seeds;
+    slope     slope(full) < slope(cold) in >= 7/8 (performance index, reported).
+  The round passes if growth, economy, reach and structure pass; autonomy and regeneration get their
+  own verdicts. A failed item is not re-read as passed by changing readouts afterwards.
+  Budget: CPU only, <= 2 hours wall, writes E:/mengli-runs/knowledge_org/program_world_v3.*.
 
-Continued trial v2 (one allowed; new hypothesis from the user's phase-transition reading, 12-22 night).
-  Hypothesis: compounding appears only where the catalytic out-degree exceeds 1. Control parameters of
-    the world: probability that a slot reuses a whole earlier family WHOLE in {0.15, 0.4, 0.7} and
-    novelty ETA in {0.3, 0.1}; arms full and cold; catalysis on full. Everything else as v1.
-  Pass: in every cell with mean out-degree > 1, slope of log(cold/full) > 0 in >= 7/8 seeds and full <
-    cold in >= 7/8; in every cell with out-degree < 1, neither holds in >= 7/8. Fail: no cell
-    compounds, or a cell compounds while out-degree < 1 (then the threshold is not the predictor).
-  Budget: CPU only, <= 1.5 hours wall, writes program_world_sweep.*.
-
-Usage: python program_world.py OUT_JSON [SEEDS]  |  python program_world.py sweep OUT_JSON
+Usage: python program_world.py OUT_JSON [SEEDS]
 """
 from __future__ import annotations
 
@@ -71,26 +77,30 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 
 M = 101
-PNAMES = ['inc', 'dbl', 'tri', 'sq', 'neg', 'half']
 PRIM = [tuple((x + 1) % M for x in range(M)), tuple((2 * x) % M for x in range(M)),
         tuple((3 * x) % M for x in range(M)), tuple((x * x) % M for x in range(M)),
         tuple((-x) % M for x in range(M)), tuple(x // 2 for x in range(M))]
 IDENT = tuple(range(M))
-F = 12
-SIZES = [2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4]
-ETA, WHOLE = 0.3, 0.15
+F = 24
+SIZES = [2] * 4 + [3] * 20
+MAXDEPTH = 40
+WHOLE = 0.5
+ETA = 0.1
 N_PROBE, PASS = 12, 11
 N0, V, MORE = 2, 3, 2
 CAP = 3_000_000
-RELEASE_AFTER = 4
+B0 = 2000
+RELEASE_AFTER, REGEN = 4, 3000
+SCAFFOLD_UNTIL, CUT_AT = 8, 12
 ARMS = {
-    'full':        dict(lib=1, route=1, refactor=1, verify=1, priced=1, random=0),
-    'cold':        dict(lib=0, route=0, refactor=0, verify=1, priced=1, random=0),
-    'randlib':     dict(lib=1, route=1, refactor=1, verify=1, priced=1, random=1),
-    'no_route':    dict(lib=1, route=0, refactor=1, verify=1, priced=1, random=0),
-    'no_refactor': dict(lib=1, route=1, refactor=0, verify=1, priced=1, random=0),
-    'no_verify':   dict(lib=1, route=1, refactor=1, verify=0, priced=1, random=0),
-    'unpriced':    dict(lib=1, route=1, refactor=1, verify=1, priced=0, random=0),
+    'full':        dict(lib=1, dove=1, rel='regen', refactor=1),
+    'cold':        dict(lib=0, dove=0, rel='none', refactor=0),
+    'oracle':      dict(lib=0, dove=1, rel='none', refactor=0, oracle=1),
+    'no_dovetail': dict(lib=1, dove=0, rel='regen', refactor=1),
+    'window_rel':  dict(lib=1, dove=1, rel='window', refactor=1),
+    'no_refactor': dict(lib=1, dove=1, rel='regen', refactor=0),
+    'scaffold':    dict(lib=1, dove=1, rel='regen', refactor=1, scaffold=1),
+    'regen':       dict(lib=1, dove=1, rel='regen', refactor=1, cut=1),
 }
 
 
@@ -103,30 +113,48 @@ def compose(seq):
 
 
 def make_world(seed):
+    """Returns per family: primitive sequence, slot list [('m', motif id) | ('w', family id)], table,
+    probes; and the motif table list."""
     r = random.Random(seed)
-    motifs, cnt, fams, seen = [], [], [], {IDENT}
+    motifs, mcnt, fams, slots, fcnt, seen = [], [], [], [], [], {IDENT}
     while len(fams) < F:
-        seq, used_whole = [], False
+        seq, sl, used_whole = [], [], False
+        mc = list(mcnt)
+        newm = []
         for _ in range(SIZES[len(fams)]):
             u = r.random()
-            if fams and not used_whole and u < WHOLE:
-                seq += fams[r.randrange(len(fams))]
+            if fams and u < WHOLE:
+                j = r.choices(range(len(fams)), weights=fcnt)[0]
+                seq += fams[j]
+                sl.append(('w', j))
                 used_whole = True
             elif motifs and u < 1 - ETA:
-                j = r.choices(range(len(motifs)), weights=cnt)[0]
-                cnt[j] += 1
+                j = r.choices(range(len(motifs)), weights=mc[:len(motifs)])[0]
                 seq += motifs[j]
+                sl.append(('m', j))
             else:
-                motifs.append([r.randrange(6), r.randrange(6)])
-                cnt.append(1)
-                seq += motifs[-1]
+                m = [r.randrange(6), r.randrange(6)]
+                newm.append(m)
+                seq += m
+                sl.append(('m', len(motifs) + len(newm) - 1))
         t = compose(seq)
-        if t in seen:
+        if t in seen or len(seq) > MAXDEPTH:
             continue
+        # commit
+        for m in newm:
+            motifs.append(m)
+            mcnt.append(1)
+        for kind, j in sl:
+            if kind == 'm':
+                mcnt[j] += 1
+            else:
+                fcnt[j] += 1
         seen.add(t)
         fams.append(seq)
+        slots.append(sl)
+        fcnt.append(1)
     probes = [r.sample(range(M), N_PROBE) for _ in range(F)]
-    return fams, [compose(s) for s in fams], probes
+    return fams, slots, [compose(s) for s in fams], probes, [compose(m) for m in motifs]
 
 
 class Cap(Exception):
@@ -134,7 +162,6 @@ class Cap(Exception):
 
 
 def search(tabs, costs, xs, ys, cap, maxlen=12, delta=1.0):
-    """Iterative deepening on description length. Returns (token list or None, nodes)."""
     order = sorted(range(len(tabs)), key=lambda i: costs[i])
     T = [tabs[i] for i in order]
     C = [costs[i] for i in order]
@@ -172,6 +199,47 @@ def search(tabs, costs, xs, ys, cap, maxlen=12, delta=1.0):
     return None, nodes
 
 
+def prior_costs(entries, idx, prior):
+    if not prior:
+        return [math.log2(len(idx))] * len(idx)
+    w = [entries[i]['uses'] + 1.0 for i in idx]
+    s = sum(w)
+    return [-math.log2(x / s) for x in w]
+
+
+def views_for(entries, arm):
+    prim = [i for i, e in enumerate(entries) if e['kind'] == 'prim']
+    if not arm['lib'] and not arm.get('oracle'):
+        return [(prim, False)]
+    full = list(range(len(entries)))
+    if arm.get('oracle'):
+        return [(prim, False), (full, False)]
+    if not arm['dove']:
+        return [(full, True)]
+    return [(prim, False), (full, True)]
+
+
+def dovetail(entries, views, xs, ys, cap):
+    """Alternate views with doubling budgets. Returns (program as entry indices or None, nodes)."""
+    tabs = [e['table'] for e in entries]
+    prepared = [(idx, [tabs[i] for i in idx], prior_costs(entries, idx, pr)) for idx, pr in views]
+    if len(prepared) == 1:
+        idx, T, C = prepared[0]
+        got, n = search(T, C, xs, ys, cap)
+        return ([idx[i] for i in got] if got else None), n
+    spent, b = 0, B0
+    while spent < cap:
+        for idx, T, C in prepared:
+            got, n = search(T, C, xs, ys, min(b, cap - spent))
+            spent += n
+            if got:
+                return [idx[i] for i in got], spent
+            if spent >= cap:
+                break
+        b *= 2
+    return None, spent
+
+
 def run(entries, prog):
     t = IDENT
     for i in prog:
@@ -180,54 +248,42 @@ def run(entries, prog):
     return t
 
 
-def token_costs(entries, route):
-    if not route:
-        return [math.log2(len(entries))] * len(entries)
-    w = [e['uses'] + 1.0 for e in entries]
-    s = sum(w)
-    return [-math.log2(x / s) for x in w]
-
-
-def prim_entries():
-    return [dict(kind='prim', table=PRIM[i], seq=[i], uses=0, born=-1, last=-1, src=set(), fam=None)
-            for i in range(6)]
+def entry(kind, table, seq, k, src=(), fam=None, uses=0):
+    return dict(kind=kind, table=table, seq=list(seq), uses=uses, born=k, last=k, src=set(src), fam=fam)
 
 
 def learn(entries, arm, target, probes, rng, cap):
     pool = [x for x in range(M) if x not in set(probes)]
     rng.shuffle(pool)
     xs, nxt = pool[:N0], N0
-    contacts, nodes, exams = N0, 0, 0
-    costs = token_costs(entries, arm['route'])
-    tabs = [e['table'] for e in entries]
+    contacts, nodes = N0, 0
+    views = views_for(entries, arm)
     while nodes < cap:
-        prog, n = search(tabs, costs, xs, [target[x] for x in xs], cap - nodes)
+        prog, n = dovetail(entries, views, xs, [target[x] for x in xs], cap - nodes)
         nodes += n
         if prog is None:
             break
         tab = run(entries, prog)
-        if arm['verify']:
-            new = pool[nxt:nxt + V]
-            nxt += V
-            contacts += len(new)
-            xs = xs + new
-            if any(tab[x] != target[x] for x in new):
-                continue
-        exams += 1
+        new = pool[nxt:nxt + V]
+        nxt += V
+        contacts += len(new)
+        xs = xs + new
+        if any(tab[x] != target[x] for x in new):
+            continue
         contacts += N_PROBE
         if sum(tab[x] == target[x] for x in probes) >= PASS:
-            return prog, tab, nodes, contacts, exams
+            return prog, tab, nodes, contacts
         new = pool[nxt:nxt + MORE]
         nxt += MORE
         contacts += len(new)
         xs = xs + new
-    return None, None, cap, contacts, exams
+    return None, None, cap, contacts
 
 
-def refactor(entries, k, priced):
+def refactor(entries, k):
     occ = {}
     for e in entries:
-        if e['kind'] not in ('family', 'random'):
+        if e['kind'] != 'family':
             continue
         s, seen = e['seq'], set()
         for L in range(2, 5):
@@ -240,55 +296,124 @@ def refactor(entries, k, priced):
     cands = sorted(((len(f) - 1) * (len(sub) - 1), sub, f) for sub, f in occ.items() if len(f) >= 2)[::-1]
     added = 0
     for g, sub, f in cands:
-        if priced and (g < 2 or added >= 2):
+        if g < 2 or added >= 2:
             break
         t = compose(sub)
         if t in have or t == IDENT:
             continue
-        entries.append(dict(kind='frag', table=t, seq=list(sub), uses=len(f), born=k, last=k, src=set(f),
-                            fam=None))
+        entries.append(entry('frag', t, sub, k, src=f, uses=len(f)))
         have.add(t)
         added += 1
-    return added
 
 
-def life(arm_name, seed, cap=CAP, keep_library=False):
+def release(entries, arm, k, rng):
+    """Returns (kept entries, released count, maintenance nodes)."""
+    if arm['rel'] == 'none':
+        return entries, 0, 0
+    keep, gone, maint = [], 0, 0
+    for i, e in enumerate(entries):
+        idle = e['kind'] in ('family', 'frag') and k - max(e['born'], e['last']) >= RELEASE_AFTER
+        if not idle:
+            keep.append(e)
+            continue
+        if arm['rel'] == 'window':
+            gone += 1
+            continue
+        rest = [x for j, x in enumerate(entries) if j != i]
+        xs = rng.sample(range(M), 6)
+        prog, n = dovetail(rest, views_for(rest, arm), xs, [e['table'][x] for x in xs], REGEN)
+        maint += n
+        if prog is not None and run(rest, prog) == e['table']:
+            gone += 1
+        else:
+            keep.append(e)
+            e['last'] = k            # checked: worth keeping for another window
+    return keep, gone, maint
+
+
+def oracle_entries(k, slots, motif_tabs, targets):
+    ent = [entry('prim', PRIM[i], [i], -1) for i in range(6)]
+    seen_m = sorted({j for sl in slots[:k] for kind, j in sl if kind == 'm'})
+    have = {e['table'] for e in ent}
+    for j in seen_m:
+        if motif_tabs[j] not in have:
+            ent.append(entry('frag', motif_tabs[j], [], -1))
+            have.add(motif_tabs[j])
+    for j in range(k):
+        if targets[j] not in have:
+            ent.append(entry('family', targets[j], [], j, fam=j))
+            have.add(targets[j])
+    return ent
+
+
+def life(arm_name, seed, eta=ETA, keep_library=False):
+    global ETA
+    ETA = eta
     arm = ARMS[arm_name]
-    seqs, targets, probes = make_world(seed)
-    entries = prim_entries()
-    rows, released, t0 = [], 0, time.time()
+    seqs, slots, targets, probes, motif_tabs = make_world(seed)
+    entries = [entry('prim', PRIM[i], [i], -1) for i in range(6)]
+    rows, released, c_env, t0 = [], 0, 0, time.time()
     for k in range(F):
         rng = random.Random(seed * 1000 + k)
-        prog, tab, nodes, contacts, exams = learn(entries, arm, targets[k], probes[k], rng, cap)
-        row = dict(k=k, nodes=nodes, contacts=contacts, exams=exams, learned=prog is not None,
-                   wrong=bool(prog is not None and tab != targets[k]), prog_len=len(prog) if prog else None,
-                   depth=len(seqs[k]))
+        if arm.get('oracle'):
+            ent = oracle_entries(k, slots, motif_tabs, targets)
+            prog, tab, nodes, contacts = learn(ent, arm, targets[k], probes[k], rng, CAP)
+            rows.append(dict(k=k, nodes=nodes, maint=0, contacts=contacts, learned=prog is not None, lib=len(ent) - 6))
+            continue
+        lent = 0
+        if arm.get('scaffold') and k < SCAFFOLD_UNTIL:
+            have = {e['table'] for e in entries}
+            for kind, j in slots[k]:
+                if kind == 'm' and motif_tabs[j] not in have:
+                    entries.append(entry('scaffold', motif_tabs[j], _spell(motif_tabs[j]), k))
+                    have.add(motif_tabs[j])
+                    lent += 1
+            c_env += lent
+        prog, tab, nodes, contacts = learn(entries, arm, targets[k], probes[k], rng, CAP)
+        row = dict(k=k, nodes=nodes, contacts=contacts, learned=prog is not None,
+                   wrong=bool(prog is not None and tab != targets[k]), lent=lent)
         if prog is not None:
             for i in prog:
                 entries[i]['uses'] += 1
                 entries[i]['last'] = k
             if arm['lib']:
                 seq = [p for i in prog for p in entries[i]['seq']]
-                kind = 'family'
-                if arm['random']:
-                    rr = random.Random(seed * 7919 + k)
-                    seq = [rr.randrange(6) for _ in seq]
-                    tab, kind = compose(seq), 'random'
                 if tab not in {e['table'] for e in entries}:
-                    entries.append(dict(kind=kind, table=tab, seq=seq, uses=0, born=k, last=k, src={k}, fam=k))
+                    entries.append(entry('family', tab, seq, k, src={k}, fam=k))
+        entries = [e for e in entries if e['kind'] != 'scaffold']
         if arm['lib'] and arm['refactor']:
-            row['frags'] = refactor(entries, k, arm['priced'])
-        if arm['lib'] and arm['priced']:
-            keep = [e for e in entries if e['kind'] == 'prim' or k - max(e['born'], e['last']) < RELEASE_AFTER]
-            released += len(entries) - len(keep)
-            entries = keep
+            refactor(entries, k)
+        maint = 0
+        if arm['lib']:
+            entries, gone, maint = release(entries, arm, k, rng)
+            released += gone
+        if arm.get('cut') and k == CUT_AT - 1:
+            nonprim = [i for i, e in enumerate(entries) if e['kind'] != 'prim']
+            drop = set(random.Random(seed * 13).sample(nonprim, len(nonprim) // 2))
+            entries = [e for i, e in enumerate(entries) if i not in drop]
+        row['maint'] = maint
         row['lib'] = len(entries) - 6
         rows.append(row)
-    out = dict(arm=arm_name, seed=seed, rows=rows, released=released, secs=round(time.time() - t0, 1))
+    out = dict(arm=arm_name, seed=seed, eta=eta, rows=rows, released=released, c_env=c_env,
+               secs=round(time.time() - t0, 1))
     if keep_library:
         out['entries'] = entries
         out['targets'] = targets
     return out
+
+
+_SPELL = {}
+
+
+def _spell(table):
+    """Shortest primitive spelling of a motif table (motifs are two primitives)."""
+    if not _SPELL:
+        for a in range(6):
+            _SPELL.setdefault(PRIM[a], [a])
+        for a in range(6):
+            for b in range(6):
+                _SPELL.setdefault(compose([a, b]), [a, b])
+    return list(_SPELL[table])
 
 
 def slope(ys):
@@ -298,143 +423,113 @@ def slope(ys):
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
 
 
-def catalysis(seed, arm_name='full', cap=300_000, margin=0.75):
-    """Edges y -> x on the arm's final library: removing entry y makes relearning family x at least
-    1/margin times costlier (fixed six examples, search nodes only). A family entry y is the catalyst
-    {y}; a fragment is the AND of its two oldest source families other than x (the earliest it could
-    have been formed without x)."""
-    res = life(arm_name, seed, keep_library=True)
+def catalysis(seed, eta, cap=300_000, margin=0.75):
+    import numpy as np
+    res = life('full', seed, eta=eta, keep_library=True)
     entries, targets = res['entries'], res['targets']
+    arm = ARMS['full']
     learned = [r['k'] for r in res['rows'] if r['learned']]
-    cat, backward, edges = {}, 0, 0
+    cat, edges, backward = {}, 0, 0
+    A = np.zeros((F, F))
     for x in learned:
-        base = [e for e in entries if e['fam'] != x and
-                not (e['kind'] == 'frag' and len(e['src'] - {x}) < 2)]
+        base = [e for e in entries if e['fam'] != x and not (e['kind'] == 'frag' and len(e['src'] - {x}) < 2)]
         xs = random.Random(seed * 31 + x).sample(range(M), 6)
         ys = [targets[x][v] for v in xs]
-
-        def cost(lib):
-            n = search([e['table'] for e in lib], token_costs(lib, True), xs, ys, cap)[1]
-            return n
-
-        c0 = cost(base)
+        c0 = dovetail(base, views_for(base, arm), xs, ys, cap)[1]
         cats = []
         for y in base:
             if y['kind'] == 'prim':
                 continue
-            c1 = cost([e for e in base if e is not y])
+            rest = [e for e in base if e is not y]
+            c1 = dovetail(rest, views_for(rest, arm), xs, ys, cap)[1]
             if c1 * margin >= c0 and c1 > c0:
-                if y['kind'] == 'frag':
-                    cs = frozenset(sorted(y['src'] - {x})[:2])
-                else:
-                    cs = frozenset([y['fam']])
+                cs = frozenset(sorted(y['src'] - {x})[:2]) if y['kind'] == 'frag' else frozenset([y['fam']])
+                if not cs:
+                    continue
                 cats.append(cs)
                 edges += 1
                 backward += any(a > x for a in cs)
+                for a in cs:
+                    A[a, x] += 1.0 / len(cs)
         cat[x] = cats
-    sys.path.insert(0, __file__.rsplit('\\', 1)[0].rsplit('/', 1)[0])
+    sys.path.insert(0, __file__.replace('\\', '/').rsplit('/', 1)[0])
     import raf
     R = raf.max_raf(raf.learning_network(cat), {'experience'})
-    return dict(seed=seed, arm=arm_name, learned=len(learned), edges=edges, backward=backward,
-                outdeg=edges / max(1, len(learned)), raf=len(R) / max(1, len(learned)),
-                raf_members=sorted(int(r.rid.split(':')[1]) for r in R))
+    rho = float(max(abs(np.linalg.eigvals(A)))) if A.any() else 0.0
+    return dict(seed=seed, eta=eta, learned=len(learned), edges=edges, backward=backward,
+                outdeg=edges / max(1, len(learned)), rho=rho, raf=len(R) / max(1, len(learned)))
 
 
 def _job(a):
-    global WHOLE, ETA
-    if a[0] == 'cell':
-        WHOLE, ETA = a[1], a[2]
-        a = a[3:]
-    return life(*a) if a[0] != 'cat' else catalysis(*a[1:])
+    return catalysis(*a[1:]) if a[0] == 'cat' else life(*a)
 
 
-def sweep(out, seeds=range(8)):
-    cells = [(w, e) for e in (0.3, 0.1) for w in (0.15, 0.4, 0.7)]
-    jobs = [('cell', w, e, a, s) for w, e in cells for s in seeds for a in ('full', 'cold')]
-    jobs += [('cell', w, e, 'cat', s, 'full') for w, e in cells for s in seeds]
-    with ProcessPoolExecutor(max_workers=12) as ex:
-        res = list(ex.map(_job, jobs))
-    it = iter(res)
-    lives = {}
-    for w, e in cells:
-        for s in seeds:
-            for a in ('full', 'cold'):
-                lives[(w, e, a, s)] = next(it)
-    cats = {}
-    for w, e in cells:
-        for s in seeds:
-            cats[(w, e, s)] = next(it)
-    lines = ['WHOLE ETA  out-deg back  RAF>0  RAF   full<cold  ratio-slope>0  mean ratio slope  cold slope  full slope  learned f/c']
-    for w, e in cells:
-        lf = lambda a, s: [math.log10(max(1, r['nodes'])) for r in lives[(w, e, a, s)]['rows']]
-        sf = [slope(lf('full', s)) for s in seeds]
-        sc = [slope(lf('cold', s)) for s in seeds]
-        rs = [slope([c - f for c, f in zip(lf('cold', s), lf('full', s))]) for s in seeds]
-        cs = [cats[(w, e, s)] for s in seeds]
+def mean(v):
+    v = list(v)
+    return sum(v) / len(v)
+
+
+def report(lives, cats, seeds, etas):
+    by = {(r['arm'], r['seed'], r['eta']): r for r in lives}
+    L = lambda a, s, e: [math.log10(max(1, r['nodes'])) for r in by[(a, s, e)]['rows']]
+    lines = []
+    for e in etas:
+        lines.append(f'=== ETA {e} ===')
+        lines.append('arm          log10 C_k, mean over seeds, k=1..24' + ' ' * 70 + 'learned  total(log10)  slope')
+        for a in ARMS:
+            C = [L(a, s, e) for s in seeds]
+            m = [mean(c[k] for c in C) for k in range(F)]
+            tot = mean(math.log10(sum(r['nodes'] + r['maint'] for r in by[(a, s, e)]['rows'])) for s in seeds)
+            lr = sum(r['learned'] for s in seeds for r in by[(a, s, e)]['rows'])
+            lines.append(f"{a:<12} " + ' '.join(f'{x:3.1f}' for x in m) +
+                         f"  {lr:3d}/{F * len(seeds)}  {tot:5.2f}  {mean(slope(c) for c in C):+.3f}")
+        logF = {a: {s: [o - c for o, c in zip(L('oracle', s, e), L(a, s, e))] for s in seeds} for a in ARMS}
+        lines.append('log10 F_k (maturity) mean over seeds, by arm:')
+        for a in ARMS:
+            if a == 'oracle':
+                continue
+            lines.append(f"  {a:<12} " + ' '.join(f'{mean(logF[a][s][k] for s in seeds):+4.1f}' for k in range(F)))
+        early = {a: {s: mean(logF[a][s][:12]) for s in seeds} for a in ARMS}
+        late = {a: {s: mean(logF[a][s][12:]) for s in seeds} for a in ARMS}
         n = len(seeds)
-        Lf = sum(r['learned'] for s in seeds for r in lives[(w, e, 'full', s)]['rows'])
-        Lc = sum(r['learned'] for s in seeds for r in lives[(w, e, 'cold', s)]['rows'])
-        lines.append(f"{w:5.2f} {e:4.2f} {sum(c['outdeg'] for c in cs)/n:7.2f} {sum(c['backward'] for c in cs)/n:5.1f} "
-                     f"{sum(c['raf'] > 0 for c in cs)}/{n}  {sum(c['raf'] for c in cs)/n:4.2f}  "
-                     f"{sum(f < c for f, c in zip(sf, sc))}/{n}        {sum(x > 0 for x in rs)}/{n}          "
-                     f"{sum(rs)/n:+.3f}           {sum(sc)/n:.3f}       {sum(sf)/n:.3f}      {Lf}/{Lc}")
-    txt = '\n'.join(lines)
-    print(txt)
-    json.dump(dict(lives=[dict(cell=k, **v) for k, v in lives.items()], cats=[dict(cell=k, **v) for k, v in cats.items()],
-                   summary=txt), open(out, 'w'), indent=1, default=list)
-    open(out.replace('.json', '.txt'), 'w', encoding='utf-8').write(txt + '\n')
+        g1 = sum(late['full'][s] > early['full'][s] for s in seeds)
+        g2 = sum(late['full'][s] > late['cold'][s] for s in seeds)
+        tot = lambda a, s: sum(r['nodes'] + r['maint'] for r in by[(a, s, e)]['rows'])
+        e1 = sum(tot('full', s) < tot('cold', s) for s in seeds)
+        pairs = [(rf['nodes'], rc['nodes']) for s in seeds
+                 for rf, rc in zip(by[('full', s, e)]['rows'], by[('cold', s, e)]['rows'])]
+        e2 = sum(f <= 3 * c + 2000 for f, c in pairs) / len(pairs)
+        r1 = sum(sum(r['learned'] for r in by[('full', s, e)]['rows']) >= sum(r['learned'] for r in by[('cold', s, e)]['rows']) for s in seeds)
+        cs = [c for c in cats if c['eta'] == e]
+        st = sum(c['raf'] > 0 for c in cs)
+        au = sum(mean(logF['scaffold'][s][8:]) >= mean(logF['full'][s][8:]) for s in seeds)
+        rg = sum(mean(logF['regen'][s][16:]) >= mean(logF['full'][s][16:]) - 0.1 for s in seeds)
+        sl = sum(slope(L('full', s, e)) < slope(L('cold', s, e)) for s in seeds)
+        ok = lambda c: 'PASS' if c else 'fail'
+        lines += [
+            f"growth    late>early {g1}/{n}, late full>cold {g2}/{n}   -> {ok(g1 >= 7 and g2 >= 7)}",
+            f"economy   total full<cold {e1}/{n}, dovetail bound held on {e2:.1%} of families   -> {ok(e1 >= 7 and e2 >= .95)}",
+            f"reach     learned full>=cold {r1}/{n}   -> {ok(r1 == n)}",
+            f"structure RAF non-empty {st}/{len(cs)}; mean share {mean(c['raf'] for c in cs):.2f}, out-degree {mean(c['outdeg'] for c in cs):.2f}, "
+            f"spectral radius {mean(c['rho'] for c in cs):.2f}, backward edges {mean(c['backward'] for c in cs):.1f}/seed   -> {ok(st >= 6)}",
+            f"autonomy  scaffold>=full after withdrawal {au}/{n} (C_env {mean(by[('scaffold', s, e)]['c_env'] for s in seeds):.1f} lent motifs)   -> {ok(au >= 6)}",
+            f"regen     regen>=full-0.1 on k17-24 {rg}/{n}   -> {ok(rg >= 6)}",
+            f"slope     full<cold {sl}/{n} (performance index)",
+            '']
+    return '\n'.join(lines)
 
 
-def main(out, seeds):
-    jobs = [(a, s) for s in seeds for a in ARMS]
-    jobs += [('cat', s, 'full') for s in seeds] + [('cat', s, 'no_refactor') for s in seeds]
+def main(out, seeds, etas=(0.1, 0.3)):
+    jobs = [(a, s, e) for e in etas for s in seeds for a in ARMS] + [('cat', s, e) for e in etas for s in seeds]
     with ProcessPoolExecutor(max_workers=12) as ex:
         res = list(ex.map(_job, jobs))
     lives = [r for r in res if 'rows' in r]
     cats = [r for r in res if 'rows' not in r]
-    by = {(r['arm'], r['seed']): r for r in lives}
-    lines = ['arm          mean log10 C_k by family (k=1..12)                                   slope   late  learned wrong contacts lib']
-    sl = {}
-    for a in ARMS:
-        C = [[math.log10(max(1, row['nodes'])) for row in by[(a, s)]['rows']] for s in seeds]
-        sl[a] = [slope(c) for c in C]
-        late = [slope(c[4:]) for c in C]
-        mean = [sum(c[k] for c in C) / len(C) for k in range(F)]
-        L = sum(row['learned'] for s in seeds for row in by[(a, s)]['rows'])
-        W = sum(row['wrong'] for s in seeds for row in by[(a, s)]['rows'])
-        con = sum(row['contacts'] for s in seeds for row in by[(a, s)]['rows']) / len(seeds)
-        lib = sum(by[(a, s)]['rows'][-1]['lib'] for s in seeds) / len(seeds)
-        lines.append(f"{a:<12} " + ' '.join(f'{m:4.1f}' for m in mean) +
-                     f"  {sum(sl[a]) / len(seeds):6.3f} {sum(late) / len(seeds):6.3f}  {L:3d}/{F * len(seeds)} {W:3d} {con:7.0f} {lib:4.1f}")
-    ratio = []
-    for s in seeds:
-        r = [math.log10(max(1, a['nodes'])) - math.log10(max(1, b['nodes']))
-             for a, b in zip(by[('cold', s)]['rows'], by[('full', s)]['rows'])]
-        ratio.append(slope(r))
-    lines.append('')
-    lines.append(f"(a) mean slope full {sum(sl['full']) / len(seeds):.3f}; full < cold in "
-                 f"{sum(f < c for f, c in zip(sl['full'], sl['cold']))}/{len(seeds)} seeds")
-    lines.append(f"(b) slope of log(cold/full) > 0 in {sum(x > 0 for x in ratio)}/{len(seeds)} seeds "
-                 f"(mean {sum(ratio) / len(ratio):.3f})")
-    for a in ARMS:
-        if a in ('full', 'cold'):
-            continue
-        lines.append(f"(c) {a:<12} slope(cut) > slope(full) in "
-                     f"{sum(c > f for f, c in zip(sl['full'], sl[a]))}/{len(seeds)} seeds; "
-                     f"mean diff {sum(c - f for f, c in zip(sl['full'], sl[a])) / len(seeds):+.3f}")
-    lines.append('')
-    for a in ('full', 'no_refactor'):
-        cs = [c for c in cats if c['arm'] == a]
-        lines.append(f"catalysis {a:<12} out-degree {sum(c['outdeg'] for c in cs) / len(cs):.2f}  "
-                     f"backward edges {sum(c['backward'] for c in cs) / len(cs):.1f}/seed  "
-                     f"max-RAF share {sum(c['raf'] for c in cs) / len(cs):.2f}  nonempty {sum(c['raf'] > 0 for c in cs)}/{len(cs)}")
-    txt = '\n'.join(lines)
+    txt = report(lives, cats, seeds, etas)
     print(txt)
     json.dump(dict(lives=lives, cats=cats, summary=txt), open(out, 'w'), indent=1, default=list)
     open(out.replace('.json', '.txt'), 'w', encoding='utf-8').write(txt + '\n')
 
 
-if __name__ == '__main__' and sys.argv[1] == 'sweep':
-    sweep(sys.argv[2])
-elif __name__ == '__main__':
+if __name__ == '__main__':
     main(sys.argv[1], list(range(int(sys.argv[2]) if len(sys.argv) > 2 else 8)))
