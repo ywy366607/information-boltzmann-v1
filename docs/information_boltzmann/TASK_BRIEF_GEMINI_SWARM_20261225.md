@@ -330,3 +330,33 @@ theorem received_independent_of_undelivered_verdict (pre post : List Settlement)
 ## 交付（G10–G12）
 
 每项交 `report.md`：先写结论与机械检查的原始输出，再写限制（最多五条）。G10、G11 若证不出来，停在 `sorry` 之前，写清卡在哪一步，不得改陈述来绕过。
+
+## 追加 12-25 深夜：G9-a 至 G9-e（A2 冷学标定的实施，Claude 已拍板测量设计部分）
+
+依据：`D:/ib-project-temp/swarm_20261225/G9/claude_decisions.md`（Claude 的 D1–D16 决定稿，第 6 节就是本组任务的完整表格；以该表为准）。
+
+**共同纪律：**
+- 只用 CPU（`CUDA_VISIBLE_DEVICES=-1`）。
+- 不读任何 `sealed/`。
+- 钉住树 `E:/mengli-runs/a2_world_pins/94c48ef/` 只读，改动只能放在 G4 的 `world_switches.py` 开关体系里。
+- 遇到规格没写的情况，停下来报告，不得自行加入启发式。
+- 并行不超过 4 个进程，每个不超过 1.5 GB；临时文件放 `E:/mengli-runs/world/`。
+- C、D、E 盘任一低于 5、8、8 GB，就停止写盘。
+- 交付目录：`D:/ib-project-temp/swarm_20261225/G9/impl/`。
+
+**执行顺序：** G9-a、G9-b、G9-c 三项互相独立，可以并行；G9-d 依赖 G9-a；G9-e 依赖全部前四项。
+
+- **G9-a 商空间枚举器**：按决定稿第 6 节表格。
+- **G9-b 问句修复开关**：同上。
+  - 其中 `cond_query_public_syntax` 是修实现错误（L-b），开关默认打开。
+  - `cond_query_counterfactual`（L-c）**只实现、默认关闭**：它改变世界规律，须用户确认后才能用于正式标定。G9-e 里它的“开”列只作敏感性报告。
+- **G9-c Lean 下界**：陈述逐字取自 `D:/ib-project-temp/swarm_20261225/G9/QueryLowerBound_statement.lean`。该文件已用 `lake env lean` 编译，只有两个 `sorry`。
+  - 只把 `sorry` 换成证明，不改任何定义和陈述。
+  - 只用核心库。
+  - 机械检查同 G10、G11：无 sorry、admit、axiom、unsafe；`#print axioms` 只允许 propext、Classical.choice、Quot.sound。
+- **G9-d 冷学参照与打乱库参照**：按决定稿第 6 节表格。库参照的先验与复用规则不归你写：只留接口，Claude 补。
+- **G9-e 标定扫描**：按决定稿第 6 节表格。
+  - **开发种子**为 9001 至 9020。正式确认种子另由冻结提交的哈希派生，本任务不用。
+  - 只出数字，不判通过与否。
+
+**交付审阅：** Claude 重跑每一项的机械检查，抽查 G9-a 的三组合并例子与 G9-d 的 AST 检查。
