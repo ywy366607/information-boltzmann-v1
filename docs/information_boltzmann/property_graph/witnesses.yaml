@@ -1029,3 +1029,69 @@
   kind: derivation
   ref: docs/information_boltzmann/property_graph/properties.yaml
   claim: P.learning_method_revision 的定义是 P.method_revised_by_evidence 加“改后学下一族的成本下降”，前者由定义推出。
+
+# ---- 12-22 夜：产物回流的见证 ----
+- id: W.lean.scratch_order_free
+  kind: lean
+  ref: lean/CGBAxioms/reviews/OrderInvariance.lean
+  decl: MengLi.OrderInvariance.scratch_order_free
+  claim: 每族起点不读任何已学产物时（各族自有数据、学习为确定函数），同一组族的任何顺序总成本相同。
+  scope: 任意任务类型与取值类型；成本为自然数；学习为任务与起点的确定函数。
+- id: W.lean.reuse_topo_order_free
+  kind: lean
+  ref: lean/CGBAxioms/reviews/OrderInvariance.lean
+  decl: MengLi.OrderInvariance.reuse_topo_order_free
+  claim: 每族起点只读父族的已学值时，所有满足依赖的顺序总成本相同；按测得催化值排序无法胜过普通依赖排序。
+  scope: 父关系无环（有秩函数）；起点只依赖父族的已学值。
+- id: W.exp.linear_shuffled_parents
+  kind: experiment
+  ref: experiments/20261222-knowledge-org/gpt_round2/ccpt_round2.py
+  claim: GPT 第二轮线性世界（12 族、32 个世界），复用父族、依赖课程总样本 522.5；把父族随机换成别的已学族后 1281.9；独立拟合 1436。
+  scope: 线性回归，d=64，按真值判定精度；Claude 复跑一致。
+- id: W.exp.linear_small_innovation
+  kind: experiment
+  ref: experiments/20261222-knowledge-org/gpt_round2/check.py
+  claim: GPT 世界子族新意范数 0.12（平方低于门槛 0.025），依赖课程下 43% 子族零样本达标；新意 0.2/0.3/0.5 时复用节省降到 17%/5%/3%。
+  scope: 同上，32 个世界。
+  negative: true
+- id: W.exp.implicit_transfer_negative
+  kind: counterexample
+  ref: experiments/20261222-knowledge-org/gpt_round2/check.py
+  claim: 隐式迁移（从上一族已学值接着学）在新意 0.5、随机顺序下总样本 1482，高于独立拟合 1436；新意 0.12 时为 1188（省 17%）。
+  scope: 同上，32 个世界。
+  negative: true
+- id: W.exp.ladder_grain_and_routing
+  kind: experiment
+  ref: experiments/20261222-knowledge-org/gpt_round2/ladder.py
+  claim: >-
+    不给任何关系、在自己全部已学产物张成的空间里回归的身体（E3）：新族由旧族整体组合的世界总样本 357（独立拟合 1131），
+    后 6 族 59（575），log C_k 斜率 −0.218；库换成同数随机向量后 1132；同一身体在部件组合世界 1009、全维新意世界 1080；
+    给出真父族（E0）在整体组合世界只到 1049。随机顺序下 E3 为 413。
+  scope: 线性回归 d=64、12 族、32 个世界、新意 0.3；按真值判定精度；成本只计样本，库检索的计算单列未定价。
+- id: W.exp.pythia_worked_derivations
+  kind: experiment
+  ref: experiments/20261222-knowledge-org/diag_prior.py
+  claim: pythia-160m 只在答案上计损失、lr 1e-4、150 步：不透明题面与自然问句留出题 0；答案写成推导链时第 100 步留出 6/7、第 150 步 5/7，训练题 1.0。
+  scope: 单种子、单族（星期 +3）、留出 7 题；诊断，不是裁决运行。
+- id: W.lean.raf_empty_of_forward
+  kind: lean
+  ref: lean/CGBAxioms/reviews/RafNeedsMaintenance.lean
+  decl: MengLi.RafNeedsMaintenance.raf_empty_of_forward
+  claim: 产物只由经历喂养、世界不供给催化时，若所有催化边都从较旧产物指向较新产物，则唯一的 RAF 是空集，与出度大小无关。
+  scope: 任意有限产物集与任意以自然数计的年龄。
+- id: W.lean.raf_has_backward_edge
+  kind: lean
+  ref: lean/CGBAxioms/reviews/RafNeedsMaintenance.lean
+  decl: MengLi.RafNeedsMaintenance.raf_has_backward_edge
+  claim: 非空 RAF 中必有一条催化边，其催化者不比被催化者更旧。
+  scope: 同上。
+- id: W.exp.raf_threshold_random
+  kind: experiment
+  ref: experiments/20261222-knowledge-org/raf.py
+  claim: 只由经历喂养、催化随机的网络（12/50/200/1000 个产物），最大 RAF 份额在平均催化出度 1 处出现，1000 个产物时 f=0.75 为 0.01、1.25 为 0.37、2 为 0.80，与 ρ=1−e^(−fρ) 一致。
+  scope: 每格 200 次（1000 个产物 50 次）随机网络。
+- id: W.exp.raf_linear_worlds
+  kind: experiment
+  ref: experiments/20261222-knowledge-org/gpt_round2/raf_ladder.py
+  claim: 实测催化网络（省 ≥10%）：全维新意世界单催化出度 0.56、RAF 份额 0.18；部件组合 0.63、0.30；旧族整体组合 1.16、1.00。门槛省 ≥50% 时份额为 0.02、0.14、1.00。
+  scope: 线性世界 d=64、12 族、新意 0.3；省 10% 为 32 个世界，省 25%/50% 为 16 个；按真值判停。

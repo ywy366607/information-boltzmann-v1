@@ -3571,3 +3571,120 @@
   test: 固定的外部任务与固定的题目分布；按进度单位核对没有新对象进入。
   scale: S3
   status: defined
+
+# ---- 12-22 夜：产物回流（GPT 第二轮复核、第三轮线性阶梯、pythia 呈现诊断；谱系 #107、#108） ----
+- id: P.product_reentry
+  kind: joint
+  name: 产物回流
+  definition: >-
+    一次生成（学习、求解、行动、言说）的产物，在以后的生成中作为输入、起点或候选假设进入计算。产物的承担者不限：
+    参数增量、持续状态、笔记、定义、她说出的话、世界里的物与他人；回流可以不可寻址（共享参数的隐式迁移），也可以
+    可寻址（按地址取回）。
+  test: >-
+    同源分叉切断回流（产物照常形成，但以后的生成看不到它），比较后续生成的成本；只切回流、不切形成。
+  scale: S3
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [全链共同条件]
+  rsi: strong
+  lines: [L.autocatalysis, L.metabolism, L.cognition, L.self, L.social, L.credit]
+  mengli_n: >-
+    只有隐式一种：学到的全在一团参数里，一换族即被覆盖（分离实验、重学检验）；她说的话不作为学习目标（无自听）；
+    笔记与做法可寻址，但本轮世界里空转。
+  note: >-
+    各条线要的“记住、回看、组合、内化、外存、按再生释放、迟到信用”都是这同一作用落在不同产物、不同持有者、不同时间
+    尺度上（R.N14–R.N19）。所以载体上只需要一种通道：任何产物都可寻址、可付费取回、可作为以后任何生成的输入。
+- id: P.reentry_routing
+  kind: joint
+  name: 回流路由正确
+  definition: >-
+    进入新生成的是与它有生成关系的旧产物，而不是任意旧产物。路由可以由世界给出（课程、讲解、示范）、由候选中按经历
+    挑选，或由身体在自己的全部产物里按经历找出。
+  test: >-
+    把进入新生成的旧产物换成同数量的错配产物或随机向量，其余不变，比较成本。
+  scale: S3
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [世界模型]
+  rsi: strong
+  lines: [L.autocatalysis, L.credit]
+  mengli_n: 无读数。
+- id: P.grain_compatibility
+  kind: joint
+  name: 产物粒度与世界重组粒度相容
+  definition: >-
+    世界重组旧规律的粒度，与身体保存产物的粒度相容：世界按“整族”重组时身体保存整族即可；世界按更细的部件重组时，
+    身体须能把产物分解到部件（抽象），否则保存的东西拼不出新族。
+  test: >-
+    同一身体、同一估计器，在“新族由旧族整体组合”“新族由共享部件组合”“新意占满全空间”三种世界上比较成本与 log C_k
+    斜率；再给身体加分解能力看部件世界是否追上。
+  scale: S3
+  status: defined
+  tension: T6 表达类有限×世界开放
+  chain: [世界模型]
+  rsi: strong
+  lines: [L.autocatalysis, L.world]
+  mengli_n: 无读数。
+  note: 与 P.representation_extension（走出当前表达类）和 R.N02（认出族间共同结构）相接：分解到部件就是认出共同结构。
+- id: P.curriculum_order_effect
+  kind: joint
+  name: 经历顺序改变学习成本
+  definition: 同一身体、同一组经历，只改变经历出现的先后，学完的总物理成本不同。
+  test: 同一世界种子下比较不同顺序的总成本（配对）。
+  scale: S3
+  status: defined
+  lines: [L.world, L.autocatalysis]
+  mengli_n: 无读数。
+- id: P.world_worked_derivations
+  kind: world
+  name: 世界把多步结论写成逐步生成
+  definition: >-
+    世界呈现多步结论时，把它写成由已经可学的单步依次生成的过程（推导链、演算、示范），使先学到的单步在形成后面的
+    结论时被实际用到。
+  test: 同一身体、同一学习律，只改呈现，比较未见组合上的正确率与达到门槛的成本。
+  scale: S2
+  status: defined
+  lines: [L.world, L.cognition]
+- id: P.self_sustaining_catalytic_set
+  kind: joint
+  name: 自维持催化集（最大 RAF 非空）
+  definition: >-
+    在实测催化网络上（边 y→x：有 y 时形成 x 的成本比切断 y 时至少省 m，按干预认定），产物的最大 RAF 集非空：集中每个
+    产物都至少被集中另一产物（或一组产物共同）催化，且都能由世界供给的经历生成。读数是最大 RAF 占全部产物的份额，
+    按节省门槛 m 报一条曲线，并分“含世界供给的催化”与“不含”两列（后者是她自己维持的部分）。
+  test: >-
+    分叉切断测催化边，Hordijk–Steel 不动点算最大 RAF（`experiments/20261222-knowledge-org/raf.py`）。
+  scale: S4
+  status: defined
+  tension: T3 接触有限×新族无限
+  chain: [全链共同条件]
+  rsi: strong
+  lines: [L.autocatalysis, L.metabolism]
+  mengli_n: 无读数。
+  note: >-
+    K4 的候选结构读数。线性世界：旧族整体组合的世界门槛省 50% 时份额仍为 1.00，部件组合 0.14，全维新意 0.02；与 E3
+    成本斜率（−0.218 / −0.011 / +0.012）同序。
+- id: P.catalytic_outdegree_above_one
+  kind: joint
+  name: 平均催化出度大于 1
+  definition: 在节省门槛 m 下，每个产物平均催化的其他产物形成数大于 1。
+  test: 同上实测网络，按 m 报出度。
+  scale: S4
+  status: defined
+  lines: [L.autocatalysis, L.world]
+  mengli_n: 无读数。
+  note: >-
+    只由经历喂养、催化随机的网络里，最大 RAF 份额在 f=1 处出现，超过后趋于分支过程存活概率 ρ=1−e^(−fρ)（1000 个产物：
+    f=1.25 时 0.37，1.5 时 0.58，2 时 0.80）。文献的二元聚合物模型因反应物要求更高，长度 10 时阈值约 1.2，且随最大长度
+    线性增长。
+- id: P.backward_catalysis
+  kind: joint
+  name: 新产物让旧产物更容易重新形成
+  definition: 存在较新的产物 y 与较旧的产物 x，使有 y 时重新形成 x 的成本比切断 y 时更低（按干预认定）。
+  test: 旧产物被遗忘或释放后，在保留与切断新产物的两支上比较重新形成它的成本。
+  scale: S3
+  status: defined
+  lines: [L.autocatalysis, L.metabolism]
+  mengli_n: >-
+    负向读数：学 k1 十拍后 k6 回想归零（抑制，不是催化）；重学 k6 时 k1 在场与否的对照未做。
+  note: P.mutual_maintenance 的再形成成本版本。

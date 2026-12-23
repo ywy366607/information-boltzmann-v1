@@ -1456,6 +1456,116 @@
     组成闭环：复用 → 维养 → 保持 → 复用。起步时环上无物可用，遗忘先赢，故 R.c036（可撤回的支持）与 R.c037（按依赖
     排序的课程）是起步条件；12-22 冻结的 C_k 设计用拉丁方族序、整块排课、不重现，恰好把这两条都排除了。
 
+- id: R.N09
+  type: implies
+  if: [P.curriculum_order_effect]
+  then: P.product_reentry
+  status: verified
+  witnesses: [W.lean.scratch_order_free]
+  note: >-
+    课程顺序要起作用，旧产物必须回流到后来的学习里；起点不读任何产物的身体，任何课程都帮不上（定理）。同文件
+    W.lean.reuse_topo_order_free：只读父族时，满足依赖的各种顺序成本相同，催化排序胜不过依赖排序（GPT 第二轮 C=D）。
+- id: R.N10
+  type: not_implies
+  if: [P.product_reentry]
+  then: P.reuse_cost_reduction
+  status: verified
+  witnesses: [W.exp.implicit_transfer_negative]
+  note: 有回流不等于省：不加路由的隐式迁移在新意大时比独立拟合更贵（与谱系 #31 同向）。
+- id: R.N11
+  type: implies
+  if: [P.reuse_cost_reduction]
+  then: P.reentry_routing
+  status: candidate
+  witnesses: [W.exp.linear_shuffled_parents, W.exp.ladder_grain_and_routing]
+  note: 错配或随机的回流抹掉大部分节省。见证在线性玩具上，待在语言载体上复现后改 verified。
+- id: R.N12
+  type: implies
+  if: [P.reuse_cost_reduction]
+  then: P.grain_compatibility
+  world: [P.world_cross_family_shared_structure]
+  status: candidate
+  witnesses: [W.exp.ladder_grain_and_routing, W.exp.linear_small_innovation]
+  note: >-
+    复用省的是新族里还未知的维数，不是偏差大小：新意占满全空间时省不下（门槛效应除外）；世界按部件重组、身体按整族
+    保存时也省不下。谱系 48“共享未知维数亚线性”的有限见证。
+- id: R.N13
+  type: implies
+  if: [P.product_reentry, P.reentry_routing, P.grain_compatibility, P.knowledge_retention, P.reuse_total_cheaper]
+  then: P.autocatalytic_slope
+  world: [P.world_cross_family_shared_structure, P.world_cold_learning_cost_grows]
+  status: candidate
+  witnesses: [W.exp.ladder_grain_and_routing]
+  note: >-
+    R.c027 的细化候选：补上保持（R.N07）、路由与粒度三个前提。见证是线性玩具里的负斜率（−0.218），身体自己找关系、
+    新产物加入库、下一族更便宜，是多代形式；按真值判停，库检索计算未定价，所以经济前提未检。
+- id: R.N14
+  type: generates
+  if: [P.product_reentry]
+  then: P.compositional_reuse
+  status: candidate
+  note: 回流落在“学下一族”上。
+- id: R.N15
+  type: generates
+  if: [P.product_reentry]
+  then: P.addressable_recall
+  status: candidate
+  note: 回流落在“自己过去的经历”上（记忆、回看）。
+- id: R.N16
+  type: generates
+  if: [P.product_reentry]
+  then: P.internal_speech_internalization
+  status: candidate
+  note: 回流落在“自己说出的话”上（自听、出声思考再内化）。pythia 推导链诊断是它在一次求解之内的形式。
+- id: R.N17
+  type: generates
+  if: [P.product_reentry]
+  then: P.external_memory_offloading
+  status: candidate
+  note: 回流的产物由世界持有（他人、工具、环境），C(B,W)。
+- id: R.N18
+  type: generates
+  if: [P.product_reentry]
+  then: P.regeneration_priced_release
+  status: candidate
+  note: 回流决定什么可以安全释放：能由闭包重新生成的产物可释放（GOB“能重新生成什么，决定了可以安全释放什么”）。
+- id: R.N19
+  type: generates
+  if: [P.product_reentry]
+  then: P.self_record_addressable
+  status: candidate
+  note: 回流落在自身的签发与内部作用上（自我模型、迟到信用要取回签发时的产物）。
+- id: R.N20
+  type: catalysis
+  if: [P.world_worked_derivations]
+  then: P.correct_on_unseen_compositions
+  kappa: null
+  status: candidate
+  witnesses: [W.exp.pythia_worked_derivations]
+  note: 世界侧的回流：呈现把先学到的单步送进后面的求解。身体只需要“读自己的输出”这条通道。单种子诊断。
+
+- id: R.N21
+  type: implies
+  if: [P.self_sustaining_catalytic_set]
+  then: P.backward_catalysis
+  status: verified
+  witnesses: [W.lean.raf_has_backward_edge]
+  note: 前提限于产物只由经历喂养、世界不供给催化（报“不含世界供给”那一列时）。自维持的催化集一定含“新让旧更易再形成”的边，即谱系 #95 的维养。
+- id: R.N22
+  type: not_implies
+  if: [P.catalytic_outdegree_above_one]
+  then: P.self_sustaining_catalytic_set
+  status: verified
+  witnesses: [W.lean.raf_empty_of_forward]
+  note: 催化只从旧指向新时，出度再大也没有自维持集。出度阈值只在催化方向不偏向时间先后的网络里有效。
+- id: R.N23
+  type: implies
+  if: [P.catalytic_outdegree_above_one, P.backward_catalysis]
+  then: P.self_sustaining_catalytic_set
+  status: candidate
+  witnesses: [W.exp.raf_threshold_random, W.exp.raf_linear_worlds]
+  note: 随机网络上大规模时成立（分支过程）；结构化网络上只是候选。
+
 # ---- G24 历史继承线（12-22 三审后并入，全部 candidate；V 线见证引二次索引，待回原件复核） ----
 - id: R.H01
   type: generates
