@@ -687,6 +687,9 @@
   note: >-
     RSI 核心环（路线 K4 见证）：方法 M 形成认识 R，R 参与修改 M 得 M'，M' 使此后形成更省；更省的形成又提供修订
     方法的新证据。目前梦漓-N 两端都为 0。
+  review_note: >-
+    12-25 自我 staging建议（未采纳前不改边）：keep_candidate_flag：自我线进入自催化 9 元核心的唯一入口，是这条候选
+    feedback；历史 0 正 4 负（R.H12、R.H13）。核心的“9 元”里含它， 报告核心大小时应注明。
 - id: R.c011
   type: catalysis
   if: [P.versioned_self_definitions]
@@ -696,6 +699,11 @@
   rsi: strong
   note: >-
     决定被提进定义后，方法修订才有对象；梦漓-N 的 note.* 与 form、reopen 是现成对象，但还没有她自提的版本。
+  review_note: >-
+    12-25 自我 staging建议（未采纳前不改边）：delete_or_retype：VSD→学会如何学习 记作 catalysis（“非必要但降本”），但
+    R.c008+R.c002 已把 VSD 记为学会如何学习的必要条件，两者矛盾。 混合图里的“自我修改 3
+    元环”（SPE、LMR、VSD）只靠这条边成环，是把必要与促进混算的假象（README 禁止混图）； 去掉后环消失（复算见报告
+    S1）。
 - id: R.c012
   type: catalysis
   if: [P.common_value_scale]
@@ -1050,6 +1058,10 @@
   note: >-
     待反例：谱系 60 在记忆锚点零空间内写参数（AZ^T=0）不需要显式地址也获得局部性；若成立，这条应删并改为
     catalysis。
+  review_note: >-
+    12-25 自我 staging建议（未采纳前不改边）：retype_to_not_implies_candidate：边的注释本身给出反例方向：谱系 60
+    在记忆锚点零空间写参数（AZ^T=0）不需显式地址也得局部性。若改为 not_implies， 混图 7 元环缩为 6
+    元（修改局部退出），与 R.c048 的 catalysis 不再矛盾。
 - id: R.c050
   type: feedback
   if: [P.addressable_parts]
@@ -1270,6 +1282,12 @@
   note: >-
     核查报告 3.3：一代 ALIF 中短程潜预测误差既是学习目标又是行动门（alif_executive.py:16-19）；学到的预测改变何时
     行动，行动又改变此后的预测误差。
+  review_note: >-
+    12-25 节律 staging建议（未采纳前不改边）：前提由 P.multi_horizon_abstract_prediction
+    改为泛化表述（“价值读出所读的任何学到的预测特征”），或降为 implementations 注记。理由：它只记录了一代 ALIF
+    的一种接线；与 R.c074 共享 P.endogenous_action_timing， check.py 把 feedback
+    当双向边，于是凑成台账反复引用的“节律三点环”，但多视界预测与重激活之间没有任何边， 两条边的唯一来源都是
+    alif_executive.py。这不是三个性质彼此耦合的证据。
 - id: R.c074
   type: feedback
   if: [P.endogenous_action_timing]
@@ -1278,6 +1296,9 @@
   rsi: weak
   note: >-
     一代静读期 ⇄ 执行期节律：静读片内按 2:1 回放档案（alif_executive.py:347-380），执行轮由惊讶门控开启。
+  review_note: >-
+    12-25 节律 staging建议（未采纳前不改边）：改为由 R.rhythm.c2 承接（一拍多选使回读不被出手挤占）；“静读期 ⇄
+    执行期”是 ALIF 的相位实现，不作性质关系。
 - id: R.c075
   type: catalysis
   if: [P.reactivation_learning]
@@ -1296,6 +1317,9 @@
   note: >-
     仅当重放按原始预测误差优先时：谱系 76 误差优先重放陷入噪声反刍（19,978 颗次清度中位数 0，裁判误差恶化）。
     条件不是性质，写在这里；拆分时应把“重放选择规则”单列。
+  review_note: >-
+    12-25 节律 staging建议（未采纳前不改边）：保留，并按原注建议把“重放选择规则”单列：按之后新字节的信息增益（Δ）选回读，不按原始误差；梦漓-N
+    的 offer_segments 按惊讶排序、note.hold v1 相对均值惊讶挑段（notes.py:102-121），正是误差优先的形状，须由结清纠正。
 - id: R.c077
   type: catalysis
   if: [P.endogenous_activity]
@@ -1711,3 +1735,741 @@
   witnesses:
   - W.def.learning_method_revision_split
   note: 定义推出：学会如何学习 = 方法因证据而改 ∧ 改后学下一族更省。
+
+# ---- 12-25 界膜 staging 合并的候选关系（全部 candidate，不参与闭包；membrane.yaml） ----
+- id: R.m01
+  type: generates
+  if: [P.append_only_facts]
+  then: P.commitment_persistence
+  status: candidate
+  note: >-
+    共同生成：界膜一切状态是有效历史的纯折叠（MembraneState.replay，membrane.py:137-180），在途义务、已投递集、
+    未确认签发都随账本恢复，不需单独的持久化代码。检验：中途杀进程、从账本重建，与不中断运行的折叠逐项相等。
+- id: R.m02
+  type: generates
+  if: [P.append_only_facts]
+  then: P.authorship_labeling
+  status: candidate
+  note: >-
+    同一折叠中作者由记录种类与来源头决定（obs 的 source、action、internal），身体无写入通道。检验：作者分列报表之和
+    等于总量。照护者经她通道的事件尚无，届时验证。
+- id: R.m03
+  type: implies
+  if: [P.information_boundary]
+  then: P.three_clock_separation
+  status: candidate
+  note: >-
+    性质消元候选：若身体只读已投递事实，则用交易时钟结清即读了未投递事实，故身体侧的“三时钟不混用”是信息边界的
+    推论；剩下的只是界膜记录格式要求（把三个时钟都记下）。可写成 Lean：送达前身体输入与交易时刻无关。
+- id: R.m04
+  type: implies
+  if: [P.issue_record_uniform]
+  then: P.dispatch_binding
+  status: candidate
+  note: >-
+    消元候选：收件人是被签字节的一部分、界膜只解析不另选时，派发与被选候选逐字节相同按构造成立（一代错投来自独立的
+    gaze_pointer 选收件人）。
+- id: R.m05
+  type: implies
+  if: [P.physical_cost_accounting]
+  then: P.issue_record_uniform
+  status: candidate
+  note: >-
+    把每次内部计算的物理成本归属到“产生它的行动或定义”，需要内部作用也有签发身份；梦漓-N 的 internal、address_read
+    无身份，费用无处归属。
+- id: R.m06
+  type: implies
+  if: [P.self_record_addressable]
+  then: P.issue_record_uniform
+  status: candidate
+  note: >-
+    “按身份引用自己的签发与内部作用”要求内部作用也有身份；现在只能按拍号读（a2_life.py:58-77）。
+- id: R.m07
+  type: catalysis
+  if: [P.issue_record_uniform]
+  then: P.self_record_addressable
+  kappa: null
+  status: candidate
+  note: >-
+    统一记录使她读回任何一种自身作用的代价相同（一个身份、一次付费读），预期降低“把自身产物当认识对象”的成本。
+    检验：对照“只有对外行动有身份”的变体，比较她在 A2 中自发 address_read 命中自身内部作用的次数与付费字节。
+- id: R.m08
+  type: not_implies
+  if: [P.receipt_attribution]
+  then: P.three_clock_separation
+  status: candidate
+  witnesses: [W.cx.mengli_n_obligation_txn_clock]
+  note: >-
+    唯一归属、恰好一次可以在单时钟下成立（R.K01、test_n1），而结局仍按交易时钟进入身体。这是拆分的依据。
+- id: R.m09
+  type: implies
+  if: [P.delayed_credit]
+  then: P.three_clock_separation
+  status: candidate
+  note: >-
+    若结局在交易时刻入账，迟到学习在该身体上就是即时学习，L2 无从测量（信用线问题 1）。
+- id: R.m10
+  type: implies
+  if: [P.three_layer_authorship]
+  then: P.authorship_labeling
+  status: candidate
+  note: 三层判据的“来源”一层直接读作者标签。
+
+# ---- 12-25 世界 staging 合并的候选关系（全部 candidate，不参与闭包；world.yaml） ----
+- id: R.W01
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_cross_family_shared_structure
+  status: candidate
+  note: 依据：组合只用已出现成分，后继族必含前驱成分。检验：G23 打乱成分后 κ 归零（已有参照读数，未接她的生活）。
+- id: R.W02
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_cold_learning_cost_grows
+  status: candidate
+  note: 依据：组合深度增长时可表达族数按组合数增长，查表冷学成本随之增长（G21 TableLearner 35→360→860 提问）。检验：按深度回归参照冷学成本。
+- id: R.W03
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_timely_productive_opportunity
+  status: candidate
+  note: 依据：每个新族都重新调用旧成分，这就是 A2 §2.2 的“自然复用”机会，不必另排复习。检验：日程审计每个成分形成后窗口内的再调用次数。
+- id: R.W04
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_dependency_ordered_curriculum
+  status: candidate
+  note: 依据：被组合者先出现是生成器定义的一部分。倒序对照须另加开关（F5）。
+- id: R.W05
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.w_persistent_novelty
+  status: candidate
+  note: 依据：持续有新成分流入。检验：按进度单位统计新引入成分。
+- id: R.W06
+  type: not_implies
+  if: [P.world_cross_family_shared_structure]
+  then: P.world_cold_learning_cost_grows
+  status: candidate
+  note: >-
+    A2 94c48ef：人物共用 4 类条件，但实体池与条件深度固定，冷学成本受池大小约束、不随族增长（估算）。转为 verified 需
+    在 A2 上跑冷学与已知规则参照（CPU）。这条边说明“有共享结构”不足以让复用划算，冷学须随假设空间增长。
+- id: R.W07
+  type: implies
+  if: [P.delayed_credit]
+  then: P.world_delayed_interleaved_receipts
+  status: candidate
+  note: >-
+    测量上的必要条件：迟到学习（L2）只有在世界真的产生 ≥81 轮延迟时才可能被见证。A2 原样只有 1–3 拍延迟，所以 L2 须靠
+    F5 开关，不改钉住世界。
+- id: R.W08
+  type: catalysis
+  if: [P.world_input_choice_room]
+  then: P.mutual_maintenance
+  kappa: null
+  status: candidate
+  note: >-
+    依据：输入不被占满时，她能自己选读旧材料或选读需要旧认识的新材料（A2 §2.2 第五种“自主复用”），维养机会由她自己
+    生成而非世界排定。检验：同一分叉点，强制填书与可选读两臂比旧认识保持率与后继形成成本。
+- id: R.W09
+  type: tension
+  if: [P.world_adaptive_withdrawable_support, P.world_independent_measurement]
+  status: candidate
+  note: >-
+    旧实现造成的，不是本质的。一代照护读内部量（AdaptiveCarePlanTracker 读 metal_g，body_mirror.py:868 起；
+    mirror_visible 视角，body_mirror.py:797-798），教学与测量无法分开；A2 只读公开事实并把判分放在独立通道，二者可同时
+    取满。族世界 mastery 段（family_life.py:12）重新引入了这一张力。
+
+# ---- 12-25 接触 staging 合并的候选关系（全部 candidate，不参与闭包；contact.yaml） ----
+- id: R.contact.01
+  type: not_implies
+  if: [P.demonstration_to_procedure, P.unified_action_space]
+  then: P.commitment_fulfillment
+  status: candidate
+  witnesses: []
+  note: >-
+    P5（E:/mengli-runs/mengli_n/runs/p5，MengLi-N 72e553b，A2 94c48ef）：做法形成 3 个、签发 2 次且都收到回执，
+    委托 0 次经评分交付。缺的是世界条件 P.world_action_forms_demonstrated。可登记为 experiment 见证后升级。
+- id: R.contact.02
+  type: catalysis
+  if: [P.world_action_forms_demonstrated]
+  then: P.commitment_fulfillment
+  status: candidate
+  witnesses: []
+  note: 检验：F5 开关“照顾者每 N 拍示范一次交付（手把手或旁观他人交付）”开/关两臂，同前缀分叉，比较经评分交付数与履约。
+- id: R.contact.03
+  type: not_implies
+  if: [P.online_prediction_adaptation]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: >-
+    P1、P1b：只用交叉熵读示范，首字节箭头概率不升反降，合法行动 0 次。原因按构造：示范出现在行中间（“You can say: →…”），
+    她回合起手的位置从不是世界字节的预测目标。
+- id: R.contact.04
+  type: feedback
+  if: [P.demonstration_to_procedure]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: >-
+    做法提出的作用取得结局 → 信用回到主干对该作用的打分（R-002）→ 主干更可能自己写出它、并更会给做法的空位排序（ways.py 用主干
+    打分排填充词）→ 做法重绑更准。检验：R-002 开/关两臂，测做法作用在主干下的对数概率与做法填充正确率随结局数的变化。
+- id: R.contact.05
+  type: catalysis
+  if: [P.act_bootstrap]
+  then: P.execution_condensation
+  status: candidate
+  witnesses: []
+  note: >-
+    做法（Lifecore 求值、检索、重绑，每次付费）凝结为主干自己能直接写出的作用，后续每次使用省去求值与检索。这是接触线通往
+    自催化核心的第一条有向边（现库里接触线性质到核心 8 元环没有有向路径，只有 endogenous_action_timing 经 2 步可达）。
+    检验：同一作用在“做法提出”与“主干直接写出”两种来源下的每次墙钟与检索行数。
+- id: R.contact.06
+  type: generates
+  if: [P.object_addressed_generation]
+  then: P.contact_selection
+  status: candidate
+  witnesses: []
+  note: 对谁说、读什么、回看哪里都是对象的选择；不另设视线或注意力器官（一代 gaze_pointer 的反例：38 次定向发声 29 次错投）。
+- id: R.contact.07
+  type: generates
+  if: [P.object_addressed_generation]
+  then: P.help_seeking
+  status: candidate
+  witnesses: []
+  note: 求助 = 对象为照护者的作用 + 界膜按作者记账（P.authorship_labeling）；不需要单独的“请纠正”作用。建议并入，见 merge_suggestions。
+- id: R.contact.08
+  type: generates
+  if: [P.object_addressed_generation]
+  then: P.tool_use
+  status: candidate
+  witnesses: []
+  note: 使用工具 = 对象为工具的作用，回执走同一结清；工具的特殊性在世界一侧（端口与费用），不在身体。
+- id: R.contact.09
+  type: implies
+  if: [P.unified_action_space, P.common_value_scale]
+  then: P.endogenous_action_timing
+  status: candidate
+  witnesses: []
+  note: >-
+    只对“何时外发”成立：沉默是同一尺度上的候选时，何时说话就是选择的结果。“何时进入选择（省掉选择计算本身）”不被推出，
+    建议拆成独立性质归节律/代谢线，见 merge_suggestions。
+
+# ---- 12-25 节律 staging 合并的候选关系（全部 candidate，不参与闭包；rhythm.yaml） ----
+- id: R.rhythm.g1
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.endogenous_action_timing
+  status: candidate
+  rsi: weak
+  note: >-
+    “何时行动”就是选择循环在何时选中外部行动而不是内部作用或沉默。依据：梦漓-N 沉默已是候选（body.py:577-578，
+    P5 300 次选择沉默 161 次）；缺的只是“一拍内再选”。检验：P.endogenous_action_timing 的三臂测试；若“自定次数”
+    臂与宿主惊讶门控臂在接触成本与履约上无差、且每拍 GPU 秒不更高，本边成立，ALIF 类门不必再造。
+- id: R.rhythm.g2
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.multi_step_internal_thought
+  status: candidate
+  rsi: medium
+  note: >-
+    多步思考 = 同一拍内连续选中内部作用、每步产物回到选择点。检验：G21 由加法可推出的乘法题，比较自定次数与每拍
+    一次两臂的外部提问数与准确率（性质原测试）。
+- id: R.rhythm.g3
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.counterfactual_rollout
+  status: candidate
+  rsi: medium
+  note: >-
+    预演 = 多步思考作用在“候选的后续”上（在副本上展开一步，再选是否再展开）。与 R.c021 不冲突：有后继预测器不推出
+    可用预演；这里的前提是选择循环加价值，不是预测器。历史证据偏负（plan=0；预演占 87.20% 时间），所以必须扣费。
+- id: R.rhythm.g4
+  type: generates
+  if: [P.unified_action_space, P.product_reentry]
+  then: P.endogenous_activity
+  world: [P.w_quiet_windows]
+  status: candidate
+  rsi: weak
+  note: >-
+    无输入时选择点照常运行、内部作用的产物回流，就有内生活动；不需要一拍多选，也不需要单独的“静息相位”。依据：
+    梦漓-N 空输入拍仍选择（body.py:662-668），need 专为“没有新读入”而设（ways.py:486-493）。检验：F5 静默窗口，
+    “允许内部作用”对“空闲即停”的同源分叉（性质原测试）。
+- id: R.rhythm.g5
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.product_reentry]
+  then: P.reactivation_learning
+  status: candidate
+  rsi: weak
+  note: >-
+    重激活 = 回读作为候选被选中，取回字节进同一个学习目标（产物回流作学习目标），价值按之后新字节上的信息增益结清。
+    依据：台账“后续十”读法第 3 条；一代海马回放按 2:1 宿主排程，属装上的。检验：性质原测试的三分叉，加一臂“宿主
+    按 2:1 排程回放”作参照。
+- id: R.rhythm.n1
+  type: not_implies
+  if: [P.unified_action_space, P.common_value_scale]
+  then: P.never_eventually_passive
+  status: candidate
+  rsi: weak
+  note: >-
+    同一选择点与同一价值不保证她持续出手：价值读出未训练或学到“不划算”时，沉默与内部作用可以长期胜出。见证线索：
+    P4 71 拍续写 39、沉默 32 全靠平局抽签（台账 L769）；C_k 世界价值读出范数 0、从不提问（台账 L446）；P6 价值读出
+    可能学到“记住不划算”（台账 L733）。活性要靠世界（P.w_passive_intake_bounded）与有界探索（body.py:604-609），
+    不是节律机制。
+- id: R.rhythm.n2
+  type: not_implies
+  if: [P.self_paced_choice]
+  then: P.multi_timescale_plasticity
+  status: candidate
+  rsi: weak
+  note: >-
+    一拍内选几次，不决定参数以什么速度改：梦漓-N 单一 Adam lr 3e-4（body.py:184），快慢分离是优化器与载体的事。
+    主干状态的多时间尺度另有来源：16351 的 GDN 用 log_timescale 初始化，各头保留时间常数从约 1 到数万个事件、随
+    输入调制（gated_deltanet.py:204-214；配置 mengli_native_l32_d256_20261115.json:13），H-Net 按内容定块界。
+- id: R.rhythm.n3
+  type: not_implies
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.bounded_tick_cost
+  status: candidate
+  rsi: floor
+  note: >-
+    选择循环只改语义；若每个候选都先生成再评分，每拍费用固定在上限，甚至更高。一代相位节律实测：慢思考占每轮约
+    12/14.4 秒（CGB_PHASE_COUPLED_RHYTHM_20261123.md 第 1 节）。要省算力，候选须在生成前带费用、按需生成
+    （BoundedReadingOption 盈亏线 (k+1)c < k·h）。
+- id: R.rhythm.c1
+  type: catalysis
+  if: [P.multi_step_internal_thought]
+  then: P.endogenous_action_timing
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    Lean GenerationSpeechTempo.tempo_band：有用速率的上界 C·k·L/u 随每单位内部反应次数 k 增长，说得太快则“没想清
+    就说”（fast_settling_vanishes）。解读：一拍内能多想几步，好的出手节奏带就更宽。定理是模型内的，映射是解读。
+- id: R.rhythm.c2
+  type: catalysis
+  if: [P.self_paced_choice]
+  then: P.reactivation_learning
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    一拍一选时，回读与出手互斥，回放被行动频率挤占；一代 K4 正是这样把旧事实评分拖到 −1.288628，每片加回放后恢复
+    到 −1.012345（CGB_ALIF_AND_METRIC_REVIEW_20261124.md:7-9）。一拍可多选，回读不再与出手争同一个位置。
+- id: R.rhythm.i1
+  type: inhibition
+  if: [P.counterfactual_rollout]
+  then: P.bounded_tick_cost
+  status: candidate
+  rsi: floor
+  note: >-
+    不扣费的预演吞掉算力：11-19 潜空间规划对照预演占总时间 87.20%（谱系 93）。条件：预演不按物理成本进入价值。
+
+# ---- 12-25 代谢 staging 合并的候选关系（全部 candidate，不参与闭包；metabolism.yaml） ----
+- id: R.met.g1
+  type: generates
+  if: [P.carrier_migration, P.common_value_scale]
+  then: P.regeneration_priced_release
+  status: candidate
+  note: >-
+    释放 = 迁移到只留再生条件（地址 + 配方）的承担者。依据：#9；R.L35（能再生不等于该释放）、R.L36（遗忘安全可在
+    释放前判定）。检验：同一规则作用于笔记与签发状态两类持有，记录每次降档时估计的再生费与持有费，事后再需时实测
+    再生费；对照“按最低增益释放”（v1）与“按窗口释放”（changes），比完整成本与估计偏差。
+- id: R.met.g2
+  type: generates
+  if: [P.carrier_migration, P.common_value_scale]
+  then: P.external_memory_offloading
+  status: candidate
+  note: >-
+    卸载 = 迁移到世界承担者（界膜账本、他人、约定）。与 R.N17（产物回流生成卸载）并列：回流给“能取回”，迁移规律
+    给“何时值得放到外面”。条件：账本存储若不计价，卸载永远显得免费（#64 双向可回传时最优内留存为 0），须由
+    R-met-1 报告 C_环境 一列。
+- id: R.met.g3
+  type: generates
+  if: [P.carrier_migration, P.common_value_scale]
+  then: P.cheap_option_retention
+  status: candidate
+  note: >-
+    休眠 = 迁移到廉价档（只留锚点或只留地址）而不删。检验：休眠档后来被激活的比例与节省，对照“负净值即删”；
+    档位与预算须由同一价值尺度给出（原 note 已指出）。
+- id: R.met.g4
+  type: generates
+  if: [P.unified_action_space, P.information_as_value, P.addressable_recall]
+  then: P.reactivation_learning
+  status: candidate
+  note: >-
+    重激活就是把“读入”候选的地址指向她自己的过去，取回字节进同一个 _learn，按之后新字节上的信息增益结清；与
+    R.rhythm.g5 同一主张，这里把它和摄入合一。依据：一代 revisit_event_ids 字段从未被策略填写，回看只靠宿主 2:1
+    排程（读入调研 §1）；K4 回放被行动频率挤占损害保持（W.hist.k4_replay_dilution）。检验：同源三分叉（回看进
+    _learn / 回看只作检索 / 不回看），在 C_k 族序列上测旧族回想与重学成本；记回看被她选中的比例。
+- id: R.met.g4b
+  type: generates
+  if: [P.unified_action_space, P.information_as_value]
+  then: P.active_information_seeking
+  status: candidate
+  note: >-
+    摄入一侧：书页、人、工具、过去的自己都是“哪段字节进入我的学习”的候选，同一信息增益尺度。读入调研：价值读出
+    只从义务 ±1 与笔记增益学，读入候选价值近零，她会永远不读。检验：R-015 开关打开后，价值收进与不收进读入的
+    信息增益两臂，比较读入选择率与之后留出 NLL、学下一族的成本。
+- id: R.met.c1
+  type: catalysis
+  if: [P.delayed_credit]
+  then: P.knowledge_retention
+  status: candidate
+  note: >-
+    一个承担者只能学会保留到它的训练信号所能到达的视界。GDN 门只受一拍内梯度训练（body.py:427 detach），有效记忆
+    几十到几百字节；笔记按 8/32/128 拍结清；changes 恰好保留到结清可能到来为止。依据：一代 11-03 训练窗加长、
+    历史使用变长（W.met.window_horizon，混杂）。检验：同源分叉加一条跨拍结清（例如笔记锚点的状态部分在 32 拍后按
+    增益受信），测换新生状态后读数是否开始变化（台账 :544 的分离实验反过来做）。
+- id: R.met.c2
+  type: catalysis
+  if: [P.addressable_parts]
+  then: P.information_as_value
+  status: candidate
+  note: >-
+    “有它和没它”的反事实，对可寻址承担者只是改有效位（body.py:339），对参数承担者要分叉整份参数（小身体 9.5 MB，
+    16351 数百 MB）。所以承担者的选择决定了结清它的费用，迁移规律应把结清费计入持有费。检验：同一认识分别由
+    笔记与参数承担，测每次结清的 GPU 秒与读写字节。
+- id: R.met.g6
+  type: generates
+  if: [P.mutual_maintenance, P.selective_retention]
+  then: P.critical_inertia
+  status: candidate
+  note: >-
+    常用认识在每次被后续形成调用时被重新训练，孤立反证改不动它；足够的反证仍会改写。#87“多用者稳、新生者自由”。
+    检验：A2/G21 注入不同强度反证，测改写阈值与“独立实收次数 × 后用次数”的秩相关，对照同等次数的直接复习。
+- id: R.met.g5
+  type: generates
+  if: [P.carrier_migration, P.addressable_parts]
+  then: P.multi_timescale_plasticity
+  status: candidate
+  note: >-
+    只覆盖拆分后的“承担者一半”：快写入落在状态、笔记、做法，慢结构在参数；不需要在优化器里造快慢两套。检验：
+    冻结参数学习率不变，只开放笔记/做法，测迟到回信写入位移与功能锚点漂移是否同时达标。
+- id: R.met.n1
+  type: implies
+  if: [P.issue_input_retention, P.bounded_tick_cost]
+  then: P.regenerable
+  world: [P.world_delayed_interleaved_receipts]
+  status: candidate
+  note: >-
+    回执延迟无上界、每条签发状态体积为正时，热保留全部在途签发状态与常驻有界矛盾；所以至少一部分签发状态必须能
+    由有界数据加外部账本重建（检查点 + 界膜回放，即 F1 机制“存种子加回放”）。可写成 Lean（规则 9，有限计数论证），
+    不必跑。三代热槽/冷档是一个实现先例。
+- id: R.met.x1
+  type: not_implies
+  if: [P.carrier_migration]
+  then: P.knowledge_retention
+  status: candidate
+  note: >-
+    二代 Iter 7：读到的 >99% 内化进主干（g_read −0.0056），但 C_k 试探显示内化进参数的认识 10 拍即被覆盖。迁移到
+    便宜的承担者若那里会被覆盖，保持并不随之成立；迁移决策须计入目标承担者的覆盖风险。
+
+# ---- 12-25 认识 staging 合并的候选关系（全部 candidate，不参与闭包；cognition.yaml） ----
+- id: R.cognition.01
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.local_refutation_revision
+  status: candidate
+  witnesses: []
+  note: >-
+    拆分（split，#55）就是修订：只有在某个行动上后继分化的那一类被拆开，未分化的类读出不变，局部性按构造成立。有限对象上
+    “拆分不改变其余类的读出”可写成 Lean（复用 LifecoreLanguageUse.lean FutureRead.descends / share_iff）。身体侧检验：漂移开关
+    （R-cog-1）下，只开 split 的臂与无 split 臂比较被推翻部分的修订延迟与其余族探针变化。
+- id: R.cognition.02
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.competing_explanations
+  status: candidate
+  witnesses: []
+  note: >-
+    尚未被任何行动分开的一类经历，就是“多解释并存”：合并不早于证据，拆分不晚于证据。若成立，多解释并存不需单独机制（见消元建议）。
+    检验：B 世界 P06 类情境，商压缩身体是否保留两解释并在区分性输入出现时才拆分。
+- id: R.cognition.03
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.shared_structure_recognized
+  status: candidate
+  witnesses: []
+  note: >-
+    跨族合并在她行动下后果相同的经历，就是认出族间共同结构（抽象）。检验：两族共享子结构、第三族不共享（G23/G25-shared 的阴性
+    对照）；切断跨族合并产生的笔记，只有共享族成本回升。
+- id: R.cognition.04
+  type: generates
+  if: [P.action_quotient_compression]
+  then: P.representation_extension
+  status: candidate
+  witnesses: []
+  note: >-
+    同一表示在 a;q 上分裂即长出新坐标（#55）。只在拆分能产生新槽、且新槽能进入后续计算时成立；现在只有 reopen 的参数化（仍在
+    Lifecore 表达类内）。R.cognition.01–04 加上已有 R.c031，使商压缩成为认识线的候选共同生成元。
+- id: R.cognition.05
+  type: feedback
+  if: [P.active_information_seeking]
+  then: P.action_quotient_compression
+  status: candidate
+  witnesses: []
+  note: >-
+    只有她做出不同行动，后继分化才会出现，拆分才有证据；未拆分的类又让区分性接触有价值（与 R.c045 合成环）。这是主动交互进入认知
+    的入口（内核规格 §22.19），对象可以是人、书、工具或她自己的定义。检验：同前缀分叉，切断提问通道 vs 切断 split，联合切断
+    报交互量 I_AB。
+- id: R.cognition.06
+  type: not_implies
+  if: [P.relation_learning_and_use]
+  then: P.shared_structure_recognized
+  status: candidate
+  witnesses: []
+  note: >-
+    在一族里学会并用上关系，不等于认出族间共同结构：C_k 试探里族内是背条目（教材 nll 0.107，留出 2/8），下一族 10 拍覆盖
+    （台账后续十一，单种子）；与 R.N10（有回流不等于省）同族。说明库里 relation_learning_and_use 到自催化核心没有有向路径，
+    L3 到 L4 之间缺一环，这一环就是抽象。
+- id: R.cognition.07
+  type: implies
+  if: [P.local_refutation_revision]
+  then: P.unit_consequence_retention
+  status: candidate
+  witnesses: []
+  note: >-
+    要能只改被推翻的部分，被推翻的那部分必须是一个能单独切掉、单独结清的单元；全在一团参数里时局部修订没有对象（再学一族 10 拍
+    覆盖旧族）。弱形式，待用反例检验（共享参数里的局部修订是否可能，谱系 #42 下界）。
+- id: R.cognition.08
+  type: catalysis
+  if: [P.online_prediction_adaptation]
+  then: P.relation_learning_and_use
+  status: candidate
+  witnesses: []
+  world: [P.world_cross_family_shared_structure]
+  note: >-
+    语言簇 → 认识：读到的叙述（同一规律生成的文本）降低学人物规则所需的接触。只在世界文本与人物规则出自同一规律时成立（A2 §3.3
+    的背景书与世界无关，现不满足；世界线的组合生成器提案满足）。检验：同前缀分叉，读同规律叙述 vs 读无关书，比较学会未教人物的接触。
+    这是门 1 催化图“文本 → 学人物的成本”一行的性质化。
+- id: R.cognition.09
+  type: catalysis
+  if: [P.internal_speech_internalization]
+  then: P.correct_on_unseen_compositions
+  status: candidate
+  witnesses: []
+  world: [P.world_worked_derivations]
+  note: >-
+    身体侧要补的唯一一条通道：从自己经过检验的输出里学（自听）。pythia-160m 诊断：推导链题面使留出题 0/7→6/7（单种子，台账后续
+    十一）；梦漓-N 她的字节只听不学（body.py:5、432-437）。只学经过结清的字节，防止自我强化噪声（R.c076 同理）。
+- id: R.cognition.10
+  type: implies
+  if: [P.unit_consequence_retention]
+  then: P.dependency_propagation
+  status: candidate
+  witnesses: []
+  note: >-
+    只对显式单元成立：单元按（地址, 版本, 父项）登记（R-cog-3）时，父项撤销即可枚举子项闭包（#97 按身份寻址并核对版本），按构造成立；
+    对参数里的隐式认识，依赖关系读不出，本条不覆盖（见拆分建议）。
+
+# ---- 12-25 社会 staging 合并的候选关系（全部 candidate，不参与闭包；social.yaml） ----
+- id: R.social.01
+  type: generates
+  if: [P.product_reentry, P.authorship_labeling]
+  then: P.author_transfer
+  status: candidate
+  witnesses: []
+  note: >-
+    共同生成（一）：一条按作者标注的流（#103），同一回流律作用于“他者产生、落在她流里的产物”。他者代做的字节被主干读、被
+    做法形成吸收，此后由她的生成通路产生同一形式，作者从他者移到她。检验：R.social.04 的通道对照加撤除分叉。
+- id: R.social.02
+  type: generates
+  if: [P.product_reentry, P.authorship_labeling]
+  then: P.observational_learning
+  status: candidate
+  witnesses: []
+  note: >-
+    共同生成（二）：同一回流律作用于“他者之间交往的产物”：他者作用经换发起者回流为她的候选，他者作用的后果经同一结清律
+    回到该作用的生成条件，级别“估计”（F2 C2）。现状只有交叉熵一路；做法一路被 ways.py:47 的第二人称正则挡住。
+- id: R.social.03
+  type: generates
+  if: [P.product_reentry, P.authorship_labeling]
+  then: P.niche_construction
+  status: candidate
+  witnesses: []
+  note: >-
+    共同生成（三）：产物由她签发、由世界（物品、他人的状态）承担并在以后回流到她（R.N17 的“作者为她”一侧）。检验即三层作者
+    判据的贡献层：同源删除该世界承担者（例如照顾者对她某次指向的适应，A2 §7），比较其后学习成本。
+- id: R.social.04
+  type: catalysis
+  if: [P.world_help_on_her_channel]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: >-
+    依据：她自己的字节从不作预测目标（body.py:5），回合起手处从来不是任何损失的目标（contact P1/P1b）；他者在她的通道上代做，
+    就在那个位置给出世界字节。检验（GPU 分钟级，P1 规模）：同字节量“起手代做”对“行中描述”，测回合起手处作用的对数概率。
+    条件：F1 作者值含“他者经她的通道”（RS-1）。
+- id: R.social.05
+  type: feedback
+  if: [P.act_bootstrap]
+  then: P.world_adaptive_withdrawable_support
+  status: candidate
+  witnesses: []
+  note: >-
+    她能对他者发起作用，世界的适应才有输入（帮助阶梯只按她的尝试换级，指向回应只在她指向后发生）；更合身的帮助又降低她学会
+    下一种作用的成本。P5：她对照顾者 0 次作用，阶梯未动，随动占比约 8%，这个环现在断在 act_bootstrap。检验：D1 开、关两支，
+    报随动占比与学会下一种作用形式所需帮助条数。
+- id: R.social.06
+  type: implies
+  if: [P.active_information_seeking, P.object_addressed_generation]
+  then: P.help_seeking
+  world: [P.world_knowledgeable_others]
+  status: candidate
+  witnesses: []
+  note: >-
+    消元：求助 = 对象为知情他者的主动求证；“熟练后少问”由主动求证的“增益低于费用即停”推出。前提是她的价值尺度能收进信息
+    收益（读入调研同一缺口）。与 contact 的 R.contact.07 同向，这里补上世界条件与“随独立而下降”的来源。
+- id: R.social.07
+  type: implies
+  if: [P.author_transfer]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: 必要依赖：外部作用形式的作者要迁移到她，必须存在一条让她自己发起该作用的学习通路。
+- id: R.social.08
+  type: catalysis
+  if: [P.reuse_cost_reduction]
+  then: P.author_transfer
+  status: candidate
+  witnesses: []
+  note: >-
+    核心 → 社会的第一条有向边（主库与第 1 波 staging 中，自催化核心没有任何一条边指向社会线性质）。#94：原由环境承担的成长
+    条件逐渐变成她自己的能力；已有认识越能复用，新形式需要的帮助越少。检验：f_k 序列上帮助条数对 k 的斜率，与同前缀切断复用
+    通路的分叉比较。
+- id: R.social.09
+  type: not_implies
+  if: [P.world_adaptive_withdrawable_support]
+  then: P.author_transfer
+  status: candidate
+  witnesses: []
+  note: >-
+    A2 钉住版本有只读公开事实、可撤的照护者，但 P5 中她对照顾者 0 次作用、随动占比约 8%、帮助阶梯未动，没有任何作者迁移。
+    世界条件不够，缺身体一侧的 act_bootstrap（与 R.social.07 合看）。可登记 P5 为 experiment 见证后升级。
+
+# ---- 12-25 自我 staging 合并的候选关系（全部 candidate，不参与闭包；self.yaml） ----
+- id: R.self.01
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.method_revised_by_evidence
+  status: candidate
+  witnesses: []
+  note: 改写的对象是形成法、求证法、记住法。检验：同一通路、不加分支，在一次分叉里产生 form 或 note.hold 的新版本并改变后续形成。
+- id: R.self.02
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.local_refutation_revision
+  status: candidate
+  witnesses: []
+  note: 改写的对象是被反证的做法或关系，替换的位置由反证给出；其余定义不动（版本隔离）。检验：L3 漂移配对。
+- id: R.self.03
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.bounded_exploration_reopening
+  status: candidate
+  witnesses: []
+  note: 现有 reopen 就是它作用在做法上的特例（ways.py:528-575）；构造见证可由 0591e4a 登记。
+- id: R.self.04
+  type: generates
+  if: [P.definition_rewrite_as_act]
+  then: P.self_proposed_edit
+  status: candidate
+  witnesses: []
+  note: 作者为她、并经后用结清为正时即是 K4 见证；作者判据见接口请求 R-S5。
+- id: R.self.05
+  type: implies
+  if: [P.definition_rewrite_as_act]
+  then: P.code_as_data
+  status: candidate
+  witnesses: []
+  note: 复制旧版需要从语言内部读到旧版源文本；梦漓-N 现在做不到（(head "form") 抛错，CPU 检查）。
+- id: R.self.06
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.competence_self_estimate
+  status: candidate
+  witnesses: []
+  note: >-
+    自我模型四项（能力、学习速度、置信校准、行为模式）是同一价值读出以她自己的签发与结清记录为输入时的读出，不是四个估计器。
+    反例方向：一代 G14 11 处平行不确定性估计器、body_mirror 外置自我模型。检验：价值读出能否付费读入自己过去同类签发的结清，
+    两支分叉比较“作答 / 提问”的校准与理性。
+- id: R.self.07
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.learning_rate_self_estimate
+  status: candidate
+  witnesses: []
+  note: 同 R.self.06；读入的是她同类练习的前后结清差。
+- id: R.self.08
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.calibrated_uncertainty
+  status: candidate
+  witnesses: []
+  note: 同 R.self.06；要求读出保留分布（谱系 78），否则校准不成立。
+- id: R.self.09
+  type: generates
+  if: [P.self_record_addressable, P.common_value_scale]
+  then: P.self_behavior_modeling
+  status: candidate
+  witnesses: []
+  note: 同 R.self.06；“主语是她自己”的判据由来源给出：输入是她的签发记录（F1 作者标签），不需要表示上的区分。
+- id: R.self.10
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.grounded_evidence_gain
+  status: candidate
+  witnesses: []
+  note: >-
+    “通过结清”的修改，其裁决必须含来自外界实际证据的非零增益；否则由已验证的 R.L65（零增益时任何预测都是自我修订不动点）
+    与 R.L63（多次自评一致不推出真），自我裁决不提供信息。这是 P.external_unmodifiable_standard 的形式理由。
+- id: R.self.11
+  type: implies
+  if: [P.self_proposed_edit]
+  then: P.later_use_settlement
+  status: candidate
+  witnesses: []
+  note: 定义版本的好坏按独立后用结清（R.c009 对学会如何学习已有同向边）。梦漓-N 结清不到达定义版本（接口请求 R-S3）。
+- id: R.self.12
+  type: tension
+  if: [P.version_isolation, P.dependency_propagation]
+  status: candidate
+  witnesses: []
+  note: >-
+    旧实现造成、可调和：换版本不得静默改旧产物，而撤销父项必须让子项下次使用前重开。调和办法是把编辑分成两类：
+    取代（supersede，旧产物保留来源不动）与撤回（retract，依赖闭包按生成记录标为待重开，显式而非静默）。
+- id: R.self.13
+  type: implies
+  if: [P.identity_continuation]
+  then: P.commitment_persistence
+  status: candidate
+  witnesses: []
+  note: 定义性。
+- id: R.self.14
+  type: preserves
+  if: [P.self_proposed_edit]
+  then: P.identity_continuation
+  status: candidate
+  witnesses: []
+  note: 她的改写之后身份仍延续；只能用 version_isolation（在途作用按旧版接完）加联合生命验收检验，不能由她自评。
+- id: R.self.15
+  type: not_implies
+  if: [P.versioned_self_definitions]
+  then: P.self_proposed_edit
+  status: candidate
+  witnesses: []
+  note: >-
+    梦漓-N 0591e4a：6 个可换版定义、她作者的版本 0，因为没有改写候选（见 P.versioned_self_definitions 的 mengli_n）。
+    可登记为 construction 型反例见证后升为 verified。“开放旋钮”不等于“她能改”。
+- id: R.self.16
+  type: catalysis
+  if: [P.world_action_forms_demonstrated]
+  then: P.definition_rewrite_as_act
+  status: candidate
+  witnesses: []
+  world: []
+  note: >-
+    谱系 #100：内部语言也要有人教。改写的形式（“→我：改 …”）只有在流里出现过、并在她的尝试上被回应，才可能由她自己写出
+    （与接触线 P.act_bootstrap 同一闭锁：主干连 “→名字：” 都写不出）。前提是把世界性质的定义扩到内部作用形式（见划分建议）。

@@ -1113,3 +1113,72 @@
     误差，复用一次叠一次（谱系 48“逐次复用有真实重锚”）。
   scope: 线性世界 d=64、12 族、32 个世界、依赖顺序；按真值判停。
   negative: true
+
+# ---- 12-25 界膜 staging 合并的见证（membrane.yaml） ----
+- id: W.cx.mengli_n_obligation_txn_clock
+  kind: counterexample
+  ref: E:/mengli-runs/mengli_n/mengli_n/a2_life.py#L79-L89
+  claim: >-
+    obligations() 折叠 obligation_close（A2 tasks.py:1669-1670 在评分当拍写入，带世界判定的行动号），结算通知排在
+    tick+1（tasks.py:1671-1676，正文只有任务号）；body._settle 读该服务（body.py:504-513）。test_n1 的恰好一次在此
+    服务上成立，所以“恰好一次”成立而时钟混用。p5 账本核对：7 条逾期义务关闭拍等于通知送达拍（逾期零延迟），
+    完成、答错样本为 0。
+  scope: 梦漓-N b1ed9fc，A2 钉住 94c48ef；默认 A2 下泄露被下一拍送达掩盖，加 L2 延迟后提前 324–480 拍（由代码推出，未运行）。
+- id: W.build.exam_membrane_fold
+  kind: construction
+  ref: scripts/exam/membrane.py#L137-L180
+  claim: >-
+    界膜状态（签发、未确认、已投递、开放与关闭的义务、释放）全部由有效历史折叠重建；compose 拒绝重复投递并保证最老
+    事件放得下（membrane.py:215-243）。
+  scope: 考卷界膜，与 A2 钉住版本 94c48ef 逐行相同（去除行尾差异后 diff 为空）。
+
+# ---- 12-25 节律 staging 合并的见证（rhythm.yaml） ----
+- id: W.lean.option_break_even
+  kind: lean
+  ref: lean/CGBAxioms/reviews/BoundedReadingOption.lean#L91
+  decl: faster_when_saved_work_exceeds_checks
+  claim: k+1 块共用一次深思、每块付核对费 c，比每块都深思（费 h）更省，当 (k+1)c < k·h。
+  scope: 自然数费用，单一深思代价；不涉及质量。
+- id: W.lean.tempo_band
+  kind: lean
+  ref: lean/CGBAxioms/CGBAxioms/GenerationSpeechTempo.lean#L127
+  decl: tempo_band
+  claim: 任何可达有用速率 u>0，速率低于 u 或高于 C·k·L/u 都更差；好的节奏带由听者容量与说者每拍内部反应次数共同界定。
+  scope: 实数模型，几何遗忘与几何收敛；无费用项。
+- id: W.hist.k4_replay_dilution
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_ALIF_AND_METRIC_REVIEW_20261124.md#L7
+  claim: >-
+    同源墙钟对照：K4（回放随规划频率）旧事实 −1.288628；K4 加每片回放 −1.012345；ALIF 加回放 −0.951659；严格版
+    −1.031223。回放被行动频率挤占会损害保持。
+  scope: 一代源 2897，四臂各一次运行，无种子重复。
+- id: W.hist.phase_rhythm_tradeoff
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_PHASE_COUPLED_RHYTHM_20261123.md#L33
+  claim: 宿主相位节律 8 轮：每轮 14.39→9.09 秒，但旧事实改善 +0.0055→+0.0038、独立文本改善 +0.0028→+0.0008。
+  scope: 一代源 2813，8 轮，单次。
+
+# ---- 12-25 代谢 staging 合并的见证（metabolism.yaml） ----
+- id: W.met.changes_share_t150
+  kind: experiment
+  ref: E:/mengli-runs/mengli_n/runs/r004/new_s7/parent/checkpoints/t150/body.pt.gz
+  claim: >-
+    小身体 A2 第 150 拍存档未压缩 50.02 MB：changes 21.05 MB（84 条，签发状态每条 223 KB、笔记快照 35 KB），
+    Adam 19.10 MB，参数 9.54 MB，其余 <0.1 MB。
+  scope: 单个存档，种子 7，CPU 读取（scratchpad/dept/met_ckpt.py）。
+  grade: measurement
+  seeds: 1
+- id: W.met.relearn_6x
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md#L546-L550
+  claim: k6 学 k1 十拍后回想 0/24；回头重读 k6 20 拍回到 16/24，首学约 120 拍。
+  scope: 世界种子 2，单种子，练习题（非留出）。
+  grade: pilot
+  seeds: 1
+- id: W.met.window_horizon
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_CLAUDE_HANDOFF_20261103.md#L22
+  claim: 训练窗 32→512 与保持参数化同时改动后，GDN 历史使用从约 128 字节扩大到约 2 KB，最终 NLL 未改善。
+  scope: 一代 11-03 诊断；两项改动混杂，不单独归因。
+  grade: confounded
+  seeds: 1
