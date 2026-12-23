@@ -752,16 +752,20 @@
   name: 迟到信用正确区分当初的行动
   definition: 后果迟到时，身体只读当时的状态给出的信用，对当初采取的不同行动给出各自正确（而不同）的信用。
   test: 在同一起点分叉两个行动，让后果迟到，比较信用读出。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  mengli_n: 部分：每个选择各留签发状态，并以签发时价值读出作基线（body.py:571、640-645），不同行动得到不同的优势 reward−v；但结局只有义务成败 ±1（body.py:512），一段输出的全部字节共享一个优势，同源分叉比较未做。
+  implementations:
+  - 一代 expression_feedback.localized_score：用未执行的前缀作预测，把一段话的信用按“哪个词让预测误差下降”分给各词（expression_feedback.py:112-126，源码树 src_c6acc16b）。
   status: draft
 - id: P.action_leaves_trace
   kind: joint
   name: 行动留下可区分的痕迹
   definition: 不同行动在之后被读取的状态中留下区分；痕迹可以在身体变化、自身说出的话或世界的变化里，不要求单独的行动日志。
   test: 同一起点分叉两个行动，比较后来被信用规则读取的状态是否不同。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  mengli_n: 有：changes[tick] 记输出、logp、特征与签发状态（body.py:640-645），ways 记签发链与参与者（ways.py:550）；同源分叉测量未做。
   status: draft
 - id: P.readout_with_retrieval_sufficient
   family: F.readout_carrier
@@ -770,8 +774,9 @@
   name: 内部状态加取回内容足以读出
   definition: 存在一个读出，用内部状态、查询和按内部状态从外部（账本、世界、他人）取回的内容，对每个历史与查询给出所需答案。
   test: 冻结身体与取回规则，核对所有历史与查询上的读出。
-  lines: [credit, folding]
+  lines: [L.credit, credit, folding]
   sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  mengli_n: 未测：读出用主干状态加笔记工作集（按地址取回的经历），工作集随选择快照（body.py:640-645）；是否足以给出所需答案没有读数。
   status: draft
 - id: P.internal_plus_retrieved_separates
   family: F.separation_carrier
@@ -780,64 +785,74 @@
   name: 内部状态与取回内容共同区分历史
   definition: 内部状态相同、取回内容也相同的任意两段历史，对每个查询的所需答案相同。
   test: 找内部状态与取回内容都相同的历史对，比较所需答案。
-  lines: [credit, folding]
+  lines: [L.credit, credit, folding]
   sources: [lean/CGBAxioms/CGBAxioms/LanguageLifeKernel.lean]
+  mengli_n: 未测：同上，内部状态与笔记工作集都随选择保存，但没有“两者相同则答案相同”的检验。
   status: draft
 - id: P.credit_by_evidence_set_increment
   kind: body
   name: 信用按证据集增量结算
   definition: 每批迟到证据支付的信用等于“已见证据集并上这批”的价值减去已见证据集的价值；价值函数可以非线性，每份证据身份只计一次。
   test: 审计结算记录，核对每笔支付是否等于证据集价值之差。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  mengli_n: 部分：每条义务结局是一份证据，(task, tick) 只付一次（ways.py:671-691）；价值是线性读出加均方误差，不是“证据集价值之差”；同一义务的部分进展（回复读了多少）不计入。
+  implementations:
+  - 一代 expression_feedback.learn：按回复被实际读到的逐字节进展（读前减读后）累积 progress，分批到达合并结清；applied_credit_keys 按（事件，行动，种类，版本）去重（expression_feedback.py:186-196）。
   status: draft
 - id: P.credit_order_invariant
   kind: body
   name: 总信用与到达顺序无关
   definition: 只要最终覆盖的证据集相同，证据以什么顺序、分几批到达，累计信用都相同。
   test: 对同一批证据打乱到达顺序与分批方式重放结算，比较累计信用。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  mengli_n: 未测：优势的基线在签发时冻结（body.py:640），所以每笔支付额与到达顺序无关；但 logp 在结清时用当时参数重算并裁剪比率（body.py:521-526），不同顺序下参数不同，累计梯度不保证与顺序无关。
   status: draft
 - id: P.replay_pays_nothing
   kind: body
   name: 重放不重复支付
   definition: 已计入的证据再次到达时信用增量为零。
   test: 重放已结算的回执，检查支付为零。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  mengli_n: 有：closed_seen 防同一义务再次结清（body.py:509-511），settled 以 (task, tick) 去重（ways.py:671-691），两者随存档保存与恢复（body.py:694、716）。
   status: draft
 - id: P.issued_input_retained
   kind: joint
   name: 签发输入原样保留
   definition: 签发时的原始输入被原样保存到承诺结清（在界膜或身体中），之后取回的是同一份证据。
   test: 对比签发时与结算时取回的输入字节。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/WindowedContactCredit.lean]
+  mengli_n: 有：同 P.issue_input_retention，签发状态、上下文、H-Net 流与笔记工作集深拷贝到 CPU 保存在身体里（body.py:640-645），不在界膜。
   status: draft
 - id: P.late_credit_age_invariant
   kind: body
   name: 迟到信用与记录年龄无关
   definition: 用今天的参数对保留的签发输入重算的导数（信用），与该记录在物理上存放了多久无关。
   test: 把同一记录在不同年龄重新激活，比较重算的导数。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/WindowedContactCredit.lean]
+  mengli_n: 有（按构造）：_replay_logp 只读保存的签发状态（body.py:473-497），与存放时长无关；但链上选择最多保留 20×window=1600 拍（body.py:655），更老的被释放并记入 unattributed。
   status: draft
 - id: P.choice_credit_estimator_invariant
   kind: body
   name: 选择信用对估计器不敏感
   definition: 对每一种行动概率的重新分配（总和为零的变化），用两种后果估计算出的选择信用相同。
   test: 在全部单位重新分配方向上比较两种估计下的信用。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/NativeDelayedActionContrast.lean]
+  mengli_n: 部分：优势 = reward − v_before，v 是同一线性读出给的公共基线（body.py:521、571），符合“两种估计只差公共基线”的形式；没有第二种估计器作对照。
   status: draft
 - id: P.estimators_differ_by_baseline
   kind: body
   name: 两种后果估计只差一个公共基线
   definition: 两种对各行动后果的估计在每个行动上只差同一个常数。
   test: 计算两种估计的逐行动差值是否为常数。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/NativeDelayedActionContrast.lean]
+  mengli_n: 部分：同上，基线只有价值读出一种。
   status: draft
 - id: P.zero_interaction
   aliases: [P.single_cut_effects_additive]
@@ -846,24 +861,27 @@
   name: 两部件无交互项
   definition: 完整值 − 去 A − 去 B + 两者都去 = 0。
   test: 由四组对照计算交互项。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/AsynchronousContactCredit.lean]
+  mengli_n: 无（测量性质）：身体内没有部件级切断对照，应由实验在分叉上测，属于读数，不是身体机制。
   status: draft
 - id: P.single_cut_no_effect
   kind: body
   name: 单独切断无影响
   definition: 单独切断某个部件时，最优价值（或考卷结果）不变。
   test: 单切对照。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  mengli_n: 无（测量性质）：同上。
   status: draft
 - id: P.joint_cut_no_effect
   kind: body
   name: 联合切断无影响
   definition: 同时切断这组部件时，最优价值（或考卷结果）不变。
   test: 联合切断对照。
-  lines: [credit]
+  lines: [L.credit, credit]
   sources: [lean/CGBAxioms/reviews/LifecoreFutureUse.lean]
+  mengli_n: 无（测量性质）：同上。
   status: draft
 # ---------- 主动干预与可辨识 ----------
 - id: P.w_action_sensitive
@@ -1560,6 +1578,7 @@
     部分：settle_samples 区分已证参与与估计（ways.py:693-713）；无结算行动的义务不归因并记原因（unattributed）；
     值读出对未结项没有显式“未知”表示。
   implementations:
+  - 一代 expression_feedback.purpose：“未知”属于签发时的合约身份与版本，不属于当前问题（expression_feedback.py:323-331）。梦漓-N 价值读出初始化为零（body.py:194-195），未见过的候选读出 0。
   - >-
     V20.6：小步单笔后用噪声不可在线筛信用，未结算严禁记零（谱系 71）；G7 盘点未测一律写“待测”。
   sources: ['#4', '#71']
@@ -2345,6 +2364,7 @@
     部分：迟到结清的义务按因果链归因，以裁剪比率策略梯度回传（body.py:499-552），保留到义务结清
     （body.py:646-660）；81 拍专测未做；读窗曾为 3 拍对世界 36/180 拍（已改）。
   implementations:
+  - 一代 delayed_prediction_credit：在途答案不存权重、优化器或过去的计算图，只钉住签发输入、边界与当时可见的读视图；标签对齐实际发出的位置（含错误），不把决策后写入的记录算进责任（delayed_prediction_credit.py:1-7、245-252）。旧记录按签发时的信用规则版本结算（revision_rules.issued_revision）。
   - >-
     一代 expression_feedback settle_later_use（四表分离）、identified_event_credit；15677 跨 81 轮自然写入位移
     1.86e-5（谱系 63）；历史 action:1097 不可复现。
@@ -2411,6 +2431,7 @@
     部分：迟到信用梯度与世界字节梯度累加后对全部参数做一次 Adam 步（body.py:420-425），没有局部性保证；做法的版本化
     修改是局部的（ways.py:158-176）。
   implementations:
+  - 一代 encoder_subspace_metric：对 Adam 之后的实际位移做子空间自然梯度与信赖域投影，保护终身记忆的 Gram 矩阵方向（Lean EncoderSubspaceMetric；body_weight_update.protect_body_update）；梦漓-N 未继承。
   - >-
     反例：16025 action:1192 迟到表达直写全局参数，原句提升同时 1255 跌 −0.2143（梯度余弦 −0.5256）。
   - >-
