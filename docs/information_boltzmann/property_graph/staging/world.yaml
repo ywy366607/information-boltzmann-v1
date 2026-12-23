@@ -1,0 +1,200 @@
+# Staging：世界线（L.world）蜂群第 1 波 S1–S3 建议改动。2026-12-25（系统日期 12-23），世界部门子代理，只读调研。
+# 报告：C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/dept/world.md
+# 全部是建议，不并入正式库；新关系一律 status: candidate，无见证不参与闭包。
+#
+# “mengli_n”一栏对世界性质的含义：梦漓-N 现在实际生活的世界有没有这个性质。她现在住两处：
+#   A2 = a2_life.py 接 A2 钉住版本 E:/mengli-runs/a2_world_pins/94c48ef（配置 configs/exam/a2_public.json）；
+#   族世界 = family_life.py 接 G21 domains / G23 WorldSpec / G25 gen_cyclic（E:/mengli-runs/a2_world_gemini/src）。
+# 行号按 12-23 读到的文件；“有 / 部分 / 无”后标 已证实 / 可能 / 未知。
+
+property_updates:
+- id: P.world_persistent_causal_continuity
+  mengli_n: >-
+    部分（已证实）。A2 有：物品持有、互惠记录、见证集跨拍持续（facts.py:407-548 transfer_item、has_returned、
+    has_witnessed），世界整体随存档 state()/load()（world_a2.py:1032-1072）。族世界无：段内只有按地址取的教材与问答，
+    她的行动不改变任何持续的世界状态（family_life.py:159-234）。
+- id: P.world_cross_family_shared_structure
+  mengli_n: >-
+    部分（已证实）。A2：五个未教人物共用 4 类条件（持有、通达、互惠、见证），但完全相同的子结构只有
+    access(loft, permit)（Ben 与 Iris，a2_public.json persons）；族也不是按序出现的“族”。族世界：G21/G23 设计边的参照
+    κ_total 0.52–0.87，打乱对照 0（G23_REPORT.md Stage 4），满足；但标定时身体 6 族全部截尾（台账后续十，L524）。
+- id: P.world_dependency_ordered_curriculum
+  mengli_n: >-
+    部分（已证实）。A2 无：五个未教人物同时到来、轮转出题（tasks.py:390-470 generate_task_schedule），没有族序。
+    族世界有：段序由 schedule 给出，G21 curriculum(seed, forward/reverse) 可做正倒序（family_life.py:155-157）。
+- id: P.world_savings_not_capped
+  mengli_n: >-
+    无（空真，已证实）。两处世界都没有补给与预算规则：节余只出现在成本列里，既不被抹平，也不转成任何新机会。
+    见 merge_suggestions：在无补给世界里本性质应并入预算族。
+- id: P.world_timely_productive_opportunity
+  mengli_n: >-
+    部分（已证实）。A2：每个未教人物约每 180 拍回来一次（复习型机会），全部 40 题、末题约第 1414 拍，此后没有新机会
+    （a2_public.json untaught_tasks_per_person=8、task_period_ticks=36）；新人物用到旧条件的“自然复用”机会只有一处
+    （loft/permit）。族世界：后段族用到前段成分（设计边），是自然复用机会。
+- id: P.world_cold_learning_cost_grows
+  mengli_n: >-
+    部分（A2 无为可能，族世界有为已证实）。A2：封存人物与公开人物共用同一 4 类条件、11 物 8 地（a2_public.json），
+    冷学的未知量基本是一个参数，估计 O(10) 次接触且不随族序号增长（估算，未跑参照）；§6.2 的 C_cold − C_known ≥ 10
+    门槛从未标定（A2 P2 未做）；前轮世界审阅记“冷学比已知规则约多 3 次接触”（未复核）。族世界：G21 查表学习者提问
+    35 → 360 → 860（count → add → mul，G21_REPORT.md L51-53），规律学习者不增长，满足。
+- id: P.world_budget_scarcity
+  mengli_n: >-
+    无（已证实）。A2 只有每题期限 60/120 拍，没有总预算；族世界每族 200 拍是截尾上限，不是“不复用就学不完”的预算
+    （family_life.py live 的 mastery cap）。
+- id: P.world_delayed_interleaved_receipts
+  mengli_n: >-
+    部分（已证实）。交错、乱序有；延迟只有 1–3 拍（a2_public.json reply_delay_min/max_ticks），结算通知 +1 拍；
+    ≥81 轮长延迟只作为运行器开关写在 L2 预注册里（台账后续十七），尚未实现。族世界回答固定 t+1（family_life.py:215）。
+- id: P.world_obs_equivalent_interventions_differ
+  mengli_n: >-
+    无（已证实）。A2 没有这样一对机制（前轮世界审阅）。G21-8 CalcA/CalcB 已在 G21 树里实现（domains/calculators.py），
+    但 family_life 的 DomainsSource.answer 只调 qa.answer（family_life.py:72-73），没有接入她的世界。
+  implementations_add:
+  - G21-8 domains/calculators.py CalcA/CalcB（旁观材料逐字节相同，ask_calculator 在进位时不同）。
+- id: P.world_nonstationarity
+  mengli_n: >-
+    无（已证实）。A2 规则在一生内冻结、无漂移；漂移场景只在旧 A 世界（scripts/exam/configs/scenarios/s_l3_01_reopen_drift.json）。
+- id: P.world_action_contingent_response
+  mengli_n: >-
+    有（已证实），但未活。A2 人物按隐藏规则回应她的内容（world_a2.py:515-560、729 起 _respond_parsed）；族世界按问题
+    内容回答。她 300 拍只签发 2 次（P5），这条通路在她生活里几乎不触发。
+- id: P.world_adaptive_withdrawable_support
+  mengli_n: >-
+    部分（已证实）。A2 有：照顾者按“操作 × 人物”的公开成败逐级撤除帮助（caregiver.py:240-270），只读公开事件
+    （caregiver.py:625、649）。族世界无照护；它的 mastery 段按副本探针（她的隐藏状态）提前结束（family_life.py:12、
+    373-382），这是宿主按内部状态替她排日程，违反本性质“只读界膜”。measured 段不违反。
+- id: P.world_independent_measurement
+  mengli_n: >-
+    部分（已证实）。A2 封存清单只登记哈希（a2_public.json sealed_manifest_hashes），帮助标签她看不见。缺口：
+    a2_life.Services.obligations() 把考官一侧在评分当拍写下的结论交给身体（a2_life.py:79-89；body.py:504、647 读取），
+    判分与世界事实走了同一条通道；族世界 probe_score 写进同一账本的 note（family_life.py:378），她的回读服务不读 note
+    （a2_life.py:58-77），目前不泄露，但没有通道层面的保证。
+- id: P.world_knowledgeable_others
+  mengli_n: >-
+    有（A2，已证实）。见证人各知不同的事（a2_public.json initial_witnesses），照顾者只知教学人物规则（caregiver.py:21）。
+    族世界只有一个“世界”应答者。活的妈妈（DeepSeek）不在考卷世界里（EXAM_A2_WORLD.md:274、297）。
+- id: P.world_input_choice_room
+  mengli_n: >-
+    无（已证实）。A2 每拍空余字节由 world.fill 强制填书（world_a2.py:950-952，a2_life.py:172），P5 书占读入 99.26%；
+    族世界每拍按地址强制读 1400 字节教材（family_life.py:191-199）。她无从选择读什么。
+- id: P.world_worked_derivations
+  mengli_n: >-
+    部分（已证实）。A2 照顾者 demo 叙述一次成功请求的经过、旁观转述（EXAM_A2_WORLD.md §2.1 帮助种类表）；
+    族世界 G25 有 derivation_ratio 参数，默认 0.0（family_life.py:121）。
+
+new_properties:
+- id: P.world_open_compositional_generator
+  kind: world
+  name: 开放的组合生成器
+  definition: >-
+    世界的新族（新人物规则、新领域、新工具）由一个公开的生成器，从已经出现过的成分按固定复合方式组合产生；被组合的
+    成分先于组合出现，组合深度与实体池随进度增长，并且持续有新成分流入。阅读材料、旁观、示范、回应与判分都调用同一个
+    生成器（A2 §2“一个世界”）。
+  test: >-
+    世界规格审计（生成器只组合已出现成分；材料、回应、判分调用同一规则函数，G21-0 式测试）；参照学习者四件套：查表
+    学习者成本随组合深度增长、规律学习者不增长、库学习者在正序下省、打乱成分后 κ = 0。
+  scale: S5
+  status: draft
+  lines: [L.world, L.autocatalysis]
+  mengli_n: >-
+    部分：G21/G23 族世界满足“组合、共享、冷学增长”，但没有持续流入、不与她生活的 A2 同一规律；A2 的条件库（§3.2）
+    是组合生成器的雏形，但深度固定为 1–3、实体池固定、无流入。
+  note: >-
+    世界一侧的共同生成元候选（R.W01–R.W05）：W2、冷学增长、及时机会、依赖顺序、持续新意可能是它的五种读出。
+
+relations:
+- id: R.W01
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_cross_family_shared_structure
+  status: candidate
+  note: 依据：组合只用已出现成分，后继族必含前驱成分。检验：G23 打乱成分后 κ 归零（已有参照读数，未接她的生活）。
+- id: R.W02
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_cold_learning_cost_grows
+  status: candidate
+  note: 依据：组合深度增长时可表达族数按组合数增长，查表冷学成本随之增长（G21 TableLearner 35→360→860 提问）。检验：按深度回归参照冷学成本。
+- id: R.W03
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_timely_productive_opportunity
+  status: candidate
+  note: 依据：每个新族都重新调用旧成分，这就是 A2 §2.2 的“自然复用”机会，不必另排复习。检验：日程审计每个成分形成后窗口内的再调用次数。
+- id: R.W04
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.world_dependency_ordered_curriculum
+  status: candidate
+  note: 依据：被组合者先出现是生成器定义的一部分。倒序对照须另加开关（F5）。
+- id: R.W05
+  type: generates
+  if: [P.world_open_compositional_generator]
+  then: P.w_persistent_novelty
+  status: candidate
+  note: 依据：持续有新成分流入。检验：按进度单位统计新引入成分。
+- id: R.W06
+  type: not_implies
+  if: [P.world_cross_family_shared_structure]
+  then: P.world_cold_learning_cost_grows
+  status: candidate
+  note: >-
+    A2 94c48ef：人物共用 4 类条件，但实体池与条件深度固定，冷学成本受池大小约束、不随族增长（估算）。转为 verified 需
+    在 A2 上跑冷学与已知规则参照（CPU）。这条边说明“有共享结构”不足以让复用划算，冷学须随假设空间增长。
+- id: R.W07
+  type: implies
+  if: [P.delayed_credit]
+  then: P.world_delayed_interleaved_receipts
+  status: candidate
+  note: >-
+    测量上的必要条件：迟到学习（L2）只有在世界真的产生 ≥81 轮延迟时才可能被见证。A2 原样只有 1–3 拍延迟，所以 L2 须靠
+    F5 开关，不改钉住世界。
+- id: R.W08
+  type: catalysis
+  if: [P.world_input_choice_room]
+  then: P.mutual_maintenance
+  kappa: null
+  status: candidate
+  note: >-
+    依据：输入不被占满时，她能自己选读旧材料或选读需要旧认识的新材料（A2 §2.2 第五种“自主复用”），维养机会由她自己
+    生成而非世界排定。检验：同一分叉点，强制填书与可选读两臂比旧认识保持率与后继形成成本。
+- id: R.W09
+  type: tension
+  if: [P.world_adaptive_withdrawable_support, P.world_independent_measurement]
+  status: candidate
+  note: >-
+    旧实现造成的，不是本质的。一代照护读内部量（AdaptiveCarePlanTracker 读 metal_g，body_mirror.py:868 起；
+    mirror_visible 视角，body_mirror.py:797-798），教学与测量无法分开；A2 只读公开事实并把判分放在独立通道，二者可同时
+    取满。族世界 mastery 段（family_life.py:12）重新引入了这一张力。
+
+merge_suggestions:
+- ids: [P.world_budget_scarcity, P.w_binding_budget]
+  action: merge
+  keep: P.world_budget_scarcity
+  reason: 定义相同（冷学付不起、复用付得起的预算区间），已有候选等价边 R.B07。
+- ids: [P.world_savings_not_capped, P.w_supply_saturates_capacity]
+  action: redefine
+  reason: >-
+    W3 就是“补给不填满容量”（C > r + g）的否定式，应写成 P.w_supply_saturates_capacity 的否定，只在有补给的世界里
+    有意义。梦漓的两处世界都没有补给，W3 空真；建议把“预算按族不回填”作为预算族的一个参数（与 P.world_budget_scarcity
+    同族），不单列为研究节点。
+- ids: [P.world_action_contingent_response, P.w_passive_intake_bounded]
+  action: split
+  reason: >-
+    前者定义里“单源被动收益有界”一句，正是 Lean 性质 P.w_passive_intake_bounded；拆出来，前者只留“回应依赖内容且带隐藏
+    状态信息”（已有 R.B03 ⇒ P.w_action_sensitive）。
+- ids: [P.world_adaptive_withdrawable_support]
+  action: split
+  reason: >-
+    拆成两件：(a) 适应只读界膜公开事实、是世界种子加公开历史的确定性函数（测量合同，进 F5，属“应当统一”）；
+    (b) 支持随她的公开成功逐级撤除（成长条件，属“允许演化的机制”）。R.c036、R.c071、R.H03 说的是 (b)。
+- ids: [P.world_independent_measurement]
+  action: redefine
+  reason: >-
+    补一句通道条件：判分、隐藏真值与义务的考官状态，不经任何身体可调用的服务进入身体；世界事实与考官判分走不同通道
+    （F5 合同第 3 条）。现缺口正是 a2_life.obligations()。test 补：身体可调用的服务清单审计。
+- ids: [L.world]
+  action: reframe_line
+  reason: >-
+    世界性质多半应作为其他线关系上的 world 条件出现，而不是研究顺序里的独立节点（README 规则 3）。建议本线保留为
+    “F5 平台 + 世界标定（参照学习者）+ 世界性质库维护”的部门；它不应有自己的身体施工。

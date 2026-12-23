@@ -1,0 +1,190 @@
+# 接触线（L.contact）蜂群第 1 波 S1–S3 建议改动（staging，不并入主库；合并由 Claude 审后做）。
+# 子代理，12-23（系统日期）。报告：C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/dept/contact.md
+# 只读来源：梦漓-N E:/mengli-runs/mengli_n/mengli_n/{body,ways,notes,a2_life}.py；P5 运行 E:/mengli-runs/mengli_n/runs/p5/；
+# P1/P1b 运行 runs/p1/, runs/p1b.log；A2 钉住版本 E:/mengli-runs/a2_world_pins/94c48ef；一代 src_c6acc16b；二代 4f61d54。
+# 新关系一律 status: candidate。
+
+# ---------------------------------------------------------------------------------------------
+# 一、已有性质：补 / 改 mengli_n 字段（只列需要改的）
+# ---------------------------------------------------------------------------------------------
+property_updates:
+- id: P.unified_action_space
+  mengli_n: >-
+    部分：同一选择点有续写、沉默、做法、重开/需求、笔记（body.py:561-662）。缺口：①读什么不是候选（世界每拍强制约 1600 B）；
+    ②宿主写死的候选预算与来源先验：平局先按来源抽签（body.py:592-601）、探索按来源均匀（body.py:604-609）、
+    max_ways=4、max_reopen=2（ways.py:130-133）、做法只在本拍有新世界行时才提出（ways.py:391，P5 中 261/300 拍池里只有续写与沉默）；
+    ③候选的物理费用不进选择。
+- id: P.commitment_fulfillment
+  mengli_n: >-
+    P5（300 拍）：委托 9 笔（做成 7、查明 2），经评分的交付 0，逾期 7（另 2 笔运行结束时未到期）。原因见报告 S2：
+    主干续写从未写出合法行动（续写被选 136 次：自语 124、解析失败 9、空 3）；做法只来自照顾者示范的请求句，世界从未示范交付格式
+    “→委托者：#任务号 答案”（钉住版本中只有 scripted_bodies.py 写这个格式）。
+- id: P.endogenous_action_timing
+  mengli_n: >-
+    部分：沉默是候选（P5 中 161/300 拍选沉默），但无结局对照时沉默与续写的取舍主要由来源级平局抽签与“估计”标签决定
+    （ways.py settle_samples 给任务期间所有选择同一个结局），不是由她的状态信号决定。
+- id: P.contact_selection
+  mengli_n: >-
+    部分：对谁说只经做法重绑（ways.py:374-441）或续写写出“→名字：”；续写从不写出地址（P2：168 次强制起手全错，箭头起手对数概率
+    −14.8 到 −28.6；P1b 真实 A2 中首字节为箭头的概率 1e-6 到 1e-3）；读什么无候选（内核规格 22.9 的 →书、→回看 未实现）。
+- id: P.dispatch_binding
+  note: >-
+    建议移出研究性质，改为 F3 合同条款：候选本身就是将要签发的字节，选中即签发（body.py:618-635、a2_life.py:190），按构造成立。
+- id: P.tool_use
+  mengli_n: >-
+    无：A2 钉住版本没有可调用的工具端口（a2_public.json 的 is_tool 只是物品属性），a2_life.py 也没有。
+
+# ---------------------------------------------------------------------------------------------
+# 二、新性质（候选）
+# ---------------------------------------------------------------------------------------------
+new_properties:
+- id: P.act_bootstrap
+  kind: body
+  name: 自己发起的作用可由经历改变
+  definition: >-
+    存在一条学习通路，使她在自己回合（读完观察之后）由自己的生成通路提出某种作用的概率，随该作用被示范、被手把手完成或
+    取得结局而上升；通路不依赖宿主为该作用写的模板或专用头。
+  test: >-
+    在同一选择点上测某作用（含对象与内容）在她生成通路下的对数概率，比较“示范/手把手/结局之后”与同源屏蔽分叉；
+    负见证：P1（合成示范流，只用交叉熵，200 拍后首字节箭头概率 9e-3 降到 3.7e-4，未见合法行动对数概率 −50 到 −59）、
+    P1b（真实 A2，0 次签发）。
+  lines: [L.contact, L.credit]
+  scale: S2
+  mengli_n: >-
+    无：她自己的字节从不作预测目标（body.py:5），续写的策略项只在取得结局后才有（body.py:519-533），而没有合法行动就没有结局：
+    闭锁。做法提出的作用不进主干策略项（body.py:537，ways.py:690），所以做法的成功也不回到她的生成通路（接口请求 R-002）。
+  implementations:
+  - 一代：宿主写的表达前缀 “To:/Reference:/Expression:”（shared_contact.py:88-97）+ gaze_pointer 选收件人；结构由宿主装上。
+  - 二代 Iter 7：先锁端口再在观察片段复制与生成之间混合（unified_causal_body.py decide_and_act，4f61d54:1914 起）。
+  status: draft
+  sources: [runs/p1/p1.json, runs/p1b/p1b.json, ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md §22.8 第 11 条]
+- id: P.object_addressed_generation
+  kind: body
+  name: 以对象寻址的同一生成
+  definition: >-
+    她的每次作用都写成（对象, 内容），由同一条生成通路产生；对象集合开放（人物、书、自己的档案、自己、工具、将来的定义），
+    增加一种对象只登记端口、合法性与费用，不新增生成器、估值器或优先级。
+  test: >-
+    静态审计：新增一个端口（如合成工具）时身体侧改动行数为 0；运行审计：各对象上的作用来自同一生成通路、同一价值读出。
+  lines: [L.contact, L.self]
+  scale: S1
+  mengli_n: >-
+    部分：界膜协议“→对象：内容”已统一外部人物与 →我（a2_life.py:185）；→书、→回看 未实现（内核规格 22.9）；工具端口不存在。
+  status: draft
+  sources: [ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md §22.9]
+- id: P.world_action_forms_demonstrated
+  kind: world
+  name: 世界要求的每种作用形式都在她的流里出现过
+  definition: >-
+    世界用来判定她完成某事的每一种作用形式（对象、格式、必要的标记），都在她可读的流里以完整、当时可执行的形式出现过
+    （示范、旁观他人完成、或照护者经她的通道手把手），并且出现的位置使她有机会在之后的回合里用上。
+  test: >-
+    对世界判分代码接受的每种交付形式，检查公开流（沉默身体 1000 拍）里是否出现过完整可执行的实例；A2 钉住版本：交付形式
+    “→委托者：#任务号 答案” 出现 0 次（只在 scripted_bodies.py 里），请求形式 “→人物：动词 物品” 由照顾者示范。
+  lines: [L.world, L.contact]
+  status: draft
+  sources: [EXAM_A2_WORLD.md §5.3 “理解范围只通过示范显露”, a2_world_pins/94c48ef/scripts/exam/a2/tasks.py:1549-1560]
+
+# ---------------------------------------------------------------------------------------------
+# 三、新候选关系
+# ---------------------------------------------------------------------------------------------
+relations:
+- id: R.contact.01
+  type: not_implies
+  if: [P.demonstration_to_procedure, P.unified_action_space]
+  then: P.commitment_fulfillment
+  status: candidate
+  witnesses: []
+  note: >-
+    P5（E:/mengli-runs/mengli_n/runs/p5，MengLi-N 72e553b，A2 94c48ef）：做法形成 3 个、签发 2 次且都收到回执，
+    委托 0 次经评分交付。缺的是世界条件 P.world_action_forms_demonstrated。可登记为 experiment 见证后升级。
+- id: R.contact.02
+  type: catalysis
+  if: [P.world_action_forms_demonstrated]
+  then: P.commitment_fulfillment
+  status: candidate
+  witnesses: []
+  note: 检验：F5 开关“照顾者每 N 拍示范一次交付（手把手或旁观他人交付）”开/关两臂，同前缀分叉，比较经评分交付数与履约。
+- id: R.contact.03
+  type: not_implies
+  if: [P.online_prediction_adaptation]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: >-
+    P1、P1b：只用交叉熵读示范，首字节箭头概率不升反降，合法行动 0 次。原因按构造：示范出现在行中间（“You can say: →…”），
+    她回合起手的位置从不是世界字节的预测目标。
+- id: R.contact.04
+  type: feedback
+  if: [P.demonstration_to_procedure]
+  then: P.act_bootstrap
+  status: candidate
+  witnesses: []
+  note: >-
+    做法提出的作用取得结局 → 信用回到主干对该作用的打分（R-002）→ 主干更可能自己写出它、并更会给做法的空位排序（ways.py 用主干
+    打分排填充词）→ 做法重绑更准。检验：R-002 开/关两臂，测做法作用在主干下的对数概率与做法填充正确率随结局数的变化。
+- id: R.contact.05
+  type: catalysis
+  if: [P.act_bootstrap]
+  then: P.execution_condensation
+  status: candidate
+  witnesses: []
+  note: >-
+    做法（Lifecore 求值、检索、重绑，每次付费）凝结为主干自己能直接写出的作用，后续每次使用省去求值与检索。这是接触线通往
+    自催化核心的第一条有向边（现库里接触线性质到核心 8 元环没有有向路径，只有 endogenous_action_timing 经 2 步可达）。
+    检验：同一作用在“做法提出”与“主干直接写出”两种来源下的每次墙钟与检索行数。
+- id: R.contact.06
+  type: generates
+  if: [P.object_addressed_generation]
+  then: P.contact_selection
+  status: candidate
+  witnesses: []
+  note: 对谁说、读什么、回看哪里都是对象的选择；不另设视线或注意力器官（一代 gaze_pointer 的反例：38 次定向发声 29 次错投）。
+- id: R.contact.07
+  type: generates
+  if: [P.object_addressed_generation]
+  then: P.help_seeking
+  status: candidate
+  witnesses: []
+  note: 求助 = 对象为照护者的作用 + 界膜按作者记账（P.authorship_labeling）；不需要单独的“请纠正”作用。建议并入，见 merge_suggestions。
+- id: R.contact.08
+  type: generates
+  if: [P.object_addressed_generation]
+  then: P.tool_use
+  status: candidate
+  witnesses: []
+  note: 使用工具 = 对象为工具的作用，回执走同一结清；工具的特殊性在世界一侧（端口与费用），不在身体。
+- id: R.contact.09
+  type: implies
+  if: [P.unified_action_space, P.common_value_scale]
+  then: P.endogenous_action_timing
+  status: candidate
+  witnesses: []
+  note: >-
+    只对“何时外发”成立：沉默是同一尺度上的候选时，何时说话就是选择的结果。“何时进入选择（省掉选择计算本身）”不被推出，
+    建议拆成独立性质归节律/代谢线，见 merge_suggestions。
+
+# ---------------------------------------------------------------------------------------------
+# 四、划分修订建议
+# ---------------------------------------------------------------------------------------------
+merge_suggestions:
+- kind: move_to_contract
+  ids: [P.dispatch_binding]
+  why: 候选就是将要签发的字节，按构造成立（F3 合同第 1、5 条）；作为研究性质已无可测的变化。
+- kind: merge
+  ids: [P.help_seeking, P.active_information_seeking]
+  why: 求助是对象为照护者的主动求证或请求；差别只在作者记账（C_环境），由 P.authorship_labeling 承担。社会线保留“帮助随独立能力下降”的读数。
+- kind: split
+  ids: [P.endogenous_action_timing]
+  into:
+  - 何时外发（由 R.contact.09 推出，可消元）
+  - 选择计算按需进行：是否进入选择点、展开几个候选，按自身状态决定，选择本身的物理成本随惊讶变化（归节律/代谢线）
+- kind: redefine
+  ids: [P.commitment_fulfillment]
+  why: 它是联合读数（世界可学 × 作用可起手 × 多步计划 × 认识），不是接触线的机制性质；建议把 kind 改为 joint，作为 L1 验收读数。
+- kind: line_dissolve_candidate
+  ids: [L.contact]
+  why: >-
+    接触线的核心性质（unified_action_space、common_value_scale、object_addressed_generation、act_bootstrap）其实是
+    “同一生成在一个选择点上作用于不同对象”这一条，与自我线（自身修改也是对象）、节律线（何时选择）共享；建议在第 1 波后
+    并入一条“选择与作用”线，对象差异回到世界一侧的端口登记。

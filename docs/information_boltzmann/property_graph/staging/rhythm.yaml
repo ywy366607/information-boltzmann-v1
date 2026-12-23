@@ -1,0 +1,328 @@
+# 节律线（L.rhythm）S1–S3 调研的建议改动。2026-12-23（系统日期），部门子代理起草，只读调研，待 Claude 合并。
+# 不并入主库；格式照 properties.yaml / relations.yaml / witnesses.yaml。新关系一律 status: candidate。
+# 报告：C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/dept/rhythm.md
+# 中心建议：节律不作独立的线。它的四个性质是“同一选择点 + 同一价值尺度（扣物理成本）+ 一拍内选择次数由她定”
+# 这一个共同来源在不同对象上的读数；另有两份残余不归选择点：主干内的连续时间尺度（GDN 门、H-Net 分块，交核心组）
+# 与参数层的多时间尺度可塑性（交代谢线）。
+
+# ---------------------------------------------------------------------------------------------
+# 一、对现有性质的字段修订（只改所列字段）
+# ---------------------------------------------------------------------------------------------
+property_updates:
+- id: P.endogenous_activity
+  mengli_n: >-
+    部分（通路在，未测）：obs 为空时 step 仍走一次 _choose（body.py:662-668）；ways 的 need 回读只在“没有新读入”
+    时提出（ways.py:486-493）；note.merge 不需要新输入（notes.py:127-142）；所以无输入的内部事件有通路，但没有
+    读数。空输入时 _learn 直接返回（body.py:389-390），内部事件的产物不进学习。另有一处潜在错址（读码已证实、A2
+    每拍都有输入所以未触发）：空输入拍不刷新 _segments（body.py:412-422 只在有输入时重建），_choose 却把上一拍的
+    分段按当前拍号交给 note.hold（body.py:581；notes.py:102-105 用当拍 tick 覆盖），记住的再生地址会指错拍。
+  implementations_add:
+  - >-
+    二代 4f61d54 step_idle / step_idle_folded：空白拍做多跳重入、过期承诺、累计张力，常数 0.94、0.85、0.15、0.005
+    由宿主写死，不学习；O(log n) 二分幂折叠（unified_causal_body.py:1663-1726）。三代 63ccbfaa 改回逐拍循环
+    （fold_ops=0，unified_causal_body.py:1814-1830），理由是区间内跨过期限时折叠不精确。
+  - >-
+    一代 autonomous_cycle 用现成选择器决定“继续内部一步 / 释放到世界”，无新控制器（autonomous_cycle.py:1-6、
+    33-71）；1401–1410 实跑 6 个 internal、6 个 release，功能收益未测（CGB_AUTONOMOUS_INTERNAL_EVENTS_20261116.md
+    “首次真实准入与恢复”节）。
+- id: P.endogenous_action_timing
+  test: >-
+    （改）同源分叉三臂：宿主固定每拍一次选择；她决定一拍内进入选择的次数（P.self_paced_choice）；宿主惊讶门控
+    （ALIF 式，作参照不作候选）。读数：行动间隔与惊讶的相关、突发惊讶下的行动延迟、每拍选择计算的 GPU 秒是否随
+    处境变化、履约与接触成本；饿死与风暴按物理预算审计。
+  implementations_add:
+  - >-
+    一代 phase_coupled_rhythm（11-23）：theta/gamma 相位与 SWR 压力门控慢思考，8 轮实测 14.39→9.09 秒/轮，但旧事实
+    与独立文本的改善都变小（+0.0055→+0.0038、+0.0028→+0.0008）（CGB_PHASE_COUPLED_RHYTHM_20261123.md 第 3 节）；
+    常数 ω_min、α_min、z>1.25 等由宿主定。
+  - >-
+    一代 learnable_alif_rhythm：10 个标量经三因子迟到信用学习（learnable_alif_rhythm.py:1-25）；可学的是门的参数，
+    不是“要不要算”的价值。
+- id: P.reactivation_learning
+  implementations_add:
+  - >-
+    一代 11-24 同源对照：K4 把历史回放绑在昂贵的规划频率上，回放被稀释，旧事实评分 −1.288628；每片加回放恢复到
+    −1.012345，挽回约 68% 的独立文本退步；ALIF 加回放 −0.951659 最好（CGB_ALIF_AND_METRIC_REVIEW_20261124.md:7-9）。
+    教训：回放的频率不能被行动的频率挤占。
+  note_add: >-
+    梦漓-N 的承接候选（身体审阅 12-22，台账“后续十”读法第 3 条）：回读作为同一选择点上的候选，回读字节进同一个
+    _learn，价值按笔记已有的信息增益结清。结清用的是之后新字节上的增益（Δ），不是原始误差，所以按构造避开 R.c076
+    的误差优先反刍条件；须实测。
+- id: P.multi_step_internal_thought
+  mengli_n: >-
+    无：每拍一个选择点，内部作用（reopen、need、笔记）占掉这一拍；“→我：”开头的话只计数（a2_life.py:185-187）。
+    注意这是梦漓-N 的约束，不是世界的：A2 适配器合同允许一拍里做多次内部生成，由身体自报（EXAM_A2_WORLD.md:311-313），
+    界膜每拍只记最后一个内部作用（a2_life.py:182-184）。
+- id: P.multi_horizon_abstract_prediction
+  lines: [L.cognition]
+  note_add: >-
+    节律线建议移出 L.rhythm：它是学习目标，不是时机。挂在节律线只因一代 ALIF 用它的失配作门信号（R.c073）；按同一
+    选择点的读法，任何学到的预测特征都经价值读出影响时机，不专属多视界预测。
+- id: P.counterfactual_rollout
+  note_add: >-
+    建议重定义为 P.multi_step_internal_thought 作用在“某个候选的后续”这一对象上的读数：梦漓-N 已有的一步版本就是在
+    副本上听一遍（body.py:583-601）；多步版本是她在同一拍内反复选择“把这个候选再展开一步”。不另造规划器（一代
+    latent_action_planner plan=0、expand=0；预演占总时间 87.20%）。
+
+# ---------------------------------------------------------------------------------------------
+# 二、新性质（draft）
+# ---------------------------------------------------------------------------------------------
+new_properties:
+- id: P.self_paced_choice
+  kind: body
+  name: 一拍内进入选择的次数由她决定
+  definition: >-
+    在一个世界拍内，内部作用（回读、预演一步、记住、内部计算、自身修订）的结果回到同一个选择点，她可再选；何时
+    以外部行动或沉默结束这一拍，由同一选择规则决定，宿主不写死每拍的选择次数。每拍的计算上限只来自声明的物理预算
+    （GPU 秒），预算用尽时以沉默结束，并记为“预算截止”。
+  test: >-
+    审计：每拍选择次数的分布、预算截止的比例、截止前最后一个候选的来源；同源分叉对照“每拍固定一次”与“自定次数”，
+    比较接触成本、履约、每拍 GPU 秒与留出 NLL。
+  status: draft
+  tension: T1 算力有限×观察流无限
+  chain: [行动]
+  rsi: medium
+  lines: [L.rhythm, L.contact, L.cognition]
+  mengli_n: >-
+    无：step 每拍固定调用一次 _choose（body.py:662-670）；内部作用占掉这一拍。
+  implementations:
+  - >-
+    一代 autonomous_cycle：连续 internal 不强制出手（1408 前连续 5 次），资格按选择器得分累加到真实出手
+    （autonomous_cycle.py:33-71、take_boundary）；旧逻辑每轮至多 4 次内部选择后强制转外界。
+  - >-
+    Lean BoundedReadingOption.faster_when_saved_work_exceeds_checks：一次深思加 k 次廉价核对，比每块都深思省，
+    当且仅当 (k+1)c < k·h；这是“要不要先算”的价值在算术上的盈亏线。
+  sources: ['#58', '#99', '#103']
+  note: >-
+    它是节律线唯一剩下的专属内容，也可以直接并入 P.unified_action_space 的定义（“同一选择点”不等于“每拍一个
+    选择点”），由核心组二选一。省算力还需要候选在生成前就带费用、贵的候选按需生成（接口请求 R-rhythm-2），否则只
+    改语义、不省计算。
+- id: P.bounded_tick_cost
+  kind: body
+  name: 每拍费用不随生命长度增长
+  definition: >-
+    在声明的世界条件下，每拍的计算时间、显存与常驻内存有一个与已活拍数无关的上界：每拍调用的服务都是增量的，
+    遍历的结构都有不随生命增长的上限（被释放的记录只留地址，不参与每拍遍历）。
+  test: >-
+    CPU 合成检查：把记录数、义务数、做法使用数、笔记数从 10^2 放大到 10^5，测每拍各服务耗时与内存；长生命中按段
+    比较每拍 GPU 秒的回归斜率。
+  status: draft
+  tension: T4 当下有限×生命无限长
+  chain: [全链共同条件]
+  rsi: floor
+  lines: [L.rhythm, L.membrane]
+  mengli_n: >-
+    部分（读码已证实，A2 1600 拍内可忽略）：obligations() 每次遍历全部界膜记录（a2_life.py:79-89），每拍在
+    _settle 与 _choose 各调用一次（body.py:504-508、647-649）；Notes.due 与 pending_ticks 遍历全部笔记记录，含已退场
+    的（notes.py:268-275；_retire 只清特征不删记录，notes.py:184-189）；ways.propose 每拍遍历全部 uses
+    （ways.py:433）；participants 线性查 uses（ways.py:558、571）；_choose 每拍由 ways.issued 全部取值建 keep 集
+    （body.py:651）。有界的：changes（≤20×window，body.py:655）、archive（≤50000 行，ways.py:270-272）、
+    context（4096 B）、GDN 状态（定长，有内容预算，fast_gdn.py:9-12）。
+  implementations:
+  - >-
+    二代 step_idle_folded 的 O(log n) 空白期折叠；三代因期限穿越改回线性（见 P.endogenous_activity）。
+  - >-
+    CGB_LANGUAGE_LIFE_MODEL_V1_20261025.md:74 “有限状态”条：持久状态与每拍工作区有严格上界。
+  sources: ['CGB_AXIOMS_V0 §4.1', '#79']
+  note: >-
+    台账思想落地表“无限流：每拍费用不增长”行（推迟，进长生命前改成增量）；台账“Notes.due 每拍遍历全部笔记”。这是
+    平台合同（F1/F2 服务的增量性），不是她的能力；放在节律线只因为“每拍算什么”是节律的成本面。
+
+# ---------------------------------------------------------------------------------------------
+# 三、新候选关系（全部 status: candidate，不参与闭包）
+# ---------------------------------------------------------------------------------------------
+new_relations:
+# ---- 共同来源：一个选择循环生成四个节律性质 ----
+- id: R.rhythm.g1
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.endogenous_action_timing
+  status: candidate
+  rsi: weak
+  note: >-
+    “何时行动”就是选择循环在何时选中外部行动而不是内部作用或沉默。依据：梦漓-N 沉默已是候选（body.py:577-578，
+    P5 300 次选择沉默 161 次）；缺的只是“一拍内再选”。检验：P.endogenous_action_timing 的三臂测试；若“自定次数”
+    臂与宿主惊讶门控臂在接触成本与履约上无差、且每拍 GPU 秒不更高，本边成立，ALIF 类门不必再造。
+- id: R.rhythm.g2
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.multi_step_internal_thought
+  status: candidate
+  rsi: medium
+  note: >-
+    多步思考 = 同一拍内连续选中内部作用、每步产物回到选择点。检验：G21 由加法可推出的乘法题，比较自定次数与每拍
+    一次两臂的外部提问数与准确率（性质原测试）。
+- id: R.rhythm.g3
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.counterfactual_rollout
+  status: candidate
+  rsi: medium
+  note: >-
+    预演 = 多步思考作用在“候选的后续”上（在副本上展开一步，再选是否再展开）。与 R.c021 不冲突：有后继预测器不推出
+    可用预演；这里的前提是选择循环加价值，不是预测器。历史证据偏负（plan=0；预演占 87.20% 时间），所以必须扣费。
+- id: R.rhythm.g4
+  type: generates
+  if: [P.unified_action_space, P.product_reentry]
+  then: P.endogenous_activity
+  world: [P.w_quiet_windows]
+  status: candidate
+  rsi: weak
+  note: >-
+    无输入时选择点照常运行、内部作用的产物回流，就有内生活动；不需要一拍多选，也不需要单独的“静息相位”。依据：
+    梦漓-N 空输入拍仍选择（body.py:662-668），need 专为“没有新读入”而设（ways.py:486-493）。检验：F5 静默窗口，
+    “允许内部作用”对“空闲即停”的同源分叉（性质原测试）。
+- id: R.rhythm.g5
+  type: generates
+  if: [P.unified_action_space, P.common_value_scale, P.product_reentry]
+  then: P.reactivation_learning
+  status: candidate
+  rsi: weak
+  note: >-
+    重激活 = 回读作为候选被选中，取回字节进同一个学习目标（产物回流作学习目标），价值按之后新字节上的信息增益结清。
+    依据：台账“后续十”读法第 3 条；一代海马回放按 2:1 宿主排程，属装上的。检验：性质原测试的三分叉，加一臂“宿主
+    按 2:1 排程回放”作参照。
+# ---- 反方向：选择点推不出的东西 ----
+- id: R.rhythm.n1
+  type: not_implies
+  if: [P.unified_action_space, P.common_value_scale]
+  then: P.never_eventually_passive
+  status: candidate
+  rsi: weak
+  note: >-
+    同一选择点与同一价值不保证她持续出手：价值读出未训练或学到“不划算”时，沉默与内部作用可以长期胜出。见证线索：
+    P4 71 拍续写 39、沉默 32 全靠平局抽签（台账 L769）；C_k 世界价值读出范数 0、从不提问（台账 L446）；P6 价值读出
+    可能学到“记住不划算”（台账 L733）。活性要靠世界（P.w_passive_intake_bounded）与有界探索（body.py:604-609），
+    不是节律机制。
+- id: R.rhythm.n2
+  type: not_implies
+  if: [P.self_paced_choice]
+  then: P.multi_timescale_plasticity
+  status: candidate
+  rsi: weak
+  note: >-
+    一拍内选几次，不决定参数以什么速度改：梦漓-N 单一 Adam lr 3e-4（body.py:184），快慢分离是优化器与载体的事。
+    主干状态的多时间尺度另有来源：16351 的 GDN 用 log_timescale 初始化，各头保留时间常数从约 1 到数万个事件、随
+    输入调制（gated_deltanet.py:204-214；配置 mengli_native_l32_d256_20261115.json:13），H-Net 按内容定块界。
+- id: R.rhythm.n3
+  type: not_implies
+  if: [P.unified_action_space, P.common_value_scale, P.self_paced_choice]
+  then: P.bounded_tick_cost
+  status: candidate
+  rsi: floor
+  note: >-
+    选择循环只改语义；若每个候选都先生成再评分，每拍费用固定在上限，甚至更高。一代相位节律实测：慢思考占每轮约
+    12/14.4 秒（CGB_PHASE_COUPLED_RHYTHM_20261123.md 第 1 节）。要省算力，候选须在生成前带费用、按需生成
+    （BoundedReadingOption 盈亏线 (k+1)c < k·h）。
+# ---- 促进 ----
+- id: R.rhythm.c1
+  type: catalysis
+  if: [P.multi_step_internal_thought]
+  then: P.endogenous_action_timing
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    Lean GenerationSpeechTempo.tempo_band：有用速率的上界 C·k·L/u 随每单位内部反应次数 k 增长，说得太快则“没想清
+    就说”（fast_settling_vanishes）。解读：一拍内能多想几步，好的出手节奏带就更宽。定理是模型内的，映射是解读。
+- id: R.rhythm.c2
+  type: catalysis
+  if: [P.self_paced_choice]
+  then: P.reactivation_learning
+  kappa: null
+  status: candidate
+  rsi: weak
+  note: >-
+    一拍一选时，回读与出手互斥，回放被行动频率挤占；一代 K4 正是这样把旧事实评分拖到 −1.288628，每片加回放后恢复
+    到 −1.012345（CGB_ALIF_AND_METRIC_REVIEW_20261124.md:7-9）。一拍可多选，回读不再与出手争同一个位置。
+# ---- 冲突 ----
+- id: R.rhythm.i1
+  type: inhibition
+  if: [P.counterfactual_rollout]
+  then: P.bounded_tick_cost
+  status: candidate
+  rsi: floor
+  note: >-
+    不扣费的预演吞掉算力：11-19 潜空间规划对照预演占总时间 87.20%（谱系 93）。条件：预演不按物理成本进入价值。
+
+# ---------------------------------------------------------------------------------------------
+# 四、对现有关系的修订建议
+# ---------------------------------------------------------------------------------------------
+relation_updates:
+- id: R.c073
+  suggestion: >-
+    前提由 P.multi_horizon_abstract_prediction 改为泛化表述（“价值读出所读的任何学到的预测特征”），或降为
+    implementations 注记。理由：它只记录了一代 ALIF 的一种接线；与 R.c074 共享 P.endogenous_action_timing，
+    check.py 把 feedback 当双向边，于是凑成台账反复引用的“节律三点环”，但多视界预测与重激活之间没有任何边，
+    两条边的唯一来源都是 alif_executive.py。这不是三个性质彼此耦合的证据。
+- id: R.c074
+  suggestion: >-
+    改为由 R.rhythm.c2 承接（一拍多选使回读不被出手挤占）；“静读期 ⇄ 执行期”是 ALIF 的相位实现，不作性质关系。
+- id: R.c076
+  suggestion: >-
+    保留，并按原注建议把“重放选择规则”单列：按之后新字节的信息增益（Δ）选回读，不按原始误差；梦漓-N 的
+    offer_segments 按惊讶排序、note.hold v1 相对均值惊讶挑段（notes.py:102-121），正是误差优先的形状，须由结清纠正。
+
+# ---------------------------------------------------------------------------------------------
+# 五、合并与重定义建议（交核心组）
+# ---------------------------------------------------------------------------------------------
+merge_proposals:
+- what: L.rhythm 不作独立研究线
+  proposal: >-
+    P.endogenous_action_timing、P.multi_step_internal_thought、P.counterfactual_rollout 归 L.contact 与 L.cognition，
+    作为共同来源 [P.unified_action_space, P.common_value_scale, P.self_paced_choice] 的读数；P.reactivation_learning
+    归 L.metabolism（产物回流的一个对象）；P.endogenous_activity 归 L.world 与 L.contact（只在静默窗口可测）；
+    P.multi_horizon_abstract_prediction 归 L.cognition。P.self_paced_choice 并入平台 F3 合同，P.bounded_tick_cost
+    并入平台基础设施合同（F1/F2 服务的增量性）。
+  residue: >-
+    选择点吃不掉的两份：主干内的连续时间尺度（GDN 门、H-Net 块界，交核心组“什么应成为单元”课题）；参数层的多时间
+    尺度可塑性（交代谢线）。
+- what: P.counterfactual_rollout 并入 P.multi_step_internal_thought
+  proposal: >-
+    作为后者在“候选的后续”上的读数保留测试，不单独实现；若核心组保留两者为独立性质，至少加一条 constructs 候选边。
+
+# ---------------------------------------------------------------------------------------------
+# 六、世界性质与候选见证
+# ---------------------------------------------------------------------------------------------
+new_world_properties:
+- id: P.w_quiet_windows
+  kind: world
+  name: 世界有不投递新输入的时段
+  definition: >-
+    世界在声明的时段内不投递新字节（或只投递她选择读的部分），使无输入时的内部活动有发生场合；开关关闭时世界
+    逐位不变（F5）。
+  test: 由世界规格核对；统计空输入拍的比例。
+  status: draft
+  tension: T1 算力有限×观察流无限
+  chain: [世界回应]
+  lines: [L.world]
+  implementations:
+  - >-
+    A2 每拍强制投递约 1600 B，书占输入 99.26%，空输入拍几乎不存在；A2 适配器合同的 consume(plan, budget) 允许她
+    自选读入量（EXAM_A2_WORLD.md:314），梦漓-N 运行器未接。
+
+candidate_witnesses:
+- id: W.lean.option_break_even
+  kind: lean
+  ref: lean/CGBAxioms/reviews/BoundedReadingOption.lean#L91
+  decl: faster_when_saved_work_exceeds_checks
+  claim: k+1 块共用一次深思、每块付核对费 c，比每块都深思（费 h）更省，当 (k+1)c < k·h。
+  scope: 自然数费用，单一深思代价；不涉及质量。
+- id: W.lean.tempo_band
+  kind: lean
+  ref: lean/CGBAxioms/CGBAxioms/GenerationSpeechTempo.lean#L127
+  decl: tempo_band
+  claim: 任何可达有用速率 u>0，速率低于 u 或高于 C·k·L/u 都更差；好的节奏带由听者容量与说者每拍内部反应次数共同界定。
+  scope: 实数模型，几何遗忘与几何收敛；无费用项。
+- id: W.hist.k4_replay_dilution
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_ALIF_AND_METRIC_REVIEW_20261124.md#L7
+  claim: >-
+    同源墙钟对照：K4（回放随规划频率）旧事实 −1.288628；K4 加每片回放 −1.012345；ALIF 加回放 −0.951659；严格版
+    −1.031223。回放被行动频率挤占会损害保持。
+  scope: 一代源 2897，四臂各一次运行，无种子重复。
+- id: W.hist.phase_rhythm_tradeoff
+  kind: experiment
+  ref: docs/information_boltzmann/CGB_PHASE_COUPLED_RHYTHM_20261123.md#L33
+  claim: 宿主相位节律 8 轮：每轮 14.39→9.09 秒，但旧事实改善 +0.0055→+0.0038、独立文本改善 +0.0028→+0.0008。
+  scope: 一代源 2813，8 轮，单次。

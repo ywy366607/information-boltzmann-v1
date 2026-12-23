@@ -1,0 +1,212 @@
+# Staging：界膜线（L.membrane）第 1 波 S1–S3 调研建议（2026-12-25，系统日期 12-23，只读调研子代理）。
+# 不并入主库；由 Claude 审核后合并。新关系一律 candidate。报告见会话 scratchpad dept/membrane.md。
+# 行号以梦漓-N 提交 b1ed9fc、A2 钉住版本 94c48ef、主仓工作树为准。
+
+# ---------------------------------------------------------------------------------------------
+# 一、对既有性质的字段修订（只改 mengli_n / implementations / note；定义不动的写明）
+# ---------------------------------------------------------------------------------------------
+property_updates:
+- id: P.receipt_attribution
+  mengli_n: >-
+    部分（原记“有”偏高）：人物回执由她自己的观察解析（ways.py:262-265，实收时钟，正确）；义务结局却来自运行器服务
+    obligations()，它折叠世界的 obligation_close（a2_life.py:79-89），该记录在评分当拍写入（A2 tasks.py:1669-1670），
+    并带世界判定的作答行动号；body._settle 与 changes 保留都读它（body.py:504-513、647-649），settle_samples 用
+    row['closed'] 作估计窗上界（ways.py:706）。默认 A2 下通知在下一拍送达，泄露被掩盖；一旦加 L2 结算延迟即提前
+    324–480 拍。已付标记分散在 settled、closed_seen、receipts_seen、notes 待结四处（body.py:198-199、ways.py:281）。
+  proposal: 拆分，见下文 P.three_clock_separation；本性质收窄为“唯一归属、恰好一次”，R.K01 的“单时钟”保留语即与之相符。
+- id: P.information_boundary
+  mengli_n: >-
+    部分：obligations() 是世界一侧的全知投影（交易时钟与世界判定的行动号），不是她已读事实的函数（a2_life.py:79-89）；
+    观察记录的 event_meta（family、settle、help 等考官标签）与她可读的 blob 同在一条 obs 记录里（membrane.py:253-261），
+    目前没有机械检查禁止身体服务读取它。G21 answer() 的封存泄漏仍待封堵。
+- id: P.commitment_persistence
+  mengli_n: >-
+    部分：界膜侧在途义务是账本折叠（membrane.py:137-180），恢复安全；身体侧 changes 在 20×window=1600 拍强制释放，
+    即使义务仍开放（body.py:655），释放原因只记在身体内 unattributed，不进界膜。a2_life 的服务折叠 ledger.records 而
+    不是 effective()（a2_life.py:69、82），若在考卷运行器的 abandon_from 续跑下运行会读到被放弃的尾段。
+- id: P.save_restore_continuity
+  mengli_n: >-
+    有（范围注记）：检查点是 body、world.json、账本长度与头哈希三件套并在续跑时核对（a2_life.py:115-126、157-160）；
+    但 state_digest 不含价值读出、优化器、changes、settled、ways、notes（body.py:730-740），这些状态的逐位恢复只由
+    test_n1、test_ways_body、test_notes_body 的输出比对间接覆盖。
+- id: P.physical_cost_accounting
+  mengli_n: >-
+    部分：每拍只记 body.step 的墙钟 wall_s（a2_life.py:176-190）；GPU 秒、读写字节未按签发拆分；address_read 只记
+    字节数，内部作用没有签发身份，费用无处归属。
+- id: P.no_starvation_queueing
+  note: >-
+    建议拆成两半：投递侧（世界事件按到期先进先出、单事件封顶，最老事件必能放下，membrane.py:215-225，按构造成立）
+    与保留侧（身体的签发记录在结清前不被容量挤掉，body.py:646-660，未成立）。前者是 F1 合同，后者是代谢线的经济问题。
+- id: P.unknown_not_zero
+  note: >-
+    主线应为 L.credit（F2）。界膜只负责把“已签发未结”“已交易未送达”作为显式状态给出，而不是用缺席表示。
+- id: P.dispatch_binding
+  note: >-
+    梦漓-N 按构造成立：收件人写在被选中的字节里，界膜只解析不另选（membrane.py:76-95、268-279）。可作为
+    P.issue_record_uniform 的推论消去（R.m04）。
+
+# ---------------------------------------------------------------------------------------------
+# 二、新性质（草稿）
+# ---------------------------------------------------------------------------------------------
+properties:
+- id: P.three_clock_separation
+  kind: joint
+  name: 签发、交易、实收三个时钟分开记录，身体只用签发与实收
+  definition: >-
+    每个事实记录它具有的时钟：签发（她发出某个选择的拍）、交易（世界处理、评分、关闭义务、事件生成或到期的拍）、
+    实收（含该事实字节的观察第一次进入她的计算的拍；部分读取时按字节记）。身体可调用的任何服务与身体内的任何
+    计算，只能是签发时钟与实收时钟下已发生事实的函数；交易时钟只供考官与检查器使用。
+  test: >-
+    检查器：对每个身体可见量，确认它只依赖已送达的观察与她自己的签发；干预测试：只推迟某结局的送达（交易时间不变），
+    送达前身体的全部输出、参数与价值逐位不变；L2 换投分叉。
+  status: draft
+  scale: S2
+  lines: [L.membrane, L.credit]
+  mengli_n: >-
+    部分：考卷账本已能分出三者（action 记录拍、obligation_*/事件 due、obs 记录的 events 列表），但 obligations() 把
+    交易时钟当实收时钟给身体（a2_life.py:79-89）。
+  implementations:
+  - >-
+    一代 WorldEvent.created_at/available_at、Consumption（按字节、首见与回看分列）、ActionRecord.dispatched_at，
+    completed_reply 要求首见、指名、读游标到末尾才结清（event_world_ledger.py:45-80、111-131；
+    expression_feedback.py:333-345，src_c6acc16b）。
+  - >-
+    三代 emit_tick、expiry_tick、settled_tick，回执能力对象由运行器递交即结清，实收时钟不单列
+    （unified_membrane_archive.py:273-336，63ccbfaa）。
+  sources: ['#23', '#41', '#49']
+  note: 从 P.receipt_attribution 拆出（接口请求 R-001 的性质面）。
+
+- id: P.issue_record_uniform
+  kind: joint
+  name: 一切选择写同一种签发记录
+  definition: >-
+    她在选择点上选中的任何东西（对外说话、沉默、自语、对自己说、读回自身记录、笔记操作、做法调用，将来的工具与
+    共同完成）都由界膜铸一个签发身份，写同一种记录：身份、签发拍、所签字节、身体声明的生成通路与规则版本（对界膜
+    不透明）、身体侧签发状态的内容哈希；种类是从字节或生成通路读出的标签，不是记录结构的分支。
+  test: >-
+    审计账本：每拍至多一条签发记录，覆盖身体当拍的全部选择；任何选择的字节都能按身份读回；对同一选择，身体侧保留的
+    签发状态哈希与界膜记录一致。
+  status: draft
+  scale: S2
+  lines: [L.membrane]
+  mengli_n: >-
+    部分：界膜对说话与沉默写 action（有行动号），内部作用写无身份的 internal 记录，读回写 address_read
+    （a2_life.py:75、180-182）；主干自由生成的“→我：”内容被替换成空串，字节不进账本（a2_life.py:185-187）；
+    身体侧 changes 对各来源一视同仁，但只在 credit=True 时写，且候选池及分数只在选中做法时交给 ways.commit
+    （body.py:619-645）。
+  implementations:
+  - >-
+    一代 ActionRecord.operation ∈ {think, wait, speak, book_navigate, tool_call}，按 idempotency_key 幂等
+    （event_world_ledger.py:111-131、346-361）。
+  sources: ['#99', '#103']
+
+# ---------------------------------------------------------------------------------------------
+# 三、候选关系
+# ---------------------------------------------------------------------------------------------
+relations:
+- id: R.m01
+  type: generates
+  if: [P.append_only_facts]
+  then: P.commitment_persistence
+  status: candidate
+  note: >-
+    共同生成：界膜一切状态是有效历史的纯折叠（MembraneState.replay，membrane.py:137-180），在途义务、已投递集、
+    未确认签发都随账本恢复，不需单独的持久化代码。检验：中途杀进程、从账本重建，与不中断运行的折叠逐项相等。
+- id: R.m02
+  type: generates
+  if: [P.append_only_facts]
+  then: P.authorship_labeling
+  status: candidate
+  note: >-
+    同一折叠中作者由记录种类与来源头决定（obs 的 source、action、internal），身体无写入通道。检验：作者分列报表之和
+    等于总量。照护者经她通道的事件尚无，届时验证。
+- id: R.m03
+  type: implies
+  if: [P.information_boundary]
+  then: P.three_clock_separation
+  status: candidate
+  note: >-
+    性质消元候选：若身体只读已投递事实，则用交易时钟结清即读了未投递事实，故身体侧的“三时钟不混用”是信息边界的
+    推论；剩下的只是界膜记录格式要求（把三个时钟都记下）。可写成 Lean：送达前身体输入与交易时刻无关。
+- id: R.m04
+  type: implies
+  if: [P.issue_record_uniform]
+  then: P.dispatch_binding
+  status: candidate
+  note: >-
+    消元候选：收件人是被签字节的一部分、界膜只解析不另选时，派发与被选候选逐字节相同按构造成立（一代错投来自独立的
+    gaze_pointer 选收件人）。
+- id: R.m05
+  type: implies
+  if: [P.physical_cost_accounting]
+  then: P.issue_record_uniform
+  status: candidate
+  note: >-
+    把每次内部计算的物理成本归属到“产生它的行动或定义”，需要内部作用也有签发身份；梦漓-N 的 internal、address_read
+    无身份，费用无处归属。
+- id: R.m06
+  type: implies
+  if: [P.self_record_addressable]
+  then: P.issue_record_uniform
+  status: candidate
+  note: >-
+    “按身份引用自己的签发与内部作用”要求内部作用也有身份；现在只能按拍号读（a2_life.py:58-77）。
+- id: R.m07
+  type: catalysis
+  if: [P.issue_record_uniform]
+  then: P.self_record_addressable
+  kappa: null
+  status: candidate
+  note: >-
+    统一记录使她读回任何一种自身作用的代价相同（一个身份、一次付费读），预期降低“把自身产物当认识对象”的成本。
+    检验：对照“只有对外行动有身份”的变体，比较她在 A2 中自发 address_read 命中自身内部作用的次数与付费字节。
+- id: R.m08
+  type: not_implies
+  if: [P.receipt_attribution]
+  then: P.three_clock_separation
+  status: candidate
+  witnesses: [W.cx.mengli_n_obligation_txn_clock]
+  note: >-
+    唯一归属、恰好一次可以在单时钟下成立（R.K01、test_n1），而结局仍按交易时钟进入身体。这是拆分的依据。
+- id: R.m09
+  type: implies
+  if: [P.delayed_credit]
+  then: P.three_clock_separation
+  status: candidate
+  note: >-
+    若结局在交易时刻入账，迟到学习在该身体上就是即时学习，L2 无从测量（信用线问题 1）。
+- id: R.m10
+  type: implies
+  if: [P.three_layer_authorship]
+  then: P.authorship_labeling
+  status: candidate
+  note: 三层判据的“来源”一层直接读作者标签。
+
+# ---------------------------------------------------------------------------------------------
+# 四、见证（候选）
+# ---------------------------------------------------------------------------------------------
+witnesses:
+- id: W.cx.mengli_n_obligation_txn_clock
+  kind: counterexample
+  ref: E:/mengli-runs/mengli_n/mengli_n/a2_life.py#L79-L89
+  claim: >-
+    obligations() 折叠 obligation_close（A2 tasks.py:1669-1670 在评分当拍写入，带世界判定的行动号），结算通知排在
+    tick+1（tasks.py:1671-1676，正文只有任务号）；body._settle 读该服务（body.py:504-513）。test_n1 的恰好一次在此
+    服务上成立，所以“恰好一次”成立而时钟混用。p5 账本核对：7 条逾期义务关闭拍等于通知送达拍（逾期零延迟），
+    完成、答错样本为 0。
+  scope: 梦漓-N b1ed9fc，A2 钉住 94c48ef；默认 A2 下泄露被下一拍送达掩盖，加 L2 延迟后提前 324–480 拍（由代码推出，未运行）。
+- id: W.build.exam_membrane_fold
+  kind: construction
+  ref: scripts/exam/membrane.py#L137-L180
+  claim: >-
+    界膜状态（签发、未确认、已投递、开放与关闭的义务、释放）全部由有效历史折叠重建；compose 拒绝重复投递并保证最老
+    事件放得下（membrane.py:215-243）。
+  scope: 考卷界膜，与 A2 钉住版本 94c48ef 逐行相同（去除行尾差异后 diff 为空）。
+- id: W.lean.gen3_shared_commitment_events
+  kind: lean
+  ref: git:3f072aa:lean/CGBAxioms/reviews/SharedCommitmentEvents.lean
+  decl: trace_factors_through_lifecycle, park_preserves_condition, deadline_is_independent_of_residency, late_receipt_still_settles
+  claim: 承诺的可观察生命周期只依赖证据与时间，驻留（热槽或冷档）是实现选择；逾期后到达的回执仍结清。
+  scope: >-
+    不在当前分支：3f072aa 不是 HEAD 的祖先，文件只存在于历史提交，check.py 无法核对。只用 Lean 核心库，可原样移入
+    lean/CGBAxioms/reviews/ 后再登记（见报告接口请求 R-007）。
