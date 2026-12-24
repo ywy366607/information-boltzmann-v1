@@ -2,7 +2,7 @@
 # 与当时的版本；这里的现役版本一变，check.py 把建立在旧版本上的见证标为“待复核”，以它们为唯一见证的
 # 已验证关系一并标出。版本按组件写，只在该组件的代码或规律改变时才改（例如只改 D1 不动身体，就只改 d1）。
 # Lean 见证由声明是否存在把关，不钉版本。
-body: mn-9332338        # 梦漓-N 身体代码（mengli_n/body.py、ways.py、notes.py、received.py）；R006 跑的就是这一版
-world: a2-94c48ef       # A2 钉住世界
-d1: d1.v2.2             # 世界开关 D1（梦漓-N r006-d1 分支）
+body: mn-bd99aff        # 梦漓-N 身体代码（mengli_n/body.py、ways.py、notes.py、received.py、address.py）；R007 共同寻址 fill.v1（r007-fill 分支）。R006 跑的是 mn-9332338
+world: a2-v2.1-ba7484d1  # A2 钉住世界 v2.1（a2_world_pins/v2_1_20261224，树哈希 ba7484d1…）；R006 用的是 a2-94c48ef
+d1: d1.v2.3             # 世界开关 D1（梦漓-N r007-fill 分支，适配钉版 v2/v2.1）
 g1: g1.v2
