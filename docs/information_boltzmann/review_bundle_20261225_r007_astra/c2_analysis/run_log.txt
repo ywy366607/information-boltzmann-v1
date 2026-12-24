@@ -1,0 +1,7 @@
+seed 7: 274 rows, 32s, wset 514 MB, private 549 MB, peak_private 988 MB
+seed 11: 284 rows, 63s, wset 543 MB, private 579 MB, peak_private 988 MB
+seed 1: 236 rows, 90s, wset 563 MB, private 600 MB, peak_private 988 MB
+seed 2: 258 rows, 118s, wset 583 MB, private 619 MB, peak_private 1009 MB
+seed 3: 275 rows, 150s, wset 602 MB, private 639 MB, peak_private 1009 MB
+{"primary": "nobook|teacher|rr", "surviving_layers_strict": [], "surviving_layers_weak": [], "triggers_strict": true, "triggers_weak": true} 278s
+peak_wset_MB 832 peak_private_MB 1098

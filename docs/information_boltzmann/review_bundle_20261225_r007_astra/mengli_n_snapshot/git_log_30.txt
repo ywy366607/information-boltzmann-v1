@@ -1,0 +1,30 @@
+be6c7f1 (HEAD -> r007-fill) D1 v2.3 for world pins v2 and v2.1: no lend/bring X step shown when nobody holds X
+bd99aff Fix: note-body fields restored with or without notes (digest mismatch after restore); GPU tests for R007 fill
+b9c40c2 R007: long-life driver (main, b0 inheritance arm, forks); one tokenisation shared by ways and addressing
+ff952cb R007 long-life abort rules in the runner (cost x2, extrapolated 20 s at tick 2000, no verdict for 150 ticks after 300), checkpoint and reason on abort
+31f6055 R007 I6: use lookup by action id in O(1) for participants
+f0db3f3 R007 I2 and I4: choose definition (explore, cost share), shadow release
+20e600c R007 fill.v1 in the body: ways and notes addressed through one index
+18da868 R007 C4 world-law ruler (examiner side): classify an act with the world's own code on a clone (task_done/wrong/ignored, accepted/answered/refused/not_understood, no_person, caregiver); best_in_pool for the ruler's own calibration (I9); behaviour test on seed 7 shows the real world untouched
+546aa07 Default world pin v2.1 (world-voice receipt for undeliverable acts, R007 I7)
+36ef5ea R007 I5/I6 prerequisites: per-stage wall clock (observe, maintain_notes, settle, learn, choose with speak/propose/hear/rate sub-stages; device-synchronised; logged per tick by the runner to timing.jsonl); payment marks pruned with their choices; choice records kept as a bounded tail, written per tick to choices.jsonl. GPU behaviour tests pending (GPU busy with C2 recording)
+fb0cf04 C2 probe: body class is MengLiN
+9e4c26d R007 C2 stage 1 probe: frozen 16351 silent reader records word-segment keys at four byte-level positions (enc out, l28 in, l31 in, final norm) plus examiner task records, pin v2 with D1 and g1
+f045e9b R007 WIP: common content addressing module (index ring + protected store, byte-offset keys read after the last byte, LoRA-initialised revisable relation, pinned shortlist, Gumbel-top-k with Plackett-Luce replay, save/load/digest; 8 behaviour tests). Default world pin v2 (known-pin hash table; 94c48ef kept for replays). Known failure: D1 v2.2 open-probe leak test fails on pin v2 (D1 state differs), under repair
+1f920b5 (r006-d1) D1 v2.2: task keys only from what she was shown (delegator tag, task id, entity words of the delivered task line); open counts as touching every item (world open scans hidden locations without a tracked read). New leak check, 154 branch pairs differing only in hidden item location: before 30 pairs/103 ticks differ, after 0. identity 30/30, leak 0, calib period 30 all cells; CPU 69 passed, 14 skipped
+fec9169 D1 v2.1 (close reviews): unanswered acts (non-person addressee, re-delivery after shown verdict) no longer lock the view gate; honest header on world.tasks reads; default period 30. Checks: identity 30/30, leak 0, calib period 30 all cells incl. G5; random-word probe rejections 32775 -> 51
+9332338 R006 branch: D1 demonstrations and g1 roster (world construction after gate 2: dry_run sandbox, caregiver's delivered view, old demos withheld, yes/no pairs, params hashed, open-loop leak check; CPU calibration: only period 30 passes all cells); r006 smoke probe
+c485bdf (fix-loop-20261225) Integrator review: order combinations by her trunk's summed log-prob gaps (no extra forwards; fixed draw only for exact ties); filler ranks persist in the use record (CPU 66 passed; GPU suite pending)
+25e285d Body review fixes: keep the lifetime boundary count (only the cap sees a per-call count, digests unchanged); position-neutral tie draw within a rank sum; test that no position is always last (CPU 65 passed; GPU suite pending)
+a42f623 Fix loop (12-25, ledger 25-30): need is an internal recall; candidate combinations by summed filler rank (addressee no longer pinned; ranks recorded); merged parents' pending measurements censored with proxy_to, lineage payments marked proxy; late verdict for a released choice censored; H-Net safety cap counted per call (was lifetime); last_pool diagnostics; r005 loop smoke probe
+2ae4615 (r001-received-facts) R-001 after three reviews: her real act frame, addressee, receipt verdicts; pending set; slim change table; NLMS value step
+29e0184 R-001 + R-029: settle only from verdicts she has received; pending notes are not scored 0
+2b3951c (r004-effective-digest-index) R-021: a definition that raises is a failed candidate, not the end of her life
+c07e869 R-002: one issue record per chosen act
+0591e4a R-004/R-016: read-back folds the effective history; full state digest; per-tick indexes
+b1ed9fc (master) C_k after the integrator review: fixed measured segments, sigma by degrees of freedom
+a906dcb Family life runner and the frozen C_k analysis for R.N02 (replaces g21_life)
+cff720d G21 life runner: material by address, asking the world, probes on copies
+ec9515d Fast one-byte decoding: fused field exchange and a fused GDN decode step
+2f8af9c Fused Gated DeltaNet recurrence (Triton) and the small fast-arm body
+0995281 Notes, second cut: review fixes and host numbers moved into definitions

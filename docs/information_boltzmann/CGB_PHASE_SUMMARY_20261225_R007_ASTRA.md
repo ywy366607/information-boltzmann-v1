@@ -164,6 +164,7 @@
   - 包含内容：Claude 蜂群前期本地未推的 9 个提交（`65b1cab7..0a3d2201`：台账 36–41、三层组织与 `versions.yaml`、`primitives.yaml`、`IndexCapacity.lean`、C2 淘汰与归因），以及本轮新增提交（`experiments/20261223-head-transfer/` 23 个纯 `.py` 脚本、台账 Astra `address_cost` 条目、`INSIGHTS_REGISTER` `#125` 与本报告）。
   - **故意未暂存/未提交**的既有历史改动或大杂项（保留原状）：`README.md`、`ASTRA_GENERATIVE_KERNEL_SPEC_20261220.md`、`EXAM_B_WORLD.md`、`ROUTE_SEED_20261220.md`、`TO_ASTRA_ARCHITECTURE_20261220.md`、`scripts/exam/*`、`tests/test_exam_foundation.py`、`experiments/20261224-*`、`external/*`、`docs/Adam*`、`reviews_20261225_close.rar`、`lean/CGBAxioms/reviews/Compatibility.lean`、`results/published/*`、`scripts/witness/*`、`优化器升级.txt`。
 - **本地实验仓 `E:/mengli-runs/mengli_n`（受保护，未配置远端，未改动）**：分支 `r007-fill` 停在 `be6c7f1`，保留 Claude 正在修改的 `fill.v2` 4 文件 WIP 与 `probes/core_tau.py`。
+- **远端审阅补充包（已随本仓推送）**：见 [review_bundle_20261225_r007_astra/README.md](review_bundle_20261225_r007_astra/README.md)（含 C2 全套 14 份报告与数据、Astra 24 份原始 JSON、以及 `mengli_n` `r007-fill` 源码只读快照与 `fill_v2_wip.patch`，合计 104 个数据/源码文件，4.22 MiB，排除背景书正文、`runs/`、`pytest_tmp/` 与 `sealed/`）。
 - **A2 世界钉版 `E:/mengli-runs/a2_world_pins/{94c48ef, v2_20261225, v2_1_20261224}`**：受保护、仅本地源，未改动。
 - **旧实验工作树**：`D:/ib-codex-worktrees/mengli-third-body/information-boltzmann-v1`（12-08 分支，ahead 1）等与本阶段无关，未动。
 

@@ -1,0 +1,66 @@
+{
+ "native_body": {
+  "schema": 1,
+  "seed": 111515,
+  "backbone": {
+   "vocab_size": 256,
+   "d": 256,
+   "layers": 32,
+   "heads": 8,
+   "recurrence": "decay_then_delta",
+   "mlp_hidden": 768,
+   "conv_kernel": 4,
+   "content_budget": 32.0,
+   "decay_init": "log_timescale"
+  },
+  "latent_dim": 128,
+  "byte_table_layer": 1,
+  "experience_layer": 31,
+  "memory_capacity": 4096,
+  "memory_topk": 8,
+  "short_horizon": 32,
+  "long_horizon": 512,
+  "response_bytes": 480,
+  "holdout_bytes": 480,
+  "expression_cap": 128,
+  "proposal_budget": 4,
+  "learning_rate": 0.0003,
+  "weight_std": 0.02,
+  "residual_initialization": "normal(std=0.02/sqrt(2*layers)); no copied or zero residual branches",
+  "training": "full-parameter continuous natural-text navigation; no SFT or mother API",
+  "archive": {
+   "episodes": 65536,
+   "relations": 65536,
+   "max_bytes": 536870912
+  },
+  "first_exposure_budget": 10000000,
+  "validation_every": 128,
+  "validation_bytes": 8192
+ },
+ "past_present_coevolution": {
+  "schema": 1,
+  "layers": "all",
+  "slots": 32,
+  "rank": 32,
+  "seed": 151132,
+  "migrated_at_cycle": 183,
+  "source_checkpoint": "E:\\cgb_native_body_20261115\\body\\last.pt.gz",
+  "semantics": "versioned actual anchors; causal contextual field through all depth/time cells",
+  "learning": "same actual language, latent, outcome and delayed policy objectives",
+  "retained": "physical S/P, trained parameters, Adam, evidence, world and pending participation",
+  "candidate_limit": 64,
+  "baseline_slots": 8,
+  "admission": "positive_read_credit"
+ },
+ "hnet_chunking": {
+  "schema": 1,
+  "enc_layers": 4,
+  "dec_layers": 4,
+  "target_ratio": 4.0,
+  "ratio_loss_weight": 0.25,
+  "min_seq_len": 1,
+  "router_scale": 6.0,
+  "router_thresh_init": 0.25,
+  "lr": null
+ }
+}

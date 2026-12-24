@@ -1,0 +1,211 @@
+diff --git a/mengli_n/address.py b/mengli_n/address.py
+index 00946f1..e28f07a 100644
+--- a/mengli_n/address.py
++++ b/mengli_n/address.py
+@@ -116,8 +116,13 @@ class Index:
+     """Experience ring plus store; one ``address`` over both."""
+ 
+     def __init__(self, d: int, *, capacity: int = 48_800, shortlist: int = 64, rank: int = 16,
+-                 tau: float = 0.1, seed: int = 0, lr: float = 1e-3):
++                 tau: float = 0.1, seed: int = 0, lr: float = 1e-3, line_context: bool = True):
+         self.d, self.capacity, self.shortlist, self.tau, self.seed = d, capacity, shortlist, tau, seed
++        # line_context (fill.v2, C2 attribution 12-25): a word's key at its last byte has read only
++        # its left context, so same-line binding ("whose task", "what is asked") cannot be in it.
++        # The key becomes rms(word key) + rms(line-end key): the line's last segment has read the
++        # whole line. A line whose last segment is still pending waits whole for the next read.
++        self.line_context = line_context
+         self.keys = torch.zeros(capacity, d)
+         self.meta: list[dict | None] = [None] * capacity
+         self.write = 0                       # next ring slot
+@@ -137,16 +142,32 @@ class Index:
+         hidden = hidden.detach().float().cpu()
+         slots = []
+         if self.pending is not None:  # keyed at position 0: its last byte was the pending one
+-            slots.append(self._ring(hidden[0], self.pending))
+-            self.pending = None
++            pend, self.pending = self.pending, None
++            if not self.line_context:
++                slots.append(self._ring(hidden[0], pend))
++            else:
++                slots += self._ring_line(pend['entries'], pend['keys'] + [hidden[0]])
++        lines: dict[int, list] = {}
+         for seg in segments(obs):
+-            entry = {'kind': 'span', 'tick': tick, **seg, **(extra or {})}
+-            if seg['end'] >= len(obs):  # read only at the next forward
+-                self.pending = entry
++            lines.setdefault(seg['line_start'], []).append({'kind': 'span', 'tick': tick, **seg, **(extra or {})})
++        for line in lines.values():
++            done = [e for e in line if e['end'] < len(obs)]
++            keys = [hidden[e['end']] for e in done]
++            if not self.line_context:
++                slots += [self._ring(k, e) for k, e in zip(keys, done)]
++                if len(done) < len(line):
++                    self.pending = line[-1]
+                 continue
+-            slots.append(self._ring(hidden[seg['end']], entry))
++            if len(done) < len(line):  # the line ends on the last byte: wait whole
++                self.pending = {'entries': line, 'keys': keys}
++                continue
++            slots += self._ring_line(line, keys)
+         return slots
+ 
++    def _ring_line(self, entries: list, keys: list) -> list[int]:
++        end = _rms(keys[-1])
++        return [self._ring(_rms(k) + end, e) for k, e in zip(keys, entries)]
++
+     def _ring(self, key: torch.Tensor, entry: dict) -> int:
+         slot = self.write
+         if self.meta[slot] is not None:
+@@ -232,7 +253,8 @@ class Index:
+                 'evicted': self.evicted, 'store': {h: dict(e) for h, e in self.store.items()},
+                 'pending': self.pending, 'relation': {k: v.clone() for k, v in self.relation.state_dict().items()},
+                 'opt': self.opt.state_dict(), 'cost': dict(self.cost),
+-                'config': {'capacity': self.capacity, 'shortlist': self.shortlist, 'tau': self.tau, 'seed': self.seed}}
++                'config': {'capacity': self.capacity, 'shortlist': self.shortlist, 'tau': self.tau, 'seed': self.seed,
++                           'line_context': self.line_context}}
+ 
+     def load(self, st: dict) -> None:
+         if st['config']['capacity'] != self.capacity:
+@@ -246,6 +268,8 @@ class Index:
+         self.opt.load_state_dict(st['opt'])
+         self.cost = dict(st['cost'])
+         self.shortlist, self.tau, self.seed = st['config']['shortlist'], st['config']['tau'], st['config']['seed']
++        if st['config'].get('line_context', False) != self.line_context:
++            raise ValueError('index key form (line context) differs from the saved one')
+ 
+     def digest(self) -> str:
+         h = hashlib.sha256()
+diff --git a/mengli_n/body.py b/mengli_n/body.py
+index 3c262af..2885487 100644
+--- a/mengli_n/body.py
++++ b/mengli_n/body.py
+@@ -137,8 +137,8 @@ class MengLiN:
+                  window: int = 80, value_lr: float = 1e-3, ratio_clip: float = 0.2,
+                  ways: bool = False, silence: bool = False, credit_mode: str | None = None,
+                  explore: float = 0.0, notes: bool = False, small: dict | bool | None = None,
+-                 fused: bool = True, key_layer: str = 'l31_in', index_capacity: int = 48_800,
+-                 shortlist: int = 64, tau: float = 0.1, cost_share: float = 0.0):
++                 fused: bool = True, key_layer: str = 'l28_in', index_capacity: int = 48_800,
++                 shortlist: int = 64, tau: float = 0.1, cost_share: float = 0.0, line_context: bool = True):
+         _guard_protected_originals()
+         lm_module = _loader()
+         from scripts.ib_local.hnet_chunking import HNetStepState  # importable once the loader pinned the tree
+@@ -216,7 +216,8 @@ class MengLiN:
+             # her ways; keys from one byte-level position of the learning forward (``key_layer``,
+             # chosen by calibration C2); capacity from the membrane's byte bound (IndexCapacity.lean).
+             self.key_layer = key_layer
+-            self.index = Index(self.body.base.d, capacity=index_capacity, shortlist=shortlist, tau=tau, seed=seed)
++            self.index = Index(self.body.base.d, capacity=index_capacity, shortlist=shortlist, tau=tau, seed=seed,
++                               line_context=line_context)
+             self._situation = None       # this tick's situation key (mean of new tagged-segment keys)
+             self._situation_pos: list = []
+             self._pre_tick = None        # the state before this tick's bytes (replay of a fill draw, I1)
+@@ -455,7 +456,15 @@ class MengLiN:
+                 self._recent_slots.setdefault(self.index.meta[i]['tick'], []).append(i)
+             self._recent_slots = {t: v for t, v in self._recent_slots.items() if t >= now - 1}
+             mine = [i for i in slots if self.index.meta[i]['tick'] == now]
+-            self._situation_pos = [self.index.meta[i]['end'] for i in mine]
++            line_end = {}
++            for i in mine:  # a line is ringed whole, so its last segment is among this tick's slots
++                m = self.index.meta[i]
++                line_end[m['line_start']] = max(line_end.get(m['line_start'], 0), m['end'])
++            # (word position, line-end position) per situation segment: the replay recomputes the
++            # same keys from the same positions (I1a); without line context both are the word's
++            self._situation_pos = [(self.index.meta[i]['end'],
++                                    line_end[self.index.meta[i]['line_start']] if self.index.line_context
++                                    else self.index.meta[i]['end']) for i in mine]
+             self._situation = self.index.keys[mine].mean(0) if mine else None
+             self._ways_unkeyed += [(name, now) for name in self.ways.formed_now]
+             waiting = []
+@@ -571,8 +580,15 @@ class MengLiN:
+                 self._run(fill['prefix'])
+             finally:
+                 hook.remove()
+-            hidden = torch.cat(sink, 0)
+-            sit = hidden[fill['situation_pos']].float().mean(0).cpu()
++            hidden = torch.cat(sink, 0).float()
++            pos = fill['situation_pos']
++            word = hidden[[p for p, _ in pos]]
++            if self.index.line_context:
++                from mengli_n.address import _rms
++                keys = _rms(word) + _rms(hidden[[q for _, q in pos]])
++            else:
++                keys = word
++            sit = keys.mean(0).cpu()
+             logp = self.index.replay_logp(fill['way_rec'], sit)
+             for sl in fill['slots']:
+                 logp = logp + self.index.replay_logp(sl['rec'], sl['slot_key'] + sit + sl['prefix'])
+@@ -899,7 +915,7 @@ class MengLiN:
+             if best['source'] == 'way' and (best.get('cand') or {}).get('fill') is not None:
+                 fill = dict(best['cand']['fill'])
+                 pre = self._pre_tick
+-                end = max(self._situation_pos) + 1
++                end = max(q for _, q in self._situation_pos) + 1
+                 fill.update(pre={k: pre[k] for k in ('state', 'context', 'stream')}, field=pre['field'],
+                             prefix=pre['obs'][:end], situation_pos=list(self._situation_pos))
+                 self.changes[now]['fill'] = fill
+diff --git a/probes/r007_life.py b/probes/r007_life.py
+index cabd619..39a5a3b 100644
+--- a/probes/r007_life.py
++++ b/probes/r007_life.py
+@@ -27,7 +27,7 @@ ap.add_argument('--out', required=True)
+ ap.add_argument('--ticks', type=int, default=2000)
+ ap.add_argument('--seed', type=int, default=7)
+ ap.add_argument('--arm', choices=['main', 'b0', 'fork'], default='main')
+-ap.add_argument('--key-layer', default='l31_in')
++ap.add_argument('--key-layer', default='l28_in')
+ ap.add_argument('--tau', type=float, default=0.1)
+ ap.add_argument('--explore', type=float, default=0.1)
+ ap.add_argument('--cost-share', type=float, default=0.1)
+diff --git a/tests/test_address.py b/tests/test_address.py
+index 95f39cb..7288a87 100644
+--- a/tests/test_address.py
++++ b/tests/test_address.py
+@@ -16,7 +16,7 @@ def test_segments_use_byte_offsets_with_multibyte_tags():
+ 
+ def test_key_is_read_after_the_last_byte_and_last_byte_waits():
+     d = 8
+-    ix = Index(d, capacity=16)
++    ix = Index(d, capacity=16, line_context=False)
+     obs = '【Ben】go now\n'.encode('utf-8')
+     hidden = torch.arange(len(obs) * d, dtype=torch.float32).reshape(len(obs), d)
+     ix.add_segments(0, obs, hidden)
+@@ -24,7 +24,7 @@ def test_key_is_read_after_the_last_byte_and_last_byte_waits():
+     end = [s for s in segments(obs) if s['text'] == 'Ben'][0]['end']
+     assert torch.equal(ix.keys[by_text['Ben']], hidden[end])  # position end has read obs[end-1]
+     obs2 = '【Ben】go'.encode('utf-8')  # 'go' ends on the last byte: keyed at the next read
+-    ix2 = Index(d, capacity=16)
++    ix2 = Index(d, capacity=16, line_context=False)
+     ix2.add_segments(0, obs2, torch.zeros(len(obs2), d))
+     assert ix2.pending is not None and ix2.pending['text'] == 'go'
+     nxt = torch.full((3, d), 7.)
+@@ -33,6 +33,29 @@ def test_key_is_read_after_the_last_byte_and_last_byte_waits():
+     assert torch.equal(ix2.keys[slot], nxt[0])
+ 
+ 
++def test_line_context_key_is_word_plus_line_end_and_a_pending_line_waits_whole():
++    from mengli_n.address import _rms
++    d = 8
++    obs = '【Ben】go now\n'.encode('utf-8')
++    hidden = torch.randn(len(obs), d, generator=torch.Generator().manual_seed(1))
++    ix = Index(d, capacity=16)
++    ix.add_segments(0, obs, hidden)
++    seg = {s['text']: s['end'] for s in segments(obs)}
++    by_text = {m['text']: i for i, m in enumerate(ix.meta) if m is not None}
++    for w in ('Ben', 'go', 'now'):
++        assert torch.allclose(ix.keys[by_text[w]], _rms(hidden[seg[w]]) + _rms(hidden[seg['now']]))
++    obs2 = '【Ben】go'.encode('utf-8')  # 'go' ends on the last byte: the whole line waits
++    ix2 = Index(d, capacity=16)
++    h2 = torch.randn(len(obs2), d, generator=torch.Generator().manual_seed(2))
++    ix2.add_segments(0, obs2, h2)
++    assert ix2.count == 0 and [e['text'] for e in ix2.pending['entries']] == ['Ben', 'go']
++    nxt = torch.randn(3, d, generator=torch.Generator().manual_seed(3))
++    ix2.add_segments(1, b'xyz', nxt)
++    ben = [i for i, m in enumerate(ix2.meta) if m is not None and m['text'] == 'Ben'][0]
++    end_ben = [s for s in segments(obs2) if s['text'] == 'Ben'][0]['end']
++    assert torch.allclose(ix2.keys[ben], _rms(h2[end_ben]) + _rms(nxt[0]))
++
++
+ def test_ring_evicts_counted_and_store_is_protected():
+     d = 4
+     ix = Index(d, capacity=3)
