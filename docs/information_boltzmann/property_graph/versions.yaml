@@ -4,5 +4,5 @@
 # Lean 见证由声明是否存在把关，不钉版本。
 body: mn-9332338        # 梦漓-N 身体代码（mengli_n/body.py、ways.py、notes.py、received.py）；R006 跑的就是这一版
 world: a2-94c48ef       # A2 钉住世界
-d1: d1.v2.1             # 世界开关 D1（fec9169）
+d1: d1.v2.2             # 世界开关 D1（梦漓-N r006-d1 分支）
 g1: g1.v2
