@@ -2548,7 +2548,17 @@
   if: [P.obs_fit]
   then: P.addressable_recall
   status: verified
-  witnesses: [W.exp.r007_c2_frozen_word_keys]
+  witnesses: [W.exp.r007_c2_frozen_word_keys, W.exp.r007_c2_attribution]
   note: >-
-    为预测而训练的主干，其词末因果键（冻结初值几何）不足以承担关系寻址：在干扰格与对齐格上输给表面上下文哈希，
-    无表面标记位取不到。只针对“词末因果键 + 余弦初值”；右侧上下文与学习后的几何未定。
+    为预测而训练的主干，其词末因果键（冻结初值几何）单跳寻址不足以承担关系寻址。归因后收窄：同一行内的绑定是取键法造成的
+    （词键加行末键后对齐格胜对照），跨行关系（物品 → 提到它的行 → 行中的人）在任何单键变体下都缺失；无标记类原定参照未校准，
+    不作裁决依据。不是“主干缺这一性质”。
+- id: R.r007.2
+  type: generates
+  if: [P.addressable_recall, P.compositional_reuse]
+  then: P.observational_learning
+  status: candidate
+  witnesses: []
+  note: >-
+    假设：跨行关系由同一寻址原语的迭代组合承担（第一跳物品 → 提到它的行，第二跳空位键 + 该行行末键 → 行中的人），
+    写成 fill 定义里的跳数，不另造器官。开发种子上探索中；确认须在新种子上冻结门槛并有校准过的参照臂。

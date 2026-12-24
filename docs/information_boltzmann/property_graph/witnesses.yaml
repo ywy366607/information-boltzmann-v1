@@ -1271,3 +1271,16 @@
   pinned: {body: mn-fb0cf04, world: a2-v2-3c110f84, d1: d1.v2.2, g1: g1.v2}
   grade: pilot
   seeds: 5
+- id: W.exp.r007_c2_attribution
+  kind: experiment
+  ref: E:/mengli-runs/addressing/c2_analysis/attribution/REPORT.md
+  claim: >-
+    同一批录制（开发种子），键改为 rms(词键)+rms(行末键)（K2）：第 28 层在有表面标记的对齐格上 MRR 0.394 对表面对照 0.286
+    （63/42，胜），任务号可达性 0.069→0.592；干扰格最好 0.335 对 0.303（未胜）；无标记可达 20 格各变体 MRR ≤0.013。
+    参照臂“被陈述为持有该物品的人”仅 11/33 首位（未过门槛），该类记为未校准；13 个不可达格的物主在任务前从未出现在公开文字里。
+  condition: 同 W.exp.r007_c2_frozen_word_keys；探索性，看过数据，不作确认。
+  cut: 取键变体 K0–K3 × 四层对照；名次按并列计。
+  not_extend: 不是确认结果；宽松参照（被请求给出或借出该物品的人，20/20）是看数据后提出的，只作敏感性读数。
+  pinned: {body: mn-fb0cf04, world: a2-v2-3c110f84, d1: d1.v2.2, g1: g1.v2}
+  grade: pilot
+  seeds: 5
