@@ -311,7 +311,7 @@ R006 的关键数字由三位审阅者分别从原始文件复算。逐节细节
   - `CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md` 后续十八至三十五及核心组各条；
   - 平台合同与施工规格 [PLATFORM_INTERFACES.md](PLATFORM_INTERFACES.md)；
   - 思想谱系 [INSIGHTS_REGISTER_20261220.md](INSIGHTS_REGISTER_20261220.md)。
-- **三审报告：** Claude scratchpad `review/`（本机）。
+- **三审报告：** [reviews_20261225_close/](reviews_20261225_close/)（审阅说明，以及身体、世界、统筹三份原文）。
 - **原始数据：**
   - R006：`E:/mengli-runs/mengli_n/runs/r006/`；
   - GPU 测试日志：`runs/gpu_tests_9332338.log`；
