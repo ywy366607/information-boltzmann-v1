@@ -1,0 +1,114 @@
+# 性质对计算原语（用户与 Astra 12-25，台账后续三十七）。
+# 目的：把“两项施工能不能分开”变成能计算的东西。性质的分类不是机制的分类：一个性质可能由几个原语
+# 共同承担，一个原语也可能承担几个性质。check.py --coupling 据此算出哪些性质共享可变状态（必须一起
+# 验收、一起施工），哪些不共享（候选可分）。不共享只是必要条件；可以分开施工还须一次组合验收作见证
+# （independent 条目，witness 指向 witnesses.yaml）。
+#
+# primitives: 梦漓-N 现役身体与平台里真实存在的计算原语。mutable 列出它写的可变状态，reads 列出它读的
+#   别处状态（一方写、另一方读，也会改变对方的成立条件）；
+#   where 用函数名定位（梦漓-N 在 E:/mengli-runs/mengli_n，本地，不在本仓）。
+# uses: 性质由哪些原语承担。status: code_read（读源码得出，未经干预检验）| intervention（切断实验支持）。
+# independent: 经组合验收证明可以分开施工的性质对。
+primitives:
+- id: PR.trunk
+  name: 主干前向与学习（GDN + H-Net，世界字节交叉熵）
+  mutable: [trunk_params, stream_state, context]
+  reads: [field_slots]
+  where: mengli_n/body.py _run _learn _hear _speak
+- id: PR.policy
+  name: 策略项（签发输入重算 logp × 优势）
+  mutable: [trunk_params]
+  reads: [context, stream_state, ledger, choice_records]
+  where: mengli_n/body.py _settle _replay_logp
+- id: PR.value
+  name: 价值读出（后继价值，只学不训练主干）
+  mutable: [value_params]
+  reads: [trunk_params, stream_state, ledger]
+  where: mengli_n/body.py _settle self.value
+- id: PR.choice
+  name: 选择点（候选池在副本上听读，价值比较，可重放抽签）
+  mutable: [choice_records]
+  reads: [trunk_params, stream_state, context, value_params, ways_defs, ways_uses, field_slots]
+  where: mengli_n/body.py _choose
+- id: PR.ways_form
+  name: 做法形成（Lifecore form 定义，版本化）
+  mutable: [ways_defs]
+  reads: [ways_defs]
+  where: mengli_n/ways.py _form FORM_V1
+- id: PR.ways_fill
+  name: 做法提出与填词（relevance、逐位打分、组合网格；R007 拟由共同内容寻址替换）
+  mutable: [ways_uses]
+  reads: [ways_defs, trunk_params, stream_state, ways_recalled]
+  where: mengli_n/ways.py propose _recent_words
+- id: PR.recall
+  name: 回读（字面正则 recall、reopen/need 定义；R007 拟并入共同内容寻址）
+  mutable: [ways_recalled, ways_tried]
+  reads: [ways_defs]
+  where: mengli_n/ways.py recall _reopen_candidates execute_reopen
+- id: PR.notes
+  name: 笔记（场工作集、合并、结清）
+  mutable: [field_slots, notes_records]
+  reads: [trunk_params, value_params]
+  where: mengli_n/notes.py offer_segments propose settle; body.py _settle_notes _apply_notes
+- id: PR.membrane
+  name: 事实界膜（签发、回执、义务、账本）
+  mutable: [ledger]
+  reads: [choice_records, world_state]
+  where: mengli_n/platform；ways.py observe（读界膜事实）
+- id: PR.world
+  name: 世界与开关（A2 钉住世界、D1 示范、g1 人物、结局后果）
+  mutable: [world_state]
+  reads: [ledger]
+  where: mengli_n/a2_life.py；mengli_n/platform/world/
+uses:
+- property: P.obs_fit
+  primitives: [PR.trunk]
+  status: code_read
+- property: P.action_conditioned_prediction
+  primitives: [PR.trunk, PR.choice]
+  status: code_read
+- property: P.late_credit_exact
+  primitives: [PR.policy, PR.value, PR.membrane]
+  status: code_read
+- property: P.issued_input_retained
+  primitives: [PR.membrane, PR.choice]
+  status: code_read
+- property: P.action_leaves_trace
+  primitives: [PR.membrane, PR.world]
+  status: code_read
+- property: P.history_improves_decisions
+  primitives: [PR.trunk, PR.value, PR.choice, PR.ways_fill, PR.recall, PR.notes]
+  status: code_read
+- property: P.retains_history
+  primitives: [PR.trunk, PR.notes, PR.recall]
+  status: code_read
+- property: P.positive_transfer
+  primitives: [PR.trunk, PR.ways_form, PR.ways_fill]
+  status: code_read
+- property: P.reuse_cheaper_per_use
+  primitives: [PR.ways_fill, PR.choice, PR.trunk]
+  status: code_read
+  note: R006 中做法越多每拍越贵（A 臂 5.9→13.0 s），费用主要在 PR.ways_fill 的主干前向。
+- property: P.merge_respects_successors
+  primitives: [PR.notes, PR.value]
+  status: intervention
+  note: 代谢线实测合并使信用翻转（台账后续二十八至三十），合并动 PR.notes、坏处落在 PR.value。
+- property: P.safe_to_forget
+  primitives: [PR.notes, PR.recall, PR.value]
+  status: code_read
+- property: P.regenerable
+  primitives: [PR.notes, PR.ways_form, PR.recall, PR.trunk]
+  status: code_read
+- property: P.active_targeted_probing
+  primitives: [PR.recall, PR.choice, PR.value]
+  status: code_read
+- property: P.typed_addressable_self_edit
+  primitives: [PR.ways_form, PR.recall]
+  status: code_read
+- property: P.self_edit_outcome_readable
+  primitives: [PR.ways_form, PR.membrane, PR.value]
+  status: code_read
+- property: P.long_horizon_cheap
+  primitives: [PR.trunk, PR.ways_fill, PR.notes, PR.recall]
+  status: code_read
+independent: []

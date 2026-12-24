@@ -262,10 +262,54 @@ def sccs(nodes, rs):
     return [sorted(c) for c in out if len(c) > 1]
 
 
+def coupling(nodes, wit_ids):
+    """Property pairs coupled through the primitives carrying them (primitives.yaml): both write the same
+    state, or one writes state the other reads.
+    Sharing state means joint acceptance and joint construction; not sharing is necessary, not
+    sufficient, for separate construction: an `independent` entry needs a composition-acceptance witness."""
+    path = HERE / 'primitives.yaml'
+    data = (yaml.safe_load(path.read_text(encoding='utf-8')) if path.exists() else None) or {}
+    errors, prims = [], {}
+    for p in data.get('primitives') or []:
+        if p.get('id') in prims:
+            errors.append(f"duplicate primitive {p.get('id')}")
+        prims[p.get('id')] = (set(p.get('mutable') or []), set(p.get('reads') or []))
+    carried = {}
+    for u in data.get('uses') or []:
+        prop = u.get('property')
+        if prop not in nodes:
+            errors.append(f'primitives.yaml: unknown property {prop}')
+        if u.get('status') not in ('code_read', 'intervention'):
+            errors.append(f"primitives.yaml: {prop} status {u.get('status')!r}")
+        for q in u.get('primitives') or []:
+            if q not in prims:
+                errors.append(f'primitives.yaml: {prop} uses unknown primitive {q}')
+        qs = [prims.get(q, (set(), set())) for q in u.get('primitives') or []]
+        carried[prop] = (set().union(*[w for w, _ in qs]), set().union(*[r for _, r in qs])) if qs else (set(), set())
+    pairs = {}
+    names = sorted(carried)
+    for i, x in enumerate(names):
+        for y in names[i + 1:]:
+            (wx, rx), (wy, ry) = carried[x], carried[y]
+            shared = (wx & wy) | (wx & ry) | (wy & rx)  # both write, or one writes what the other reads
+            if shared:
+                pairs[(x, y)] = shared
+    indep = []
+    for e in data.get('independent') or []:
+        x, y = e.get('pair') or [None, None]
+        if e.get('witness') not in wit_ids:
+            errors.append(f'primitives.yaml: independence {x}|{y} needs a witness in witnesses.yaml')
+        if tuple(sorted((x, y))) in pairs:
+            errors.append(f'primitives.yaml: {x}|{y} declared independent but share {sorted(pairs[tuple(sorted((x, y)))])}')
+        indep.append((x, y))
+    return errors, pairs, indep
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--closure', default='')
     ap.add_argument('--cycles', action='store_true', help='list cycles per graph, candidates included')
+    ap.add_argument('--coupling', action='store_true', help='properties sharing mutable state through primitives.yaml')
     a = ap.parse_args()
     props, rels, wits, fam, errors, warnings = check()
     nodes = [p['id'] for p in props]
@@ -293,6 +337,14 @@ def main():
     if a.closure:
         base = [x.strip() for x in a.closure.split(',') if x.strip()]
         print('closure:', sorted(closure(base, logic_rules(rels, fam))))
+    perr, pairs, indep = coupling(set(nodes), {w.get('id') for w in wits})
+    errors += perr
+    print(f'primitive coupling: {len(pairs)} property pairs coupled (shared or read-written state); {len(indep)} pairs proven independent')
+    if a.coupling:
+        for (x, y), state in sorted(pairs.items()):
+            print(f'  joint: {x} ~ {y} via {sorted(state)}')
+        for x, y in indep:
+            print(f'  independent: {x} | {y}')
     for w in warnings:
         print('warning:', w)
     for e in errors:
