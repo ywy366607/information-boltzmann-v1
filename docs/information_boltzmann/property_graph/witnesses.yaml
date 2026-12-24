@@ -1217,3 +1217,40 @@
     [对, 错] 与 [错, 对] 计数相同，撤回后计数不同。同类已有结果：causal_tag_compression_20261108
     ownership_cannot_be_replaced_by_total、合卷快照 V18.2 selective_edit_no_factor。
   scope: 离散构造；只用核心库。
+# ---- 12-25 本轮凝结（台账后续三十四至三十八）。新记录单位：条件、机制、性质、切断结果、不能推广到哪里 ----
+- id: W.exp.r006_host_fill_blocks
+  kind: counterexample
+  ref: docs/information_boltzmann/CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md#后续三十五
+  claim: >-
+    示范已形成做法并被签发（A/B/C 形成 21/3/17、签发 39/1/21），但三臂合法交付候选 0：宿主填词规则（每个参数位
+    按整句对数概率只留前三）在 27/27 个任务拍把任务号挤出；D1 开的 18 个任务拍中 14 拍可证不能交付，4 拍未知。
+  condition: A2 94c48ef，D1 v2（视角门 v2），g1 v2；300 拍 × 3 臂（种子 7 开、7 关、6 开）。
+  cut: 未做切断；归因来自 CPU 重放填词路径与身体审阅逐拍核对。
+  not_extend: 不说明主干能否学会正确生成；不说明换掉填词规则后就能交付（A t82 无做法、C t82/t190 被 max_ways 排除、派活人只在标签里）。
+  pinned: {body: mn-9332338, world: a2-94c48ef, d1: d1.v2, g1: g1.v2}
+  grade: pilot
+  seeds: 2
+- id: W.exp.r006_known_failure_repeated
+  kind: counterexample
+  ref: C:/Users/85750/AppData/Local/Temp/claude/s/832006942042/scratchpad/credit/ordinary_consequences.md
+  claim: >-
+    回执字节每拍进入主干预测学习（body.py _learn），但同一做法在收到无效回执后又签发 27 次、27 次仍无效；同一句原话
+    又说 12 次、12 次仍无效；价值读出无反应。换来实质回应的 3 次都保留示范里的真实值。
+  condition: R006 A 臂（D1 开，种子 7）；回执 1–3 拍内到达。
+  cut: 未做切断；CPU 复算原始记录。A 臂“听不懂”原始计数 28，台账写 27，差 1 待查。
+  not_extend: 不说明主干没学会预测回执（P3 读数待 R007 落盘）；不说明负奖励能修好（会先教会沉默）。
+  pinned: {body: mn-9332338, world: a2-94c48ef, d1: d1.v2}
+  grade: pilot
+  seeds: 1
+- id: W.exp.notes_merge_credit_flip
+  kind: intervention
+  ref: docs/information_boltzmann/CGB_CURRENT_STATE_AND_RESEARCH_LEDGER.md#后续三十
+  claim: >-
+    笔记合并几乎不改预测（每字节多 0.006–0.007 比特，价值读出差 ≤0.017），但信用不相容：混合路径删失 5 次，63 个未参与
+    合并的选择翻号，不相干的笔记也从 +0.189 变为 −0.301（测量与场的组成有关，合并改写旁人的信用）。
+  condition: 梦漓-N 笔记场，同一检查点分叉合并 / 不合并。
+  cut: 合并对不合并的分叉对照。
+  not_extend: 不等同于线性外积表示下的组间协方差项；非线性编码、softmax 竞争、读写耦合与测量替换是相关但不同的机制。
+  pinned: {body: mn-9332338}
+  grade: pilot
+  seeds: 1

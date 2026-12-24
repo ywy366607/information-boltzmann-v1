@@ -168,7 +168,33 @@ def check():
             base = list(r.get('if') or []) + list(r.get('world') or [])
             if r.get('then') in closure(base, rs):
                 errors.append(f"relation {r['id']}: contradicted, its premises and world already yield {r.get('then')}")
-    return props, rels, wits, fam, errors, warnings
+    stale = staleness(wits, rels, errors)
+    return props, rels, wits, fam, errors, warnings, stale
+
+
+def staleness(wits, rels, errors):
+    """Witnesses pinned to a component version that is no longer current (versions.yaml), and verified
+    relations whose every witness is stale. Evaporation is by version, not by time."""
+    path = HERE / 'versions.yaml'
+    current = (yaml.safe_load(path.read_text(encoding='utf-8')) if path.exists() else None) or {}
+    stale_w = {}
+    for w in wits:
+        pins = w.get('pinned') or {}
+        if not isinstance(pins, dict):
+            errors.append(f"witness {w.get('id')}: pinned must map component to version")
+            continue
+        for comp, ver in pins.items():
+            if comp not in current:
+                errors.append(f"witness {w.get('id')}: pinned to unknown component {comp!r} (versions.yaml)")
+            elif str(current[comp]) != str(ver):
+                stale_w.setdefault(w['id'], []).append(f'{comp} {ver} -> {current[comp]}')
+    # A counterexample stays a counterexample after the body changes (it showed that some body exists);
+    # what goes stale is its use as a description of the current body. Such relations are listed apart.
+    kind = {w.get('id'): w.get('kind') for w in wits}
+    stale_r = [(r.get('id'), r.get('type') == 'not_implies' and all(kind.get(x) == 'counterexample' for x in r['witnesses']))
+               for r in rels if r.get('status') == 'verified' and r.get('witnesses')
+               and all(x in stale_w for x in r['witnesses'])]
+    return stale_w, stale_r
 
 
 def logic_rules(rels, fam):
@@ -311,7 +337,7 @@ def main():
     ap.add_argument('--cycles', action='store_true', help='list cycles per graph, candidates included')
     ap.add_argument('--coupling', action='store_true', help='properties sharing mutable state through primitives.yaml')
     a = ap.parse_args()
-    props, rels, wits, fam, errors, warnings = check()
+    props, rels, wits, fam, errors, warnings, (stale_w, stale_r) = check()
     nodes = [p['id'] for p in props]
     count = defaultdict(int)
     for r in rels:
@@ -337,6 +363,12 @@ def main():
     if a.closure:
         base = [x.strip() for x in a.closure.split(',') if x.strip()]
         print('closure:', sorted(closure(base, logic_rules(rels, fam))))
+    print(f'stale (pinned to a superseded version, re-check before use): {len(stale_w)} witnesses, {len(stale_r)} verified relations')
+    for wid, why in sorted(stale_w.items()):
+        print(f'  stale witness {wid}: {"; ".join(why)}')
+    for rid, historic in stale_r:
+        print(f'  stale relation {rid}: ' + ('still a valid counterexample; re-check before reading it as the current body'
+                                             if historic else 'every witness superseded; re-check before use'))
     perr, pairs, indep = coupling(set(nodes), {w.get('id') for w in wits})
     errors += perr
     print(f'primitive coupling: {len(pairs)} property pairs coupled (shared or read-written state); {len(indep)} pairs proven independent')

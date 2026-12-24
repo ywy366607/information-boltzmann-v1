@@ -4442,3 +4442,14 @@
     P.action_quotient_compression 的载体判据 ρ∘Φ_e = Φ̄_e∘ρ 是对“事件下的状态转移”相容；本性质把同一形状推到
     “证据引起的学习修订”。对一族证据序列都相容的最粗压缩是按“未来证据 × 未来后果”取的商（Myhill–Nerode 形状）。
     商本身随可用操作变化（谱系 #123，开放问题）。
+- id: P.demo_way_formed
+  kind: body
+  name: 示范被形成可调用的做法
+  definition: >-
+    身体把他者示范的一个作用形成一份可寻址、可调用、可签发的组织（参数位与固定部分分开），以后能被再次提出。
+    只要求形成与可调用，不要求在新处境中用对（那是 P.observational_learning）。
+  test: 示范出现后，身体记录中出现由该示范形成的组织，并在后来的拍上被提出或签发。
+  status: defined
+  scale: S3
+  lines: [L.choice]
+  mengli_n: 有：ways.py _form 经 Lifecore form 定义形成 way.N；R006 A/B/C 形成 21/3/17 个，签发 39/1/21 次。

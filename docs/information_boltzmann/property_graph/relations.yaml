@@ -2508,3 +2508,36 @@
   note: >-
     凝结省去的是独立操作（单独调用、修订、删除、切断、组合、追溯、重新展开），其中一部分正是相容所需的区别
     （谱系 #122 ⑤）。本质的部分：有损且不可再生时必然丧失；实现造成的部分：未把恢复条件计价。
+# ---- 12-25 本轮凝结（台账后续三十八） ----
+- id: R.r006.1
+  type: not_implies
+  if: [P.demo_way_formed]
+  then: P.observational_learning
+  status: verified
+  witnesses: [W.exp.r006_host_fill_blocks]
+  note: 形成并签发了示范来的做法，不推出能在新处境中用对；断点在“经历怎样成为可调用的生成材料”（环④）。
+- id: R.r006.2
+  type: generates
+  if: [P.demo_way_formed, P.addressable_recall]
+  then: P.observational_learning
+  status: candidate
+  witnesses: []
+  note: >-
+    R007 的假设：做法、经历、说话人、参数位用同一主干表示进同一索引，由同一可修订关系寻址（fill.v1，engineer seed），
+    则示范形成的做法能在新处境中绑定当前材料。主读数是合法候选比例、两类参数位、撤示范后保持，不是检索准确率。
+- id: R.r006.3
+  type: not_implies
+  if: [P.obs_fit]
+  then: P.local_refutation_revision
+  status: verified
+  witnesses: [W.exp.r006_known_failure_repeated]
+  note: >-
+    后果字节进入预测学习，不推出产生错误行动的条件被修订。修订要求后果回到产生作用的生成关系（R007：同一结清原语、
+    按生成标签回到 fill 的对数概率，只在同一选择点的填法之间比较）。
+- id: R.met.1
+  type: not_implies
+  if: [P.obs_fit]
+  then: P.credit_renormalization_compatible
+  status: verified
+  witnesses: [W.exp.notes_merge_credit_flip]
+  note: 当前预测效果相同，不代表未来的寻址、信用、修订与再生能力相同；不能只用预测损失决定认识的保留、合并或凝结。
