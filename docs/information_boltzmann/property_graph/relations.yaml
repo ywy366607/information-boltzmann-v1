@@ -2525,6 +2525,7 @@
   note: >-
     R007 的假设：做法、经历、说话人、参数位用同一主干表示进同一索引，由同一可修订关系寻址（fill.v1，engineer seed），
     则示范形成的做法能在新处境中绑定当前材料。主读数是合法候选比例、两类参数位、撤示范后保持，不是检索准确率。
+    12-25 C2：fill.v1（冻结词末因果键 + 初值余弦）按冻结淘汰线淘汰（R.r007.1）；本边仍是候选，待右侧上下文取键的归因检查。
 - id: R.r006.3
   type: not_implies
   if: [P.obs_fit]
@@ -2541,3 +2542,13 @@
   status: verified
   witnesses: [W.exp.notes_merge_credit_flip]
   note: 当前预测效果相同，不代表未来的寻址、信用、修订与再生能力相同；不能只用预测损失决定认识的保留、合并或凝结。
+# ---- 12-25 R007 C2 校准（台账后续四十一） ----
+- id: R.r007.1
+  type: not_implies
+  if: [P.obs_fit]
+  then: P.addressable_recall
+  status: verified
+  witnesses: [W.exp.r007_c2_frozen_word_keys]
+  note: >-
+    为预测而训练的主干，其词末因果键（冻结初值几何）不足以承担关系寻址：在干扰格与对齐格上输给表面上下文哈希，
+    无表面标记位取不到。只针对“词末因果键 + 余弦初值”；右侧上下文与学习后的几何未定。
